@@ -1,8 +1,16 @@
 using HRMS_API.Utilities.ErrorHandling;
+using HRMS_Domain.Context;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
+
+
+#region DB connection
+builder.Services.AddDbContext<HRMSDbContext>(options =>
+options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+#endregion
 
 // Add services to the container.
 builder.Services.AddGlobalExceptionHandling();

@@ -7,9 +7,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="Interfaces\Constants\**" />
+    <EmbeddedResource Remove="Interfaces\Constants\**" />
+    <None Remove="Interfaces\Constants\**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Folder Include="Configuration\" />
-    <Folder Include="Interfaces\Constants\" />
-    <Folder Include="Services\" />
   </ItemGroup>
 
   <ItemGroup>
@@ -17,6 +21,11 @@
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HRMS.Domain\HRMS_Domain.csproj" />
+    <ProjectReference Include="..\HRMS.Infrastructure\HRMS_Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

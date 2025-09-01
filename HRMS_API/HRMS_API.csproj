@@ -18,10 +18,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Controllers\" />
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="..\HRMS.Application\HRMS_Application.csproj" />
     <ProjectReference Include="..\HRMS.Domain\HRMS_Domain.csproj" />
     <ProjectReference Include="..\HRMS.Infrastructure\HRMS_Infrastructure.csproj" />
