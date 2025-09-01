@@ -22,9 +22,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\HRMS.Application\HRMS_Application.csproj" />
-    <ProjectReference Include="..\HRMS.Domain\HRMS_Domain.csproj" />
-    <ProjectReference Include="..\HRMS.Infrastructure\HRMS_Infrastructure.csproj" />
+    <ProjectReference Include="..\HRMS_Application\HRMS_Application.csproj" />
+    <ProjectReference Include="..\HRMS_Domain\HRMS_Domain.csproj" />
+    <ProjectReference Include="..\HRMS_Infrastructure\HRMS_Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>
