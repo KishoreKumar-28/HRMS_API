@@ -1,13 +1,13 @@
-using HRMS_API.Utilities.ErrorHandling;
+using HRMS_Domain.Utilities.ErrorHandling;
+using HRMS_Domain.Utilities.RateLimiting;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
 builder.Services.AddGlobalExceptionHandling();
+builder.Services.AddHrmsRateLimiting();
 builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 
 builder.Services.AddControllers();
 
@@ -24,7 +24,7 @@ builder.Services.AddSwaggerGen(c =>
 
 var app = builder.Build();
 app.UseGlobalExceptionHandling();
-// Configure the HTTP request pipeline.
+app.UseHrmsRateLimiting();
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
