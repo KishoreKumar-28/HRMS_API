@@ -31,8 +31,11 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI(c =>
     {
         c.SwaggerEndpoint("/swagger/v1/swagger.json", "HRMS API V1");
+        c.RoutePrefix = string.Empty;
     });
 }
+
+app.UseHttpsRedirection();
 
 app.UseAuthorization();
 
