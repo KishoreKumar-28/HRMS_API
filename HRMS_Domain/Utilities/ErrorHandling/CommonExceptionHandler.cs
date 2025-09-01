@@ -1,12 +1,22 @@
-﻿using Microsoft.AspNetCore.Diagnostics;
+﻿using HRMS_Domain.Models.DTOs;
+using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Extensions;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Npgsql;
+using System;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.Linq;
 using System.Net;
 using System.Security;
+using System.Text;
 using System.Text.Json;
+using System.Threading.Tasks;
 
-namespace HRMS_API.Utilities.ErrorHandling
+namespace HRMS_Domain.Utilities.ErrorHandling
 {
     public sealed class CommonExceptionHandler : IExceptionHandler
     {
