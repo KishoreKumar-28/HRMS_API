@@ -88,19 +88,22 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchRepository
             await _context.SaveChangesAsync();
         }
 
-        public async Task<IEnumerable<Branch>> GetBranches(short? branchId = null)
+        public async Task<IEnumerable<Branch>> GetBranches(short? companyId = null, short ? branchId = null)
         {
-            if (branchId.HasValue)
+            IQueryable<Branch> query = _context.Branches.Where(b => b.IsActive == true);
+
+            if (companyId.HasValue)
             {
-                var branch = await _context.Branches
-                    .Where(b => b.BranchId == branchId.Value && b.IsActive == true)
-                    .ToListAsync();
-                return branch;
+                query = query.Where(b => b.CompanyId == companyId.Value);
             }
 
-            return await _context.Branches
-                .Where(b => b.IsActive == true)
-                .ToListAsync();
+            if (branchId.HasValue)
+            {
+                query = query.Where(b => b.BranchId == branchId.Value);
+            }
+
+            return await query.ToListAsync();
+
         }
 
         public async Task DeleteBranch(short branchId)

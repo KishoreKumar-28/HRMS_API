@@ -9,7 +9,7 @@ namespace HRMS_Infrastructure.Interfaces.ICompanyBranchRepository
 {
     public interface ICompanyBranchRepository
     {
-        Task<IEnumerable<Branch>> GetBranches(short? branchId = null);
+        Task<IEnumerable<Branch>> GetBranches(short? companyId = null, short? branchId = null);
         Task AddBranch(short companyId, string branchName);
         Task UpdateBranch(short branchId, short companyId, string branchName);
         Task DeleteBranch(short branchId);

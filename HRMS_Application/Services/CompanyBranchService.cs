@@ -33,9 +33,9 @@ namespace HRMS_Application.Services
             await _repository.DeleteBranch(branchId);
         }
 
-        public async Task<IEnumerable<Branch>> GetBranches(short? branchId = null)
+        public async Task<IEnumerable<Branch>> GetBranches(short? companyId = null, short? branchId = null)
         {
-            return await _repository.GetBranches(branchId);
+            return await _repository.GetBranches(companyId, branchId);
         }
 
         public async Task UpdateBranch(short branchId, short companyId, string branchName)

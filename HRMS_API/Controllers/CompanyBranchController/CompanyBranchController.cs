@@ -20,13 +20,18 @@ namespace HRMS_API.Controllers.CompanyBranchController
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Get([FromQuery] short? branchId)
+        public async Task<IActionResult> Get([FromQuery] short? companyId, [FromQuery] short? branchId)
         {
+            if(companyId.HasValue && companyId <= 0)
+            {
+                return BadRequest("Invalid Id.");
+            }
+
             if (branchId.HasValue && branchId <= 0)
             {
                 return BadRequest("Invalid Id.");
             }
-            var branches = await _service.GetBranches(branchId);
+            var branches = await _service.GetBranches(companyId, branchId);
             if (branches == null || !branches.Any())
             {
                 return NotFound("No branch found.");
