@@ -52,14 +52,10 @@ public partial class HRMSDbContext : DbContext
 
             entity.ToTable("Branch");
 
-            entity.Property(e => e.BranchId).ValueGeneratedNever();
+            entity.Property(e => e.BranchId).HasDefaultValueSql("nextval('branch_id_seq'::regclass)");
             entity.Property(e => e.BranchName).HasMaxLength(50);
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
-            entity.Property(e => e.EditedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.EditedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
         });
 
@@ -69,15 +65,11 @@ public partial class HRMSDbContext : DbContext
 
             entity.ToTable("BranchAddress");
 
-            entity.Property(e => e.BranchAddressId).ValueGeneratedNever();
+            entity.Property(e => e.BranchAddressId).HasDefaultValueSql("nextval('branchaddress_id_seq'::regclass)");
             entity.Property(e => e.Address).HasMaxLength(200);
             entity.Property(e => e.BlockName).HasMaxLength(50);
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
-            entity.Property(e => e.EditedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.EditedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
         });
 
@@ -87,14 +79,8 @@ public partial class HRMSDbContext : DbContext
 
             entity.ToTable("City");
 
-            entity.Property(e => e.CityId).ValueGeneratedNever();
-            entity.Property(e => e.City1)
-                .HasMaxLength(50)
-                .HasColumnName("City");
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
-            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CityName).HasMaxLength(50);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
         });
 
@@ -104,13 +90,8 @@ public partial class HRMSDbContext : DbContext
 
             entity.ToTable("Company");
 
-            entity.Property(e => e.CompanyId).ValueGeneratedNever();
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
-            entity.Property(e => e.EditedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CompanyId).HasDefaultValueSql("nextval('company_id_seq'::regclass)");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.Name).HasMaxLength(50);
         });
@@ -121,75 +102,9 @@ public partial class HRMSDbContext : DbContext
 
             entity.ToTable("Country");
 
-            entity.Property(e => e.CountryId).ValueGeneratedNever();
-            entity.Property(e => e.Country1)
-                .HasMaxLength(50)
-                .HasColumnName("Country");
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
-            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CountryName).HasMaxLength(50);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-        });
-
-        modelBuilder.Entity<Department>(entity =>
-        {
-            entity.HasKey(e => e.DepartmentId).HasName("Department_pkey");
-
-            entity.ToTable("Department");
-
-            entity.Property(e => e.DepartmentId).ValueGeneratedNever();
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
-            entity.Property(e => e.Department1)
-                .HasMaxLength(50)
-                .HasColumnName("Department");
-            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
-            entity.Property(e => e.IsActive).HasDefaultValue(true);
-        });
-
-        modelBuilder.Entity<Designation>(entity =>
-        {
-            entity.HasKey(e => e.DesignationId).HasName("Designation_pkey");
-
-            entity.ToTable("Designation");
-
-            entity.Property(e => e.DesignationId).ValueGeneratedNever();
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
-            entity.Property(e => e.Designation1)
-                .HasMaxLength(50)
-                .HasColumnName("Designation");
-            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
-            entity.Property(e => e.IsActive).HasDefaultValue(true);
-        });
-
-        modelBuilder.Entity<ExceptionLog>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("ExceptionLogs_pkey");
-
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
-        });
-
-        modelBuilder.Entity<Language>(entity =>
-        {
-            entity.HasKey(e => e.LanguageId).HasName("Language_pkey");
-
-            entity.ToTable("Language");
-
-            entity.Property(e => e.LanguageId).ValueGeneratedNever();
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
-            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
-            entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.Language1)
-                .HasMaxLength(50)
-                .HasColumnName("Language");
         });
 
         modelBuilder.Entity<Reason>(entity =>
@@ -198,7 +113,7 @@ public partial class HRMSDbContext : DbContext
 
             entity.ToTable("Reason");
 
-            entity.Property(e => e.ReasonId).HasDefaultValueSql("nextval('reasonid_seq'::regclass)");
+            entity.Property(e => e.ReasonId).HasDefaultValueSql("nextval('reason_id_seq'::regclass)");
             entity.Property(e => e.EditedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.NewValue).HasColumnType("jsonb");
             entity.Property(e => e.OldValue).HasColumnType("jsonb");
@@ -245,28 +160,9 @@ public partial class HRMSDbContext : DbContext
 
             entity.ToTable("State");
 
-            entity.Property(e => e.StateId).ValueGeneratedNever();
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
-            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.State1)
-                .HasMaxLength(50)
-                .HasColumnName("State");
-        });
-
-        modelBuilder.Entity<Team>(entity =>
-        {
-            entity.HasKey(e => e.TeamId).HasName("Teams_pkey");
-
-            entity.Property(e => e.TeamId).ValueGeneratedNever();
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
-            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
-            entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.TeamName).HasMaxLength(50);
+            entity.Property(e => e.StateName).HasMaxLength(50);
         });
 
         modelBuilder.Entity<User>(entity =>

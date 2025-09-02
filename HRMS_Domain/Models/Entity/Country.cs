@@ -7,11 +7,11 @@ public partial class Country
 {
     public short CountryId { get; set; }
 
-    public string Country1 { get; set; } = null!;
+    public string CountryName { get; set; } = null!;
 
-    public bool? IsActive { get; set; }
+    public bool? IsActive { get; set; } = true;
 
-    public int? AddedBy { get; set; }
+    public int AddedBy { get; set; }
 
     public int? EditedBy { get; set; }
 

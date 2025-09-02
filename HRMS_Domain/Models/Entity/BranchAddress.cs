@@ -23,13 +23,13 @@ public partial class BranchAddress
 
     public short BranchId { get; set; }
 
-    public bool? IsActive { get; set; }
+    public bool? IsActive { get; set; } = true;
 
-    public int? AddedBy { get; set; }
+    public int AddedBy { get; set; }
 
     public int? EditedBy { get; set; }
 
-    public DateTime? CreatedAt { get; set; }
+    public DateTime CreatedAt { get; set; }
 
     public DateTime? EditedAt { get; set; }
 

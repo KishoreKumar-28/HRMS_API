@@ -1,11 +1,11 @@
-using HRMS_Domain.Utilities.ExceptionHandling;
-using HRMS_Domain.Utilities.RateLimiting;
-using HRMS_Domain.Context;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 using HRMS_API.Extensions;
+using HRMS_Domain.Context;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.ExceptionHandling;
+using HRMS_Domain.Utilities.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
