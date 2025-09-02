@@ -56,7 +56,7 @@ public partial class HRMSDbContext : DbContext
 
             entity.ToTable("Country");
 
-            entity.Property(e => e.CountryId).ValueGeneratedNever();
+            entity.Property(e => e.CountryId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CountryName).HasMaxLength(50);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
@@ -143,8 +143,9 @@ public partial class HRMSDbContext : DbContext
             entity.ToTable("Reason");
 
             entity.Property(e => e.ReasonId).UseIdentityAlwaysColumn();
-            entity.Property(e => e.ColumnName).HasMaxLength(200);
             entity.Property(e => e.EditedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.NewValue).HasColumnType("jsonb");
+            entity.Property(e => e.OldValue).HasColumnType("jsonb");
             entity.Property(e => e.TableName).HasMaxLength(150);
         });
 
@@ -168,8 +169,10 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.ShiftId).ValueGeneratedNever();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.EndTime).HasPrecision(4, 2);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.ShiftName).HasMaxLength(20);
+            entity.Property(e => e.StartTime).HasPrecision(4, 2);
         });
 
         modelBuilder.Entity<State>(entity =>
@@ -178,7 +181,7 @@ public partial class HRMSDbContext : DbContext
 
             entity.ToTable("State");
 
-            entity.Property(e => e.StateId).ValueGeneratedNever();
+            entity.Property(e => e.StateId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.StateName).HasMaxLength(50);
@@ -193,6 +196,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.TeamName).HasMaxLength(50);
         });
+        modelBuilder.HasSequence("country_id_seq");
         modelBuilder.HasSequence("reason_id_seq");
 
         OnModelCreatingPartial(modelBuilder);

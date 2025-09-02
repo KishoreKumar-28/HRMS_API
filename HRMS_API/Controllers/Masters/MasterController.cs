@@ -7,23 +7,23 @@ namespace HRMS_API.Controllers.Masters
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class RoleController : ControllerBase
+    public class MasterController : ControllerBase
     {
         private readonly IMasterService _masterService;
 
-        public RoleController(IMasterService roleService)
+        public MasterController(IMasterService roleService)
         {
             _masterService = roleService;
         }
-
-        [HttpGet]
+        [HttpGet("Roles")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         public async Task<ActionResult<IEnumerable<Role>>> GetRoles([FromQuery] short? id, [FromQuery] string? name)
         {
             var roles = await _masterService.GetRolesAsync(id, name);
             return Ok(roles);
         }
-        [HttpPost]
+
+        [HttpPost("Roles")]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -39,7 +39,8 @@ namespace HRMS_API.Controllers.Masters
 
             return StatusCode(StatusCodes.Status201Created);
         }
-        [HttpPut("Update")]
+
+        [HttpPut("Roles")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> UpdateRole([FromQuery] short id, [FromQuery] string roleName)
@@ -55,16 +56,14 @@ namespace HRMS_API.Controllers.Masters
             return StatusCode(StatusCodes.Status200OK);
         }
 
-
-
-        [HttpDelete("delete")] 
+        [HttpDelete("Roles")] 
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> DeleteRole([FromQuery] short id)
         {
             if (id <= 0)
-                return BadRequest("EditedBy must be greater than 0.");
+                return BadRequest("Id must be greater than 0.");
 
             var deleted = await _masterService.DeleteRoleAsync(id);
 
@@ -74,6 +73,112 @@ namespace HRMS_API.Controllers.Masters
             return StatusCode(StatusCodes.Status204NoContent);
         }
 
+        [HttpGet("countries")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        public async Task<ActionResult<IEnumerable<Country>>> GetCountries([FromQuery] short? id, [FromQuery] string? name)
+        {
+            var countries = await _masterService.GetCountriesAsync(id, name);
+            return Ok(countries);
+        }
+
+        [HttpPost("countries")]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> AddCountry([FromQuery] string countryName)
+        {
+            if (string.IsNullOrEmpty(countryName))
+                return BadRequest("CountryName should not be null or empty.");
+
+            await _masterService.AddCountryAsync(countryName);
+            return StatusCode(StatusCodes.Status201Created);
+        }
+
+        [HttpPut("countries")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> UpdateCountry([FromQuery] short id, [FromQuery] string countryName)
+        {
+            if (string.IsNullOrWhiteSpace(countryName))
+                return BadRequest("CountryName should not be null or empty.");
+
+            var result = await _masterService.UpdateCountryAsync(id, countryName);
+
+            if (!result)
+                return NotFound();
+
+            return Ok();
+        }
+
+        [HttpDelete("countries")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> DeleteCountry([FromQuery] short id)
+        {
+            if (id <= 0)
+                return BadRequest("Id must be greater than 0.");
+
+            var deleted = await _masterService.DeleteCountryAsync(id);
+
+            if (!deleted)
+                return NotFound();
+
+            return NoContent();
+        }
+        [HttpGet("states")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        public async Task<ActionResult<IEnumerable<State>>> GetStates([FromQuery] short? id, [FromQuery] string? name)
+        {
+            var states = await _masterService.GetStatesAsync(id, name);
+            return Ok(states);
+        }
+
+        [HttpPost("states")]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> AddState([FromQuery] string stateName)
+        {
+            if (string.IsNullOrEmpty(stateName))
+                return BadRequest("StateName should not be null or empty.");
+           
+
+            await _masterService.AddStateAsync(stateName);
+            return StatusCode(StatusCodes.Status201Created);
+        }
+
+        [HttpPut("states")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> UpdateState([FromQuery] short id, [FromQuery] string stateName)
+        {
+            if (string.IsNullOrWhiteSpace(stateName))
+                return BadRequest("StateName should not be null or empty.");
+           
+
+            var result = await _masterService.UpdateStateAsync(id, stateName);
+
+            if (!result)
+                return NotFound();
+
+            return Ok();
+        }
+
+        [HttpDelete("states")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> DeleteState([FromQuery] short id)
+        {
+            if (id <= 0)
+                return BadRequest("Id must be greater than 0.");
+
+            var deleted = await _masterService.DeleteStateAsync(id);
+
+            if (!deleted)
+                return NotFound();
+
+            return NoContent();
+        }
 
     }
 }

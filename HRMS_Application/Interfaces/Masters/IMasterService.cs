@@ -9,13 +9,16 @@ namespace HRMS_Application.Interfaces.Masters
     {
 
         Task<IEnumerable<Role>> GetRolesAsync(short? id, string? name);
-
-
         Task AddRoleAsync(string roleName);
-
         Task<bool> UpdateRoleAsync(short id, string roleName);
-
-      
         Task<bool> DeleteRoleAsync(short id);
+        Task<IEnumerable<Country>> GetCountriesAsync(short? id, string? name);
+        Task AddCountryAsync(string countryName);
+        Task<bool> UpdateCountryAsync(short id, string countryName);
+        Task<bool> DeleteCountryAsync(short id);
+        Task<IEnumerable<State>> GetStatesAsync(short? id, string? name);
+        Task AddStateAsync(string stateName);
+        Task<bool> UpdateStateAsync(short id, string stateName);
+        Task<bool> DeleteStateAsync(short id);
     }
 }

@@ -36,6 +36,52 @@ namespace HRMS_Application.Services.Masters
         {
             return await _masterRepository.DeleteRoleAsync(id);
         }
+        public async Task<IEnumerable<Country>> GetCountriesAsync(short? id, string? name)
+        {
+            return await _masterRepository.GetCountriesAsync(id, name);
+        }
 
+        public async Task AddCountryAsync(string countryName)
+        {
+            if (string.IsNullOrWhiteSpace(countryName))
+                throw new ArgumentException("CountryName cannot be null or empty", nameof(countryName));
+
+            await _masterRepository.AddCountryAsync(countryName);
+        }
+
+        public async Task<bool> UpdateCountryAsync(short id, string countryName)
+        {
+            return await _masterRepository.UpdateCountryAsync(id, countryName);
+        }
+
+        public async Task<bool> DeleteCountryAsync(short id)
+        {
+            return await _masterRepository.DeleteCountryAsync(id);
+        }
+        public async Task<IEnumerable<State>> GetStatesAsync(short? id, string? name)
+        {
+            return await _masterRepository.GetStatesAsync(id, name);
+        }
+
+        public async Task AddStateAsync(string stateName)
+        {
+           
+
+            await _masterRepository.AddStateAsync(stateName);
+        }
+
+        public async Task<bool> UpdateStateAsync(short id, string stateName)
+        {
+            
+
+            return await _masterRepository.UpdateStateAsync(id, stateName);
+        }
+
+        public async Task<bool> DeleteStateAsync(short id)
+        {
+          
+
+            return await _masterRepository.DeleteStateAsync(id);
+        }
     }
 }
