@@ -1,5 +1,4 @@
 ﻿using HRMS_Domain.Models.DTOs.JWT;
-using HRMS_Domain.Utilities.Security;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System;

@@ -7,7 +7,7 @@ using System.Security.Claims;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace HRMS_Domain.Utilities.Security
+namespace HRMS_Domain.Utilities.JWT
 {
     public sealed class CurrentUserAccessor
     {
