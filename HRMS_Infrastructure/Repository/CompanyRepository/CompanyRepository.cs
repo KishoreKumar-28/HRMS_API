@@ -1,0 +1,136 @@
+﻿using HRMS_Domain.Constants;
+using HRMS_Domain.Context;
+using HRMS_Domain.Models.Entity;
+using HRMS_Infrastructure.Interfaces.ICompanyrepository;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Text.Json;
+using System.Threading.Tasks;
+
+namespace HRMS_Infrastructure.Repository.CompanyRepo
+{
+    public class CompanyRepository : ICompanyRepository
+    {
+        private readonly HRMSDbContext _context;
+
+        public CompanyRepository(HRMSDbContext context)
+        {
+            _context = context;
+        }
+
+        public async Task AddCompany(string companyName)
+        {
+            var company = new Company
+            {
+                Name = companyName,                
+                AddedBy = 12,
+                CreatedAt = DateTime.UtcNow                
+            };
+
+            _context.Companies.Add(company);
+            await _context.SaveChangesAsync();
+
+            var newValueJson = JsonDocument.Parse(
+                JsonSerializer.Serialize(company));
+
+            var reason = new Reason
+            {
+                TableName = TableConstants.Company,
+                RecordId = company.CompanyId,
+                OldValue = null,
+                NewValue = newValueJson,
+                ReasonText = "Added new Company",
+                EditBy = 12,
+                EditedAt = DateTime.UtcNow
+            };
+            
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            company.ReasonId = reason.ReasonId;
+            _context.Companies.Update(company);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task UpdateCompany(short companyId, string companyName)
+        {
+            var company = await _context.Companies.FindAsync(companyId);
+            if (company == null || String.IsNullOrEmpty(companyName)) throw new KeyNotFoundException("Company not found");
+
+            var oldValue = JsonSerializer.SerializeToDocument(company);
+
+            company.Name = companyName;            
+            company.EditedBy = 12;
+            company.EditedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            var newValue = JsonSerializer.SerializeToDocument(company);
+
+            var reason = new Reason
+            {
+                TableName = TableConstants.Company,
+                RecordId = company.CompanyId,
+                OldValue = oldValue,
+                NewValue = newValue,
+                ReasonText = "Updated company details",
+                EditBy = 12,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task<IEnumerable<Company>> GetCompanies(short? id = null)
+        {
+            if (id.HasValue)
+            {
+                var company = await _context.Companies
+                    .Where(c => c.CompanyId == id.Value && c.IsActive == true)
+                    .ToListAsync();
+                return company;
+            }
+
+            return await _context.Companies.Where(c => c.IsActive == true).ToListAsync();
+        }
+
+        public async Task DeleteCompany(short companyId)
+        {
+            var company = await _context.Companies.FindAsync(companyId);
+            if (company == null) throw new KeyNotFoundException("Company not found");
+
+            var oldValue = JsonSerializer.SerializeToDocument(company);
+
+            company.IsActive = false;
+            company.EditedAt = DateTime.UtcNow;
+
+            _context.Companies.Update(company);
+            await _context.SaveChangesAsync();
+
+            var newValue = JsonSerializer.SerializeToDocument(company);
+
+            var reason = new Reason
+            {
+                TableName = TableConstants.Company,
+                RecordId = company.CompanyId,
+                OldValue = oldValue,
+                NewValue = newValue,
+                ReasonText = "Company marked as inactive (soft delete)",
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            company.ReasonId = reason.ReasonId;
+            _context.Companies.Update(company);
+            await _context.SaveChangesAsync();
+        }
+
+    }
+}
