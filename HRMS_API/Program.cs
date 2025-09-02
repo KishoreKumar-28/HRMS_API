@@ -1,15 +1,17 @@
-using HRMS_Domain.Utilities.ErrorHandling;
+using HRMS_Domain.Utilities.ExceptionHandling;
 using HRMS_Domain.Utilities.RateLimiting;
 using HRMS_Domain.Context;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 using HRMS_API.Extensions;
+using HRMS_Domain.Utilities.JWT;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddDbContext<HRMSDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+builder.Services.AddJwtAuth(builder.Configuration);
 builder.Services.AddGlobalExceptionHandling();
 builder.Services.AddHrmsRateLimiting();
 builder.Services.AddApplicationServices();

@@ -1,6 +1,6 @@
 ﻿using System.Text.Json.Serialization;
 
-namespace HRMS_Domain.Models.DTOs
+namespace HRMS_Domain.Models.DTOs.ExceptionHandler
 {
     public sealed class ErrorResponse
     {
