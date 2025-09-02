@@ -1,10 +1,11 @@
-using HRMS_Domain.Utilities.ErrorHandling;
+using HRMS_Domain.Utilities.ExceptionHandling;
 using HRMS_Domain.Utilities.RateLimiting;
+using HRMS_Domain.Utilities.Security;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
-
+builder.Services.AddJwtAuth(builder.Configuration);
 builder.Services.AddGlobalExceptionHandling();
 builder.Services.AddHrmsRateLimiting();
 builder.Services.AddControllers();

@@ -1,4 +1,5 @@
-﻿using HRMS_Domain.Models.DTOs;
+﻿using HRMS_Domain.Models.DTOs.ExceptionHandler;
+using HRMS_Domain.Models.DTOs.RateLimiting;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
