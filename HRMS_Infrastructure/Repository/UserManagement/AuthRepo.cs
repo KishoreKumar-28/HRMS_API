@@ -19,7 +19,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             => _db.Users.AsNoTracking()
                 .FirstOrDefaultAsync(u =>
                     u.IsActive == true &&
-                    (u.UserName == userOrEmail || u.Email == userOrEmail), ct);
+                    (u.UserName == userOrEmail || u.Email == userOrEmail || u.EmployeeCode == userOrEmail), ct);
 
         public async Task<string?> GetRoleNameAsync(short? roleId, CancellationToken ct = default)
         {

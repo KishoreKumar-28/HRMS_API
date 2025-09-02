@@ -24,10 +24,10 @@ namespace HRMS_Application.Services.Auth
 
         public async Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken ct = default)
         {
-            if (string.IsNullOrWhiteSpace(request.UserNameOrEmail) || string.IsNullOrWhiteSpace(request.Password))
+            if (string.IsNullOrWhiteSpace(request.UserNameOrEmailOrEmpCode) || string.IsNullOrWhiteSpace(request.Password))
                 throw new ArgumentException("Username/email and password are required.");
 
-            var user = await _users.FindByUserOrEmailAsync(request.UserNameOrEmail, ct)
+            var user = await _users.FindByUserOrEmailAsync(request.UserNameOrEmailOrEmpCode, ct)
                        ?? throw new UnauthorizedAccessException("Invalid credentials.");
 
             if (!PasswordHelper.Verify(request.Password, user.Password))
