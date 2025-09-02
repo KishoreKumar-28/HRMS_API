@@ -1,16 +1,18 @@
 using HRMS_Domain.Utilities.ErrorHandling;
 using HRMS_Domain.Utilities.RateLimiting;
+using HRMS_Domain.Context;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
+using HRMS_API.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
-
+builder.Services.AddControllers();
+builder.Services.AddDbContext<HRMSDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddGlobalExceptionHandling();
 builder.Services.AddHrmsRateLimiting();
-builder.Services.AddControllers();
-
-builder.Services.AddControllers();
-
+builder.Services.AddApplicationServices();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
@@ -21,10 +23,7 @@ builder.Services.AddSwaggerGen(c =>
     });
 });
 
-
 var app = builder.Build();
-app.UseGlobalExceptionHandling();
-app.UseHrmsRateLimiting();
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -36,7 +35,9 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseHrmsRateLimiting();
 
+app.UseGlobalExceptionHandling();
 app.UseAuthorization();
 
 app.MapControllers();
