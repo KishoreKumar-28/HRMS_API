@@ -1,0 +1,41 @@
+﻿using HRMS_Application.Interfaces.Masters;
+using HRMS_Domain.Models.Entity;
+using HRMS_Infrastructure.Interfaces.Masters;
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+
+namespace HRMS_Application.Services.Masters
+{
+    public class MasterService : IMasterService
+    {
+        private readonly IMasterRepo _masterRepository;
+
+        public MasterService(IMasterRepo roleRepository)
+        {
+            _masterRepository = roleRepository;
+        }
+        public async Task<IEnumerable<Role>> GetRolesAsync(short? id, string? name)
+        {
+            return await _masterRepository.GetRolesAsync(id, name);
+        }
+
+        public async Task AddRoleAsync(string roleName)
+        {
+            if (string.IsNullOrWhiteSpace(roleName))
+                throw new ArgumentException("RoleName cannot be null or empty", nameof(roleName));
+            await _masterRepository.AddRoleAsync(roleName);
+        }
+        // Service
+        public async Task<bool> UpdateRoleAsync(short id, string roleName)
+        {
+            return await _masterRepository.UpdateRoleAsync(id, roleName);
+        }
+
+        public async Task<bool> DeleteRoleAsync(short id)
+        {
+            return await _masterRepository.DeleteRoleAsync(id);
+        }
+
+    }
+}

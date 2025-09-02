@@ -1,0 +1,25 @@
+﻿using System;
+using System.Collections.Generic;
+
+namespace HRMS_Domain.Models.Entity;
+
+public partial class Role
+{
+    public short RoleId { get; set; }
+
+    public string RoleName { get; set; } = null!;
+
+    public bool? IsActive { get; set; }
+
+    public int? AddedBy { get; set; }
+
+    public int? EditedBy { get; set; }
+
+    public DateTime CreatedAt { get; set; }
+
+    public DateTime? EditedAt { get; set; }
+
+    public long? ReasonId { get; set; }
+
+    public virtual ICollection<MenuTransaction> MenuTransactions { get; set; } = new List<MenuTransaction>();
+}
