@@ -11,5 +11,6 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
     public interface IUserManagement
     {
         Task<IEnumerable<UserDto>> GetUserListAsync(int? branchId = null, int? userId = null, string? userName = null,int? departmentId=null,int? teamId=null,int? reportingToId=null);
+        Task<bool> CreateOrUpdateUserAsync(UserInDto dto);
     }
 }

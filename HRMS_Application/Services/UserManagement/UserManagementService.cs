@@ -20,5 +20,10 @@ namespace HRMS_Application.Services.UserManagement
         {
            return await  _userManagement.GetUserListAsync(branchId, userId, userName,departmentId,teamId,reportingToId);
         }
+
+        public async Task<bool> CreateOrUpdateUserAsync(UserInDto dto)
+        {
+            return await _userManagement.CreateOrUpdateUserAsync(dto);
+        }
     }
 }
