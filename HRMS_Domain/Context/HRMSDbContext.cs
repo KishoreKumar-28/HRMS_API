@@ -26,6 +26,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<Designation> Designations { get; set; }
 
+    public virtual DbSet<ExceptionLog> ExceptionLogs { get; set; }
+
     public virtual DbSet<Language> Languages { get; set; }
 
     public virtual DbSet<Reason> Reasons { get; set; }
@@ -164,6 +166,15 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsActive).HasDefaultValue(true);
         });
 
+        modelBuilder.Entity<ExceptionLog>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("ExceptionLogs_pkey");
+
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+        });
+
         modelBuilder.Entity<Language>(entity =>
         {
             entity.HasKey(e => e.LanguageId).HasName("Language_pkey");
@@ -187,12 +198,10 @@ public partial class HRMSDbContext : DbContext
 
             entity.ToTable("Reason");
 
-            entity.Property(e => e.ReasonId).ValueGeneratedNever();
-            entity.Property(e => e.ColumnName).HasMaxLength(200);
-            entity.Property(e => e.EditedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
-            entity.Property(e => e.Reason1).HasColumnName("Reason");
+            entity.Property(e => e.ReasonId).HasDefaultValueSql("nextval('reasonid_seq'::regclass)");
+            entity.Property(e => e.EditedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.NewValue).HasColumnType("jsonb");
+            entity.Property(e => e.OldValue).HasColumnType("jsonb");
             entity.Property(e => e.TableName).HasMaxLength(150);
         });
 
@@ -266,6 +275,7 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasIndex(e => e.Email, "Users_Email_key").IsUnique();
 
+            entity.Property(e => e.UserId).HasDefaultValueSql("nextval('userid_seq'::regclass)");
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.Email).HasMaxLength(200);
             entity.Property(e => e.EmployeeCode).HasMaxLength(10);
@@ -290,6 +300,8 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.ScheduleName).HasMaxLength(50);
             entity.Property(e => e.StartDay).HasMaxLength(20);
         });
+        modelBuilder.HasSequence("reasonid_seq");
+        modelBuilder.HasSequence("userid_seq");
 
         OnModelCreatingPartial(modelBuilder);
     }

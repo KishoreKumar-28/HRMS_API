@@ -3,10 +3,12 @@ using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using Microsoft.EntityFrameworkCore;
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace HRMS_Infrastructure.Repository.UserManagement
@@ -126,11 +128,77 @@ namespace HRMS_Infrastructure.Repository.UserManagement
          ReasonId = u.ReasonId,
          ReasonName = _hRMSDbContext.Reasons
              .Where(r => r.ReasonId == u.ReasonId)
-             .Select(r => r.Reason1)
+             .Select(r => r.ReasonText)
              .FirstOrDefault()
      })
      .ToListAsync();
             return userList;
+        }
+
+        public async Task<bool> CreateOrUpdateUserAsync(UserInDto dto)
+        {
+            var isUpdate = dto.UserId > 0;
+            User user;
+            string? oldUserSnapshot = null;
+
+
+            if (isUpdate)
+            {
+                user = await _hRMSDbContext.Users.FindAsync(dto.UserId);
+                if (user == null)
+                    throw new KeyNotFoundException($"User with ID {dto.UserId} not found.");
+                oldUserSnapshot = JsonSerializer.Serialize(user);
+                user.EditedAt = DateTime.UtcNow;
+                user.EditedBy = dto.EditedBy;
+            }
+            else
+            {
+                user = new User
+                {
+                    CreatedAt = DateTime.UtcNow,
+                    AddedBy = dto.AddedBy
+                };
+
+                _hRMSDbContext.Users.Add(user);
+            }
+
+            // Common mapping
+            user.UserName = dto.UserName;
+            user.Email = dto.Email;
+            user.Password = dto.Password;
+            user.EmployeeCode = dto.EmployeeCode;
+            user.RoleId = dto.RoleId;
+            user.BranchId = dto.BranchId;
+            user.DepartmentId = dto.DepartmentId;
+            user.TeamId = dto.TeamId;
+            user.DesignationId = dto.DesignationId;
+            user.ReportingTo = dto.ReportingTo;
+            user.WeekScheduleId = dto.WeekScheduleId;
+            user.ShiftId = dto.ShiftId;
+            user.IsActive = dto.IsActive;
+
+            await _hRMSDbContext.SaveChangesAsync();
+
+            var oldUserJson = isUpdate ? JsonSerializer.Serialize(oldUserSnapshot) : null;
+            var newUserJson = JsonSerializer.Serialize(user);
+            var reason = new Reason
+            {
+                TableName = "Users",
+                RecordId = user.UserId,
+                OldValue = oldUserJson != null ? JsonDocument.Parse(oldUserJson) : null,
+                NewValue = JsonDocument.Parse(newUserJson),
+                ReasonText = isUpdate ? dto.ReasonToEdit : "Created new user",
+                EditBy = dto.EditedBy ?? dto.AddedBy,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _hRMSDbContext.Reasons.Add(reason);
+            await _hRMSDbContext.SaveChangesAsync();
+
+            // Update ReasonId in User table
+            user.ReasonId = reason.ReasonId;
+            await _hRMSDbContext.SaveChangesAsync();
+            return true;
         }
     }
 }
