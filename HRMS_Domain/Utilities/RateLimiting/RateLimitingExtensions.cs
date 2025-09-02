@@ -1,4 +1,5 @@
-﻿using HRMS_Domain.Models.DTOs;
+﻿using HRMS_Domain.Models.DTOs.ExceptionHandler;
+using HRMS_Domain.Models.DTOs.RateLimiting;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -124,7 +125,7 @@ namespace HRMS_Domain.Utilities.RateLimiting
         private static string? GetUserId(HttpContext ctx)
         {
             // Prefer a stable user id claim if authenticated
-            return ctx.User?.FindFirst("id")?.Value
+            return ctx.User?.FindFirst("uid")?.Value
                 ?? ctx.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value
                 ?? ctx.User?.Identity?.Name;
         }

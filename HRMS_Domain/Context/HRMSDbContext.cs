@@ -22,11 +22,27 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<Country> Countries { get; set; }
 
+    public virtual DbSet<Department> Departments { get; set; }
+
+    public virtual DbSet<Designation> Designations { get; set; }
+
+    public virtual DbSet<ExceptionLog> ExceptionLogs { get; set; }
+
+    public virtual DbSet<Language> Languages { get; set; }
+
     public virtual DbSet<Reason> Reasons { get; set; }
+
+    public virtual DbSet<Role> Roles { get; set; }
+
+    public virtual DbSet<Shift> Shifts { get; set; }
 
     public virtual DbSet<State> States { get; set; }
 
+    public virtual DbSet<Team> Teams { get; set; }
+
     public virtual DbSet<User> Users { get; set; }
+
+    public virtual DbSet<WeekSchedule> WeekSchedules { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -104,6 +120,40 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.TableName).HasMaxLength(150);
         });
 
+        modelBuilder.Entity<Role>(entity =>
+        {
+            entity.HasKey(e => e.RoleId).HasName("Role_pkey");
+
+            entity.ToTable("Role");
+
+            entity.Property(e => e.RoleId).ValueGeneratedNever();
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Role1)
+                .HasMaxLength(50)
+                .HasColumnName("Role");
+        });
+
+        modelBuilder.Entity<Shift>(entity =>
+        {
+            entity.HasKey(e => e.ShiftId).HasName("Shift_pkey");
+
+            entity.ToTable("Shift");
+
+            entity.Property(e => e.ShiftId).ValueGeneratedNever();
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.EndTime).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.ShiftName).HasMaxLength(20);
+            entity.Property(e => e.StartTime).HasColumnType("timestamp without time zone");
+        });
+
         modelBuilder.Entity<State>(entity =>
         {
             entity.HasKey(e => e.StateId).HasName("State_pkey");
@@ -121,6 +171,7 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasIndex(e => e.Email, "Users_Email_key").IsUnique();
 
+            entity.Property(e => e.UserId).HasDefaultValueSql("nextval('userid_seq'::regclass)");
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.Email).HasMaxLength(200);
             entity.Property(e => e.EmployeeCode).HasMaxLength(10);
@@ -128,10 +179,25 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.Password).HasMaxLength(20);
             entity.Property(e => e.UserName).HasMaxLength(200);
         });
-        modelBuilder.HasSequence("branch_id_seq");
-        modelBuilder.HasSequence("branchaddress_id_seq");
-        modelBuilder.HasSequence("company_id_seq");
-        modelBuilder.HasSequence("reason_id_seq");
+
+        modelBuilder.Entity<WeekSchedule>(entity =>
+        {
+            entity.HasKey(e => e.WeekScheduleId).HasName("WeekSchedule_pkey");
+
+            entity.ToTable("WeekSchedule");
+
+            entity.Property(e => e.WeekScheduleId).ValueGeneratedNever();
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.EndDay).HasMaxLength(10);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.ScheduleName).HasMaxLength(50);
+            entity.Property(e => e.StartDay).HasMaxLength(20);
+        });
+        modelBuilder.HasSequence("reasonid_seq");
+        modelBuilder.HasSequence("userid_seq");
 
         OnModelCreatingPartial(modelBuilder);
     }

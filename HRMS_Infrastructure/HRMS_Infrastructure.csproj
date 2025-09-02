@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <Folder Include="Configuration\" />
+    <Folder Include="Repository\Auth\" />
   </ItemGroup>
 
   <ItemGroup>
@@ -22,7 +23,6 @@
   </ItemGroup>
 
   <ItemGroup>
-
     <ProjectReference Include="..\HRMS_Domain\HRMS_Domain.csproj" />
   </ItemGroup>
 

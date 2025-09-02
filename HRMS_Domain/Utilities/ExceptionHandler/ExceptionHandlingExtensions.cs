@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Builder;
+﻿using HRMS_Domain.Utilities.ExceptionHandling;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
@@ -6,7 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace HRMS_Domain.Utilities.ErrorHandling
+namespace HRMS_Domain.Utilities.ExceptionHandling
 {
     public static class ExceptionHandlingExtensions
     {

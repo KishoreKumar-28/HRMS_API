@@ -1,38 +1,20 @@
-using HRMS_Infrastructure.Repository.CompanyRepo;
-using HRMS_Domain.Context;
-using HRMS_Domain.Utilities.ErrorHandling;
-using HRMS_Domain.Utilities.RateLimiting;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
-using HRMS_Infrastructure.Interfaces.ICompanyrepository;
-using HRMS_Application.Interfaces.ICompanyService;
-using HRMS_Application.Services.CompanyService;
-using HRMS_Infrastructure.Interfaces.ICompanyBranchRepository;
-using HRMS_Infrastructure.Repository.CompanyBranchRepository;
-using HRMS_Application.Interfaces;
-using HRMS_Application.Services;
+using HRMS_API.Extensions;
+using HRMS_Domain.Context;
+using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.ExceptionHandling;
+using HRMS_Domain.Utilities.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
-
-
-#region DB connection
+builder.Services.AddControllers();
 builder.Services.AddDbContext<HRMSDbContext>(options =>
-options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
-#endregion
-
-// Add services to the container.
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+builder.Services.AddJwtAuth(builder.Configuration);
 builder.Services.AddGlobalExceptionHandling();
 builder.Services.AddHrmsRateLimiting();
-builder.Services.AddControllers();
-
-#region Dependency Injection
-builder.Services.AddScoped<ICompanyRepository, CompanyRepository>();
-builder.Services.AddScoped<ICompanyService, CompanyService>();
-
-builder.Services.AddScoped<ICompanyBranchRepository, CompanyBranchRepository>();
-builder.Services.AddScoped<ICompanyBranchService, CompanyBranchService>();
-#endregion
+builder.Services.AddApplicationServices();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
@@ -43,10 +25,7 @@ builder.Services.AddSwaggerGen(c =>
     });
 });
 
-
 var app = builder.Build();
-app.UseGlobalExceptionHandling();
-app.UseHrmsRateLimiting();
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -58,7 +37,9 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseHrmsRateLimiting();
 
+app.UseGlobalExceptionHandling();
 app.UseAuthorization();
 
 app.MapControllers();
