@@ -9,9 +9,9 @@ public partial class Shift
 
     public string ShiftName { get; set; } = null!;
 
-    public DateTime StartTime { get; set; }
+    public decimal StartTime { get; set; }
 
-    public DateTime EndTime { get; set; }
+    public decimal EndTime { get; set; }
 
     public bool? IsActive { get; set; }
 
@@ -19,7 +19,7 @@ public partial class Shift
 
     public int? EditedBy { get; set; }
 
-    public DateTime CreatedAt { get; set; }
+    public DateTime? CreatedAt { get; set; }
 
     public DateTime? EditedAt { get; set; }
 

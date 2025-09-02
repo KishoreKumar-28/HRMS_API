@@ -24,10 +24,9 @@ namespace HRMS_Infrastructure.Repository.UserManagement
         public async Task<string?> GetRoleNameAsync(short? roleId, CancellationToken ct = default)
         {
             if (roleId is null) return null;
-            // NOTE: property is Role1 mapped to column "Role"
             return await _db.Roles.AsNoTracking()
                 .Where(r => r.RoleId == roleId)
-                .Select(r => r.Role1)
+                .Select(r => r.RoleName)
                 .FirstOrDefaultAsync(ct);
         }
     }

@@ -7,7 +7,7 @@ public partial class Department
 {
     public short DepartmentId { get; set; }
 
-    public string Department1 { get; set; } = null!;
+    public string DepartmentName { get; set; } = null!;
 
     public bool? IsActive { get; set; }
 
@@ -15,7 +15,7 @@ public partial class Department
 
     public int? EditedBy { get; set; }
 
-    public DateTime CreatedAt { get; set; }
+    public DateTime? CreatedAt { get; set; }
 
     public DateTime? EditedAt { get; set; }
 

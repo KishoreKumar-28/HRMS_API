@@ -43,8 +43,8 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public string EndDay { get; set; } = null!;
         public short? ShiftId { get; set; }
         public string? ShiftName { get; set; } = null!;
-        public DateTime? StartTime { get; set; } = null!;
-        public DateTime? EndTime{ get; set; } = null!;
+        public decimal? StartTime { get; set; } = null!;
+        public decimal? EndTime{ get; set; } = null!;
         public bool? IsActive { get; set; }
 
         public int? AddedBy { get; set; }
