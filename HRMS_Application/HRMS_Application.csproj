@@ -1,0 +1,28 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="Interfaces\Constants\**" />
+    <EmbeddedResource Remove="Interfaces\Constants\**" />
+    <None Remove="Interfaces\Constants\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="9.0.8">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+  
+    <ProjectReference Include="..\HRMS_Domain\HRMS_Domain.csproj" />
+    <ProjectReference Include="..\HRMS_Infrastructure\HRMS_Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

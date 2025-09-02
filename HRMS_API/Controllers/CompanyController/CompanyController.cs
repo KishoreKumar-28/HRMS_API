@@ -1,6 +1,5 @@
 ﻿using HRMS_Application.Interfaces.ICompanyService;
 using HRMS_Application.Services.CompanyService;
-using HRMS_Domain.Models.DTOs.Companies;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System.Runtime.CompilerServices;
@@ -13,7 +12,7 @@ namespace HRMS_API.Controllers.CompanyController
     {
         private readonly ICompanyService _service;
 
-        public CompanyController(CompanyService service)
+        public CompanyController(ICompanyService service)
         {
             _service = service;
         }
@@ -45,41 +44,45 @@ namespace HRMS_API.Controllers.CompanyController
         [ProducesResponseType(StatusCodes.Status400BadRequest)] 
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Add([FromBody] CompanyDto dto)
+        public async Task<IActionResult> Add([FromQuery] string companyName)
         {
-            if (dto == null)
+            if (String.IsNullOrEmpty(companyName))
             {
                 return BadRequest("Invalid company data.");
             }
 
-            await _service.AddCompany(dto);
+            await _service.AddCompany(companyName);
             return StatusCode(StatusCodes.Status201Created);
         }
 
-        [HttpPut("{id}")]
+        [HttpPut]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Update(short id, [FromBody] CompanyDto dto)
+        public async Task<IActionResult> Update([FromQuery]short companyId, [FromQuery] string companyName)
         {
-            if (dto == null)
+            if (companyId <= 0)
             {
-                return BadRequest("Invalid company data.");
+                return BadRequest("Invalid CompanyId");
             }
 
-            await _service.UpdateCompany(id, dto);
+            await _service.UpdateCompany(companyId, companyName);
             return Ok();
         }
 
-        [HttpDelete("{id}")]
+        [HttpDelete]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Delete(short id)
+        public async Task<IActionResult> Delete(short companyId)
         {
-            await _service.DeleteCompany(id);
+            if (companyId <= 0)
+            {
+                return BadRequest("Invalid CompanyId");
+            }
+            await _service.DeleteCompany(companyId);
             return NoContent();
         }
     }

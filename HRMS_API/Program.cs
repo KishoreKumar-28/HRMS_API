@@ -1,8 +1,17 @@
-using HRMS_API.Utilities.ErrorHandling;
+using HRMS_Infrastructure.Repository.CompanyRepo;
 using HRMS_Domain.Context;
+using HRMS_Domain.Utilities.ErrorHandling;
+using HRMS_Domain.Utilities.RateLimiting;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
+using HRMS_Infrastructure.Interfaces.ICompanyrepository;
+using HRMS_Application.Interfaces.ICompanyService;
+using HRMS_Application.Services.CompanyService;
+using HRMS_Infrastructure.Interfaces.ICompanyBranchRepository;
+using HRMS_Infrastructure.Repository.CompanyBranchRepository;
+using HRMS_Application.Interfaces;
+using HRMS_Application.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,11 +23,16 @@ options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")
 
 // Add services to the container.
 builder.Services.AddGlobalExceptionHandling();
-builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-
+builder.Services.AddHrmsRateLimiting();
 builder.Services.AddControllers();
 
+#region Dependency Injection
+builder.Services.AddScoped<ICompanyRepository, CompanyRepository>();
+builder.Services.AddScoped<ICompanyService, CompanyService>();
+
+builder.Services.AddScoped<ICompanyBranchRepository, CompanyBranchRepository>();
+builder.Services.AddScoped<ICompanyBranchService, CompanyBranchService>();
+#endregion
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
@@ -32,7 +46,7 @@ builder.Services.AddSwaggerGen(c =>
 
 var app = builder.Build();
 app.UseGlobalExceptionHandling();
-// Configure the HTTP request pipeline.
+app.UseHrmsRateLimiting();
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
