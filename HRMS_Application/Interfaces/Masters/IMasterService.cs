@@ -20,5 +20,9 @@ namespace HRMS_Application.Interfaces.Masters
         Task AddStateAsync(string stateName);
         Task<bool> UpdateStateAsync(short id, string stateName);
         Task<bool> DeleteStateAsync(short id);
+        Task<IEnumerable<City>> GetCitiesAsync(short? id, string? name);
+        Task AddCityAsync(string cityName);
+        Task<bool> UpdateCityAsync(short id, string cityName);
+        Task<bool> DeleteCityAsync(short id);
     }
 }

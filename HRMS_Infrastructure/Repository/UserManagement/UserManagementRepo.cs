@@ -58,11 +58,11 @@ namespace HRMS_Infrastructure.Repository.UserManagement
              .Select(r => r.RoleName)
              .FirstOrDefault(),
 
-         BranchId = u.BranchId,
-         BranchName = _hRMSDbContext.Branches
-             .Where(b => b.BranchId == u.BranchId)
-             .Select(b => b.BranchName)
-             .FirstOrDefault(),
+         //BranchId = u.BranchId,
+         //BranchName = _hRMSDbContext.Branches
+         //    .Where(b => b.BranchId == u.BranchId)
+         //    .Select(b => b.BranchName)
+         //    .FirstOrDefault(),
 
          DepartmentId = u.DepartmentId,
          DepartmentName = _hRMSDbContext.Departments
@@ -88,11 +88,11 @@ namespace HRMS_Infrastructure.Repository.UserManagement
              .Select(r => r.UserName)
              .FirstOrDefault(),
 
-         WeekScheduleId = u.WeekScheduleId,
-         WeekScheduleName = _hRMSDbContext.WeekSchedules
-         .Where(r => r.WeekScheduleId==u.WeekScheduleId)
-         .Select(r=>r.ScheduleName)
-         .FirstOrDefault(),
+         //WeekScheduleId = u.WeekScheduleId,
+         //WeekScheduleName = _hRMSDbContext.WeekSchedules
+         //.Where(r => r.WeekScheduleId==u.WeekScheduleId)
+         //.Select(r=>r.ScheduleName)
+         //.FirstOrDefault(),
 
          ShiftId = u.ShiftId,
          ShiftName = _hRMSDbContext.Shifts

@@ -83,5 +83,25 @@ namespace HRMS_Application.Services.Masters
 
             return await _masterRepository.DeleteStateAsync(id);
         }
+        public async Task<IEnumerable<City>> GetCitiesAsync(short? id, string? name)
+        {
+            return await _masterRepository.GetCitiesAsync(id, name);
+        }
+
+        public async Task AddCityAsync(string cityName)
+        {
+            await _masterRepository.AddCityAsync(cityName);
+        }
+
+        public async Task<bool> UpdateCityAsync(short id, string cityName)
+        {
+            return await _masterRepository.UpdateCityAsync(id, cityName);
+        }
+
+        public async Task<bool> DeleteCityAsync(short id)
+        {
+            return await _masterRepository.DeleteCityAsync(id);
+        }
+
     }
 }

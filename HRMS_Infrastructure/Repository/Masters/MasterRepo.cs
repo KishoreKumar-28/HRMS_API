@@ -390,6 +390,130 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             return true;
         }
+        public async Task<IEnumerable<City>> GetCitiesAsync(short? id, string? name)
+        {
+            var query = _context.Cities.AsQueryable();
+
+            if (id.HasValue)
+                query = query.Where(c => c.CityId == id.Value);
+
+            if (!string.IsNullOrWhiteSpace(name))
+                query = query.Where(c => c.CityName.Contains(name));
+
+            return await query.ToListAsync();
+        }
+
+        public async Task AddCityAsync(string cityName)
+        {
+            if (string.IsNullOrWhiteSpace(cityName))
+                throw new ArgumentException("CityName cannot be null or empty.", nameof(cityName));
+
+            var city = new City
+            {
+                CityName = cityName,
+                IsActive = true,
+                AddedBy = 1,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            _context.Cities.Add(city);
+            await _context.SaveChangesAsync();
+
+            var newValueJson = JsonSerializer.SerializeToDocument(city);
+
+            var reason = new Reason
+            {
+                TableName = nameof(City),
+                RecordId = city.CityId,
+                OldValue = null,
+                NewValue = newValueJson,
+                ReasonText = "City Created",
+                EditBy = 1,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            city.ReasonId = reason.ReasonId;
+            _context.Cities.Update(city);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task<bool> UpdateCityAsync(short id, string cityName)
+        {
+            var city = await _context.Set<City>().FindAsync(id);
+            if (city == null || string.IsNullOrWhiteSpace(cityName))
+                return false;
+
+            var oldValueJson = JsonSerializer.SerializeToDocument(city);
+
+            city.CityName = cityName;
+            city.EditedBy = 1;
+            city.EditedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            var newValueJson = JsonSerializer.SerializeToDocument(city);
+
+            var reason = new Reason
+            {
+                TableName = nameof(City),
+                RecordId = city.CityId,
+                OldValue = oldValueJson,
+                NewValue = newValueJson,
+                ReasonText = "City Updated",
+                EditBy = 1,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            city.ReasonId = reason.ReasonId;
+            _context.Cities.Update(city);
+            await _context.SaveChangesAsync();
+
+            return true;
+        }
+
+        public async Task<bool> DeleteCityAsync(short id)
+        {
+            var city = await _context.Set<City>().FindAsync(id);
+            if (city == null)
+                return false;
+
+            var oldValueJson = JsonSerializer.SerializeToDocument(city);
+
+            city.IsActive = false;
+            city.EditedAt = DateTime.UtcNow;
+            city.EditedBy = 1;
+
+            _context.Cities.Update(city);
+            await _context.SaveChangesAsync();
+
+            var newValueJson = JsonSerializer.SerializeToDocument(city);
+
+            var reason = new Reason
+            {
+                TableName = nameof(City),
+                RecordId = city.CityId,
+                OldValue = oldValueJson,
+                NewValue = newValueJson,
+                ReasonText = "City marked as inactive (soft delete)",
+                EditBy = 1,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            city.ReasonId = reason.ReasonId;
+            _context.Cities.Update(city);
+            await _context.SaveChangesAsync();
+
+            return true;
+        }
 
     }
 

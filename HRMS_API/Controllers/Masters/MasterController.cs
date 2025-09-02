@@ -179,6 +179,59 @@ namespace HRMS_API.Controllers.Masters
 
             return NoContent();
         }
+        [HttpGet("cities")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        public async Task<ActionResult<IEnumerable<City>>> GetCities([FromQuery] short? id, [FromQuery] string? name)
+        {
+            var cities = await _masterService.GetCitiesAsync(id, name);
+            return Ok(cities);
+        }
+
+        [HttpPost("cities")]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> AddCity([FromQuery] string cityName)
+        {
+            if (string.IsNullOrEmpty(cityName))
+                return BadRequest("CityName should not be null or empty.");
+
+            await _masterService.AddCityAsync(cityName);
+            return StatusCode(StatusCodes.Status201Created);
+        }
+
+        [HttpPut("cities")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> UpdateCity([FromQuery] short id, [FromQuery] string cityName)
+        {
+            if (string.IsNullOrWhiteSpace(cityName))
+                return BadRequest("CityName should not be null or empty.");
+
+            var result = await _masterService.UpdateCityAsync(id, cityName);
+
+            if (!result)
+                return NotFound();
+
+            return Ok();
+        }
+
+        [HttpDelete("cities")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> DeleteCity([FromQuery] short id)
+        {
+            if (id <= 0)
+                return BadRequest("Id must be greater than 0.");
+
+            var deleted = await _masterService.DeleteCityAsync(id);
+
+            if (!deleted)
+                return NotFound();
+
+            return NoContent();
+        }
+
 
     }
 }
