@@ -11,6 +11,9 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
+
+    public virtual DbSet<AuthToken> AuthTokens { get; set; }
+
     public virtual DbSet<Company> Companies { get; set; }
     public virtual DbSet<Branch> Branches { get; set; }
 
@@ -46,6 +49,21 @@ public partial class HRMSDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<AuthToken>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("AuthToken_pkey");
+
+            entity.ToTable("AuthToken");
+
+            entity.HasIndex(e => e.ExpiresAt, "IX_AuthToken_ExpiresAt");
+
+            entity.HasIndex(e => e.UserId, "IX_AuthToken_UserId");
+
+            entity.HasIndex(e => new { e.UserId, e.TokenHash }, "UQ_AuthToken_UserId_TokenHash").IsUnique();
+
+            entity.Property(e => e.IssuedAt).HasDefaultValueSql("now()");
+        });
+
         modelBuilder.Entity<Branch>(entity =>
         {
             entity.HasKey(e => e.BranchId).HasName("Branch_pkey");

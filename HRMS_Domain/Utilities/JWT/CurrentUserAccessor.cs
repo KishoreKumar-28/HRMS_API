@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Http;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Security.Claims;
 using System.Text;
@@ -25,5 +26,21 @@ namespace HRMS_Domain.Utilities.JWT
 
         public IEnumerable<string> Roles =>
             User?.FindAll(ClaimTypes.Role).Select(c => c.Value) ?? Enumerable.Empty<string>();
+        public int UserIdInt()
+        {
+            if (string.IsNullOrWhiteSpace(UserId))
+                throw new UnauthorizedAccessException("UserId claim missing.");
+
+            if (int.TryParse(
+                    UserId,
+                    System.Globalization.NumberStyles.Integer,
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    out var id))
+            {
+                return id;
+            }
+
+            throw new UnauthorizedAccessException("UserId claim is not a valid Int32.");
+        }
     }
 }
