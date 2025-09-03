@@ -1,0 +1,39 @@
+﻿using System;
+using System.Collections.Generic;
+
+namespace HRMS_API.Models.Entity;
+
+public partial class LeaveTransaction
+{
+    public long LeaveTransactionId { get; set; }
+
+    public int UserId { get; set; }
+
+    public short LeaveTypeId { get; set; }
+
+    public DateOnly FromDate { get; set; }
+
+    public DateOnly ToDate { get; set; }
+
+    public short NumberOfDays { get; set; }
+
+    public string? LeaveReason { get; set; }
+
+    public string? LeaveDetail { get; set; }
+
+    public bool IsApproved { get; set; }
+
+    public int? ApprovedBy { get; set; }
+
+    public bool IsActive { get; set; }
+
+    public int AddedBy { get; set; }
+
+    public int? EditedBy { get; set; }
+
+    public DateTime CreatedAt { get; set; }
+
+    public DateTime? UpdatedAt { get; set; }
+
+    public long? ReasonId { get; set; }
+}
