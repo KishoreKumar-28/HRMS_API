@@ -1,7 +1,10 @@
 ﻿using HRMS_Application.Interfaces.Masters;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.JWT;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace HRMS_API.Controllers.Masters
 {
@@ -10,68 +13,45 @@ namespace HRMS_API.Controllers.Masters
     public class MasterController : ControllerBase
     {
         private readonly IMasterService _masterService;
+        private readonly CurrentUserAccessor _user;
 
-        public MasterController(IMasterService roleService)
+        public MasterController(IMasterService roleService, CurrentUserAccessor user)
         {
             _masterService = roleService;
+            _user = user;
         }
-        [HttpGet("Roles")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        public async Task<ActionResult<IEnumerable<Role>>> GetRoles([FromQuery] short? id, [FromQuery] string? name)
-        {
-            var roles = await _masterService.GetRolesAsync(id, name);
-            return Ok(roles);
-        }
-
+        [Authorize]
         [HttpPost("Roles")]
-        [ProducesResponseType(StatusCodes.Status201Created)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> AddRole([FromQuery] string roleName)
-        {
+        public async Task<IActionResult> AddRole([FromQuery] string roleName) 
+        { 
             if (string.IsNullOrEmpty(roleName))
                 return BadRequest("RoleName should not be null or empty.");
 
-          
-
-            await _masterService.AddRoleAsync(roleName);
-
+            if (!int.TryParse(_user.UserId, out int userId)) 
+                return Unauthorized("Invalid or missing User ID in token."); 
+            await _masterService.AddRoleAsync(roleName, userId); 
             return StatusCode(StatusCodes.Status201Created);
         }
-
-        [HttpPut("Roles")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [Authorize]
+        [HttpPut("Roles")] 
         public async Task<IActionResult> UpdateRole([FromQuery] short id, [FromQuery] string roleName)
         {
-            if (string.IsNullOrWhiteSpace(roleName))
-                return BadRequest("RoleName should not be null or empty.");
-
-            var result = await _masterService.UpdateRoleAsync(id, roleName);
-
-            if (!result)
-                return StatusCode(StatusCodes.Status404NotFound);
-
-            return StatusCode(StatusCodes.Status200OK);
+            if (string.IsNullOrWhiteSpace(roleName)) return BadRequest("RoleName should not be null or empty."); 
+            if (!int.TryParse(_user.UserId, out int userId)) return Unauthorized("Invalid or missing User ID in token."); 
+            var result = await _masterService.UpdateRoleAsync(id, roleName, userId); if (!result) return NotFound();
+            return Ok(); 
+        }
+        [Authorize]
+        [HttpDelete("Roles")]
+        public async Task<IActionResult> DeleteRole([FromQuery] short id) 
+        { 
+            if (id <= 0) return BadRequest("Id must be greater than 0."); 
+            if (!int.TryParse(_user.UserId, out int userId)) return Unauthorized("Invalid or missing User ID in token.");
+            var deleted = await _masterService.DeleteRoleAsync(id, userId);
+            if (!deleted) return NotFound(); 
+            return NoContent();
         }
 
-        [HttpDelete("Roles")] 
-        [ProducesResponseType(StatusCodes.Status204NoContent)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
-        public async Task<IActionResult> DeleteRole([FromQuery] short id)
-        {
-            if (id <= 0)
-                return BadRequest("Id must be greater than 0.");
-
-            var deleted = await _masterService.DeleteRoleAsync(id);
-
-            if (!deleted)
-                return StatusCode(StatusCodes.Status404NotFound);
-
-            return StatusCode(StatusCodes.Status204NoContent);
-        }
 
         [HttpGet("countries")]
         [ProducesResponseType(StatusCodes.Status200OK)]
@@ -81,50 +61,54 @@ namespace HRMS_API.Controllers.Masters
             return Ok(countries);
         }
 
+        [Authorize]
         [HttpPost("countries")]
-        [ProducesResponseType(StatusCodes.Status201Created)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> AddCountry([FromQuery] string countryName)
         {
             if (string.IsNullOrEmpty(countryName))
                 return BadRequest("CountryName should not be null or empty.");
 
-            await _masterService.AddCountryAsync(countryName);
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            await _masterService.AddCountryAsync(countryName, userId);
             return StatusCode(StatusCodes.Status201Created);
         }
 
+        [Authorize]
         [HttpPut("countries")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> UpdateCountry([FromQuery] short id, [FromQuery] string countryName)
         {
             if (string.IsNullOrWhiteSpace(countryName))
                 return BadRequest("CountryName should not be null or empty.");
 
-            var result = await _masterService.UpdateCountryAsync(id, countryName);
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
 
+            var result = await _masterService.UpdateCountryAsync(id, countryName, userId);
             if (!result)
                 return NotFound();
 
             return Ok();
         }
 
+        [Authorize]
         [HttpDelete("countries")]
-        [ProducesResponseType(StatusCodes.Status204NoContent)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> DeleteCountry([FromQuery] short id)
         {
             if (id <= 0)
                 return BadRequest("Id must be greater than 0.");
 
-            var deleted = await _masterService.DeleteCountryAsync(id);
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
 
+            var deleted = await _masterService.DeleteCountryAsync(id, userId);
             if (!deleted)
                 return NotFound();
 
             return NoContent();
         }
+        [Authorize]
         [HttpGet("states")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         public async Task<ActionResult<IEnumerable<State>>> GetStates([FromQuery] short? id, [FromQuery] string? name)
@@ -133,6 +117,7 @@ namespace HRMS_API.Controllers.Masters
             return Ok(states);
         }
 
+        [Authorize]
         [HttpPost("states")]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -140,12 +125,15 @@ namespace HRMS_API.Controllers.Masters
         {
             if (string.IsNullOrEmpty(stateName))
                 return BadRequest("StateName should not be null or empty.");
-           
 
-            await _masterService.AddStateAsync(stateName);
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            await _masterService.AddStateAsync(stateName, userId);
             return StatusCode(StatusCodes.Status201Created);
         }
 
+        [Authorize]
         [HttpPut("states")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -153,16 +141,18 @@ namespace HRMS_API.Controllers.Masters
         {
             if (string.IsNullOrWhiteSpace(stateName))
                 return BadRequest("StateName should not be null or empty.");
-           
 
-            var result = await _masterService.UpdateStateAsync(id, stateName);
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
 
+            var result = await _masterService.UpdateStateAsync(id, stateName, userId);
             if (!result)
                 return NotFound();
 
             return Ok();
         }
 
+        [Authorize]
         [HttpDelete("states")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -172,13 +162,16 @@ namespace HRMS_API.Controllers.Masters
             if (id <= 0)
                 return BadRequest("Id must be greater than 0.");
 
-            var deleted = await _masterService.DeleteStateAsync(id);
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
 
+            var deleted = await _masterService.DeleteStateAsync(id, userId);
             if (!deleted)
                 return NotFound();
 
             return NoContent();
         }
+        [Authorize]
         [HttpGet("cities")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         public async Task<ActionResult<IEnumerable<City>>> GetCities([FromQuery] short? id, [FromQuery] string? name)
@@ -187,6 +180,7 @@ namespace HRMS_API.Controllers.Masters
             return Ok(cities);
         }
 
+        [Authorize]
         [HttpPost("cities")]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -195,10 +189,14 @@ namespace HRMS_API.Controllers.Masters
             if (string.IsNullOrEmpty(cityName))
                 return BadRequest("CityName should not be null or empty.");
 
-            await _masterService.AddCityAsync(cityName);
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            await _masterService.AddCityAsync(cityName, userId);
             return StatusCode(StatusCodes.Status201Created);
         }
 
+        [Authorize]
         [HttpPut("cities")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -207,14 +205,17 @@ namespace HRMS_API.Controllers.Masters
             if (string.IsNullOrWhiteSpace(cityName))
                 return BadRequest("CityName should not be null or empty.");
 
-            var result = await _masterService.UpdateCityAsync(id, cityName);
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
 
+            var result = await _masterService.UpdateCityAsync(id, cityName, userId);
             if (!result)
                 return NotFound();
 
             return Ok();
         }
 
+        [Authorize]
         [HttpDelete("cities")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -224,13 +225,338 @@ namespace HRMS_API.Controllers.Masters
             if (id <= 0)
                 return BadRequest("Id must be greater than 0.");
 
-            var deleted = await _masterService.DeleteCityAsync(id);
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            var deleted = await _masterService.DeleteCityAsync(id, userId);
+            if (!deleted)
+                return NotFound();
+
+            return NoContent();
+        }
+
+        [Authorize]
+        [HttpGet("departments")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        public async Task<ActionResult<IEnumerable<Department>>> GetDepartments([FromQuery] short? id, [FromQuery] string? name)
+        {
+            var departments = await _masterService.GetDepartmentsAsync(id, name);
+            return Ok(departments);
+        }
+
+        [Authorize]
+        [HttpPost("departments")]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> AddDepartment([FromQuery] string departmentName)
+        {
+            if (string.IsNullOrEmpty(departmentName))
+                return BadRequest("DepartmentName should not be null or empty.");
+
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            await _masterService.AddDepartmentAsync(departmentName, userId);
+            return StatusCode(StatusCodes.Status201Created);
+        }
+
+        [Authorize]
+        [HttpPut("departments")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> UpdateDepartment([FromQuery] short id, [FromQuery] string departmentName)
+        {
+            if (string.IsNullOrWhiteSpace(departmentName))
+                return BadRequest("DepartmentName should not be null or empty.");
+
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            var result = await _masterService.UpdateDepartmentAsync(id, departmentName, userId);
+            if (!result)
+                return NotFound();
+
+            return Ok();
+        }
+
+        [Authorize]
+        [HttpDelete("departments")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> DeleteDepartment([FromQuery] short id)
+        {
+            if (id <= 0)
+                return BadRequest("Id must be greater than 0.");
+
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            var deleted = await _masterService.DeleteDepartmentAsync(id, userId);
+            if (!deleted)
+                return NotFound();
+
+            return NoContent();
+        }
+
+        [Authorize]
+        [HttpGet("designations")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        public async Task<ActionResult<IEnumerable<Designation>>> GetDesignations([FromQuery] short? id, [FromQuery] string? name)
+        {
+            var designations = await _masterService.GetDesignationsAsync(id, name);
+            return Ok(designations);
+        }
+
+        [Authorize]
+        [HttpPost("designations")]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> AddDesignation([FromQuery] string designationName)
+        {
+            if (string.IsNullOrEmpty(designationName))
+                return BadRequest("DesignationName should not be null or empty.");
+
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            await _masterService.AddDesignationAsync(designationName, userId);
+            return StatusCode(StatusCodes.Status201Created);
+        }
+
+        [Authorize]
+        [HttpPut("designations")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> UpdateDesignation([FromQuery] short id, [FromQuery] string designationName)
+        {
+            if (string.IsNullOrWhiteSpace(designationName))
+                return BadRequest("DesignationName should not be null or empty.");
+
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            var result = await _masterService.UpdateDesignationAsync(id, designationName, userId);
+            if (!result)
+                return NotFound();
+
+            return Ok();
+        }
+
+        [Authorize]
+        [HttpDelete("designations")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> DeleteDesignation([FromQuery] short id)
+        {
+            if (id <= 0)
+                return BadRequest("Id must be greater than 0.");
+
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            var deleted = await _masterService.DeleteDesignationAsync(id, userId);
+            if (!deleted)
+                return NotFound();
+
+            return NoContent();
+        }
+
+        [Authorize]
+        [HttpGet("languages")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        public async Task<ActionResult<IEnumerable<Language>>> GetLanguages([FromQuery] short? id, [FromQuery] string? name)
+        {
+            var languages = await _masterService.GetLanguagesAsync(id, name);
+            return Ok(languages);
+        }
+
+        [Authorize]
+        [HttpPost("languages")]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> AddLanguage([FromQuery] string languageName)
+        {
+            if (string.IsNullOrEmpty(languageName))
+                return BadRequest("LanguageName should not be null or empty.");
+
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            await _masterService.AddLanguageAsync(languageName, userId);
+            return StatusCode(StatusCodes.Status201Created);
+        }
+
+        [Authorize]
+        [HttpPut("languages")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> UpdateLanguage([FromQuery] short id, [FromQuery] string languageName)
+        {
+            if (string.IsNullOrWhiteSpace(languageName))
+                return BadRequest("LanguageName should not be null or empty.");
+
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            var result = await _masterService.UpdateLanguageAsync(id, languageName, userId);
+            if (!result)
+                return NotFound();
+
+            return Ok();
+        }
+
+        [Authorize]
+        [HttpDelete("languages")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> DeleteLanguage([FromQuery] short id)
+        {
+            if (id <= 0)
+                return BadRequest("Id must be greater than 0.");
+
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            var deleted = await _masterService.DeleteLanguageAsync(id, userId);
+            if (!deleted)
+                return NotFound();
+
+            return NoContent();
+        }
+
+        [Authorize]
+        [HttpGet("teams")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        public async Task<ActionResult<IEnumerable<Team>>> GetTeams([FromQuery] short? id, [FromQuery] string? name)
+        {
+            var teams = await _masterService.GetTeamsAsync(id, name);
+            return Ok(teams);
+        }
+
+        [Authorize]
+        [HttpPost("teams")]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> AddTeam([FromQuery] string teamName)
+        {
+            if (string.IsNullOrEmpty(teamName))
+                return BadRequest("TeamName should not be null or empty.");
+
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            await _masterService.AddTeamAsync(teamName, userId);
+            return StatusCode(StatusCodes.Status201Created);
+        }
+
+        [Authorize]
+        [HttpPut("teams")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> UpdateTeam([FromQuery] short id, [FromQuery] string teamName)
+        {
+            if (string.IsNullOrWhiteSpace(teamName))
+                return BadRequest("TeamName should not be null or empty.");
+
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            var result = await _masterService.UpdateTeamAsync(id, teamName, userId);
+            if (!result)
+                return NotFound();
+
+            return Ok();
+        }
+
+        [Authorize]
+        [HttpDelete("teams")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> DeleteTeam([FromQuery] short id)
+        {
+            if (id <= 0)
+                return BadRequest("Id must be greater than 0.");
+
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            var deleted = await _masterService.DeleteTeamAsync(id, userId);
+            if (!deleted)
+                return NotFound();
+
+            return NoContent();
+        }
+
+        [Authorize]
+        [HttpGet("shifts")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        public async Task<ActionResult<IEnumerable<Shift>>> GetShifts([FromQuery] int? id, [FromQuery] string? name)
+        {
+            var shifts = await _masterService.GetShiftsAsync(id, name);
+            return Ok(shifts);
+        }
+
+        [Authorize]
+        [HttpPost("shifts")]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> AddShift([FromQuery] string shiftName, [FromQuery] decimal startTime, [FromQuery] decimal endTime)
+        {
+            if (string.IsNullOrEmpty(shiftName))
+                return BadRequest("ShiftName should not be null or empty.");
+
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            await _masterService.AddShiftAsync(shiftName, startTime, endTime, userId);
+            return StatusCode(StatusCodes.Status201Created);
+        }
+
+        [Authorize]
+        [HttpPut("shifts")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> UpdateShift([FromQuery] int id, [FromQuery] string shiftName, [FromQuery] decimal startTime, [FromQuery] decimal endTime)
+        {
+            if (string.IsNullOrWhiteSpace(shiftName))
+                return BadRequest("ShiftName should not be null or empty.");
+
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            var result = await _masterService.UpdateShiftAsync(id, shiftName, startTime, endTime, userId);
+
+            if (!result)
+                return NotFound();
+
+            return Ok();
+        }
+
+        [Authorize]
+        [HttpDelete("shifts")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> DeleteShift([FromQuery] int id)
+        {
+            if (id <= 0)
+                return BadRequest("Id must be greater than 0.");
+
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            var deleted = await _masterService.DeleteShiftAsync(id, userId);
 
             if (!deleted)
                 return NotFound();
 
             return NoContent();
         }
+
 
 
     }

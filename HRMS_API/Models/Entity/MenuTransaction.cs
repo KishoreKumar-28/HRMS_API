@@ -1,0 +1,27 @@
+﻿using System;
+using System.Collections.Generic;
+
+namespace HRMS_API.Models.Entity;
+
+public partial class MenuTransaction
+{
+    public long MenuTransactionId { get; set; }
+
+    public short? RoleId { get; set; }
+
+    public string MenuId { get; set; } = null!;
+
+    public bool? IsActive { get; set; }
+
+    public int? AddedBy { get; set; }
+
+    public int? EditedBy { get; set; }
+
+    public DateTime CreatedAt { get; set; }
+
+    public DateTime? EditedAt { get; set; }
+
+    public long? ReasonId { get; set; }
+
+    public virtual Role? Role { get; set; }
+}

@@ -42,4 +42,16 @@ public partial class User
     public DateTime? EditedAt { get; set; }
 
     public long? ReasonId { get; set; }
+
+    public bool IsProbation { get; set; }
+
+    public bool IsConfirmed { get; set; }
+
+    public DateOnly? ConfirmedDate { get; set; }
+
+    public DateOnly? RelievedDate { get; set; }
+
+    public int? ProbationMonths { get; set; }
+
+    public DateOnly? JoiningDate { get; set; }
 }
