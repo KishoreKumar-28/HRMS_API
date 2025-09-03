@@ -11,7 +11,7 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
-
+    public virtual DbSet<Company> Companies { get; set; }
     public virtual DbSet<Branch> Branches { get; set; }
 
     public virtual DbSet<City> Cities { get; set; }
@@ -181,7 +181,7 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.Role).WithMany(p => p.MenuTransactions)
                 .HasForeignKey(d => d.RoleId)
                 .HasConstraintName("fk_role");
-            entity.Property(e => e.LanguageName).HasMaxLength(50);
+           
         });
 
         modelBuilder.Entity<PersonalDatum>(entity =>
