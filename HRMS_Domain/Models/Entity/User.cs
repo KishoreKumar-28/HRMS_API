@@ -5,7 +5,7 @@ namespace HRMS_Domain.Models.Entity;
 
 public partial class User
 {
-    public int UserId { get; set; }
+    public short UserId { get; set; }
 
     public string UserName { get; set; } = null!;
 

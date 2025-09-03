@@ -41,12 +41,11 @@ namespace HRMS_Application.Services.Auth
                 Roles = roleName is null ? Array.Empty<string>() : new[] { roleName }
             };
 
-            // Issue access & refresh
             var (access, accessExp) = _jwt.CreateAccessToken(identity);
-            var refresh = _jwt.CreateRefreshToken(); // already provided by your JwtService
+            var refresh = _jwt.CreateRefreshToken(); 
             var refreshExp = DateTimeOffset.UtcNow.AddDays(_opt.RefreshTokenDays);
 
-            // Persist hashed refresh token
+
             await _repo.StoreRefreshTokenAsync(user.UserId, refresh, refreshExp, null, null, null, ct);
 
             var usr = new UserSummary(user.UserId, user.UserName, user.Email, user.RoleId, roleName);
@@ -63,7 +62,6 @@ namespace HRMS_Application.Services.Auth
             var current = await _repo.FindActiveRefreshTokenAsync(rawRefreshToken, ct)
                           ?? throw new UnauthorizedAccessException("Invalid or expired refresh token.");
 
-            // Load user to rebuild identity
             var user = await _repo.FindUserByIdAsync(current.UserId, ct)
                        ?? throw new UnauthorizedAccessException("User not found or inactive.");
 
@@ -77,7 +75,6 @@ namespace HRMS_Application.Services.Auth
                 Roles = roleName is null ? Array.Empty<string>() : new[] { roleName }
             };
 
-            // New access + new refresh (rotation)
             var (newAccess, newAccessExp) = _jwt.CreateAccessToken(identity);
             var newRefresh = _jwt.CreateRefreshToken();
             var newRefreshExp = DateTimeOffset.UtcNow.AddDays(_opt.RefreshTokenDays);

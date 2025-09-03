@@ -9,13 +9,13 @@ public partial class Company
 
     public string Name { get; set; } = null!;
 
-    public bool? IsActive { get; set; }
+    public bool? IsActive { get; set; } = true;
 
     public int AddedBy { get; set; }
 
     public int? EditedBy { get; set; }
 
-    public DateTime? CreatedAt { get; set; }
+    public DateTime CreatedAt { get; set; }
 
     public DateTime? EditedAt { get; set; }
 

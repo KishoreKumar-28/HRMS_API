@@ -9,9 +9,9 @@ public partial class Country
 
     public string CountryName { get; set; } = null!;
 
-    public bool? IsActive { get; set; }
+    public bool? IsActive { get; set; } = true;
 
-    public int? AddedBy { get; set; }
+    public int AddedBy { get; set; }
 
     public int? EditedBy { get; set; }
 

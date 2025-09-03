@@ -16,7 +16,6 @@ namespace HRMS_Infrastructure.Repository.Auth
         private readonly HRMSDbContext _db;
         public AuthRepo(HRMSDbContext db) => _db = db;
 
-        // Users & roles
         public Task<User?> FindByUserOrEmailAsync(string userOrEmail, CancellationToken ct = default)
             => _db.Users.AsNoTracking()
                 .FirstOrDefaultAsync(u =>
@@ -31,11 +30,10 @@ namespace HRMS_Infrastructure.Repository.Auth
             if (roleId is null) return null;
             return await _db.Roles.AsNoTracking()
                 .Where(r => r.RoleId == roleId)
-                .Select(r => r.Role1) // scaffolded column name for "Role"
+                .Select(r => r.RoleName) 
                 .FirstOrDefaultAsync(ct);
         }
 
-        // Helpers
         private static string HashToken(string raw)
         {
             using var sha = System.Security.Cryptography.SHA256.Create();
@@ -46,7 +44,6 @@ namespace HRMS_Infrastructure.Repository.Auth
         private static IPAddress? ParseIpOrNull(string? ip) =>
             IPAddress.TryParse(ip, out var parsed) ? parsed : null;
 
-        // AuthToken ops
         public async Task StoreRefreshTokenAsync(
             long userId,
             string rawRefreshToken,

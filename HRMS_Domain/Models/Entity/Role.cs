@@ -7,7 +7,7 @@ public partial class Role
 {
     public short RoleId { get; set; }
 
-    public string Role1 { get; set; } = null!;
+    public string RoleName { get; set; } = null!;
 
     public bool? IsActive { get; set; }
 
