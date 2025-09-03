@@ -7,7 +7,7 @@ public partial class Department
 {
     public short DepartmentId { get; set; }
 
-    public string Department1 { get; set; } = null!;
+    public string DepartmentName { get; set; } = null!;
 
     public bool? IsActive { get; set; }
 

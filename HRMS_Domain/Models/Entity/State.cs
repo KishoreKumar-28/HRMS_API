@@ -7,7 +7,7 @@ public partial class State
 {
     public short StateId { get; set; }
 
-    public string State1 { get; set; } = null!;
+    public string StateName { get; set; } = null!;
 
     public bool? IsActive { get; set; }
 

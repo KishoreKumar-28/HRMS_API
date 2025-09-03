@@ -7,7 +7,7 @@ public partial class Country
 {
     public short CountryId { get; set; }
 
-    public string Country1 { get; set; } = null!;
+    public string CountryName { get; set; } = null!;
 
     public bool? IsActive { get; set; }
 

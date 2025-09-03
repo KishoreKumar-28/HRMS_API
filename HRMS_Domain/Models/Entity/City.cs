@@ -7,7 +7,7 @@ public partial class City
 {
     public short CityId { get; set; }
 
-    public string City1 { get; set; } = null!;
+    public string CityName { get; set; } = null!;
 
     public bool? IsActive { get; set; }
 

@@ -7,7 +7,7 @@ public partial class Designation
 {
     public short DesignationId { get; set; }
 
-    public string Designation1 { get; set; } = null!;
+    public string DesignationName { get; set; } = null!;
 
     public bool? IsActive { get; set; }
 

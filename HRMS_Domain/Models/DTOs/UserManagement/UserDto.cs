@@ -43,8 +43,8 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public string EndDay { get; set; } = null!;
         public short? ShiftId { get; set; }
         public string? ShiftName { get; set; } = null!;
-        public DateTime? StartTime { get; set; } = null!;
-        public DateTime? EndTime{ get; set; } = null!;
+        public Decimal? StartTime { get; set; } = 0;
+        public Decimal? EndTime{ get; set; } = 0;
         public bool? IsActive { get; set; }
 
         public int? AddedBy { get; set; }
@@ -96,5 +96,80 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public int? EditedBy { get; set; }
         public string? ReasonToEdit { get; set; }
+        public bool? IsProbation { get; set; }=false;
+
+        public bool? IsConfirmed { get; set; } = false;
+
+        public DateOnly? ConfirmedDate { get; set; }
+
+        public DateOnly? RelievedDate { get; set; }
+
+        public int? ProbationMonths { get; set; }
+
+        public DateOnly? JoiningDate { get; set; }
     }
+
+    public partial class PersonalDatumInDto
+    {
+        public int PersonalId { get; set; }
+
+        public int UserId { get; set; }
+
+        public string? Name { get; set; }
+
+        public string? ShortName { get; set; }
+
+        public DateTime? Dob { get; set; }
+
+        public string? OfficialEmail { get; set; }
+
+        public string? PersonalEmail { get; set; }
+
+        public string? CountryOfBirth { get; set; }
+
+        public string? DomicileState { get; set; }
+
+        public string? PlaceOfBirth { get; set; }
+
+        public string? HighQualification { get; set; }
+
+        public bool? IsSpeciallyAbled { get; set; }
+
+        public string? Religion { get; set; }
+
+        public int? AddedBy { get; set; }
+
+        public int? EditedBy { get; set; }
+
+       
+        public string? ReasonToEdit { get; set; }
+    }
+    public class PersonalDataDto
+    {
+        public int PersonalId { get; set; }
+        public int UserId { get; set; }
+        public string? Name { get; set; }
+        public string? ShortName { get; set; }
+        public DateTime? DOB { get; set; }
+        public string? OfficialEmail { get; set; }
+        public string? PersonalEmail { get; set; }
+        public string? CountryOfBirth { get; set; }
+        public string? DomicileState { get; set; }
+        public string? PlaceOfBirth { get; set; }
+        public string? HighQualification { get; set; }
+        public bool? IsSpeciallyAbled { get; set; }
+        public string? Religion { get; set; }
+
+        public int? AddedBy { get; set; }
+        public string? AddedByName { get; set; }
+        public int? EditedBy { get; set; }
+        public string? EditedByName { get; set; }
+
+        public DateTime CreatedAt { get; set; }
+        public DateTime? EditedAt { get; set; }
+
+        public long? ReasonId { get; set; }
+        public string? ReasonName { get; set; }
+    }
+
 }
