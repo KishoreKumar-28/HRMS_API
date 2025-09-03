@@ -11,7 +11,7 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
-
+    public virtual DbSet<Company> Companies { get; set; }
     public virtual DbSet<Branch> Branches { get; set; }
 
     public virtual DbSet<City> Cities { get; set; }
@@ -27,6 +27,8 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<Menu> Menus { get; set; }
 
     public virtual DbSet<MenuTransaction> MenuTransactions { get; set; }
+
+    public virtual DbSet<PersonalDatum> PersonalData { get; set; }
 
     public virtual DbSet<Reason> Reasons { get; set; }
 
@@ -179,6 +181,30 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.Role).WithMany(p => p.MenuTransactions)
                 .HasForeignKey(d => d.RoleId)
                 .HasConstraintName("fk_role");
+           
+        });
+
+        modelBuilder.Entity<PersonalDatum>(entity =>
+        {
+            entity.HasKey(e => e.PersonalId).HasName("PersonalData_pkey");
+
+            entity.Property(e => e.PersonalId).ValueGeneratedNever();
+            entity.Property(e => e.CountryOfBirth).HasMaxLength(20);
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.Dob)
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("DOB");
+            entity.Property(e => e.DomicileState).HasMaxLength(50);
+            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.HighQualification).HasMaxLength(150);
+            entity.Property(e => e.Name).HasMaxLength(150);
+            entity.Property(e => e.OfficialEmail).HasMaxLength(200);
+            entity.Property(e => e.PersonalEmail).HasMaxLength(200);
+            entity.Property(e => e.PlaceOfBirth).HasMaxLength(50);
+            entity.Property(e => e.Religion).HasMaxLength(20);
+            entity.Property(e => e.ShortName).HasMaxLength(50);
         });
 
         modelBuilder.Entity<Reason>(entity =>
@@ -253,6 +279,8 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.Email).HasMaxLength(200);
             entity.Property(e => e.EmployeeCode).HasMaxLength(10);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.IsConfirmed).HasDefaultValue(false);
+            entity.Property(e => e.IsProbation).HasDefaultValue(false);
             entity.Property(e => e.Password).HasMaxLength(20);
             entity.Property(e => e.UserName).HasMaxLength(200);
         });
@@ -275,6 +303,9 @@ public partial class HRMSDbContext : DbContext
         });
         modelBuilder.HasSequence("country_id_seq");
         modelBuilder.HasSequence("reason_id_seq");
+        modelBuilder.HasSequence("country_id_seq");
+        modelBuilder.HasSequence("reasonid_seq");
+        modelBuilder.HasSequence("userid_seq");
 
         OnModelCreatingPartial(modelBuilder);
     }

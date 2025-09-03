@@ -21,9 +21,17 @@ namespace HRMS_Application.Services.UserManagement
            return await  _userManagement.GetUserListAsync(branchId, userId, userName,departmentId,teamId,reportingToId);
         }
 
-        public async Task<bool> CreateOrUpdateUserAsync(UserInDto dto)
+        public async Task<bool> CreateUserAsync(UserInDto dto)
         {
-            return await _userManagement.CreateOrUpdateUserAsync(dto);
+            return await _userManagement.CreateUserAsync(dto);
+        }
+        public async Task<bool> UpdateUserAsync(UserInDto dto)
+        {
+            return await _userManagement.UpdateUserAsync(dto);
+        }
+        public async Task<bool> DeleteUserAsync(int userId, int deletedBy, string reasonText)
+        {
+            return await _userManagement.DeleteUserAsync(userId, deletedBy, reasonText);
         }
     }
 }

@@ -41,9 +41,9 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             _context.Roles.Add(role);
             await _context.SaveChangesAsync();
-            var newValueJson = JsonDocument.Parse(
+            var newValueJson = 
                 JsonSerializer.Serialize(role)
-            );
+            ;
 
             var reason = new Reason
             {
@@ -68,7 +68,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var role = await _context.Set<Role>().FindAsync(id);
             if (role == null || string.IsNullOrWhiteSpace(roleName))
                 return false;
-            var oldValueJson = JsonSerializer.SerializeToDocument(role);
+            var oldValueJson = JsonSerializer.Serialize(role);
 
             // Update role details
             role.RoleName = roleName;
@@ -76,7 +76,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             role.EditedAt = DateTime.UtcNow;
 
             await _context.SaveChangesAsync();
-            var newValueJson = JsonSerializer.SerializeToDocument(role);
+            var newValueJson = JsonSerializer.Serialize(role);
 
             var reason = new Reason
             {
@@ -107,7 +107,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 return false;
 
            
-            var oldValueJson = JsonSerializer.SerializeToDocument(role);
+            var oldValueJson = JsonSerializer.Serialize(role);
 
            
             role.IsActive = false;
@@ -118,7 +118,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             await _context.SaveChangesAsync();
 
            
-            var newValueJson = JsonSerializer.SerializeToDocument(role);
+            var newValueJson = JsonSerializer.Serialize(role);
 
             var reason = new Reason
             {
@@ -170,7 +170,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.Countries.Add(country);
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonSerializer.SerializeToDocument(country);
+            var newValueJson = JsonSerializer.Serialize(country);
 
             var reason = new Reason
             {
@@ -197,7 +197,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             if (country == null || string.IsNullOrWhiteSpace(countryName))
                 return false;
 
-            var oldValueJson = JsonSerializer.SerializeToDocument(country);
+            var oldValueJson = JsonSerializer.Serialize(country);
 
             country.CountryName = countryName;
             country.EditedBy = 1;
@@ -205,7 +205,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonSerializer.SerializeToDocument(country);
+            var newValueJson = JsonSerializer.Serialize(country);
 
             var reason = new Reason
             {
@@ -234,7 +234,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             if (country == null)
                 return false;
 
-            var oldValueJson = JsonSerializer.SerializeToDocument(country);
+            var oldValueJson = JsonSerializer.Serialize(country);
 
             country.IsActive = false;
             country.EditedAt = DateTime.UtcNow;
@@ -243,7 +243,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.Countries.Update(country);
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonSerializer.SerializeToDocument(country);
+            var newValueJson = JsonSerializer.Serialize(country);
 
             var reason = new Reason
             {
@@ -295,7 +295,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.States.Add(state);
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonSerializer.SerializeToDocument(state);
+            var newValueJson = JsonSerializer.Serialize(state);
 
             var reason = new Reason
             {
@@ -322,7 +322,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             if (state == null || string.IsNullOrWhiteSpace(stateName))
                 return false;
 
-            var oldValueJson = JsonSerializer.SerializeToDocument(state);
+            var oldValueJson = JsonSerializer.Serialize(state);
 
             state.StateName = stateName;
             state.EditedBy = 1;
@@ -330,7 +330,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonSerializer.SerializeToDocument(state);
+            var newValueJson = JsonSerializer.Serialize(state);
 
             var reason = new Reason
             {
@@ -359,7 +359,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             if (state == null)
                 return false;
 
-            var oldValueJson = JsonSerializer.SerializeToDocument(state);
+            var oldValueJson = JsonSerializer.Serialize(state);
 
             state.IsActive = false;
             state.EditedAt = DateTime.UtcNow;
@@ -368,7 +368,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.States.Update(state);
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonSerializer.SerializeToDocument(state);
+            var newValueJson = JsonSerializer.Serialize(state);
 
             var reason = new Reason
             {
@@ -419,7 +419,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.Cities.Add(city);
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonSerializer.SerializeToDocument(city);
+            var newValueJson = JsonSerializer.Serialize(city);
 
             var reason = new Reason
             {
@@ -446,7 +446,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             if (city == null || string.IsNullOrWhiteSpace(cityName))
                 return false;
 
-            var oldValueJson = JsonSerializer.SerializeToDocument(city);
+            var oldValueJson = JsonSerializer.              Serialize(city);
 
             city.CityName = cityName;
             city.EditedBy = 1;
@@ -454,7 +454,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonSerializer.SerializeToDocument(city);
+            var newValueJson = JsonSerializer.Serialize(city);
 
             var reason = new Reason
             {
@@ -483,7 +483,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             if (city == null)
                 return false;
 
-            var oldValueJson = JsonSerializer.SerializeToDocument(city);
+            var oldValueJson = JsonSerializer.Serialize(city);
 
             city.IsActive = false;
             city.EditedAt = DateTime.UtcNow;
@@ -492,7 +492,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.Cities.Update(city);
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonSerializer.SerializeToDocument(city);
+            var newValueJson = JsonSerializer.Serialize(city);
 
             var reason = new Reason
             {
