@@ -55,14 +55,14 @@ namespace HRMS_Infrastructure.Repository.UserManagement
          RoleId = u.RoleId,
          RoleName = _hRMSDbContext.Roles
              .Where(r => r.RoleId == u.RoleId)
-             .Select(r => r.Role1)
+             .Select(r => r.RoleName)
              .FirstOrDefault(),
 
-         BranchId = u.BranchId,
-         BranchName = _hRMSDbContext.Branches
-             .Where(b => b.BranchId == u.BranchId)
-             .Select(b => b.BranchName)
-             .FirstOrDefault(),
+         //BranchId = u.BranchId,
+         //BranchName = _hRMSDbContext.Branches
+         //    .Where(b => b.BranchId == u.BranchId)
+         //    .Select(b => b.BranchName)
+         //    .FirstOrDefault(),
 
          DepartmentId = u.DepartmentId,
          DepartmentName = _hRMSDbContext.Departments

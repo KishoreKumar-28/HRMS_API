@@ -1,6 +1,17 @@
-﻿using HRMS_Application.Interfaces.UserManagement;
+﻿using HRMS_Application.Interfaces;
+using HRMS_Application.Interfaces.Auth;
+using HRMS_Application.Interfaces.ICompanyService;
+using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Application.Services;
+using HRMS_Application.Services.Auth;
+using HRMS_Application.Services.CompanyService;
 using HRMS_Application.Services.UserManagement;
+using HRMS_Infrastructure.Interfaces.Auth;
+using HRMS_Infrastructure.Interfaces.ICompanyBranchRepository;
+using HRMS_Infrastructure.Interfaces.ICompanyrepository;
 using HRMS_Infrastructure.Interfaces.UserManagement;
+using HRMS_Infrastructure.Repository.CompanyBranchRepository;
+using HRMS_Infrastructure.Repository.CompanyRepo;
 using HRMS_Infrastructure.Repository.UserManagement;
 
 namespace HRMS_API.Extensions
@@ -11,6 +22,12 @@ namespace HRMS_API.Extensions
         {
             services.AddTransient<IUserManagement, UserManagementRepo>();
             services.AddTransient<IUserManagementService, UserManagementService>();
+            services.AddTransient<IAuthService, AuthService>();
+            services.AddTransient<IAuthRepo, AuthRepo>();
+            services.AddTransient<ICompanyRepository, CompanyRepository>();
+            services.AddTransient<ICompanyService, CompanyService>();
+            services.AddTransient<ICompanyBranchRepository, CompanyBranchRepository>();
+            services.AddTransient<ICompanyBranchService, CompanyBranchService>();
             return services;
         }
     }

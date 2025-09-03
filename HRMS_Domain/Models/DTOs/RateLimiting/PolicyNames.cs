@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace HRMS_Domain.Models.DTOs
+namespace HRMS_Domain.Models.DTOs.RateLimiting
 {
     public static class PolicyNames
     {

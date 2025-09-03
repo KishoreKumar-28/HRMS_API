@@ -7,7 +7,7 @@ public partial class Role
 {
     public short RoleId { get; set; }
 
-    public string Role1 { get; set; } = null!;
+    public string RoleName { get; set; } = null!;
 
     public bool? IsActive { get; set; }
 
@@ -20,4 +20,6 @@ public partial class Role
     public DateTime? EditedAt { get; set; }
 
     public long? ReasonId { get; set; }
+
+    public virtual ICollection<MenuTransaction> MenuTransactions { get; set; } = new List<MenuTransaction>();
 }

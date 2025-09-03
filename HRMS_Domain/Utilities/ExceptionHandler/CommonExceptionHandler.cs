@@ -1,4 +1,5 @@
 ﻿using HRMS_Domain.Models.DTOs;
+using HRMS_Domain.Models.DTOs.ExceptionHandler;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -16,7 +17,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 
-namespace HRMS_Domain.Utilities.ErrorHandling
+namespace HRMS_Domain.Utilities.ExceptionHandling
 {
     public sealed class CommonExceptionHandler : IExceptionHandler
     {
