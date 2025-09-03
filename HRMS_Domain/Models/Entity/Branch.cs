@@ -13,11 +13,11 @@ public partial class Branch
 
     public bool? IsActive { get; set; }
 
-    public int? AddedBy { get; set; }
+    public int AddedBy { get; set; }
 
     public int? EditedBy { get; set; }
 
-    public DateTime? CreatedAt { get; set; }
+    public DateTime CreatedAt { get; set; }
 
     public DateTime? EditedAt { get; set; }
 

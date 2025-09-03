@@ -7,7 +7,7 @@ public partial class Country
 {
     public short CountryId { get; set; }
 
-    public string Country1 { get; set; } = null!;
+    public string CountryName { get; set; } = null!;
 
     public bool? IsActive { get; set; }
 
@@ -15,7 +15,7 @@ public partial class Country
 
     public int? EditedBy { get; set; }
 
-    public DateTime CreatedAt { get; set; }
+    public DateTime? CreatedAt { get; set; }
 
     public DateTime? EditedAt { get; set; }
 

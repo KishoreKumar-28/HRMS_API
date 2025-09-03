@@ -7,7 +7,7 @@ public partial class State
 {
     public short StateId { get; set; }
 
-    public string State1 { get; set; } = null!;
+    public string StateName { get; set; } = null!;
 
     public bool? IsActive { get; set; }
 
@@ -15,7 +15,7 @@ public partial class State
 
     public int? EditedBy { get; set; }
 
-    public DateTime CreatedAt { get; set; }
+    public DateTime? CreatedAt { get; set; }
 
     public DateTime? EditedAt { get; set; }
 

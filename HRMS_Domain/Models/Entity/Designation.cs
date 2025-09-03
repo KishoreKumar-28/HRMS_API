@@ -7,7 +7,7 @@ public partial class Designation
 {
     public short DesignationId { get; set; }
 
-    public string Designation1 { get; set; } = null!;
+    public string DesignationName { get; set; } = null!;
 
     public bool? IsActive { get; set; }
 
@@ -15,7 +15,7 @@ public partial class Designation
 
     public int? EditedBy { get; set; }
 
-    public DateTime CreatedAt { get; set; }
+    public DateTime? CreatedAt { get; set; }
 
     public DateTime? EditedAt { get; set; }
 

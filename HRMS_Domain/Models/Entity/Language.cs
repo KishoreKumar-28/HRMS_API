@@ -7,7 +7,7 @@ public partial class Language
 {
     public short LanguageId { get; set; }
 
-    public string Language1 { get; set; } = null!;
+    public string LanguageName { get; set; } = null!;
 
     public bool? IsActive { get; set; }
 
@@ -15,7 +15,7 @@ public partial class Language
 
     public int? EditedBy { get; set; }
 
-    public DateTime CreatedAt { get; set; }
+    public DateTime? CreatedAt { get; set; }
 
     public DateTime? EditedAt { get; set; }
 
