@@ -1,6 +1,6 @@
 ﻿using HRMS_Domain.Models.DTOs.LeaveManagement;
 
-namespace HRMS_Infrastructure.Interfaces
+namespace HRMS_Infrastructure.Interfaces.LeaveManagement
 {
     public interface ILeaveTypeRepository
     {
