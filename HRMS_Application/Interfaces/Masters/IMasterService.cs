@@ -1,7 +1,9 @@
 ﻿
+using HRMS_Domain.Models.DTOs.Masters;
 using HRMS_Domain.Models.Entity;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using static HRMS_Infrastructure.Repository.Masters.MasterRepo;
 
 namespace HRMS_Application.Interfaces.Masters
 {
@@ -24,12 +26,10 @@ namespace HRMS_Application.Interfaces.Masters
         Task AddCityAsync(string cityName, int userId);
         Task<bool> UpdateCityAsync(short id, string cityName, int userId);
         Task<bool> DeleteCityAsync(short id, int userId);
-
         Task<IEnumerable<Department>> GetDepartmentsAsync(short? id, string? name);
         Task AddDepartmentAsync(string departmentName, int userId);
         Task<bool> UpdateDepartmentAsync(short id, string departmentName, int userId);
         Task<bool> DeleteDepartmentAsync(short id, int userId);
-
         Task<IEnumerable<Designation>> GetDesignationsAsync(short? id, string? name);
         Task AddDesignationAsync(string designationName, int userId);
         Task<bool> UpdateDesignationAsync(short id, string designationName, int userId);
@@ -50,5 +50,9 @@ namespace HRMS_Application.Interfaces.Masters
         Task AddAchievementTypeAsync(string typeName, int userId);
         Task<bool> UpdateAchievementTypeAsync(int id, string typeName, int userId);
         Task<bool> DeleteAchievementTypeAsync(int id, int userId);
+        Task<IEnumerable<GetMenuDto>> GetMenusAsync(int? id);
+        Task AddMenuAsync(MenuDto menuDto, int userId);
+        Task<bool> UpdateMenuAsync(int id, MenuDto menuDto, int userId);
+        Task<bool> DeleteMenuAsync(int id, int userId);
     }
 }

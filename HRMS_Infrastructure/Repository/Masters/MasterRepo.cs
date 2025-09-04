@@ -1,4 +1,5 @@
 ﻿using HRMS_Domain.Context;
+using HRMS_Domain.Models.DTOs.Masters;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.Masters;
 using Microsoft.EntityFrameworkCore;
@@ -1291,7 +1292,201 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             return true;
         }
+      
+        public async Task<IEnumerable<GetMenuDto>> GetMenusAsync(int? id)
+        {
+            var query = _context.Menus
+                .Where(m => m.IsActive == true)
+                .Include(m => m.InverseMenuParent)
+                .AsQueryable();
+            if (id.HasValue)
+            {
+                var targetMenu = await query
+                    .FirstOrDefaultAsync(m => m.MenuId == id.Value);
 
+                if (targetMenu == null)
+                    return Enumerable.Empty<GetMenuDto>();
+
+                return new List<GetMenuDto> { BuildMenuDto(targetMenu) };
+            }
+            var menus = await query.ToListAsync();
+            return menus
+                .Where(m => m.MenuParentId == null)
+                .Select(m => BuildMenuDto(m))
+                .ToList();
+        }
+
+        private GetMenuDto BuildMenuDto(Menu menu)
+        {
+            var children = menu.InverseMenuParent?
+                .Where(c => c.IsActive == true)
+                .Select(BuildMenuDto)
+                .ToList();
+
+            return new GetMenuDto
+            {
+                MenuId = menu.MenuId,
+                MenuName = menu.MenuName,
+                Path = menu.Path,
+                MenuParentId = menu.MenuParentId,
+                Children = (children != null && children.Any()) ? children : null
+            };
+        }
+
+
+
+        public async Task AddMenuAsync(MenuDto menuDto, int userId)
+        {
+            if (string.IsNullOrWhiteSpace(menuDto.MenuName))
+                throw new ArgumentException("MenuName cannot be null or empty.", nameof(menuDto.MenuName));
+
+            var menu = new Menu
+            {
+                MenuName = menuDto.MenuName,
+                Path = menuDto.Path,
+                MenuParentId = menuDto.ParentId,
+                IsActive = true,
+                AddedBy = userId,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            _context.Menus.Add(menu);
+            await _context.SaveChangesAsync();
+
+            var menuAudit = new
+            {
+                menu.MenuId,
+                menu.MenuName,
+                menu.Path,
+                menu.MenuParentId,
+                menu.IsActive,
+                menu.AddedBy,
+                menu.CreatedAt
+            };
+
+            var newValueJson = JsonSerializer.Serialize(menuAudit);
+
+            var reason = new Reason
+            {
+                TableName = nameof(Menu),
+                RecordId = menu.MenuId,
+                OldValue = null,
+                NewValue = newValueJson,
+                ReasonText = "Menu Created",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            menu.ReasonId = reason.ReasonId;
+            _context.Menus.Update(menu);
+            await _context.SaveChangesAsync();
+        }
+        public async Task<bool> UpdateMenuAsync(int id, MenuDto menuDto, int userId)
+        {
+            var menu = await _context.Menus.FindAsync(id);
+            if (menu == null || string.IsNullOrWhiteSpace(menuDto.MenuName))
+                return false;
+
+            // Serialize old values for audit
+            var oldValueJson = JsonSerializer.Serialize(new
+            {
+                menu.MenuId,
+                menu.MenuName,
+                menu.Path,
+                menu.MenuParentId,
+                menu.IsActive,
+                menu.AddedBy,
+                menu.CreatedAt,
+                menu.EditedBy,
+                menu.UpdatedAt
+            });
+
+            // Update fields
+            menu.MenuName = menuDto.MenuName;
+            menu.Path = menuDto.Path;
+            menu.MenuParentId = menuDto.ParentId;
+            menu.EditedBy = userId;
+            menu.UpdatedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            // Serialize new values for audit
+            var newValueJson = JsonSerializer.Serialize(new
+            {
+                menu.MenuId,
+                menu.MenuName,
+                menu.Path,
+                menu.MenuParentId,
+                menu.IsActive,
+                menu.AddedBy,
+                menu.CreatedAt,
+                menu.EditedBy,
+                menu.UpdatedAt
+            });
+
+            var reason = new Reason
+            {
+                TableName = nameof(Menu),
+                RecordId = menu.MenuId,
+                OldValue = oldValueJson,
+                NewValue = newValueJson,
+                ReasonText = "Menu Updated",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            // Link ReasonId to menu
+            menu.ReasonId = reason.ReasonId;
+            _context.Menus.Update(menu);
+            await _context.SaveChangesAsync();
+
+            return true;
+        }
+
+
+        public async Task<bool> DeleteMenuAsync(int id, int userId)
+        {
+            var menu = await _context.Menus.FindAsync(id);
+            if (menu == null)
+                return false;
+
+            var oldValueJson = JsonSerializer.Serialize(menu);
+
+            menu.IsActive = false;
+            menu.EditedBy = userId;
+            menu.UpdatedAt = DateTime.UtcNow;
+
+            _context.Menus.Update(menu);
+            await _context.SaveChangesAsync();
+
+            var newValueJson = JsonSerializer.Serialize(menu);
+
+            var reason = new Reason
+            {
+                TableName = nameof(Menu),
+                RecordId = menu.MenuId,
+                OldValue = oldValueJson,
+                NewValue = newValueJson,
+                ReasonText = "Menu marked as inactive (soft delete)",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            menu.ReasonId = reason.ReasonId;
+            _context.Menus.Update(menu);
+            await _context.SaveChangesAsync();
+
+            return true;
+        }
 
     }
 

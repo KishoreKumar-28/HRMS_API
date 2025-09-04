@@ -1,10 +1,12 @@
 ﻿using HRMS_Application.Interfaces.Masters;
+using HRMS_Domain.Models.DTOs.Masters;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
+using static HRMS_Infrastructure.Repository.Masters.MasterRepo;
 
 namespace HRMS_API.Controllers.Masters
 {
@@ -721,6 +723,77 @@ namespace HRMS_API.Controllers.Masters
                 return Unauthorized("Invalid or missing User ID in token.");
 
             var deleted = await _masterService.DeleteAchievementTypeAsync(id, userId);
+
+            if (!deleted)
+                return NotFound();
+
+            return NoContent();
+        }
+        [Authorize]
+        [HttpGet("menus")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<ActionResult<IEnumerable<GetMenuDto>>> GetMenus([FromQuery] int? id)
+        {
+            var menus = await _masterService.GetMenusAsync(id);
+            return Ok(menus);
+        }
+        [Authorize]
+        [HttpPost("menus")]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> AddMenu([FromBody] MenuDto menuDto)
+        {
+            if (string.IsNullOrWhiteSpace(menuDto.MenuName))
+                return BadRequest("MenuName should not be null or empty.");
+
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            await _masterService.AddMenuAsync(menuDto, userId);
+
+            return StatusCode(StatusCodes.Status201Created);
+        }
+        [Authorize]
+        [HttpPut("menus/{id}")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> UpdateMenu(int id, [FromBody] MenuDto menuDto)
+        {
+            if (string.IsNullOrWhiteSpace(menuDto.MenuName))
+                return BadRequest("MenuName should not be null or empty.");
+
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            var result = await _masterService.UpdateMenuAsync(id, menuDto, userId);
+
+            if (!result)
+                return NotFound($"Menu with ID {id} not found.");
+
+            return Ok("Menu updated successfully.");
+        }
+        [Authorize]
+        [HttpDelete("menus")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> DeleteMenu([FromQuery] int id)
+        {
+            if (id <= 0)
+                return BadRequest("Id must be greater than 0.");
+
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            var deleted = await _masterService.DeleteMenuAsync(id, userId);
 
             if (!deleted)
                 return NotFound();

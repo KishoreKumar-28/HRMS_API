@@ -1,5 +1,7 @@
-﻿using HRMS_Domain.Models.Entity;
+﻿using HRMS_Domain.Models.DTOs.Masters;
+using HRMS_Domain.Models.Entity;
 using System.Threading.Tasks;
+using static HRMS_Infrastructure.Repository.Masters.MasterRepo;
 
 
 namespace HRMS_Infrastructure.Interfaces.Masters
@@ -46,6 +48,10 @@ namespace HRMS_Infrastructure.Interfaces.Masters
         Task AddAchievementTypeAsync(string typeName, int userId);
         Task<bool> UpdateAchievementTypeAsync(int id, string typeName, int userId);
         Task<bool> DeleteAchievementTypeAsync(int id, int userId);
+        Task<IEnumerable<GetMenuDto>> GetMenusAsync(int? id);
+        Task AddMenuAsync(MenuDto menuDto, int userId);
+        Task<bool> UpdateMenuAsync(int id, MenuDto menuDto, int userId);
+        Task<bool> DeleteMenuAsync(int id, int userId);
 
     }
 }

@@ -1,9 +1,11 @@
 ﻿using HRMS_Application.Interfaces.Masters;
+using HRMS_Domain.Models.DTOs.Masters;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.Masters;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using static HRMS_Infrastructure.Repository.Masters.MasterRepo;
 
 namespace HRMS_Application.Services.Masters
 {
@@ -480,7 +482,67 @@ namespace HRMS_Application.Services.Masters
 
             return deleted;
         }
+        public async Task<IEnumerable<GetMenuDto>> GetMenusAsync(int? id)
+        {
+            return await _masterRepository.GetMenusAsync(id);
+        }
 
+        public async Task AddMenuAsync(MenuDto menuDto, int userId)
+        {
+            if (string.IsNullOrWhiteSpace(menuDto.MenuName))
+                throw new ArgumentException("MenuName cannot be null or empty.", nameof(menuDto.MenuName));
+
+            // Check if a menu with the same name exists under the same parent
+            var existingMenus = await _masterRepository.GetMenusAsync(null); // ✅ get all menus
+            if (existingMenus.Any(m =>
+                m.MenuName.Equals(menuDto.MenuName, StringComparison.OrdinalIgnoreCase) &&
+                m.MenuParentId == menuDto.ParentId))
+            {
+                throw new InvalidOperationException(
+                    $"Menu '{menuDto.MenuName}' already exists under the same parent."
+                );
+            }
+
+            await _masterRepository.AddMenuAsync(menuDto, userId);
+        }
+
+
+        public async Task<bool> UpdateMenuAsync(int id, MenuDto menuDto, int userId)
+        {
+            if (string.IsNullOrWhiteSpace(menuDto.MenuName))
+                throw new ArgumentException("MenuName cannot be null or empty.", nameof(menuDto.MenuName));
+
+            // Prevent duplicate (other than self)
+            var existingMenus = await _masterRepository.GetMenusAsync(null);
+            if (existingMenus.Any(m =>
+                m.MenuId != id &&
+                m.MenuName.Equals(menuDto.MenuName, StringComparison.OrdinalIgnoreCase) &&
+                m.MenuParentId == menuDto.ParentId))
+            {
+                throw new InvalidOperationException(
+                    $"Menu '{menuDto.MenuName}' already exists under the same parent."
+                );
+            }
+
+            var updated = await _masterRepository.UpdateMenuAsync(id, menuDto, userId);
+            if (!updated)
+                throw new InvalidOperationException($"Menu with Id {id} not found for update.");
+
+            return updated;
+        }
+
+
+        public async Task<bool> DeleteMenuAsync(int id, int userId)
+        {
+            if (id <= 0)
+                throw new ArgumentException("Id must be greater than 0.", nameof(id));
+
+            var deleted = await _masterRepository.DeleteMenuAsync(id, userId);
+            if (!deleted)
+                throw new InvalidOperationException($"Menu with Id {id} not found for deletion.");
+
+            return deleted;
+        }
 
     }
 }
