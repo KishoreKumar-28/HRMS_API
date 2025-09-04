@@ -21,7 +21,22 @@ namespace HRMS_API.Controllers.Masters
             _user = user;
         }
         [Authorize]
+        [HttpGet("Roles")]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<ActionResult<IEnumerable<Role>>> GetRoles([FromQuery] short? id, [FromQuery] string? name)
+        {
+            var roles = await _masterService.GetRolesAsync(id, name);
+            return Ok(roles);
+        }
+        [Authorize]
         [HttpPost("Roles")]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> AddRole([FromQuery] string roleName) 
         { 
             if (string.IsNullOrEmpty(roleName))
@@ -33,6 +48,10 @@ namespace HRMS_API.Controllers.Masters
             return StatusCode(StatusCodes.Status201Created);
         }
         [Authorize]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         [HttpPut("Roles")] 
         public async Task<IActionResult> UpdateRole([FromQuery] short id, [FromQuery] string roleName)
         {
@@ -42,6 +61,10 @@ namespace HRMS_API.Controllers.Masters
             return Ok(); 
         }
         [Authorize]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         [HttpDelete("Roles")]
         public async Task<IActionResult> DeleteRole([FromQuery] short id) 
         { 
@@ -54,7 +77,10 @@ namespace HRMS_API.Controllers.Masters
 
 
         [HttpGet("countries")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<IEnumerable<Country>>> GetCountries([FromQuery] short? id, [FromQuery] string? name)
         {
             var countries = await _masterService.GetCountriesAsync(id, name);
@@ -62,6 +88,10 @@ namespace HRMS_API.Controllers.Masters
         }
 
         [Authorize]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         [HttpPost("countries")]
         public async Task<IActionResult> AddCountry([FromQuery] string countryName)
         {
@@ -76,6 +106,10 @@ namespace HRMS_API.Controllers.Masters
         }
 
         [Authorize]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         [HttpPut("countries")]
         public async Task<IActionResult> UpdateCountry([FromQuery] short id, [FromQuery] string countryName)
         {
@@ -93,6 +127,10 @@ namespace HRMS_API.Controllers.Masters
         }
 
         [Authorize]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         [HttpDelete("countries")]
         public async Task<IActionResult> DeleteCountry([FromQuery] short id)
         {
@@ -109,6 +147,10 @@ namespace HRMS_API.Controllers.Masters
             return NoContent();
         }
         [Authorize]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         [HttpGet("states")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         public async Task<ActionResult<IEnumerable<State>>> GetStates([FromQuery] short? id, [FromQuery] string? name)
@@ -118,6 +160,10 @@ namespace HRMS_API.Controllers.Masters
         }
 
         [Authorize]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         [HttpPost("states")]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -135,8 +181,10 @@ namespace HRMS_API.Controllers.Masters
 
         [Authorize]
         [HttpPut("states")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateState([FromQuery] short id, [FromQuery] string stateName)
         {
             if (string.IsNullOrWhiteSpace(stateName))
@@ -154,9 +202,10 @@ namespace HRMS_API.Controllers.Masters
 
         [Authorize]
         [HttpDelete("states")]
-        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> DeleteState([FromQuery] short id)
         {
             if (id <= 0)
@@ -173,7 +222,10 @@ namespace HRMS_API.Controllers.Masters
         }
         [Authorize]
         [HttpGet("cities")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<IEnumerable<City>>> GetCities([FromQuery] short? id, [FromQuery] string? name)
         {
             var cities = await _masterService.GetCitiesAsync(id, name);
@@ -184,6 +236,8 @@ namespace HRMS_API.Controllers.Masters
         [HttpPost("cities")]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> AddCity([FromQuery] string cityName)
         {
             if (string.IsNullOrEmpty(cityName))
@@ -198,8 +252,10 @@ namespace HRMS_API.Controllers.Masters
 
         [Authorize]
         [HttpPut("cities")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateCity([FromQuery] short id, [FromQuery] string cityName)
         {
             if (string.IsNullOrWhiteSpace(cityName))
@@ -217,9 +273,10 @@ namespace HRMS_API.Controllers.Masters
 
         [Authorize]
         [HttpDelete("cities")]
-        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> DeleteCity([FromQuery] short id)
         {
             if (id <= 0)
@@ -237,7 +294,10 @@ namespace HRMS_API.Controllers.Masters
 
         [Authorize]
         [HttpGet("departments")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<IEnumerable<Department>>> GetDepartments([FromQuery] short? id, [FromQuery] string? name)
         {
             var departments = await _masterService.GetDepartmentsAsync(id, name);
@@ -248,6 +308,8 @@ namespace HRMS_API.Controllers.Masters
         [HttpPost("departments")]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> AddDepartment([FromQuery] string departmentName)
         {
             if (string.IsNullOrEmpty(departmentName))
@@ -262,8 +324,10 @@ namespace HRMS_API.Controllers.Masters
 
         [Authorize]
         [HttpPut("departments")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateDepartment([FromQuery] short id, [FromQuery] string departmentName)
         {
             if (string.IsNullOrWhiteSpace(departmentName))
@@ -281,9 +345,10 @@ namespace HRMS_API.Controllers.Masters
 
         [Authorize]
         [HttpDelete("departments")]
-        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> DeleteDepartment([FromQuery] short id)
         {
             if (id <= 0)
@@ -301,7 +366,10 @@ namespace HRMS_API.Controllers.Masters
 
         [Authorize]
         [HttpGet("designations")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<IEnumerable<Designation>>> GetDesignations([FromQuery] short? id, [FromQuery] string? name)
         {
             var designations = await _masterService.GetDesignationsAsync(id, name);
@@ -312,6 +380,8 @@ namespace HRMS_API.Controllers.Masters
         [HttpPost("designations")]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> AddDesignation([FromQuery] string designationName)
         {
             if (string.IsNullOrEmpty(designationName))
@@ -326,8 +396,10 @@ namespace HRMS_API.Controllers.Masters
 
         [Authorize]
         [HttpPut("designations")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateDesignation([FromQuery] short id, [FromQuery] string designationName)
         {
             if (string.IsNullOrWhiteSpace(designationName))
@@ -345,9 +417,10 @@ namespace HRMS_API.Controllers.Masters
 
         [Authorize]
         [HttpDelete("designations")]
-        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> DeleteDesignation([FromQuery] short id)
         {
             if (id <= 0)
@@ -365,7 +438,10 @@ namespace HRMS_API.Controllers.Masters
 
         [Authorize]
         [HttpGet("languages")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<IEnumerable<Language>>> GetLanguages([FromQuery] short? id, [FromQuery] string? name)
         {
             var languages = await _masterService.GetLanguagesAsync(id, name);
@@ -376,6 +452,8 @@ namespace HRMS_API.Controllers.Masters
         [HttpPost("languages")]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> AddLanguage([FromQuery] string languageName)
         {
             if (string.IsNullOrEmpty(languageName))
@@ -390,8 +468,10 @@ namespace HRMS_API.Controllers.Masters
 
         [Authorize]
         [HttpPut("languages")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateLanguage([FromQuery] short id, [FromQuery] string languageName)
         {
             if (string.IsNullOrWhiteSpace(languageName))
@@ -409,9 +489,10 @@ namespace HRMS_API.Controllers.Masters
 
         [Authorize]
         [HttpDelete("languages")]
-        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> DeleteLanguage([FromQuery] short id)
         {
             if (id <= 0)
@@ -429,7 +510,10 @@ namespace HRMS_API.Controllers.Masters
 
         [Authorize]
         [HttpGet("teams")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<IEnumerable<Team>>> GetTeams([FromQuery] short? id, [FromQuery] string? name)
         {
             var teams = await _masterService.GetTeamsAsync(id, name);
@@ -440,6 +524,8 @@ namespace HRMS_API.Controllers.Masters
         [HttpPost("teams")]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> AddTeam([FromQuery] string teamName)
         {
             if (string.IsNullOrEmpty(teamName))
@@ -454,8 +540,10 @@ namespace HRMS_API.Controllers.Masters
 
         [Authorize]
         [HttpPut("teams")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateTeam([FromQuery] short id, [FromQuery] string teamName)
         {
             if (string.IsNullOrWhiteSpace(teamName))
@@ -473,9 +561,10 @@ namespace HRMS_API.Controllers.Masters
 
         [Authorize]
         [HttpDelete("teams")]
-        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> DeleteTeam([FromQuery] short id)
         {
             if (id <= 0)
@@ -493,7 +582,10 @@ namespace HRMS_API.Controllers.Masters
 
         [Authorize]
         [HttpGet("shifts")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<IEnumerable<Shift>>> GetShifts([FromQuery] int? id, [FromQuery] string? name)
         {
             var shifts = await _masterService.GetShiftsAsync(id, name);
@@ -504,6 +596,8 @@ namespace HRMS_API.Controllers.Masters
         [HttpPost("shifts")]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> AddShift([FromQuery] string shiftName, [FromQuery] decimal startTime, [FromQuery] decimal endTime)
         {
             if (string.IsNullOrEmpty(shiftName))
@@ -518,8 +612,10 @@ namespace HRMS_API.Controllers.Masters
 
         [Authorize]
         [HttpPut("shifts")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateShift([FromQuery] int id, [FromQuery] string shiftName, [FromQuery] decimal startTime, [FromQuery] decimal endTime)
         {
             if (string.IsNullOrWhiteSpace(shiftName))
@@ -538,9 +634,10 @@ namespace HRMS_API.Controllers.Masters
 
         [Authorize]
         [HttpDelete("shifts")]
-        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> DeleteShift([FromQuery] int id)
         {
             if (id <= 0)
@@ -557,7 +654,79 @@ namespace HRMS_API.Controllers.Masters
             return NoContent();
         }
 
+        [Authorize]
+        [HttpGet("achievement-types")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<ActionResult<IEnumerable<AchievementType>>> GetAchievementTypes([FromQuery] int? id, [FromQuery] string? typeName)
+        {
+            var achievementTypes = await _masterService.GetAchievementTypesAsync(id, typeName);
+            return Ok(achievementTypes);
+        }
 
+        [Authorize]
+        [HttpPost("achievement-types")]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> AddAchievementType([FromQuery] string typeName)
+        {
+            if (string.IsNullOrEmpty(typeName))
+                return BadRequest("TypeName should not be null or empty.");
+
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            await _masterService.AddAchievementTypeAsync(typeName, userId);
+            return StatusCode(StatusCodes.Status201Created);
+        }
+
+        [Authorize]
+        [HttpPut("achievement-types")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> UpdateAchievementType([FromQuery] int id, [FromQuery] string typeName)
+        {
+            if (string.IsNullOrWhiteSpace(typeName))
+                return BadRequest("TypeName should not be null or empty.");
+
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            var result = await _masterService.UpdateAchievementTypeAsync(id, typeName, userId);
+
+            if (!result)
+                return NotFound();
+
+            return Ok();
+        }
+
+        [Authorize]
+        [HttpDelete("achievement-types")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> DeleteAchievementType([FromQuery] int id)
+        {
+            if (id <= 0)
+                return BadRequest("Id must be greater than 0.");
+
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            var deleted = await _masterService.DeleteAchievementTypeAsync(id, userId);
+
+            if (!deleted)
+                return NotFound();
+
+            return NoContent();
+        }
 
     }
 }

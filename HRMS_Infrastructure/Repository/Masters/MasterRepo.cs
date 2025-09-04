@@ -16,7 +16,9 @@ namespace HRMS_Infrastructure.Repository.Masters
         }
         public async Task<IEnumerable<Role>> GetRolesAsync(short? id, string? name)
         {
-            var query = _context.Roles.AsQueryable();
+            var query = _context.Roles
+                                .Where(r => r.IsActive == true) 
+                                .AsQueryable();
 
             if (id.HasValue)
                 query = query.Where(r => r.RoleId == id.Value);
@@ -26,6 +28,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             return await query.ToListAsync();
         }
+
 
         public async Task AddRoleAsync(string roleName, int userId)
         {
@@ -43,7 +46,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.Roles.Add(role);
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonSerializer.SerializeToDocument(role);
+            var newValueJson = JsonSerializer.Serialize(role);
 
             var reason = new Reason
             {
@@ -69,8 +72,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var role = await _context.Set<Role>().FindAsync(id);
             if (role == null || string.IsNullOrWhiteSpace(roleName))
                 return false;
-
-            var oldValueJson = JsonSerializer.SerializeToDocument(role);
+            var oldValueJson = JsonSerializer.Serialize(role);
 
             // Update role details
             role.RoleName = roleName;
@@ -78,8 +80,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             role.EditedAt = DateTime.UtcNow;
 
             await _context.SaveChangesAsync();
-
-            var newValueJson = JsonSerializer.SerializeToDocument(role);
+            var newValueJson = JsonSerializer.Serialize(role);
 
             var reason = new Reason
             {
@@ -88,7 +89,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 ReasonText = "Role Updated",
-                EditBy = userId,           // use UID
+                EditBy = userId,           
                 EditedAt = DateTime.UtcNow
             };
 
@@ -109,16 +110,18 @@ namespace HRMS_Infrastructure.Repository.Masters
             if (role == null)
                 return false;
 
-            var oldValueJson = JsonSerializer.SerializeToDocument(role);
+           
+            var oldValueJson = JsonSerializer.Serialize(role);
 
             role.IsActive = false;
-            role.EditedBy = userId;      // use UID
+            role.EditedBy = userId;     
             role.EditedAt = DateTime.UtcNow;
 
             _context.Set<Role>().Update(role);
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonSerializer.SerializeToDocument(role);
+           
+            var newValueJson = JsonSerializer.Serialize(role);
 
             var reason = new Reason
             {
@@ -143,7 +146,9 @@ namespace HRMS_Infrastructure.Repository.Masters
 
         public async Task<IEnumerable<Country>> GetCountriesAsync(short? id, string? name)
         {
-            var query = _context.Countries.AsQueryable();
+            var query = _context.Countries
+                                .Where(c => c.IsActive == true) 
+                                .AsQueryable();
 
             if (id.HasValue)
                 query = query.Where(c => c.CountryId == id.Value);
@@ -153,6 +158,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             return await query.ToListAsync();
         }
+
 
         public async Task AddCountryAsync(string countryName, int userId)
         {
@@ -170,7 +176,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.Countries.Add(country);
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonSerializer.SerializeToDocument(country);
+            var newValueJson = JsonSerializer.Serialize(country);
 
             var reason = new Reason
             {
@@ -197,7 +203,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             if (country == null || string.IsNullOrWhiteSpace(countryName))
                 return false;
 
-            var oldValueJson = JsonSerializer.SerializeToDocument(country);
+            var oldValueJson = JsonSerializer.Serialize(country);
 
             country.CountryName = countryName;
             country.EditedBy = userId;
@@ -205,7 +211,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonSerializer.SerializeToDocument(country);
+            var newValueJson = JsonSerializer.Serialize(country);
 
             var reason = new Reason
             {
@@ -234,7 +240,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             if (country == null)
                 return false;
 
-            var oldValueJson = JsonSerializer.SerializeToDocument(country);
+            var oldValueJson = JsonSerializer.Serialize(country);
 
             country.IsActive = false;
             country.EditedBy = userId;
@@ -243,7 +249,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.Countries.Update(country);
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonSerializer.SerializeToDocument(country);
+            var newValueJson = JsonSerializer.Serialize(country);
 
             var reason = new Reason
             {
@@ -267,18 +273,21 @@ namespace HRMS_Infrastructure.Repository.Masters
         }
 
 
-        public async Task<IEnumerable<State>> GetStatesAsync(short? id, string? name)
-        {
-            var query = _context.States.AsQueryable();
+       public async Task<IEnumerable<State>> GetStatesAsync(short? id, string? name)
+{
+    var query = _context.States
+                        .Where(s => s.IsActive == true) // ✅ Only active states
+                        .AsQueryable();
 
-            if (id.HasValue)
-                query = query.Where(s => s.StateId == id.Value);
+    if (id.HasValue)
+        query = query.Where(s => s.StateId == id.Value);
 
-            if (!string.IsNullOrWhiteSpace(name))
-                query = query.Where(s => s.StateName.Contains(name));
+    if (!string.IsNullOrWhiteSpace(name))
+        query = query.Where(s => s.StateName.Contains(name));
 
-            return await query.ToListAsync();
-        }
+    return await query.ToListAsync();
+}
+
 
         public async Task AddStateAsync(string stateName, int userId)
         {
@@ -296,7 +305,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.States.Add(state);
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonSerializer.SerializeToDocument(state);
+            var newValueJson = JsonSerializer.Serialize(state);
 
             var reason = new Reason
             {
@@ -324,7 +333,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             if (state == null || string.IsNullOrWhiteSpace(stateName))
                 return false;
 
-            var oldValueJson = JsonSerializer.SerializeToDocument(state);
+            var oldValueJson = JsonSerializer.Serialize(state);
 
             state.StateName = stateName;
             state.EditedBy = userId;
@@ -332,7 +341,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonSerializer.SerializeToDocument(state);
+            var newValueJson = JsonSerializer.Serialize(state);
 
             var reason = new Reason
             {
@@ -362,7 +371,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             if (state == null)
                 return false;
 
-            var oldValueJson = JsonSerializer.SerializeToDocument(state);
+            var oldValueJson = JsonSerializer.Serialize(state);
 
             state.IsActive = false;
             state.EditedAt = DateTime.UtcNow;
@@ -371,7 +380,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.States.Update(state);
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonSerializer.SerializeToDocument(state);
+            var newValueJson = JsonSerializer.Serialize(state);
 
             var reason = new Reason
             {
@@ -396,7 +405,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
         public async Task<IEnumerable<City>> GetCitiesAsync(short? id, string? name)
         {
-            var query = _context.Cities.AsQueryable();
+            var query = _context.Cities.Where(s => s.IsActive == true).AsQueryable();
 
             if (id.HasValue)
                 query = query.Where(c => c.CityId == id.Value);
@@ -423,7 +432,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.Cities.Add(city);
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonSerializer.SerializeToDocument(city);
+            var newValueJson = JsonSerializer.Serialize(city);
 
             var reason = new Reason
             {
@@ -450,7 +459,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             if (city == null || string.IsNullOrWhiteSpace(cityName))
                 return false;
 
-            var oldValueJson = JsonSerializer.SerializeToDocument(city);
+            var oldValueJson = JsonSerializer.              Serialize(city);
 
             city.CityName = cityName;
             city.EditedBy = userId;
@@ -458,7 +467,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonSerializer.SerializeToDocument(city);
+            var newValueJson = JsonSerializer.Serialize(city);
 
             var reason = new Reason
             {
@@ -487,7 +496,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             if (city == null)
                 return false;
 
-            var oldValueJson = JsonSerializer.SerializeToDocument(city);
+            var oldValueJson = JsonSerializer.Serialize(city);
 
             city.IsActive = false;
             city.EditedAt = DateTime.UtcNow;
@@ -496,7 +505,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.Cities.Update(city);
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonSerializer.SerializeToDocument(city);
+            var newValueJson = JsonSerializer.Serialize(city);
 
             var reason = new Reason
             {
@@ -521,7 +530,9 @@ namespace HRMS_Infrastructure.Repository.Masters
 
         public async Task<IEnumerable<Department>> GetDepartmentsAsync(short? id, string? name)
         {
-            var query = _context.Departments.AsQueryable();
+            var query = _context.Departments
+                                .Where(d => d.IsActive == true) 
+                                .AsQueryable();
 
             if (id.HasValue)
                 query = query.Where(d => d.DepartmentId == id.Value);
@@ -531,6 +542,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             return await query.ToListAsync();
         }
+
 
         public async Task AddDepartmentAsync(string departmentName, int userId)
         {
@@ -548,7 +560,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.Departments.Add(department);
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonSerializer.SerializeToDocument(department);
+            var newValueJson = JsonSerializer.Serialize(department);
 
             var reason = new Reason
             {
@@ -575,7 +587,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             if (department == null || string.IsNullOrWhiteSpace(departmentName))
                 return false;
 
-            var oldValueJson = JsonSerializer.SerializeToDocument(department);
+            var oldValueJson = JsonSerializer.Serialize(department);
 
             department.DepartmentName = departmentName;
             department.EditedBy = userId;
@@ -583,7 +595,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonSerializer.SerializeToDocument(department);
+            var newValueJson = JsonSerializer.Serialize(department);
 
             var reason = new Reason
             {
@@ -612,7 +624,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             if (department == null)
                 return false;
 
-            var oldValueJson = JsonSerializer.SerializeToDocument(department);
+            var oldValueJson = JsonSerializer.Serialize(department);
 
             department.IsActive = false;
             department.EditedAt = DateTime.UtcNow;
@@ -621,7 +633,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.Departments.Update(department);
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonSerializer.SerializeToDocument(department);
+            var newValueJson = JsonSerializer.Serialize(department);
 
             var reason = new Reason
             {
@@ -646,7 +658,9 @@ namespace HRMS_Infrastructure.Repository.Masters
 
         public async Task<IEnumerable<Designation>> GetDesignationsAsync(short? id, string? name)
         {
-            var query = _context.Designations.AsQueryable();
+            var query = _context.Designations
+                        .Where(d => d.IsActive == true) 
+                        .AsQueryable();
 
             if (id.HasValue)
                 query = query.Where(d => d.DesignationId == id.Value);
@@ -673,7 +687,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.Designations.Add(designation);
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonSerializer.SerializeToDocument(designation);
+            var newValueJson = JsonSerializer.Serialize(designation);
 
             var reason = new Reason
             {
@@ -700,7 +714,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             if (designation == null || string.IsNullOrWhiteSpace(designationName))
                 return false;
 
-            var oldValueJson = JsonSerializer.SerializeToDocument(designation);
+            var oldValueJson = JsonSerializer.Serialize(designation);
 
             designation.DesignationName = designationName;
             designation.EditedBy = userId;
@@ -708,7 +722,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonSerializer.SerializeToDocument(designation);
+            var newValueJson = JsonSerializer.Serialize(designation);
 
             var reason = new Reason
             {
@@ -737,7 +751,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             if (designation == null)
                 return false;
 
-            var oldValueJson = JsonSerializer.SerializeToDocument(designation);
+            var oldValueJson = JsonSerializer.Serialize(designation);
 
             designation.IsActive = false;
             designation.EditedAt = DateTime.UtcNow;
@@ -746,7 +760,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.Designations.Update(designation);
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonSerializer.SerializeToDocument(designation);
+            var newValueJson = JsonSerializer.Serialize(designation);
 
             var reason = new Reason
             {
@@ -773,7 +787,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
         public async Task<IEnumerable<Language>> GetLanguagesAsync(short? id, string? name)
         {
-            var query = _context.Languages.AsQueryable();
+            var query = _context.Languages.Where(s => s.IsActive == true).AsQueryable();
 
             if (id.HasValue)
                 query = query.Where(l => l.LanguageId == id.Value);
@@ -800,7 +814,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.Languages.Add(language);
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonSerializer.SerializeToDocument(language);
+            var newValueJson = JsonSerializer.Serialize(language);
 
             var reason = new Reason
             {
@@ -827,7 +841,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             if (language == null || string.IsNullOrWhiteSpace(languageName))
                 return false;
 
-            var oldValueJson = JsonSerializer.SerializeToDocument(language);
+            var oldValueJson = JsonSerializer.Serialize(language);
 
             language.LanguageName = languageName;
             language.EditedBy = userId;
@@ -835,7 +849,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonSerializer.SerializeToDocument(language);
+            var newValueJson = JsonSerializer.Serialize(language);
 
             var reason = new Reason
             {
@@ -864,7 +878,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             if (language == null)
                 return false;
 
-            var oldValueJson = JsonSerializer.SerializeToDocument(language);
+            var oldValueJson = JsonSerializer.Serialize(language);
 
             language.IsActive = false;
             language.EditedAt = DateTime.UtcNow;
@@ -873,7 +887,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.Languages.Update(language);
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonSerializer.SerializeToDocument(language);
+            var newValueJson = JsonSerializer.Serialize(language);
 
             var reason = new Reason
             {
@@ -900,7 +914,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
         public async Task<IEnumerable<Team>> GetTeamsAsync(short? id, string? name)
         {
-            var query = _context.Teams.AsQueryable();
+            var query = _context.Teams.Where(s => s.IsActive == true).AsQueryable();
 
             if (id.HasValue)
                 query = query.Where(t => t.TeamId == id.Value);
@@ -927,7 +941,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.Teams.Add(team);
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonSerializer.SerializeToDocument(team);
+            var newValueJson = JsonSerializer.Serialize(team);
 
             var reason = new Reason
             {
@@ -954,7 +968,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             if (team == null || string.IsNullOrWhiteSpace(teamName))
                 return false;
 
-            var oldValueJson = JsonSerializer.SerializeToDocument(team);
+            var oldValueJson = JsonSerializer.Serialize(team);
 
             team.TeamName = teamName;
             team.EditedBy = userId;
@@ -962,7 +976,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonSerializer.SerializeToDocument(team);
+            var newValueJson = JsonSerializer.Serialize(team);
 
             var reason = new Reason
             {
@@ -991,7 +1005,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             if (team == null)
                 return false;
 
-            var oldValueJson = JsonSerializer.SerializeToDocument(team);
+            var oldValueJson = JsonSerializer.Serialize(team);
 
             team.IsActive = false;
             team.EditedBy = userId;
@@ -1000,7 +1014,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.Teams.Update(team);
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonSerializer.SerializeToDocument(team);
+            var newValueJson = JsonSerializer.Serialize(team);
 
             var reason = new Reason
             {
@@ -1025,7 +1039,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
         public async Task<IEnumerable<Shift>> GetShiftsAsync(int? id, string? name)
         {
-            var query = _context.Shifts.AsQueryable();
+            var query = _context.Shifts.Where(s => s.IsActive == true).AsQueryable();
 
             if (id.HasValue)
                 query = query.Where(s => s.ShiftId == id.Value);
@@ -1054,7 +1068,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.Shifts.Add(shift);
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonSerializer.SerializeToDocument(shift);
+            var newValueJson = JsonSerializer.Serialize(shift);
 
             var reason = new Reason
             {
@@ -1081,7 +1095,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             if (shift == null || string.IsNullOrWhiteSpace(shiftName))
                 return false;
 
-            var oldValueJson = JsonSerializer.SerializeToDocument(shift);
+            var oldValueJson = JsonSerializer.Serialize(shift);
 
             shift.ShiftName = shiftName;
             shift.StartTime = startTime;
@@ -1091,7 +1105,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonSerializer.SerializeToDocument(shift);
+            var newValueJson = JsonSerializer.Serialize(shift);
 
             var reason = new Reason
             {
@@ -1120,7 +1134,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             if (shift == null)
                 return false;
 
-            var oldValueJson = JsonSerializer.SerializeToDocument(shift);
+            var oldValueJson = JsonSerializer.Serialize(shift);
 
             shift.IsActive = false;
             shift.EditedBy = userId;
@@ -1129,7 +1143,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.Shifts.Update(shift);
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonSerializer.SerializeToDocument(shift);
+            var newValueJson = JsonSerializer.Serialize(shift);
 
             var reason = new Reason
             {
@@ -1151,7 +1165,132 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             return true;
         }
+        public async Task<IEnumerable<AchievementType>> GetAchievementTypesAsync(int? id, string? typeName)
+        {
+            var query = _context.AchievementTypes
+                .Where(a => a.IsActive == true) 
+                .AsQueryable();
 
+            if (id.HasValue)
+                query = query.Where(a => a.AchievementTypeId == id.Value);
+
+            if (!string.IsNullOrWhiteSpace(typeName))
+                query = query.Where(a => a.TypeName.ToLower().Contains(typeName.ToLower()));
+
+            return await query.ToListAsync();
+        }
+
+        public async Task AddAchievementTypeAsync(string typeName, int userId)
+        {
+            if (string.IsNullOrWhiteSpace(typeName))
+                throw new ArgumentException("TypeName cannot be null or empty.", nameof(typeName));
+
+            var achievementType = new AchievementType
+            {
+                TypeName = typeName,
+                IsActive = true,
+                AddedBy = userId,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            _context.AchievementTypes.Add(achievementType);
+            await _context.SaveChangesAsync();
+
+            var newValueJson = JsonSerializer.Serialize(achievementType);
+
+            var reason = new Reason
+            {
+                TableName = nameof(AchievementType),
+                RecordId = achievementType.AchievementTypeId,
+                OldValue = null,
+                NewValue = newValueJson,
+                ReasonText = "Achievement Type Created",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            achievementType.ReasonId = reason.ReasonId;
+            _context.AchievementTypes.Update(achievementType);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task<bool> UpdateAchievementTypeAsync(int id, string typeName, int userId)
+        {
+            var achievementType = await _context.Set<AchievementType>().FindAsync(id);
+            if (achievementType == null || string.IsNullOrWhiteSpace(typeName))
+                return false;
+
+            var oldValueJson = JsonSerializer.Serialize(achievementType);
+
+            achievementType.TypeName = typeName;
+            achievementType.EditedBy = userId;
+            achievementType.EditedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            var newValueJson = JsonSerializer.Serialize(achievementType);
+
+            var reason = new Reason
+            {
+                TableName = nameof(AchievementType),
+                RecordId = achievementType.AchievementTypeId,
+                OldValue = oldValueJson,
+                NewValue = newValueJson,
+                ReasonText = "Achievement Type Updated",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            achievementType.ReasonId = reason.ReasonId;
+            _context.AchievementTypes.Update(achievementType);
+            await _context.SaveChangesAsync();
+
+            return true;
+        }
+
+        public async Task<bool> DeleteAchievementTypeAsync(int id, int userId)
+        {
+            var achievementType = await _context.Set<AchievementType>().FindAsync(id);
+            if (achievementType == null)
+                return false;
+
+            var oldValueJson = JsonSerializer.Serialize(achievementType);
+
+            achievementType.IsActive = false;
+            achievementType.EditedBy = userId;
+            achievementType.EditedAt = DateTime.UtcNow;
+
+            _context.AchievementTypes.Update(achievementType);
+            await _context.SaveChangesAsync();
+
+            var newValueJson = JsonSerializer.Serialize(achievementType);
+
+            var reason = new Reason
+            {
+                TableName = nameof(AchievementType),
+                RecordId = achievementType.AchievementTypeId,
+                OldValue = oldValueJson,
+                NewValue = newValueJson,
+                ReasonText = "Achievement Type marked as inactive (soft delete)",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            achievementType.ReasonId = reason.ReasonId;
+            _context.AchievementTypes.Update(achievementType);
+            await _context.SaveChangesAsync();
+
+            return true;
+        }
 
 
     }

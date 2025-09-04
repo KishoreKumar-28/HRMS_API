@@ -33,8 +33,8 @@ namespace HRMS_Infrastructure.Repository.CompanyRepo
             _context.Companies.Add(company);
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonDocument.Parse(
-                JsonSerializer.Serialize(company));
+            var newValueJson =
+                JsonSerializer.Serialize(company);
 
             var reason = new Reason
             {
@@ -61,7 +61,7 @@ namespace HRMS_Infrastructure.Repository.CompanyRepo
             var company = await _context.Companies.FindAsync(companyId);
             if (company == null || String.IsNullOrEmpty(companyName)) throw new KeyNotFoundException("Company not found");
 
-            var oldValue = JsonSerializer.SerializeToDocument(company);
+            var oldValue = JsonSerializer.Serialize(company);
 
             company.Name = companyName;            
             company.EditedBy = 12;
@@ -69,7 +69,7 @@ namespace HRMS_Infrastructure.Repository.CompanyRepo
 
             await _context.SaveChangesAsync();
 
-            var newValue = JsonSerializer.SerializeToDocument(company);
+            var newValue = JsonSerializer.Serialize(company);
 
             var reason = new Reason
             {
@@ -104,7 +104,7 @@ namespace HRMS_Infrastructure.Repository.CompanyRepo
             var company = await _context.Companies.FindAsync(companyId);
             if (company == null) throw new KeyNotFoundException("Company not found");
 
-            var oldValue = JsonSerializer.SerializeToDocument(company);
+            var oldValue = JsonSerializer.Serialize(company);
 
             company.IsActive = false;
             company.EditedAt = DateTime.UtcNow;
@@ -112,7 +112,7 @@ namespace HRMS_Infrastructure.Repository.CompanyRepo
             _context.Companies.Update(company);
             await _context.SaveChangesAsync();
 
-            var newValue = JsonSerializer.SerializeToDocument(company);
+            var newValue = JsonSerializer.Serialize(company);
 
             var reason = new Reason
             {

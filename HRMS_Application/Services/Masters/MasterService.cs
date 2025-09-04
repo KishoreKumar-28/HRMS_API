@@ -15,7 +15,7 @@ namespace HRMS_Application.Services.Masters
         {
             _masterRepository = roleRepository;
         }
-        // Service
+       
         public async Task<IEnumerable<Role>> GetRolesAsync(short? id, string? name)
         {
             return await _masterRepository.GetRolesAsync(id, name);
@@ -26,18 +26,41 @@ namespace HRMS_Application.Services.Masters
             if (string.IsNullOrWhiteSpace(roleName))
                 throw new ArgumentException("RoleName cannot be null or empty", nameof(roleName));
 
+           
+            var existingRoles = await _masterRepository.GetRolesAsync(null, roleName);
+            if (existingRoles.Any(r => r.RoleName.Equals(roleName, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException($"Role '{roleName}' already exists.");
+
             await _masterRepository.AddRoleAsync(roleName, userId);
         }
 
         public async Task<bool> UpdateRoleAsync(short id, string roleName, int userId)
         {
-            return await _masterRepository.UpdateRoleAsync(id, roleName, userId);
+            if (string.IsNullOrWhiteSpace(roleName))
+                throw new ArgumentException("RoleName cannot be null or empty", nameof(roleName));
+            var existingRoles = await _masterRepository.GetRolesAsync(null, roleName);
+            if (existingRoles.Any(r => r.RoleId != id && r.RoleName.Equals(roleName, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException($"Role '{roleName}' already exists.");
+
+            var updated = await _masterRepository.UpdateRoleAsync(id, roleName, userId);
+            if (!updated)
+                throw new InvalidOperationException($"Role with Id {id} not found for update.");
+
+            return updated;
         }
 
         public async Task<bool> DeleteRoleAsync(short id, int userId)
         {
-            return await _masterRepository.DeleteRoleAsync(id, userId);
+            if (id <= 0)
+                throw new ArgumentException("Id must be greater than 0.", nameof(id));
+
+            var deleted = await _masterRepository.DeleteRoleAsync(id, userId);
+            if (!deleted)
+                throw new InvalidOperationException($"Role with Id {id} not found for deletion.");
+
+            return deleted;
         }
+
 
         public async Task<IEnumerable<Country>> GetCountriesAsync(short? id, string? name)
         {
@@ -49,18 +72,43 @@ namespace HRMS_Application.Services.Masters
             if (string.IsNullOrWhiteSpace(countryName))
                 throw new ArgumentException("CountryName cannot be null or empty", nameof(countryName));
 
+           
+            var existingCountries = await _masterRepository.GetCountriesAsync(null, countryName);
+            if (existingCountries.Any(c => c.CountryName.Equals(countryName, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException($"Country '{countryName}' already exists.");
+
             await _masterRepository.AddCountryAsync(countryName, userId);
         }
 
         public async Task<bool> UpdateCountryAsync(short id, string countryName, int userId)
         {
-            return await _masterRepository.UpdateCountryAsync(id, countryName, userId);
+            if (string.IsNullOrWhiteSpace(countryName))
+                throw new ArgumentException("CountryName cannot be null or empty", nameof(countryName));
+
+           
+            var existingCountries = await _masterRepository.GetCountriesAsync(null, countryName);
+            if (existingCountries.Any(c => c.CountryId != id && c.CountryName.Equals(countryName, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException($"Country '{countryName}' already exists.");
+
+            var updated = await _masterRepository.UpdateCountryAsync(id, countryName, userId);
+            if (!updated)
+                throw new InvalidOperationException($"Country with Id {id} not found for update.");
+
+            return updated;
         }
 
         public async Task<bool> DeleteCountryAsync(short id, int userId)
         {
-            return await _masterRepository.DeleteCountryAsync(id, userId);
+            if (id <= 0)
+                throw new ArgumentException("Id must be greater than 0.", nameof(id));
+
+            var deleted = await _masterRepository.DeleteCountryAsync(id, userId);
+            if (!deleted)
+                throw new InvalidOperationException($"Country with Id {id} not found for deletion.");
+
+            return deleted;
         }
+
 
         public async Task<IEnumerable<State>> GetStatesAsync(short? id, string? name)
         {
@@ -69,17 +117,44 @@ namespace HRMS_Application.Services.Masters
 
         public async Task AddStateAsync(string stateName, int userId)
         {
+            if (string.IsNullOrWhiteSpace(stateName))
+                throw new ArgumentException("StateName cannot be null or empty", nameof(stateName));
+
+            
+            var existingStates = await _masterRepository.GetStatesAsync(null, stateName);
+            if (existingStates.Any(s => s.StateName.Equals(stateName, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException($"State '{stateName}' already exists.");
+
             await _masterRepository.AddStateAsync(stateName, userId);
         }
 
         public async Task<bool> UpdateStateAsync(short id, string stateName, int userId)
         {
-            return await _masterRepository.UpdateStateAsync(id, stateName, userId);
+            if (string.IsNullOrWhiteSpace(stateName))
+                throw new ArgumentException("StateName cannot be null or empty", nameof(stateName));
+
+          
+            var existingStates = await _masterRepository.GetStatesAsync(null, stateName);
+            if (existingStates.Any(s => s.StateId != id && s.StateName.Equals(stateName, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException($"State '{stateName}' already exists.");
+
+            var updated = await _masterRepository.UpdateStateAsync(id, stateName, userId);
+            if (!updated)
+                throw new InvalidOperationException($"State with Id {id} not found for update.");
+
+            return updated;
         }
 
         public async Task<bool> DeleteStateAsync(short id, int userId)
         {
-            return await _masterRepository.DeleteStateAsync(id, userId);
+            if (id <= 0)
+                throw new ArgumentException("Id must be greater than 0.", nameof(id));
+
+            var deleted = await _masterRepository.DeleteStateAsync(id, userId);
+            if (!deleted)
+                throw new InvalidOperationException($"State with Id {id} not found for deletion.");
+
+            return deleted;
         }
 
         public async Task<IEnumerable<City>> GetCitiesAsync(short? id, string? name)
@@ -89,17 +164,43 @@ namespace HRMS_Application.Services.Masters
 
         public async Task AddCityAsync(string cityName, int userId)
         {
+            if (string.IsNullOrWhiteSpace(cityName))
+                throw new ArgumentException("CityName cannot be null or empty", nameof(cityName));
+
+        
+            var existingCities = await _masterRepository.GetCitiesAsync(null, cityName);
+            if (existingCities.Any(c => c.CityName.Equals(cityName, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException($"City '{cityName}' already exists.");
+
             await _masterRepository.AddCityAsync(cityName, userId);
         }
 
         public async Task<bool> UpdateCityAsync(short id, string cityName, int userId)
         {
-            return await _masterRepository.UpdateCityAsync(id, cityName, userId);
+            if (string.IsNullOrWhiteSpace(cityName))
+                throw new ArgumentException("CityName cannot be null or empty", nameof(cityName));
+
+            var existingCities = await _masterRepository.GetCitiesAsync(null, cityName);
+            if (existingCities.Any(c => c.CityId != id && c.CityName.Equals(cityName, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException($"City '{cityName}' already exists.");
+
+            var updated = await _masterRepository.UpdateCityAsync(id, cityName, userId);
+            if (!updated)
+                throw new InvalidOperationException($"City with Id {id} not found for update.");
+
+            return updated;
         }
 
         public async Task<bool> DeleteCityAsync(short id, int userId)
         {
-            return await _masterRepository.DeleteCityAsync(id, userId);
+            if (id <= 0)
+                throw new ArgumentException("Id must be greater than 0.", nameof(id));
+
+            var deleted = await _masterRepository.DeleteCityAsync(id, userId);
+            if (!deleted)
+                throw new InvalidOperationException($"City with Id {id} not found for deletion.");
+
+            return deleted;
         }
 
         public async Task<IEnumerable<Department>> GetDepartmentsAsync(short? id, string? name)
@@ -109,17 +210,44 @@ namespace HRMS_Application.Services.Masters
 
         public async Task AddDepartmentAsync(string departmentName, int userId)
         {
+            if (string.IsNullOrWhiteSpace(departmentName))
+                throw new ArgumentException("DepartmentName cannot be null or empty", nameof(departmentName));
+
+            
+            var existingDepartments = await _masterRepository.GetDepartmentsAsync(null, departmentName);
+            if (existingDepartments.Any(d => d.DepartmentName.Equals(departmentName, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException($"Department '{departmentName}' already exists.");
+
             await _masterRepository.AddDepartmentAsync(departmentName, userId);
         }
 
         public async Task<bool> UpdateDepartmentAsync(short id, string departmentName, int userId)
         {
-            return await _masterRepository.UpdateDepartmentAsync(id, departmentName, userId);
+            if (string.IsNullOrWhiteSpace(departmentName))
+                throw new ArgumentException("DepartmentName cannot be null or empty", nameof(departmentName));
+
+          
+            var existingDepartments = await _masterRepository.GetDepartmentsAsync(null, departmentName);
+            if (existingDepartments.Any(d => d.DepartmentId != id && d.DepartmentName.Equals(departmentName, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException($"Department '{departmentName}' already exists.");
+
+            var updated = await _masterRepository.UpdateDepartmentAsync(id, departmentName, userId);
+            if (!updated)
+                throw new InvalidOperationException($"Department with Id {id} not found for update.");
+
+            return updated;
         }
 
         public async Task<bool> DeleteDepartmentAsync(short id, int userId)
         {
-            return await _masterRepository.DeleteDepartmentAsync(id, userId);
+            if (id <= 0)
+                throw new ArgumentException("Id must be greater than 0.", nameof(id));
+
+            var deleted = await _masterRepository.DeleteDepartmentAsync(id, userId);
+            if (!deleted)
+                throw new InvalidOperationException($"Department with Id {id} not found for deletion.");
+
+            return deleted;
         }
 
         public async Task<IEnumerable<Designation>> GetDesignationsAsync(short? id, string? name)
@@ -129,18 +257,44 @@ namespace HRMS_Application.Services.Masters
 
         public async Task AddDesignationAsync(string designationName, int userId)
         {
+            if (string.IsNullOrWhiteSpace(designationName))
+                throw new ArgumentException("DesignationName cannot be null or empty", nameof(designationName));
+
+            var existingDesignations = await _masterRepository.GetDesignationsAsync(null, designationName);
+            if (existingDesignations.Any(d => d.DesignationName.Equals(designationName, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException($"Designation '{designationName}' already exists.");
+
             await _masterRepository.AddDesignationAsync(designationName, userId);
         }
 
         public async Task<bool> UpdateDesignationAsync(short id, string designationName, int userId)
         {
-            return await _masterRepository.UpdateDesignationAsync(id, designationName, userId);
+            if (string.IsNullOrWhiteSpace(designationName))
+                throw new ArgumentException("DesignationName cannot be null or empty", nameof(designationName));
+
+            var existingDesignations = await _masterRepository.GetDesignationsAsync(null, designationName);
+            if (existingDesignations.Any(d => d.DesignationId != id && d.DesignationName.Equals(designationName, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException($"Designation '{designationName}' already exists.");
+
+            var updated = await _masterRepository.UpdateDesignationAsync(id, designationName, userId);
+            if (!updated)
+                throw new InvalidOperationException($"Designation with Id {id} not found for update.");
+
+            return updated;
         }
 
         public async Task<bool> DeleteDesignationAsync(short id, int userId)
         {
-            return await _masterRepository.DeleteDesignationAsync(id, userId);
+            if (id <= 0)
+                throw new ArgumentException("Id must be greater than 0.", nameof(id));
+
+            var deleted = await _masterRepository.DeleteDesignationAsync(id, userId);
+            if (!deleted)
+                throw new InvalidOperationException($"Designation with Id {id} not found for deletion.");
+
+            return deleted;
         }
+
 
         public async Task<IEnumerable<Language>> GetLanguagesAsync(short? id, string? name)
         {
@@ -149,17 +303,44 @@ namespace HRMS_Application.Services.Masters
 
         public async Task AddLanguageAsync(string languageName, int userId)
         {
+            if (string.IsNullOrWhiteSpace(languageName))
+                throw new ArgumentException("LanguageName cannot be null or empty", nameof(languageName));
+
+         
+            var existingLanguages = await _masterRepository.GetLanguagesAsync(null, languageName);
+            if (existingLanguages.Any(l => l.LanguageName.Equals(languageName, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException($"Language '{languageName}' already exists.");
+
             await _masterRepository.AddLanguageAsync(languageName, userId);
         }
 
         public async Task<bool> UpdateLanguageAsync(short id, string languageName, int userId)
         {
-            return await _masterRepository.UpdateLanguageAsync(id, languageName, userId);
+            if (string.IsNullOrWhiteSpace(languageName))
+                throw new ArgumentException("LanguageName cannot be null or empty", nameof(languageName));
+
+            
+            var existingLanguages = await _masterRepository.GetLanguagesAsync(null, languageName);
+            if (existingLanguages.Any(l => l.LanguageId != id && l.LanguageName.Equals(languageName, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException($"Language '{languageName}' already exists.");
+
+            var updated = await _masterRepository.UpdateLanguageAsync(id, languageName, userId);
+            if (!updated)
+                throw new InvalidOperationException($"Language with Id {id} not found for update.");
+
+            return updated;
         }
 
         public async Task<bool> DeleteLanguageAsync(short id, int userId)
         {
-            return await _masterRepository.DeleteLanguageAsync(id, userId);
+            if (id <= 0)
+                throw new ArgumentException("Id must be greater than 0.", nameof(id));
+
+            var deleted = await _masterRepository.DeleteLanguageAsync(id, userId);
+            if (!deleted)
+                throw new InvalidOperationException($"Language with Id {id} not found for deletion.");
+
+            return deleted;
         }
 
         public async Task<IEnumerable<Team>> GetTeamsAsync(short? id, string? name)
@@ -169,18 +350,46 @@ namespace HRMS_Application.Services.Masters
 
         public async Task AddTeamAsync(string teamName, int userId)
         {
+            if (string.IsNullOrWhiteSpace(teamName))
+                throw new ArgumentException("TeamName cannot be null or empty", nameof(teamName));
+
+           
+            var existingTeams = await _masterRepository.GetTeamsAsync(null, teamName);
+            if (existingTeams.Any(t => t.TeamName.Equals(teamName, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException($"Team '{teamName}' already exists.");
+
             await _masterRepository.AddTeamAsync(teamName, userId);
         }
 
         public async Task<bool> UpdateTeamAsync(short id, string teamName, int userId)
         {
-            return await _masterRepository.UpdateTeamAsync(id, teamName, userId);
+            if (string.IsNullOrWhiteSpace(teamName))
+                throw new ArgumentException("TeamName cannot be null or empty", nameof(teamName));
+
+          
+            var existingTeams = await _masterRepository.GetTeamsAsync(null, teamName);
+            if (existingTeams.Any(t => t.TeamId != id && t.TeamName.Equals(teamName, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException($"Team '{teamName}' already exists.");
+
+            var updated = await _masterRepository.UpdateTeamAsync(id, teamName, userId);
+            if (!updated)
+                throw new InvalidOperationException($"Team with Id {id} not found for update.");
+
+            return updated;
         }
 
         public async Task<bool> DeleteTeamAsync(short id, int userId)
         {
-            return await _masterRepository.DeleteTeamAsync(id, userId);
+            if (id <= 0)
+                throw new ArgumentException("Id must be greater than 0.", nameof(id));
+
+            var deleted = await _masterRepository.DeleteTeamAsync(id, userId);
+            if (!deleted)
+                throw new InvalidOperationException($"Team with Id {id} not found for deletion.");
+
+            return deleted;
         }
+
 
         public async Task<IEnumerable<Shift>> GetShiftsAsync(int? id, string? name)
         {
@@ -189,17 +398,87 @@ namespace HRMS_Application.Services.Masters
 
         public async Task AddShiftAsync(string shiftName, decimal startTime, decimal endTime, int userId)
         {
+            if (string.IsNullOrWhiteSpace(shiftName))
+                throw new ArgumentException("ShiftName cannot be null or empty", nameof(shiftName));
+
+            var existingShifts = await _masterRepository.GetShiftsAsync(null, shiftName);
+            if (existingShifts.Any(s => s.ShiftName.Equals(shiftName, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException($"Shift '{shiftName}' already exists.");
+
             await _masterRepository.AddShiftAsync(shiftName, startTime, endTime, userId);
         }
 
         public async Task<bool> UpdateShiftAsync(int id, string shiftName, decimal startTime, decimal endTime, int userId)
         {
-            return await _masterRepository.UpdateShiftAsync(id, shiftName, startTime, endTime, userId);
+            if (string.IsNullOrWhiteSpace(shiftName))
+                throw new ArgumentException("ShiftName cannot be null or empty", nameof(shiftName));
+
+            
+            var existingShifts = await _masterRepository.GetShiftsAsync(null, shiftName);
+            if (existingShifts.Any(s => s.ShiftId != id && s.ShiftName.Equals(shiftName, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException($"Shift '{shiftName}' already exists.");
+
+            var updated = await _masterRepository.UpdateShiftAsync(id, shiftName, startTime, endTime, userId);
+            if (!updated)
+                throw new InvalidOperationException($"Shift with Id {id} not found for update.");
+
+            return updated;
         }
 
         public async Task<bool> DeleteShiftAsync(int id, int userId)
         {
-            return await _masterRepository.DeleteShiftAsync(id, userId);
+            if (id <= 0)
+                throw new ArgumentException("Id must be greater than 0.", nameof(id));
+
+            var deleted = await _masterRepository.DeleteShiftAsync(id, userId);
+            if (!deleted)
+                throw new InvalidOperationException($"Shift with Id {id} not found for deletion.");
+
+            return deleted;
+        }
+        public async Task<IEnumerable<AchievementType>> GetAchievementTypesAsync(int? id, string? typeName)
+        {
+            return await _masterRepository.GetAchievementTypesAsync(id, typeName);
+        }
+
+        public async Task AddAchievementTypeAsync(string typeName, int userId)
+        {
+            if (string.IsNullOrWhiteSpace(typeName))
+                throw new ArgumentException("TypeName cannot be null or empty", nameof(typeName));
+
+            var existingTypes = await _masterRepository.GetAchievementTypesAsync(null, typeName);
+            if (existingTypes.Any(a => a.TypeName.Equals(typeName, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException($"Achievement type '{typeName}' already exists.");
+
+            await _masterRepository.AddAchievementTypeAsync(typeName, userId);
+        }
+
+        public async Task<bool> UpdateAchievementTypeAsync(int id, string typeName, int userId)
+        {
+            if (string.IsNullOrWhiteSpace(typeName))
+                throw new ArgumentException("TypeName cannot be null or empty", nameof(typeName));
+
+            var existingTypes = await _masterRepository.GetAchievementTypesAsync(null, typeName);
+            if (existingTypes.Any(a => a.AchievementTypeId != id && a.TypeName.Equals(typeName, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException($"Achievement type '{typeName}' already exists.");
+
+            var updated = await _masterRepository.UpdateAchievementTypeAsync(id, typeName, userId);
+            if (!updated)
+                throw new InvalidOperationException($"Achievement type with Id {id} not found for update.");
+
+            return updated;
+        }
+
+        public async Task<bool> DeleteAchievementTypeAsync(int id, int userId)
+        {
+            if (id <= 0)
+                throw new ArgumentException("Id must be greater than 0.", nameof(id));
+
+            var deleted = await _masterRepository.DeleteAchievementTypeAsync(id, userId);
+            if (!deleted)
+                throw new InvalidOperationException($"Achievement type with Id {id} not found for deletion.");
+
+            return deleted;
         }
 
 

@@ -12,6 +12,10 @@ public partial class HRMSDbContext : DbContext
     {
     }
 
+    public virtual DbSet<AchievementType> AchievementTypes { get; set; }
+
+    public virtual DbSet<AuthToken> AuthTokens { get; set; }
+
     public virtual DbSet<Branch> Branches { get; set; }
 
     public virtual DbSet<City> Cities { get; set; }
@@ -48,6 +52,34 @@ public partial class HRMSDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<AchievementType>(entity =>
+        {
+            entity.HasKey(e => e.AchievementTypeId).HasName("AchievementTypes_pkey");
+
+            entity.Property(e => e.AchievementTypeId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.TypeName).HasMaxLength(50);
+        });
+
+        modelBuilder.Entity<AuthToken>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("AuthToken_pkey");
+
+            entity.ToTable("AuthToken");
+
+            entity.HasIndex(e => e.ExpiresAt, "IX_AuthToken_ExpiresAt");
+
+            entity.HasIndex(e => e.UserId, "IX_AuthToken_UserId");
+
+            entity.HasIndex(e => new { e.UserId, e.TokenHash }, "UQ_AuthToken_UserId_TokenHash").IsUnique();
+
+            entity.Property(e => e.IssuedAt).HasDefaultValueSql("now()");
+        });
+
         modelBuilder.Entity<Branch>(entity =>
         {
             entity.HasKey(e => e.BranchId).HasName("Branch_pkey");

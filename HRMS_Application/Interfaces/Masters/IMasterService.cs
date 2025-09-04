@@ -46,5 +46,9 @@ namespace HRMS_Application.Interfaces.Masters
         Task AddShiftAsync(string shiftName, decimal startTime, decimal endTime, int userId);
         Task<bool> UpdateShiftAsync(int id, string shiftName, decimal startTime, decimal endTime, int userId);
         Task<bool> DeleteShiftAsync(int id, int userId);
+        Task<IEnumerable<AchievementType>> GetAchievementTypesAsync(int? id, string? typeName);
+        Task AddAchievementTypeAsync(string typeName, int userId);
+        Task<bool> UpdateAchievementTypeAsync(int id, string typeName, int userId);
+        Task<bool> DeleteAchievementTypeAsync(int id, int userId);
     }
 }
