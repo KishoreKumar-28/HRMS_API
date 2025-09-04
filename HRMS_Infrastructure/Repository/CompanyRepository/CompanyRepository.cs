@@ -21,12 +21,20 @@ namespace HRMS_Infrastructure.Repository.CompanyRepo
             _context = context;
         }
 
-        public async Task AddCompany(string companyName)
+        public async Task AddCompany(string companyName, int userId)
         {
+            bool companyExists = await _context.Companies
+                .AnyAsync(c => c.Name.ToLower() == companyName.ToLower());
+
+            if (companyExists)
+            {
+                throw new InvalidOperationException($"The company '{companyName}' already exists.");
+            }
+
             var company = new Company
             {
                 Name = companyName,                
-                AddedBy = 12,
+                AddedBy = userId,
                 CreatedAt = DateTime.UtcNow                
             };
 
@@ -43,7 +51,7 @@ namespace HRMS_Infrastructure.Repository.CompanyRepo
                 OldValue = null,
                 NewValue = newValueJson,
                 ReasonText = "Added new Company",
-                EditBy = 12,
+                EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
             
@@ -56,7 +64,7 @@ namespace HRMS_Infrastructure.Repository.CompanyRepo
             await _context.SaveChangesAsync();
         }
 
-        public async Task UpdateCompany(short companyId, string companyName)
+        public async Task UpdateCompany(short companyId, string companyName, int userId)
         {
             var company = await _context.Companies.FindAsync(companyId);
             if (company == null || String.IsNullOrEmpty(companyName)) throw new KeyNotFoundException("Company not found");
@@ -64,7 +72,7 @@ namespace HRMS_Infrastructure.Repository.CompanyRepo
             var oldValue = JsonSerializer.Serialize(company);
 
             company.Name = companyName;            
-            company.EditedBy = 12;
+            company.EditedBy = userId;
             company.EditedAt = DateTime.UtcNow;
 
             await _context.SaveChangesAsync();
@@ -78,7 +86,7 @@ namespace HRMS_Infrastructure.Repository.CompanyRepo
                 OldValue = oldValue,
                 NewValue = newValue,
                 ReasonText = "Updated company details",
-                EditBy = 12,
+                EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
@@ -99,7 +107,7 @@ namespace HRMS_Infrastructure.Repository.CompanyRepo
             return await _context.Companies.Where(c => c.IsActive == true).ToListAsync();
         }
 
-        public async Task DeleteCompany(short companyId)
+        public async Task DeleteCompany(short companyId, int userId)
         {
             var company = await _context.Companies.FindAsync(companyId);
             if (company == null) throw new KeyNotFoundException("Company not found");
@@ -107,6 +115,7 @@ namespace HRMS_Infrastructure.Repository.CompanyRepo
             var oldValue = JsonSerializer.Serialize(company);
 
             company.IsActive = false;
+            company.EditedBy = userId;
             company.EditedAt = DateTime.UtcNow;
 
             _context.Companies.Update(company);
@@ -121,7 +130,8 @@ namespace HRMS_Infrastructure.Repository.CompanyRepo
                 OldValue = oldValue,
                 NewValue = newValue,
                 ReasonText = "Company marked as inactive (soft delete)",
-                EditedAt = DateTime.UtcNow
+                EditedAt = DateTime.UtcNow,
+                EditBy = userId
             };
 
             _context.Reasons.Add(reason);

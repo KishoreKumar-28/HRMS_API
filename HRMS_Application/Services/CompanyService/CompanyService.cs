@@ -20,23 +20,23 @@ namespace HRMS_Application.Services.CompanyService
             _repository = repository;
         }
 
-        public async Task AddCompany(string companyName)
+        public async Task AddCompany(string companyName, int userId)
         {
             if (string.IsNullOrWhiteSpace(companyName))
                 throw new ValidationException("Company name is required.");
-            await _repository.AddCompany(companyName);
+            await _repository.AddCompany(companyName, userId);
         }
 
-        public async Task DeleteCompany(short companyId)
+        public async Task DeleteCompany(short companyId, int userId)
         {
-            await _repository.DeleteCompany(companyId);
+            await _repository.DeleteCompany(companyId, userId);
         }
 
-        public async Task UpdateCompany(short companyId, string companyName)
+        public async Task UpdateCompany(short companyId, string companyName, int userId)
         {
             if(string.IsNullOrWhiteSpace(companyName) && companyId <= 0)
                 throw new ValidationException("Company name and CompanyId is required.");
-            await _repository.UpdateCompany(companyId, companyName);
+            await _repository.UpdateCompany(companyId, companyName, userId);
         }
 
         public async Task<IEnumerable<Company>> GetCompanies(short? id = null)
