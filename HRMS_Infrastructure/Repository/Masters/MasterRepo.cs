@@ -1346,7 +1346,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 Path = menuDto.Path,
                 MenuParentId = menuDto.ParentId,
                 IsActive = true,
-                AddedBy = userId,
+                CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow
             };
 
@@ -1360,7 +1360,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 menu.Path,
                 menu.MenuParentId,
                 menu.IsActive,
-                menu.AddedBy,
+                menu.CreatedBy,
                 menu.CreatedAt
             };
 
@@ -1398,7 +1398,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 menu.Path,
                 menu.MenuParentId,
                 menu.IsActive,
-                menu.AddedBy,
+                menu.CreatedBy,
                 menu.CreatedAt,
                 menu.EditedBy,
                 menu.UpdatedAt
@@ -1421,7 +1421,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 menu.Path,
                 menu.MenuParentId,
                 menu.IsActive,
-                menu.AddedBy,
+                menu.CreatedBy,
                 menu.CreatedAt,
                 menu.EditedBy,
                 menu.UpdatedAt
@@ -1520,7 +1520,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 RoleId = dto.RoleId,
                 MenuId = jsonValue,
                 IsActive = true,
-                AddedBy = userId,
+                CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow
             };
 

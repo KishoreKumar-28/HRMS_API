@@ -18,6 +18,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<Branch> Branches { get; set; }
 
+    public virtual DbSet<BranchAddress> BranchAddresses { get; set; }
+
     public virtual DbSet<CertificationCourse> CertificationCourses { get; set; }
 
     public virtual DbSet<City> Cities { get; set; }
@@ -91,6 +93,24 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.BranchId).ValueGeneratedNever();
             entity.Property(e => e.BranchName).HasMaxLength(50);
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.EditedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+        });
+
+        modelBuilder.Entity<BranchAddress>(entity =>
+        {
+            entity.HasKey(e => e.BranchAddressId).HasName("BranchAddress_pkey");
+
+            entity.ToTable("BranchAddress");
+
+            entity.Property(e => e.BranchAddressId).ValueGeneratedNever();
+            entity.Property(e => e.Address).HasMaxLength(200);
+            entity.Property(e => e.BlockName).HasMaxLength(50);
             entity.Property(e => e.CreatedAt)
                 .HasDefaultValueSql("CURRENT_TIMESTAMP")
                 .HasColumnType("timestamp without time zone");
