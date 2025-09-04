@@ -800,6 +800,76 @@ namespace HRMS_API.Controllers.Masters
 
             return NoContent();
         }
+        [Authorize]
+        [HttpGet("MenuTransactions")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<ActionResult<IEnumerable<MenuTransactionDtos>>> GetMenuTransactions([FromQuery] long? id, [FromQuery] short? roleId)
+        {
+            var menuTransactions = await _masterService.GetMenuTransactionsAsync(id, roleId);
+            return Ok(menuTransactions);
+        }
+        [Authorize]
+        [HttpPost("MenuTransactions")]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> AddMenuTransaction([FromBody] MenuTransactionDto menuTransactionDto)
+        {
+            if (menuTransactionDto == null)
+                return BadRequest("Invalid menu transaction data.");
+
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            await _masterService.AddMenuTransactionAsync(menuTransactionDto, userId);
+            return StatusCode(StatusCodes.Status201Created);
+        }
+        [Authorize]
+        [HttpPut("MenuTransactions")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> UpdateMenuTransaction([FromQuery] long id, [FromBody] MenuTransactionDto menuTransactionDto)
+        {
+            if (menuTransactionDto == null)
+                return BadRequest("Invalid menu transaction data.");
+
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            var result = await _masterService.UpdateMenuTransactionAsync(id, menuTransactionDto, userId);
+
+            if (!result)
+                return NotFound();
+
+            return Ok();
+        }
+        [Authorize]
+        [HttpDelete("MenuTransactions")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> DeleteMenuTransaction([FromQuery] long id)
+        {
+            if (id <= 0)
+                return BadRequest("Id must be greater than 0.");
+
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            var deleted = await _masterService.DeleteMenuTransactionAsync(id, userId);
+
+            if (!deleted)
+                return NotFound();
+
+            return NoContent();
+        }
 
     }
 }

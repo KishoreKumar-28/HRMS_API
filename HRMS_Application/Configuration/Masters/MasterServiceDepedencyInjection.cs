@@ -9,7 +9,7 @@ namespace HRMS_Application.Configuration.NewFolder
         public static IServiceCollection AddMasterServices(this IServiceCollection services)
         {
            
-            services.AddScoped<IMasterService, MasterService>();
+            services.AddTransient<IMasterService, MasterService>();
            
 
             return services;

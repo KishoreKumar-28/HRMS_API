@@ -54,5 +54,9 @@ namespace HRMS_Application.Interfaces.Masters
         Task AddMenuAsync(MenuDto menuDto, int userId);
         Task<bool> UpdateMenuAsync(int id, MenuDto menuDto, int userId);
         Task<bool> DeleteMenuAsync(int id, int userId);
+        Task<IEnumerable<MenuTransactionDtos>> GetMenuTransactionsAsync(long? id = null, short? roleId = null);
+        Task AddMenuTransactionAsync(MenuTransactionDto dto, int userId);
+        Task<bool> UpdateMenuTransactionAsync(long id, MenuTransactionDto dto, int userId);
+        Task<bool> DeleteMenuTransactionAsync(long id, int userId);
     }
 }

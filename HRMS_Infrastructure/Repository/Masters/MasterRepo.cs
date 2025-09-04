@@ -460,7 +460,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             if (city == null || string.IsNullOrWhiteSpace(cityName))
                 return false;
 
-            var oldValueJson = JsonSerializer.              Serialize(city);
+            var oldValueJson = JsonSerializer.Serialize(city);
 
             city.CityName = cityName;
             city.EditedBy = userId;
@@ -1483,6 +1483,139 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             menu.ReasonId = reason.ReasonId;
             _context.Menus.Update(menu);
+            await _context.SaveChangesAsync();
+
+            return true;
+        }
+        public async Task<IEnumerable<MenuTransactionDtos>> GetMenuTransactionsAsync(long? id = null, short? roleId = null)
+        {
+            var query = _context.MenuTransactions.Where(mt => mt.IsActive==true).AsQueryable();
+
+            if (id.HasValue)
+                query = query.Where(mt => mt.MenuTransactionId == id.Value);
+
+            if (roleId.HasValue)
+                query = query.Where(mt => mt.RoleId == roleId.Value);
+
+            var menuTransactions = await query.ToListAsync();
+            var result = menuTransactions.Select(mt => new MenuTransactionDtos
+            {
+                RoleId = mt.RoleId,
+                Menus = JsonSerializer.Deserialize<List<MenuPermissionDto>>(mt.MenuId ?? "[]") ?? new List<MenuPermissionDto>(),
+                MenuTransactionId = mt.MenuTransactionId,
+                IsActive = mt.IsActive
+            });
+
+            return result;
+        }
+
+
+
+        public async Task AddMenuTransactionAsync(MenuTransactionDto dto, int userId)
+        {
+            var jsonValue = JsonSerializer.Serialize(dto.Menus);
+
+            var menuTransaction = new MenuTransaction
+            {
+                RoleId = dto.RoleId,
+                MenuId = jsonValue,
+                IsActive = true,
+                AddedBy = userId,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            _context.MenuTransactions.Add(menuTransaction);
+            await _context.SaveChangesAsync();
+
+            var reason = new Reason
+            {
+                TableName = nameof(MenuTransaction),
+                RecordId = menuTransaction.MenuTransactionId,
+                OldValue = null,
+                NewValue = jsonValue,
+                ReasonText = "Menu Transaction Created",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            menuTransaction.ReasonId = reason.ReasonId;
+            _context.MenuTransactions.Update(menuTransaction);
+            await _context.SaveChangesAsync();
+        }
+
+      
+        public async Task<bool> UpdateMenuTransactionAsync(long id, MenuTransactionDto dto, int userId)
+        {
+            var menuTransaction = await _context.MenuTransactions.FindAsync(id);
+            if (menuTransaction == null) return false;
+
+            var oldValueJson = menuTransaction.MenuId;
+            var newValueJson = JsonSerializer.Serialize(dto.Menus);
+
+            menuTransaction.RoleId = dto.RoleId;
+            menuTransaction.MenuId = newValueJson;
+            menuTransaction.EditedBy = userId;
+            menuTransaction.EditedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            var reason = new Reason
+            {
+                TableName = nameof(MenuTransaction),
+                RecordId = menuTransaction.MenuTransactionId,
+                OldValue = oldValueJson,
+                NewValue = newValueJson,
+                ReasonText = "Menu Transaction Updated",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            menuTransaction.ReasonId = reason.ReasonId;
+            _context.MenuTransactions.Update(menuTransaction);
+            await _context.SaveChangesAsync();
+
+            return true;
+        }
+
+       
+        public async Task<bool> DeleteMenuTransactionAsync(long id, int userId)
+        {
+            var menuTransaction = await _context.MenuTransactions.FindAsync(id);
+            if (menuTransaction == null) return false;
+
+            var oldValueJson = menuTransaction.MenuId;
+
+            menuTransaction.IsActive = false;
+            menuTransaction.EditedBy = userId;
+            menuTransaction.EditedAt = DateTime.UtcNow;
+
+            _context.MenuTransactions.Update(menuTransaction);
+            await _context.SaveChangesAsync();
+
+            var newValueJson = JsonSerializer.Serialize(menuTransaction);
+
+            var reason = new Reason
+            {
+                TableName = nameof(MenuTransaction),
+                RecordId = menuTransaction.MenuTransactionId,
+                OldValue = oldValueJson,
+                NewValue = newValueJson,
+                ReasonText = "Menu Transaction marked inactive (soft delete)",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            menuTransaction.ReasonId = reason.ReasonId;
+            _context.MenuTransactions.Update(menuTransaction);
             await _context.SaveChangesAsync();
 
             return true;

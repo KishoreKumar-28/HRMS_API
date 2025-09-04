@@ -20,6 +20,23 @@ namespace HRMS_Domain.Models.DTOs.Masters
         public int? MenuParentId { get; set; }
         public List<GetMenuDto>? Children { get; set; }
     }
+    public class MenuTransactionDto
+    {
+        public short RoleId { get; set; }
+        public List<MenuPermissionDto> Menus { get; set; } = new();
+    }
 
+    public class MenuPermissionDto
+    {
+        public int Id { get; set; }
+        public List<string> Actions { get; set; } = new();
+    }
 
+    public class MenuTransactionDtos
+    {
+        public long MenuTransactionId { get; set; }
+        public short? RoleId { get; set; }
+        public List<MenuPermissionDto> Menus { get; set; } = new();
+        public bool? IsActive { get; set; }
+    }
 }

@@ -1,9 +1,12 @@
 ﻿using HRMS_Application.Interfaces.Masters;
+using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Masters;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.Masters;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
+using System.Text.Json;
 using System.Threading.Tasks;
 using static HRMS_Infrastructure.Repository.Masters.MasterRepo;
 
@@ -12,10 +15,11 @@ namespace HRMS_Application.Services.Masters
     public class MasterService : IMasterService
     {
         private readonly IMasterRepo _masterRepository;
-
-        public MasterService(IMasterRepo roleRepository)
+        private readonly HRMSDbContext _context;
+        public MasterService(IMasterRepo roleRepository, HRMSDbContext context)
         {
             _masterRepository = roleRepository;
+            _context = context;
         }
        
         public async Task<IEnumerable<Role>> GetRolesAsync(short? id, string? name)
@@ -543,6 +547,67 @@ namespace HRMS_Application.Services.Masters
 
             return deleted;
         }
+        public async Task<IEnumerable<MenuTransactionDtos>> GetMenuTransactionsAsync(long? id = null, short? roleId = null)
+        {
+            return await _masterRepository.GetMenuTransactionsAsync(id, roleId);
+        }
 
+        public async Task AddMenuTransactionAsync(MenuTransactionDto dto, int userId)
+        {
+            if (dto == null)
+                throw new ArgumentException("MenuTransaction data cannot be null", nameof(dto));
+
+            if (dto.RoleId == null || dto.RoleId <= 0)
+                throw new ArgumentException("RoleId must be provided.", nameof(dto.RoleId));
+
+            if (dto.Menus == null || !dto.Menus.Any())
+                throw new ArgumentException("At least one menu entry must be provided.", nameof(dto.Menus));
+
+          
+            var existingEntities = await _context.MenuTransactions
+           .Where(mt => mt.RoleId == dto.RoleId && mt.IsActive == true)
+            .ToListAsync();
+
+            if (existingEntities.Any(mt => mt.MenuId == JsonSerializer.Serialize(dto.Menus)))
+                throw new InvalidOperationException("An identical MenuTransaction already exists for this role.");
+
+
+            await _masterRepository.AddMenuTransactionAsync(dto, userId);
+        }
+
+        public async Task<bool> UpdateMenuTransactionAsync(long id, MenuTransactionDto dto, int userId)
+        {
+            if (id <= 0)
+                throw new ArgumentException("Id must be greater than 0.", nameof(id));
+
+            if (dto == null)
+                throw new ArgumentException("MenuTransaction data cannot be null", nameof(dto));
+
+            if (dto.RoleId == null || dto.RoleId <= 0)
+                throw new ArgumentException("RoleId must be provided.", nameof(dto.RoleId));
+
+            if (dto.Menus == null || !dto.Menus.Any())
+                throw new ArgumentException("At least one menu entry must be provided.", nameof(dto.Menus));
+            var existing = await _masterRepository.GetMenuTransactionsAsync(null, dto.RoleId);
+            var newJson = System.Text.Json.JsonSerializer.Serialize(dto.Menus);
+
+            var updated = await _masterRepository.UpdateMenuTransactionAsync(id, dto, userId);
+            if (!updated)
+                throw new InvalidOperationException($"MenuTransaction with Id {id} not found for update.");
+
+            return updated;
+        }
+
+        public async Task<bool> DeleteMenuTransactionAsync(long id, int userId)
+        {
+            if (id <= 0)
+                throw new ArgumentException("Id must be greater than 0.", nameof(id));
+
+            var deleted = await _masterRepository.DeleteMenuTransactionAsync(id, userId);
+            if (!deleted)
+                throw new InvalidOperationException($"MenuTransaction with Id {id} not found for deletion.");
+
+            return deleted;
+        }
     }
 }
