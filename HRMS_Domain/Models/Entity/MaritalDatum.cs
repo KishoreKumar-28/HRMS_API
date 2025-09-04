@@ -1,0 +1,25 @@
+﻿using System;
+using System.Collections.Generic;
+
+namespace HRMS_Domain.Models.Entity;
+
+public partial class MaritalDatum
+{
+    public int MaritalInfoId { get; set; }
+
+    public int UserId { get; set; }
+
+    public string? MaritalStatus { get; set; }
+
+    public DateTime? WeddingDate { get; set; }
+
+    public int? AddedBy { get; set; }
+
+    public int? EditedBy { get; set; }
+
+    public DateTime CreatedAt { get; set; }
+
+    public DateTime? EditedAt { get; set; }
+
+    public long? ReasonId { get; set; }
+}
