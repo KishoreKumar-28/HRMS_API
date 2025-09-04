@@ -172,4 +172,31 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public string? ReasonName { get; set; }
     }
 
+    public class MaritalDataDto
+    {
+        public int MaritalInfoId { get; set; }
+        public int UserId { get; set; }
+        public string MaritalStatus { get; set; }
+        public DateTime? WeddingDate { get; set; }
+        public int? AddedBy { get; set; }
+        public string AddedByName { get; set; }
+        public int? EditedBy { get; set; }
+        public string EditedByName { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public DateTime? EditedAt { get; set; }
+        public long? ReasonId { get; set; }
+        public string ReasonName { get; set; }
+    }
+    public class MaritalDatumInDto
+    {
+        public int MaritalInfoId { get; set; }  
+        public int UserId { get; set; }
+        public string MaritalStatus { get; set; }
+        public DateTime? WeddingDate { get; set; }
+        public int? AddedBy { get; set; }  
+        public int? EditedBy { get; set; } 
+        public string? ReasonToEdit { get; set; }
+    }
+
+
 }
