@@ -47,8 +47,8 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public Decimal? EndTime{ get; set; } = 0;
         public bool? IsActive { get; set; }
 
-        public int? AddedBy { get; set; }
-        public string? AddedByName { get; set; } = null!;
+        public int? CreatedBy { get; set; }
+        public string? CreatedByName { get; set; } = null!;
 
         public int? EditedBy { get; set; }
         public string? EditedByName { get; set; } = null!;
@@ -60,6 +60,17 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public long? ReasonId { get; set; }
         public string? ReasonName { get; set; } = null!;
 
+        public bool? IsProbation { get; set; }
+
+        public bool? IsConfirmed { get; set; }
+
+        public DateOnly? ConfirmedDate { get; set; }
+
+        public DateOnly? RelievedDate { get; set; } 
+
+        public int? ProbationMonths { get; set; }
+
+        public DateOnly? JoiningDate { get; set; }
     }
 
     public class UserInDto
@@ -92,7 +103,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public bool IsActive { get; set; } = true;
 
-        public int? AddedBy { get; set; }
+        public int? CreatedBy { get; set; }
 
         public int? EditedBy { get; set; }
         public string? ReasonToEdit { get; set; }
@@ -100,9 +111,9 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public bool? IsConfirmed { get; set; } = false;
 
-        public DateOnly? ConfirmedDate { get; set; }
+        public DateOnly? ConfirmedDate { get; set; } = null;
 
-        public DateOnly? RelievedDate { get; set; }
+        public DateOnly? RelievedDate { get; set; } = null;
 
         public int? ProbationMonths { get; set; }
 
@@ -137,12 +148,13 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public string? Religion { get; set; }
 
-        public int? AddedBy { get; set; }
+        public int? CreatedBy { get; set; }
 
         public int? EditedBy { get; set; }
 
        
         public string? ReasonToEdit { get; set; }
+        public bool? IsActive { get; set; }
     }
     public class PersonalDataDto
     {
@@ -160,8 +172,8 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public bool? IsSpeciallyAbled { get; set; }
         public string? Religion { get; set; }
 
-        public int? AddedBy { get; set; }
-        public string? AddedByName { get; set; }
+        public int? CreatedBy { get; set; }
+        public string? CreatedByName { get; set; }
         public int? EditedBy { get; set; }
         public string? EditedByName { get; set; }
 
@@ -170,6 +182,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public long? ReasonId { get; set; }
         public string? ReasonName { get; set; }
+        public bool? IsActive { get; set; }
     }
 
     public class MaritalDataDto
@@ -178,14 +191,15 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int UserId { get; set; }
         public string MaritalStatus { get; set; }
         public DateTime? WeddingDate { get; set; }
-        public int? AddedBy { get; set; }
-        public string AddedByName { get; set; }
+        public int? CreatedBy { get; set; }
+        public string CreatedByName { get; set; }
         public int? EditedBy { get; set; }
         public string EditedByName { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime? EditedAt { get; set; }
         public long? ReasonId { get; set; }
         public string ReasonName { get; set; }
+        public bool? IsActive { get; set; }
     }
     public class MaritalDatumInDto
     {
@@ -193,9 +207,10 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int UserId { get; set; }
         public string MaritalStatus { get; set; }
         public DateTime? WeddingDate { get; set; }
-        public int? AddedBy { get; set; }  
+        public int? CreatedBy { get; set; }  
         public int? EditedBy { get; set; } 
         public string? ReasonToEdit { get; set; }
+        public bool? IsActive { get; set; }
     }
 
 

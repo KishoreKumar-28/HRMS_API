@@ -21,7 +21,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             _hRMSDbContext = hRMSDbContext;
 
         }
-        public async Task<IEnumerable<UserDto>> GetUserListAsync(int? branchId = null, int? userId = null, string? userName = null, int? departmentId = null, int? teamId = null, int? reportingToId = null)
+        public async Task<IEnumerable<UserDto>> GetUserListAsync(int? branchId = null, int? userId = null, string? userName = null, int? departmentId = null, int? teamId = null, int? reportingToId = null, bool? IsActive = null, CancellationToken ct = default)
         {
             var query = _hRMSDbContext.Users.AsQueryable();
 
@@ -42,6 +42,9 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
             if (reportingToId.HasValue)
                 query = query.Where(u => u.ReportingTo == reportingToId);
+            
+            if (IsActive.HasValue)
+                query = query.Where(u => u.IsActive == IsActive);
 
             var userList = await query
      .Select(u => new UserDto
@@ -58,11 +61,11 @@ namespace HRMS_Infrastructure.Repository.UserManagement
              .Select(r => r.RoleName)
              .FirstOrDefault(),
 
-         //BranchId = u.BranchId,
-         //BranchName = _hRMSDbContext.Branches
-         //    .Where(b => b.BranchId == u.BranchId)
-         //    .Select(b => b.BranchName)
-         //    .FirstOrDefault(),
+         BranchId = u.BranchId,
+         BranchName = _hRMSDbContext.Branches
+             .Where(b => b.BranchId == u.BranchId)
+             .Select(b => b.BranchName)
+             .FirstOrDefault(),
 
          DepartmentId = u.DepartmentId,
          DepartmentName = _hRMSDbContext.Departments
@@ -117,9 +120,9 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
          IsActive = u.IsActive,
 
-         AddedBy = u.AddedBy,
-         AddedByName = _hRMSDbContext.Users
-             .Where(a => a.UserId == u.AddedBy)
+         CreatedBy = u.CreatedBy,
+         CreatedByName = _hRMSDbContext.Users
+             .Where(a => a.UserId == u.CreatedBy)
              .Select(a => a.UserName)
              .FirstOrDefault(),
 
@@ -136,21 +139,28 @@ namespace HRMS_Infrastructure.Repository.UserManagement
          ReasonName = _hRMSDbContext.Reasons
              .Where(r => r.ReasonId == u.ReasonId)
              .Select(r => r.ReasonText)
-             .FirstOrDefault()
+             .FirstOrDefault(),
+          IsProbation=u.IsProbation,
+          IsConfirmed=u.IsConfirmed,
+          ConfirmedDate=u.ConfirmedDate,
+          RelievedDate=u.RelievedDate,
+          JoiningDate=u.JoiningDate,
+          ProbationMonths=u.ProbationMonths
      })
-     .ToListAsync();
+     .ToListAsync(ct);
             return userList;
         }
 
-        public async Task<bool> CreateUserAsync(UserInDto dto)
+        public async Task<bool> CreateUserAsync(UserInDto dto, CancellationToken ct = default)
         {
-            if (dto.AddedBy == null || dto.AddedBy <= 0)
-                throw new ArgumentException("AddedBy is required.");
-
+            if (dto.CreatedBy == null || dto.CreatedBy <= 0)
+                throw new ArgumentException("CreatedBy is required.");
+            if(await _hRMSDbContext.Users.AnyAsync(u => u.Email == dto.Email, ct))
+        throw new InvalidOperationException("A user with this email already exists.");
             var user = new User
             {
                 CreatedAt = DateTime.UtcNow,
-                AddedBy = dto.AddedBy,
+                CreatedBy = dto.CreatedBy,
                 UserName = dto.UserName,
                 Email = dto.Email,
                 Password = dto.Password,
@@ -168,9 +178,9 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 JoiningDate=dto.JoiningDate,
                 IsActive = dto.IsActive
             };
-
+            using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
             _hRMSDbContext.Users.Add(user);
-            await _hRMSDbContext.SaveChangesAsync();
+            await _hRMSDbContext.SaveChangesAsync(ct);
 
             var reason = new Reason
             {
@@ -179,19 +189,19 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 OldValue = null,
                 NewValue = JsonSerializer.Serialize(user),
                 ReasonText = "Created new user",
-                EditBy = dto.AddedBy,
+                EditBy = dto.CreatedBy,
                 EditedAt = DateTime.UtcNow
             };
 
             _hRMSDbContext.Reasons.Add(reason);
-            await _hRMSDbContext.SaveChangesAsync();
+            await _hRMSDbContext.SaveChangesAsync(ct);
 
             user.ReasonId = reason.ReasonId;
-            await _hRMSDbContext.SaveChangesAsync();
-
+            await _hRMSDbContext.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
             return true;
         }
-        public async Task<bool> UpdateUserAsync(UserInDto dto)
+        public async Task<bool> UpdateUserAsync(UserInDto dto, CancellationToken ct = default)
         {
             if (dto.EditedBy == null || dto.EditedBy <= 0)
                 throw new ArgumentException("EditedBy is required.");
@@ -203,8 +213,8 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             var oldUserSnapshot = JsonSerializer.Serialize(user);
 
             // Update fields
-            user.UserName = dto.UserName;
-            user.Email = dto.Email;
+           // user.UserName = dto.UserName;
+            //user.Email = dto.Email;
             user.Password = dto.Password;
             user.EmployeeCode = dto.EmployeeCode;
             user.RoleId = dto.RoleId;
@@ -222,7 +232,9 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             user.ProbationMonths = dto.ProbationMonths;
             user.IsConfirmed = (bool)dto.IsConfirmed;
             user.ConfirmedDate = dto.ConfirmedDate;
-            await _hRMSDbContext.SaveChangesAsync();
+
+            using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
+            await _hRMSDbContext.SaveChangesAsync(ct);
 
             var reason = new Reason
             {
@@ -236,14 +248,14 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             };
 
             _hRMSDbContext.Reasons.Add(reason);
-            await _hRMSDbContext.SaveChangesAsync();
+            await _hRMSDbContext.SaveChangesAsync(ct);
 
             user.ReasonId = reason.ReasonId;
-            await _hRMSDbContext.SaveChangesAsync();
-
+            await _hRMSDbContext.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
             return true;
         }
-        public async Task<bool> DeleteUserAsync(int userId, int deletedBy, string reasonText)
+        public async Task<bool> DeleteUserAsync(int userId, int deletedBy, string reasonText, CancellationToken ct = default)
         {
             var user = await _hRMSDbContext.Users.FindAsync(userId);
             if (user == null)
@@ -255,7 +267,8 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             user.EditedAt = DateTime.UtcNow;
             user.EditedBy = deletedBy;
             user.RelievedDate = DateOnly.FromDateTime(DateTime.UtcNow);
-            await _hRMSDbContext.SaveChangesAsync();
+            using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
+            await _hRMSDbContext.SaveChangesAsync(ct);
 
             var reason = new Reason
             {
@@ -269,11 +282,11 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             };
 
             _hRMSDbContext.Reasons.Add(reason);
-            await _hRMSDbContext.SaveChangesAsync();
+            await _hRMSDbContext.SaveChangesAsync(ct);
 
             user.ReasonId = reason.ReasonId;
-            await _hRMSDbContext.SaveChangesAsync();
-
+            await _hRMSDbContext.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
             return true;
         }
 

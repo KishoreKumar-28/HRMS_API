@@ -12,14 +12,19 @@ public partial class HRMSDbContext : DbContext
     {
     }
 
+    public virtual DbSet<AchievementType> AchievementTypes { get; set; }
+
     public virtual DbSet<AuthToken> AuthTokens { get; set; }
 
-    public virtual DbSet<Company> Companies { get; set; }
     public virtual DbSet<Branch> Branches { get; set; }
 
     public virtual DbSet<BranchAddress> BranchAddresses { get; set; }
 
+    public virtual DbSet<CertificationCourse> CertificationCourses { get; set; }
+
     public virtual DbSet<City> Cities { get; set; }
+
+    public virtual DbSet<Company> Companies { get; set; }
 
     public virtual DbSet<Country> Countries { get; set; }
 
@@ -32,6 +37,8 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<Language> Languages { get; set; }
 
     public virtual DbSet<MaritalDatum> MaritalData { get; set; }
+
+    public virtual DbSet<MasterMetum> MasterMeta { get; set; }
 
     public virtual DbSet<Menu> Menus { get; set; }
 
@@ -55,6 +62,19 @@ public partial class HRMSDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<AchievementType>(entity =>
+        {
+            entity.HasKey(e => e.AchievementTypeId).HasName("AchievementTypes_pkey");
+
+            entity.Property(e => e.AchievementTypeId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.TypeName).HasMaxLength(50);
+        });
+
         modelBuilder.Entity<AuthToken>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("AuthToken_pkey");
@@ -103,6 +123,27 @@ public partial class HRMSDbContext : DbContext
                 .HasDefaultValueSql("CURRENT_TIMESTAMP")
                 .HasColumnType("timestamp without time zone");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
+        });
+
+        modelBuilder.Entity<CertificationCourse>(entity =>
+        {
+            entity.HasKey(e => e.CourseId).HasName("CertificationCourse_pkey");
+
+            entity.ToTable("CertificationCourse");
+
+            entity.Property(e => e.CourseId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CertificationCourseName).HasMaxLength(200);
+            entity.Property(e => e.CourseAppraisal).HasMaxLength(50);
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.Institute).HasMaxLength(50);
+            entity.Property(e => e.InstituteName).HasMaxLength(200);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Status).HasDefaultValue(true);
+            entity.Property(e => e.ValidUpto).HasMaxLength(10);
+            entity.Property(e => e.YearOfPassing).HasMaxLength(10);
         });
 
         modelBuilder.Entity<City>(entity =>
@@ -210,12 +251,22 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasKey(e => e.MaritalInfoId).HasName("MaritalData_pkey");
 
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.MaritalStatus).HasMaxLength(20);
+        });
+
+        modelBuilder.Entity<MasterMetum>(entity =>
+        {
+            entity.HasKey(e => e.MasterId).HasName("MasterMeta_pkey");
+
+            entity.Property(e => e.MasterId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt)
                 .HasDefaultValueSql("CURRENT_TIMESTAMP")
                 .HasColumnType("timestamp without time zone");
             entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
-            entity.Property(e => e.MaritalStatus).HasMaxLength(20);
-            entity.Property(e => e.WeddingDate).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.MasterName).HasMaxLength(50);
         });
 
         modelBuilder.Entity<Menu>(entity =>
@@ -260,17 +311,13 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasKey(e => e.PersonalId).HasName("PersonalData_pkey");
 
-            entity.Property(e => e.PersonalId).ValueGeneratedNever();
+            entity.Property(e => e.PersonalId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CountryOfBirth).HasMaxLength(20);
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
-            entity.Property(e => e.Dob)
-                .HasColumnType("timestamp without time zone")
-                .HasColumnName("DOB");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.Dob).HasColumnName("DOB");
             entity.Property(e => e.DomicileState).HasMaxLength(50);
-            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.HighQualification).HasMaxLength(150);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.Name).HasMaxLength(150);
             entity.Property(e => e.OfficialEmail).HasMaxLength(200);
             entity.Property(e => e.PersonalEmail).HasMaxLength(200);

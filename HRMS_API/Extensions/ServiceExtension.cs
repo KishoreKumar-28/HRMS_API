@@ -29,6 +29,10 @@ namespace HRMS_API.Extensions
             services.AddTransient<ICompanyService, CompanyService>();
             services.AddTransient<ICompanyBranchRepository, CompanyBranchRepository>();
             services.AddTransient<ICompanyBranchService, CompanyBranchService>();
+            services.AddTransient<IPersonalData, PersonalDataRepo>();
+            services.AddTransient<IPersonalDataService, PersonalDataService>();
+            services.AddTransient<IMaritalData, MaritalDataRepo>();
+            services.AddTransient<IMaritalDataService, MaritalDataServices>();
             return services;
         }
     }
