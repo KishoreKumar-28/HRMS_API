@@ -56,6 +56,10 @@ namespace HRMS_Infrastructure.Interfaces.Masters
         Task AddMenuTransactionAsync(MenuTransactionDto dto, int userId);
         Task<bool> UpdateMenuTransactionAsync(long id, MenuTransactionDto dto, int userId);
         Task<bool> DeleteMenuTransactionAsync(long id, int userId);
+        Task<IEnumerable<MasterMetum>> GetMasterMetaAsync(short? id, string? name);
+        Task AddMasterMetaAsync(string masterName, int userId);
+        Task<bool> UpdateMasterMetaAsync(short id, string masterName, int userId);
+        Task<bool> DeleteMasterMetaAsync(short id, int userId);
 
     }
 }

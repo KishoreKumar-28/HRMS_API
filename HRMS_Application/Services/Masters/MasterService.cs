@@ -609,5 +609,49 @@ namespace HRMS_Application.Services.Masters
 
             return deleted;
         }
+        public async Task<IEnumerable<MasterMetum>> GetMasterMetaAsync(short? id, string? name)
+        {
+            return await _masterRepository.GetMasterMetaAsync(id, name);
+        }
+
+        public async Task AddMasterMetaAsync(string masterName, int userId)
+        {
+            if (string.IsNullOrWhiteSpace(masterName))
+                throw new ArgumentException("MasterName cannot be null or empty", nameof(masterName));
+
+            var existingMasters = await _masterRepository.GetMasterMetaAsync(null, masterName);
+            if (existingMasters.Any(m => m.MasterName.Equals(masterName, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException($"MasterMeta '{masterName}' already exists.");
+
+            await _masterRepository.AddMasterMetaAsync(masterName, userId);
+        }
+
+        public async Task<bool> UpdateMasterMetaAsync(short id, string masterName, int userId)
+        {
+            if (string.IsNullOrWhiteSpace(masterName))
+                throw new ArgumentException("MasterName cannot be null or empty", nameof(masterName));
+
+            var existingMasters = await _masterRepository.GetMasterMetaAsync(null, masterName);
+            if (existingMasters.Any(m => m.MasterId != id && m.MasterName.Equals(masterName, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException($"MasterMeta '{masterName}' already exists.");
+
+            var updated = await _masterRepository.UpdateMasterMetaAsync(id, masterName, userId);
+            if (!updated)
+                throw new InvalidOperationException($"MasterMeta with Id {id} not found for update.");
+
+            return updated;
+        }
+
+        public async Task<bool> DeleteMasterMetaAsync(short id, int userId)
+        {
+            if (id <= 0)
+                throw new ArgumentException("Id must be greater than 0.", nameof(id));
+
+            var deleted = await _masterRepository.DeleteMasterMetaAsync(id, userId);
+            if (!deleted)
+                throw new InvalidOperationException($"MasterMeta with Id {id} not found for deletion.");
+
+            return deleted;
+        }
     }
 }

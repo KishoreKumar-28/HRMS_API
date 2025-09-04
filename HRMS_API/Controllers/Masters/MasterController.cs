@@ -870,6 +870,69 @@ namespace HRMS_API.Controllers.Masters
 
             return NoContent();
         }
+    
+        [HttpGet("MasterMeta")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<ActionResult<IEnumerable<MasterMetum>>> GetMasterMeta([FromQuery] short? id, [FromQuery] string? name)
+        {
+            var masters = await _masterService.GetMasterMetaAsync(id, name);
+            return Ok(masters);
+        }
+
+        [HttpPost("MasterMeta")]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> AddMasterMeta([FromQuery] string masterName)
+        {
+            if (string.IsNullOrEmpty(masterName))
+                return BadRequest("MasterName should not be null or empty.");
+
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            await _masterService.AddMasterMetaAsync(masterName, userId);
+            return StatusCode(StatusCodes.Status201Created);
+        }
+
+        [HttpPut("MasterMeta")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> UpdateMasterMeta([FromQuery] short id, [FromQuery] string masterName)
+        {
+            if (string.IsNullOrWhiteSpace(masterName))
+                return BadRequest("MasterName should not be null or empty.");
+
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            var result = await _masterService.UpdateMasterMetaAsync(id, masterName, userId);
+            if (!result) return NotFound();
+
+            return Ok();
+        }
+
+        [HttpDelete("MasterMeta")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> DeleteMasterMeta([FromQuery] short id)
+        {
+            if (id <= 0) return BadRequest("Id must be greater than 0.");
+
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            var deleted = await _masterService.DeleteMasterMetaAsync(id, userId);
+            if (!deleted) return NotFound();
+
+            return NoContent();
+        }
 
     }
 }

@@ -1620,7 +1620,135 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             return true;
         }
+        public async Task<IEnumerable<MasterMetum>> GetMasterMetaAsync(short? id, string? name)
+        {
+            var query = _context.Set<MasterMetum>()
+                                .Where(m => m.IsActive == true)
+                                .AsQueryable();
 
+            if (id.HasValue)
+                query = query.Where(m => m.MasterId == id.Value);
+
+            if (!string.IsNullOrWhiteSpace(name))
+                query = query.Where(m => m.MasterName.Contains(name));
+
+            return await query.ToListAsync();
+        }
+
+        // Add new MasterMeta
+        public async Task AddMasterMetaAsync(string masterName, int userId)
+        {
+            if (string.IsNullOrWhiteSpace(masterName))
+                throw new ArgumentException("MasterName cannot be null or empty.", nameof(masterName));
+
+            var master = new MasterMetum
+            {
+                MasterName = masterName,
+                IsActive = true,
+                AddedBy = userId,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            _context.Set<MasterMetum>().Add(master);
+            await _context.SaveChangesAsync();
+
+            var newValueJson = JsonSerializer.Serialize(master);
+
+            var reason = new Reason
+            {
+                TableName = nameof(MasterMetum),
+                RecordId = master.MasterId,
+                OldValue = null,
+                NewValue = newValueJson,
+                ReasonText = "MasterMeta Created",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Set<Reason>().Add(reason);
+            await _context.SaveChangesAsync();
+
+            master.ReasonId = reason.ReasonId;
+            _context.Set<MasterMetum>().Update(master);
+            await _context.SaveChangesAsync();
+        }
+
+        // Update existing MasterMeta
+        public async Task<bool> UpdateMasterMetaAsync(short id, string masterName, int userId)
+        {
+            var master = await _context.Set<MasterMetum>().FindAsync(id);
+            if (master == null || string.IsNullOrWhiteSpace(masterName))
+                return false;
+
+            var oldValueJson = JsonSerializer.Serialize(master);
+
+            master.MasterName = masterName;
+            master.EditedBy = userId;
+            master.EditedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            var newValueJson = JsonSerializer.Serialize(master);
+
+            var reason = new Reason
+            {
+                TableName = nameof(MasterMetum),
+                RecordId = master.MasterId,
+                OldValue = oldValueJson,
+                NewValue = newValueJson,
+                ReasonText = "MasterMeta Updated",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Set<Reason>().Add(reason);
+            await _context.SaveChangesAsync();
+
+            master.ReasonId = reason.ReasonId;
+            _context.Set<MasterMetum>().Update(master);
+            await _context.SaveChangesAsync();
+
+            return true;
+        }
+
+        // Soft delete MasterMeta
+        public async Task<bool> DeleteMasterMetaAsync(short id, int userId)
+        {
+            var master = await _context.Set<MasterMetum>().FindAsync(id);
+            if (master == null)
+                return false;
+
+            var oldValueJson = JsonSerializer.Serialize(master);
+
+            master.IsActive = false;
+            master.EditedBy = userId;
+            master.EditedAt = DateTime.UtcNow;
+
+            _context.Set<MasterMetum>().Update(master);
+            await _context.SaveChangesAsync();
+
+            var newValueJson = JsonSerializer.Serialize(master);
+
+            var reason = new Reason
+            {
+                TableName = nameof(MasterMetum),
+                RecordId = master.MasterId,
+                OldValue = oldValueJson,
+                NewValue = newValueJson,
+                ReasonText = "MasterMeta marked as inactive (soft delete)",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Set<Reason>().Add(reason);
+            await _context.SaveChangesAsync();
+
+            master.ReasonId = reason.ReasonId;
+            _context.Set<MasterMetum>().Update(master);
+            await _context.SaveChangesAsync();
+
+            return true;
+        }
     }
 
 }
