@@ -10,7 +10,7 @@ namespace HRMS_Infrastructure.Configuration.Masters
         public static IServiceCollection AddMasterRepository(this IServiceCollection services)
         {
           
-            services.AddScoped<IMasterRepo, MasterRepo>();
+            services.AddTransient<IMasterRepo, MasterRepo>();
             
             return services;
         }
