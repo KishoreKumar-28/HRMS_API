@@ -28,7 +28,7 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchAddressRepository
                 .FirstOrDefaultAsync(b => b.BranchId == dto.BranchId && b.IsActive == true);
 
             BranchAddress branchAddress;
-            JsonDocument? oldValueJson = null;
+            string? oldValueJson = null;
 
             if (existingBranchAddress == null)
             {
@@ -53,7 +53,7 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchAddressRepository
             {
                 branchAddress = existingBranchAddress;
 
-                oldValueJson = JsonDocument.Parse(JsonSerializer.Serialize(existingBranchAddress));
+                oldValueJson = JsonSerializer.Serialize(existingBranchAddress);
 
                 branchAddress.FlatNo = dto.FlatNo;
                 branchAddress.BlockName = dto.BlockName;
@@ -70,7 +70,7 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchAddressRepository
 
             await _context.SaveChangesAsync();
             
-            var newValueJson = JsonDocument.Parse(JsonSerializer.Serialize(branchAddress));
+            var newValueJson = JsonSerializer.Serialize(branchAddress);
 
             var reason = new Reason
             {
@@ -101,7 +101,7 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchAddressRepository
             if (existingBranchAddress == null)
                 throw new Exception("BranchAddress not found");
 
-            var oldValueJson = JsonDocument.Parse(JsonSerializer.Serialize(existingBranchAddress));
+            var oldValueJson = JsonSerializer.Serialize(existingBranchAddress);
 
             existingBranchAddress.FlatNo = dto.FlatNo;
             existingBranchAddress.BlockName = dto.BlockName;
@@ -116,7 +116,7 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchAddressRepository
             _context.BranchAddresses.Update(existingBranchAddress);
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonDocument.Parse(JsonSerializer.Serialize(existingBranchAddress));
+            var newValueJson = JsonSerializer.Serialize(existingBranchAddress);
 
             var reason = new Reason
             {
@@ -162,7 +162,7 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchAddressRepository
             if (existingBranchAddress == null)
                 throw new Exception("BranchAddress not found or already deleted");
 
-            var oldValueJson = JsonDocument.Parse(JsonSerializer.Serialize(existingBranchAddress));
+            var oldValueJson = JsonSerializer.Serialize(existingBranchAddress);
 
             existingBranchAddress.IsActive = false;
             existingBranchAddress.EditedBy = userId; 
@@ -171,7 +171,7 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchAddressRepository
             _context.BranchAddresses.Update(existingBranchAddress);
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonDocument.Parse(JsonSerializer.Serialize(existingBranchAddress));
+            var newValueJson = JsonSerializer.Serialize(existingBranchAddress);
 
             var reason = new Reason
             {

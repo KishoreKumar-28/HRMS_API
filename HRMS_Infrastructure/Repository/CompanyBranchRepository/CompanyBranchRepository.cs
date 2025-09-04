@@ -35,8 +35,8 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchRepository
             _context.Branches.Add(branch);
             await _context.SaveChangesAsync();
 
-            var newValueJson = JsonDocument.Parse(
-                JsonSerializer.Serialize(branch));
+            var newValueJson = 
+                JsonSerializer.Serialize(branch);
 
             var reason = new Reason
             {
@@ -62,7 +62,7 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchRepository
             var branch = await _context.Branches.FindAsync(branchId);
             if (branch == null || String.IsNullOrEmpty(branchName)) throw new KeyNotFoundException("Branch not found");
 
-            var oldValue = JsonSerializer.SerializeToDocument(branch);
+            var oldValue = JsonSerializer.Serialize(branch);
 
             branch.BranchName = branchName;
             branch.CompanyId = companyId;
@@ -71,7 +71,7 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchRepository
 
             await _context.SaveChangesAsync();
 
-            var newValue = JsonSerializer.SerializeToDocument(branch);
+            var newValue = JsonSerializer.Serialize(branch);
 
             var reason = new Reason
             {
@@ -111,7 +111,7 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchRepository
             var branch = await _context.Branches.FindAsync(branchId);
             if (branch == null) throw new KeyNotFoundException("Branch not found");
 
-            var oldValue = JsonSerializer.SerializeToDocument(branch);
+            var oldValue = JsonSerializer.Serialize(branch);
 
             branch.IsActive = false;
             branch.EditedAt = DateTime.UtcNow;
@@ -120,7 +120,7 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchRepository
             _context.Branches.Update(branch);
             await _context.SaveChangesAsync();
 
-            var newValue = JsonSerializer.SerializeToDocument(branch);
+            var newValue = JsonSerializer.Serialize(branch);
 
             var reason = new Reason
             {

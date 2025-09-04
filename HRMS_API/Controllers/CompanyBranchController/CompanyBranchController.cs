@@ -53,7 +53,7 @@ namespace HRMS_API.Controllers.CompanyBranchController
             {
                 return BadRequest("Invalid branch data.");
             }
-            await _service.AddBranch(companyId, branchName, int.Parse(_user.UserId));
+            await _service.AddBranch(companyId, branchName, _user.UserIdInt());
             return StatusCode(StatusCodes.Status201Created);
         }
 
@@ -68,7 +68,7 @@ namespace HRMS_API.Controllers.CompanyBranchController
             {
                 return BadRequest("Invalid branch data.");
             }
-            await _service.UpdateBranch(branchId, companyId, branchName, int.Parse(_user.UserId));
+            await _service.UpdateBranch(branchId, companyId, branchName, _user.UserIdInt());
             return StatusCode(StatusCodes.Status201Created);
         }
 
@@ -83,7 +83,7 @@ namespace HRMS_API.Controllers.CompanyBranchController
             {
                 return BadRequest("Invalid branchId.");
             }
-            await _service.DeleteBranch(branchId, int.Parse(_user.UserId));
+            await _service.DeleteBranch(branchId, _user.UserIdInt());
             return NoContent();
         }
     }

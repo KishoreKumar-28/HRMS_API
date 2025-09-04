@@ -13,6 +13,7 @@ using HRMS_Infrastructure.Interfaces.CompanyBranchAddressRepository;
 using HRMS_Infrastructure.Interfaces.CompanyBranchRepository;
 using HRMS_Infrastructure.Interfaces.ICompanyrepository;
 using HRMS_Infrastructure.Interfaces.UserManagement;
+using HRMS_Infrastructure.Repository.Auth;
 using HRMS_Infrastructure.Repository.CompanyBranchAddressRepository;
 using HRMS_Infrastructure.Repository.CompanyBranchRepository;
 using HRMS_Infrastructure.Repository.CompanyRepo;

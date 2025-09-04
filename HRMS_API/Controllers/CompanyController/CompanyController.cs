@@ -58,7 +58,7 @@ namespace HRMS_API.Controllers.CompanyController
                 return BadRequest("Invalid company data.");
             }
 
-            await _service.AddCompany(companyName, int.Parse(_user.UserId));
+            await _service.AddCompany(companyName, _user.UserIdInt());
             return StatusCode(StatusCodes.Status201Created);
         }
 
@@ -75,7 +75,7 @@ namespace HRMS_API.Controllers.CompanyController
                 return BadRequest("Invalid CompanyId");
             }
 
-            await _service.UpdateCompany(companyId, companyName, int.Parse(_user.UserId));
+            await _service.UpdateCompany(companyId, companyName, _user.UserIdInt());
             return Ok();
         }
 
@@ -91,7 +91,7 @@ namespace HRMS_API.Controllers.CompanyController
             {
                 return BadRequest("Invalid CompanyId");
             }
-            await _service.DeleteCompany(companyId, int.Parse(_user.UserId));
+            await _service.DeleteCompany(companyId, _user.UserIdInt());
             return NoContent();
         }
     }

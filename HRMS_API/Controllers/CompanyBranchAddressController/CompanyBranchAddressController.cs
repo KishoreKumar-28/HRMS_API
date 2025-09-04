@@ -29,7 +29,7 @@ namespace HRMS_API.Controllers.CompanyBranchAddressController
             {
                 return BadRequest("Invalid branch address data.");
             }
-            await _service.AddBranchAddress(dto, int.Parse(_user.UserId));
+            await _service.AddBranchAddress(dto, _user.UserIdInt());
             return StatusCode(StatusCodes.Status201Created);
         }
 
@@ -45,7 +45,7 @@ namespace HRMS_API.Controllers.CompanyBranchAddressController
                 return BadRequest("Invalid branch address data.");
             }
 
-            await _service.UpdateBranchAddress(dto, int.Parse(_user.UserId));
+            await _service.UpdateBranchAddress(dto, _user.UserIdInt());
             return Ok();
         }
 
@@ -87,7 +87,7 @@ namespace HRMS_API.Controllers.CompanyBranchAddressController
             {
                 return BadRequest("invalid branchAddressId");
             }
-            await _service.DeleteBranchAddress(branchAddressId, int.Parse(_user.UserId));
+            await _service.DeleteBranchAddress(branchAddressId, _user.UserIdInt());
             return NoContent();
         }
 

@@ -1,3 +1,9 @@
+using HRMS_Domain.Utilities.ExceptionHandling;
+using HRMS_Application.Configuration.NewFolder;
+using HRMS_Domain.Context;
+using HRMS_Domain.Utilities.RateLimiting;
+using HRMS_Infrastructure.Configuration.Masters;
+using HRMS_Domain.Context;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
@@ -14,17 +20,48 @@ builder.Services.AddDbContext<HRMSDbContext>(options =>
 builder.Services.AddJwtAuth(builder.Configuration);
 builder.Services.AddGlobalExceptionHandling();
 builder.Services.AddHrmsRateLimiting();
+builder.Services.AddControllers();
+builder.Services.AddMasterRepository();
+
+// Register service layer
+builder.Services.AddMasterServices();
+
+builder.Services.AddControllers();
+
 builder.Services.AddApplicationServices();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
-    c.SwaggerDoc("v1", new OpenApiInfo
+    c.SwaggerDoc("v1", new OpenApiInfo { Title = "HRMS API", Version = "v1" });
+
+    var jwtScheme = new OpenApiSecurityScheme
     {
-        Title = "HRMS API",
-        Version = "v1"
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "Paste your JWT here (no need to type 'Bearer ')."
+    };
+    c.AddSecurityDefinition("Bearer", jwtScheme);
+    c.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference
+                {
+                    Type = ReferenceType.SecurityScheme,
+                    Id = "Bearer"
+                }
+            },
+            Array.Empty<string>()
+        }
     });
 });
 
+builder.Services.AddDbContext<HRMSDbContext>(options =>
+options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
@@ -40,8 +77,8 @@ app.UseHttpsRedirection();
 app.UseHrmsRateLimiting();
 
 app.UseGlobalExceptionHandling();
+app.UseAuthentication();
 app.UseAuthorization();
-
 app.MapControllers();
 
 app.Run();
