@@ -4,17 +4,29 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace HRMS_API.Controllers.LeaveManagement
 {
+    /// <summary>
+    /// Controller for managing Leave Types.
+    /// Provides endpoints to create, read, update, and delete leave types.
+    /// </summary>
     [Route("api/[controller]")]
     [ApiController]
     public class LeaveTypesController : ControllerBase
     {
         private readonly ILeaveTypeService _service;
 
+        /// <summary>
+        /// Initializes a new instance of the LeaveTypesController class.
+        /// </summary>
+        /// <param name="service">Service for leave type business logic.</param>
         public LeaveTypesController(ILeaveTypeService service)
         {
             _service = service;
         }
 
+        /// <summary>
+        /// Gets all leave types.
+        /// </summary>
+        /// <returns>HTTP 200 with IEnumerable&lt;LeaveTypesDto&gt;.</returns>
         [HttpGet]
         public async Task<IActionResult> Get()
         {
@@ -22,6 +34,11 @@ namespace HRMS_API.Controllers.LeaveManagement
             return Ok(leaveTypes);
         }
 
+        /// <summary>
+        /// Gets a specific leave type by ID.
+        /// </summary>
+        /// <param name="id">Leave type ID.</param>
+        /// <returns>HTTP 200 with LeaveTypesDto if found, otherwise HTTP 404.</returns>
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(int id)
         {
@@ -31,6 +48,11 @@ namespace HRMS_API.Controllers.LeaveManagement
             return Ok(leaveTypes.First());
         }
 
+        /// <summary>
+        /// Creates a new leave type.
+        /// </summary>
+        /// <param name="leaveTypeDto">Leave type data.</param>
+        /// <returns>HTTP 201 with created LeaveTypesDto, or HTTP 400/500 on error.</returns>
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] LeaveTypesDto leaveTypeDto)
         {
@@ -44,6 +66,12 @@ namespace HRMS_API.Controllers.LeaveManagement
             return CreatedAtAction(nameof(GetById), new { id = leaveTypeDto.LeaveTypeId }, leaveTypeDto);
         }
 
+        /// <summary>
+        /// Updates an existing leave type.
+        /// </summary>
+        /// <param name="id">Leave type ID.</param>
+        /// <param name="leaveTypeDto">Updated leave type data.</param>
+        /// <returns>HTTP 204 on success, HTTP 400/404 on error.</returns>
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(int id, [FromBody] LeaveTypesDto leaveTypeDto)
         {
@@ -57,6 +85,11 @@ namespace HRMS_API.Controllers.LeaveManagement
             return NoContent();
         }
 
+        /// <summary>
+        /// Deletes a leave type by ID.
+        /// </summary>
+        /// <param name="id">Leave type ID.</param>
+        /// <returns>HTTP 204 on success, HTTP 404 if not found.</returns>
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
