@@ -1,4 +1,5 @@
 ﻿using HRMS_Domain.Context;
+using HRMS_Domain.Models.DTOs.Masters;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.Masters;
 using Microsoft.EntityFrameworkCore;
@@ -16,7 +17,9 @@ namespace HRMS_Infrastructure.Repository.Masters
         }
         public async Task<IEnumerable<Role>> GetRolesAsync(short? id, string? name)
         {
-            var query = _context.Roles.AsQueryable();
+            var query = _context.Roles
+                                .Where(r => r.IsActive == true) 
+                                .AsQueryable();
 
             if (id.HasValue)
                 query = query.Where(r => r.RoleId == id.Value);
@@ -26,7 +29,9 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             return await query.ToListAsync();
         }
-        public async Task AddRoleAsync(string roleName)
+
+
+        public async Task AddRoleAsync(string roleName, int userId)
         {
             if (string.IsNullOrWhiteSpace(roleName))
                 throw new ArgumentException("RoleName cannot be null or empty.", nameof(roleName));
@@ -35,15 +40,14 @@ namespace HRMS_Infrastructure.Repository.Masters
             {
                 RoleName = roleName,
                 IsActive = true,
-                AddedBy = 1,
+                CreatedBy = userId,           // use UID
                 CreatedAt = DateTime.UtcNow
             };
 
             _context.Roles.Add(role);
             await _context.SaveChangesAsync();
-            var newValueJson = 
-                JsonSerializer.Serialize(role)
-            ;
+
+            var newValueJson = JsonSerializer.Serialize(role);
 
             var reason = new Reason
             {
@@ -52,7 +56,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 OldValue = null,
                 NewValue = newValueJson,
                 ReasonText = "Role Created",
-                EditBy = 1,
+                EditBy = userId,            // use UID
                 EditedAt = DateTime.UtcNow
             };
 
@@ -63,7 +67,8 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.Roles.Update(role);
             await _context.SaveChangesAsync();
         }
-        public async Task<bool> UpdateRoleAsync(short id, string roleName)
+
+        public async Task<bool> UpdateRoleAsync(short id, string roleName, int userId)
         {
             var role = await _context.Set<Role>().FindAsync(id);
             if (role == null || string.IsNullOrWhiteSpace(roleName))
@@ -72,7 +77,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             // Update role details
             role.RoleName = roleName;
-            role.EditedBy = 1;
+            role.EditedBy = userId;      // use UID
             role.EditedAt = DateTime.UtcNow;
 
             await _context.SaveChangesAsync();
@@ -82,11 +87,10 @@ namespace HRMS_Infrastructure.Repository.Masters
             {
                 TableName = nameof(Role),
                 RecordId = role.RoleId,
-              
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 ReasonText = "Role Updated",
-                EditBy = 1,
+                EditBy = userId,           
                 EditedAt = DateTime.UtcNow
             };
 
@@ -100,7 +104,8 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             return true;
         }
-        public async Task<bool> DeleteRoleAsync(short id)
+
+        public async Task<bool> DeleteRoleAsync(short id, int userId)
         {
             var role = await _context.Set<Role>().FindAsync(id);
             if (role == null)
@@ -109,10 +114,9 @@ namespace HRMS_Infrastructure.Repository.Masters
            
             var oldValueJson = JsonSerializer.Serialize(role);
 
-           
             role.IsActive = false;
+            role.EditedBy = userId;     
             role.EditedAt = DateTime.UtcNow;
-            role.EditedBy = 1;
 
             _context.Set<Role>().Update(role);
             await _context.SaveChangesAsync();
@@ -124,11 +128,10 @@ namespace HRMS_Infrastructure.Repository.Masters
             {
                 TableName = nameof(Role),
                 RecordId = role.RoleId,
-               
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 ReasonText = "Role marked as inactive (soft delete)",
-                EditBy = 1,
+                EditBy = userId,           // use UID
                 EditedAt = DateTime.UtcNow
             };
 
@@ -141,9 +144,12 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             return true;
         }
+
         public async Task<IEnumerable<Country>> GetCountriesAsync(short? id, string? name)
         {
-            var query = _context.Countries.AsQueryable();
+            var query = _context.Countries
+                                .Where(c => c.IsActive == true) 
+                                .AsQueryable();
 
             if (id.HasValue)
                 query = query.Where(c => c.CountryId == id.Value);
@@ -154,7 +160,8 @@ namespace HRMS_Infrastructure.Repository.Masters
             return await query.ToListAsync();
         }
 
-        public async Task AddCountryAsync(string countryName)
+
+        public async Task AddCountryAsync(string countryName, int userId)
         {
             if (string.IsNullOrWhiteSpace(countryName))
                 throw new ArgumentException("CountryName cannot be null or empty.", nameof(countryName));
@@ -163,7 +170,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             {
                 CountryName = countryName,
                 IsActive = true,
-                AddedBy = 1,
+                CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow
             };
 
@@ -179,7 +186,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 OldValue = null,
                 NewValue = newValueJson,
                 ReasonText = "Country Created",
-                EditBy = 1,
+                EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
@@ -191,7 +198,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             await _context.SaveChangesAsync();
         }
 
-        public async Task<bool> UpdateCountryAsync(short id, string countryName)
+        public async Task<bool> UpdateCountryAsync(short id, string countryName, int userId)
         {
             var country = await _context.Set<Country>().FindAsync(id);
             if (country == null || string.IsNullOrWhiteSpace(countryName))
@@ -200,7 +207,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var oldValueJson = JsonSerializer.Serialize(country);
 
             country.CountryName = countryName;
-            country.EditedBy = 1;
+            country.EditedBy = userId;
             country.EditedAt = DateTime.UtcNow;
 
             await _context.SaveChangesAsync();
@@ -214,7 +221,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 ReasonText = "Country Updated",
-                EditBy = 1,
+                EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
@@ -228,7 +235,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             return true;
         }
 
-        public async Task<bool> DeleteCountryAsync(short id)
+        public async Task<bool> DeleteCountryAsync(short id, int userId)
         {
             var country = await _context.Set<Country>().FindAsync(id);
             if (country == null)
@@ -237,8 +244,8 @@ namespace HRMS_Infrastructure.Repository.Masters
             var oldValueJson = JsonSerializer.Serialize(country);
 
             country.IsActive = false;
+            country.EditedBy = userId;
             country.EditedAt = DateTime.UtcNow;
-            country.EditedBy = 1;
 
             _context.Countries.Update(country);
             await _context.SaveChangesAsync();
@@ -252,7 +259,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 ReasonText = "Country marked as inactive (soft delete)",
-                EditBy = 1,
+                EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
@@ -266,20 +273,24 @@ namespace HRMS_Infrastructure.Repository.Masters
             return true;
         }
 
-        public async Task<IEnumerable<State>> GetStatesAsync(short? id, string? name)
-        {
-            var query = _context.States.AsQueryable();
 
-            if (id.HasValue)
-                query = query.Where(s => s.StateId == id.Value);
+       public async Task<IEnumerable<State>> GetStatesAsync(short? id, string? name)
+{
+    var query = _context.States
+                        .Where(s => s.IsActive == true) // ✅ Only active states
+                        .AsQueryable();
 
-            if (!string.IsNullOrWhiteSpace(name))
-                query = query.Where(s => s.StateName.Contains(name));
+    if (id.HasValue)
+        query = query.Where(s => s.StateId == id.Value);
 
-            return await query.ToListAsync();
-        }
+    if (!string.IsNullOrWhiteSpace(name))
+        query = query.Where(s => s.StateName.Contains(name));
 
-        public async Task AddStateAsync(string stateName)
+    return await query.ToListAsync();
+}
+
+
+        public async Task AddStateAsync(string stateName, int userId)
         {
             if (string.IsNullOrWhiteSpace(stateName))
                 throw new ArgumentException("StateName cannot be null or empty.", nameof(stateName));
@@ -288,7 +299,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             {
                 StateName = stateName,
                 IsActive = true,
-                AddedBy = 1,
+                CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow
             };
 
@@ -304,7 +315,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 OldValue = null,
                 NewValue = newValueJson,
                 ReasonText = "State Created",
-                EditBy = 1,
+                EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
@@ -316,7 +327,8 @@ namespace HRMS_Infrastructure.Repository.Masters
             await _context.SaveChangesAsync();
         }
 
-        public async Task<bool> UpdateStateAsync(short id, string stateName)
+
+        public async Task<bool> UpdateStateAsync(short id, string stateName, int userId)
         {
             var state = await _context.Set<State>().FindAsync(id);
             if (state == null || string.IsNullOrWhiteSpace(stateName))
@@ -325,7 +337,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var oldValueJson = JsonSerializer.Serialize(state);
 
             state.StateName = stateName;
-            state.EditedBy = 1;
+            state.EditedBy = userId;
             state.EditedAt = DateTime.UtcNow;
 
             await _context.SaveChangesAsync();
@@ -339,7 +351,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 ReasonText = "State Updated",
-                EditBy = 1,
+                EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
@@ -353,7 +365,8 @@ namespace HRMS_Infrastructure.Repository.Masters
             return true;
         }
 
-        public async Task<bool> DeleteStateAsync(short id)
+
+        public async Task<bool> DeleteStateAsync(short id, int userId)
         {
             var state = await _context.Set<State>().FindAsync(id);
             if (state == null)
@@ -363,7 +376,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             state.IsActive = false;
             state.EditedAt = DateTime.UtcNow;
-            state.EditedBy = 1;
+            state.EditedBy = userId;
 
             _context.States.Update(state);
             await _context.SaveChangesAsync();
@@ -377,7 +390,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 ReasonText = "State marked as inactive (soft delete)",
-                EditBy = 1,
+                EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
@@ -390,9 +403,10 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             return true;
         }
+
         public async Task<IEnumerable<City>> GetCitiesAsync(short? id, string? name)
         {
-            var query = _context.Cities.AsQueryable();
+            var query = _context.Cities.Where(s => s.IsActive == true).AsQueryable();
 
             if (id.HasValue)
                 query = query.Where(c => c.CityId == id.Value);
@@ -403,7 +417,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             return await query.ToListAsync();
         }
 
-        public async Task AddCityAsync(string cityName)
+        public async Task AddCityAsync(string cityName, int userId)
         {
             if (string.IsNullOrWhiteSpace(cityName))
                 throw new ArgumentException("CityName cannot be null or empty.", nameof(cityName));
@@ -412,7 +426,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             {
                 CityName = cityName,
                 IsActive = true,
-                AddedBy = 1,
+                CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow
             };
 
@@ -428,7 +442,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 OldValue = null,
                 NewValue = newValueJson,
                 ReasonText = "City Created",
-                EditBy = 1,
+                EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
@@ -440,16 +454,16 @@ namespace HRMS_Infrastructure.Repository.Masters
             await _context.SaveChangesAsync();
         }
 
-        public async Task<bool> UpdateCityAsync(short id, string cityName)
+        public async Task<bool> UpdateCityAsync(short id, string cityName, int userId)
         {
             var city = await _context.Set<City>().FindAsync(id);
             if (city == null || string.IsNullOrWhiteSpace(cityName))
                 return false;
 
-            var oldValueJson = JsonSerializer.              Serialize(city);
+            var oldValueJson = JsonSerializer.Serialize(city);
 
             city.CityName = cityName;
-            city.EditedBy = 1;
+            city.EditedBy = userId;
             city.EditedAt = DateTime.UtcNow;
 
             await _context.SaveChangesAsync();
@@ -463,7 +477,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 ReasonText = "City Updated",
-                EditBy = 1,
+                EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
@@ -477,7 +491,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             return true;
         }
 
-        public async Task<bool> DeleteCityAsync(short id)
+        public async Task<bool> DeleteCityAsync(short id, int userId)
         {
             var city = await _context.Set<City>().FindAsync(id);
             if (city == null)
@@ -487,7 +501,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             city.IsActive = false;
             city.EditedAt = DateTime.UtcNow;
-            city.EditedBy = 1;
+            city.EditedBy = userId;
 
             _context.Cities.Update(city);
             await _context.SaveChangesAsync();
@@ -501,7 +515,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 ReasonText = "City marked as inactive (soft delete)",
-                EditBy = 1,
+                EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
@@ -515,6 +529,1226 @@ namespace HRMS_Infrastructure.Repository.Masters
             return true;
         }
 
+        public async Task<IEnumerable<Department>> GetDepartmentsAsync(short? id, string? name)
+        {
+            var query = _context.Departments
+                                .Where(d => d.IsActive == true) 
+                                .AsQueryable();
+
+            if (id.HasValue)
+                query = query.Where(d => d.DepartmentId == id.Value);
+
+            if (!string.IsNullOrWhiteSpace(name))
+                query = query.Where(d => d.DepartmentName.Contains(name));
+
+            return await query.ToListAsync();
+        }
+
+
+        public async Task AddDepartmentAsync(string departmentName, int userId)
+        {
+            if (string.IsNullOrWhiteSpace(departmentName))
+                throw new ArgumentException("DepartmentName cannot be null or empty.", nameof(departmentName));
+
+            var department = new Department
+            {
+                DepartmentName = departmentName,
+                IsActive = true,
+                CreatedBy = userId,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            _context.Departments.Add(department);
+            await _context.SaveChangesAsync();
+
+            var newValueJson = JsonSerializer.Serialize(department);
+
+            var reason = new Reason
+            {
+                TableName = nameof(Department),
+                RecordId = department.DepartmentId,
+                OldValue = null,
+                NewValue = newValueJson,
+                ReasonText = "Department Created",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            department.ReasonId = reason.ReasonId;
+            _context.Departments.Update(department);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task<bool> UpdateDepartmentAsync(short id, string departmentName, int userId)
+        {
+            var department = await _context.Set<Department>().FindAsync(id);
+            if (department == null || string.IsNullOrWhiteSpace(departmentName))
+                return false;
+
+            var oldValueJson = JsonSerializer.Serialize(department);
+
+            department.DepartmentName = departmentName;
+            department.EditedBy = userId;
+            department.EditedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            var newValueJson = JsonSerializer.Serialize(department);
+
+            var reason = new Reason
+            {
+                TableName = nameof(Department),
+                RecordId = department.DepartmentId,
+                OldValue = oldValueJson,
+                NewValue = newValueJson,
+                ReasonText = "Department Updated",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            department.ReasonId = reason.ReasonId;
+            _context.Departments.Update(department);
+            await _context.SaveChangesAsync();
+
+            return true;
+        }
+
+        public async Task<bool> DeleteDepartmentAsync(short id, int userId)
+        {
+            var department = await _context.Set<Department>().FindAsync(id);
+            if (department == null)
+                return false;
+
+            var oldValueJson = JsonSerializer.Serialize(department);
+
+            department.IsActive = false;
+            department.EditedAt = DateTime.UtcNow;
+            department.EditedBy = userId;
+
+            _context.Departments.Update(department);
+            await _context.SaveChangesAsync();
+
+            var newValueJson = JsonSerializer.Serialize(department);
+
+            var reason = new Reason
+            {
+                TableName = nameof(Department),
+                RecordId = department.DepartmentId,
+                OldValue = oldValueJson,
+                NewValue = newValueJson,
+                ReasonText = "Department marked as inactive (soft delete)",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            department.ReasonId = reason.ReasonId;
+            _context.Departments.Update(department);
+            await _context.SaveChangesAsync();
+
+            return true;
+        }
+
+        public async Task<IEnumerable<Designation>> GetDesignationsAsync(short? id, string? name)
+        {
+            var query = _context.Designations
+                        .Where(d => d.IsActive == true) 
+                        .AsQueryable();
+
+            if (id.HasValue)
+                query = query.Where(d => d.DesignationId == id.Value);
+
+            if (!string.IsNullOrWhiteSpace(name))
+                query = query.Where(d => d.DesignationName.Contains(name));
+
+            return await query.ToListAsync();
+        }
+
+        public async Task AddDesignationAsync(string designationName, int userId)
+        {
+            if (string.IsNullOrWhiteSpace(designationName))
+                throw new ArgumentException("DesignationName cannot be null or empty.", nameof(designationName));
+
+            var designation = new Designation
+            {
+                DesignationName = designationName,
+                IsActive = true,
+                CreatedBy = userId,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            _context.Designations.Add(designation);
+            await _context.SaveChangesAsync();
+
+            var newValueJson = JsonSerializer.Serialize(designation);
+
+            var reason = new Reason
+            {
+                TableName = nameof(Designation),
+                RecordId = designation.DesignationId,
+                OldValue = null,
+                NewValue = newValueJson,
+                ReasonText = "Designation Created",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            designation.ReasonId = reason.ReasonId;
+            _context.Designations.Update(designation);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task<bool> UpdateDesignationAsync(short id, string designationName, int userId)
+        {
+            var designation = await _context.Set<Designation>().FindAsync(id);
+            if (designation == null || string.IsNullOrWhiteSpace(designationName))
+                return false;
+
+            var oldValueJson = JsonSerializer.Serialize(designation);
+
+            designation.DesignationName = designationName;
+            designation.EditedBy = userId;
+            designation.EditedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            var newValueJson = JsonSerializer.Serialize(designation);
+
+            var reason = new Reason
+            {
+                TableName = nameof(Designation),
+                RecordId = designation.DesignationId,
+                OldValue = oldValueJson,
+                NewValue = newValueJson,
+                ReasonText = "Designation Updated",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            designation.ReasonId = reason.ReasonId;
+            _context.Designations.Update(designation);
+            await _context.SaveChangesAsync();
+
+            return true;
+        }
+
+        public async Task<bool> DeleteDesignationAsync(short id, int userId)
+        {
+            var designation = await _context.Set<Designation>().FindAsync(id);
+            if (designation == null)
+                return false;
+
+            var oldValueJson = JsonSerializer.Serialize(designation);
+
+            designation.IsActive = false;
+            designation.EditedAt = DateTime.UtcNow;
+            designation.EditedBy = userId;
+
+            _context.Designations.Update(designation);
+            await _context.SaveChangesAsync();
+
+            var newValueJson = JsonSerializer.Serialize(designation);
+
+            var reason = new Reason
+            {
+                TableName = nameof(Designation),
+                RecordId = designation.DesignationId,
+                OldValue = oldValueJson,
+                NewValue = newValueJson,
+                ReasonText = "Designation marked as inactive (soft delete)",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            designation.ReasonId = reason.ReasonId;
+            _context.Designations.Update(designation);
+            await _context.SaveChangesAsync();
+
+            return true;
+        }
+
+
+
+        public async Task<IEnumerable<Language>> GetLanguagesAsync(short? id, string? name)
+        {
+            var query = _context.Languages.Where(s => s.IsActive == true).AsQueryable();
+
+            if (id.HasValue)
+                query = query.Where(l => l.LanguageId == id.Value);
+
+            if (!string.IsNullOrWhiteSpace(name))
+                query = query.Where(l => l.LanguageName.Contains(name));
+
+            return await query.ToListAsync();
+        }
+
+        public async Task AddLanguageAsync(string languageName, int userId)
+        {
+            if (string.IsNullOrWhiteSpace(languageName))
+                throw new ArgumentException("LanguageName cannot be null or empty.", nameof(languageName));
+
+            var language = new Language
+            {
+                LanguageName = languageName,
+                IsActive = true,
+                CreatedBy = userId,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            _context.Languages.Add(language);
+            await _context.SaveChangesAsync();
+
+            var newValueJson = JsonSerializer.Serialize(language);
+
+            var reason = new Reason
+            {
+                TableName = nameof(Language),
+                RecordId = language.LanguageId,
+                OldValue = null,
+                NewValue = newValueJson,
+                ReasonText = "Language Created",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            language.ReasonId = reason.ReasonId;
+            _context.Languages.Update(language);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task<bool> UpdateLanguageAsync(short id, string languageName, int userId)
+        {
+            var language = await _context.Set<Language>().FindAsync(id);
+            if (language == null || string.IsNullOrWhiteSpace(languageName))
+                return false;
+
+            var oldValueJson = JsonSerializer.Serialize(language);
+
+            language.LanguageName = languageName;
+            language.EditedBy = userId;
+            language.EditedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            var newValueJson = JsonSerializer.Serialize(language);
+
+            var reason = new Reason
+            {
+                TableName = nameof(Language),
+                RecordId = language.LanguageId,
+                OldValue = oldValueJson,
+                NewValue = newValueJson,
+                ReasonText = "Language Updated",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            language.ReasonId = reason.ReasonId;
+            _context.Languages.Update(language);
+            await _context.SaveChangesAsync();
+
+            return true;
+        }
+
+        public async Task<bool> DeleteLanguageAsync(short id, int userId)
+        {
+            var language = await _context.Set<Language>().FindAsync(id);
+            if (language == null)
+                return false;
+
+            var oldValueJson = JsonSerializer.Serialize(language);
+
+            language.IsActive = false;
+            language.EditedAt = DateTime.UtcNow;
+            language.EditedBy = userId;
+
+            _context.Languages.Update(language);
+            await _context.SaveChangesAsync();
+
+            var newValueJson = JsonSerializer.Serialize(language);
+
+            var reason = new Reason
+            {
+                TableName = nameof(Language),
+                RecordId = language.LanguageId,
+                OldValue = oldValueJson,
+                NewValue = newValueJson,
+                ReasonText = "Language marked as inactive (soft delete)",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            language.ReasonId = reason.ReasonId;
+            _context.Languages.Update(language);
+            await _context.SaveChangesAsync();
+
+            return true;
+        }
+
+
+
+        public async Task<IEnumerable<Team>> GetTeamsAsync(short? id, string? name)
+        {
+            var query = _context.Teams.Where(s => s.IsActive == true).AsQueryable();
+
+            if (id.HasValue)
+                query = query.Where(t => t.TeamId == id.Value);
+
+            if (!string.IsNullOrWhiteSpace(name))
+                query = query.Where(t => t.TeamName.Contains(name));
+
+            return await query.ToListAsync();
+        }
+
+        public async Task AddTeamAsync(string teamName, int userId)
+        {
+            if (string.IsNullOrWhiteSpace(teamName))
+                throw new ArgumentException("TeamName cannot be null or empty.", nameof(teamName));
+
+            var team = new Team
+            {
+                TeamName = teamName,
+                IsActive = true,
+                CreatedBy = userId,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            _context.Teams.Add(team);
+            await _context.SaveChangesAsync();
+
+            var newValueJson = JsonSerializer.Serialize(team);
+
+            var reason = new Reason
+            {
+                TableName = nameof(Team),
+                RecordId = team.TeamId,
+                OldValue = null,
+                NewValue = newValueJson,
+                ReasonText = "Team Created",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            team.ReasonId = reason.ReasonId;
+            _context.Teams.Update(team);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task<bool> UpdateTeamAsync(short id, string teamName, int userId)
+        {
+            var team = await _context.Set<Team>().FindAsync(id);
+            if (team == null || string.IsNullOrWhiteSpace(teamName))
+                return false;
+
+            var oldValueJson = JsonSerializer.Serialize(team);
+
+            team.TeamName = teamName;
+            team.EditedBy = userId;
+            team.EditedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            var newValueJson = JsonSerializer.Serialize(team);
+
+            var reason = new Reason
+            {
+                TableName = nameof(Team),
+                RecordId = team.TeamId,
+                OldValue = oldValueJson,
+                NewValue = newValueJson,
+                ReasonText = "Team Updated",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            team.ReasonId = reason.ReasonId;
+            _context.Teams.Update(team);
+            await _context.SaveChangesAsync();
+
+            return true;
+        }
+
+        public async Task<bool> DeleteTeamAsync(short id, int userId)
+        {
+            var team = await _context.Set<Team>().FindAsync(id);
+            if (team == null)
+                return false;
+
+            var oldValueJson = JsonSerializer.Serialize(team);
+
+            team.IsActive = false;
+            team.EditedBy = userId;
+            team.EditedAt = DateTime.UtcNow;
+
+            _context.Teams.Update(team);
+            await _context.SaveChangesAsync();
+
+            var newValueJson = JsonSerializer.Serialize(team);
+
+            var reason = new Reason
+            {
+                TableName = nameof(Team),
+                RecordId = team.TeamId,
+                OldValue = oldValueJson,
+                NewValue = newValueJson,
+                ReasonText = "Team marked as inactive (soft delete)",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            team.ReasonId = reason.ReasonId;
+            _context.Teams.Update(team);
+            await _context.SaveChangesAsync();
+
+            return true;
+        }
+
+        public async Task<IEnumerable<Shift>> GetShiftsAsync(int? id, string? name)
+        {
+            var query = _context.Shifts.Where(s => s.IsActive == true).AsQueryable();
+
+            if (id.HasValue)
+                query = query.Where(s => s.ShiftId == id.Value);
+
+            if (!string.IsNullOrWhiteSpace(name))
+                query = query.Where(s => s.ShiftName.Contains(name));
+
+            return await query.ToListAsync();
+        }
+
+        public async Task AddShiftAsync(string shiftName, decimal startTime, decimal endTime, int userId)
+        {
+            if (string.IsNullOrWhiteSpace(shiftName))
+                throw new ArgumentException("ShiftName cannot be null or empty.", nameof(shiftName));
+
+            var shift = new Shift
+            {
+                ShiftName = shiftName,
+                StartTime = startTime,
+                EndTime = endTime,
+                IsActive = true,
+                CreatedBy = userId,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            _context.Shifts.Add(shift);
+            await _context.SaveChangesAsync();
+
+            var newValueJson = JsonSerializer.Serialize(shift);
+
+            var reason = new Reason
+            {
+                TableName = nameof(Shift),
+                RecordId = shift.ShiftId,
+                OldValue = null,
+                NewValue = newValueJson,
+                ReasonText = "Shift Created",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            shift.ReasonId = reason.ReasonId;
+            _context.Shifts.Update(shift);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task<bool> UpdateShiftAsync(int id, string shiftName, decimal startTime, decimal endTime, int userId)
+        {
+            var shift = await _context.Set<Shift>().FindAsync(id);
+            if (shift == null || string.IsNullOrWhiteSpace(shiftName))
+                return false;
+
+            var oldValueJson = JsonSerializer.Serialize(shift);
+
+            shift.ShiftName = shiftName;
+            shift.StartTime = startTime;
+            shift.EndTime = endTime;
+            shift.EditedBy = userId;
+            shift.EditedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            var newValueJson = JsonSerializer.Serialize(shift);
+
+            var reason = new Reason
+            {
+                TableName = nameof(Shift),
+                RecordId = shift.ShiftId,
+                OldValue = oldValueJson,
+                NewValue = newValueJson,
+                ReasonText = "Shift Updated",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            shift.ReasonId = reason.ReasonId;
+            _context.Shifts.Update(shift);
+            await _context.SaveChangesAsync();
+
+            return true;
+        }
+
+        public async Task<bool> DeleteShiftAsync(int id, int userId)
+        {
+            var shift = await _context.Set<Shift>().FindAsync(id);
+            if (shift == null)
+                return false;
+
+            var oldValueJson = JsonSerializer.Serialize(shift);
+
+            shift.IsActive = false;
+            shift.EditedBy = userId;
+            shift.EditedAt = DateTime.UtcNow;
+
+            _context.Shifts.Update(shift);
+            await _context.SaveChangesAsync();
+
+            var newValueJson = JsonSerializer.Serialize(shift);
+
+            var reason = new Reason
+            {
+                TableName = nameof(Shift),
+                RecordId = shift.ShiftId,
+                OldValue = oldValueJson,
+                NewValue = newValueJson,
+                ReasonText = "Shift marked as inactive (soft delete)",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            shift.ReasonId = reason.ReasonId;
+            _context.Shifts.Update(shift);
+            await _context.SaveChangesAsync();
+
+            return true;
+        }
+        public async Task<IEnumerable<AchievementType>> GetAchievementTypesAsync(int? id, string? typeName)
+        {
+            var query = _context.AchievementTypes
+                .Where(a => a.IsActive == true) 
+                .AsQueryable();
+
+            if (id.HasValue)
+                query = query.Where(a => a.AchievementTypeId == id.Value);
+
+            if (!string.IsNullOrWhiteSpace(typeName))
+                query = query.Where(a => a.TypeName.ToLower().Contains(typeName.ToLower()));
+
+            return await query.ToListAsync();
+        }
+
+        public async Task AddAchievementTypeAsync(string typeName, int userId)
+        {
+            if (string.IsNullOrWhiteSpace(typeName))
+                throw new ArgumentException("TypeName cannot be null or empty.", nameof(typeName));
+
+            var achievementType = new AchievementType
+            {
+                TypeName = typeName,
+                IsActive = true,
+                CreatedBy = userId,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            _context.AchievementTypes.Add(achievementType);
+            await _context.SaveChangesAsync();
+
+            var newValueJson = JsonSerializer.Serialize(achievementType);
+
+            var reason = new Reason
+            {
+                TableName = nameof(AchievementType),
+                RecordId = achievementType.AchievementTypeId,
+                OldValue = null,
+                NewValue = newValueJson,
+                ReasonText = "Achievement Type Created",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            achievementType.ReasonId = reason.ReasonId;
+            _context.AchievementTypes.Update(achievementType);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task<bool> UpdateAchievementTypeAsync(int id, string typeName, int userId)
+        {
+            var achievementType = await _context.Set<AchievementType>().FindAsync(id);
+            if (achievementType == null || string.IsNullOrWhiteSpace(typeName))
+                return false;
+
+            var oldValueJson = JsonSerializer.Serialize(achievementType);
+
+            achievementType.TypeName = typeName;
+            achievementType.EditedBy = userId;
+            achievementType.EditedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            var newValueJson = JsonSerializer.Serialize(achievementType);
+
+            var reason = new Reason
+            {
+                TableName = nameof(AchievementType),
+                RecordId = achievementType.AchievementTypeId,
+                OldValue = oldValueJson,
+                NewValue = newValueJson,
+                ReasonText = "Achievement Type Updated",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            achievementType.ReasonId = reason.ReasonId;
+            _context.AchievementTypes.Update(achievementType);
+            await _context.SaveChangesAsync();
+
+            return true;
+        }
+
+        public async Task<bool> DeleteAchievementTypeAsync(int id, int userId)
+        {
+            var achievementType = await _context.Set<AchievementType>().FindAsync(id);
+            if (achievementType == null)
+                return false;
+
+            var oldValueJson = JsonSerializer.Serialize(achievementType);
+
+            achievementType.IsActive = false;
+            achievementType.EditedBy = userId;
+            achievementType.EditedAt = DateTime.UtcNow;
+
+            _context.AchievementTypes.Update(achievementType);
+            await _context.SaveChangesAsync();
+
+            var newValueJson = JsonSerializer.Serialize(achievementType);
+
+            var reason = new Reason
+            {
+                TableName = nameof(AchievementType),
+                RecordId = achievementType.AchievementTypeId,
+                OldValue = oldValueJson,
+                NewValue = newValueJson,
+                ReasonText = "Achievement Type marked as inactive (soft delete)",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            achievementType.ReasonId = reason.ReasonId;
+            _context.AchievementTypes.Update(achievementType);
+            await _context.SaveChangesAsync();
+
+            return true;
+        }
+      
+        public async Task<IEnumerable<GetMenuDto>> GetMenusAsync(int? id)
+        {
+            var query = _context.Menus
+                .Where(m => m.IsActive == true)
+                .Include(m => m.InverseMenuParent)
+                .AsQueryable();
+            if (id.HasValue)
+            {
+                var targetMenu = await query
+                    .FirstOrDefaultAsync(m => m.MenuId == id.Value);
+
+                if (targetMenu == null)
+                    return Enumerable.Empty<GetMenuDto>();
+
+                return new List<GetMenuDto> { BuildMenuDto(targetMenu) };
+            }
+            var menus = await query.ToListAsync();
+            return menus
+                .Where(m => m.MenuParentId == null)
+                .Select(m => BuildMenuDto(m))
+                .ToList();
+        }
+
+        private GetMenuDto BuildMenuDto(Menu menu)
+        {
+            var children = menu.InverseMenuParent?
+                .Where(c => c.IsActive == true)
+                .Select(BuildMenuDto)
+                .ToList();
+
+            return new GetMenuDto
+            {
+                MenuId = menu.MenuId,
+                MenuName = menu.MenuName,
+                Path = menu.Path,
+                MenuParentId = menu.MenuParentId,
+                Children = (children != null && children.Any()) ? children : null
+            };
+        }
+
+
+
+        public async Task AddMenuAsync(MenuDto menuDto, int userId)
+        {
+            if (string.IsNullOrWhiteSpace(menuDto.MenuName))
+                throw new ArgumentException("MenuName cannot be null or empty.", nameof(menuDto.MenuName));
+
+            var menu = new Menu
+            {
+                MenuName = menuDto.MenuName,
+                Path = menuDto.Path,
+                MenuParentId = menuDto.ParentId,
+                IsActive = true,
+                CreatedBy = userId,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            _context.Menus.Add(menu);
+            await _context.SaveChangesAsync();
+
+            var menuAudit = new
+            {
+                menu.MenuId,
+                menu.MenuName,
+                menu.Path,
+                menu.MenuParentId,
+                menu.IsActive,
+                menu.CreatedBy,
+                menu.CreatedAt
+            };
+
+            var newValueJson = JsonSerializer.Serialize(menuAudit);
+
+            var reason = new Reason
+            {
+                TableName = nameof(Menu),
+                RecordId = menu.MenuId,
+                OldValue = null,
+                NewValue = newValueJson,
+                ReasonText = "Menu Created",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            menu.ReasonId = reason.ReasonId;
+            _context.Menus.Update(menu);
+            await _context.SaveChangesAsync();
+        }
+        public async Task<bool> UpdateMenuAsync(int id, MenuDto menuDto, int userId)
+        {
+            var menu = await _context.Menus.FindAsync(id);
+            if (menu == null || string.IsNullOrWhiteSpace(menuDto.MenuName))
+                return false;
+
+            // Serialize old values for audit
+            var oldValueJson = JsonSerializer.Serialize(new
+            {
+                menu.MenuId,
+                menu.MenuName,
+                menu.Path,
+                menu.MenuParentId,
+                menu.IsActive,
+                menu.CreatedBy,
+                menu.CreatedAt,
+                menu.EditedBy,
+                menu.UpdatedAt
+            });
+
+            // Update fields
+            menu.MenuName = menuDto.MenuName;
+            menu.Path = menuDto.Path;
+            menu.MenuParentId = menuDto.ParentId;
+            menu.EditedBy = userId;
+            menu.UpdatedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            // Serialize new values for audit
+            var newValueJson = JsonSerializer.Serialize(new
+            {
+                menu.MenuId,
+                menu.MenuName,
+                menu.Path,
+                menu.MenuParentId,
+                menu.IsActive,
+                menu.CreatedBy,
+                menu.CreatedAt,
+                menu.EditedBy,
+                menu.UpdatedAt
+            });
+
+            var reason = new Reason
+            {
+                TableName = nameof(Menu),
+                RecordId = menu.MenuId,
+                OldValue = oldValueJson,
+                NewValue = newValueJson,
+                ReasonText = "Menu Updated",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            // Link ReasonId to menu
+            menu.ReasonId = reason.ReasonId;
+            _context.Menus.Update(menu);
+            await _context.SaveChangesAsync();
+
+            return true;
+        }
+
+
+        public async Task<bool> DeleteMenuAsync(int id, int userId)
+        {
+            var menu = await _context.Menus.FindAsync(id);
+            if (menu == null)
+                return false;
+
+            var oldValueJson = JsonSerializer.Serialize(menu);
+
+            menu.IsActive = false;
+            menu.EditedBy = userId;
+            menu.UpdatedAt = DateTime.UtcNow;
+
+            _context.Menus.Update(menu);
+            await _context.SaveChangesAsync();
+
+            var newValueJson = JsonSerializer.Serialize(menu);
+
+            var reason = new Reason
+            {
+                TableName = nameof(Menu),
+                RecordId = menu.MenuId,
+                OldValue = oldValueJson,
+                NewValue = newValueJson,
+                ReasonText = "Menu marked as inactive (soft delete)",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            menu.ReasonId = reason.ReasonId;
+            _context.Menus.Update(menu);
+            await _context.SaveChangesAsync();
+
+            return true;
+        }
+        public async Task<IEnumerable<MenuTransactionDtos>> GetMenuTransactionsAsync(long? id = null, short? roleId = null)
+        {
+            var query = _context.MenuTransactions.Where(mt => mt.IsActive==true).AsQueryable();
+
+            if (id.HasValue)
+                query = query.Where(mt => mt.MenuTransactionId == id.Value);
+
+            if (roleId.HasValue)
+                query = query.Where(mt => mt.RoleId == roleId.Value);
+
+            var menuTransactions = await query.ToListAsync();
+            var result = menuTransactions.Select(mt => new MenuTransactionDtos
+            {
+                RoleId = mt.RoleId,
+                Menus = JsonSerializer.Deserialize<List<MenuPermissionDto>>(mt.MenuId ?? "[]") ?? new List<MenuPermissionDto>(),
+                MenuTransactionId = mt.MenuTransactionId,
+                IsActive = mt.IsActive
+            });
+
+            return result;
+        }
+
+
+
+        public async Task AddMenuTransactionAsync(MenuTransactionDto dto, int userId)
+        {
+            var jsonValue = JsonSerializer.Serialize(dto.Menus);
+
+            var menuTransaction = new MenuTransaction
+            {
+                RoleId = dto.RoleId,
+                MenuId = jsonValue,
+                IsActive = true,
+                CreatedBy = userId,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            _context.MenuTransactions.Add(menuTransaction);
+            await _context.SaveChangesAsync();
+
+            var reason = new Reason
+            {
+                TableName = nameof(MenuTransaction),
+                RecordId = menuTransaction.MenuTransactionId,
+                OldValue = null,
+                NewValue = jsonValue,
+                ReasonText = "Menu Transaction Created",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            menuTransaction.ReasonId = reason.ReasonId;
+            _context.MenuTransactions.Update(menuTransaction);
+            await _context.SaveChangesAsync();
+        }
+
+      
+        public async Task<bool> UpdateMenuTransactionAsync(long id, MenuTransactionDto dto, int userId)
+        {
+            var menuTransaction = await _context.MenuTransactions.FindAsync(id);
+            if (menuTransaction == null) return false;
+
+            var oldValueJson = menuTransaction.MenuId;
+            var newValueJson = JsonSerializer.Serialize(dto.Menus);
+
+            menuTransaction.RoleId = dto.RoleId;
+            menuTransaction.MenuId = newValueJson;
+            menuTransaction.EditedBy = userId;
+            menuTransaction.EditedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            var reason = new Reason
+            {
+                TableName = nameof(MenuTransaction),
+                RecordId = menuTransaction.MenuTransactionId,
+                OldValue = oldValueJson,
+                NewValue = newValueJson,
+                ReasonText = "Menu Transaction Updated",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            menuTransaction.ReasonId = reason.ReasonId;
+            _context.MenuTransactions.Update(menuTransaction);
+            await _context.SaveChangesAsync();
+
+            return true;
+        }
+
+       
+        public async Task<bool> DeleteMenuTransactionAsync(long id, int userId)
+        {
+            var menuTransaction = await _context.MenuTransactions.FindAsync(id);
+            if (menuTransaction == null) return false;
+
+            var oldValueJson = menuTransaction.MenuId;
+
+            menuTransaction.IsActive = false;
+            menuTransaction.EditedBy = userId;
+            menuTransaction.EditedAt = DateTime.UtcNow;
+
+            _context.MenuTransactions.Update(menuTransaction);
+            await _context.SaveChangesAsync();
+
+            var newValueJson = JsonSerializer.Serialize(menuTransaction);
+
+            var reason = new Reason
+            {
+                TableName = nameof(MenuTransaction),
+                RecordId = menuTransaction.MenuTransactionId,
+                OldValue = oldValueJson,
+                NewValue = newValueJson,
+                ReasonText = "Menu Transaction marked inactive (soft delete)",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            menuTransaction.ReasonId = reason.ReasonId;
+            _context.MenuTransactions.Update(menuTransaction);
+            await _context.SaveChangesAsync();
+
+            return true;
+        }
+        public async Task<IEnumerable<MasterMetum>> GetMasterMetaAsync(short? id, string? name)
+        {
+            var query = _context.Set<MasterMetum>()
+                                .Where(m => m.IsActive == true)
+                                .AsQueryable();
+
+            if (id.HasValue)
+                query = query.Where(m => m.MasterId == id.Value);
+
+            if (!string.IsNullOrWhiteSpace(name))
+                query = query.Where(m => m.MasterName.Contains(name));
+
+            return await query.ToListAsync();
+        }
+
+        // Add new MasterMeta
+        public async Task AddMasterMetaAsync(string masterName, int userId)
+        {
+            if (string.IsNullOrWhiteSpace(masterName))
+                throw new ArgumentException("MasterName cannot be null or empty.", nameof(masterName));
+
+            var master = new MasterMetum
+            {
+                MasterName = masterName,
+                IsActive = true,
+                CreatedBy = userId,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            _context.Set<MasterMetum>().Add(master);
+            await _context.SaveChangesAsync();
+
+            var newValueJson = JsonSerializer.Serialize(master);
+
+            var reason = new Reason
+            {
+                TableName = nameof(MasterMetum),
+                RecordId = master.MasterId,
+                OldValue = null,
+                NewValue = newValueJson,
+                ReasonText = "MasterMeta Created",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Set<Reason>().Add(reason);
+            await _context.SaveChangesAsync();
+
+            master.ReasonId = reason.ReasonId;
+            _context.Set<MasterMetum>().Update(master);
+            await _context.SaveChangesAsync();
+        }
+
+        // Update existing MasterMeta
+        public async Task<bool> UpdateMasterMetaAsync(short id, string masterName, int userId)
+        {
+            var master = await _context.Set<MasterMetum>().FindAsync(id);
+            if (master == null || string.IsNullOrWhiteSpace(masterName))
+                return false;
+
+            var oldValueJson = JsonSerializer.Serialize(master);
+
+            master.MasterName = masterName;
+            master.EditedBy = userId;
+            master.EditedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            var newValueJson = JsonSerializer.Serialize(master);
+
+            var reason = new Reason
+            {
+                TableName = nameof(MasterMetum),
+                RecordId = master.MasterId,
+                OldValue = oldValueJson,
+                NewValue = newValueJson,
+                ReasonText = "MasterMeta Updated",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Set<Reason>().Add(reason);
+            await _context.SaveChangesAsync();
+
+            master.ReasonId = reason.ReasonId;
+            _context.Set<MasterMetum>().Update(master);
+            await _context.SaveChangesAsync();
+
+            return true;
+        }
+
+        // Soft delete MasterMeta
+        public async Task<bool> DeleteMasterMetaAsync(short id, int userId)
+        {
+            var master = await _context.Set<MasterMetum>().FindAsync(id);
+            if (master == null)
+                return false;
+
+            var oldValueJson = JsonSerializer.Serialize(master);
+
+            master.IsActive = false;
+            master.EditedBy = userId;
+            master.EditedAt = DateTime.UtcNow;
+
+            _context.Set<MasterMetum>().Update(master);
+            await _context.SaveChangesAsync();
+
+            var newValueJson = JsonSerializer.Serialize(master);
+
+            var reason = new Reason
+            {
+                TableName = nameof(MasterMetum),
+                RecordId = master.MasterId,
+                OldValue = oldValueJson,
+                NewValue = newValueJson,
+                ReasonText = "MasterMeta marked as inactive (soft delete)",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Set<Reason>().Add(reason);
+            await _context.SaveChangesAsync();
+
+            master.ReasonId = reason.ReasonId;
+            _context.Set<MasterMetum>().Update(master);
+            await _context.SaveChangesAsync();
+
+            return true;
+        }
     }
 
 }

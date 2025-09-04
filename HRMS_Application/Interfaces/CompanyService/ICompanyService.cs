@@ -10,8 +10,8 @@ namespace HRMS_Application.Interfaces.ICompanyService
     public interface ICompanyService
     {
         Task<IEnumerable<Company>> GetCompanies(short? id = null);
-        Task AddCompany(string companyName);
-        Task UpdateCompany(short companyId, string companyName);
-        Task DeleteCompany(short companyId);
+        Task AddCompany(string companyName, int userId);
+        Task UpdateCompany(short companyId, string companyName, int userId);
+        Task DeleteCompany(short companyId, int userId);
     }
 }
