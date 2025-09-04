@@ -54,7 +54,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <param name="leaveTypeDto">Leave type data.</param>
         /// <returns>HTTP 201 with created LeaveTypesDto, or HTTP 400/500 on error.</returns>
         [HttpPost]
-        public async Task<IActionResult> Create([FromBody] LeaveTypesDto leaveTypeDto)
+        public async Task<IActionResult> Create([FromBody] LeaveTypeDto leaveTypeDto)
         {
             if (leaveTypeDto == null)
                 return BadRequest();
@@ -73,7 +73,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <param name="leaveTypeDto">Updated leave type data.</param>
         /// <returns>HTTP 204 on success, HTTP 400/404 on error.</returns>
         [HttpPut("{id}")]
-        public async Task<IActionResult> Update(int id, [FromBody] LeaveTypesDto leaveTypeDto)
+        public async Task<IActionResult> Update(int id, [FromBody] LeaveTypeDto leaveTypeDto)
         {
             if (leaveTypeDto == null || leaveTypeDto.LeaveTypeId != id)
                 return BadRequest();

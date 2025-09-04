@@ -13,7 +13,7 @@ namespace HRMS_Application.Services.LeaveManagement
             _repository = repository;
         }
 
-        public Task<bool> CreateLeaveTypeAsync(LeaveTypesDto leaveTypeDto)
+        public Task<bool> CreateLeaveTypeAsync(LeaveTypeDto leaveTypeDto)
         {
             throw new NotImplementedException();
         }
@@ -23,17 +23,17 @@ namespace HRMS_Application.Services.LeaveManagement
             throw new NotImplementedException();
         }
 
-        public Task<IEnumerable<LeaveTypesDto>> GetAllLeaveTypesAsync()
+        public Task<IEnumerable<LeaveTypeDto>> GetAllLeaveTypesAsync()
         {
             throw new NotImplementedException();
         }
 
-        public Task<IEnumerable<LeaveTypesDto>> GetLeaveTypesAsync(int? leaveTypeId = null)
+        public Task<IEnumerable<LeaveTypeDto>> GetLeaveTypesAsync(int? leaveTypeId = null)
         {
             throw new NotImplementedException();
         }
 
-        public Task<bool> UpdateLeaveTypeAsync(LeaveTypesDto leaveTypeDto)
+        public Task<bool> UpdateLeaveTypeAsync(LeaveTypeDto leaveTypeDto)
         {
             throw new NotImplementedException();
         }

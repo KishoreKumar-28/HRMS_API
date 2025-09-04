@@ -4,10 +4,10 @@ namespace HRMS_Infrastructure.Interfaces.LeaveManagement
 {
     public interface ILeaveTypeRepository
     {
-        Task<IEnumerable<LeaveTypesDto>> GetAllLeaveTypesAsync();
-        Task<IEnumerable<LeaveTypesDto>> GetLeaveTypesAsync(int? leaveTypeId = null);
-        Task<bool> CreateLeaveTypeAsync(LeaveTypesDto leaveTypeDto);
-        Task<bool> UpdateLeaveTypeAsync(LeaveTypesDto leaveTypeDto);
+        Task<IEnumerable<LeaveTypeDto>> GetAllLeaveTypesAsync();
+        Task<IEnumerable<LeaveTypeDto>> GetLeaveTypesAsync(int? leaveTypeId = null);
+        Task<bool> CreateLeaveTypeAsync(LeaveTypeDto leaveTypeDto);
+        Task<bool> UpdateLeaveTypeAsync(LeaveTypeDto leaveTypeDto);
         Task<bool> DeleteLeaveTypeAsync(int leaveTypeId);
     }
 }
