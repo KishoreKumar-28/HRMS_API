@@ -60,7 +60,12 @@ builder.Services.AddSwaggerGen(c =>
 });
 
 builder.Services.AddDbContext<HRMSDbContext>(options =>
-options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"))
+           .UseSnakeCaseNamingConvention()
+           .EnableSensitiveDataLogging()
+);
+
+
 var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
