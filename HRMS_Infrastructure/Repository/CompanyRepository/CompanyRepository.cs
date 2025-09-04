@@ -23,6 +23,14 @@ namespace HRMS_Infrastructure.Repository.CompanyRepo
 
         public async Task AddCompany(string companyName, int userId)
         {
+            bool companyExists = await _context.Companies
+                .AnyAsync(c => c.Name.ToLower() == companyName.ToLower());
+
+            if (companyExists)
+            {
+                throw new InvalidOperationException($"The company '{companyName}' already exists.");
+            }
+
             var company = new Company
             {
                 Name = companyName,                

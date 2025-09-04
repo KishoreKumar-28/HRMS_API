@@ -24,6 +24,14 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchRepository
 
         public async Task AddBranch(short companyId, string branchName, int userId)
         {
+            bool branchExists = await _context.Branches
+                .AnyAsync(c => c.BranchName.ToLower() == branchName.ToLower());
+
+            if (branchExists)
+            {
+                throw new InvalidOperationException($"The branch '{branchName}' already exists.");
+            }
+
             var branch = new Branch
             {
                 CompanyId = companyId,
