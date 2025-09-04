@@ -9,6 +9,7 @@
   <ItemGroup>
     <Folder Include="Constants\" />
     <Folder Include="Context\" />
+    <Folder Include="Enums\" />
     <Folder Include="Enums\Masters\" />
     <Folder Include="Models\DTOs\Companies\" />
     <Folder Include="Models\Entity\" />

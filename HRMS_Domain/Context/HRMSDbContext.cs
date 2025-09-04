@@ -17,6 +17,7 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<AuthToken> AuthTokens { get; set; }
 
     public virtual DbSet<Branch> Branches { get; set; }
+    public virtual DbSet<BranchAddress> BranchAddresses { get; set; }
 
     public virtual DbSet<CertificationCourse> CertificationCourses { get; set; }
 
