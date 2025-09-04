@@ -5,13 +5,13 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace HRMS_Application.Interfaces
+namespace HRMS_Application.Interfaces.CompanyBranch
 {
     public interface ICompanyBranchService
     {
         Task<IEnumerable<Branch>> GetBranches(short? companyId = null, short? branchId = null);
-        Task AddBranch(short companyId, string branchName);
-        Task UpdateBranch(short branchId, short companyId, string branchName);
-        Task DeleteBranch(short branchId);
+        Task AddBranch(short companyId, string branchName, int userId);
+        Task UpdateBranch(short branchId, short companyId, string branchName, int userId);
+        Task DeleteBranch(short branchId, int userId);
     }
 }

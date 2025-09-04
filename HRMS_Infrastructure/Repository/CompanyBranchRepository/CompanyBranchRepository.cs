@@ -1,7 +1,7 @@
 ﻿using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.Entity;
-using HRMS_Infrastructure.Interfaces.ICompanyBranchRepository;
+using HRMS_Infrastructure.Interfaces.CompanyBranchRepository;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -22,13 +22,13 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchRepository
             _context = context;
         }
 
-        public async Task AddBranch(short companyId, string branchName)
+        public async Task AddBranch(short companyId, string branchName, int userId)
         {
             var branch = new Branch
             {
                 CompanyId = companyId,
                 BranchName = branchName,
-                AddedBy = 12,
+                AddedBy = userId,
                 CreatedAt = DateTime.UtcNow
             };
 
@@ -45,7 +45,7 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchRepository
                 OldValue = null,
                 NewValue = newValueJson,
                 ReasonText = "New Branch Added",
-                EditBy = 12,
+                EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
@@ -57,7 +57,7 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchRepository
             await _context.SaveChangesAsync();
         }
 
-        public async Task UpdateBranch(short branchId, short companyId, string branchName)
+        public async Task UpdateBranch(short branchId, short companyId, string branchName, int userId)
         {
             var branch = await _context.Branches.FindAsync(branchId);
             if (branch == null || String.IsNullOrEmpty(branchName)) throw new KeyNotFoundException("Branch not found");
@@ -66,7 +66,7 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchRepository
 
             branch.BranchName = branchName;
             branch.CompanyId = companyId;
-            branch.EditedBy = 12;
+            branch.EditedBy = userId;
             branch.EditedAt = DateTime.UtcNow;
 
             await _context.SaveChangesAsync();
@@ -80,7 +80,7 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchRepository
                 OldValue = oldValue,
                 NewValue = newValue,
                 ReasonText = "Branch Name Updated",
-                EditBy = 12,
+                EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
@@ -106,7 +106,7 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchRepository
 
         }
 
-        public async Task DeleteBranch(short branchId)
+        public async Task DeleteBranch(short branchId, int userId)
         {
             var branch = await _context.Branches.FindAsync(branchId);
             if (branch == null) throw new KeyNotFoundException("Branch not found");
@@ -115,6 +115,7 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchRepository
 
             branch.IsActive = false;
             branch.EditedAt = DateTime.UtcNow;
+            branch.EditedBy = userId;
 
             _context.Branches.Update(branch);
             await _context.SaveChangesAsync();
@@ -128,7 +129,8 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchRepository
                 OldValue = oldValue,
                 NewValue = newValue,
                 ReasonText = "Branch marked as inactive (soft delete)",
-                EditedAt = DateTime.UtcNow
+                EditedAt = DateTime.UtcNow,
+                EditBy = userId
             };
 
             _context.Reasons.Add(reason);

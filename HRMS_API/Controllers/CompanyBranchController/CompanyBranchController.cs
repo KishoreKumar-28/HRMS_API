@@ -1,4 +1,5 @@
-﻿using HRMS_Application.Interfaces;
+﻿using HRMS_Application.Interfaces.CompanyBranch;
+using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -9,10 +10,12 @@ namespace HRMS_API.Controllers.CompanyBranchController
     public class CompanyBranchController : ControllerBase
     {
         private readonly ICompanyBranchService _service;
+        private readonly CurrentUserAccessor _user;
 
-        public CompanyBranchController(ICompanyBranchService service)
+        public CompanyBranchController(ICompanyBranchService service, CurrentUserAccessor user)
         {
             _service = service;
+            _user = user;
         }
 
         [HttpGet]
@@ -50,7 +53,7 @@ namespace HRMS_API.Controllers.CompanyBranchController
             {
                 return BadRequest("Invalid branch data.");
             }
-            await _service.AddBranch(companyId, branchName);
+            await _service.AddBranch(companyId, branchName, int.Parse(_user.UserId));
             return StatusCode(StatusCodes.Status201Created);
         }
 
@@ -65,7 +68,7 @@ namespace HRMS_API.Controllers.CompanyBranchController
             {
                 return BadRequest("Invalid branch data.");
             }
-            await _service.UpdateBranch(branchId, companyId, branchName);
+            await _service.UpdateBranch(branchId, companyId, branchName, int.Parse(_user.UserId));
             return StatusCode(StatusCodes.Status201Created);
         }
 
@@ -80,7 +83,7 @@ namespace HRMS_API.Controllers.CompanyBranchController
             {
                 return BadRequest("Invalid branchId.");
             }
-            await _service.DeleteBranch(branchId);
+            await _service.DeleteBranch(branchId, int.Parse(_user.UserId));
             return NoContent();
         }
     }
