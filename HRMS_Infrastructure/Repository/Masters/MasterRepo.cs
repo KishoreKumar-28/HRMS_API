@@ -40,7 +40,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             {
                 RoleName = roleName,
                 IsActive = true,
-                AddedBy = userId,           // use UID
+                CreatedBy = userId,           // use UID
                 CreatedAt = DateTime.UtcNow
             };
 
@@ -170,7 +170,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             {
                 CountryName = countryName,
                 IsActive = true,
-                AddedBy = userId,
+                CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow
             };
 
@@ -299,7 +299,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             {
                 StateName = stateName,
                 IsActive = true,
-                AddedBy = userId,
+                CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow
             };
 
@@ -426,7 +426,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             {
                 CityName = cityName,
                 IsActive = true,
-                AddedBy = userId,
+                CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow
             };
 
@@ -554,7 +554,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             {
                 DepartmentName = departmentName,
                 IsActive = true,
-                AddedBy = userId,
+                CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow
             };
 
@@ -681,7 +681,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             {
                 DesignationName = designationName,
                 IsActive = true,
-                AddedBy = userId,
+                CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow
             };
 
@@ -808,7 +808,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             {
                 LanguageName = languageName,
                 IsActive = true,
-                AddedBy = userId,
+                CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow
             };
 
@@ -935,7 +935,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             {
                 TeamName = teamName,
                 IsActive = true,
-                AddedBy = userId,
+                CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow
             };
 
@@ -1062,7 +1062,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 StartTime = startTime,
                 EndTime = endTime,
                 IsActive = true,
-                AddedBy = userId,
+                CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow
             };
 
