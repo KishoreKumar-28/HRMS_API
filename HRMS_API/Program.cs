@@ -1,12 +1,13 @@
-using HRMS_Domain.Utilities.ExceptionHandling;
+using HRMS_API.Extensions;
 using HRMS_Application.Configuration.NewFolder;
 using HRMS_Domain.Context;
+using HRMS_Domain.Utilities.ExceptionHandling;
+using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.RateLimiting;
 using HRMS_Infrastructure.Configuration.Masters;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
-using HRMS_API.Extensions;
-using HRMS_Domain.Utilities.JWT;
+using System.Reflection;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
@@ -32,6 +33,9 @@ builder.Services.AddSwaggerGen(c =>
         Title = "HRMS API",
         Version = "v1"
     });
+
+    c.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory,
+        $"{Assembly.GetExecutingAssembly().GetName().Name}.xml"));
 });
 
 builder.Services.AddDbContext<HRMSDbContext>(options =>
