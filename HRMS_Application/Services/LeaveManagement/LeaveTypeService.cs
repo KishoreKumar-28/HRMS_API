@@ -13,29 +13,44 @@ namespace HRMS_Application.Services.LeaveManagement
             _repository = repository;
         }
 
-        public Task<bool> CreateLeaveTypeAsync(LeaveTypeDto leaveTypeDto)
+        public async Task<bool> CreateLeaveTypeAsync(LeaveTypeDto leaveTypeDto)
         {
-            throw new NotImplementedException();
+            var existing = await _repository.GetLeaveTypesAsync();
+            if (existing.Any(x => x.LeaveTypeName.Equals(leaveTypeDto.LeaveTypeName, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException("Leave type name already exists.");
+
+            leaveTypeDto.IsActive = true;
+
+            return await _repository.CreateLeaveTypeAsync(leaveTypeDto);
         }
 
-        public Task<bool> DeleteLeaveTypeAsync(int leaveTypeId)
+        public async Task<bool> DeleteLeaveTypeAsync(int leaveTypeId)
         {
-            throw new NotImplementedException();
+            // TODO: Allow delete only if leave type is not in use
+            return await _repository.DeleteLeaveTypeAsync(leaveTypeId);
         }
 
-        public Task<IEnumerable<LeaveTypeDto>> GetAllLeaveTypesAsync()
+        public async Task<IEnumerable<LeaveTypeDto>> GetAllLeaveTypesAsync()
         {
-            throw new NotImplementedException();
+            var all = await _repository.GetAllLeaveTypesAsync();
+            return all.Where(x => x.IsActive);
         }
 
-        public Task<IEnumerable<LeaveTypeDto>> GetLeaveTypesAsync(int? leaveTypeId = null)
+        public async Task<IEnumerable<LeaveTypeDto>> GetLeaveTypesAsync(int? leaveTypeId = null)
         {
-            throw new NotImplementedException();
+            var leaveTypes = await _repository.GetLeaveTypesAsync(leaveTypeId);
+            return leaveTypes.Where(x => x.IsActive);
         }
 
-        public Task<bool> UpdateLeaveTypeAsync(LeaveTypeDto leaveTypeDto)
+        public async Task<bool> UpdateLeaveTypeAsync(LeaveTypeDto leaveTypeDto)
         {
-            throw new NotImplementedException();
+            var existing = await _repository.GetLeaveTypesAsync();
+            if (existing.Any(x => x.LeaveTypeName.Equals(leaveTypeDto.LeaveTypeName, StringComparison.OrdinalIgnoreCase)
+                && x.LeaveTypeId != leaveTypeDto.LeaveTypeId))
+                throw new InvalidOperationException("Leave type name already exists.");
+
+            leaveTypeDto.UpdatedAt = DateTime.UtcNow;
+            return await _repository.UpdateLeaveTypeAsync(leaveTypeDto);
         }
     }
 }
