@@ -20,11 +20,11 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             _hRMSDbContext = hRMSDbContext;
 
         }
-        public async Task<IEnumerable<PersonalDataDto>> GetPersonalDataListAsync(int? userId = null, int? personalId = null)
+        public async Task<IEnumerable<PersonalDataDto>> GetPersonalDataListAsync(int? userId = null, int? personalId = null, bool? IsActive = null, CancellationToken ct = default)
         {
             var query = from p in _hRMSDbContext.PersonalData
-                        join addedByUser in _hRMSDbContext.Users on p.CreatedBy equals addedByUser.UserId into addedByGroup
-                        from addedByUser in addedByGroup.DefaultIfEmpty()
+                        join CreatedByUser in _hRMSDbContext.Users on p.CreatedBy equals CreatedByUser.UserId into CreatedByGroup
+                        from CreatedByUser in CreatedByGroup.DefaultIfEmpty()
 
                         join editedByUser in _hRMSDbContext.Users on p.EditedBy equals editedByUser.UserId into editedByGroup
                         from editedByUser in editedByGroup.DefaultIfEmpty()
@@ -34,6 +34,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
                         where (!userId.HasValue || p.UserId == userId)
                            && (!personalId.HasValue || p.PersonalId == personalId)
+                           && (!IsActive.HasValue || p.IsActive==IsActive)
 
                         select new PersonalDataDto
                         {
@@ -51,33 +52,33 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                             IsSpeciallyAbled = p.IsSpeciallyAbled,
                             Religion = p.Religion,
 
-                            AddedBy = p.CreatedBy,
-                            AddedByName = addedByUser.UserName,
+                            CreatedBy = p.CreatedBy,
+                            CreatedByName = CreatedByUser.UserName,
                             EditedBy = p.EditedBy,
                             EditedByName = editedByUser.UserName,
 
                             CreatedAt = (DateTime)p.CreatedAt,
                             EditedAt = p.EditedAt,
-
+                            IsActive=p.IsActive,
                             ReasonId = p.ReasonId,
                             ReasonName = reason.ReasonText
                         };
 
-            return await query.ToListAsync();
+            return await query.ToListAsync(ct);
         }
 
-        public async Task<bool> CreatePersonalDataAsync(PersonalDatumInDto dto)
+        public async Task<bool> CreatePersonalDataAsync(PersonalDatumInDto dto, CancellationToken ct = default)
         {
             if (dto == null)
                 throw new ArgumentNullException(nameof(dto));
 
-            if (!dto.AddedBy.HasValue || dto.AddedBy <= 0)
-                throw new ArgumentException("AddedBy is required for creating personal data.");
+            if (!dto.CreatedBy.HasValue || dto.CreatedBy <= 0)
+                throw new ArgumentException("CreatedBy is required for creating personal data.");
 
             var entity = new PersonalDatum
             {
                 CreatedAt = DateTime.UtcNow,
-                CreatedBy = dto.AddedBy,
+                CreatedBy = dto.CreatedBy,
                 UserId = dto.UserId,
                 Name = dto.Name,
                 ShortName = dto.ShortName,
@@ -89,11 +90,12 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 PlaceOfBirth = dto.PlaceOfBirth,
                 HighQualification = dto.HighQualification,
                 IsSpeciallyAbled = dto.IsSpeciallyAbled,
-                Religion = dto.Religion
+                Religion = dto.Religion,
+                IsActive=dto.IsActive
             };
-
+            using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
             _hRMSDbContext.PersonalData.Add(entity);
-            await _hRMSDbContext.SaveChangesAsync();
+            await _hRMSDbContext.SaveChangesAsync(ct);
 
             var reason = new Reason
             {
@@ -102,19 +104,19 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 OldValue = null,
                 NewValue = JsonSerializer.Serialize(entity),
                 ReasonText = "Created new personal data",
-                EditBy = dto.AddedBy,
+                EditBy = dto.CreatedBy,
                 EditedAt = DateTime.UtcNow
             };
 
             _hRMSDbContext.Reasons.Add(reason);
-            await _hRMSDbContext.SaveChangesAsync();
+            await _hRMSDbContext.SaveChangesAsync(ct);
 
             entity.ReasonId = reason.ReasonId;
-            await _hRMSDbContext.SaveChangesAsync();
-
+            await _hRMSDbContext.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
             return true;
         }
-        public async Task<bool> UpdatePersonalDataAsync(PersonalDatumInDto dto)
+        public async Task<bool> UpdatePersonalDataAsync(PersonalDatumInDto dto, CancellationToken ct = default)
         {
             if (dto == null)
                 throw new ArgumentNullException(nameof(dto));
@@ -146,8 +148,9 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             entity.Religion = dto.Religion;
             entity.EditedAt = DateTime.UtcNow;
             entity.EditedBy = dto.EditedBy;
-
-            await _hRMSDbContext.SaveChangesAsync();
+        
+            using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
+            await _hRMSDbContext.SaveChangesAsync(ct);
 
             var newDataSnapshot = JsonSerializer.Serialize(entity);
 
@@ -163,14 +166,48 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             };
 
             _hRMSDbContext.Reasons.Add(reason);
-            await _hRMSDbContext.SaveChangesAsync();
+            await _hRMSDbContext.SaveChangesAsync(ct);
 
             entity.ReasonId = reason.ReasonId;
-            await _hRMSDbContext.SaveChangesAsync();
-
+            await _hRMSDbContext.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
             return true;
         }
 
+        public async Task<bool> DeletePersonalDataAsync(int personalId, int deletedBy, string reasonText, CancellationToken ct = default)
+        {
+            var personalDatum = await _hRMSDbContext.PersonalData.FindAsync(personalId);
+            if (personalDatum == null)
+                throw new KeyNotFoundException($"Personal data with ID {personalId} not found.");
+
+            var oldUserSnapshot = JsonSerializer.Serialize(personalDatum);
+
+            personalDatum.IsActive = false;
+            personalDatum.EditedAt = DateTime.UtcNow;
+            personalDatum.EditedBy = deletedBy;
+     
+            using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
+            await _hRMSDbContext.SaveChangesAsync(ct);
+
+            var reason = new Reason
+            {
+                TableName = "PersonalData",
+                RecordId = personalDatum.PersonalId,
+                OldValue = oldUserSnapshot,
+                NewValue = JsonSerializer.Serialize(personalDatum),
+                ReasonText = reasonText ?? "Soft deleted personal data.",
+                EditBy = deletedBy,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _hRMSDbContext.Reasons.Add(reason);
+            await _hRMSDbContext.SaveChangesAsync(ct);
+
+            personalDatum.ReasonId = reason.ReasonId;
+            await _hRMSDbContext.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+            return true;
+        }
 
     }
 }

@@ -8,11 +8,11 @@ public partial class AuthToken
 {
     public long Id { get; set; }
 
-    public long UserId { get; set; }
+    public int UserId { get; set; }
 
     public string TokenHash { get; set; } = null!;
 
-    public DateTime IssuedAt { get; set; }
+    public DateTime? IssuedAt { get; set; }
 
     public DateTime ExpiresAt { get; set; }
 
@@ -25,4 +25,6 @@ public partial class AuthToken
     public string? UserAgent { get; set; }
 
     public string? DeviceId { get; set; }
+
+    public virtual User User { get; set; } = null!;
 }

@@ -34,4 +34,12 @@ public partial class BranchAddress
     public DateTime? EditedAt { get; set; }
 
     public long? ReasonId { get; set; }
+
+    public virtual Branch Branch { get; set; } = null!;
+
+    public virtual City? City { get; set; }
+
+    public virtual Country? Country { get; set; }
+
+    public virtual State? State { get; set; }
 }

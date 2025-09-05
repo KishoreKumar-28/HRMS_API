@@ -189,7 +189,7 @@ namespace HRMS_Infrastructure.Repository.CertificationCourseRepository
             await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
 
             var course = await _context.CertificationCourses
-                .FirstOrDefaultAsync(c => c.CourseId == courseId && c.IsActive, cancellationToken);
+                .FirstOrDefaultAsync(c => c.CourseId == courseId && c.IsActive == true, cancellationToken);
 
             if (course == null)
             {
@@ -260,7 +260,7 @@ namespace HRMS_Infrastructure.Repository.CertificationCourseRepository
             }
 
             IQueryable<CertificationCourse> query = _context.CertificationCourses
-                .Where(c => c.IsActive && c.StatusId == statusId);
+                .Where(c => c.IsActive == true && c.StatusId == statusId);
 
             if (courseId.HasValue && courseId.Value > 0)
             {

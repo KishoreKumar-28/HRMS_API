@@ -16,11 +16,11 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             _hRMSDbContext = hRMSDbContext;
         }
 
-        public async Task<IEnumerable<MaritalDataDto>> GetMaritalDataListAsync(int? userId = null, int? maritalInfoId = null)
+        public async Task<IEnumerable<MaritalDataDto>> GetMaritalDataListAsync(int? userId = null, int? maritalInfoId = null, bool? IsActive = null, CancellationToken ct = default)
         {
             var query = from m in _hRMSDbContext.MaritalData
-                        join addedByUser in _hRMSDbContext.Users on m.CreatedBy equals addedByUser.UserId into addedByGroup
-                        from addedByUser in addedByGroup.DefaultIfEmpty()
+                        join CreatedByUser in _hRMSDbContext.Users on m.CreatedBy equals CreatedByUser.UserId into CreatedByGroup
+                        from CreatedByUser in CreatedByGroup.DefaultIfEmpty()
 
                         join editedByUser in _hRMSDbContext.Users on m.EditedBy equals editedByUser.UserId into editedByGroup
                         from editedByUser in editedByGroup.DefaultIfEmpty()
@@ -30,45 +30,47 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
                         where (!userId.HasValue || m.UserId == userId)
                            && (!maritalInfoId.HasValue || m.MaritalInfoId == maritalInfoId)
-
+                           &&(!IsActive.HasValue || m.IsActive==IsActive)
                         select new MaritalDataDto
                         {
                             MaritalInfoId = m.MaritalInfoId,
                             UserId = m.UserId,
                             MaritalStatus = m.MaritalStatus,
                             WeddingDate = m.WeddingDate,
-                            AddedBy = m.CreatedBy,
-                            AddedByName = addedByUser.UserName,
+                            CreatedBy = m.CreatedBy,
+                            CreatedByName = CreatedByUser.UserName,
                             EditedBy = m.EditedBy,
                             EditedByName = editedByUser.UserName,
-                            CreatedAt = m.CreatedAt,
+                            CreatedAt = (DateTime)m.CreatedAt,
                             EditedAt = m.EditedAt,
                             ReasonId = m.ReasonId,
-                            ReasonName = reason.ReasonText
+                            ReasonName = reason.ReasonText,
+                            IsActive=m.IsActive
                         };
 
-            return await query.ToListAsync();
+            return await query.ToListAsync(ct);
         }
 
-        public async Task<bool> CreateMaritalDataAsync(MaritalDatumInDto dto)
+        public async Task<bool> CreateMaritalDataAsync(MaritalDatumInDto dto, CancellationToken ct = default)
         {
             if (dto == null)
                 throw new ArgumentNullException(nameof(dto));
 
-            if (!dto.AddedBy.HasValue || dto.AddedBy <= 0)
-                throw new ArgumentException("AddedBy is required for creating marital data.");
+            if (!dto.CreatedBy.HasValue || dto.CreatedBy <= 0)
+                throw new ArgumentException("CreatedBy is required for creating marital data.");
 
             var entity = new MaritalDatum
             {
                 UserId = dto.UserId,
                 MaritalStatus = dto.MaritalStatus,
                 WeddingDate = dto.WeddingDate,
-                CreatedBy = dto.AddedBy,
-                CreatedAt = DateTime.UtcNow
+                CreatedBy = dto.CreatedBy,
+                CreatedAt = DateTime.UtcNow,
+                IsActive=dto.IsActive
             };
-
+            using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
             _hRMSDbContext.MaritalData.Add(entity);
-            await _hRMSDbContext.SaveChangesAsync();
+            await _hRMSDbContext.SaveChangesAsync(ct);
 
             var reason = new Reason
             {
@@ -77,20 +79,21 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 OldValue = null,
                 NewValue = JsonSerializer.Serialize(entity),
                 ReasonText = "Created new marital data",
-                EditBy = dto.AddedBy,
+                EditBy = dto.CreatedBy,
                 EditedAt = DateTime.UtcNow
+               
             };
 
             _hRMSDbContext.Reasons.Add(reason);
-            await _hRMSDbContext.SaveChangesAsync();
+            await _hRMSDbContext.SaveChangesAsync(ct);
 
             entity.ReasonId = reason.ReasonId;
-            await _hRMSDbContext.SaveChangesAsync();
-
+            await _hRMSDbContext.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
             return true;
         }
 
-        public async Task<bool> UpdateMaritalDataAsync(MaritalDatumInDto dto)
+        public async Task<bool> UpdateMaritalDataAsync(MaritalDatumInDto dto, CancellationToken ct = default)
         {
             if (dto == null)
                 throw new ArgumentNullException(nameof(dto));
@@ -113,8 +116,8 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             entity.WeddingDate = dto.WeddingDate;
             entity.EditedBy = dto.EditedBy;
             entity.EditedAt = DateTime.UtcNow;
-
-            await _hRMSDbContext.SaveChangesAsync();
+            using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
+            await _hRMSDbContext.SaveChangesAsync(ct);
 
             var newDataSnapshot = JsonSerializer.Serialize(entity);
 
@@ -130,12 +133,48 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             };
 
             _hRMSDbContext.Reasons.Add(reason);
-            await _hRMSDbContext.SaveChangesAsync();
+            await _hRMSDbContext.SaveChangesAsync(ct);
 
             entity.ReasonId = reason.ReasonId;
-            await _hRMSDbContext.SaveChangesAsync();
-
+            await _hRMSDbContext.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
             return true;
         }
+
+        public async Task<bool> DeleteMaritalDataAsync(int maritalInfoId, int deletedBy, string reasonText, CancellationToken ct = default)
+        {
+            var maritalDatum = await _hRMSDbContext.MaritalData.FindAsync(maritalInfoId);
+            if (maritalDatum == null)
+                throw new KeyNotFoundException($"Marital data with ID {maritalInfoId} not found.");
+
+            var oldUserSnapshot = JsonSerializer.Serialize(maritalDatum);
+
+            maritalDatum.IsActive = false;
+            maritalDatum.EditedAt = DateTime.UtcNow;
+            maritalDatum.EditedBy = deletedBy;
+
+            using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
+            await _hRMSDbContext.SaveChangesAsync(ct);
+
+            var reason = new Reason
+            {
+                TableName = "MaritalData",
+                RecordId = maritalDatum.MaritalInfoId,
+                OldValue = oldUserSnapshot,
+                NewValue = JsonSerializer.Serialize(maritalDatum),
+                ReasonText = reasonText ?? "Soft deleted marital data.",
+                EditBy = deletedBy,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _hRMSDbContext.Reasons.Add(reason);
+            await _hRMSDbContext.SaveChangesAsync(ct);
+
+            maritalDatum.ReasonId = reason.ReasonId;
+            await _hRMSDbContext.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+            return true;
+        }
+
     }
 }

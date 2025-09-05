@@ -20,4 +20,6 @@ public partial class State
     public DateTime? EditedAt { get; set; }
 
     public long? ReasonId { get; set; }
+
+    public virtual ICollection<BranchAddress> BranchAddresses { get; set; } = new List<BranchAddress>();
 }

@@ -22,4 +22,6 @@ public partial class Role
     public long? ReasonId { get; set; }
 
     public virtual ICollection<MenuTransaction> MenuTransactions { get; set; } = new List<MenuTransaction>();
+
+    public virtual ICollection<User> Users { get; set; } = new List<User>();
 }

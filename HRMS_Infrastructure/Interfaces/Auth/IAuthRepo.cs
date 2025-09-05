@@ -10,11 +10,11 @@ namespace HRMS_Infrastructure.Interfaces.Auth
     public interface IAuthRepo
     {
         Task<User?> FindByUserOrEmailAsync(string userOrEmail, CancellationToken ct = default);
-        Task<User?> FindUserByIdAsync(long userId, CancellationToken ct = default);
+        Task<User?> FindUserByIdAsync(int userId, CancellationToken ct = default);
         Task<string?> GetRoleNameAsync(short? roleId, CancellationToken ct = default);
 
         Task StoreRefreshTokenAsync(
-            long userId,
+            int userId,
             string rawRefreshToken,
             DateTimeOffset expiresAt,
             string? ip,
@@ -28,7 +28,7 @@ namespace HRMS_Infrastructure.Interfaces.Auth
 
         Task RotateRefreshTokenAsync(
             long currentId,
-            long userId,
+            int userId,
             string newRawRefreshToken,
             DateTimeOffset newExpiresAt,
             string? ip,

@@ -38,4 +38,6 @@ public partial class DrivingDatum
     public DateTime? EditedAt { get; set; }
 
     public long? ReasonId { get; set; }
+
+    public virtual User User { get; set; } = null!;
 }

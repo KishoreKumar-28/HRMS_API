@@ -34,4 +34,6 @@ public partial class EmployeeReference
     public long? ReasonId { get; set; }
 
     public virtual Status Status { get; set; } = null!;
+
+    public virtual User User { get; set; } = null!;
 }

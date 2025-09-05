@@ -20,4 +20,6 @@ public partial class Language
     public DateTime? EditedAt { get; set; }
 
     public long? ReasonId { get; set; }
+
+    public virtual ICollection<LanguageDatum> LanguageData { get; set; } = new List<LanguageDatum>();
 }

@@ -16,22 +16,22 @@ namespace HRMS_Application.Services.UserManagement
             _userManagement = userManagement;
         }
 
-       public async Task<IEnumerable<UserDto>> GetUserListAsync(int? branchId, int? userId, string? userName, int? departmentId = null, int? teamId = null, int? reportingToId = null)
+       public async Task<IEnumerable<UserDto>> GetUserListAsync(int? branchId, int? userId, string? userName, int? departmentId = null, int? teamId = null, int? reportingToId = null, bool? IsActive = null, CancellationToken ct = default)
         {
-           return await  _userManagement.GetUserListAsync(branchId, userId, userName,departmentId,teamId,reportingToId);
+           return await  _userManagement.GetUserListAsync(branchId, userId, userName,departmentId,teamId,reportingToId, IsActive, ct);
         }
 
-        public async Task<bool> CreateUserAsync(UserInDto dto)
+        public async Task<bool> CreateUserAsync(UserInDto dto, CancellationToken ct = default)
         {
-            return await _userManagement.CreateUserAsync(dto);
+            return await _userManagement.CreateUserAsync(dto,ct);
         }
-        public async Task<bool> UpdateUserAsync(UserInDto dto)
+        public async Task<bool> UpdateUserAsync(UserInDto dto, CancellationToken ct = default)
         {
-            return await _userManagement.UpdateUserAsync(dto);
+            return await _userManagement.UpdateUserAsync(dto,ct);
         }
-        public async Task<bool> DeleteUserAsync(int userId, int deletedBy, string reasonText)
+        public async Task<bool> DeleteUserAsync(int userId, int deletedBy, string reasonText, CancellationToken ct = default)
         {
-            return await _userManagement.DeleteUserAsync(userId, deletedBy, reasonText);
+            return await _userManagement.DeleteUserAsync(userId, deletedBy, reasonText,ct);
         }
     }
 }

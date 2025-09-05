@@ -40,4 +40,8 @@ public partial class PersonalDatum
     public DateTime? EditedAt { get; set; }
 
     public long? ReasonId { get; set; }
+
+    public bool? IsActive { get; set; }
+
+    public virtual User User { get; set; } = null!;
 }

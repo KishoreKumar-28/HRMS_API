@@ -1190,7 +1190,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             {
                 TypeName = typeName,
                 IsActive = true,
-                AddedBy = userId,
+                CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow
             };
 
@@ -1645,7 +1645,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             {
                 MasterName = masterName,
                 IsActive = true,
-                AddedBy = userId,
+                CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow
             };
 
