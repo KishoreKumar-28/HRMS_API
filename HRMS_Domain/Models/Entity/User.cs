@@ -5,7 +5,7 @@ namespace HRMS_Domain.Models.Entity;
 
 public partial class User
 {
-    public short UserId { get; set; }
+    public int UserId { get; set; }
 
     public string UserName { get; set; } = null!;
 
@@ -33,7 +33,7 @@ public partial class User
 
     public bool? IsActive { get; set; }
 
-    public int? AddedBy { get; set; }
+    public int? CreatedBy { get; set; }
 
     public int? EditedBy { get; set; }
 

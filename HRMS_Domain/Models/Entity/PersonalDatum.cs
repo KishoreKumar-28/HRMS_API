@@ -31,7 +31,7 @@ public partial class PersonalDatum
 
     public string? Religion { get; set; }
 
-    public int? AddedBy { get; set; }
+    public int? CreatedBy { get; set; }
 
     public int? EditedBy { get; set; }
 

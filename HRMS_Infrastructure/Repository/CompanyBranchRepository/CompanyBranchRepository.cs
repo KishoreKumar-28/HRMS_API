@@ -36,7 +36,7 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchRepository
             {
                 CompanyId = companyId,
                 BranchName = branchName,
-                AddedBy = userId,
+                CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow
             };
 

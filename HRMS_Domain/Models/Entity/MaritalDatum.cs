@@ -13,7 +13,7 @@ public partial class MaritalDatum
 
     public DateTime? WeddingDate { get; set; }
 
-    public int? AddedBy { get; set; }
+    public int? CreatedBy { get; set; }
 
     public int? EditedBy { get; set; }
 

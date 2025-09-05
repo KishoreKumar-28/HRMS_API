@@ -27,7 +27,7 @@ public partial class CertificationCourse
 
     public DateTime? EditedAt { get; set; }
 
-    public int AddedBy { get; set; }
+    public int CreatedBy { get; set; }
 
     public int? EditedBy { get; set; }
 
@@ -36,4 +36,6 @@ public partial class CertificationCourse
     public int UserId { get; set; }
 
     public bool? IsActive { get; set; }
+
+    public int? StatusId { get; set; }
 }
