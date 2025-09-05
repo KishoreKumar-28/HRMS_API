@@ -22,4 +22,6 @@ public partial class MaritalDatum
     public DateTime? EditedAt { get; set; }
 
     public long? ReasonId { get; set; }
+
+    public bool? IsActive { get; set; }
 }

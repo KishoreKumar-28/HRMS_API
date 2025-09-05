@@ -36,6 +36,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<MaritalDatum> MaritalData { get; set; }
 
+    public virtual DbSet<MasterMetum> MasterMeta { get; set; }
+
     public virtual DbSet<Menu> Menus { get; set; }
 
     public virtual DbSet<MenuTransaction> MenuTransactions { get; set; }
@@ -65,10 +67,7 @@ public partial class HRMSDbContext : DbContext
             entity.HasKey(e => e.AchievementTypeId).HasName("AchievementTypes_pkey");
 
             entity.Property(e => e.AchievementTypeId).UseIdentityAlwaysColumn();
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
-            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.TypeName).HasMaxLength(50);
         });
@@ -90,10 +89,14 @@ public partial class HRMSDbContext : DbContext
 
             entity.ToTable("Branch");
 
-            entity.Property(e => e.BranchId).HasDefaultValueSql("nextval('branch_id_seq'::regclass)");
+            entity.Property(e => e.BranchId).ValueGeneratedNever();
             entity.Property(e => e.BranchName).HasMaxLength(50);
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.EditedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.EditedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
         });
 
@@ -135,6 +138,27 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.StatusId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_certificationcourse_status");
+        });
+
+        modelBuilder.Entity<CertificationCourse>(entity =>
+        {
+            entity.HasKey(e => e.CourseId).HasName("CertificationCourse_pkey");
+
+            entity.ToTable("CertificationCourse");
+
+            entity.Property(e => e.CourseId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CertificationCourseName).HasMaxLength(200);
+            entity.Property(e => e.CourseAppraisal).HasMaxLength(50);
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.Institute).HasMaxLength(50);
+            entity.Property(e => e.InstituteName).HasMaxLength(200);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Status).HasDefaultValue(true);
+            entity.Property(e => e.ValidUpto).HasMaxLength(10);
+            entity.Property(e => e.YearOfPassing).HasMaxLength(10);
         });
 
         modelBuilder.Entity<City>(entity =>
@@ -180,9 +204,9 @@ public partial class HRMSDbContext : DbContext
 
             entity.ToTable("Department");
 
-            entity.Property(e => e.DepartmentId).HasDefaultValueSql("nextval('department_id_seq'::regclass)");
+            entity.Property(e => e.DepartmentId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.DepartmentName).HasMaxLength(50);
+            entity.Property(e => e.DepartmentName).HasMaxLength(100);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
         });
 
@@ -192,9 +216,9 @@ public partial class HRMSDbContext : DbContext
 
             entity.ToTable("Designation");
 
-            entity.Property(e => e.DesignationId).ValueGeneratedNever();
+            entity.Property(e => e.DesignationId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.DesignationName).HasMaxLength(50);
+            entity.Property(e => e.DesignationName).HasMaxLength(100);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
         });
 
@@ -204,7 +228,7 @@ public partial class HRMSDbContext : DbContext
 
             entity.ToTable("Language");
 
-            entity.Property(e => e.LanguageId).ValueGeneratedNever();
+            entity.Property(e => e.LanguageId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.LanguageName).HasMaxLength(50);
@@ -219,8 +243,19 @@ public partial class HRMSDbContext : DbContext
                 .HasDefaultValueSql("CURRENT_TIMESTAMP")
                 .HasColumnType("timestamp without time zone");
             entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.MaritalStatus).HasMaxLength(20);
             entity.Property(e => e.WeddingDate).HasColumnType("timestamp without time zone");
+        });
+
+        modelBuilder.Entity<MasterMetum>(entity =>
+        {
+            entity.HasKey(e => e.MasterId).HasName("MasterMeta_pkey");
+
+            entity.Property(e => e.MasterId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.MasterName).HasMaxLength(50);
         });
 
         modelBuilder.Entity<Menu>(entity =>
@@ -229,13 +264,10 @@ public partial class HRMSDbContext : DbContext
 
             entity.ToTable("Menu");
 
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.MenuName).HasMaxLength(100);
             entity.Property(e => e.Path).HasMaxLength(255);
-            entity.Property(e => e.UpdatedAt).HasColumnType("timestamp without time zone");
 
             entity.HasOne(d => d.MenuParent).WithMany(p => p.InverseMenuParent)
                 .HasForeignKey(d => d.MenuParentId)
@@ -249,10 +281,7 @@ public partial class HRMSDbContext : DbContext
 
             entity.ToTable("MenuTransaction");
 
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
-            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.MenuId).HasColumnType("json");
 
@@ -276,6 +305,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.DomicileState).HasMaxLength(50);
             entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.HighQualification).HasMaxLength(150);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.Name).HasMaxLength(150);
             entity.Property(e => e.OfficialEmail).HasMaxLength(200);
             entity.Property(e => e.PersonalEmail).HasMaxLength(200);
@@ -315,12 +345,12 @@ public partial class HRMSDbContext : DbContext
 
             entity.ToTable("Shift");
 
-            entity.Property(e => e.ShiftId).ValueGeneratedNever();
+            entity.Property(e => e.ShiftId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.EndTime).HasPrecision(4, 2);
+            entity.Property(e => e.EndTime).HasPrecision(5, 2);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.ShiftName).HasMaxLength(20);
-            entity.Property(e => e.StartTime).HasPrecision(4, 2);
+            entity.Property(e => e.ShiftName).HasMaxLength(100);
+            entity.Property(e => e.StartTime).HasPrecision(5, 2);
         });
 
         modelBuilder.Entity<State>(entity =>
@@ -348,12 +378,13 @@ public partial class HRMSDbContext : DbContext
 
         modelBuilder.Entity<Team>(entity =>
         {
-            entity.HasKey(e => e.TeamId).HasName("Teams_pkey");
+            entity.HasKey(e => e.TeamId).HasName("Team_pkey");
 
-            entity.Property(e => e.TeamId).ValueGeneratedNever();
+            entity.ToTable("Team");
+
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.TeamName).HasMaxLength(50);
+            entity.Property(e => e.TeamName).HasMaxLength(255);
         });
 
         modelBuilder.Entity<User>(entity =>
@@ -388,14 +419,8 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.ScheduleName).HasMaxLength(50);
             entity.Property(e => e.StartDay).HasMaxLength(20);
         });
-        modelBuilder.HasSequence("branch_id_seq");
-        modelBuilder.HasSequence("city_id_seq");
-        modelBuilder.HasSequence("company_id_seq");
         modelBuilder.HasSequence("country_id_seq");
-        modelBuilder.HasSequence("department_id_seq");
-        modelBuilder.HasSequence("reasonid_seq");
-        modelBuilder.HasSequence("role_id_seq");
-        modelBuilder.HasSequence("state_id_seq");
+        modelBuilder.HasSequence("reason_id_seq");
 
         OnModelCreatingPartial(modelBuilder);
     }
