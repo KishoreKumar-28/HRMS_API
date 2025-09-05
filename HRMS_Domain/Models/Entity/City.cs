@@ -15,9 +15,11 @@ public partial class City
 
     public int? EditedBy { get; set; }
 
-    public DateTime CreatedAt { get; set; }
+    public DateTime? CreatedAt { get; set; }
 
     public DateTime? EditedAt { get; set; }
 
     public long? ReasonId { get; set; }
+
+    public virtual ICollection<BranchAddress> BranchAddresses { get; set; } = new List<BranchAddress>();
 }

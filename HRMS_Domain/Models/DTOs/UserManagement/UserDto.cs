@@ -213,5 +213,248 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public bool? IsActive { get; set; }
     }
 
+    public partial class DrivingDataDto
+    {
+        public int Dlid { get; set; }
 
+        public int UserId { get; set; }
+
+        public bool? HasLicense { get; set; }
+
+        public bool? TwoWheeler { get; set; }
+
+        public bool? FourWheeler { get; set; }
+
+        public bool? National { get; set; }
+
+        public bool? International { get; set; }
+
+        public string? LicenseNo { get; set; }
+
+        public bool? IsActive { get; set; }
+
+        public string? PlaceOfIssue { get; set; }
+
+        public string? ValidMonth { get; set; }
+
+        public string? ValidYear { get; set; }
+
+        public int? CreatedBy { get; set; }
+        public string CreatedByName { get; set; }
+        public int? EditedBy { get; set; }
+        public string EditedByName { get; set; }
+        public DateTime? CreatedAt { get; set; }
+
+        public DateTime? EditedAt { get; set; }
+
+        public long? ReasonId { get; set; }
+        public string ReasonName { get; set; }
+
+    }
+
+    public partial class DrivingDatumInDto
+    {
+        public int Dlid { get; set; }
+
+        public int UserId { get; set; }
+
+        public bool? HasLicense { get; set; }
+
+        public bool? TwoWheeler { get; set; }
+
+        public bool? FourWheeler { get; set; }
+
+        public bool? National { get; set; }
+
+        public bool? International { get; set; }
+
+        public string? LicenseNo { get; set; }
+
+        public bool? IsActive { get; set; }
+
+        public string? PlaceOfIssue { get; set; }
+
+        public string? ValidMonth { get; set; }
+
+        public string? ValidYear { get; set; }
+
+        public int? CreatedBy { get; set; }
+       public int? EditedBy { get; set; }
+  
+       public string? ReasonToEdit { get; set; }
+
+    }
+
+    public partial class MedicalDataDto
+    {
+        public int MedicalId { get; set; }
+
+        public int UserId { get; set; }
+
+        public string? BloodGroup { get; set; }
+
+        public string? EyePowerRight { get; set; }
+
+        public string? EyePowerLeft { get; set; }
+
+        public decimal? Height { get; set; }
+
+        public decimal? Weight { get; set; }
+
+        public string? Hospitalization { get; set; }
+
+        public bool? IsActive { get; set; }
+
+        public string? History { get; set; }
+
+        public int? CreatedBy { get; set; }
+        public string CreatedByName { get; set; } = string.Empty;
+        public int? EditedBy { get; set; }
+
+        public DateTime? CreatedAt { get; set; }
+
+        public DateTime? EditedAt { get; set; }
+        public string EditedByName { get; set; } = string.Empty;
+        public long? ReasonId { get; set; }
+        public string ReasonName { get; set; } = string.Empty;
+    }
+
+    public partial class MedicalDatumInDto
+    {
+        public int MedicalId { get; set; }
+
+        public int UserId { get; set; }
+
+        public string? BloodGroup { get; set; }
+
+        public string? EyePowerRight { get; set; }
+
+        public string? EyePowerLeft { get; set; }
+
+        public decimal? Height { get; set; }
+
+        public decimal? Weight { get; set; }
+
+        public string? Hospitalization { get; set; }
+
+        public bool? IsActive { get; set; }
+
+        public string? History { get; set; }
+
+        public int? CreatedBy { get; set; }
+        public int? EditedBy { get; set; }
+        public string ReasonToEdit { get; set; } = string.Empty;
+    }
+
+    public partial class PassportDataDto
+    {
+        public int PassportId { get; set; }
+
+        public int UserId { get; set; }
+
+        public bool? HasPassport { get; set; }
+
+        public string? PassportNumber { get; set; }
+
+        public string? Name { get; set; }
+
+        public string? PlaceOfIssue { get; set; }
+
+        public DateTime? IssuedOn { get; set; }
+
+        public bool? IsActive { get; set; }
+
+        public DateTime? ValidityExpired { get; set; }
+
+        public bool? Ecnrstatus { get; set; }
+
+        public int? CreatedBy { get; set; }
+        public string CreatedByName { get; set; } = string.Empty;
+        public int? EditedBy { get; set; }
+        public string EditedByName { get; set; } = string.Empty;
+        public DateTime? CreatedAt { get; set; }
+
+        public DateTime? EditedAt { get; set; }
+
+        public long? ReasonId { get; set; }
+        public string ReasonName { get; set; } = string.Empty;
+    }
+    public partial class PassportDatumInDto
+    {
+        public int PassportId { get; set; }
+
+        public int UserId { get; set; }
+
+        public bool? HasPassport { get; set; }
+
+        public string? PassportNumber { get; set; }
+
+        public string? Name { get; set; }
+
+        public string? PlaceOfIssue { get; set; }
+
+        public DateTime? IssuedOn { get; set; }
+
+        public bool? IsActive { get; set; }
+
+        public DateTime? ValidityExpired { get; set; }
+
+        public bool? Ecnrstatus { get; set; }
+
+        public int? CreatedBy { get; set; }
+
+        public int? EditedBy { get; set; }
+
+        public string ReasonToEdit { get; set; } = string.Empty;
+    }
+
+    public partial class LanguageDataDto
+    {
+        public int LanguageDataId { get; set; }
+
+        public int UserId { get; set; }
+
+        public short LanguageId { get; set; }
+
+        public bool? Read { get; set; }
+
+        public bool? Write { get; set; }
+
+        public bool? Speak { get; set; }
+
+        public int? CreatedBy { get; set; }
+        public string CreatedByName { get; set; } = string.Empty;
+        public int? EditedBy { get; set; }
+        public string EditedByName { get; set; } = string.Empty;
+        public bool? IsActive { get; set; }
+
+        public DateTime? CreatedAt { get; set; }
+
+        public DateTime? EditedAt { get; set; }
+
+        public long? ReasonId { get; set; }
+        public string ReasonName { get; set; } = string.Empty;
+    }
+    public partial class LanguageDatumInDto
+    {
+        public int LanguageDataId { get; set; }
+
+        public int UserId { get; set; }
+
+        public short LanguageId { get; set; }
+
+        public bool? Read { get; set; }
+
+        public bool? Write { get; set; }
+
+        public bool? Speak { get; set; }
+
+        public int? CreatedBy { get; set; }
+
+        public int? EditedBy { get; set; }
+
+        public bool? IsActive { get; set; }
+        public string ReasonToEdit { get; set; } = string.Empty;
+
+    }
 }

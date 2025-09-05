@@ -41,7 +41,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                             CreatedByName = CreatedByUser.UserName,
                             EditedBy = m.EditedBy,
                             EditedByName = editedByUser.UserName,
-                            CreatedAt = m.CreatedAt,
+                            CreatedAt = (DateTime)m.CreatedAt,
                             EditedAt = m.EditedAt,
                             ReasonId = m.ReasonId,
                             ReasonName = reason.ReasonText,

@@ -20,4 +20,6 @@ public partial class Company
     public DateTime? EditedAt { get; set; }
 
     public long? ReasonId { get; set; }
+
+    public virtual ICollection<Branch> Branches { get; set; } = new List<Branch>();
 }
