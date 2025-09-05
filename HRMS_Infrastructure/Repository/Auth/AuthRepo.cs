@@ -22,7 +22,7 @@ namespace HRMS_Infrastructure.Repository.Auth
                     u.IsActive == true &&
                     (u.UserName == userOrEmail || u.Email == userOrEmail || u.EmployeeCode == userOrEmail), ct);
 
-        public Task<User?> FindUserByIdAsync(long userId, CancellationToken ct = default)
+        public Task<User?> FindUserByIdAsync(int userId, CancellationToken ct = default)
             => _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == userId && u.IsActive == true, ct);
 
         public async Task<string?> GetRoleNameAsync(short? roleId, CancellationToken ct = default)
@@ -45,7 +45,7 @@ namespace HRMS_Infrastructure.Repository.Auth
             IPAddress.TryParse(ip, out var parsed) ? parsed : null;
 
         public async Task StoreRefreshTokenAsync(
-            long userId,
+            int userId,
             string rawRefreshToken,
             DateTimeOffset expiresAt,
             string? ip,
@@ -85,7 +85,7 @@ namespace HRMS_Infrastructure.Repository.Auth
 
         public async Task RotateRefreshTokenAsync(
             long currentId,
-            long userId,
+            int userId,
             string newRawRefreshToken,
             DateTimeOffset newExpiresAt,
             string? ip,

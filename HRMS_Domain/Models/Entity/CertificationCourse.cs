@@ -38,4 +38,8 @@ public partial class CertificationCourse
     public bool? IsActive { get; set; }
 
     public int? StatusId { get; set; }
+
+    public virtual Status? StatusNavigation { get; set; }
+
+    public virtual User User { get; set; } = null!;
 }

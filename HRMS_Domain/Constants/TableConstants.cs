@@ -20,4 +20,6 @@ namespace HRMS_Domain.Constants
         public const string IsActive = "IsActive";
         public const string BranchName = "BranchName";
     }
+
+    
 }

@@ -9,7 +9,7 @@ public partial class Status
 
     public string StatusAction { get; set; } = null!;
 
-    public DateTime CreatedAt { get; set; }
+    public DateTime? CreatedAt { get; set; }
 
     public DateTime? EditedAt { get; set; }
 
@@ -18,4 +18,8 @@ public partial class Status
     public int? EditedBy { get; set; }
 
     public bool IsActive { get; set; }
+
+    public virtual ICollection<CertificationCourse> CertificationCourses { get; set; } = new List<CertificationCourse>();
+
+    public virtual ICollection<EmployeeReference> EmployeeReferences { get; set; } = new List<EmployeeReference>();
 }
