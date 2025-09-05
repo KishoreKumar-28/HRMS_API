@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace HRMS_API.Controllers.CertificationCourseController
 {
+    [Authorize]
     [Route("api/[controller]")]
     [ApiController]
     public class CertificationCourseController : ControllerBase
@@ -21,6 +22,7 @@ namespace HRMS_API.Controllers.CertificationCourseController
         }
 
         [HttpPost]
+        [Authorize]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -31,11 +33,19 @@ namespace HRMS_API.Controllers.CertificationCourseController
             {
                 throw new ArgumentNullException(nameof(dto));
             }
-            await _service.AddCertificationCourse(dto, _user.UserIdInt());
+
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
+
+            await _service.AddCertificationCourse(dto, userId);
             return StatusCode(StatusCodes.Status201Created);
         }
 
         [HttpPut]
+        [Authorize]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -46,11 +56,18 @@ namespace HRMS_API.Controllers.CertificationCourseController
             {
                 throw new ArgumentNullException(nameof(dto));
             }
-            await _service.UpdateCertificationCourse(dto, _user.UserIdInt());
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
+
+            await _service.UpdateCertificationCourse(dto, userId);
             return Ok();
         }
 
         [HttpGet]
+        [Authorize]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -62,11 +79,19 @@ namespace HRMS_API.Controllers.CertificationCourseController
                 throw new ArgumentNullException(nameof(courseId));
             }
 
-            var certificate = await _service.GetCertificationCourses(_user.UserIdInt(), courseId);
+            var userId = _user.UserIdInt();
+
+            if (userId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
+
+            var certificate = await _service.GetCertificationCourses(userId, courseId);
             return Ok(certificate);
         }
 
         [HttpDelete]
+        [Authorize]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -77,13 +102,21 @@ namespace HRMS_API.Controllers.CertificationCourseController
             {
                 throw new ArgumentNullException(nameof(courseId));
             }
-            
-            await _service.DeleteCertificationCourse(courseId, _user.UserIdInt());
+
+            var userId = _user.UserIdInt();
+
+            if (userId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
+
+            await _service.DeleteCertificationCourse(courseId, userId);
             return NoContent();
         }
 
         // HR use
         [HttpPatch("status")]
+        [Authorize]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -121,7 +154,7 @@ namespace HRMS_API.Controllers.CertificationCourseController
 
             var role = User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
             if (role != "HR")
-                return Forbid("Only HR can update the course status.");
+                return Forbid("Only HR can view the course status.");
 
             // Get user ID from JWT
             var userIdClaim = User.FindFirst("uid")?.Value;
