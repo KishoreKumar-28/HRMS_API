@@ -43,7 +43,7 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchAddressRepository
                     CountryId = dto.CountryId,
                     Pincode = dto.Pincode,
                     IsActive = true,
-                    AddedBy = userId,
+                    CreatedBy = userId,
                     CreatedAt = DateTime.UtcNow
                 };
 

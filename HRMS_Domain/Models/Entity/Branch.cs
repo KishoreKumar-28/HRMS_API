@@ -11,9 +11,9 @@ public partial class Branch
 
     public short CompanyId { get; set; }
 
-    public bool? IsActive { get; set; } = true;
+    public bool IsActive { get; set; }
 
-    public int AddedBy { get; set; }
+    public int CreatedBy { get; set; }
 
     public int? EditedBy { get; set; }
 
