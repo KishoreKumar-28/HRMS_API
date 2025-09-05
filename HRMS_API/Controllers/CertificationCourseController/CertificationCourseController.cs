@@ -134,7 +134,7 @@ namespace HRMS_API.Controllers.CertificationCourseController
             var userIdClaim = User.FindFirst("uid")?.Value;
             if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out var userId))
                 return Unauthorized("Invalid user information in token.");
-
+                
             await _service.UpdateCertificationCourseStatus(courseId, statusId, _user.UserIdInt(), cancellationToken);
             return Ok();
         }

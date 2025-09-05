@@ -23,7 +23,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
         public async Task<IEnumerable<PersonalDataDto>> GetPersonalDataListAsync(int? userId = null, int? personalId = null)
         {
             var query = from p in _hRMSDbContext.PersonalData
-                        join addedByUser in _hRMSDbContext.Users on p.AddedBy equals addedByUser.UserId into addedByGroup
+                        join addedByUser in _hRMSDbContext.Users on p.CreatedBy equals addedByUser.UserId into addedByGroup
                         from addedByUser in addedByGroup.DefaultIfEmpty()
 
                         join editedByUser in _hRMSDbContext.Users on p.EditedBy equals editedByUser.UserId into editedByGroup
@@ -51,7 +51,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                             IsSpeciallyAbled = p.IsSpeciallyAbled,
                             Religion = p.Religion,
 
-                            AddedBy = p.AddedBy,
+                            AddedBy = p.CreatedBy,
                             AddedByName = addedByUser.UserName,
                             EditedBy = p.EditedBy,
                             EditedByName = editedByUser.UserName,
@@ -77,7 +77,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             var entity = new PersonalDatum
             {
                 CreatedAt = DateTime.UtcNow,
-                AddedBy = dto.AddedBy,
+                CreatedBy = dto.AddedBy,
                 UserId = dto.UserId,
                 Name = dto.Name,
                 ShortName = dto.ShortName,

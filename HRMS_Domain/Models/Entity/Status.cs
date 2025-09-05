@@ -20,4 +20,6 @@ public partial class Status
     public bool IsActive { get; set; }
 
     public virtual ICollection<CertificationCourse> CertificationCourses { get; set; } = new List<CertificationCourse>();
+
+    public virtual ICollection<EmployeeReference> EmployeeReferences { get; set; } = new List<EmployeeReference>();
 }

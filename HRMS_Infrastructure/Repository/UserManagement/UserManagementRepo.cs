@@ -117,9 +117,9 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
          IsActive = u.IsActive,
 
-         AddedBy = u.AddedBy,
+         AddedBy = u.CreatedBy,
          AddedByName = _hRMSDbContext.Users
-             .Where(a => a.UserId == u.AddedBy)
+             .Where(a => a.UserId == u.CreatedBy)
              .Select(a => a.UserName)
              .FirstOrDefault(),
 
@@ -150,7 +150,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             var user = new User
             {
                 CreatedAt = DateTime.UtcNow,
-                AddedBy = dto.AddedBy,
+                CreatedBy = dto.AddedBy,
                 UserName = dto.UserName,
                 Email = dto.Email,
                 Password = dto.Password,
