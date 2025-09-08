@@ -3,6 +3,7 @@ using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
 
 namespace HRMS_Infrastructure.Repository.LeaveManagement
 {
@@ -17,17 +18,27 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
         public async Task<bool> CreateLeaveTypeAsync(LeaveTypeDto leaveTypeDto)
         {
+            var reason = new Reason
+            {
+                ReasonText = $"Created Leave Type: {leaveTypeDto.LeaveTypeName}",
+                EditBy = leaveTypeDto.AddedBy
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
             var leaveType = new LeaveType
             {
-                LeaveTypeName = leaveTypeDto.LeaveTypeName,
+                LeaveTypeName = leaveTypeDto.LeaveTypeName.Trim(),
                 LeaveLimit = leaveTypeDto.LeaveLimit,
                 IsActive = leaveTypeDto.IsActive,
                 AddedBy = leaveTypeDto.AddedBy,
-                ReasonId = leaveTypeDto.ReasonId
+                ReasonId = reason.ReasonId 
             };
 
             _context.LeaveTypes.Add(leaveType);
             var created = await _context.SaveChangesAsync();
+
             return created > 0;
         }
 
@@ -37,9 +48,19 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             if (leaveType == null)
                 return false;
 
+            var reason = new Reason
+            {
+                ReasonText = $"Deleted Leave Type: {leaveType.LeaveTypeName}",
+                EditBy = 0 // This should ideally be the user ID performing the deletion
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
             // Soft delete
             leaveType.IsActive = false;
             leaveType.UpdatedAt = DateTime.UtcNow;
+            leaveType.ReasonId = reason.ReasonId;
 
             var deleted = await _context.SaveChangesAsync();
             return deleted > 0;
@@ -88,13 +109,23 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             if (leaveType == null)
                 return false;
 
+            var reason = new Reason
+            {
+                ReasonText = $"Updating Leave Type: {leaveType.LeaveTypeName}",
+                OldValue = JsonSerializer.Serialize(leaveType).ToString(),
+                NewValue = JsonSerializer.Serialize(leaveTypeDto).ToString(),
+                EditBy = 0 // This should ideally be the user ID performing the updation
+            };
 
-            leaveType.LeaveTypeName = leaveTypeDto.LeaveTypeName;
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync();
+
+            leaveType.LeaveTypeName = leaveTypeDto.LeaveTypeName.Trim();
             leaveType.LeaveLimit = leaveTypeDto.LeaveLimit;
             leaveType.IsActive = leaveTypeDto.IsActive;
             leaveType.EditedBy = leaveTypeDto.EditedBy;
             leaveType.UpdatedAt = DateTime.UtcNow;
-            leaveType.ReasonId = leaveTypeDto.ReasonId;
+            leaveType.ReasonId = reason.ReasonId;
 
             var updated = await _context.SaveChangesAsync();
             return updated > 0;
