@@ -23,7 +23,7 @@ public partial class BranchAddress
 
     public short BranchId { get; set; }
 
-    public bool? IsActive { get; set; }
+    public bool IsActive { get; set; }
 
     public int? CreatedBy { get; set; }
 

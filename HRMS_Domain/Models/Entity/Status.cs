@@ -9,7 +9,7 @@ public partial class Status
 
     public string StatusAction { get; set; } = null!;
 
-    public DateTime? CreatedAt { get; set; }
+    public DateTime CreatedAt { get; set; }
 
     public DateTime? EditedAt { get; set; }
 

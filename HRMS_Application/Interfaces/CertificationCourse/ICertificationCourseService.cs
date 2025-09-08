@@ -1,0 +1,20 @@
+﻿using HRMS_Domain.Models.DTOs.CertificationCourse;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace HRMS_Application.Interfaces.CertificationCourse
+{
+    public interface ICertificationCourseService
+    {
+        Task AddCertificationCourse(CertificationCourseDto dto, int userId, CancellationToken cancellationToken = default);
+
+        Task UpdateCertificationCourse(CertificationCourseDto dto, int userId, CancellationToken cancellationToken = default);
+        Task DeleteCertificationCourse(int courseId, int userId, CancellationToken cancellationToken = default);
+        Task<IEnumerable<HRMS_Domain.Models.Entity.CertificationCourse>> GetCertificationCourses(int userId, int? courseId = null, CancellationToken cancellationToken = default);
+        Task UpdateCertificationCourseStatus(int courseId, int statusId, int userId, CancellationToken cancellationToken = default);
+        Task<IEnumerable<HRMS_Domain.Models.Entity.CertificationCourse>> GetCertificationCoursesByStatus(int? courseId, int statusId, int userId, CancellationToken cancellationToken = default);
+    }
+}

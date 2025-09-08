@@ -21,8 +21,6 @@ public partial class CertificationCourse
 
     public string CourseAppraisal { get; set; } = null!;
 
-    public bool Status { get; set; }
-
     public DateTime CreatedAt { get; set; }
 
     public DateTime? EditedAt { get; set; }
