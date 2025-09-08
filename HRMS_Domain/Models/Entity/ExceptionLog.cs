@@ -5,7 +5,7 @@ namespace HRMS_Domain.Models.Entity;
 
 public partial class ExceptionLog
 {
-    public int Id { get; set; }
+    public long Id { get; set; }
 
     public string? Message { get; set; }
 

@@ -24,4 +24,6 @@ public partial class WeekSchedule
     public DateTime? EditedAt { get; set; }
 
     public long? ReasonId { get; set; }
+
+    public virtual ICollection<User> Users { get; set; } = new List<User>();
 }

@@ -11,7 +11,7 @@ public partial class Country
 
     public bool? IsActive { get; set; }
 
-    public int? AddedBy { get; set; }
+    public int? CreatedBy { get; set; }
 
     public int? EditedBy { get; set; }
 
@@ -20,4 +20,6 @@ public partial class Country
     public DateTime? EditedAt { get; set; }
 
     public long? ReasonId { get; set; }
+
+    public virtual ICollection<BranchAddress> BranchAddresses { get; set; } = new List<BranchAddress>();
 }

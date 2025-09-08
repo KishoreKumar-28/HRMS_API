@@ -13,7 +13,7 @@ public partial class Menu
 
     public int? MenuParentId { get; set; }
 
-    public int? AddedBy { get; set; }
+    public int? CreatedBy { get; set; }
 
     public int? EditedBy { get; set; }
 
@@ -21,7 +21,7 @@ public partial class Menu
 
     public long? ReasonId { get; set; }
 
-    public DateTime CreatedAt { get; set; }
+    public DateTime? CreatedAt { get; set; }
 
     public DateTime? UpdatedAt { get; set; }
 

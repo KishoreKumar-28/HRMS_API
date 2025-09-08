@@ -33,7 +33,7 @@ public partial class User
 
     public bool? IsActive { get; set; }
 
-    public int? AddedBy { get; set; }
+    public int? CreatedBy { get; set; }
 
     public int? EditedBy { get; set; }
 
@@ -54,4 +54,40 @@ public partial class User
     public int? ProbationMonths { get; set; }
 
     public DateOnly? JoiningDate { get; set; }
+
+    public virtual ICollection<AuthToken> AuthTokens { get; set; } = new List<AuthToken>();
+
+    public virtual Branch? Branch { get; set; }
+
+    public virtual ICollection<CertificationCourse> CertificationCourses { get; set; } = new List<CertificationCourse>();
+
+    public virtual Department? Department { get; set; }
+
+    public virtual Designation? Designation { get; set; }
+
+    public virtual ICollection<DrivingDatum> DrivingData { get; set; } = new List<DrivingDatum>();
+
+    public virtual ICollection<EmployeeReference> EmployeeReferences { get; set; } = new List<EmployeeReference>();
+
+    public virtual ICollection<User> InverseReportingToNavigation { get; set; } = new List<User>();
+
+    public virtual ICollection<LanguageDatum> LanguageData { get; set; } = new List<LanguageDatum>();
+
+    public virtual ICollection<MaritalDatum> MaritalData { get; set; } = new List<MaritalDatum>();
+
+    public virtual ICollection<MedicalDatum> MedicalData { get; set; } = new List<MedicalDatum>();
+
+    public virtual ICollection<PassportDatum> PassportData { get; set; } = new List<PassportDatum>();
+
+    public virtual ICollection<PersonalDatum> PersonalData { get; set; } = new List<PersonalDatum>();
+
+    public virtual User? ReportingToNavigation { get; set; }
+
+    public virtual Role? Role { get; set; }
+
+    public virtual Shift? Shift { get; set; }
+
+    public virtual Team? Team { get; set; }
+
+    public virtual WeekSchedule? WeekSchedule { get; set; }
 }

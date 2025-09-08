@@ -34,7 +34,7 @@ namespace HRMS_Infrastructure.Repository.CompanyRepo
             var company = new Company
             {
                 Name = companyName,                
-                AddedBy = userId,
+                CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow                
             };
 

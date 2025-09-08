@@ -11,7 +11,7 @@ public partial class Role
 
     public bool? IsActive { get; set; }
 
-    public int? AddedBy { get; set; }
+    public int? CreatedBy { get; set; }
 
     public int? EditedBy { get; set; }
 
@@ -22,4 +22,6 @@ public partial class Role
     public long? ReasonId { get; set; }
 
     public virtual ICollection<MenuTransaction> MenuTransactions { get; set; } = new List<MenuTransaction>();
+
+    public virtual ICollection<User> Users { get; set; } = new List<User>();
 }

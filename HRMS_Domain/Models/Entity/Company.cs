@@ -9,9 +9,9 @@ public partial class Company
 
     public string Name { get; set; } = null!;
 
-    public bool? IsActive { get; set; }
+    public bool IsActive { get; set; }
 
-    public int? AddedBy { get; set; }
+    public int CreatedBy { get; set; }
 
     public int? EditedBy { get; set; }
 
@@ -20,4 +20,6 @@ public partial class Company
     public DateTime? EditedAt { get; set; }
 
     public long? ReasonId { get; set; }
+
+    public virtual ICollection<Branch> Branches { get; set; } = new List<Branch>();
 }

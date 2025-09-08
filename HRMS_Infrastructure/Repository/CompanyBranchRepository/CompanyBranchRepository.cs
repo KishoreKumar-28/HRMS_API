@@ -36,7 +36,7 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchRepository
             {
                 CompanyId = companyId,
                 BranchName = branchName,
-                AddedBy = userId,
+                CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow
             };
 
@@ -112,7 +112,7 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchRepository
 
             return await query.ToListAsync();
 
-        }
+        }       
 
         public async Task DeleteBranch(short branchId, int userId)
         {

@@ -31,7 +31,7 @@ public partial class PersonalDatum
 
     public string? Religion { get; set; }
 
-    public int? AddedBy { get; set; }
+    public int? CreatedBy { get; set; }
 
     public int? EditedBy { get; set; }
 
@@ -40,4 +40,8 @@ public partial class PersonalDatum
     public DateTime? EditedAt { get; set; }
 
     public long? ReasonId { get; set; }
+
+    public bool? IsActive { get; set; }
+
+    public virtual User User { get; set; } = null!;
 }
