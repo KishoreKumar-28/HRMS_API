@@ -17,7 +17,7 @@ public partial class LeaveTransaction
 
     public short NumberOfDays { get; set; }
 
-    public string? LeaveReason { get; set; }
+    public string LeaveReason { get; set; }
 
     public string? LeaveDetail { get; set; }
 

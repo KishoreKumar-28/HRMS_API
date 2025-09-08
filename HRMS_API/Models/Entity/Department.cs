@@ -1,0 +1,25 @@
+﻿using System;
+using System.Collections.Generic;
+
+namespace HRMS_API.Models.Entity;
+
+public partial class Department
+{
+    public short DepartmentId { get; set; }
+
+    public string DepartmentName { get; set; } = null!;
+
+    public bool IsActive { get; set; }
+
+    public int CreatedBy { get; set; }
+
+    public int? EditedBy { get; set; }
+
+    public DateTime CreatedAt { get; set; }
+
+    public DateTime? EditedAt { get; set; }
+
+    public long? ReasonId { get; set; }
+
+    public virtual ICollection<User> Users { get; set; } = new List<User>();
+}
