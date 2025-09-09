@@ -90,4 +90,17 @@ public partial class User
     public virtual Team? Team { get; set; }
 
     public virtual WeekSchedule? WeekSchedule { get; set; }
+    public virtual User? CreatedByNavigation { get; set; }
+
+    public virtual User? EditedByNavigation { get; set; }
+
+    public virtual ICollection<User> InverseCreatedByNavigation { get; set; } = new List<User>();
+
+    public virtual ICollection<User> InverseEditedByNavigation { get; set; } = new List<User>();
+    public virtual ICollection<PersonalDatum> PersonalDatumCreatedByNavigations { get; set; } = new List<PersonalDatum>();
+
+    public virtual ICollection<PersonalDatum> PersonalDatumEditedByNavigations { get; set; } = new List<PersonalDatum>();
+
+    public virtual ICollection<PersonalDatum> PersonalDatumUsers { get; set; } = new List<PersonalDatum>();
+
 }

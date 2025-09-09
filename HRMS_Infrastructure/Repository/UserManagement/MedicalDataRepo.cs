@@ -59,62 +59,101 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
         public async Task<bool> CreateMedicalDataAsync(MedicalDatumInDto dto, CancellationToken ct = default)
         {
-            if (dto == null) throw new ArgumentNullException(nameof(dto));
+            if (dto == null)
+                throw new ArgumentNullException(nameof(dto));
             if (!dto.CreatedBy.HasValue || dto.CreatedBy <= 0)
-                throw new ArgumentException("CreatedBy is required.");
+                throw new ArgumentException("CreatedBy is required.", nameof(dto.CreatedBy));
 
-            var entity = new MedicalDatum
+            await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
+
+            try
             {
-                UserId = dto.UserId,
-                BloodGroup = dto.BloodGroup,
-                EyePowerRight = dto.EyePowerRight,
-                EyePowerLeft = dto.EyePowerLeft,
-                Height = dto.Height,
-                Weight = dto.Weight,
-                Hospitalization = dto.Hospitalization,
-                History = dto.History,
-                CreatedBy = dto.CreatedBy,
-                CreatedAt = DateTime.UtcNow,
-                IsActive = dto.IsActive
-            };
+                // Step 1: Create medical data entity
+                var entity = new MedicalDatum
+                {
+                    UserId = dto.UserId,
+                    BloodGroup = dto.BloodGroup,
+                    EyePowerRight = dto.EyePowerRight,
+                    EyePowerLeft = dto.EyePowerLeft,
+                    Height = dto.Height,
+                    Weight = dto.Weight,
+                    Hospitalization = dto.Hospitalization,
+                    History = dto.History,
+                    CreatedBy = dto.CreatedBy,
+                    CreatedAt = DateTime.UtcNow,
+                    IsActive = dto.IsActive
+                };
 
-            using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
-            _hRMSDbContext.MedicalData.Add(entity);
-            await _hRMSDbContext.SaveChangesAsync(ct);
+                _hRMSDbContext.MedicalData.Add(entity);
+                await _hRMSDbContext.SaveChangesAsync(ct); // generates MedicalId
 
-            var reason = new Reason
+                // Step 2: Create reason log
+                var reason = new Reason
+                {
+                    TableName = nameof(MedicalDatum),
+                    RecordId = entity.MedicalId,
+                    OldValue = null,
+                    NewValue = JsonSerializer.Serialize(new
+                    {
+                        entity.UserId,
+                        entity.BloodGroup,
+                        entity.EyePowerRight,
+                        entity.EyePowerLeft,
+                        entity.Height,
+                        entity.Weight,
+                        entity.Hospitalization,
+                        entity.History,
+                        entity.IsActive
+                    }),
+                    ReasonText = "Created new medical data",
+                    EditBy = dto.CreatedBy,
+                    EditedAt = DateTime.UtcNow
+                };
+
+                _hRMSDbContext.Reasons.Add(reason);
+
+                // Step 3: Save reason + reason link
+                await _hRMSDbContext.SaveChangesAsync(ct);
+
+                entity.ReasonId = reason.ReasonId;
+                await _hRMSDbContext.SaveChangesAsync(ct);
+
+                await transaction.CommitAsync(ct);
+                return true;
+            }
+            catch
             {
-                TableName = "MedicalData",
-                RecordId = entity.MedicalId,
-                OldValue = null,
-                NewValue = JsonSerializer.Serialize(entity),
-                ReasonText = "Created new medical data",
-                EditBy = dto.CreatedBy,
-                EditedAt = DateTime.UtcNow
-            };
-
-            _hRMSDbContext.Reasons.Add(reason);
-            await _hRMSDbContext.SaveChangesAsync(ct);
-
-            entity.ReasonId = reason.ReasonId;
-            await _hRMSDbContext.SaveChangesAsync(ct);
-            await transaction.CommitAsync(ct);
-
-            return true;
+                await transaction.RollbackAsync(ct);
+                throw;
+            }
         }
 
         public async Task<bool> UpdateMedicalDataAsync(MedicalDatumInDto dto, CancellationToken ct = default)
         {
             if (dto == null) throw new ArgumentNullException(nameof(dto));
-            if (dto.MedicalId <= 0) throw new ArgumentException("MedicalId is required.");
+            if (dto.MedicalId <= 0) throw new ArgumentException("MedicalId is required.", nameof(dto.MedicalId));
             if (!dto.EditedBy.HasValue || dto.EditedBy <= 0)
-                throw new ArgumentException("EditedBy is required.");
+                throw new ArgumentException("EditedBy is required.", nameof(dto.EditedBy));
 
-            var entity = await _hRMSDbContext.MedicalData.FindAsync(dto.MedicalId);
-            if (entity == null) throw new KeyNotFoundException($"Medical record {dto.MedicalId} not found.");
+            var entity = await _hRMSDbContext.MedicalData.FindAsync(new object[] { dto.MedicalId }, ct);
+            if (entity == null)
+                throw new KeyNotFoundException($"Medical record with ID {dto.MedicalId} not found.");
 
-            var oldSnapshot = JsonSerializer.Serialize(entity);
+            var oldSnapshot = JsonSerializer.Serialize(new
+            {
+                entity.MedicalId,
+                entity.UserId,
+                entity.BloodGroup,
+                entity.EyePowerRight,
+                entity.EyePowerLeft,
+                entity.Height,
+                entity.Weight,
+                entity.Hospitalization,
+                entity.History,
+                entity.IsActive
+            });
 
+            // Apply updates
             entity.UserId = dto.UserId;
             entity.BloodGroup = dto.BloodGroup;
             entity.EyePowerRight = dto.EyePowerRight;
@@ -123,68 +162,133 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             entity.Weight = dto.Weight;
             entity.Hospitalization = dto.Hospitalization;
             entity.History = dto.History;
+            entity.IsActive = dto.IsActive;
             entity.EditedBy = dto.EditedBy;
             entity.EditedAt = DateTime.UtcNow;
 
-            using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
-            await _hRMSDbContext.SaveChangesAsync(ct);
-
-            var newSnapshot = JsonSerializer.Serialize(entity);
-
-            var reason = new Reason
+            var newSnapshot = JsonSerializer.Serialize(new
             {
-                TableName = "MedicalData",
-                RecordId = entity.MedicalId,
-                OldValue = oldSnapshot,
-                NewValue = newSnapshot,
-                ReasonText = dto.ReasonToEdit ?? "Updated medical data",
-                EditBy = dto.EditedBy,
-                EditedAt = DateTime.UtcNow
-            };
+                entity.MedicalId,
+                entity.UserId,
+                entity.BloodGroup,
+                entity.EyePowerRight,
+                entity.EyePowerLeft,
+                entity.Height,
+                entity.Weight,
+                entity.Hospitalization,
+                entity.History,
+                entity.IsActive
+            });
 
-            _hRMSDbContext.Reasons.Add(reason);
-            await _hRMSDbContext.SaveChangesAsync(ct);
+            await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
 
-            entity.ReasonId = reason.ReasonId;
-            await _hRMSDbContext.SaveChangesAsync(ct);
-            await transaction.CommitAsync(ct);
+            try
+            {
+                // Add reason in the same unit of work
+                var reason = new Reason
+                {
+                    TableName = nameof(MedicalDatum),
+                    RecordId = entity.MedicalId,
+                    OldValue = oldSnapshot,
+                    NewValue = newSnapshot,
+                    ReasonText = dto.ReasonToEdit ?? "Updated medical data",
+                    EditBy = dto.EditedBy,
+                    EditedAt = DateTime.UtcNow
+                };
 
-            return true;
+                _hRMSDbContext.Reasons.Add(reason);
+
+                // Save entity update + reason in one go
+                await _hRMSDbContext.SaveChangesAsync(ct);
+
+                // Link back ReasonId
+                entity.ReasonId = reason.ReasonId;
+                await _hRMSDbContext.SaveChangesAsync(ct);
+
+                await transaction.CommitAsync(ct);
+                return true;
+            }
+            catch
+            {
+                await transaction.RollbackAsync(ct);
+                throw;
+            }
         }
+
 
         public async Task<bool> DeleteMedicalDataAsync(int medicalId, int deletedBy, string reasonText, CancellationToken ct = default)
         {
-            var entity = await _hRMSDbContext.MedicalData.FindAsync(medicalId);
-            if (entity == null) throw new KeyNotFoundException($"Medical record {medicalId} not found.");
+            var entity = await _hRMSDbContext.MedicalData.FindAsync(new object[] { medicalId }, ct);
+            if (entity == null)
+                throw new KeyNotFoundException($"Medical record with ID {medicalId} not found.");
 
-            var oldSnapshot = JsonSerializer.Serialize(entity);
+            var oldSnapshot = JsonSerializer.Serialize(new
+            {
+                entity.MedicalId,
+                entity.UserId,
+                entity.BloodGroup,
+                entity.EyePowerRight,
+                entity.EyePowerLeft,
+                entity.Height,
+                entity.Weight,
+                entity.Hospitalization,
+                entity.History,
+                entity.IsActive
+            });
 
+            // Soft delete
             entity.IsActive = false;
             entity.EditedBy = deletedBy;
             entity.EditedAt = DateTime.UtcNow;
 
-            using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
-            await _hRMSDbContext.SaveChangesAsync(ct);
-
-            var reason = new Reason
+            var newSnapshot = JsonSerializer.Serialize(new
             {
-                TableName = "MedicalData",
-                RecordId = entity.MedicalId,
-                OldValue = oldSnapshot,
-                NewValue = JsonSerializer.Serialize(entity),
-                ReasonText = reasonText ?? "Soft deleted medical data",
-                EditBy = deletedBy,
-                EditedAt = DateTime.UtcNow
-            };
+                entity.MedicalId,
+                entity.UserId,
+                entity.BloodGroup,
+                entity.EyePowerRight,
+                entity.EyePowerLeft,
+                entity.Height,
+                entity.Weight,
+                entity.Hospitalization,
+                entity.History,
+                entity.IsActive
+            });
 
-            _hRMSDbContext.Reasons.Add(reason);
-            await _hRMSDbContext.SaveChangesAsync(ct);
+            await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
 
-            entity.ReasonId = reason.ReasonId;
-            await _hRMSDbContext.SaveChangesAsync(ct);
-            await transaction.CommitAsync(ct);
+            try
+            {
+                // Create reason log
+                var reason = new Reason
+                {
+                    TableName = nameof(MedicalDatum),
+                    RecordId = entity.MedicalId,
+                    OldValue = oldSnapshot,
+                    NewValue = newSnapshot,
+                    ReasonText = string.IsNullOrWhiteSpace(reasonText) ? "Soft deleted medical data" : reasonText,
+                    EditBy = deletedBy,
+                    EditedAt = DateTime.UtcNow
+                };
 
-            return true;
+                _hRMSDbContext.Reasons.Add(reason);
+
+                // Save entity update + reason together
+                await _hRMSDbContext.SaveChangesAsync(ct);
+
+                // Link reason back
+                entity.ReasonId = reason.ReasonId;
+                await _hRMSDbContext.SaveChangesAsync(ct);
+
+                await transaction.CommitAsync(ct);
+                return true;
+            }
+            catch
+            {
+                await transaction.RollbackAsync(ct);
+                throw;
+            }
         }
+
     }
 }

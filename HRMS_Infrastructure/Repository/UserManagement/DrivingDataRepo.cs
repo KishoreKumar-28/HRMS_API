@@ -63,62 +63,104 @@ namespace HRMS_Infrastructure.Repository.UserManagement
         {
             if (dto == null) throw new ArgumentNullException(nameof(dto));
             if (!dto.CreatedBy.HasValue || dto.CreatedBy <= 0)
-                throw new ArgumentException("CreatedBy is required.");
+                throw new ArgumentException("CreatedBy is required.", nameof(dto.CreatedBy));
 
-            var entity = new DrivingDatum
+            await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
+
+            try
             {
-                UserId = dto.UserId,
-                HasLicense = dto.HasLicense,
-                TwoWheeler = dto.TwoWheeler,
-                FourWheeler = dto.FourWheeler,
-                National = dto.National,
-                International = dto.International,
-                LicenseNo = dto.LicenseNo,
-                PlaceOfIssue = dto.PlaceOfIssue,
-                ValidMonth = dto.ValidMonth,
-                ValidYear = dto.ValidYear,
-                CreatedBy = dto.CreatedBy,
-                CreatedAt = DateTime.UtcNow,
-                IsActive = dto.IsActive
-            };
+                // Step 1: Create driving data entity
+                var entity = new DrivingDatum
+                {
+                    UserId = dto.UserId,
+                    HasLicense = dto.HasLicense,
+                    TwoWheeler = dto.TwoWheeler,
+                    FourWheeler = dto.FourWheeler,
+                    National = dto.National,
+                    International = dto.International,
+                    LicenseNo = dto.LicenseNo,
+                    PlaceOfIssue = dto.PlaceOfIssue,
+                    ValidMonth = dto.ValidMonth,
+                    ValidYear = dto.ValidYear,
+                    CreatedBy = dto.CreatedBy,
+                    CreatedAt = DateTime.UtcNow,
+                    IsActive = dto.IsActive
+                };
 
-            using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
-            _hRMSDbContext.DrivingData.Add(entity);
-            await _hRMSDbContext.SaveChangesAsync(ct);
+                _hRMSDbContext.DrivingData.Add(entity);
+                await _hRMSDbContext.SaveChangesAsync(ct); // generates Dlid
 
-            var reason = new Reason
+                // Step 2: Create reason log
+                var reason = new Reason
+                {
+                    TableName = nameof(DrivingDatum),
+                    RecordId = entity.Dlid,
+                    OldValue = null,
+                    NewValue = JsonSerializer.Serialize(new
+                    {
+                        entity.UserId,
+                        entity.HasLicense,
+                        entity.TwoWheeler,
+                        entity.FourWheeler,
+                        entity.National,
+                        entity.International,
+                        entity.LicenseNo,
+                        entity.PlaceOfIssue,
+                        entity.ValidMonth,
+                        entity.ValidYear,
+                        entity.IsActive
+                    }),
+                    ReasonText = "Created new driving data",
+                    EditBy = dto.CreatedBy,
+                    EditedAt = DateTime.UtcNow
+                };
+
+                _hRMSDbContext.Reasons.Add(reason);
+
+                // Step 3: Save reason + link ReasonId
+                await _hRMSDbContext.SaveChangesAsync(ct);
+
+                entity.ReasonId = reason.ReasonId;
+                await _hRMSDbContext.SaveChangesAsync(ct);
+
+                await transaction.CommitAsync(ct);
+                return true;
+            }
+            catch
             {
-                TableName = "DrivingData",
-                RecordId = entity.Dlid,
-                OldValue = null,
-                NewValue = JsonSerializer.Serialize(entity),
-                ReasonText = "Created new driving data",
-                EditBy = dto.CreatedBy,
-                EditedAt = DateTime.UtcNow
-            };
-
-            _hRMSDbContext.Reasons.Add(reason);
-            await _hRMSDbContext.SaveChangesAsync(ct);
-
-            entity.ReasonId = reason.ReasonId;
-            await _hRMSDbContext.SaveChangesAsync(ct);
-            await transaction.CommitAsync(ct);
-
-            return true;
+                await transaction.RollbackAsync(ct);
+                throw;
+            }
         }
 
         public async Task<bool> UpdateDrivingDataAsync(DrivingDatumInDto dto, CancellationToken ct = default)
         {
             if (dto == null) throw new ArgumentNullException(nameof(dto));
-            if (dto.Dlid <= 0) throw new ArgumentException("Dlid is required.");
+            if (dto.Dlid <= 0) throw new ArgumentException("Dlid is required.", nameof(dto.Dlid));
             if (!dto.EditedBy.HasValue || dto.EditedBy <= 0)
-                throw new ArgumentException("EditedBy is required.");
+                throw new ArgumentException("EditedBy is required.", nameof(dto.EditedBy));
 
-            var entity = await _hRMSDbContext.DrivingData.FindAsync(dto.Dlid);
-            if (entity == null) throw new KeyNotFoundException($"Driving record {dto.Dlid} not found.");
+            var entity = await _hRMSDbContext.DrivingData.FindAsync(new object[] { dto.Dlid }, ct);
+            if (entity == null)
+                throw new KeyNotFoundException($"Driving record with ID {dto.Dlid} not found.");
 
-            var oldSnapshot = JsonSerializer.Serialize(entity);
+            var oldSnapshot = JsonSerializer.Serialize(new
+            {
+                entity.Dlid,
+                entity.UserId,
+                entity.HasLicense,
+                entity.TwoWheeler,
+                entity.FourWheeler,
+                entity.National,
+                entity.International,
+                entity.LicenseNo,
+                entity.PlaceOfIssue,
+                entity.ValidMonth,
+                entity.ValidYear,
+                entity.IsActive
+            });
 
+            // Apply updates
             entity.UserId = dto.UserId;
             entity.HasLicense = dto.HasLicense;
             entity.TwoWheeler = dto.TwoWheeler;
@@ -129,34 +171,61 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             entity.PlaceOfIssue = dto.PlaceOfIssue;
             entity.ValidMonth = dto.ValidMonth;
             entity.ValidYear = dto.ValidYear;
+            entity.IsActive = dto.IsActive;
             entity.EditedBy = dto.EditedBy;
             entity.EditedAt = DateTime.UtcNow;
 
-            using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
-            await _hRMSDbContext.SaveChangesAsync(ct);
-
-            var newSnapshot = JsonSerializer.Serialize(entity);
-
-            var reason = new Reason
+            var newSnapshot = JsonSerializer.Serialize(new
             {
-                TableName = "DrivingData",
-                RecordId = entity.Dlid,
-                OldValue = oldSnapshot,
-                NewValue = newSnapshot,
-                ReasonText = dto.ReasonToEdit ?? "Updated driving data",
-                EditBy = dto.EditedBy,
-                EditedAt = DateTime.UtcNow
-            };
+                entity.Dlid,
+                entity.UserId,
+                entity.HasLicense,
+                entity.TwoWheeler,
+                entity.FourWheeler,
+                entity.National,
+                entity.International,
+                entity.LicenseNo,
+                entity.PlaceOfIssue,
+                entity.ValidMonth,
+                entity.ValidYear,
+                entity.IsActive
+            });
 
-            _hRMSDbContext.Reasons.Add(reason);
-            await _hRMSDbContext.SaveChangesAsync(ct);
+            await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
 
-            entity.ReasonId = reason.ReasonId;
-            await _hRMSDbContext.SaveChangesAsync(ct);
-            await transaction.CommitAsync(ct);
+            try
+            {
+                // Reason log
+                var reason = new Reason
+                {
+                    TableName = nameof(DrivingDatum),
+                    RecordId = entity.Dlid,
+                    OldValue = oldSnapshot,
+                    NewValue = newSnapshot,
+                    ReasonText = dto.ReasonToEdit ?? "Updated driving data",
+                    EditBy = dto.EditedBy,
+                    EditedAt = DateTime.UtcNow
+                };
 
-            return true;
+                _hRMSDbContext.Reasons.Add(reason);
+
+                // Save entity + reason in one go
+                await _hRMSDbContext.SaveChangesAsync(ct);
+
+                // Link ReasonId
+                entity.ReasonId = reason.ReasonId;
+                await _hRMSDbContext.SaveChangesAsync(ct);
+
+                await transaction.CommitAsync(ct);
+                return true;
+            }
+            catch
+            {
+                await transaction.RollbackAsync(ct);
+                throw;
+            }
         }
+
 
         public async Task<bool> DeleteDrivingDataAsync(int dlId, int deletedBy, string reasonText, CancellationToken ct = default)
         {

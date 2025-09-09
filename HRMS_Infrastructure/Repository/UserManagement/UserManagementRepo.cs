@@ -21,10 +21,31 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             _hRMSDbContext = hRMSDbContext;
 
         }
-        public async Task<IEnumerable<UserDto>> GetUserListAsync(int? branchId = null, int? userId = null, string? userName = null, int? departmentId = null, int? teamId = null, int? reportingToId = null, bool? IsActive = null, CancellationToken ct = default)
+        public async Task<IEnumerable<UserDto>> GetUserListAsync(
+    int? branchId = null,
+    int? userId = null,
+    string? userName = null,
+    int? departmentId = null,
+    int? teamId = null,
+    int? reportingToId = null,
+    bool? isActive = null,
+    CancellationToken ct = default)
         {
-            var query = _hRMSDbContext.Users.AsQueryable();
+            var query = _hRMSDbContext.Users
+                .Include(u => u.Role)
+                .Include(u => u.Branch)
+                .Include(u => u.Department)
+                .Include(u => u.Team)
+                .Include(u => u.Designation)
+                .Include(u => u.ReportingToNavigation)   // assuming navigation property
+                .Include(u => u.WeekSchedule)
+                .Include(u => u.Shift)
+                .Include(u => u.CreatedByNavigation)     // assuming navigation property
+                .Include(u => u.EditedByNavigation)      // assuming navigation property
+                
+                .AsQueryable();
 
+            // Filters
             if (branchId.HasValue)
                 query = query.Where(u => u.BranchId == branchId);
 
@@ -42,253 +63,366 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
             if (reportingToId.HasValue)
                 query = query.Where(u => u.ReportingTo == reportingToId);
-            
-            if (IsActive.HasValue)
-                query = query.Where(u => u.IsActive == IsActive);
 
-            var userList = await query
-     .Select(u => new UserDto
-     {
-         UserId = u.UserId,
-         UserName = u.UserName,
-         Email = u.Email,
-         Password = u.Password,
-         EmployeeCode = u.EmployeeCode,
+            if (isActive.HasValue)
+                query = query.Where(u => u.IsActive == isActive);
 
-         RoleId = u.RoleId,
-         RoleName = _hRMSDbContext.Roles
-             .Where(r => r.RoleId == u.RoleId)
-             .Select(r => r.RoleName)
-             .FirstOrDefault(),
+            var userList = await query.Select(u => new UserDto
+            {
+                UserId = u.UserId,
+                UserName = u.UserName,
+                Email = u.Email,
+                Password = u.Password,
+                EmployeeCode = u.EmployeeCode,
 
-         BranchId = u.BranchId,
-         BranchName = _hRMSDbContext.Branches
-             .Where(b => b.BranchId == u.BranchId)
-             .Select(b => b.BranchName)
-             .FirstOrDefault(),
+                RoleId = u.RoleId,
+                RoleName = u.Role.RoleName,
 
-         DepartmentId = u.DepartmentId,
-         DepartmentName = _hRMSDbContext.Departments
-             .Where(d => d.DepartmentId == u.DepartmentId)
-             .Select(d => d.DepartmentName)
-             .FirstOrDefault(),
+                BranchId = u.BranchId,
+                BranchName = u.Branch.BranchName,
 
-         TeamId = u.TeamId,
-         TeamName = _hRMSDbContext.Teams
-             .Where(t => t.TeamId == u.TeamId)
-             .Select(t => t.TeamName)
-             .FirstOrDefault(),
+                DepartmentId = u.DepartmentId,
+                DepartmentName = u.Department.DepartmentName,
 
-         DesignationId = u.DesignationId,
-         Designation = _hRMSDbContext.Designations
-             .Where(d => d.DesignationId == u.DesignationId)
-             .Select(d => d.DesignationName)
-             .FirstOrDefault(),
+                TeamId = u.TeamId,
+                TeamName = u.Team.TeamName,
 
-         ReportingTo = u.ReportingTo,
-         ReportingToName = _hRMSDbContext.Users
-             .Where(r => r.UserId == u.ReportingTo)
-             .Select(r => r.UserName)
-             .FirstOrDefault(),
+                DesignationId = u.DesignationId,
+                Designation = u.Designation.DesignationName,
 
-         WeekScheduleId = u.WeekScheduleId,
-         WeekScheduleName = _hRMSDbContext.WeekSchedules
-         .Where(r => r.WeekScheduleId==u.WeekScheduleId)
-         .Select(r=>r.ScheduleName)
-         .FirstOrDefault(),
-          StartDay=_hRMSDbContext.WeekSchedules
-           .Where(r => r.WeekScheduleId == u.WeekScheduleId)
-         .Select(r => r.StartDay)
-         .FirstOrDefault(),
-         EndDay = _hRMSDbContext.WeekSchedules
-           .Where(r => r.WeekScheduleId == u.WeekScheduleId)
-         .Select(r => r.EndDay)
-         .FirstOrDefault(),
-         ShiftId = u.ShiftId,
-         ShiftName = _hRMSDbContext.Shifts
-             .Where(s => s.ShiftId == u.ShiftId)
-             .Select(s => s.ShiftName)
-             .FirstOrDefault(),
-         StartTime = _hRMSDbContext.Shifts
-             .Where(s => s.ShiftId == u.ShiftId)
-             .Select(s => s.StartTime)
-             .FirstOrDefault(),
-         EndTime = _hRMSDbContext.Shifts
-             .Where(s => s.ShiftId == u.ShiftId)
-             .Select(s => s.EndTime)
-             .FirstOrDefault(),
+                ReportingTo = u.ReportingTo,
+                ReportingToName = u.ReportingToNavigation.UserName,
 
-         IsActive = u.IsActive,
+                WeekScheduleId = u.WeekScheduleId,
+                WeekScheduleName = u.WeekSchedule.ScheduleName,
+                StartDay = u.WeekSchedule.StartDay,
+                EndDay = u.WeekSchedule.EndDay,
 
-         CreatedBy = u.CreatedBy,
-         CreatedByName = _hRMSDbContext.Users
-             .Where(a => a.UserId == u.CreatedBy)
-             .Select(a => a.UserName)
-             .FirstOrDefault(),
+                ShiftId = u.ShiftId,
+                ShiftName = u.Shift.ShiftName,
+                StartTime = u.Shift.StartTime,
+                EndTime = u.Shift.EndTime,
 
-         EditedBy = u.EditedBy,
-         EditedByName = _hRMSDbContext.Users
-             .Where(e => e.UserId == u.EditedBy)
-             .Select(e => e.UserName)
-             .FirstOrDefault(),
+                IsActive = u.IsActive,
 
-         CreatedAt = u.CreatedAt,
-         EditedAt = u.EditedAt,
+                CreatedBy = u.CreatedBy,
+                CreatedByName = u.CreatedByNavigation.UserName,
 
-         ReasonId = u.ReasonId,
-         ReasonName = _hRMSDbContext.Reasons
+                EditedBy = u.EditedBy,
+                EditedByName = u.EditedByNavigation.UserName,
+
+                CreatedAt = u.CreatedAt,
+                EditedAt = u.EditedAt,
+
+                ReasonId = u.ReasonId,          
+                ReasonName = _hRMSDbContext.Reasons
              .Where(r => r.ReasonId == u.ReasonId)
              .Select(r => r.ReasonText)
              .FirstOrDefault(),
-          IsProbation=u.IsProbation,
-          IsConfirmed=u.IsConfirmed,
-          ConfirmedDate=u.ConfirmedDate,
-          RelievedDate=u.RelievedDate,
-          JoiningDate=u.JoiningDate,
-          ProbationMonths=u.ProbationMonths
-     })
-     .ToListAsync(ct);
+                IsProbation = u.IsProbation,
+                IsConfirmed = u.IsConfirmed,
+                ConfirmedDate = u.ConfirmedDate,
+                RelievedDate = u.RelievedDate,
+                JoiningDate = u.JoiningDate,
+                ProbationMonths = u.ProbationMonths
+            }).ToListAsync(ct);
+
             return userList;
         }
 
+
+       
         public async Task<bool> CreateUserAsync(UserInDto dto, CancellationToken ct = default)
         {
-            if (dto.CreatedBy == null || dto.CreatedBy <= 0)
-                throw new ArgumentException("CreatedBy is required.");
-            if(await _hRMSDbContext.Users.AnyAsync(u => u.Email == dto.Email, ct))
-        throw new InvalidOperationException("A user with this email already exists.");
-            var user = new User
+            if (dto.CreatedBy is null or <= 0)
+                throw new ArgumentException("CreatedBy is required.", nameof(dto.CreatedBy));
+
+            var normalizedUserName = Normalize(dto.UserName);
+            var normalizedEmail = Normalize(dto.Email)?.ToLowerInvariant();
+            var normalizedEmployeeCode = Normalize(dto.EmployeeCode);
+
+            if (string.IsNullOrWhiteSpace(normalizedUserName))
+                throw new ArgumentException("UserName is required.", nameof(dto.UserName));
+            if (string.IsNullOrWhiteSpace(normalizedEmail))
+                throw new ArgumentException("Email is required.", nameof(dto.Email));
+
+            // Duplicate check in one query
+            var existingUser = await _hRMSDbContext.Users
+                .Where(u => u.UserName == normalizedUserName
+                         || u.Email == normalizedEmail
+                         || (normalizedEmployeeCode != null && u.EmployeeCode == normalizedEmployeeCode))
+                .Select(u => new { u.UserName, u.Email, u.EmployeeCode })
+                .FirstOrDefaultAsync(ct);
+
+            if (existingUser != null)
             {
-                CreatedAt = DateTime.UtcNow,
-                CreatedBy = dto.CreatedBy,
-                UserName = dto.UserName,
-                Email = dto.Email,
-                Password = dto.Password,
-                EmployeeCode = dto.EmployeeCode,
-                RoleId = dto.RoleId,
-                BranchId = dto.BranchId,
-                DepartmentId = dto.DepartmentId,
-                TeamId = dto.TeamId,
-                DesignationId = dto.DesignationId,
-                ReportingTo = dto.ReportingTo,
-                WeekScheduleId = dto.WeekScheduleId,
-                ShiftId = dto.ShiftId,
-                IsProbation=(bool)dto.IsProbation,
-                ProbationMonths=dto.ProbationMonths,
-                JoiningDate=dto.JoiningDate,
-                IsActive = dto.IsActive
-            };
-            using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
-            _hRMSDbContext.Users.Add(user);
-            await _hRMSDbContext.SaveChangesAsync(ct);
+                if (existingUser.UserName == normalizedUserName)
+                    throw new InvalidOperationException($"A user with username '{normalizedUserName}' already exists.");
+                if (existingUser.Email == normalizedEmail)
+                    throw new InvalidOperationException($"A user with email '{normalizedEmail}' already exists.");
+                if (existingUser.EmployeeCode == normalizedEmployeeCode)
+                    throw new InvalidOperationException($"A user with employee code '{normalizedEmployeeCode}' already exists.");
+            }
 
-            var reason = new Reason
+           
+            await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
+
+            try
             {
-                TableName = "Users",
-                RecordId = user.UserId,
-                OldValue = null,
-                NewValue = JsonSerializer.Serialize(user),
-                ReasonText = "Created new user",
-                EditBy = dto.CreatedBy,
-                EditedAt = DateTime.UtcNow
-            };
+               
+                var user = new User
+                {
+                    CreatedAt = DateTime.UtcNow,
+                    CreatedBy = dto.CreatedBy.Value,
+                    UserName = normalizedUserName!,
+                    Email = normalizedEmail!,
+                    Password = dto.Password,
+                    EmployeeCode = normalizedEmployeeCode,
+                    RoleId = dto.RoleId,
+                    BranchId = dto.BranchId,
+                    DepartmentId = dto.DepartmentId,
+                    TeamId = dto.TeamId,
+                    DesignationId = dto.DesignationId,
+                    ReportingTo = dto.ReportingTo,
+                    WeekScheduleId = dto.WeekScheduleId,
+                    ShiftId = dto.ShiftId,
+                    IsProbation = dto.IsProbation ?? false,
+                    ProbationMonths = dto.ProbationMonths,
+                    JoiningDate = dto.JoiningDate,
+                    IsActive = dto.IsActive
+                };
 
-            _hRMSDbContext.Reasons.Add(reason);
-            await _hRMSDbContext.SaveChangesAsync(ct);
+                _hRMSDbContext.Users.Add(user);
+                await _hRMSDbContext.SaveChangesAsync(ct); // UserId generated
 
-            user.ReasonId = reason.ReasonId;
-            await _hRMSDbContext.SaveChangesAsync(ct);
-            await transaction.CommitAsync(ct);
-            return true;
+                // Step 2: Create Reason with UserId
+                var reason = new Reason
+                {
+                    TableName = nameof(User),
+                    RecordId = user.UserId,
+                    OldValue = null,
+                    NewValue = JsonSerializer.Serialize(user, new JsonSerializerOptions { IgnoreNullValues = true }),
+                    ReasonText = "Created new user",
+                    EditBy = dto.CreatedBy.Value,
+                    EditedAt = DateTime.UtcNow
+                };
+
+                _hRMSDbContext.Reasons.Add(reason);
+                await _hRMSDbContext.SaveChangesAsync(ct); // ReasonId generated
+
+                // Step 3: Update User with ReasonId
+                user.ReasonId = reason.ReasonId;
+                await _hRMSDbContext.SaveChangesAsync(ct);
+
+                // Commit everything in one transaction
+                await transaction.CommitAsync(ct);
+
+                return true;
+            }
+            catch
+            {
+                await transaction.RollbackAsync(ct);
+                throw;
+            }
         }
+
+        private static string? Normalize(string? value) =>
+            string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
         public async Task<bool> UpdateUserAsync(UserInDto dto, CancellationToken ct = default)
         {
-            if (dto.EditedBy == null || dto.EditedBy <= 0)
-                throw new ArgumentException("EditedBy is required.");
+            if (dto.EditedBy is null or <= 0)
+                throw new ArgumentException("EditedBy is required.", nameof(dto.EditedBy));
 
-            var user = await _hRMSDbContext.Users.FindAsync(dto.UserId);
+            var user = await _hRMSDbContext.Users.FindAsync(new object[] { dto.UserId }, ct);
             if (user == null)
                 throw new KeyNotFoundException($"User with ID {dto.UserId} not found.");
 
-            var oldUserSnapshot = JsonSerializer.Serialize(user);
-
-            // Update fields
-           // user.UserName = dto.UserName;
-            //user.Email = dto.Email;
-            user.Password = dto.Password;
-            user.EmployeeCode = dto.EmployeeCode;
-            user.RoleId = dto.RoleId;
-            user.BranchId = dto.BranchId;
-            user.DepartmentId = dto.DepartmentId;
-            user.TeamId = dto.TeamId;
-            user.DesignationId = dto.DesignationId;
-            user.ReportingTo = dto.ReportingTo;
-            user.WeekScheduleId = dto.WeekScheduleId;
-            user.ShiftId = dto.ShiftId;
-            user.IsActive = dto.IsActive;
-            user.EditedAt = DateTime.UtcNow;
-            user.EditedBy = dto.EditedBy;
-            user.IsProbation = (bool)dto.IsProbation;
-            user.ProbationMonths = dto.ProbationMonths;
-            user.IsConfirmed = (bool)dto.IsConfirmed;
-            user.ConfirmedDate = dto.ConfirmedDate;
-
-            using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
-            await _hRMSDbContext.SaveChangesAsync(ct);
-
-            var reason = new Reason
+            // Snapshot before update
+            var oldUserSnapshot = JsonSerializer.Serialize(new
             {
-                TableName = "Users",
-                RecordId = user.UserId,
-                OldValue = oldUserSnapshot,
-                NewValue = JsonSerializer.Serialize(user),
-                ReasonText = dto.ReasonToEdit ?? "Updated user",
-                EditBy = dto.EditedBy,
-                EditedAt = DateTime.UtcNow
-            };
+                user.UserName,
+                user.Email,
+                user.EmployeeCode,
+                user.RoleId,
+                user.BranchId,
+                user.DepartmentId,
+                user.TeamId,
+                user.DesignationId,
+                user.ReportingTo,
+                user.WeekScheduleId,
+                user.ShiftId,
+                user.IsProbation,
+                user.ProbationMonths,
+                user.IsConfirmed,
+                user.ConfirmedDate,
+                user.IsActive
+            });
 
-            _hRMSDbContext.Reasons.Add(reason);
-            await _hRMSDbContext.SaveChangesAsync(ct);
+            // Normalize inputs
+            var normalizedUserName = dto.UserName?.Trim();
+            var normalizedEmail = dto.Email?.Trim().ToLowerInvariant();
+            var normalizedEmployeeCode = dto.EmployeeCode?.Trim();
 
-            user.ReasonId = reason.ReasonId;
-            await _hRMSDbContext.SaveChangesAsync(ct);
-            await transaction.CommitAsync(ct);
-            return true;
+            // Duplicate checks (only if changed)
+            if (!string.IsNullOrWhiteSpace(normalizedUserName) && user.UserName != normalizedUserName &&
+                await _hRMSDbContext.Users.AnyAsync(u => u.UserName == normalizedUserName && u.UserId != dto.UserId, ct))
+                throw new InvalidOperationException($"Username '{normalizedUserName}' is already in use.");
+
+            if (!string.IsNullOrWhiteSpace(normalizedEmail) && user.Email != normalizedEmail &&
+                await _hRMSDbContext.Users.AnyAsync(u => u.Email == normalizedEmail && u.UserId != dto.UserId, ct))
+                throw new InvalidOperationException($"Email '{normalizedEmail}' is already in use.");
+
+            if (!string.IsNullOrEmpty(normalizedEmployeeCode) && user.EmployeeCode != normalizedEmployeeCode &&
+                await _hRMSDbContext.Users.AnyAsync(u => u.EmployeeCode == normalizedEmployeeCode && u.UserId != dto.UserId, ct))
+                throw new InvalidOperationException($"Employee code '{normalizedEmployeeCode}' is already in use.");
+
+            // Begin transaction
+            await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
+
+            try
+            {
+                // Update fields
+                user.UserName = normalizedUserName ?? user.UserName;
+                user.Email = normalizedEmail ?? user.Email;
+                user.EmployeeCode = normalizedEmployeeCode ?? user.EmployeeCode;
+                user.Password = dto.Password;
+                user.RoleId = dto.RoleId;
+                user.BranchId = dto.BranchId;
+                user.DepartmentId = dto.DepartmentId;
+                user.TeamId = dto.TeamId;
+                user.DesignationId = dto.DesignationId;
+                user.ReportingTo = dto.ReportingTo;
+                user.WeekScheduleId = dto.WeekScheduleId;
+                user.ShiftId = dto.ShiftId;
+                user.IsActive = dto.IsActive;
+                user.EditedAt = DateTime.UtcNow;
+                user.EditedBy = dto.EditedBy;
+                user.IsProbation = dto.IsProbation ?? user.IsProbation;
+                user.ProbationMonths = dto.ProbationMonths;
+                user.IsConfirmed = dto.IsConfirmed ?? user.IsConfirmed;
+                user.ConfirmedDate = dto.ConfirmedDate;
+
+                // Reason log
+                var reason = new Reason
+                {
+                    TableName = nameof(User),
+                    RecordId = user.UserId,
+                    OldValue = oldUserSnapshot,
+                    NewValue = JsonSerializer.Serialize(new
+                    {
+                        user.UserName,
+                        user.Email,
+                        user.EmployeeCode,
+                        user.RoleId,
+                        user.BranchId,
+                        user.DepartmentId,
+                        user.TeamId,
+                        user.DesignationId,
+                        user.ReportingTo,
+                        user.WeekScheduleId,
+                        user.ShiftId,
+                        user.IsProbation,
+                        user.ProbationMonths,
+                        user.IsConfirmed,
+                        user.ConfirmedDate,
+                        user.IsActive
+                    }),
+                    ReasonText = dto.ReasonToEdit ?? "Updated user",
+                    EditBy = dto.EditedBy,
+                    EditedAt = DateTime.UtcNow
+                };
+
+                _hRMSDbContext.Reasons.Add(reason);
+
+                // Save both user + reason in one go
+                await _hRMSDbContext.SaveChangesAsync(ct);
+
+                // Link reason back to user
+                user.ReasonId = reason.ReasonId;
+
+                await _hRMSDbContext.SaveChangesAsync(ct);
+
+                // Commit transaction
+                await transaction.CommitAsync(ct);
+
+                return true;
+            }
+            catch
+            {
+                await transaction.RollbackAsync(ct);
+                throw;
+            }
         }
+
+
         public async Task<bool> DeleteUserAsync(int userId, int deletedBy, string reasonText, CancellationToken ct = default)
         {
-            var user = await _hRMSDbContext.Users.FindAsync(userId);
+            var user = await _hRMSDbContext.Users.FindAsync(new object[] { userId }, ct);
             if (user == null)
                 throw new KeyNotFoundException($"User with ID {userId} not found.");
 
-            var oldUserSnapshot = JsonSerializer.Serialize(user);
+            // Snapshot before deletion
+            var oldUserSnapshot = JsonSerializer.Serialize(new
+            {
+                user.UserId,
+                user.UserName,
+                user.Email,
+                user.EmployeeCode,
+                user.IsActive,
+                user.RelievedDate
+            });
 
+            // Mark as inactive (soft delete)
             user.IsActive = false;
             user.EditedAt = DateTime.UtcNow;
             user.EditedBy = deletedBy;
             user.RelievedDate = DateOnly.FromDateTime(DateTime.UtcNow);
-            using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
-            await _hRMSDbContext.SaveChangesAsync(ct);
 
-            var reason = new Reason
+            await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
+
+            try
             {
-                TableName = "Users",
-                RecordId = user.UserId,
-                OldValue = oldUserSnapshot,
-                NewValue = JsonSerializer.Serialize(user),
-                ReasonText = reasonText ?? "Soft deleted user",
-                EditBy = deletedBy,
-                EditedAt = DateTime.UtcNow
-            };
+                // Reason log
+                var reason = new Reason
+                {
+                    TableName = nameof(User),
+                    RecordId = user.UserId,
+                    OldValue = oldUserSnapshot,
+                    NewValue = JsonSerializer.Serialize(new
+                    {
+                        user.UserId,
+                        user.UserName,
+                        user.Email,
+                        user.EmployeeCode,
+                        user.IsActive,
+                        user.RelievedDate
+                    }),
+                    ReasonText = string.IsNullOrWhiteSpace(reasonText) ? "Soft deleted user" : reasonText,
+                    EditBy = deletedBy,
+                    EditedAt = DateTime.UtcNow
+                };
 
-            _hRMSDbContext.Reasons.Add(reason);
-            await _hRMSDbContext.SaveChangesAsync(ct);
+                _hRMSDbContext.Reasons.Add(reason);
 
-            user.ReasonId = reason.ReasonId;
-            await _hRMSDbContext.SaveChangesAsync(ct);
-            await transaction.CommitAsync(ct);
-            return true;
+                // Save both User + Reason in one go
+                await _hRMSDbContext.SaveChangesAsync(ct);
+
+                // Now update User with generated ReasonId
+                user.ReasonId = reason.ReasonId;
+                await _hRMSDbContext.SaveChangesAsync(ct);
+
+                await transaction.CommitAsync(ct);
+                return true;
+            }
+            catch
+            {
+                await transaction.RollbackAsync(ct);
+                throw;
+            }
         }
+
+
 
     }
 }
