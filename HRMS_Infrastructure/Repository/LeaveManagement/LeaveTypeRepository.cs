@@ -28,7 +28,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     LeaveLimit = leaveTypeDto.LeaveLimit,
                     IsActive = leaveTypeDto.IsActive,
                     CreatedBy = leaveTypeDto.CreatedBy,
-                    CreatedAt = DateTime.UtcNow 
+                    CreatedAt = DateTime.UtcNow,
                 };
 
                 var reason = new Reason
@@ -45,11 +45,13 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 _context.LeaveTypes.Add(leaveType);
                 _context.Reasons.Add(reason);
 
-                var created = await _context.SaveChangesAsync();
+                await _context.SaveChangesAsync();
 
                 // Now that LeaveTypeId is generated, update RecordId
                 reason.RecordId = leaveType.LeaveTypeId;
+                leaveType.ReasonId = reason.ReasonId;
 
+                _context.LeaveTypes.Update(leaveType);
                 _context.Reasons.Update(reason);
                 await _context.SaveChangesAsync();
 
@@ -71,7 +73,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
             try
             {
-                var leaveType = await _context.LeaveTypes.FindAsync(leaveTypeId);
+                var leaveType = await _context.LeaveTypes.FindAsync((short)leaveTypeId);
                 if (leaveType == null)
                     return false;
 
@@ -83,6 +85,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     NewValue = null,
                     ReasonText = $"Deleted Leave Type: {leaveType.LeaveTypeName}",
                     EditBy = 0, // This should ideally be the user ID performing the deletion
+                    EditedAt = DateTime.UtcNow
                 };
 
                 // Soft delete
@@ -183,6 +186,11 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 _context.LeaveTypes.Update(leaveType);
                 _context.Reasons.Add(reason);
                 
+                await _context.SaveChangesAsync();
+
+                // Update Reason with the generated ReasonId
+                leaveType.ReasonId = reason.ReasonId;
+                _context.LeaveTypes.Update(leaveType);
                 await _context.SaveChangesAsync();
 
                 await transaction.CommitAsync();
