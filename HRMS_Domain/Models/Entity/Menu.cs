@@ -13,17 +13,21 @@ public partial class Menu
 
     public int? MenuParentId { get; set; }
 
-    public int? CreatedBy { get; set; }
+    public int CreatedBy { get; set; }
 
     public int? EditedBy { get; set; }
 
-    public bool? IsActive { get; set; }
+    public bool IsActive { get; set; }
 
     public long? ReasonId { get; set; }
 
-    public DateTime? CreatedAt { get; set; }
+    public DateTime CreatedAt { get; set; }
 
     public DateTime? UpdatedAt { get; set; }
+
+    public virtual User CreatedByNavigation { get; set; } = null!;
+
+    public virtual User? EditedByNavigation { get; set; }
 
     public virtual ICollection<Menu> InverseMenuParent { get; set; } = new List<Menu>();
 

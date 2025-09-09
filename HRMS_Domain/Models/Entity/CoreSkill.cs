@@ -29,15 +29,15 @@ public partial class CoreSkill
     public bool? IsActive { get; set; }
 
     public int StatusId { get; set; }
+
     [JsonIgnore]
     public virtual User CreatedByNavigation { get; set; } = null!;
     [JsonIgnore]
 
     public virtual User? EditedByNavigation { get; set; }
-    [JsonIgnore]
 
     public virtual Status Status { get; set; } = null!;
-    [JsonIgnore]
 
+    [JsonIgnore]
     public virtual User User { get; set; } = null!;
 }

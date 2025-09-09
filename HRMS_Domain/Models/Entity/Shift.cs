@@ -25,6 +25,12 @@ public partial class Shift
 
     public long? ReasonId { get; set; }
 
+    public virtual ICollection<AssignShift> AssignShifts { get; set; } = new List<AssignShift>();
+
+    public virtual User CreatedByNavigation { get; set; } = null!;
+
+    public virtual User? EditedByNavigation { get; set; }
+
     public virtual ICollection<ShiftRoster> ShiftRosters { get; set; } = new List<ShiftRoster>();
 
     public virtual ICollection<User> Users { get; set; } = new List<User>();

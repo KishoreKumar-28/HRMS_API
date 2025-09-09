@@ -23,5 +23,7 @@ public partial class Role
 
     public virtual ICollection<MenuTransaction> MenuTransactions { get; set; } = new List<MenuTransaction>();
 
+    public virtual ICollection<PreviousEmployment> PreviousEmployments { get; set; } = new List<PreviousEmployment>();
+
     public virtual ICollection<User> Users { get; set; } = new List<User>();
 }
