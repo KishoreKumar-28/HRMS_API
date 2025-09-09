@@ -28,41 +28,41 @@ namespace HRMS_Application.Services.EmployeeReferenceService
             await _repo.AddEmployeeReference(dto, userId, cancellationToken);
         }
 
-        public Task DeleteEmployeeReference(int referenceId, int userId, CancellationToken cancellationToken = default)
+        public async Task DeleteEmployeeReference(int referenceId, int userId, CancellationToken cancellationToken = default)
         {
             if(referenceId <= 0)
             {
                 throw new ArgumentException("ReferenceId must be greater than zero", nameof(referenceId));
             }
-            return _repo.DeleteEmployeeReference(referenceId, userId, cancellationToken);
+            await _repo.DeleteEmployeeReference(referenceId, userId, cancellationToken);
         }
 
         // HR use
-        public Task<IEnumerable<EmployeeReference>> GetEmployeeReferenceByStatus(int? referenceId, int statusId, int userId, CancellationToken cancellationToken = default)
+        public async Task<IEnumerable<EmployeeReference>> GetEmployeeReferenceByStatus(int? referenceId, int statusId, int userId, CancellationToken cancellationToken = default)
         {
             if(statusId <= 0)
             {
                 throw new ArgumentException("StatusId must be greater than zero", nameof(statusId));
             }
-            return _repo.GetEmployeeReferenceByStatus(referenceId, statusId, userId, cancellationToken);
+            return await _repo.GetEmployeeReferenceByStatus(referenceId, statusId, userId, cancellationToken);
         }
 
-        public Task<IEnumerable<EmployeeReference>> GetEmployeeReferences(int userId, int? referenceId = null, CancellationToken cancellationToken = default)
+        public async Task<IEnumerable<EmployeeReferenceGetDto>> GetEmployeeReferences(int userId, int? referenceId = null, CancellationToken cancellationToken = default)
         {
-            return _repo.GetEmployeeReferences(userId, referenceId, cancellationToken);
+            return await _repo.GetEmployeeReferences(userId, referenceId, cancellationToken);
         }
 
-        public Task UpdateEmployeeReference(EmployeeReferenceDto dto, int userId, CancellationToken cancellationToken = default)
+        public async Task UpdateEmployeeReference(EmployeeReferenceDto dto, int userId, CancellationToken cancellationToken = default)
         {
             if (dto == null)
             {
                 throw new ArgumentNullException(nameof(dto), "EmployeeReferenceDto cannot be null");
             }
-            return _repo.UpdateEmployeeReference(dto, userId, cancellationToken);
+            await _repo.UpdateEmployeeReference(dto, userId, cancellationToken);
         }
 
         // HR use
-        public Task UpdateEmployeeReferenceStatus(int referenceId, int statusId, int userId, CancellationToken cancellationToken = default)
+        public async Task UpdateEmployeeReferenceStatus(int referenceId, int statusId, int userId, CancellationToken cancellationToken = default)
         {
             if(referenceId <= 0)
             {
@@ -72,7 +72,7 @@ namespace HRMS_Application.Services.EmployeeReferenceService
             {
                 throw new ArgumentException("StatusId must be greater than zero", nameof(statusId));
             }
-            return _repo.UpdateEmployeeReferenceStatus(referenceId, statusId, userId, cancellationToken);
-        }
+            await _repo.UpdateEmployeeReferenceStatus(referenceId, statusId, userId, cancellationToken);
+        }       
     }
 }

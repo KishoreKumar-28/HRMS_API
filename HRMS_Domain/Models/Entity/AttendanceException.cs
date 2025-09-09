@@ -5,39 +5,33 @@ namespace HRMS_Domain.Models.Entity;
 
 public partial class AttendanceException
 {
-    public int ExceptionId { get; set; }
+    public long ExceptionId { get; set; }
 
     public int UserId { get; set; }
 
     public DateOnly AttendanceDate { get; set; }
 
-    public int ExceptionTypeId { get; set; }
+    public long? PunchId { get; set; }
+
+    public string ExceptionCode { get; set; } = null!;
+
+    public short Severity { get; set; }
 
     public string? Description { get; set; }
 
-    public string Status { get; set; } = null!;
+    public bool Resolved { get; set; }
 
     public int? ResolvedBy { get; set; }
 
     public DateTime? ResolvedAt { get; set; }
 
-    public string? ResolutionComments { get; set; }
-
-    public bool IsAutoResolvable { get; set; }
-
-    public string? AutoResolutionRule { get; set; }
-
-    public List<string>? SupportingDocumentUrls { get; set; }
+    public bool IsActive { get; set; }
 
     public int CreatedBy { get; set; }
 
-    public int? EditedBy { get; set; }
-
     public DateTime CreatedAt { get; set; }
 
-    public DateTime? EditedAt { get; set; }
-
-    public virtual ExceptionTypeMaster ExceptionType { get; set; } = null!;
+    public virtual AttendancePunch? Punch { get; set; }
 
     public virtual User User { get; set; } = null!;
 }

@@ -27,7 +27,7 @@ public partial class EmployeeFamily
 
     public decimal? GratuitySharePercentage { get; set; }
 
-    public bool? IsActive { get; set; }
+    public bool IsActive { get; set; }
 
     public long? ReasonId { get; set; }
 
@@ -35,7 +35,7 @@ public partial class EmployeeFamily
 
     public int? EditedBy { get; set; }
 
-    public DateTime? CreatedAt { get; set; }
+    public DateTime CreatedAt { get; set; }
 
     public DateTime? EditedAt { get; set; }
 

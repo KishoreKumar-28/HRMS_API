@@ -23,11 +23,13 @@ public partial class AssignShift
 
     public long? ReasonId { get; set; }
 
+    public DateTime EffectiveFrom { get; set; }
+
+    public DateTime EffectiveTo { get; set; }
+
     public virtual User CreatedByNavigation { get; set; } = null!;
 
     public virtual User? EditedByNavigation { get; set; }
-
-    public virtual Shift Shift { get; set; } = null!;
 
     public virtual User User { get; set; } = null!;
 }

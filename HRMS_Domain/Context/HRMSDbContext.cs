@@ -11,7 +11,6 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
-
     public virtual DbSet<Reason> Reasons { get; set; }
 
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
@@ -24,15 +23,7 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<AttendanceLocation> AttendanceLocations { get; set; }
 
-    public virtual DbSet<AttendancePolicy> AttendancePolicies { get; set; }
-
-    public virtual DbSet<AttendancePunches2025> AttendancePunches2025s { get; set; }
-
-    public virtual DbSet<AttendancePunches2026> AttendancePunches2026s { get; set; }
-
-    public virtual DbSet<AttendancePunches2027> AttendancePunches2027s { get; set; }
-
-    public virtual DbSet<AttendancePunches2028> AttendancePunches2028s { get; set; }
+    public virtual DbSet<AttendancePunch> AttendancePunches { get; set; }
 
     public virtual DbSet<AttendanceRegularization> AttendanceRegularizations { get; set; }
 
@@ -50,19 +41,11 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<Company> Companies { get; set; }
 
-    public virtual DbSet<ConnectionTypeMaster> ConnectionTypeMasters { get; set; }
-
     public virtual DbSet<CoreSkill> CoreSkills { get; set; }
 
     public virtual DbSet<Country> Countries { get; set; }
 
-    public virtual DbSet<DailyAttendance2025> DailyAttendance2025s { get; set; }
-
-    public virtual DbSet<DailyAttendance2026> DailyAttendance2026s { get; set; }
-
-    public virtual DbSet<DailyAttendance2027> DailyAttendance2027s { get; set; }
-
-    public virtual DbSet<DailyAttendance2028> DailyAttendance2028s { get; set; }
+    public virtual DbSet<DailyAttendance> DailyAttendances { get; set; }
 
     public virtual DbSet<Department> Departments { get; set; }
 
@@ -70,23 +53,21 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<DeviceTypeMaster> DeviceTypeMasters { get; set; }
 
+    public virtual DbSet<DeviceUserMap> DeviceUserMaps { get; set; }
+
     public virtual DbSet<DrivingDatum> DrivingData { get; set; }
 
     public virtual DbSet<EmployeeAchievement> EmployeeAchievements { get; set; }
-
-    public virtual DbSet<EmployeeAttendancePolicy> EmployeeAttendancePolicies { get; set; }
 
     public virtual DbSet<EmployeeFamily> EmployeeFamilies { get; set; }
 
     public virtual DbSet<EmployeeOtherCourse> EmployeeOtherCourses { get; set; }
 
+    public virtual DbSet<EmployeeQualification> EmployeeQualifications { get; set; }
+
     public virtual DbSet<EmployeeReference> EmployeeReferences { get; set; }
 
-    public virtual DbSet<EmployeeType> EmployeeTypes { get; set; }
-
     public virtual DbSet<ExceptionLog> ExceptionLogs { get; set; }
-
-    public virtual DbSet<ExceptionTypeMaster> ExceptionTypeMasters { get; set; }
 
     public virtual DbSet<Language> Languages { get; set; }
 
@@ -105,14 +86,6 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<Menu> Menus { get; set; }
 
     public virtual DbSet<MenuTransaction> MenuTransactions { get; set; }
-
-    public virtual DbSet<MonthlyAttendanceSummary2025> MonthlyAttendanceSummary2025s { get; set; }
-
-    public virtual DbSet<MonthlyAttendanceSummary2026> MonthlyAttendanceSummary2026s { get; set; }
-
-    public virtual DbSet<MonthlyAttendanceSummary2027> MonthlyAttendanceSummary2027s { get; set; }
-
-    public virtual DbSet<MonthlyAttendanceSummary2028> MonthlyAttendanceSummary2028s { get; set; }
 
     public virtual DbSet<PassportDatum> PassportData { get; set; }
 
@@ -138,7 +111,7 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<Shift> Shifts { get; set; }
 
-    public virtual DbSet<ShiftRoster> ShiftRosters { get; set; }
+    public virtual DbSet<ShiftType> ShiftTypes { get; set; }
 
     public virtual DbSet<State> States { get; set; }
 
@@ -147,14 +120,6 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<Team> Teams { get; set; }
 
     public virtual DbSet<User> Users { get; set; }
-
-    public virtual DbSet<VCurrentMonthAttendance> VCurrentMonthAttendances { get; set; }
-
-    public virtual DbSet<VDailyAttendanceDashboard> VDailyAttendanceDashboards { get; set; }
-
-    public virtual DbSet<VExceptionSummary> VExceptionSummaries { get; set; }
-
-    public virtual DbSet<VPunchAnalysis> VPunchAnalyses { get; set; }
 
     public virtual DbSet<WeekSchedule> WeekSchedules { get; set; }
 
@@ -194,6 +159,7 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.AssignShiftId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.EffectiveFrom).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.AssignShiftCreatedByNavigations)
@@ -206,10 +172,6 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_assignshift_editedby");
 
-            entity.HasOne(d => d.Shift).WithMany(p => p.AssignShifts)
-                .HasForeignKey(d => d.ShiftId)
-                .HasConstraintName("fk_assignshift_shift");
-
             entity.HasOne(d => d.User).WithMany(p => p.AssignShiftUsers)
                 .HasForeignKey(d => d.UserId)
                 .HasConstraintName("fk_assignshift_user");
@@ -219,320 +181,99 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasKey(e => e.DeviceId).HasName("AttendanceDevices_pkey");
 
-            entity.HasIndex(e => e.ConnectionTypeId, "IX_Devices_ConnectionType");
-
-            entity.HasIndex(e => new { e.IsOnline, e.LastSyncTime }, "IX_Devices_Online");
-
-            entity.HasIndex(e => new { e.DeviceTypeId, e.LocationId }, "IX_Devices_Type_Location");
-
-            entity.Property(e => e.ApiEndpoint).HasMaxLength(200);
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
             entity.Property(e => e.DeviceName).HasMaxLength(100);
-            entity.Property(e => e.Ipaddress).HasColumnName("IPAddress");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.IsOnline).HasDefaultValue(true);
-            entity.Property(e => e.SerialNumber).HasMaxLength(100);
-            entity.Property(e => e.Settings).HasColumnType("jsonb");
-
-            entity.HasOne(d => d.ConnectionType).WithMany(p => p.AttendanceDevices)
-                .HasForeignKey(d => d.ConnectionTypeId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_Device_ConnectionType");
 
             entity.HasOne(d => d.DeviceType).WithMany(p => p.AttendanceDevices)
                 .HasForeignKey(d => d.DeviceTypeId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_Device_Type");
-
-            entity.HasOne(d => d.Location).WithMany(p => p.AttendanceDevices)
-                .HasForeignKey(d => d.LocationId)
-                .HasConstraintName("FK_Device_Location");
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_AttDev_DeviceType");
         });
 
         modelBuilder.Entity<AttendanceException>(entity =>
         {
             entity.HasKey(e => e.ExceptionId).HasName("AttendanceExceptions_pkey");
 
-            entity.HasIndex(e => e.CreatedAt, "IX_Exceptions_Created").IsDescending();
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.ExceptionCode).HasMaxLength(40);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Resolved).HasDefaultValue(false);
+            entity.Property(e => e.Severity).HasDefaultValue((short)2);
 
-            entity.HasIndex(e => new { e.ExceptionTypeId, e.Status }, "IX_Exceptions_Type_Status");
-
-            entity.HasIndex(e => new { e.UserId, e.AttendanceDate }, "IX_Exceptions_User_Date");
-
-            entity.Property(e => e.AutoResolutionRule).HasMaxLength(100);
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.IsAutoResolvable).HasDefaultValue(false);
-            entity.Property(e => e.Status)
-                .HasMaxLength(20)
-                .HasDefaultValueSql("'PENDING'::character varying");
-
-            entity.HasOne(d => d.ExceptionType).WithMany(p => p.AttendanceExceptions)
-                .HasForeignKey(d => d.ExceptionTypeId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_Exception_Type");
+            entity.HasOne(d => d.Punch).WithMany(p => p.AttendanceExceptions)
+                .HasForeignKey(d => d.PunchId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("FK_Ex_Punch");
 
             entity.HasOne(d => d.User).WithMany(p => p.AttendanceExceptions)
                 .HasForeignKey(d => d.UserId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_Exception_User");
+                .HasConstraintName("FK_Ex_User");
         });
 
         modelBuilder.Entity<AttendanceLocation>(entity =>
         {
             entity.HasKey(e => e.LocationId).HasName("AttendanceLocations_pkey");
 
-            entity.HasIndex(e => new { e.CompanyId, e.BranchId }, "IX_AttendanceLocations_Company_Branch");
-
-            entity.HasIndex(e => new { e.Latitude, e.Longitude }, "IX_AttendanceLocations_Coordinates").HasFilter("((\"Latitude\" IS NOT NULL) AND (\"Longitude\" IS NOT NULL))");
-
-            entity.Property(e => e.AllowedIpranges).HasColumnName("AllowedIPRanges");
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.IsGeoFencingEnabled).HasDefaultValue(true);
-            entity.Property(e => e.IsIprestrictionEnabled)
-                .HasDefaultValue(false)
-                .HasColumnName("IsIPRestrictionEnabled");
-            entity.Property(e => e.Latitude).HasPrecision(10, 8);
+            entity.Property(e => e.IsGeoFencingEnabled).HasDefaultValue(false);
+            entity.Property(e => e.Latitude).HasPrecision(9, 6);
             entity.Property(e => e.LocationName).HasMaxLength(100);
-            entity.Property(e => e.Longitude).HasPrecision(11, 8);
-            entity.Property(e => e.PinCode).HasMaxLength(10);
-            entity.Property(e => e.RadiusMeters).HasDefaultValue(100);
-            entity.Property(e => e.RequirePhotoCapture).HasDefaultValue(false);
-
-            entity.HasOne(d => d.Branch).WithMany(p => p.AttendanceLocations)
-                .HasForeignKey(d => d.BranchId)
-                .HasConstraintName("FK_Location_Branch");
-
-            entity.HasOne(d => d.City).WithMany(p => p.AttendanceLocations)
-                .HasForeignKey(d => d.CityId)
-                .HasConstraintName("FK_Location_City");
-
-            entity.HasOne(d => d.Company).WithMany(p => p.AttendanceLocations)
-                .HasForeignKey(d => d.CompanyId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_Location_Company");
-
-            entity.HasOne(d => d.Country).WithMany(p => p.AttendanceLocations)
-                .HasForeignKey(d => d.CountryId)
-                .HasConstraintName("FK_Location_Country");
-
-            entity.HasOne(d => d.State).WithMany(p => p.AttendanceLocations)
-                .HasForeignKey(d => d.StateId)
-                .HasConstraintName("FK_Location_State");
+            entity.Property(e => e.Longitude).HasPrecision(9, 6);
+            entity.Property(e => e.RadiusMeters).HasDefaultValue(200);
         });
 
-        modelBuilder.Entity<AttendancePolicy>(entity =>
+        modelBuilder.Entity<AttendancePunch>(entity =>
         {
-            entity.HasKey(e => e.PolicyId).HasName("AttendancePolicies_pkey");
+            entity.HasKey(e => e.PunchId).HasName("AttendancePunches_pkey");
 
-            entity.HasIndex(e => new { e.CompanyId, e.BranchId }, "IX_AttendancePolicies_Company_Branch");
+            entity.HasIndex(e => e.PunchDate, "IX_Punches_Date");
 
-            entity.Property(e => e.BreakTime)
-                .HasPrecision(4, 2)
-                .HasDefaultValueSql("1.00");
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.EarlyGoingAllowedMinutes).HasDefaultValue((short)30);
-            entity.Property(e => e.GracePeriodMinutes).HasDefaultValue((short)15);
-            entity.Property(e => e.HalfDayThresholdHours)
-                .HasPrecision(4, 2)
-                .HasDefaultValueSql("4.00");
-            entity.Property(e => e.HolidayOvertimeMultiplier)
-                .HasPrecision(3, 2)
-                .HasDefaultValueSql("2.50");
+            entity.HasIndex(e => new { e.UserId, e.PunchDate }, "IX_Punches_User_Date");
+
+            entity.HasIndex(e => new { e.UserId, e.PunchDateTime }, "UX_Punches_User_Instant").IsUnique();
+
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CreatedBy).HasDefaultValue(0);
+            entity.Property(e => e.Ipaddress).HasColumnName("IPAddress");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.IsBreakDeductible).HasDefaultValue(true);
-            entity.Property(e => e.MaxLateAllowedMinutes).HasDefaultValue((short)60);
-            entity.Property(e => e.MaxOvertimeHours)
-                .HasPrecision(4, 2)
-                .HasDefaultValueSql("4.00");
-            entity.Property(e => e.MaxWorkingHours)
-                .HasPrecision(4, 2)
-                .HasDefaultValueSql("12.00");
-            entity.Property(e => e.MinWorkingHours)
-                .HasPrecision(4, 2)
-                .HasDefaultValueSql("6.00");
-            entity.Property(e => e.OvertimeMultiplier)
-                .HasPrecision(3, 2)
-                .HasDefaultValueSql("1.50");
-            entity.Property(e => e.OvertimeStartsAfter)
-                .HasPrecision(4, 2)
-                .HasDefaultValueSql("8.00");
-            entity.Property(e => e.PolicyName).HasMaxLength(100);
-            entity.Property(e => e.StandardWorkingHours)
-                .HasPrecision(4, 2)
-                .HasDefaultValueSql("8.00");
-            entity.Property(e => e.WeekendOvertimeMultiplier)
-                .HasPrecision(3, 2)
-                .HasDefaultValueSql("2.00");
-
-            entity.HasOne(d => d.Branch).WithMany(p => p.AttendancePolicies)
-                .HasForeignKey(d => d.BranchId)
-                .HasConstraintName("FK_AttendancePolicy_Branch");
-
-            entity.HasOne(d => d.Company).WithMany(p => p.AttendancePolicies)
-                .HasForeignKey(d => d.CompanyId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_AttendancePolicy_Company");
-        });
-
-        modelBuilder.Entity<AttendancePunches2025>(entity =>
-        {
-            entity.HasKey(e => new { e.PunchId, e.PunchDate }).HasName("AttendancePunches_2025_pkey");
-
-            entity.ToTable("AttendancePunches_2025");
-
-            entity.HasIndex(e => e.PunchDate, "IX_Punches_2025_Date");
-
-            entity.HasIndex(e => e.IsProcessed, "IX_Punches_2025_Processed");
-
-            entity.HasIndex(e => e.PunchTypeId, "IX_Punches_2025_Type");
-
-            entity.HasIndex(e => new { e.UserId, e.PunchDateTime }, "IX_Punches_2025_User_DateTime").IsDescending(false, true);
-
-            entity.Property(e => e.PunchId).HasDefaultValueSql("nextval('\"AttendancePunches_PunchId_seq\"'::regclass)");
-            entity.Property(e => e.AppVersion).HasMaxLength(20);
-            entity.Property(e => e.CardNumber).HasMaxLength(50);
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.DeviceId).HasMaxLength(100);
-            entity.Property(e => e.Ipaddress).HasColumnName("IPAddress");
             entity.Property(e => e.IsProcessed).HasDefaultValue(false);
-            entity.Property(e => e.IsValidPunch).HasDefaultValue(true);
-            entity.Property(e => e.Latitude).HasPrecision(10, 8);
-            entity.Property(e => e.Longitude).HasPrecision(11, 8);
+            entity.Property(e => e.Latitude).HasPrecision(9, 6);
+            entity.Property(e => e.Longitude).HasPrecision(9, 6);
+            entity.Property(e => e.PunchDateTime).HasDefaultValueSql("CURRENT_TIMESTAMP");
 
-            entity.HasOne(d => d.DeviceType).WithMany(p => p.AttendancePunches2025s)
-                .HasForeignKey(d => d.DeviceTypeId)
-                .HasConstraintName("FK_Punch_DeviceType");
+            entity.HasOne(d => d.Device).WithMany(p => p.AttendancePunches)
+                .HasForeignKey(d => d.DeviceId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("FK_Punch_Device");
 
-            entity.HasOne(d => d.PunchMode).WithMany(p => p.AttendancePunches2025s)
+            entity.HasOne(d => d.Location).WithMany(p => p.AttendancePunches)
+                .HasForeignKey(d => d.LocationId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("FK_Punch_Location");
+
+            entity.HasOne(d => d.PunchMode).WithMany(p => p.AttendancePunches)
                 .HasForeignKey(d => d.PunchModeId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
+                .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_Punch_Mode");
 
-            entity.HasOne(d => d.PunchType).WithMany(p => p.AttendancePunches2025s)
+            entity.HasOne(d => d.PunchType).WithMany(p => p.AttendancePunches)
                 .HasForeignKey(d => d.PunchTypeId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
+                .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_Punch_Type");
-        });
 
-        modelBuilder.Entity<AttendancePunches2026>(entity =>
-        {
-            entity.HasKey(e => new { e.PunchId, e.PunchDate }).HasName("AttendancePunches_2026_pkey");
-
-            entity.ToTable("AttendancePunches_2026");
-
-            entity.HasIndex(e => e.PunchDate, "IX_Punches_2026_Date");
-
-            entity.HasIndex(e => e.IsProcessed, "IX_Punches_2026_Processed");
-
-            entity.HasIndex(e => e.PunchTypeId, "IX_Punches_2026_Type");
-
-            entity.HasIndex(e => new { e.UserId, e.PunchDateTime }, "IX_Punches_2026_User_DateTime").IsDescending(false, true);
-
-            entity.Property(e => e.PunchId).HasDefaultValueSql("nextval('\"AttendancePunches_PunchId_seq\"'::regclass)");
-            entity.Property(e => e.AppVersion).HasMaxLength(20);
-            entity.Property(e => e.CardNumber).HasMaxLength(50);
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.DeviceId).HasMaxLength(100);
-            entity.Property(e => e.Ipaddress).HasColumnName("IPAddress");
-            entity.Property(e => e.IsProcessed).HasDefaultValue(false);
-            entity.Property(e => e.IsValidPunch).HasDefaultValue(true);
-            entity.Property(e => e.Latitude).HasPrecision(10, 8);
-            entity.Property(e => e.Longitude).HasPrecision(11, 8);
-
-            entity.HasOne(d => d.DeviceType).WithMany(p => p.AttendancePunches2026s)
-                .HasForeignKey(d => d.DeviceTypeId)
-                .HasConstraintName("FK_Punch_DeviceType");
-
-            entity.HasOne(d => d.PunchMode).WithMany(p => p.AttendancePunches2026s)
-                .HasForeignKey(d => d.PunchModeId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_Punch_Mode");
-
-            entity.HasOne(d => d.PunchType).WithMany(p => p.AttendancePunches2026s)
-                .HasForeignKey(d => d.PunchTypeId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_Punch_Type");
-        });
-
-        modelBuilder.Entity<AttendancePunches2027>(entity =>
-        {
-            entity.HasKey(e => new { e.PunchId, e.PunchDate }).HasName("AttendancePunches_2027_pkey");
-
-            entity.ToTable("AttendancePunches_2027");
-
-            entity.HasIndex(e => e.PunchDate, "IX_Punches_2027_Date");
-
-            entity.HasIndex(e => e.IsProcessed, "IX_Punches_2027_Processed");
-
-            entity.HasIndex(e => e.PunchTypeId, "IX_Punches_2027_Type");
-
-            entity.HasIndex(e => new { e.UserId, e.PunchDateTime }, "IX_Punches_2027_User_DateTime").IsDescending(false, true);
-
-            entity.Property(e => e.PunchId).HasDefaultValueSql("nextval('\"AttendancePunches_PunchId_seq\"'::regclass)");
-            entity.Property(e => e.AppVersion).HasMaxLength(20);
-            entity.Property(e => e.CardNumber).HasMaxLength(50);
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.DeviceId).HasMaxLength(100);
-            entity.Property(e => e.Ipaddress).HasColumnName("IPAddress");
-            entity.Property(e => e.IsProcessed).HasDefaultValue(false);
-            entity.Property(e => e.IsValidPunch).HasDefaultValue(true);
-            entity.Property(e => e.Latitude).HasPrecision(10, 8);
-            entity.Property(e => e.Longitude).HasPrecision(11, 8);
-
-            entity.HasOne(d => d.DeviceType).WithMany(p => p.AttendancePunches2027s)
-                .HasForeignKey(d => d.DeviceTypeId)
-                .HasConstraintName("FK_Punch_DeviceType");
-
-            entity.HasOne(d => d.PunchMode).WithMany(p => p.AttendancePunches2027s)
-                .HasForeignKey(d => d.PunchModeId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_Punch_Mode");
-
-            entity.HasOne(d => d.PunchType).WithMany(p => p.AttendancePunches2027s)
-                .HasForeignKey(d => d.PunchTypeId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_Punch_Type");
-        });
-
-        modelBuilder.Entity<AttendancePunches2028>(entity =>
-        {
-            entity.HasKey(e => new { e.PunchId, e.PunchDate }).HasName("AttendancePunches_2028_pkey");
-
-            entity.ToTable("AttendancePunches_2028");
-
-            entity.HasIndex(e => e.PunchDate, "IX_Punches_2028_Date");
-
-            entity.HasIndex(e => e.IsProcessed, "IX_Punches_2028_Processed");
-
-            entity.HasIndex(e => e.PunchTypeId, "IX_Punches_2028_Type");
-
-            entity.HasIndex(e => new { e.UserId, e.PunchDateTime }, "IX_Punches_2028_User_DateTime").IsDescending(false, true);
-
-            entity.Property(e => e.PunchId).HasDefaultValueSql("nextval('\"AttendancePunches_PunchId_seq\"'::regclass)");
-            entity.Property(e => e.AppVersion).HasMaxLength(20);
-            entity.Property(e => e.CardNumber).HasMaxLength(50);
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.DeviceId).HasMaxLength(100);
-            entity.Property(e => e.Ipaddress).HasColumnName("IPAddress");
-            entity.Property(e => e.IsProcessed).HasDefaultValue(false);
-            entity.Property(e => e.IsValidPunch).HasDefaultValue(true);
-            entity.Property(e => e.Latitude).HasPrecision(10, 8);
-            entity.Property(e => e.Longitude).HasPrecision(11, 8);
-
-            entity.HasOne(d => d.DeviceType).WithMany(p => p.AttendancePunches2028s)
-                .HasForeignKey(d => d.DeviceTypeId)
-                .HasConstraintName("FK_Punch_DeviceType");
-
-            entity.HasOne(d => d.PunchMode).WithMany(p => p.AttendancePunches2028s)
-                .HasForeignKey(d => d.PunchModeId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_Punch_Mode");
-
-            entity.HasOne(d => d.PunchType).WithMany(p => p.AttendancePunches2028s)
-                .HasForeignKey(d => d.PunchTypeId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_Punch_Type");
+            entity.HasOne(d => d.User).WithMany(p => p.AttendancePunches)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("FK_Punch_User");
         });
 
         modelBuilder.Entity<AttendanceRegularization>(entity =>
@@ -541,41 +282,27 @@ public partial class HRMSDbContext : DbContext
 
             entity.ToTable("AttendanceRegularization");
 
-            entity.HasIndex(e => new { e.L1approverUserId, e.L2approverUserId }, "IX_Regularization_Approvers");
-
-            entity.HasIndex(e => e.SubmittedAt, "IX_Regularization_Submitted").IsDescending();
-
-            entity.HasIndex(e => new { e.RegularizationTypeId, e.Status }, "IX_Regularization_Type_Status");
-
-            entity.HasIndex(e => new { e.UserId, e.AttendanceDate }, "IX_Regularization_User_Date");
-
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.L1approvedAt).HasColumnName("L1ApprovedAt");
-            entity.Property(e => e.L1approverUserId).HasColumnName("L1ApproverUserId");
-            entity.Property(e => e.L1comments).HasColumnName("L1Comments");
-            entity.Property(e => e.L1status)
-                .HasMaxLength(20)
-                .HasColumnName("L1Status");
-            entity.Property(e => e.L2approvedAt).HasColumnName("L2ApprovedAt");
-            entity.Property(e => e.L2approverUserId).HasColumnName("L2ApproverUserId");
-            entity.Property(e => e.L2comments).HasColumnName("L2Comments");
-            entity.Property(e => e.L2status)
-                .HasMaxLength(20)
-                .HasColumnName("L2Status");
-            entity.Property(e => e.Status)
+            entity.Property(e => e.ApprovalStatus)
                 .HasMaxLength(20)
                 .HasDefaultValueSql("'PENDING'::character varying");
-            entity.Property(e => e.SubmittedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
 
             entity.HasOne(d => d.RegularizationType).WithMany(p => p.AttendanceRegularizations)
                 .HasForeignKey(d => d.RegularizationTypeId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_Regularization_Type");
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_Reg_Type");
+
+            entity.HasOne(d => d.RequestedStatus).WithMany(p => p.AttendanceRegularizations)
+                .HasForeignKey(d => d.RequestedStatusId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("FK_Reg_Status");
 
             entity.HasOne(d => d.User).WithMany(p => p.AttendanceRegularizations)
                 .HasForeignKey(d => d.UserId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_Regularization_User");
+                .HasConstraintName("FK_Reg_User");
         });
 
         modelBuilder.Entity<AttendanceStatusMaster>(entity =>
@@ -586,9 +313,9 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasIndex(e => e.StatusCode, "AttendanceStatusMaster_StatusCode_key").IsUnique();
 
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.DisplayColor).HasMaxLength(7);
-            entity.Property(e => e.DisplayOrder).HasDefaultValue((short)999);
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.IsCountedAsPresent).HasDefaultValue(false);
             entity.Property(e => e.IsDeductible).HasDefaultValue(false);
@@ -736,24 +463,6 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.Name).HasMaxLength(50);
         });
 
-        modelBuilder.Entity<ConnectionTypeMaster>(entity =>
-        {
-            entity.HasKey(e => e.ConnectionTypeId).HasName("ConnectionTypeMaster_pkey");
-
-            entity.ToTable("ConnectionTypeMaster");
-
-            entity.HasIndex(e => e.ConnectionTypeCode, "ConnectionTypeMaster_ConnectionTypeCode_key").IsUnique();
-
-            entity.Property(e => e.ConnectionTypeCode).HasMaxLength(20);
-            entity.Property(e => e.ConnectionTypeName).HasMaxLength(50);
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.DisplayOrder).HasDefaultValue((short)999);
-            entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.IsRealTime).HasDefaultValue(true);
-            entity.Property(e => e.IsSecure).HasDefaultValue(true);
-            entity.Property(e => e.RequiresInternet).HasDefaultValue(true);
-        });
-
         modelBuilder.Entity<CoreSkill>(entity =>
         {
             entity.HasKey(e => e.SkillId).HasName("CoreSkills_pkey");
@@ -806,136 +515,30 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_role_editedby");
         });
 
-        modelBuilder.Entity<DailyAttendance2025>(entity =>
+        modelBuilder.Entity<DailyAttendance>(entity =>
         {
-            entity.HasKey(e => new { e.AttendanceId, e.AttendanceDate }).HasName("DailyAttendance_2025_pkey");
+            entity.HasKey(e => e.AttendanceId).HasName("DailyAttendance_pkey");
 
-            entity.ToTable("DailyAttendance_2025");
+            entity.ToTable("DailyAttendance");
 
-            entity.HasIndex(e => e.AttendanceDate, "IX_DailyAttendance_2025_Date");
+            entity.HasIndex(e => new { e.UserId, e.AttendanceDate }, "UQ_User_Date").IsUnique();
 
-            entity.HasIndex(e => e.AttendanceStatusId, "IX_DailyAttendance_2025_Status");
-
-            entity.HasIndex(e => new { e.UserId, e.AttendanceDate }, "IX_DailyAttendance_2025_User_Date").IsDescending(false, true);
-
-            entity.Property(e => e.AttendanceId).HasDefaultValueSql("nextval('\"DailyAttendance_AttendanceId_seq\"'::regclass)");
-            entity.Property(e => e.AttendanceStatusId).HasDefaultValue(2);
             entity.Property(e => e.BreakHours).HasPrecision(5, 2);
-            entity.Property(e => e.CheckInIp).HasColumnName("CheckInIP");
-            entity.Property(e => e.CheckOutIp).HasColumnName("CheckOutIP");
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.DeviceInfo).HasColumnType("jsonb");
-            entity.Property(e => e.EarlyLeaveMinutes).HasDefaultValue((short)0);
-            entity.Property(e => e.IsApproved).HasDefaultValue(false);
-            entity.Property(e => e.IsManualEntry).HasDefaultValue(false);
-            entity.Property(e => e.LateMinutes).HasDefaultValue((short)0);
-            entity.Property(e => e.OvertimeHours).HasPrecision(5, 2);
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.TotalHours).HasPrecision(5, 2);
             entity.Property(e => e.WorkingHours).HasPrecision(5, 2);
 
-            entity.HasOne(d => d.AttendanceStatus).WithMany(p => p.DailyAttendance2025s)
+            entity.HasOne(d => d.AttendanceStatus).WithMany(p => p.DailyAttendances)
                 .HasForeignKey(d => d.AttendanceStatusId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_DailyAttendance_Status");
-        });
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_Daily_Status");
 
-        modelBuilder.Entity<DailyAttendance2026>(entity =>
-        {
-            entity.HasKey(e => new { e.AttendanceId, e.AttendanceDate }).HasName("DailyAttendance_2026_pkey");
-
-            entity.ToTable("DailyAttendance_2026");
-
-            entity.HasIndex(e => e.AttendanceDate, "IX_DailyAttendance_2026_Date");
-
-            entity.HasIndex(e => e.AttendanceStatusId, "IX_DailyAttendance_2026_Status");
-
-            entity.HasIndex(e => new { e.UserId, e.AttendanceDate }, "IX_DailyAttendance_2026_User_Date").IsDescending(false, true);
-
-            entity.Property(e => e.AttendanceId).HasDefaultValueSql("nextval('\"DailyAttendance_AttendanceId_seq\"'::regclass)");
-            entity.Property(e => e.AttendanceStatusId).HasDefaultValue(2);
-            entity.Property(e => e.BreakHours).HasPrecision(5, 2);
-            entity.Property(e => e.CheckInIp).HasColumnName("CheckInIP");
-            entity.Property(e => e.CheckOutIp).HasColumnName("CheckOutIP");
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.DeviceInfo).HasColumnType("jsonb");
-            entity.Property(e => e.EarlyLeaveMinutes).HasDefaultValue((short)0);
-            entity.Property(e => e.IsApproved).HasDefaultValue(false);
-            entity.Property(e => e.IsManualEntry).HasDefaultValue(false);
-            entity.Property(e => e.LateMinutes).HasDefaultValue((short)0);
-            entity.Property(e => e.OvertimeHours).HasPrecision(5, 2);
-            entity.Property(e => e.TotalHours).HasPrecision(5, 2);
-            entity.Property(e => e.WorkingHours).HasPrecision(5, 2);
-
-            entity.HasOne(d => d.AttendanceStatus).WithMany(p => p.DailyAttendance2026s)
-                .HasForeignKey(d => d.AttendanceStatusId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_DailyAttendance_Status");
-        });
-
-        modelBuilder.Entity<DailyAttendance2027>(entity =>
-        {
-            entity.HasKey(e => new { e.AttendanceId, e.AttendanceDate }).HasName("DailyAttendance_2027_pkey");
-
-            entity.ToTable("DailyAttendance_2027");
-
-            entity.HasIndex(e => e.AttendanceDate, "IX_DailyAttendance_2027_Date");
-
-            entity.HasIndex(e => e.AttendanceStatusId, "IX_DailyAttendance_2027_Status");
-
-            entity.HasIndex(e => new { e.UserId, e.AttendanceDate }, "IX_DailyAttendance_2027_User_Date").IsDescending(false, true);
-
-            entity.Property(e => e.AttendanceId).HasDefaultValueSql("nextval('\"DailyAttendance_AttendanceId_seq\"'::regclass)");
-            entity.Property(e => e.AttendanceStatusId).HasDefaultValue(2);
-            entity.Property(e => e.BreakHours).HasPrecision(5, 2);
-            entity.Property(e => e.CheckInIp).HasColumnName("CheckInIP");
-            entity.Property(e => e.CheckOutIp).HasColumnName("CheckOutIP");
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.DeviceInfo).HasColumnType("jsonb");
-            entity.Property(e => e.EarlyLeaveMinutes).HasDefaultValue((short)0);
-            entity.Property(e => e.IsApproved).HasDefaultValue(false);
-            entity.Property(e => e.IsManualEntry).HasDefaultValue(false);
-            entity.Property(e => e.LateMinutes).HasDefaultValue((short)0);
-            entity.Property(e => e.OvertimeHours).HasPrecision(5, 2);
-            entity.Property(e => e.TotalHours).HasPrecision(5, 2);
-            entity.Property(e => e.WorkingHours).HasPrecision(5, 2);
-
-            entity.HasOne(d => d.AttendanceStatus).WithMany(p => p.DailyAttendance2027s)
-                .HasForeignKey(d => d.AttendanceStatusId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_DailyAttendance_Status");
-        });
-
-        modelBuilder.Entity<DailyAttendance2028>(entity =>
-        {
-            entity.HasKey(e => new { e.AttendanceId, e.AttendanceDate }).HasName("DailyAttendance_2028_pkey");
-
-            entity.ToTable("DailyAttendance_2028");
-
-            entity.HasIndex(e => e.AttendanceDate, "IX_DailyAttendance_2028_Date");
-
-            entity.HasIndex(e => e.AttendanceStatusId, "IX_DailyAttendance_2028_Status");
-
-            entity.HasIndex(e => new { e.UserId, e.AttendanceDate }, "IX_DailyAttendance_2028_User_Date").IsDescending(false, true);
-
-            entity.Property(e => e.AttendanceId).HasDefaultValueSql("nextval('\"DailyAttendance_AttendanceId_seq\"'::regclass)");
-            entity.Property(e => e.AttendanceStatusId).HasDefaultValue(2);
-            entity.Property(e => e.BreakHours).HasPrecision(5, 2);
-            entity.Property(e => e.CheckInIp).HasColumnName("CheckInIP");
-            entity.Property(e => e.CheckOutIp).HasColumnName("CheckOutIP");
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.DeviceInfo).HasColumnType("jsonb");
-            entity.Property(e => e.EarlyLeaveMinutes).HasDefaultValue((short)0);
-            entity.Property(e => e.IsApproved).HasDefaultValue(false);
-            entity.Property(e => e.IsManualEntry).HasDefaultValue(false);
-            entity.Property(e => e.LateMinutes).HasDefaultValue((short)0);
-            entity.Property(e => e.OvertimeHours).HasPrecision(5, 2);
-            entity.Property(e => e.TotalHours).HasPrecision(5, 2);
-            entity.Property(e => e.WorkingHours).HasPrecision(5, 2);
-
-            entity.HasOne(d => d.AttendanceStatus).WithMany(p => p.DailyAttendance2028s)
-                .HasForeignKey(d => d.AttendanceStatusId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_DailyAttendance_Status");
+            entity.HasOne(d => d.User).WithMany(p => p.DailyAttendances)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("FK_Daily_User");
         });
 
         modelBuilder.Entity<Department>(entity =>
@@ -990,14 +593,35 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasIndex(e => e.DeviceTypeCode, "DeviceTypeMaster_DeviceTypeCode_key").IsUnique();
 
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
             entity.Property(e => e.DeviceTypeCode).HasMaxLength(30);
             entity.Property(e => e.DeviceTypeName).HasMaxLength(100);
-            entity.Property(e => e.DisplayOrder).HasDefaultValue((short)999);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.IsPortable).HasDefaultValue(false);
-            entity.Property(e => e.RequiresInstallation).HasDefaultValue(true);
-            entity.Property(e => e.SupportedPunchModes).HasColumnType("character varying(100)[]");
+        });
+
+        modelBuilder.Entity<DeviceUserMap>(entity =>
+        {
+            entity.HasKey(e => e.DeviceUserMapId).HasName("DeviceUserMap_pkey");
+
+            entity.ToTable("DeviceUserMap");
+
+            entity.HasIndex(e => new { e.DeviceId, e.DeviceUserCode }, "UQ_Device_UserCode").IsUnique();
+
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.DeviceUserCode).HasMaxLength(100);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.Device).WithMany(p => p.DeviceUserMaps)
+                .HasForeignKey(d => d.DeviceId)
+                .HasConstraintName("FK_DevMap_Device");
+
+            entity.HasOne(d => d.User).WithMany(p => p.DeviceUserMaps)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("FK_DevMap_User");
         });
 
         modelBuilder.Entity<DrivingDatum>(entity =>
@@ -1057,28 +681,6 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_employeeachievements_user");
         });
 
-        modelBuilder.Entity<EmployeeAttendancePolicy>(entity =>
-        {
-            entity.HasKey(e => e.MappingId).HasName("EmployeeAttendancePolicies_pkey");
-
-            entity.HasIndex(e => new { e.UserId, e.EffectiveFrom }, "EmployeeAttendancePolicies_UserId_EffectiveFrom_key").IsUnique();
-
-            entity.HasIndex(e => new { e.UserId, e.EffectiveFrom, e.EffectiveTo }, "IX_EmpPolicies_User_Effective");
-
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.IsActive).HasDefaultValue(true);
-
-            entity.HasOne(d => d.Policy).WithMany(p => p.EmployeeAttendancePolicies)
-                .HasForeignKey(d => d.PolicyId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_EmpPolicy_Policy");
-
-            entity.HasOne(d => d.User).WithMany(p => p.EmployeeAttendancePolicies)
-                .HasForeignKey(d => d.UserId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_EmpPolicy_User");
-        });
-
         modelBuilder.Entity<EmployeeFamily>(entity =>
         {
             entity.HasKey(e => e.FamilyId).HasName("EmployeeFamily_pkey");
@@ -1136,6 +738,37 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_editedby");
         });
 
+        modelBuilder.Entity<EmployeeQualification>(entity =>
+        {
+            entity.HasKey(e => e.QualificationId).HasName("EmployeeQualification_pkey");
+
+            entity.ToTable("EmployeeQualification");
+
+            entity.Property(e => e.QualificationId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CourseAppraisal).HasMaxLength(50);
+            entity.Property(e => e.CourseType).HasMaxLength(100);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.Institute).HasMaxLength(100);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.MediumOfInstruction).HasMaxLength(100);
+            entity.Property(e => e.Qualification).HasMaxLength(200);
+            entity.Property(e => e.Specialization).HasMaxLength(100);
+            entity.Property(e => e.University).HasMaxLength(100);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.EmployeeQualificationCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_employeequalification_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.EmployeeQualificationEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .HasConstraintName("fk_employeequalification_editedby");
+
+            entity.HasOne(d => d.User).WithMany(p => p.EmployeeQualificationUsers)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("fk_employeequalification_user");
+        });
+
         modelBuilder.Entity<EmployeeReference>(entity =>
         {
             entity.HasKey(e => e.ReferenceId).HasName("EmployeeReference_pkey");
@@ -1155,41 +788,24 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.PhoneNo).HasMaxLength(15);
             entity.Property(e => e.ReferrerName).HasMaxLength(100);
 
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.EmployeeReferenceCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_empref_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.EmployeeReferenceEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_empref_editedby");
+
             entity.HasOne(d => d.Status).WithMany(p => p.EmployeeReferences)
                 .HasForeignKey(d => d.StatusId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("fk_empref_status");
 
-            entity.HasOne(d => d.User).WithMany(p => p.EmployeeReferences)
+            entity.HasOne(d => d.User).WithMany(p => p.EmployeeReferenceUsers)
                 .HasForeignKey(d => d.UserId)
                 .HasConstraintName("fk_empref_user");
-        });
-
-        modelBuilder.Entity<EmployeeType>(entity =>
-        {
-            entity.HasKey(e => e.EmpTypeId).HasName("employee_types_pkey");
-
-            entity.ToTable("employee_types");
-
-            entity.Property(e => e.EmpTypeId)
-                .UseIdentityAlwaysColumn()
-                .HasColumnName("emp_type_id");
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone")
-                .HasColumnName("created_at");
-            entity.Property(e => e.CreatedBy).HasColumnName("created_by");
-            entity.Property(e => e.EditedBy).HasColumnName("edited_by");
-            entity.Property(e => e.EmpType)
-                .HasMaxLength(50)
-                .HasColumnName("emp_type");
-            entity.Property(e => e.IsActive)
-                .HasDefaultValue(true)
-                .HasColumnName("is_active");
-            entity.Property(e => e.ReasonId).HasColumnName("reason_id");
-            entity.Property(e => e.UpdatedAt)
-                .HasColumnType("timestamp without time zone")
-                .HasColumnName("updated_at");
         });
 
         modelBuilder.Entity<ExceptionLog>(entity =>
@@ -1197,28 +813,6 @@ public partial class HRMSDbContext : DbContext
             entity.HasKey(e => e.Id).HasName("ExceptionLogs_pkey");
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-        });
-
-        modelBuilder.Entity<ExceptionTypeMaster>(entity =>
-        {
-            entity.HasKey(e => e.ExceptionTypeId).HasName("ExceptionTypeMaster_pkey");
-
-            entity.ToTable("ExceptionTypeMaster");
-
-            entity.HasIndex(e => e.ExceptionTypeCode, "ExceptionTypeMaster_ExceptionTypeCode_key").IsUnique();
-
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.DisplayColor).HasMaxLength(7);
-            entity.Property(e => e.DisplayOrder).HasDefaultValue((short)999);
-            entity.Property(e => e.ExceptionTypeCode).HasMaxLength(30);
-            entity.Property(e => e.ExceptionTypeName).HasMaxLength(100);
-            entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.IsAutoResolvable).HasDefaultValue(false);
-            entity.Property(e => e.NotificationRequired).HasDefaultValue(true);
-            entity.Property(e => e.RequiresApproval).HasDefaultValue(true);
-            entity.Property(e => e.Severity)
-                .HasMaxLength(10)
-                .HasDefaultValueSql("'MEDIUM'::character varying");
         });
 
         modelBuilder.Entity<Language>(entity =>
@@ -1267,67 +861,29 @@ public partial class HRMSDbContext : DbContext
 
         modelBuilder.Entity<LeaveTransaction>(entity =>
         {
-            entity.HasKey(e => e.LeaveTransactionId).HasName("leave_transactions_pkey");
+            entity.HasKey(e => e.LeaveTransactionId).HasName("LeaveTransactions_pkey");
 
-            entity.ToTable("leave_transactions");
-
-            entity.Property(e => e.LeaveTransactionId)
-                .UseIdentityAlwaysColumn()
-                .HasColumnName("leave_transaction_id");
-            entity.Property(e => e.ApprovedBy).HasColumnName("approved_by");
+            entity.Property(e => e.LeaveTransactionId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt)
                 .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone")
-                .HasColumnName("created_at");
-            entity.Property(e => e.CreatedBy).HasColumnName("created_by");
-            entity.Property(e => e.EditedBy).HasColumnName("edited_by");
-            entity.Property(e => e.FromDate).HasColumnName("from_date");
-            entity.Property(e => e.IsActive)
-                .HasDefaultValue(true)
-                .HasColumnName("is_active");
-            entity.Property(e => e.IsApproved)
-                .HasDefaultValue(false)
-                .HasColumnName("is_approved");
-            entity.Property(e => e.LeaveDetail).HasColumnName("leave_detail");
-            entity.Property(e => e.LeaveReason)
-                .HasMaxLength(200)
-                .HasColumnName("leave_reason");
-            entity.Property(e => e.LeaveTypeId).HasColumnName("leave_type_id");
-            entity.Property(e => e.NumberOfDays).HasColumnName("number_of_days");
-            entity.Property(e => e.ReasonId).HasColumnName("reason_id");
-            entity.Property(e => e.ToDate).HasColumnName("to_date");
-            entity.Property(e => e.UpdatedAt)
-                .HasColumnType("timestamp without time zone")
-                .HasColumnName("updated_at");
-            entity.Property(e => e.UserId).HasColumnName("user_id");
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.IsApproved).HasDefaultValue(false);
+            entity.Property(e => e.LeaveReason).HasMaxLength(200);
+            entity.Property(e => e.UpdatedAt).HasColumnType("timestamp without time zone");
         });
 
         modelBuilder.Entity<LeaveType>(entity =>
         {
-            entity.HasKey(e => e.LeaveTypeId).HasName("leave_types_pkey");
+            entity.HasKey(e => e.LeaveTypeId).HasName("LeaveTypes_pkey");
 
-            entity.ToTable("leave_types");
-
-            entity.Property(e => e.LeaveTypeId)
-                .UseIdentityAlwaysColumn()
-                .HasColumnName("leave_type_id");
+            entity.Property(e => e.LeaveTypeId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt)
                 .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone")
-                .HasColumnName("created_at");
-            entity.Property(e => e.CreatedBy).HasColumnName("created_by");
-            entity.Property(e => e.EditedBy).HasColumnName("edited_by");
-            entity.Property(e => e.IsActive)
-                .HasDefaultValue(true)
-                .HasColumnName("is_active");
-            entity.Property(e => e.LeaveLimit).HasColumnName("leave_limit");
-            entity.Property(e => e.LeaveType1)
-                .HasMaxLength(50)
-                .HasColumnName("leave_type");
-            entity.Property(e => e.ReasonId).HasColumnName("reason_id");
-            entity.Property(e => e.UpdatedAt)
-                .HasColumnType("timestamp without time zone")
-                .HasColumnName("updated_at");
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.LeaveTypeName).HasMaxLength(50);
+            entity.Property(e => e.UpdatedAt).HasColumnType("timestamp without time zone");
         });
 
         modelBuilder.Entity<MaritalDatum>(entity =>
@@ -1434,126 +990,6 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_menutr_role");
         });
 
-        modelBuilder.Entity<MonthlyAttendanceSummary2025>(entity =>
-        {
-            entity.HasKey(e => new { e.SummaryId, e.SummaryDate }).HasName("MonthlyAttendanceSummary_2025_pkey");
-
-            entity.ToTable("MonthlyAttendanceSummary_2025");
-
-            entity.HasIndex(e => new { e.UserId, e.Year, e.Month }, "IX_MonthlySummary_2025_UserYearMonth");
-
-            entity.HasIndex(e => new { e.UserId, e.Year, e.Month, e.SummaryDate }, "MonthlyAttendanceSummary_2025_UserId_Year_Month_SummaryDate_key").IsUnique();
-
-            entity.Property(e => e.SummaryId).HasDefaultValueSql("nextval('\"MonthlyAttendanceSummary_SummaryId_seq\"'::regclass)");
-            entity.Property(e => e.AbsentDays).HasDefaultValue((short)0);
-            entity.Property(e => e.CompliancePercentage).HasPrecision(5, 2);
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.EarlyLeaveDays).HasDefaultValue((short)0);
-            entity.Property(e => e.HalfDays).HasDefaultValue((short)0);
-            entity.Property(e => e.HolidayDays).HasDefaultValue((short)0);
-            entity.Property(e => e.IsApproved).HasDefaultValue(false);
-            entity.Property(e => e.IsLocked).HasDefaultValue(false);
-            entity.Property(e => e.LateDays).HasDefaultValue((short)0);
-            entity.Property(e => e.LeaveDays).HasDefaultValue((short)0);
-            entity.Property(e => e.OvertimeHours).HasPrecision(8, 2);
-            entity.Property(e => e.PresentDays).HasDefaultValue((short)0);
-            entity.Property(e => e.RegularHours).HasPrecision(8, 2);
-            entity.Property(e => e.TotalEarlyLeaveMinutes).HasDefaultValue(0);
-            entity.Property(e => e.TotalLateMinutes).HasDefaultValue(0);
-            entity.Property(e => e.TotalWorkedHours).HasPrecision(8, 2);
-            entity.Property(e => e.WeekendDays).HasDefaultValue((short)0);
-        });
-
-        modelBuilder.Entity<MonthlyAttendanceSummary2026>(entity =>
-        {
-            entity.HasKey(e => new { e.SummaryId, e.SummaryDate }).HasName("MonthlyAttendanceSummary_2026_pkey");
-
-            entity.ToTable("MonthlyAttendanceSummary_2026");
-
-            entity.HasIndex(e => new { e.UserId, e.Year, e.Month }, "IX_MonthlySummary_2026_UserYearMonth");
-
-            entity.HasIndex(e => new { e.UserId, e.Year, e.Month, e.SummaryDate }, "MonthlyAttendanceSummary_2026_UserId_Year_Month_SummaryDate_key").IsUnique();
-
-            entity.Property(e => e.SummaryId).HasDefaultValueSql("nextval('\"MonthlyAttendanceSummary_SummaryId_seq\"'::regclass)");
-            entity.Property(e => e.AbsentDays).HasDefaultValue((short)0);
-            entity.Property(e => e.CompliancePercentage).HasPrecision(5, 2);
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.EarlyLeaveDays).HasDefaultValue((short)0);
-            entity.Property(e => e.HalfDays).HasDefaultValue((short)0);
-            entity.Property(e => e.HolidayDays).HasDefaultValue((short)0);
-            entity.Property(e => e.IsApproved).HasDefaultValue(false);
-            entity.Property(e => e.IsLocked).HasDefaultValue(false);
-            entity.Property(e => e.LateDays).HasDefaultValue((short)0);
-            entity.Property(e => e.LeaveDays).HasDefaultValue((short)0);
-            entity.Property(e => e.OvertimeHours).HasPrecision(8, 2);
-            entity.Property(e => e.PresentDays).HasDefaultValue((short)0);
-            entity.Property(e => e.RegularHours).HasPrecision(8, 2);
-            entity.Property(e => e.TotalEarlyLeaveMinutes).HasDefaultValue(0);
-            entity.Property(e => e.TotalLateMinutes).HasDefaultValue(0);
-            entity.Property(e => e.TotalWorkedHours).HasPrecision(8, 2);
-            entity.Property(e => e.WeekendDays).HasDefaultValue((short)0);
-        });
-
-        modelBuilder.Entity<MonthlyAttendanceSummary2027>(entity =>
-        {
-            entity.HasKey(e => new { e.SummaryId, e.SummaryDate }).HasName("MonthlyAttendanceSummary_2027_pkey");
-
-            entity.ToTable("MonthlyAttendanceSummary_2027");
-
-            entity.HasIndex(e => new { e.UserId, e.Year, e.Month }, "IX_MonthlySummary_2027_UserYearMonth");
-
-            entity.HasIndex(e => new { e.UserId, e.Year, e.Month, e.SummaryDate }, "MonthlyAttendanceSummary_2027_UserId_Year_Month_SummaryDate_key").IsUnique();
-
-            entity.Property(e => e.SummaryId).HasDefaultValueSql("nextval('\"MonthlyAttendanceSummary_SummaryId_seq\"'::regclass)");
-            entity.Property(e => e.AbsentDays).HasDefaultValue((short)0);
-            entity.Property(e => e.CompliancePercentage).HasPrecision(5, 2);
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.EarlyLeaveDays).HasDefaultValue((short)0);
-            entity.Property(e => e.HalfDays).HasDefaultValue((short)0);
-            entity.Property(e => e.HolidayDays).HasDefaultValue((short)0);
-            entity.Property(e => e.IsApproved).HasDefaultValue(false);
-            entity.Property(e => e.IsLocked).HasDefaultValue(false);
-            entity.Property(e => e.LateDays).HasDefaultValue((short)0);
-            entity.Property(e => e.LeaveDays).HasDefaultValue((short)0);
-            entity.Property(e => e.OvertimeHours).HasPrecision(8, 2);
-            entity.Property(e => e.PresentDays).HasDefaultValue((short)0);
-            entity.Property(e => e.RegularHours).HasPrecision(8, 2);
-            entity.Property(e => e.TotalEarlyLeaveMinutes).HasDefaultValue(0);
-            entity.Property(e => e.TotalLateMinutes).HasDefaultValue(0);
-            entity.Property(e => e.TotalWorkedHours).HasPrecision(8, 2);
-            entity.Property(e => e.WeekendDays).HasDefaultValue((short)0);
-        });
-
-        modelBuilder.Entity<MonthlyAttendanceSummary2028>(entity =>
-        {
-            entity.HasKey(e => new { e.SummaryId, e.SummaryDate }).HasName("MonthlyAttendanceSummary_2028_pkey");
-
-            entity.ToTable("MonthlyAttendanceSummary_2028");
-
-            entity.HasIndex(e => new { e.UserId, e.Year, e.Month }, "IX_MonthlySummary_2028_UserYearMonth");
-
-            entity.HasIndex(e => new { e.UserId, e.Year, e.Month, e.SummaryDate }, "MonthlyAttendanceSummary_2028_UserId_Year_Month_SummaryDate_key").IsUnique();
-
-            entity.Property(e => e.SummaryId).HasDefaultValueSql("nextval('\"MonthlyAttendanceSummary_SummaryId_seq\"'::regclass)");
-            entity.Property(e => e.AbsentDays).HasDefaultValue((short)0);
-            entity.Property(e => e.CompliancePercentage).HasPrecision(5, 2);
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.EarlyLeaveDays).HasDefaultValue((short)0);
-            entity.Property(e => e.HalfDays).HasDefaultValue((short)0);
-            entity.Property(e => e.HolidayDays).HasDefaultValue((short)0);
-            entity.Property(e => e.IsApproved).HasDefaultValue(false);
-            entity.Property(e => e.IsLocked).HasDefaultValue(false);
-            entity.Property(e => e.LateDays).HasDefaultValue((short)0);
-            entity.Property(e => e.LeaveDays).HasDefaultValue((short)0);
-            entity.Property(e => e.OvertimeHours).HasPrecision(8, 2);
-            entity.Property(e => e.PresentDays).HasDefaultValue((short)0);
-            entity.Property(e => e.RegularHours).HasPrecision(8, 2);
-            entity.Property(e => e.TotalEarlyLeaveMinutes).HasDefaultValue(0);
-            entity.Property(e => e.TotalLateMinutes).HasDefaultValue(0);
-            entity.Property(e => e.TotalWorkedHours).HasPrecision(8, 2);
-            entity.Property(e => e.WeekendDays).HasDefaultValue((short)0);
-        });
-
         modelBuilder.Entity<PassportDatum>(entity =>
         {
             entity.HasKey(e => e.PassportId).HasName("PassportData_pkey");
@@ -1655,15 +1091,12 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasIndex(e => e.PunchModeCode, "PunchModeMaster_PunchModeCode_key").IsUnique();
 
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.DisplayOrder).HasDefaultValue((short)999);
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.IsSecure).HasDefaultValue(true);
-            entity.Property(e => e.PunchModeCode).HasMaxLength(20);
+            entity.Property(e => e.PunchModeCode).HasMaxLength(30);
             entity.Property(e => e.PunchModeName).HasMaxLength(50);
-            entity.Property(e => e.RequiresBiometric).HasDefaultValue(false);
-            entity.Property(e => e.RequiresLocation).HasDefaultValue(false);
-            entity.Property(e => e.RequiresPhoto).HasDefaultValue(false);
         });
 
         modelBuilder.Entity<PunchTypeMaster>(entity =>
@@ -1674,8 +1107,9 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasIndex(e => e.PunchTypeCode, "PunchTypeMaster_PunchTypeCode_key").IsUnique();
 
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.DisplayOrder).HasDefaultValue((short)999);
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.IsEntry).HasDefaultValue(true);
             entity.Property(e => e.PunchTypeCode).HasMaxLength(20);
@@ -1734,17 +1168,13 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasIndex(e => e.RegularizationTypeCode, "RegularizationTypeMaster_RegularizationTypeCode_key").IsUnique();
 
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.DisplayOrder).HasDefaultValue((short)999);
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.MaxDaysAllowed).HasDefaultValue((short)30);
-            entity.Property(e => e.RegularizationTypeCode).HasMaxLength(30);
+            entity.Property(e => e.RegularizationTypeCode).HasMaxLength(40);
             entity.Property(e => e.RegularizationTypeName).HasMaxLength(100);
-            entity.Property(e => e.RequiresDocuments).HasDefaultValue(false);
-            entity.Property(e => e.RequiresHrapproval)
-                .HasDefaultValue(false)
-                .HasColumnName("RequiresHRApproval");
-            entity.Property(e => e.RequiresManagerApproval).HasDefaultValue(true);
+            entity.Property(e => e.RequiresApproval).HasDefaultValue(true);
         });
 
         modelBuilder.Entity<Role>(entity =>
@@ -1761,60 +1191,64 @@ public partial class HRMSDbContext : DbContext
 
         modelBuilder.Entity<Shift>(entity =>
         {
-            entity.HasKey(e => e.ShiftId).HasName("Shift_pkey");
+            entity.HasKey(e => e.ShiftId).HasName("Shifts_pkey");
 
             entity.ToTable("Shift");
 
+            entity.HasIndex(e => e.ShiftCode, "Shifts_ShiftCode_key").IsUnique();
+
             entity.Property(e => e.ShiftId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.BreakMinutes).HasDefaultValue((short)60);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.CrossMidnight).HasDefaultValue(false);
             entity.Property(e => e.EndTime).HasPrecision(4, 2);
+            entity.Property(e => e.GraceInMinutes).HasDefaultValue((short)0);
+            entity.Property(e => e.GraceOutMinutes).HasDefaultValue((short)0);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.ShiftName).HasMaxLength(20);
+            entity.Property(e => e.MaxHours)
+                .HasPrecision(4, 2)
+                .HasDefaultValueSql("12.00");
+            entity.Property(e => e.MinHours)
+                .HasPrecision(4, 2)
+                .HasDefaultValueSql("6.00");
+            entity.Property(e => e.ShiftCode).HasMaxLength(30);
+            entity.Property(e => e.ShiftName).HasMaxLength(100);
+            entity.Property(e => e.ShiftTypeId).HasDefaultValue(1);
             entity.Property(e => e.StartTime).HasPrecision(4, 2);
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.ShiftCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
-                .OnDelete(DeleteBehavior.SetNull)
-                .HasConstraintName("fk_role_createdby");
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_shift_createdby");
 
             entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.ShiftEditedByNavigations)
                 .HasForeignKey(d => d.EditedBy)
-                .OnDelete(DeleteBehavior.SetNull)
-                .HasConstraintName("fk_role_editedby");
+                .HasConstraintName("fk_shift_editedby");
+
+            entity.HasOne(d => d.ShiftType).WithMany(p => p.Shifts)
+                .HasForeignKey(d => d.ShiftTypeId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_shift_shifttype");
         });
 
-        modelBuilder.Entity<ShiftRoster>(entity =>
+        modelBuilder.Entity<ShiftType>(entity =>
         {
-            entity.HasKey(e => e.RosterId).HasName("ShiftRoster_pkey");
+            entity.HasKey(e => e.ShiftTypeId).HasName("ShiftType_pkey");
 
-            entity.ToTable("ShiftRoster");
+            entity.ToTable("ShiftType");
 
-            entity.HasIndex(e => new { e.IsActive, e.RosterDate }, "IX_Roster_Active").HasFilter("(\"IsActive\" = true)");
-
-            entity.HasIndex(e => new { e.ShiftId, e.RosterDate }, "IX_Roster_Shift_Date");
-
-            entity.HasIndex(e => new { e.UserId, e.RosterDate }, "IX_Roster_User_Date").IsDescending(false, true);
-
-            entity.HasIndex(e => new { e.UserId, e.RosterDate }, "ShiftRoster_UserId_RosterDate_key").IsUnique();
-
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.CustomEndTime).HasColumnType("time with time zone");
-            entity.Property(e => e.CustomStartTime).HasColumnType("time with time zone");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.IsHoliday).HasDefaultValue(false);
-            entity.Property(e => e.IsOnCall).HasDefaultValue(false);
-            entity.Property(e => e.IsTraining).HasDefaultValue(false);
-            entity.Property(e => e.IsWeekOff).HasDefaultValue(false);
+            entity.Property(e => e.ShiftTypeName).HasMaxLength(200);
 
-            entity.HasOne(d => d.Shift).WithMany(p => p.ShiftRosters)
-                .HasForeignKey(d => d.ShiftId)
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.ShiftTypeCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_Roster_Shift");
+                .HasConstraintName("fk_createdby");
 
-            entity.HasOne(d => d.User).WithMany(p => p.ShiftRosters)
-                .HasForeignKey(d => d.UserId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_Roster_User");
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.ShiftTypeEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .HasConstraintName("fk_editedby");
         });
 
         modelBuilder.Entity<State>(entity =>
@@ -1938,11 +1372,6 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_users_role");
 
-            entity.HasOne(d => d.Shift).WithMany(p => p.Users)
-                .HasForeignKey(d => d.ShiftId)
-                .OnDelete(DeleteBehavior.SetNull)
-                .HasConstraintName("fk_users_shift");
-
             entity.HasOne(d => d.Team).WithMany(p => p.Users)
                 .HasForeignKey(d => d.TeamId)
                 .OnDelete(DeleteBehavior.SetNull)
@@ -1952,52 +1381,6 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.WeekScheduleId)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_users_week");
-        });
-
-        modelBuilder.Entity<VCurrentMonthAttendance>(entity =>
-        {
-            entity
-                .HasNoKey()
-                .ToView("v_CurrentMonthAttendance");
-
-            entity.Property(e => e.DepartmentName).HasMaxLength(50);
-            entity.Property(e => e.DesignationName).HasMaxLength(50);
-            entity.Property(e => e.EmployeeCode).HasMaxLength(10);
-            entity.Property(e => e.UserName).HasMaxLength(200);
-        });
-
-        modelBuilder.Entity<VDailyAttendanceDashboard>(entity =>
-        {
-            entity
-                .HasNoKey()
-                .ToView("v_DailyAttendanceDashboard");
-        });
-
-        modelBuilder.Entity<VExceptionSummary>(entity =>
-        {
-            entity
-                .HasNoKey()
-                .ToView("v_ExceptionSummary");
-
-            entity.Property(e => e.EmployeeCode).HasMaxLength(10);
-            entity.Property(e => e.ExceptionTypeName).HasMaxLength(100);
-            entity.Property(e => e.Severity).HasMaxLength(10);
-            entity.Property(e => e.Status).HasMaxLength(20);
-            entity.Property(e => e.UserName).HasMaxLength(200);
-        });
-
-        modelBuilder.Entity<VPunchAnalysis>(entity =>
-        {
-            entity
-                .HasNoKey()
-                .ToView("v_PunchAnalysis");
-
-            entity.Property(e => e.DeviceTypeName).HasMaxLength(100);
-            entity.Property(e => e.EmployeeCode).HasMaxLength(10);
-            entity.Property(e => e.LocationName).HasMaxLength(100);
-            entity.Property(e => e.PunchModeName).HasMaxLength(50);
-            entity.Property(e => e.PunchTypeName).HasMaxLength(50);
-            entity.Property(e => e.UserName).HasMaxLength(200);
         });
 
         modelBuilder.Entity<WeekSchedule>(entity =>
