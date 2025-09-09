@@ -75,7 +75,7 @@ stages:
     displayName: 'Deploy WebApp to Windows VM'
     environment:
       name: 'HRMS_Dev'
-      resourceName: 'KTPL'  # Ensure this matches the VM name in the environment
+      resourceName: 'KTPL'  # Must match the VM resource in the Environment
       resourceType: 'virtualMachine'
     strategy:
       runOnce:
@@ -93,56 +93,72 @@ stages:
             inputs:
               targetType: 'inline'
               script: |
+                $ErrorActionPreference = 'Stop'
                 Write-Host "Deploying WebApp to Windows VM"
                 
                 # Define paths
                 $zipFilePath = "$(Pipeline.Workspace)\drop\s.zip"
                 $extractPath = "C:\inetpub\wwwroot\HRMS\API"
 
-                # Ensure the ZIP file exists
                 if (!(Test-Path $zipFilePath)) {
-                  Write-Host "ERROR: ZIP file not found!"
-                  exit 1
+                  Write-Error "ZIP file not found at $zipFilePath"
                 }
 
                 # Stop IIS before deployment
-                Write-Host "Stopping IIS..."
-                Stop-Service -Name W3SVC -Force
+                Write-Host "Stopping IIS (W3SVC)..."
+                Stop-Service -Name W3SVC -Force -ErrorAction SilentlyContinue
 
-                # Clean old files
+                # Ensure extract path exists and is empty
                 if (Test-Path $extractPath) {
-                  Remove-Item -Recurse -Force "$extractPath\*"
+                  Write-Host "Cleaning $extractPath ..."
+                  Remove-Item -Recurse -Force "$extractPath\*" -ErrorAction SilentlyContinue
                 } else {
-                  New-Item -ItemType Directory -Path $extractPath -Force
+                  New-Item -ItemType Directory -Path $extractPath -Force | Out-Null
                 }
 
-                # Extract ZIP with overwrite support (works on Windows PowerShell)
-                Add-Type -AssemblyName System.IO.Compression.FileSystem
-                $zip = [System.IO.Compression.ZipFile]::OpenRead($zipFilePath)
+                # --- Preferred: Expand-Archive (PowerShell 5.1+) ---
+                $expanded = $false
+                try {
+                  if (Get-Command Expand-Archive -ErrorAction SilentlyContinue) {
+                    Write-Host "Extracting with Expand-Archive -Force ..."
+                    Expand-Archive -Path $zipFilePath -DestinationPath $extractPath -Force
+                    $expanded = $true
+                  }
+                } catch {
+                  Write-Warning "Expand-Archive failed: $($_.Exception.Message)"
+                }
 
-                foreach ($entry in $zip.Entries) {
-                    $destinationPath = Join-Path $extractPath $entry.FullName
+                # --- Fallback: ZipFileExtensions::ExtractToFile (works on WinPS) ---
+                if (-not $expanded) {
+                  Write-Host "Falling back to ZipFileExtensions::ExtractToFile ..."
+                  Add-Type -AssemblyName System.IO.Compression.FileSystem
+                  $zip = [System.IO.Compression.ZipFile]::OpenRead($zipFilePath)
+                  try {
+                    foreach ($entry in $zip.Entries) {
+                      $destinationPath = Join-Path $extractPath $entry.FullName
 
-                    if ([string]::IsNullOrEmpty($entry.Name)) {
+                      if ([string]::IsNullOrEmpty($entry.Name)) {
                         if (!(Test-Path $destinationPath)) {
-                            New-Item -ItemType Directory -Path $destinationPath -Force | Out-Null
+                          New-Item -ItemType Directory -Path $destinationPath -Force | Out-Null
                         }
-                    } else {
+                      } else {
                         $entryDir = Split-Path $destinationPath -Parent
                         if (!(Test-Path $entryDir)) {
-                            New-Item -ItemType Directory -Path $entryDir -Force | Out-Null
+                          New-Item -ItemType Directory -Path $entryDir -Force | Out-Null
                         }
-                        # Overwrite files if they already exist
-                        $entry.ExtractToFile($destinationPath, $true)
+                        # IMPORTANT: call the static extension method in PowerShell
+                        [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $destinationPath, $true)
+                      }
                     }
+                  } finally {
+                    $zip.Dispose()
+                  }
                 }
-                $zip.Dispose()
 
-                # Display extracted files for debugging
+                # Show extracted files (debug)
                 Write-Host "Extracted files:"
-                Get-ChildItem -Path $extractPath -Recurse
+                Get-ChildItem -Path $extractPath -Recurse | Select-Object FullName
 
                 # Restart IIS
-                IISReset /Restart
-
+                IISReset /Restart | Out-Null
                 Write-Host "Deployment completed successfully."
