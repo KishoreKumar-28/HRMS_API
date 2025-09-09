@@ -39,7 +39,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 .Include(u => u.Designation)
                 .Include(u => u.ReportingToNavigation)   // assuming navigation property
                 .Include(u => u.WeekSchedule)
-                .Include(u => u.Shift)
+                //.Include(u => u.Shift)
                 .Include(u => u.CreatedByNavigation)     // assuming navigation property
                 .Include(u => u.EditedByNavigation)      // assuming navigation property
                 
@@ -99,9 +99,9 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 EndDay = u.WeekSchedule.EndDay,
 
                 ShiftId = u.ShiftId,
-                ShiftName = u.Shift.ShiftName,
-                StartTime = u.Shift.StartTime,
-                EndTime = u.Shift.EndTime,
+                //ShiftName = u.Shift.ShiftName,
+                //StartTime = u.Shift.StartTime,
+                //EndTime = u.Shift.EndTime,
 
                 IsActive = u.IsActive,
 
