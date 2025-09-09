@@ -9,7 +9,6 @@ namespace HRMS_Domain.Models.DTOs.EmployeeReference
     public class EmployeeReferenceDto
     {
         public int? ReferenceId { get; set; }
-        public int UserId { get; set; }
         public string ReferrerName { get; set; }
         public string CompanyCollegeName { get; set; }
         public string Designation { get; set; }
