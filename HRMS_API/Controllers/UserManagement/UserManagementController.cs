@@ -62,14 +62,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return Unauthorized("Invalid or expired user token.");
             }
 
-            //var userRoles = _user.User.FindAll("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")
-            //                .Select(r => r.Value)
-            //                .ToList();
-            //if (!userRoles.Any(r => UserManagementRoleConstants.UserCreateAllowedRoles.Contains(r)))
-            //{
-            //    return Forbid("Only \"HR\", \"VP HR\", \"HR Manager\", \"Super Admin\"  roles can create the user.");
-            //}
-
+            
             if (dto == null) return BadRequest("Invalid user data.");
             if (dto.BranchId <= 0 || dto.DepartmentId <= 0 || dto.TeamId <= 0 ||
        dto.WeekScheduleId <= 0 || dto.ShiftId <= 0 || dto.DesignationId <= 0)

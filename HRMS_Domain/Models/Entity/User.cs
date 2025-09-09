@@ -202,4 +202,7 @@ public partial class User
     public virtual ICollection<Team> TeamEditedByNavigations { get; set; } = new List<Team>();
 
     public virtual WeekSchedule? WeekSchedule { get; set; }
+    
+   
+
 }

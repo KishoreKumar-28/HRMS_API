@@ -1133,6 +1133,8 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.ReasonId).HasDefaultValueSql("nextval('\"Reason_ReasonId_seq\"'::regclass)");
             entity.Property(e => e.EditedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.NewValue).HasColumnType("text");
+            entity.Property(e => e.OldValue).HasColumnType("text");
             entity.Property(e => e.TableName).HasMaxLength(150);
         });
 
@@ -1144,6 +1146,8 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.ReasonId).HasDefaultValueSql("nextval('\"Reason_ReasonId_seq\"'::regclass)");
             entity.Property(e => e.EditedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.NewValue).HasColumnType("text");
+            entity.Property(e => e.OldValue).HasColumnType("text");
             entity.Property(e => e.TableName).HasMaxLength(150);
         });
 
@@ -1155,6 +1159,8 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.ReasonId).HasDefaultValueSql("nextval('\"Reason_ReasonId_seq\"'::regclass)");
             entity.Property(e => e.EditedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.NewValue).HasColumnType("text");
+            entity.Property(e => e.OldValue).HasColumnType("text");
             entity.Property(e => e.TableName).HasMaxLength(150);
         });
 
@@ -1166,6 +1172,8 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.ReasonId).HasDefaultValueSql("nextval('\"Reason_ReasonId_seq\"'::regclass)");
             entity.Property(e => e.EditedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.NewValue).HasColumnType("text");
+            entity.Property(e => e.OldValue).HasColumnType("text");
             entity.Property(e => e.TableName).HasMaxLength(150);
         });
 
@@ -1346,10 +1354,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.Password).HasMaxLength(200);
             entity.Property(e => e.UserName).HasMaxLength(200);
 
-            entity.HasOne(d => d.Branch).WithMany(p => p.Users)
-                .HasForeignKey(d => d.BranchId)
-                .OnDelete(DeleteBehavior.SetNull)
-                .HasConstraintName("fk_users_branch");
+         
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.InverseCreatedByNavigation)
                 .HasForeignKey(d => d.CreatedBy)
@@ -1361,15 +1366,12 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_users_department");
 
-            entity.HasOne(d => d.Designation).WithMany(p => p.Users)
-                .HasForeignKey(d => d.DesignationId)
-                .OnDelete(DeleteBehavior.SetNull)
-                .HasConstraintName("fk_users_designation");
-
             entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.InverseEditedByNavigation)
                 .HasForeignKey(d => d.EditedBy)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_users_editedby");
+
+         
 
             entity.HasOne(d => d.ReportingToNavigation).WithMany(p => p.InverseReportingToNavigation)
                 .HasForeignKey(d => d.ReportingTo)
