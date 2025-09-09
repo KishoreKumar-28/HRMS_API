@@ -127,23 +127,23 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                         .ToListAsync();
         }
 
-        public async Task<IEnumerable<LeaveTypeDto>> GetLeaveTypesAsync(int? leaveTypeId = null)
+        public async Task<LeaveTypeDto> GetLeaveTypeAsync(int? leaveTypeId = null)
         {
             return await _context.LeaveTypes
-                        .Where(lt => !leaveTypeId.HasValue || lt.LeaveTypeId == leaveTypeId.Value)
-                        .Select(lt => new LeaveTypeDto
-                        {
-                            LeaveTypeId = lt.LeaveTypeId,
-                            LeaveTypeName = lt.LeaveTypeName,
-                            LeaveLimit = lt.LeaveLimit,
-                            IsActive = lt.IsActive,
-                            CreatedBy = lt.CreatedBy,
-                            EditedBy = lt.EditedBy,
-                            CreatedAt = lt.CreatedAt,
-                            UpdatedAt = lt.UpdatedAt,
-                            ReasonId = lt.ReasonId
-                        })
-                        .ToListAsync();
+                                   .Where(lt => !leaveTypeId.HasValue || lt.LeaveTypeId == leaveTypeId.Value)
+                                   .Select(lt => new LeaveTypeDto
+                                   {
+                                       LeaveTypeId = lt.LeaveTypeId,
+                                       LeaveTypeName = lt.LeaveTypeName,
+                                       LeaveLimit = lt.LeaveLimit,
+                                       IsActive = lt.IsActive,
+                                       CreatedBy = lt.CreatedBy,
+                                       EditedBy = lt.EditedBy,
+                                       CreatedAt = lt.CreatedAt,
+                                       UpdatedAt = lt.UpdatedAt,
+                                       ReasonId = lt.ReasonId
+                                   })
+                                   .FirstOrDefaultAsync();
         }
 
         public async Task<bool> UpdateLeaveTypeAsync(LeaveTypeDto leaveTypeDto)

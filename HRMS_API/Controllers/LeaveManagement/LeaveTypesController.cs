@@ -45,10 +45,10 @@ namespace HRMS_API.Controllers.LeaveManagement
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(int id)
         {
-            var leaveTypes = await _service.GetLeaveTypesAsync(id);
-            if (leaveTypes == null || !leaveTypes.Any())
+            var leaveType = await _service.GetLeaveTypeAsync(id);
+            if (leaveType == null)
                 return NotFound();
-            return Ok(leaveTypes.First());
+            return Ok(leaveType);
         }
 
         /// <summary>
@@ -106,9 +106,11 @@ namespace HRMS_API.Controllers.LeaveManagement
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
-            var result = await _service.DeleteLeaveTypeAsync(id);
-            if (!result)
+            var leaveType = await _service.GetLeaveTypeAsync(id);
+            if (leaveType == null)
                 return NotFound();
+
+            await _service.DeleteLeaveTypeAsync(id);
 
             return NoContent();
         }

@@ -15,7 +15,7 @@ namespace HRMS_Application.Services.LeaveManagement
 
         public async Task<bool> CreateLeaveTypeAsync(LeaveTypeDto leaveTypeDto)
         {
-            var existing = await _repository.GetLeaveTypesAsync();
+            var existing = await _repository.GetAllLeaveTypesAsync();
             if (existing.Any(x => x.LeaveTypeName.Equals(leaveTypeDto.LeaveTypeName, StringComparison.OrdinalIgnoreCase)))
                 throw new InvalidOperationException("Leave type name already exists.");
 
@@ -36,15 +36,15 @@ namespace HRMS_Application.Services.LeaveManagement
             return all.Where(x => x.IsActive);
         }
 
-        public async Task<IEnumerable<LeaveTypeDto>> GetLeaveTypesAsync(int? leaveTypeId = null)
+        public async Task<LeaveTypeDto> GetLeaveTypeAsync(int? leaveTypeId = null)
         {
-            var leaveTypes = await _repository.GetLeaveTypesAsync(leaveTypeId);
-            return leaveTypes.Where(x => x.IsActive);
+            var leaveType = await _repository.GetLeaveTypeAsync(leaveTypeId);
+            return leaveType;
         }
 
         public async Task<bool> UpdateLeaveTypeAsync(LeaveTypeDto leaveTypeDto)
         {
-            var existing = await _repository.GetLeaveTypesAsync();
+            var existing = await _repository.GetAllLeaveTypesAsync();
             if (existing.Any(x => x.LeaveTypeName.Equals(leaveTypeDto.LeaveTypeName, StringComparison.OrdinalIgnoreCase)
                 && x.LeaveTypeId != leaveTypeDto.LeaveTypeId))
                 throw new InvalidOperationException("Leave type name already exists.");
