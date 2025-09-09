@@ -1,4 +1,5 @@
 ﻿using HRMS_Application.Interfaces.LeaveManagement;
+using HRMS_Application.Services.LeaveManagement;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Mvc;
@@ -67,11 +68,11 @@ namespace HRMS_API.Controllers.LeaveManagement
                 leaveTypeDto.CreatedBy = userId;
             }
 
-            var result = await _service.CreateLeaveTypeAsync(leaveTypeDto);
-            if (!result)
+            var createdDto = await _service.CreateLeaveTypeAsync(leaveTypeDto);
+            if (createdDto == null)
                 return StatusCode(500, "A problem happened while handling your request.");
 
-            return CreatedAtAction(nameof(GetById), new { id = leaveTypeDto.LeaveTypeId }, leaveTypeDto);
+            return CreatedAtAction(nameof(GetById), new { id = createdDto.LeaveTypeId }, createdDto);
         }
 
         /// <summary>
@@ -86,16 +87,18 @@ namespace HRMS_API.Controllers.LeaveManagement
             if (leaveTypeDto == null || leaveTypeDto.LeaveTypeId != id)
                 return BadRequest();
 
+            var leaveType = await _service.GetLeaveTypeAsync(id);
+            if (leaveType == null)
+                return NotFound();
+
             if (int.TryParse(_user.UserId, out int userId))
             {
                 leaveTypeDto.EditedBy = userId;
             }
 
             var result = await _service.UpdateLeaveTypeAsync(leaveTypeDto);
-            if (!result)
-                return NotFound();
 
-            return NoContent();
+            return Ok(result);
         }
 
         /// <summary>

@@ -6,8 +6,8 @@ namespace HRMS_Application.Interfaces.LeaveManagement
     {
         Task<IEnumerable<LeaveTypeDto>> GetAllLeaveTypesAsync();
         Task<LeaveTypeDto> GetLeaveTypeAsync(int? leaveTypeId = null);
-        Task<bool> CreateLeaveTypeAsync(LeaveTypeDto leaveTypeDto);
-        Task<bool> UpdateLeaveTypeAsync(LeaveTypeDto leaveTypeDto);
+        Task<LeaveTypeDto> CreateLeaveTypeAsync(LeaveTypeDto leaveTypeDto);
+        Task<LeaveTypeDto> UpdateLeaveTypeAsync(LeaveTypeDto leaveTypeDto);
         Task<bool> DeleteLeaveTypeAsync(int leaveTypeId);
     }
 }

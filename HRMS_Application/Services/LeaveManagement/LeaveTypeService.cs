@@ -13,7 +13,7 @@ namespace HRMS_Application.Services.LeaveManagement
             _repository = repository;
         }
 
-        public async Task<bool> CreateLeaveTypeAsync(LeaveTypeDto leaveTypeDto)
+        public async Task<LeaveTypeDto> CreateLeaveTypeAsync(LeaveTypeDto leaveTypeDto)
         {
             var existing = await _repository.GetAllLeaveTypesAsync();
             if (existing.Any(x => x.LeaveTypeName.Equals(leaveTypeDto.LeaveTypeName, StringComparison.OrdinalIgnoreCase)))
@@ -21,7 +21,17 @@ namespace HRMS_Application.Services.LeaveManagement
 
             leaveTypeDto.IsActive = true;
 
-            return await _repository.CreateLeaveTypeAsync(leaveTypeDto);
+            var createdEntity = await _repository.CreateLeaveTypeAsync(leaveTypeDto);
+
+            return new LeaveTypeDto
+            {
+                LeaveTypeId = createdEntity.LeaveTypeId,
+                LeaveTypeName = createdEntity.LeaveTypeName,
+                LeaveLimit = createdEntity.LeaveLimit,
+                IsActive = createdEntity.IsActive,
+                CreatedBy = createdEntity.CreatedBy,
+                ReasonId = createdEntity.ReasonId
+            };
         }
 
         public async Task<bool> DeleteLeaveTypeAsync(int leaveTypeId)
@@ -42,7 +52,7 @@ namespace HRMS_Application.Services.LeaveManagement
             return leaveType;
         }
 
-        public async Task<bool> UpdateLeaveTypeAsync(LeaveTypeDto leaveTypeDto)
+        public async Task<LeaveTypeDto> UpdateLeaveTypeAsync(LeaveTypeDto leaveTypeDto)
         {
             var existing = await _repository.GetAllLeaveTypesAsync();
             if (existing.Any(x => x.LeaveTypeName.Equals(leaveTypeDto.LeaveTypeName, StringComparison.OrdinalIgnoreCase)
@@ -50,7 +60,18 @@ namespace HRMS_Application.Services.LeaveManagement
                 throw new InvalidOperationException("Leave type name already exists.");
 
             leaveTypeDto.UpdatedAt = DateTime.UtcNow;
-            return await _repository.UpdateLeaveTypeAsync(leaveTypeDto);
+            
+            var updatedEntity = await _repository.UpdateLeaveTypeAsync(leaveTypeDto);
+
+            return new LeaveTypeDto
+            {
+                LeaveTypeId = updatedEntity.LeaveTypeId,
+                LeaveTypeName = updatedEntity.LeaveTypeName,
+                LeaveLimit = updatedEntity.LeaveLimit,
+                IsActive = updatedEntity.IsActive,
+                CreatedBy = updatedEntity.CreatedBy,
+                ReasonId = updatedEntity.ReasonId
+            };
         }
     }
 }

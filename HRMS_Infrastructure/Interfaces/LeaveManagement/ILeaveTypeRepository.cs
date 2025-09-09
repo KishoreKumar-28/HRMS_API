@@ -1,4 +1,5 @@
 ﻿using HRMS_Domain.Models.DTOs.LeaveManagement;
+using HRMS_Domain.Models.Entity;
 
 namespace HRMS_Infrastructure.Interfaces.LeaveManagement
 {
@@ -6,8 +7,8 @@ namespace HRMS_Infrastructure.Interfaces.LeaveManagement
     {
         Task<IEnumerable<LeaveTypeDto>> GetAllLeaveTypesAsync();
         Task<LeaveTypeDto> GetLeaveTypeAsync(int? leaveTypeId = null);
-        Task<bool> CreateLeaveTypeAsync(LeaveTypeDto leaveTypeDto);
-        Task<bool> UpdateLeaveTypeAsync(LeaveTypeDto leaveTypeDto);
+        Task<LeaveType> CreateLeaveTypeAsync(LeaveTypeDto leaveTypeDto);
+        Task<LeaveType> UpdateLeaveTypeAsync(LeaveTypeDto leaveTypeDto);
         Task<bool> DeleteLeaveTypeAsync(int leaveTypeId);
     }
 }

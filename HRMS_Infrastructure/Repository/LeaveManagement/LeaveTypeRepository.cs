@@ -16,44 +16,46 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             _context = context;
         }
 
-        public async Task<bool> CreateLeaveTypeAsync(LeaveTypeDto leaveTypeDto)
+        public async Task<LeaveType> CreateLeaveTypeAsync(LeaveTypeDto leaveTypeDto)
         {
             using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
+                var leaveType = new LeaveType
+                {
+                    LeaveTypeName = leaveTypeDto.LeaveTypeName?.Trim()
+                          ?? throw new ArgumentException("Leave type name is required"),
+                    LeaveLimit = leaveTypeDto.LeaveLimit,
+                    IsActive = leaveTypeDto.IsActive,
+                    CreatedBy = leaveTypeDto.CreatedBy
+                };
+
+                _context.LeaveTypes.Add(leaveType);
+                await _context.SaveChangesAsync();
+
                 var reason = new Reason
                 {
                     TableName = _context.Model.FindEntityType(typeof(LeaveType))?.GetTableName(),
-                    RecordId = null, // Will update after save
+                    RecordId = leaveType.LeaveTypeId,
                     OldValue = null,
                     NewValue = JsonSerializer.Serialize(leaveTypeDto),
                     ReasonText = $"Created Leave Type: {leaveTypeDto.LeaveTypeName}",
-                    EditBy = 0, // This should ideally be the user ID performing the creation
-                };
-
-                _context.Reasons.Add(reason);
-                await _context.SaveChangesAsync();
-
-                var leaveType = new LeaveType
-                {
-                    LeaveTypeName = leaveTypeDto.LeaveTypeName.Trim(),
-                    LeaveLimit = leaveTypeDto.LeaveLimit,
-                    IsActive = leaveTypeDto.IsActive,
-                    CreatedBy = leaveTypeDto.CreatedBy,
-                    ReasonId = reason.ReasonId
+                    EditBy = leaveTypeDto.CreatedBy,
+                    EditedAt = DateTime.UtcNow
                 };
 
                 _context.LeaveTypes.Add(leaveType);
                 var created = await _context.SaveChangesAsync();
 
-                // Update Reason with new RecordId
+                // Now that LeaveTypeId is generated, update RecordId
                 reason.RecordId = leaveType.LeaveTypeId;
+
                 _context.Reasons.Update(reason);
                 await _context.SaveChangesAsync();
 
                 await transaction.CommitAsync();
 
-                return created > 0;
+                return leaveType;
             }
             catch
             {
@@ -146,7 +148,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                                    .FirstOrDefaultAsync();
         }
 
-        public async Task<bool> UpdateLeaveTypeAsync(LeaveTypeDto leaveTypeDto)
+        public async Task<LeaveType> UpdateLeaveTypeAsync(LeaveTypeDto leaveTypeDto)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync();
 
@@ -154,7 +156,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             {
                 var leaveType = await _context.LeaveTypes.FindAsync(leaveTypeDto.LeaveTypeId);
                 if (leaveType == null)
-                    return false;
+                    return new();
 
                 var oldValue = JsonSerializer.Serialize(leaveType);
                 var newValue = JsonSerializer.Serialize(leaveTypeDto);
@@ -166,14 +168,15 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     ReasonText = $"Updated Leave Type: {leaveType.LeaveTypeName}",
                     OldValue = oldValue,
                     NewValue = newValue,
-                    EditBy = 0 // This should ideally be the user ID performing the updation
+                    EditBy = leaveTypeDto.EditedBy,
+                    EditedAt = DateTime.UtcNow
                 };
 
                 // Apply updates
                 leaveType.LeaveTypeName = leaveTypeDto.LeaveTypeName.Trim();
                 leaveType.LeaveLimit = leaveTypeDto.LeaveLimit;
                 leaveType.IsActive = leaveTypeDto.IsActive;
-                leaveType.EditedBy = 0; // This should ideally be the user ID performing the updation
+                leaveType.EditedBy = leaveTypeDto.EditedBy;
                 leaveType.ReasonId = reason.ReasonId;
 
                 _context.Reasons.Add(reason);
@@ -182,7 +185,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 var updated = await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
 
-                return updated > 0;
+                return leaveType;
             }
             catch
             {
