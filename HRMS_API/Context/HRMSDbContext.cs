@@ -66,8 +66,6 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<EmployeeReference> EmployeeReferences { get; set; }
 
-    public virtual DbSet<EmployeeType> EmployeeTypes { get; set; }
-
     public virtual DbSet<ExceptionLog> ExceptionLogs { get; set; }
 
     public virtual DbSet<Language> Languages { get; set; }
@@ -790,31 +788,6 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_empref_user");
         });
 
-        modelBuilder.Entity<EmployeeType>(entity =>
-        {
-            entity.HasKey(e => e.Emptypeid).HasName("EmployeeTypes_pkey");
-
-            entity.Property(e => e.Emptypeid)
-                .UseIdentityAlwaysColumn()
-                .HasColumnName("emptypeid");
-            entity.Property(e => e.Createdat)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone")
-                .HasColumnName("createdat");
-            entity.Property(e => e.Createdby).HasColumnName("createdby");
-            entity.Property(e => e.Editedby).HasColumnName("editedby");
-            entity.Property(e => e.Emptypename)
-                .HasMaxLength(50)
-                .HasColumnName("emptypename");
-            entity.Property(e => e.Isactive)
-                .HasDefaultValue(true)
-                .HasColumnName("isactive");
-            entity.Property(e => e.Reasonid).HasColumnName("reasonid");
-            entity.Property(e => e.Updatedat)
-                .HasColumnType("timestamp without time zone")
-                .HasColumnName("updatedat");
-        });
-
         modelBuilder.Entity<ExceptionLog>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("ExceptionLogs_pkey");
@@ -868,63 +841,29 @@ public partial class HRMSDbContext : DbContext
 
         modelBuilder.Entity<LeaveTransaction>(entity =>
         {
-            entity.HasKey(e => e.Leavetransactionid).HasName("LeaveTransactions_pkey");
+            entity.HasKey(e => e.LeaveTransactionId).HasName("LeaveTransactions_pkey");
 
-            entity.Property(e => e.Leavetransactionid)
-                .UseIdentityAlwaysColumn()
-                .HasColumnName("leavetransactionid");
-            entity.Property(e => e.Approvedby).HasColumnName("approvedby");
-            entity.Property(e => e.Createdat)
+            entity.Property(e => e.LeaveTransactionId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt)
                 .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone")
-                .HasColumnName("createdat");
-            entity.Property(e => e.Createdby).HasColumnName("createdby");
-            entity.Property(e => e.Editedby).HasColumnName("editedby");
-            entity.Property(e => e.Fromdate).HasColumnName("fromdate");
-            entity.Property(e => e.Isactive)
-                .HasDefaultValue(true)
-                .HasColumnName("isactive");
-            entity.Property(e => e.Isapproved)
-                .HasDefaultValue(false)
-                .HasColumnName("isapproved");
-            entity.Property(e => e.Leavedetail).HasColumnName("leavedetail");
-            entity.Property(e => e.Leavereason)
-                .HasMaxLength(200)
-                .HasColumnName("leavereason");
-            entity.Property(e => e.Leavetypeid).HasColumnName("leavetypeid");
-            entity.Property(e => e.Numberofdays).HasColumnName("numberofdays");
-            entity.Property(e => e.Reasonid).HasColumnName("reasonid");
-            entity.Property(e => e.Todate).HasColumnName("todate");
-            entity.Property(e => e.Updatedat)
-                .HasColumnType("timestamp without time zone")
-                .HasColumnName("updatedat");
-            entity.Property(e => e.Userid).HasColumnName("userid");
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.IsApproved).HasDefaultValue(false);
+            entity.Property(e => e.LeaveReason).HasMaxLength(200);
+            entity.Property(e => e.UpdatedAt).HasColumnType("timestamp without time zone");
         });
 
         modelBuilder.Entity<LeaveType>(entity =>
         {
-            entity.HasKey(e => e.Leavetypeid).HasName("LeaveTypes_pkey");
+            entity.HasKey(e => e.LeaveTypeId).HasName("LeaveTypes_pkey");
 
-            entity.Property(e => e.Leavetypeid)
-                .UseIdentityAlwaysColumn()
-                .HasColumnName("leavetypeid");
-            entity.Property(e => e.Createdat)
+            entity.Property(e => e.LeaveTypeId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt)
                 .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone")
-                .HasColumnName("createdat");
-            entity.Property(e => e.Createdby).HasColumnName("createdby");
-            entity.Property(e => e.Editedby).HasColumnName("editedby");
-            entity.Property(e => e.Isactive)
-                .HasDefaultValue(true)
-                .HasColumnName("isactive");
-            entity.Property(e => e.Leavelimit).HasColumnName("leavelimit");
-            entity.Property(e => e.Leavetypename)
-                .HasMaxLength(50)
-                .HasColumnName("leavetypename");
-            entity.Property(e => e.Reasonid).HasColumnName("reasonid");
-            entity.Property(e => e.Updatedat)
-                .HasColumnType("timestamp without time zone")
-                .HasColumnName("updatedat");
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.LeaveTypeName).HasMaxLength(50);
+            entity.Property(e => e.UpdatedAt).HasColumnType("timestamp without time zone");
         });
 
         modelBuilder.Entity<MaritalDatum>(entity =>
@@ -1233,6 +1172,8 @@ public partial class HRMSDbContext : DbContext
         modelBuilder.Entity<Shift>(entity =>
         {
             entity.HasKey(e => e.ShiftId).HasName("Shifts_pkey");
+
+            entity.ToTable("Shift");
 
             entity.HasIndex(e => e.ShiftCode, "Shifts_ShiftCode_key").IsUnique();
 
