@@ -100,5 +100,42 @@ namespace HRMS_API.Controllers.EmployeeAchievementController
             await _service.DeleteEmployeeAchievement(achievementId, userId, cancellationToken);
             return Ok();
         }
+
+        [HttpPatch("status")]
+        [Authorize(policy: "HR Manager")]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> UpdateStatus([FromQuery] int achievementId, [FromQuery] int statusId, CancellationToken cancellationToken = default)
+        {
+            if (statusId <= 0)
+            {
+                return BadRequest("Invalid statusId.");
+            }
+            await _service.UpdateEmployeeAchievement(achievementId, statusId, _user.UserIdInt(), cancellationToken);
+            return Ok();
+        }
+
+        [Authorize(Roles = "HR Manager")]
+        [HttpGet("by-status")]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> GetEmployeeAchievementByStatus([FromQuery] int statusId, [FromQuery] int? achievementId = null, CancellationToken cancellationToken = default)
+        {
+            if (statusId <= 0)
+            {
+                return BadRequest("Invalid statusId.");
+            }
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
+            var result = await _service.GetEmployeeAchievementsByStatus(achievementId, statusId, userId, cancellationToken);
+            return Ok(result);
+        }
     }
 }

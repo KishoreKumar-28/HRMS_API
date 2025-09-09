@@ -212,5 +212,120 @@ namespace HRMS_Infrastructure.Repository.EmployeeAchievementRepository
             await _context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
+
+        // HR use
+        public async Task UpdateEmployeeAchievement(int achievementId, int statusId, int userId, CancellationToken cancellationToken = default)
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+
+            var employeeAchievement = await _context.EmployeeAchievements
+                .FirstOrDefaultAsync(e => e.AchievementId == achievementId && e.IsActive == true, cancellationToken);
+
+            if (employeeAchievement == null)
+            {
+                throw new Exception("Employee Achievement not found");
+            }
+
+            var newStatus = await _context.Statuses
+               .FirstOrDefaultAsync(x => x.StatusId == statusId, cancellationToken);
+
+            if (newStatus == null)
+            {
+                throw new ArgumentException($"Status ID '{statusId}' not found in the database.");
+            }
+
+            var pendingStatus = await _context.Statuses.FirstOrDefaultAsync(x => x.StatusAction == "Pending", cancellationToken);
+            var approvedStatus = await _context.Statuses.FirstOrDefaultAsync(x => x.StatusAction == "Approved", cancellationToken);
+            var rejectedStatus = await _context.Statuses.FirstOrDefaultAsync(x => x.StatusAction == "Rejected", cancellationToken);
+
+            if (pendingStatus == null || approvedStatus == null || rejectedStatus == null)
+            {
+                throw new Exception("Required statuses (Pending/Approved/Rejected) are not properly configured in the database.");
+            }
+
+            if(employeeAchievement.StatusId == pendingStatus.StatusId &&
+                (newStatus.StatusId == approvedStatus.StatusId || newStatus.StatusId == rejectedStatus.StatusId))
+            {
+
+            }
+            else if (employeeAchievement.StatusId == rejectedStatus.StatusId && newStatus.StatusId == approvedStatus.StatusId)
+            {
+                // reject → approve                
+            }
+            else if (employeeAchievement.StatusId == newStatus.StatusId)
+            {
+                throw new InvalidOperationException("The Employee Achievement is already in the requested status.");
+            }
+            else
+            {
+                throw new InvalidOperationException(
+                    $"Invalid status transition from {employeeAchievement.StatusId} to {newStatus.StatusId}.");
+            }
+
+            var oldValue = JsonSerializer.Serialize(employeeAchievement);
+
+            employeeAchievement.StatusId = newStatus.StatusId;
+            employeeAchievement.EditedBy = userId;
+            employeeAchievement.EditedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync(cancellationToken);
+
+            var newValue = JsonSerializer.Serialize(employeeAchievement);
+
+            var reason = new Reason
+            {
+                TableName = TableConstants.EmployeeAchievement,
+                RecordId = employeeAchievement.AchievementId,
+                OldValue = oldValue,
+                NewValue = newValue,
+                ReasonText = $"{newStatus.StatusAction} Employee Achievement",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync(cancellationToken);
+
+            employeeAchievement.ReasonId = reason.ReasonId;
+            _context.EmployeeAchievements.Update(employeeAchievement);
+            await _context.SaveChangesAsync(cancellationToken);
+
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        // HR use
+        public async Task<IEnumerable<EmployeeAchievement>>GetEmployeeAchievementsByStatus(int? achievementId, int statusId, int userId, CancellationToken cancellationToken = default)
+        {
+            var status = await _context.Statuses
+                .FirstOrDefaultAsync(s => s.StatusId == statusId && s.IsActive == true, cancellationToken);
+
+            if (status == null)
+            {
+                throw new ArgumentException($"Invalid StatusId: {statusId}. Allowed values must exist in Statuses table.");
+            }
+
+            if (status.StatusAction == "Pending")
+            {
+                // custom logic for pending if required
+            }
+            else if (status.StatusAction == "Approved")
+            {
+                // custom logic for approved if required
+            }
+
+            else if (status.StatusAction == "Rejected")
+            {
+                // custom logic for rejected if required
+            }
+
+            IQueryable<EmployeeAchievement> query = _context.EmployeeAchievements
+               .Where(c => c.IsActive == true && c.StatusId == statusId);
+
+            if (achievementId.HasValue && achievementId.Value > 0)
+            {
+                query = query.Where(c => c.AchievementId == achievementId.Value);
+            }
+
+            return await query.ToListAsync(cancellationToken);
+        }
     }
 }

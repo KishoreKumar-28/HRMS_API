@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.EmployeeAchievementService;
 using HRMS_Domain.Models.DTOs.EmployeeAchievement;
+using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.EmploymentAchievementRepository;
 using System;
 using System.Collections.Generic;
@@ -48,6 +49,30 @@ namespace HRMS_Application.Services.EmployeeAchievementService
                 throw new ArgumentOutOfRangeException(nameof(achievementId), "AchievementId must be greater than zero");
             }
             await _repository.DeleteEmployeeAchievement(achievementId, userId, cancellationToken);
+        }
+
+        // HR use
+        public async Task UpdateEmployeeAchievement(int achievementId, int statusId, int userId, CancellationToken cancellationToken = default)
+        {
+            if (achievementId <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(achievementId), "AchievementId must be greater than zero");
+            }
+            if (statusId <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(statusId), "StatusId must be greater than zero");
+            }
+            await _repository.UpdateEmployeeAchievement(achievementId, statusId, userId, cancellationToken);
+        }
+
+        // HR use
+        public async Task<IEnumerable<EmployeeAchievement>> GetEmployeeAchievementsByStatus(int? achievementId, int statusId, int userId, CancellationToken cancellationToken = default)
+        {
+            if(statusId <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(statusId), "StatusId must be greater than zero");
+            }
+            return await _repository.GetEmployeeAchievementsByStatus(achievementId, statusId, userId, cancellationToken);
         }
     }
 }
