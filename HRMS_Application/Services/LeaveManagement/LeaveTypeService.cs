@@ -1,16 +1,19 @@
 ﻿using HRMS_Application.Interfaces.LeaveManagement;
+using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
+using Microsoft.EntityFrameworkCore;
 
 namespace HRMS_Application.Services.LeaveManagement
 {
     public class LeaveTypeService : ILeaveTypeService
     {
         private readonly ILeaveTypeRepository _repository;
-
-        public LeaveTypeService(ILeaveTypeRepository repository)
+        private readonly HRMSDbContext _context;
+        public LeaveTypeService(ILeaveTypeRepository repository, HRMSDbContext context)
         {
             _repository = repository;
+            _context = context;
         }
 
         public async Task<LeaveTypeDto> CreateLeaveTypeAsync(LeaveTypeDto leaveTypeDto)
@@ -30,6 +33,9 @@ namespace HRMS_Application.Services.LeaveManagement
                 LeaveLimit = createdEntity.LeaveLimit,
                 IsActive = createdEntity.IsActive,
                 CreatedBy = createdEntity.CreatedBy,
+                EditedBy = createdEntity.EditedBy,
+                CreatedAt = createdEntity.CreatedAt,
+                UpdatedAt = createdEntity.UpdatedAt,
                 ReasonId = createdEntity.ReasonId
             };
         }
@@ -54,13 +60,14 @@ namespace HRMS_Application.Services.LeaveManagement
 
         public async Task<LeaveTypeDto> UpdateLeaveTypeAsync(LeaveTypeDto leaveTypeDto)
         {
-            var existing = await _repository.GetAllLeaveTypesAsync();
-            if (existing.Any(x => x.LeaveTypeName.Equals(leaveTypeDto.LeaveTypeName, StringComparison.OrdinalIgnoreCase)
-                && x.LeaveTypeId != leaveTypeDto.LeaveTypeId))
+            var existing = await _context.LeaveTypes
+                                .AnyAsync(lt => lt.LeaveTypeName.ToLower() == leaveTypeDto.LeaveTypeName.ToLower()
+                   && lt.LeaveTypeId != leaveTypeDto.LeaveTypeId);
+
+            if (existing)
                 throw new InvalidOperationException("Leave type name already exists.");
 
-            leaveTypeDto.UpdatedAt = DateTime.UtcNow;
-            
+
             var updatedEntity = await _repository.UpdateLeaveTypeAsync(leaveTypeDto);
 
             return new LeaveTypeDto
@@ -70,6 +77,9 @@ namespace HRMS_Application.Services.LeaveManagement
                 LeaveLimit = updatedEntity.LeaveLimit,
                 IsActive = updatedEntity.IsActive,
                 CreatedBy = updatedEntity.CreatedBy,
+                EditedBy = updatedEntity.EditedBy,
+                CreatedAt = updatedEntity.CreatedAt,
+                UpdatedAt = updatedEntity.UpdatedAt,
                 ReasonId = updatedEntity.ReasonId
             };
         }

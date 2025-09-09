@@ -39,6 +39,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     NewValue = JsonSerializer.Serialize(leaveTypeDto),
                     ReasonText = $"Created Leave Type: {leaveTypeDto.LeaveTypeName}",
                     EditBy = leaveTypeDto.CreatedBy,
+                    EditedAt = DateTime.UtcNow
                 };
 
                 _context.LeaveTypes.Add(leaveType);
