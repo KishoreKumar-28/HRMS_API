@@ -1,0 +1,118 @@
+﻿using HRMS_Domain.Context;
+using HRMS_Domain.Models.DTOs.Attendance;
+using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Validation;
+using HRMS_Infrastructure.Interfaces.Attendance;
+using HRMS_Infrastructure.Interfaces.Audit;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace HRMS_Infrastructure.Repository.Attendance
+{
+    public sealed class RegTypeRepository : IRegTypeRepository
+    {
+        private readonly HRMSDbContext _db; private readonly IReasonRepository _reason;
+        public RegTypeRepository(HRMSDbContext db, IReasonRepository reason) { _db = db; _reason = reason; }
+
+        public async Task<IReadOnlyList<RegTypeOutDto>> ListAsync(bool? isActive, string? q, CancellationToken ct = default)
+        {
+            var qry = _db.RegularizationTypeMasters.AsNoTracking().AsQueryable();
+            if (isActive is not null) qry = qry.Where(x => x.IsActive == isActive);
+            if (!string.IsNullOrWhiteSpace(q)) qry = qry.Where(x => x.RegularizationTypeCode.Contains(q) || x.RegularizationTypeName.Contains(q));
+            return await qry.OrderBy(x => x.RegularizationTypeId)
+                .Select(e => new RegTypeOutDto(e.RegularizationTypeId, e.RegularizationTypeCode, e.RegularizationTypeName, e.RequiresApproval, e.IsActive))
+                .ToListAsync(ct);
+        }
+
+        public async Task<RegTypeOutDto?> GetAsync(int id, CancellationToken ct = default)
+        {
+            var e = await _db.RegularizationTypeMasters.AsNoTracking().FirstOrDefaultAsync(x => x.RegularizationTypeId == id, ct);
+            return e is null ? null : new RegTypeOutDto(e.RegularizationTypeId, e.RegularizationTypeCode, e.RegularizationTypeName, e.RequiresApproval, e.IsActive);
+        }
+
+        public async Task<RegTypeOutDto> CreateAsync(RegTypeCreateDto dto, int createdBy, string reasonText, CancellationToken ct = default)
+        {
+            Guard.EnsureUnique(await _db.RegularizationTypeMasters.AnyAsync(x => x.RegularizationTypeCode == dto.RegularizationTypeCode, ct),
+                               "Duplicate RegularizationTypeCode.");
+
+            var e = new RegularizationTypeMaster
+            {
+                RegularizationTypeCode = dto.RegularizationTypeCode,
+                RegularizationTypeName = dto.RegularizationTypeName,
+                RequiresApproval = dto.RequiresApproval,
+                IsActive = dto.IsActive,
+                CreatedBy = createdBy,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            await using var tx = await _db.Database.BeginTransactionAsync(ct);
+            _db.RegularizationTypeMasters.Add(e);
+            await _db.SaveChangesAsync(ct);
+            await _reason.AddAsync("RegularizationTypeMaster", e.RegularizationTypeId, null, e, $"[CREATE] {reasonText}", createdBy, ct);
+            await tx.CommitAsync(ct);
+
+            return new RegTypeOutDto(e.RegularizationTypeId, e.RegularizationTypeCode, e.RegularizationTypeName, e.RequiresApproval, e.IsActive);
+        }
+
+        public async Task<RegTypeOutDto> UpdateAsync(int id, RegTypeUpdateDto dto, int editedBy, string reasonText, CancellationToken ct = default)
+        {
+            var e = Guard.EnsureFound(
+                await _db.RegularizationTypeMasters.FirstOrDefaultAsync(x => x.RegularizationTypeId == id, ct),
+                "RegularizationType not found.");
+
+            var old = new { e.RegularizationTypeId, e.RegularizationTypeName, e.RequiresApproval, e.IsActive };
+            e.RegularizationTypeName = dto.RegularizationTypeName;
+            e.RequiresApproval = dto.RequiresApproval;
+            e.IsActive = dto.IsActive;
+/*            e.EditedBy = editedBy;
+            e.EditedAt = DateTime.UtcNow;*/
+
+            await using var tx = await _db.Database.BeginTransactionAsync(ct);
+            await _db.SaveChangesAsync(ct);
+            await _reason.AddAsync("RegularizationTypeMaster", e.RegularizationTypeId, old, e, $"[UPDATE] {reasonText}", editedBy, ct);
+            await tx.CommitAsync(ct);
+
+            return new RegTypeOutDto(e.RegularizationTypeId, e.RegularizationTypeCode, e.RegularizationTypeName, e.RequiresApproval, e.IsActive);
+        }
+
+        public async Task ActivateAsync(int id, bool active, int editedBy, string reasonText, CancellationToken ct = default)
+        {
+            var e = Guard.EnsureFound(
+                await _db.RegularizationTypeMasters.FirstOrDefaultAsync(x => x.RegularizationTypeId == id, ct),
+                "RegularizationType not found.");
+
+            var old = new { e.RegularizationTypeId, e.IsActive };
+            e.IsActive = active;
+/*            e.EditedBy = editedBy;
+            e.EditedAt = DateTime.UtcNow;*/
+
+            await using var tx = await _db.Database.BeginTransactionAsync(ct);
+            await _db.SaveChangesAsync(ct);
+            await _reason.AddAsync("RegularizationTypeMaster", e.RegularizationTypeId, old, new { e.RegularizationTypeId, e.IsActive }, $"[ACTIVATE] {reasonText}", editedBy, ct);
+            await tx.CommitAsync(ct);
+        }
+
+        public async Task SoftDeleteAsync(int id, int editedBy, string reasonText, CancellationToken ct = default)
+        {
+            var e = Guard.EnsureFound(
+                await _db.RegularizationTypeMasters.FirstOrDefaultAsync(x => x.RegularizationTypeId == id, ct),
+                "RegularizationType not found.");
+
+            if (!e.IsActive) return;
+
+            var old = new { e.RegularizationTypeId, e.IsActive };
+            e.IsActive = false;
+/*            e.EditedBy = editedBy;
+            e.EditedAt = DateTime.UtcNow;*/
+
+            await using var tx = await _db.Database.BeginTransactionAsync(ct);
+            await _db.SaveChangesAsync(ct);
+            await _reason.AddAsync("RegularizationTypeMaster", e.RegularizationTypeId, old, new { e.RegularizationTypeId, e.IsActive }, $"[DELETE] {reasonText}", editedBy, ct);
+            await tx.CommitAsync(ct);
+        }
+    }
+}

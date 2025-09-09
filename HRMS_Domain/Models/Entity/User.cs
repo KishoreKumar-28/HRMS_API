@@ -55,6 +55,22 @@ public partial class User
 
     public DateOnly? JoiningDate { get; set; }
 
+    public virtual ICollection<AchievementType> AchievementTypeCreatedByNavigations { get; set; } = new List<AchievementType>();
+
+    public virtual ICollection<AchievementType> AchievementTypeEditedByNavigations { get; set; } = new List<AchievementType>();
+
+    public virtual ICollection<AssignShift> AssignShiftCreatedByNavigations { get; set; } = new List<AssignShift>();
+
+    public virtual ICollection<AssignShift> AssignShiftEditedByNavigations { get; set; } = new List<AssignShift>();
+
+    public virtual ICollection<AssignShift> AssignShiftUsers { get; set; } = new List<AssignShift>();
+
+    public virtual ICollection<AttendanceException> AttendanceExceptions { get; set; } = new List<AttendanceException>();
+
+    public virtual ICollection<AttendancePunch> AttendancePunches { get; set; } = new List<AttendancePunch>();
+
+    public virtual ICollection<AttendanceRegularization> AttendanceRegularizations { get; set; } = new List<AttendanceRegularization>();
+
     public virtual ICollection<AuthToken> AuthTokens { get; set; } = new List<AuthToken>();
 
     public virtual Branch? Branch { get; set; }
@@ -77,6 +93,8 @@ public partial class User
 
     public virtual User? CreatedByNavigation { get; set; }
 
+    public virtual ICollection<DailyAttendance> DailyAttendances { get; set; } = new List<DailyAttendance>();
+
     public virtual Department? Department { get; set; }
 
     public virtual ICollection<Department> DepartmentCreatedByNavigations { get; set; } = new List<Department>();
@@ -89,11 +107,39 @@ public partial class User
 
     public virtual ICollection<Designation> DesignationEditedByNavigations { get; set; } = new List<Designation>();
 
+    public virtual ICollection<DeviceUserMap> DeviceUserMaps { get; set; } = new List<DeviceUserMap>();
+
     public virtual ICollection<DrivingDatum> DrivingData { get; set; } = new List<DrivingDatum>();
 
     public virtual User? EditedByNavigation { get; set; }
 
-    public virtual ICollection<EmployeeReference> EmployeeReferences { get; set; } = new List<EmployeeReference>();
+    public virtual ICollection<EmployeeAchievement> EmployeeAchievementCreatedByNavigations { get; set; } = new List<EmployeeAchievement>();
+
+    public virtual ICollection<EmployeeAchievement> EmployeeAchievementEditedByNavigations { get; set; } = new List<EmployeeAchievement>();
+
+    public virtual ICollection<EmployeeAchievement> EmployeeAchievementUsers { get; set; } = new List<EmployeeAchievement>();
+
+    public virtual ICollection<EmployeeFamily> EmployeeFamilyCreatedByNavigations { get; set; } = new List<EmployeeFamily>();
+
+    public virtual ICollection<EmployeeFamily> EmployeeFamilyEditedByNavigations { get; set; } = new List<EmployeeFamily>();
+
+    public virtual ICollection<EmployeeFamily> EmployeeFamilyUsers { get; set; } = new List<EmployeeFamily>();
+
+    public virtual ICollection<EmployeeOtherCourse> EmployeeOtherCourseCreatedByNavigations { get; set; } = new List<EmployeeOtherCourse>();
+
+    public virtual ICollection<EmployeeOtherCourse> EmployeeOtherCourseEditedByNavigations { get; set; } = new List<EmployeeOtherCourse>();
+
+    public virtual ICollection<EmployeeQualification> EmployeeQualificationCreatedByNavigations { get; set; } = new List<EmployeeQualification>();
+
+    public virtual ICollection<EmployeeQualification> EmployeeQualificationEditedByNavigations { get; set; } = new List<EmployeeQualification>();
+
+    public virtual ICollection<EmployeeQualification> EmployeeQualificationUsers { get; set; } = new List<EmployeeQualification>();
+
+    public virtual ICollection<EmployeeReference> EmployeeReferenceCreatedByNavigations { get; set; } = new List<EmployeeReference>();
+
+    public virtual ICollection<EmployeeReference> EmployeeReferenceEditedByNavigations { get; set; } = new List<EmployeeReference>();
+
+    public virtual ICollection<EmployeeReference> EmployeeReferenceUsers { get; set; } = new List<EmployeeReference>();
 
     public virtual ICollection<User> InverseCreatedByNavigation { get; set; } = new List<User>();
 
@@ -111,21 +157,49 @@ public partial class User
 
     public virtual ICollection<MedicalDatum> MedicalData { get; set; } = new List<MedicalDatum>();
 
+    public virtual ICollection<Menu> MenuCreatedByNavigations { get; set; } = new List<Menu>();
+
+    public virtual ICollection<Menu> MenuEditedByNavigations { get; set; } = new List<Menu>();
+
+    public virtual ICollection<MenuTransaction> MenuTransactionCreatedByNavigations { get; set; } = new List<MenuTransaction>();
+
+    public virtual ICollection<MenuTransaction> MenuTransactionEditedByNavigations { get; set; } = new List<MenuTransaction>();
+
     public virtual ICollection<PassportDatum> PassportData { get; set; } = new List<PassportDatum>();
 
-    public virtual ICollection<PersonalDatum> PersonalData { get; set; } = new List<PersonalDatum>();
+    public virtual ICollection<PersonalDatum> PersonalDatumCreatedByNavigations { get; set; } = new List<PersonalDatum>();
+
+    public virtual ICollection<PersonalDatum> PersonalDatumEditedByNavigations { get; set; } = new List<PersonalDatum>();
+
+    public virtual ICollection<PersonalDatum> PersonalDatumUsers { get; set; } = new List<PersonalDatum>();
+
+    public virtual ICollection<PreviousEmployment> PreviousEmploymentCreatedByNavigations { get; set; } = new List<PreviousEmployment>();
+
+    public virtual ICollection<PreviousEmployment> PreviousEmploymentEditedByNavigations { get; set; } = new List<PreviousEmployment>();
+
+    public virtual ICollection<PreviousEmployment> PreviousEmploymentUsers { get; set; } = new List<PreviousEmployment>();
 
     public virtual User? ReportingToNavigation { get; set; }
 
     public virtual Role? Role { get; set; }
 
-    public virtual Shift? Shift { get; set; }
+    public virtual ICollection<Shift> ShiftCreatedByNavigations { get; set; } = new List<Shift>();
+
+    public virtual ICollection<Shift> ShiftEditedByNavigations { get; set; } = new List<Shift>();
+
+    public virtual ICollection<ShiftType> ShiftTypeCreatedByNavigations { get; set; } = new List<ShiftType>();
+
+    public virtual ICollection<ShiftType> ShiftTypeEditedByNavigations { get; set; } = new List<ShiftType>();
 
     public virtual ICollection<State> StateCreatedByNavigations { get; set; } = new List<State>();
 
     public virtual ICollection<State> StateEditedByNavigations { get; set; } = new List<State>();
 
     public virtual Team? Team { get; set; }
+
+    public virtual ICollection<Team> TeamCreatedByNavigations { get; set; } = new List<Team>();
+
+    public virtual ICollection<Team> TeamEditedByNavigations { get; set; } = new List<Team>();
 
     public virtual WeekSchedule? WeekSchedule { get; set; }
 }

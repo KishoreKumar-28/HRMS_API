@@ -9,6 +9,7 @@ variables:
   dotnetVersion: '9.0.x'  # Change this to match your project
 
 stages:
+# ===================== Build Stage =====================
 - stage: Build
   displayName: 'Build and Publish Application'
   jobs:
@@ -49,13 +50,15 @@ stages:
         projects: '**/*.csproj'
         arguments: '--configuration $(buildConfiguration) --output $(Build.ArtifactStagingDirectory)/publish'
 
-    # Zip only the necessary files and name it correctly
     - task: PowerShell@2
       displayName: 'Create ZIP of Published Build'
       inputs:
         targetType: 'inline'
         script: |
-          Compress-Archive -Path "$(Build.ArtifactStagingDirectory)/publish/*" -DestinationPath "$(Build.ArtifactStagingDirectory)/s.zip"
+          $publishPath = "$(Build.ArtifactStagingDirectory)/publish"
+          $zipPath = "$(Build.ArtifactStagingDirectory)/s.zip"
+          if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
+          Compress-Archive -Path "$publishPath/*" -DestinationPath $zipPath
 
     - task: PublishBuildArtifacts@1
       displayName: 'Publish Artifacts'
@@ -64,6 +67,7 @@ stages:
         artifactName: 'drop'
 
 
+# ===================== Deploy Stage =====================
 - stage: Deploy
   displayName: 'Deploy to Windows VM'
   jobs:
@@ -71,7 +75,7 @@ stages:
     displayName: 'Deploy WebApp to Windows VM'
     environment:
       name: 'HRMS_Dev'
-      resourceName: 'KTPL'  # Ensure this matches the VM name in the environment
+      resourceName: 'KTPL'  # Must match the VM resource in the Environment
       resourceType: 'virtualMachine'
     strategy:
       runOnce:
@@ -89,47 +93,72 @@ stages:
             inputs:
               targetType: 'inline'
               script: |
+                $ErrorActionPreference = 'Stop'
                 Write-Host "Deploying WebApp to Windows VM"
                 
                 # Define paths
                 $zipFilePath = "$(Pipeline.Workspace)\drop\s.zip"
                 $extractPath = "C:\inetpub\wwwroot\HRMS\API"
 
-                # Ensure the ZIP file exists
                 if (!(Test-Path $zipFilePath)) {
-                  Write-Host "ERROR: ZIP file not found!"
-                  exit 1
+                  Write-Error "ZIP file not found at $zipFilePath"
                 }
-                # Stop IIS before deleting files
-                Write-Host "Stopping IIS..."
-                Stop-Service -Name W3SVC -Force
-                
-                # Remove old files before extracting
+
+                # Stop IIS before deployment
+                Write-Host "Stopping IIS (W3SVC)..."
+                Stop-Service -Name W3SVC -Force -ErrorAction SilentlyContinue
+
+                # Ensure extract path exists and is empty
                 if (Test-Path $extractPath) {
-                  Remove-Item -Recurse -Force "$extractPath\*"
+                  Write-Host "Cleaning $extractPath ..."
+                  Remove-Item -Recurse -Force "$extractPath\*" -ErrorAction SilentlyContinue
                 } else {
-                  New-Item -ItemType Directory -Path $extractPath -Force
+                  New-Item -ItemType Directory -Path $extractPath -Force | Out-Null
                 }
 
-                # Extract the first ZIP (AttendanceSystemAPI.zip)
-                Add-Type -AssemblyName System.IO.Compression.FileSystem
-                [System.IO.Compression.ZipFile]::ExtractToDirectory($zipFilePath, $extractPath)
-
-                # Find and extract the inner "s.zip"
-                $innerZip = Get-ChildItem -Path $extractPath -Filter "s.zip" -Recurse | Select-Object -ExpandProperty FullName
-                if ($innerZip) {
-                  Write-Host "Extracting inner s.zip..."
-                  [System.IO.Compression.ZipFile]::ExtractToDirectory($innerZip, $extractPath)
-                  Remove-Item -Force $innerZip  # Clean up inner ZIP after extraction
+                # --- Preferred: Expand-Archive (PowerShell 5.1+) ---
+                $expanded = $false
+                try {
+                  if (Get-Command Expand-Archive -ErrorAction SilentlyContinue) {
+                    Write-Host "Extracting with Expand-Archive -Force ..."
+                    Expand-Archive -Path $zipFilePath -DestinationPath $extractPath -Force
+                    $expanded = $true
+                  }
+                } catch {
+                  Write-Warning "Expand-Archive failed: $($_.Exception.Message)"
                 }
 
-                # Display extracted files for debugging
+                # --- Fallback: ZipFileExtensions::ExtractToFile (works on WinPS) ---
+                if (-not $expanded) {
+                  Write-Host "Falling back to ZipFileExtensions::ExtractToFile ..."
+                  Add-Type -AssemblyName System.IO.Compression.FileSystem
+                  $zip = [System.IO.Compression.ZipFile]::OpenRead($zipFilePath)
+                  try {
+                    foreach ($entry in $zip.Entries) {
+                      $destinationPath = Join-Path $extractPath $entry.FullName
+
+                      if ([string]::IsNullOrEmpty($entry.Name)) {
+                        if (!(Test-Path $destinationPath)) {
+                          New-Item -ItemType Directory -Path $destinationPath -Force | Out-Null
+                        }
+                      } else {
+                        $entryDir = Split-Path $destinationPath -Parent
+                        if (!(Test-Path $entryDir)) {
+                          New-Item -ItemType Directory -Path $entryDir -Force | Out-Null
+                        }
+                        # IMPORTANT: call the static extension method in PowerShell
+                        [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $destinationPath, $true)
+                      }
+                    }
+                  } finally {
+                    $zip.Dispose()
+                  }
+                }
+
+                # Show extracted files (debug)
                 Write-Host "Extracted files:"
-                Get-ChildItem -Path $extractPath -Recurse
+                Get-ChildItem -Path $extractPath -Recurse | Select-Object FullName
 
-                # Restart IIS to apply changes
-                IISReset /Restart
-
+                # Restart IIS
+                IISReset /Restart | Out-Null
                 Write-Host "Deployment completed successfully."
-
-          

@@ -23,5 +23,7 @@ public partial class Status
 
     public virtual ICollection<CoreSkill> CoreSkills { get; set; } = new List<CoreSkill>();
 
+    public virtual ICollection<EmployeeAchievement> EmployeeAchievements { get; set; } = new List<EmployeeAchievement>();
+
     public virtual ICollection<EmployeeReference> EmployeeReferences { get; set; } = new List<EmployeeReference>();
 }

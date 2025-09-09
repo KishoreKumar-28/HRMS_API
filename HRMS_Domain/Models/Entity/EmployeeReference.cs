@@ -33,6 +33,10 @@ public partial class EmployeeReference
 
     public long? ReasonId { get; set; }
 
+    public virtual User CreatedByNavigation { get; set; } = null!;
+
+    public virtual User? EditedByNavigation { get; set; }
+
     public virtual Status Status { get; set; } = null!;
 
     public virtual User User { get; set; } = null!;

@@ -23,5 +23,9 @@ public partial class MenuTransaction
 
     public long? ReasonId { get; set; }
 
+    public virtual User CreatedByNavigation { get; set; } = null!;
+
+    public virtual User? EditedByNavigation { get; set; }
+
     public virtual Role? Role { get; set; }
 }

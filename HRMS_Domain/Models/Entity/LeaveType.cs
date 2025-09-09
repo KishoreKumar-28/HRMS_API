@@ -7,7 +7,7 @@ public partial class LeaveType
 {
     public short LeaveTypeId { get; set; }
 
-    public string LeaveType1 { get; set; } = null!;
+    public string LeaveTypeName { get; set; } = null!;
 
     public short LeaveLimit { get; set; }
 
