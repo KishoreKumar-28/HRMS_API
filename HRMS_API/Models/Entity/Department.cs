@@ -21,5 +21,9 @@ public partial class Department
 
     public long? ReasonId { get; set; }
 
+    public virtual User CreatedByNavigation { get; set; } = null!;
+
+    public virtual User? EditedByNavigation { get; set; }
+
     public virtual ICollection<User> Users { get; set; } = new List<User>();
 }

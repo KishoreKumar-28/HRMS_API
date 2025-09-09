@@ -25,6 +25,10 @@ public partial class Menu
 
     public DateTime? UpdatedAt { get; set; }
 
+    public virtual User CreatedByNavigation { get; set; } = null!;
+
+    public virtual User? EditedByNavigation { get; set; }
+
     public virtual ICollection<Menu> InverseMenuParent { get; set; } = new List<Menu>();
 
     public virtual Menu? MenuParent { get; set; }

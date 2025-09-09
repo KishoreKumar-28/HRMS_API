@@ -21,5 +21,9 @@ public partial class Language
 
     public long? ReasonId { get; set; }
 
+    public virtual User CreatedByNavigation { get; set; } = null!;
+
+    public virtual User? EditedByNavigation { get; set; }
+
     public virtual ICollection<LanguageDatum> LanguageData { get; set; } = new List<LanguageDatum>();
 }
