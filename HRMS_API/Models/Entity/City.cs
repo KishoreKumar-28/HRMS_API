@@ -21,8 +21,6 @@ public partial class City
 
     public long? ReasonId { get; set; }
 
-    public virtual ICollection<AttendanceLocation> AttendanceLocations { get; set; } = new List<AttendanceLocation>();
-
     public virtual ICollection<BranchAddress> BranchAddresses { get; set; } = new List<BranchAddress>();
 
     public virtual User CreatedByNavigation { get; set; } = null!;

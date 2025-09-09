@@ -5,13 +5,27 @@ namespace HRMS_API.Models.Entity;
 
 public partial class Shift
 {
-    public short ShiftId { get; set; }
+    public int ShiftId { get; set; }
+
+    public string ShiftCode { get; set; } = null!;
 
     public string ShiftName { get; set; } = null!;
 
     public decimal StartTime { get; set; }
 
     public decimal EndTime { get; set; }
+
+    public bool CrossMidnight { get; set; }
+
+    public short BreakMinutes { get; set; }
+
+    public short GraceInMinutes { get; set; }
+
+    public short GraceOutMinutes { get; set; }
+
+    public decimal MinHours { get; set; }
+
+    public decimal MaxHours { get; set; }
 
     public bool IsActive { get; set; }
 
@@ -25,13 +39,7 @@ public partial class Shift
 
     public long? ReasonId { get; set; }
 
-    public virtual ICollection<AssignShift> AssignShifts { get; set; } = new List<AssignShift>();
-
     public virtual User CreatedByNavigation { get; set; } = null!;
 
     public virtual User? EditedByNavigation { get; set; }
-
-    public virtual ICollection<ShiftRoster> ShiftRosters { get; set; } = new List<ShiftRoster>();
-
-    public virtual ICollection<User> Users { get; set; } = new List<User>();
 }

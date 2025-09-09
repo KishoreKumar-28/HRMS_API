@@ -7,7 +7,7 @@ public partial class EmployeeType
 {
     public short EmpTypeId { get; set; }
 
-    public string EmpType { get; set; } = null!;
+    public string EmpTypeName { get; set; } = null!;
 
     public bool IsActive { get; set; }
 

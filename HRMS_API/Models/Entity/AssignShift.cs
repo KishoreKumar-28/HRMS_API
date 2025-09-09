@@ -27,7 +27,5 @@ public partial class AssignShift
 
     public virtual User? EditedByNavigation { get; set; }
 
-    public virtual Shift Shift { get; set; } = null!;
-
     public virtual User User { get; set; } = null!;
 }

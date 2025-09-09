@@ -23,10 +23,6 @@ public partial class Branch
 
     public long? ReasonId { get; set; }
 
-    public virtual ICollection<AttendanceLocation> AttendanceLocations { get; set; } = new List<AttendanceLocation>();
-
-    public virtual ICollection<AttendancePolicy> AttendancePolicies { get; set; } = new List<AttendancePolicy>();
-
     public virtual ICollection<BranchAddress> BranchAddresses { get; set; } = new List<BranchAddress>();
 
     public virtual Company Company { get; set; } = null!;

@@ -67,6 +67,8 @@ public partial class User
 
     public virtual ICollection<AttendanceException> AttendanceExceptions { get; set; } = new List<AttendanceException>();
 
+    public virtual ICollection<AttendancePunch> AttendancePunches { get; set; } = new List<AttendancePunch>();
+
     public virtual ICollection<AttendanceRegularization> AttendanceRegularizations { get; set; } = new List<AttendanceRegularization>();
 
     public virtual ICollection<AuthToken> AuthTokens { get; set; } = new List<AuthToken>();
@@ -91,6 +93,8 @@ public partial class User
 
     public virtual User? CreatedByNavigation { get; set; }
 
+    public virtual ICollection<DailyAttendance> DailyAttendances { get; set; } = new List<DailyAttendance>();
+
     public virtual Department? Department { get; set; }
 
     public virtual ICollection<Department> DepartmentCreatedByNavigations { get; set; } = new List<Department>();
@@ -103,6 +107,8 @@ public partial class User
 
     public virtual ICollection<Designation> DesignationEditedByNavigations { get; set; } = new List<Designation>();
 
+    public virtual ICollection<DeviceUserMap> DeviceUserMaps { get; set; } = new List<DeviceUserMap>();
+
     public virtual ICollection<DrivingDatum> DrivingData { get; set; } = new List<DrivingDatum>();
 
     public virtual User? EditedByNavigation { get; set; }
@@ -113,8 +119,6 @@ public partial class User
 
     public virtual ICollection<EmployeeAchievement> EmployeeAchievementUsers { get; set; } = new List<EmployeeAchievement>();
 
-    public virtual ICollection<EmployeeAttendancePolicy> EmployeeAttendancePolicies { get; set; } = new List<EmployeeAttendancePolicy>();
-
     public virtual ICollection<EmployeeFamily> EmployeeFamilyCreatedByNavigations { get; set; } = new List<EmployeeFamily>();
 
     public virtual ICollection<EmployeeFamily> EmployeeFamilyEditedByNavigations { get; set; } = new List<EmployeeFamily>();
@@ -124,6 +128,12 @@ public partial class User
     public virtual ICollection<EmployeeOtherCourse> EmployeeOtherCourseCreatedByNavigations { get; set; } = new List<EmployeeOtherCourse>();
 
     public virtual ICollection<EmployeeOtherCourse> EmployeeOtherCourseEditedByNavigations { get; set; } = new List<EmployeeOtherCourse>();
+
+    public virtual ICollection<EmployeeQualification> EmployeeQualificationCreatedByNavigations { get; set; } = new List<EmployeeQualification>();
+
+    public virtual ICollection<EmployeeQualification> EmployeeQualificationEditedByNavigations { get; set; } = new List<EmployeeQualification>();
+
+    public virtual ICollection<EmployeeQualification> EmployeeQualificationUsers { get; set; } = new List<EmployeeQualification>();
 
     public virtual ICollection<EmployeeReference> EmployeeReferences { get; set; } = new List<EmployeeReference>();
 
@@ -169,13 +179,9 @@ public partial class User
 
     public virtual Role? Role { get; set; }
 
-    public virtual Shift? Shift { get; set; }
-
     public virtual ICollection<Shift> ShiftCreatedByNavigations { get; set; } = new List<Shift>();
 
     public virtual ICollection<Shift> ShiftEditedByNavigations { get; set; } = new List<Shift>();
-
-    public virtual ICollection<ShiftRoster> ShiftRosters { get; set; } = new List<ShiftRoster>();
 
     public virtual ICollection<State> StateCreatedByNavigations { get; set; } = new List<State>();
 
