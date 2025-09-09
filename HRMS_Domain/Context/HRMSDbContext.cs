@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using HRMS_Domain.Models;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,7 +13,6 @@ public partial class HRMSDbContext : DbContext
     {
     }
     public virtual DbSet<Reason> Reasons { get; set; }
-
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<AssignShift> AssignShifts { get; set; }
@@ -66,6 +66,8 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<EmployeeQualification> EmployeeQualifications { get; set; }
 
     public virtual DbSet<EmployeeReference> EmployeeReferences { get; set; }
+
+    public virtual DbSet<EmployeeType> EmployeeTypes { get; set; }
 
     public virtual DbSet<ExceptionLog> ExceptionLogs { get; set; }
 
@@ -127,7 +129,7 @@ public partial class HRMSDbContext : DbContext
     {
         modelBuilder.Entity<Reason>(entity =>
         {
-            entity.ToTable("Reason");
+            entity.ToTable("Reason"); 
             entity.HasKey(e => e.ReasonId);
         });
 
@@ -808,6 +810,16 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_empref_user");
         });
 
+        modelBuilder.Entity<EmployeeType>(entity =>
+        {
+            entity.HasKey(e => e.EmpTypeId).HasName("EmployeeTypes_pkey");
+
+            entity.Property(e => e.EmpTypeId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.EmpTypeName).HasMaxLength(50);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+        });
+
         modelBuilder.Entity<ExceptionLog>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("ExceptionLogs_pkey");
@@ -878,12 +890,9 @@ public partial class HRMSDbContext : DbContext
             entity.HasKey(e => e.LeaveTypeId).HasName("LeaveTypes_pkey");
 
             entity.Property(e => e.LeaveTypeId).UseIdentityAlwaysColumn();
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.LeaveTypeName).HasMaxLength(50);
-            entity.Property(e => e.UpdatedAt).HasColumnType("timestamp without time zone");
         });
 
         modelBuilder.Entity<MaritalDatum>(entity =>
