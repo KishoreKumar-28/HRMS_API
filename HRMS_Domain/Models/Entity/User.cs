@@ -55,10 +55,6 @@ public partial class User
 
     public DateOnly? JoiningDate { get; set; }
 
-    public virtual ICollection<AttendanceException> AttendanceExceptions { get; set; } = new List<AttendanceException>();
-
-    public virtual ICollection<AttendanceRegularization> AttendanceRegularizations { get; set; } = new List<AttendanceRegularization>();
-
     public virtual ICollection<AuthToken> AuthTokens { get; set; } = new List<AuthToken>();
 
     public virtual Branch? Branch { get; set; }
@@ -97,8 +93,6 @@ public partial class User
 
     public virtual User? EditedByNavigation { get; set; }
 
-    public virtual ICollection<EmployeeAttendancePolicy> EmployeeAttendancePolicies { get; set; } = new List<EmployeeAttendancePolicy>();
-
     public virtual ICollection<EmployeeReference> EmployeeReferences { get; set; } = new List<EmployeeReference>();
 
     public virtual ICollection<User> InverseCreatedByNavigation { get; set; } = new List<User>();
@@ -126,8 +120,6 @@ public partial class User
     public virtual Role? Role { get; set; }
 
     public virtual Shift? Shift { get; set; }
-
-    public virtual ICollection<ShiftRoster> ShiftRosters { get; set; } = new List<ShiftRoster>();
 
     public virtual ICollection<State> StateCreatedByNavigations { get; set; } = new List<State>();
 
