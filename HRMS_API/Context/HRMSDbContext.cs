@@ -1313,9 +1313,9 @@ public partial class HRMSDbContext : DbContext
                 .HasDefaultValue(true)
                 .HasColumnName("is_active");
             entity.Property(e => e.LeaveLimit).HasColumnName("leave_limit");
-            entity.Property(e => e.LeaveType1)
+            entity.Property(e => e.LeaveTypeName)
                 .HasMaxLength(50)
-                .HasColumnName("leave_type");
+                .HasColumnName("leave_type_name");
             entity.Property(e => e.ReasonId).HasColumnName("reason_id");
             entity.Property(e => e.UpdatedAt)
                 .HasColumnType("timestamp without time zone")
