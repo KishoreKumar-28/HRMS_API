@@ -174,7 +174,7 @@ namespace HRMS_Infrastructure.Repository.CertificationCourseRepository
             var reason = new Reason
             {
                 TableName = TableConstants.CertificationCourse,
-                RecordId = course.CourseId,
+                RecordId = course.CourseId, 
                 OldValue = oldValue,
                 NewValue = newValue,
                 ReasonText = "Certification Course Deleted (Soft Delete)",

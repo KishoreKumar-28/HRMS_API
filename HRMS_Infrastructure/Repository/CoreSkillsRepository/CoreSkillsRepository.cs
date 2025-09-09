@@ -33,7 +33,7 @@ namespace HRMS_Infrastructure.Repository.CoreSkillsRepository
             }
 
             var coreSkill = new HRMS_Domain.Models.Entity.CoreSkill
-           {
+            {
                SkillName = dto.SkillName,
                Notes = dto.Notes,
                LevelOfProficiency = dto.LevelOfProficiency,
@@ -42,7 +42,7 @@ namespace HRMS_Infrastructure.Repository.CoreSkillsRepository
                UserId = userId,
                IsActive = true, 
                StatusId = status.StatusId
-           };
+            };
             _context.CoreSkills.Add(coreSkill);
             await _context.SaveChangesAsync(cancellationToken);
 
