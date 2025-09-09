@@ -76,6 +76,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<WeekSchedule> WeekSchedules { get; set; }
 
+    public virtual DbSet<LeaveType> LeaveTypes { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Reason>(entity =>

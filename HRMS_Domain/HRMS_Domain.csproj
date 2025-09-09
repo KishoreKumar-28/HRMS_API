@@ -12,6 +12,7 @@
     <Folder Include="Enums\Masters\" />
     <Folder Include="Models\DTOs\Companies\" />
     <Folder Include="Models\Entity\" />
+    <Folder Include="Models\DTOs\Companies\" />
   </ItemGroup>
 
   <ItemGroup>

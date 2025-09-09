@@ -4,6 +4,7 @@ using HRMS_Application.Interfaces.CompanyBranch;
 using HRMS_Application.Interfaces.CompanyBranchAddressService;
 using HRMS_Application.Interfaces.EmployeeReferenceService;
 using HRMS_Application.Interfaces.ICompanyService;
+using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Services.Auth;
 using HRMS_Application.Services.CertificationCourse;
@@ -11,6 +12,7 @@ using HRMS_Application.Services.CompanyBranch;
 using HRMS_Application.Services.CompanyBranchAddressService;
 using HRMS_Application.Services.CompanyService;
 using HRMS_Application.Services.EmployeeReferenceService;
+using HRMS_Application.Services.LeaveManagement;
 using HRMS_Application.Services.UserManagement;
 using HRMS_Infrastructure.Interfaces.Auth;
 using HRMS_Infrastructure.Interfaces.CertificationCourse;
@@ -18,6 +20,7 @@ using HRMS_Infrastructure.Interfaces.CompanyBranchAddressRepository;
 using HRMS_Infrastructure.Interfaces.CompanyBranchRepository;
 using HRMS_Infrastructure.Interfaces.EmployeeReferenceRepository;
 using HRMS_Infrastructure.Interfaces.ICompanyrepository;
+using HRMS_Infrastructure.Interfaces.LeaveManagement;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using HRMS_Infrastructure.Repository.Auth;
 using HRMS_Infrastructure.Repository.CertificationCourseRepository;
@@ -25,6 +28,7 @@ using HRMS_Infrastructure.Repository.CompanyBranchAddressRepository;
 using HRMS_Infrastructure.Repository.CompanyBranchRepository;
 using HRMS_Infrastructure.Repository.CompanyRepo;
 using HRMS_Infrastructure.Repository.EmployeeReferenceRepository;
+using HRMS_Infrastructure.Repository.LeaveManagement;
 using HRMS_Infrastructure.Repository.UserManagement;
 
 namespace HRMS_API.Extensions
@@ -59,6 +63,8 @@ namespace HRMS_API.Extensions
             services.AddTransient<ICertificationCourseService, CertificationCourseService>();
             services.AddTransient<IEmployeeReferenceRepository, EmployeeReferenceRepository>();
             services.AddTransient<IEmployeeReferenceService, EmployeeReferenceService>();
+            services.AddScoped<ILeaveTypeRepository, LeaveTypeRepository>();
+            services.AddScoped<ILeaveTypeService, LeaveTypeService>();
             return services;
         }
     }

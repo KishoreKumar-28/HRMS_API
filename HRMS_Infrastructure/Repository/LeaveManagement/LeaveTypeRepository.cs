@@ -1,0 +1,195 @@
+﻿using HRMS_Domain.Context;
+using HRMS_Domain.Models.DTOs.LeaveManagement;
+using HRMS_Domain.Models.Entity;
+using HRMS_Infrastructure.Interfaces.LeaveManagement;
+using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
+
+namespace HRMS_Infrastructure.Repository.LeaveManagement
+{
+    public class LeaveTypeRepository : ILeaveTypeRepository
+    {
+        private readonly HRMSDbContext _context;
+
+        public LeaveTypeRepository(HRMSDbContext context)
+        {
+            _context = context;
+        }
+
+        public async Task<bool> CreateLeaveTypeAsync(LeaveTypeDto leaveTypeDto)
+        {
+            using var transaction = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                var reason = new Reason
+                {
+                    TableName = _context.Model.FindEntityType(typeof(LeaveType))?.GetTableName(),
+                    RecordId = null, // Will update after save
+                    OldValue = null,
+                    NewValue = JsonSerializer.Serialize(leaveTypeDto),
+                    ReasonText = $"Created Leave Type: {leaveTypeDto.LeaveTypeName}",
+                    EditBy = 0, // This should ideally be the user ID performing the creation
+                };
+
+                _context.Reasons.Add(reason);
+                await _context.SaveChangesAsync();
+
+                var leaveType = new LeaveType
+                {
+                    LeaveTypeName = leaveTypeDto.LeaveTypeName.Trim(),
+                    LeaveLimit = leaveTypeDto.LeaveLimit,
+                    IsActive = leaveTypeDto.IsActive,
+                    CreatedBy = leaveTypeDto.CreatedBy,
+                    ReasonId = reason.ReasonId
+                };
+
+                _context.LeaveTypes.Add(leaveType);
+                var created = await _context.SaveChangesAsync();
+
+                // Update Reason with new RecordId
+                reason.RecordId = leaveType.LeaveTypeId;
+                _context.Reasons.Update(reason);
+                await _context.SaveChangesAsync();
+
+                await transaction.CommitAsync();
+
+                return created > 0;
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                // TODO: log error
+                throw;
+            }
+        }
+
+        public async Task<bool> DeleteLeaveTypeAsync(int leaveTypeId)
+        {
+            using var transaction = await _context.Database.BeginTransactionAsync();
+
+            try
+            {
+                var leaveType = await _context.LeaveTypes.FindAsync(leaveTypeId);
+                if (leaveType == null)
+                    return false;
+
+                var reason = new Reason
+                {
+                    TableName = _context.Model.FindEntityType(typeof(LeaveType))?.GetTableName(),
+                    RecordId = leaveTypeId,
+                    OldValue = JsonSerializer.Serialize(leaveType),
+                    NewValue = null,
+                    ReasonText = $"Deleted Leave Type: {leaveType.LeaveTypeName}",
+                    EditBy = 0, // This should ideally be the user ID performing the deletion
+                };
+
+                // Soft delete
+                leaveType.IsActive = false;
+                leaveType.UpdatedAt = DateTime.UtcNow;
+                leaveType.EditedBy = 0; // This should ideally be the user ID performing the deletion
+                leaveType.ReasonId = reason.ReasonId;
+
+                // Update Reason with new value
+                reason.NewValue = JsonSerializer.Serialize(leaveType);
+
+                _context.Reasons.Add(reason);
+                _context.LeaveTypes.Update(leaveType);
+
+                await _context.SaveChangesAsync();
+
+                await transaction.CommitAsync();
+
+                return true;
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                // TODO: log error
+                throw;
+            }
+        }
+
+        public async Task<IEnumerable<LeaveTypeDto>> GetAllLeaveTypesAsync()
+        {
+            return await _context.LeaveTypes
+                        .Select(lt => new LeaveTypeDto
+                        {
+                            LeaveTypeId = lt.LeaveTypeId,
+                            LeaveTypeName = lt.LeaveTypeName,
+                            LeaveLimit = lt.LeaveLimit,
+                            IsActive = lt.IsActive,
+                            CreatedBy = lt.CreatedBy,
+                            EditedBy = lt.EditedBy,
+                            CreatedAt = lt.CreatedAt,
+                            UpdatedAt = lt.UpdatedAt,
+                            ReasonId = lt.ReasonId
+                        })
+                        .ToListAsync();
+        }
+
+        public async Task<LeaveTypeDto> GetLeaveTypeAsync(int? leaveTypeId = null)
+        {
+            return await _context.LeaveTypes
+                                   .Where(lt => !leaveTypeId.HasValue || lt.LeaveTypeId == leaveTypeId.Value)
+                                   .Select(lt => new LeaveTypeDto
+                                   {
+                                       LeaveTypeId = lt.LeaveTypeId,
+                                       LeaveTypeName = lt.LeaveTypeName,
+                                       LeaveLimit = lt.LeaveLimit,
+                                       IsActive = lt.IsActive,
+                                       CreatedBy = lt.CreatedBy,
+                                       EditedBy = lt.EditedBy,
+                                       CreatedAt = lt.CreatedAt,
+                                       UpdatedAt = lt.UpdatedAt,
+                                       ReasonId = lt.ReasonId
+                                   })
+                                   .FirstOrDefaultAsync();
+        }
+
+        public async Task<bool> UpdateLeaveTypeAsync(LeaveTypeDto leaveTypeDto)
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+
+            try
+            {
+                var leaveType = await _context.LeaveTypes.FindAsync(leaveTypeDto.LeaveTypeId);
+                if (leaveType == null)
+                    return false;
+
+                var oldValue = JsonSerializer.Serialize(leaveType);
+                var newValue = JsonSerializer.Serialize(leaveTypeDto);
+
+                var reason = new Reason
+                {
+                    TableName = _context.Model.FindEntityType(typeof(LeaveType))?.GetTableName(),
+                    RecordId = leaveType.LeaveTypeId,
+                    ReasonText = $"Updated Leave Type: {leaveType.LeaveTypeName}",
+                    OldValue = oldValue,
+                    NewValue = newValue,
+                    EditBy = 0 // This should ideally be the user ID performing the updation
+                };
+
+                // Apply updates
+                leaveType.LeaveTypeName = leaveTypeDto.LeaveTypeName.Trim();
+                leaveType.LeaveLimit = leaveTypeDto.LeaveLimit;
+                leaveType.IsActive = leaveTypeDto.IsActive;
+                leaveType.EditedBy = 0; // This should ideally be the user ID performing the updation
+                leaveType.ReasonId = reason.ReasonId;
+
+                _context.Reasons.Add(reason);
+                _context.LeaveTypes.Update(leaveType);
+
+                var updated = await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                return updated > 0;
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                // TODO: log error
+                throw;
+            }
+        }
+    }
+}
