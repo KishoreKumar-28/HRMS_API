@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
+using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HRMS_API.Controllers.LeaveManagement
@@ -13,14 +14,16 @@ namespace HRMS_API.Controllers.LeaveManagement
     public class LeaveTypesController : ControllerBase
     {
         private readonly ILeaveTypeService _service;
+        private readonly CurrentUserAccessor _user;
 
         /// <summary>
         /// Initializes a new instance of the LeaveTypesController class.
         /// </summary>
         /// <param name="service">Service for leave type business logic.</param>
-        public LeaveTypesController(ILeaveTypeService service)
+        public LeaveTypesController(ILeaveTypeService service, CurrentUserAccessor user)
         {
             _service = service;
+            _user = user;
         }
 
         /// <summary>
@@ -59,6 +62,11 @@ namespace HRMS_API.Controllers.LeaveManagement
             if (leaveTypeDto == null)
                 return BadRequest();
 
+            if (int.TryParse(_user.UserId, out int userId))
+            {
+                leaveTypeDto.CreatedBy = userId;
+            }
+
             var result = await _service.CreateLeaveTypeAsync(leaveTypeDto);
             if (!result)
                 return StatusCode(500, "A problem happened while handling your request.");
@@ -77,6 +85,11 @@ namespace HRMS_API.Controllers.LeaveManagement
         {
             if (leaveTypeDto == null || leaveTypeDto.LeaveTypeId != id)
                 return BadRequest();
+
+            if (int.TryParse(_user.UserId, out int userId))
+            {
+                leaveTypeDto.EditedBy = userId;
+            }
 
             var result = await _service.UpdateLeaveTypeAsync(leaveTypeDto);
             if (!result)

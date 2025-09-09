@@ -39,7 +39,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     LeaveTypeName = leaveTypeDto.LeaveTypeName.Trim(),
                     LeaveLimit = leaveTypeDto.LeaveLimit,
                     IsActive = leaveTypeDto.IsActive,
-                    AddedBy = leaveTypeDto.AddedBy,
+                    CreatedBy = leaveTypeDto.CreatedBy,
                     ReasonId = reason.ReasonId
                 };
 
@@ -118,7 +118,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                             LeaveTypeName = lt.LeaveTypeName,
                             LeaveLimit = lt.LeaveLimit,
                             IsActive = lt.IsActive,
-                            AddedBy = lt.AddedBy,
+                            CreatedBy = lt.CreatedBy,
                             EditedBy = lt.EditedBy,
                             CreatedAt = lt.CreatedAt,
                             UpdatedAt = lt.UpdatedAt,
@@ -137,7 +137,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                             LeaveTypeName = lt.LeaveTypeName,
                             LeaveLimit = lt.LeaveLimit,
                             IsActive = lt.IsActive,
-                            AddedBy = lt.AddedBy,
+                            CreatedBy = lt.CreatedBy,
                             EditedBy = lt.EditedBy,
                             CreatedAt = lt.CreatedAt,
                             UpdatedAt = lt.UpdatedAt,

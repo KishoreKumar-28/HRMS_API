@@ -10,7 +10,7 @@
 
         public bool IsActive { get; set; }
 
-        public int AddedBy { get; set; }
+        public int CreatedBy { get; set; }
 
         public int? EditedBy { get; set; }
 
