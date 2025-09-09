@@ -13,17 +13,19 @@ public partial class Shift
 
     public decimal EndTime { get; set; }
 
-    public bool? IsActive { get; set; }
+    public bool IsActive { get; set; }
 
-    public int? CreatedBy { get; set; }
+    public int CreatedBy { get; set; }
 
     public int? EditedBy { get; set; }
 
-    public DateTime? CreatedAt { get; set; }
+    public DateTime CreatedAt { get; set; }
 
     public DateTime? EditedAt { get; set; }
 
     public long? ReasonId { get; set; }
+
+    public virtual ICollection<ShiftRoster> ShiftRosters { get; set; } = new List<ShiftRoster>();
 
     public virtual ICollection<User> Users { get; set; } = new List<User>();
 }

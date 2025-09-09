@@ -55,23 +55,63 @@ public partial class User
 
     public DateOnly? JoiningDate { get; set; }
 
+    public virtual ICollection<AttendanceException> AttendanceExceptions { get; set; } = new List<AttendanceException>();
+
+    public virtual ICollection<AttendanceRegularization> AttendanceRegularizations { get; set; } = new List<AttendanceRegularization>();
+
     public virtual ICollection<AuthToken> AuthTokens { get; set; } = new List<AuthToken>();
 
     public virtual Branch? Branch { get; set; }
 
     public virtual ICollection<CertificationCourse> CertificationCourses { get; set; } = new List<CertificationCourse>();
 
+    public virtual ICollection<City> CityCreatedByNavigations { get; set; } = new List<City>();
+
+    public virtual ICollection<City> CityEditedByNavigations { get; set; } = new List<City>();
+
+    public virtual ICollection<CoreSkill> CoreSkillCreatedByNavigations { get; set; } = new List<CoreSkill>();
+
+    public virtual ICollection<CoreSkill> CoreSkillEditedByNavigations { get; set; } = new List<CoreSkill>();
+
+    public virtual ICollection<CoreSkill> CoreSkillUsers { get; set; } = new List<CoreSkill>();
+
+    public virtual ICollection<Country> CountryCreatedByNavigations { get; set; } = new List<Country>();
+
+    public virtual ICollection<Country> CountryEditedByNavigations { get; set; } = new List<Country>();
+
+    public virtual User? CreatedByNavigation { get; set; }
+
     public virtual Department? Department { get; set; }
+
+    public virtual ICollection<Department> DepartmentCreatedByNavigations { get; set; } = new List<Department>();
+
+    public virtual ICollection<Department> DepartmentEditedByNavigations { get; set; } = new List<Department>();
 
     public virtual Designation? Designation { get; set; }
 
+    public virtual ICollection<Designation> DesignationCreatedByNavigations { get; set; } = new List<Designation>();
+
+    public virtual ICollection<Designation> DesignationEditedByNavigations { get; set; } = new List<Designation>();
+
     public virtual ICollection<DrivingDatum> DrivingData { get; set; } = new List<DrivingDatum>();
+
+    public virtual User? EditedByNavigation { get; set; }
+
+    public virtual ICollection<EmployeeAttendancePolicy> EmployeeAttendancePolicies { get; set; } = new List<EmployeeAttendancePolicy>();
 
     public virtual ICollection<EmployeeReference> EmployeeReferences { get; set; } = new List<EmployeeReference>();
 
+    public virtual ICollection<User> InverseCreatedByNavigation { get; set; } = new List<User>();
+
+    public virtual ICollection<User> InverseEditedByNavigation { get; set; } = new List<User>();
+
     public virtual ICollection<User> InverseReportingToNavigation { get; set; } = new List<User>();
 
+    public virtual ICollection<Language> LanguageCreatedByNavigations { get; set; } = new List<Language>();
+
     public virtual ICollection<LanguageDatum> LanguageData { get; set; } = new List<LanguageDatum>();
+
+    public virtual ICollection<Language> LanguageEditedByNavigations { get; set; } = new List<Language>();
 
     public virtual ICollection<MaritalDatum> MaritalData { get; set; } = new List<MaritalDatum>();
 
@@ -86,6 +126,12 @@ public partial class User
     public virtual Role? Role { get; set; }
 
     public virtual Shift? Shift { get; set; }
+
+    public virtual ICollection<ShiftRoster> ShiftRosters { get; set; } = new List<ShiftRoster>();
+
+    public virtual ICollection<State> StateCreatedByNavigations { get; set; } = new List<State>();
+
+    public virtual ICollection<State> StateEditedByNavigations { get; set; } = new List<State>();
 
     public virtual Team? Team { get; set; }
 
