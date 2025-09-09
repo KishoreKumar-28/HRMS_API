@@ -5,160 +5,65 @@ pool:
   vmImage: 'windows-latest'
 
 variables:
-  buildConfiguration: 'Release'
-  dotnetVersion: '9.0.x'  # Change this to match your project
+  imageName: 'hrms-api'
+  dockerRegistryServiceConnection: 'HRMSAPICR' # ACR service connection
+  containerRegistry: 'kryptoshrmsapi.azurecr.io' # ACR login server
 
 stages:
-# ===================== Build Stage =====================
+# =============================
+# 1. Build and Push Docker Image
+# =============================
 - stage: Build
-  displayName: 'Build and Publish Application'
+  displayName: 'Build and Push Docker Image'
   jobs:
-  - job: Build
-    displayName: 'Build and Publish'
+  - job: DockerBuild
+    displayName: 'Build and Push to ACR'
     steps:
-    - task: UseDotNet@2
-      displayName: 'Install .NET 9.0'
+    - task: Docker@2
+      displayName: Build and Push Docker Image
       inputs:
-        packageType: 'sdk'
-        version: '$(dotnetVersion)'
-        installationPath: $(Agent.ToolsDirectory)/dotnet
+        command: buildAndPush
+        repository: $(imageName)
+        dockerfile: '**/Dockerfile'
+        containerRegistry: $(dockerRegistryServiceConnection)
+        tags: |
+          latest
+          $(Build.BuildId)
 
-    - task: DotNetCoreCLI@2
-      displayName: 'Restore Dependencies'
-      inputs:
-        command: 'restore'
-        projects: '**/*.csproj'
-
-    - task: DotNetCoreCLI@2
-      displayName: 'Build Solution'
-      inputs:
-        command: 'build'
-        projects: '**/*.csproj'
-        arguments: '--configuration $(buildConfiguration)'
-
-    - task: DotNetCoreCLI@2
-      displayName: 'Run Tests'
-      inputs:
-        command: 'test'
-        projects: '**/*Tests.csproj'
-        arguments: '--configuration $(buildConfiguration) --collect "Code Coverage"'
-
-    - task: DotNetCoreCLI@2
-      displayName: 'Publish Application'
-      inputs:
-        command: 'publish'
-        projects: '**/*.csproj'
-        arguments: '--configuration $(buildConfiguration) --output $(Build.ArtifactStagingDirectory)/publish'
-
-    - task: PowerShell@2
-      displayName: 'Create ZIP of Published Build'
-      inputs:
-        targetType: 'inline'
-        script: |
-          $publishPath = "$(Build.ArtifactStagingDirectory)/publish"
-          $zipPath = "$(Build.ArtifactStagingDirectory)/s.zip"
-          if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
-          Compress-Archive -Path "$publishPath/*" -DestinationPath $zipPath
-
-    - task: PublishBuildArtifacts@1
-      displayName: 'Publish Artifacts'
-      inputs:
-        pathToPublish: '$(Build.ArtifactStagingDirectory)/s.zip'
-        artifactName: 'drop'
-
-
-# ===================== Deploy Stage =====================
+# =============================
+# 2. Deploy to Windows VM
+# =============================
 - stage: Deploy
-  displayName: 'Deploy to Windows VM'
+  displayName: 'Deploy Container on Windows VM with IIS Reverse Proxy'
+  dependsOn: Build
   jobs:
   - deployment: DeployToVM
-    displayName: 'Deploy WebApp to Windows VM'
+    displayName: 'Deploy on Windows VM'
     environment:
       name: 'HRMS_Dev'
-      resourceName: 'KTPL'  # Must match the VM resource in the Environment
-      resourceType: 'virtualMachine'
+      resourceType: VirtualMachine
     strategy:
       runOnce:
         deploy:
           steps:
-          - task: DownloadBuildArtifacts@0
-            displayName: 'Download Build Artifacts'
+          - task: AzureCLI@2
+            displayName: 'Run Docker Container on VM'
             inputs:
-              buildType: 'current'
-              artifactName: 'drop'
-              downloadPath: '$(Pipeline.Workspace)'
+              azureSubscription: 'MyAzureServiceConnection'
+              scriptType: ps
+              scriptLocation: inlineScript
+              inlineScript: |
+                echo "Logging into ACR..."
+                az acr login --name myacr
 
-          - task: PowerShell@2
-            displayName: 'Extract and Deploy WebApp to IIS'
-            inputs:
-              targetType: 'inline'
-              script: |
-                $ErrorActionPreference = 'Stop'
-                Write-Host "Deploying WebApp to Windows VM"
-                
-                # Define paths
-                $zipFilePath = "$(Pipeline.Workspace)\drop\s.zip"
-                $extractPath = "C:\inetpub\wwwroot\HRMS\API"
+                echo "Stopping old container if exists..."
+                docker stop hrms || echo "No running container"
+                docker rm hrms || echo "No old container"
 
-                if (!(Test-Path $zipFilePath)) {
-                  Write-Error "ZIP file not found at $zipFilePath"
-                }
+                echo "Pulling latest image..."
+                docker pull $(containerRegistry)/$(imageName):latest
 
-                # Stop IIS before deployment
-                Write-Host "Stopping IIS (W3SVC)..."
-                Stop-Service -Name W3SVC -Force -ErrorAction SilentlyContinue
+                echo "Running container on port 5000..."
+                docker run -d -p 5000:80 --name hrms $(containerRegistry)/$(imageName):latest
 
-                # Ensure extract path exists and is empty
-                if (Test-Path $extractPath) {
-                  Write-Host "Cleaning $extractPath ..."
-                  Remove-Item -Recurse -Force "$extractPath\*" -ErrorAction SilentlyContinue
-                } else {
-                  New-Item -ItemType Directory -Path $extractPath -Force | Out-Null
-                }
-
-                # --- Preferred: Expand-Archive (PowerShell 5.1+) ---
-                $expanded = $false
-                try {
-                  if (Get-Command Expand-Archive -ErrorAction SilentlyContinue) {
-                    Write-Host "Extracting with Expand-Archive -Force ..."
-                    Expand-Archive -Path $zipFilePath -DestinationPath $extractPath -Force
-                    $expanded = $true
-                  }
-                } catch {
-                  Write-Warning "Expand-Archive failed: $($_.Exception.Message)"
-                }
-
-                # --- Fallback: ZipFileExtensions::ExtractToFile (works on WinPS) ---
-                if (-not $expanded) {
-                  Write-Host "Falling back to ZipFileExtensions::ExtractToFile ..."
-                  Add-Type -AssemblyName System.IO.Compression.FileSystem
-                  $zip = [System.IO.Compression.ZipFile]::OpenRead($zipFilePath)
-                  try {
-                    foreach ($entry in $zip.Entries) {
-                      $destinationPath = Join-Path $extractPath $entry.FullName
-
-                      if ([string]::IsNullOrEmpty($entry.Name)) {
-                        if (!(Test-Path $destinationPath)) {
-                          New-Item -ItemType Directory -Path $destinationPath -Force | Out-Null
-                        }
-                      } else {
-                        $entryDir = Split-Path $destinationPath -Parent
-                        if (!(Test-Path $entryDir)) {
-                          New-Item -ItemType Directory -Path $entryDir -Force | Out-Null
-                        }
-                        # IMPORTANT: call the static extension method in PowerShell
-                        [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $destinationPath, $true)
-                      }
-                    }
-                  } finally {
-                    $zip.Dispose()
-                  }
-                }
-
-                # Show extracted files (debug)
-                Write-Host "Extracted files:"
-                Get-ChildItem -Path $extractPath -Recurse | Select-Object FullName
-
-                # Restart IIS
-                IISReset /Restart | Out-Null
-                Write-Host "Deployment completed successfully."
+                echo "Container running. Next step is IIS reverse proxy."
