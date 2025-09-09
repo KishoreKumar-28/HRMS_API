@@ -73,12 +73,7 @@ namespace HRMS_API.Controllers.CertificationCourseController
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Get([FromQuery] int? courseId, CancellationToken cancellationToken = default)
-        {
-            if(courseId <= 0)
-            {
-                throw new ArgumentNullException(nameof(courseId));
-            }
-
+        {            
             var userId = _user.UserIdInt();
 
             if (userId <= 0)
@@ -116,30 +111,22 @@ namespace HRMS_API.Controllers.CertificationCourseController
 
         // HR use
         [HttpPatch("status")]
-        [Authorize]
+        [Authorize(Roles = "HR Manager")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateStatus([FromQuery] int courseId, [FromQuery] int statusId, CancellationToken cancellationToken = default)
-        {
-            if (courseId <= 0 || statusId <= 0)
-                return BadRequest("Invalid course ID or status ID.");
-
-            var role = User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
-            if (role != "HR")
-                return Forbid("Only HR can update the course status.");
-
-            // Get user ID from JWT
-            var userIdClaim = User.FindFirst("uid")?.Value;
-            if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out var userId))
-                return Unauthorized("Invalid user information in token.");
-                
+        {                        
+            if(statusId <= 0)
+            {
+                return BadRequest("Invalid statusId.");
+            }
             await _service.UpdateCertificationCourseStatus(courseId, statusId, _user.UserIdInt(), cancellationToken);
             return Ok();
         }
 
-        [Authorize]
+        [Authorize(Roles = "HR Manager")]
         [HttpGet("by-status")]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -147,20 +134,10 @@ namespace HRMS_API.Controllers.CertificationCourseController
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetCertificateCourseByStatus([FromQuery] int? courseId, [FromQuery]int statusId, CancellationToken cancellationToken = default)
         {
-            if(statusId < 1 || statusId > 3)
+            if (statusId <= 0)
             {
-                return BadRequest();
+                return BadRequest("Invalid statusId.");
             }
-
-            var role = User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
-            if (role != "HR")
-                return Forbid("Only HR can view the course status.");
-
-            // Get user ID from JWT
-            var userIdClaim = User.FindFirst("uid")?.Value;
-            if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out var userId))
-                return Unauthorized("Invalid user information in token.");
-
             var data = await _service.GetCertificationCoursesByStatus(courseId, statusId, _user.UserIdInt(), cancellationToken);
             return Ok(data);
         }

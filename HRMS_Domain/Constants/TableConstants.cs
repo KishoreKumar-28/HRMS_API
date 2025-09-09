@@ -13,6 +13,7 @@ namespace HRMS_Domain.Constants
         public const string BranchAddress = "BranchAddress";
         public const string CertificationCourse = "CertificationCourse";
         public const string EmployeeReference = "EmployeeReference";
+        public const string CoreSkills = "CoreSkills";
     }
 
     public class ColumnConstants

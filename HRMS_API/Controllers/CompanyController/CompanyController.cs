@@ -29,12 +29,7 @@ namespace HRMS_API.Controllers.CompanyController
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Get([FromQuery] short? id)
-        {
-            if (id.HasValue && id <= 0)
-            {
-                return BadRequest("Invalid Id.");
-            }
-
+        {           
             var companies = await _service.GetCompanies(id);
 
             if (companies == null || !companies.Any())
