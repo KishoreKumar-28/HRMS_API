@@ -5,35 +5,35 @@ namespace HRMS_API.Models.Entity;
 
 public partial class LeaveTransaction
 {
-    public long LeaveTransactionId { get; set; }
+    public long Leavetransactionid { get; set; }
 
-    public int UserId { get; set; }
+    public int Userid { get; set; }
 
-    public short LeaveTypeId { get; set; }
+    public short Leavetypeid { get; set; }
 
-    public DateOnly FromDate { get; set; }
+    public DateOnly Fromdate { get; set; }
 
-    public DateOnly ToDate { get; set; }
+    public DateOnly Todate { get; set; }
 
-    public short NumberOfDays { get; set; }
+    public short Numberofdays { get; set; }
 
-    public string LeaveReason { get; set; } = null!;
+    public string Leavereason { get; set; } = null!;
 
-    public string? LeaveDetail { get; set; }
+    public string? Leavedetail { get; set; }
 
-    public bool IsApproved { get; set; }
+    public bool Isapproved { get; set; }
 
-    public int? ApprovedBy { get; set; }
+    public int? Approvedby { get; set; }
 
-    public bool IsActive { get; set; }
+    public bool Isactive { get; set; }
 
-    public int CreatedBy { get; set; }
+    public int Createdby { get; set; }
 
-    public int? EditedBy { get; set; }
+    public int? Editedby { get; set; }
 
-    public DateTime CreatedAt { get; set; }
+    public DateTime Createdat { get; set; }
 
-    public DateTime? UpdatedAt { get; set; }
+    public DateTime? Updatedat { get; set; }
 
-    public long? ReasonId { get; set; }
+    public long? Reasonid { get; set; }
 }

@@ -5,21 +5,21 @@ namespace HRMS_API.Models.Entity;
 
 public partial class LeaveType
 {
-    public short LeaveTypeId { get; set; }
+    public short Leavetypeid { get; set; }
 
-    public string LeaveTypeName { get; set; } = null!;
+    public string Leavetypename { get; set; } = null!;
 
-    public short LeaveLimit { get; set; }
+    public short Leavelimit { get; set; }
 
-    public bool IsActive { get; set; }
+    public bool Isactive { get; set; }
 
-    public int CreatedBy { get; set; }
+    public int Createdby { get; set; }
 
-    public int? EditedBy { get; set; }
+    public int? Editedby { get; set; }
 
-    public DateTime CreatedAt { get; set; }
+    public DateTime Createdat { get; set; }
 
-    public DateTime? UpdatedAt { get; set; }
+    public DateTime? Updatedat { get; set; }
 
-    public long? ReasonId { get; set; }
+    public long? Reasonid { get; set; }
 }

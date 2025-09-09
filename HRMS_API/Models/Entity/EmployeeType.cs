@@ -5,19 +5,19 @@ namespace HRMS_API.Models.Entity;
 
 public partial class EmployeeType
 {
-    public short EmpTypeId { get; set; }
+    public short Emptypeid { get; set; }
 
-    public string EmpTypeName { get; set; } = null!;
+    public string Emptypename { get; set; } = null!;
 
-    public bool IsActive { get; set; }
+    public bool Isactive { get; set; }
 
-    public int CreatedBy { get; set; }
+    public int Createdby { get; set; }
 
-    public int? EditedBy { get; set; }
+    public int? Editedby { get; set; }
 
-    public DateTime CreatedAt { get; set; }
+    public DateTime Createdat { get; set; }
 
-    public DateTime? UpdatedAt { get; set; }
+    public DateTime? Updatedat { get; set; }
 
-    public long? ReasonId { get; set; }
+    public long? Reasonid { get; set; }
 }
