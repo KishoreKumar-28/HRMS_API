@@ -9,6 +9,7 @@ variables:
   dotnetVersion: '9.0.x'  # Change this to match your project
 
 stages:
+# ===================== Build Stage =====================
 - stage: Build
   displayName: 'Build and Publish Application'
   jobs:
@@ -49,13 +50,15 @@ stages:
         projects: '**/*.csproj'
         arguments: '--configuration $(buildConfiguration) --output $(Build.ArtifactStagingDirectory)/publish'
 
-    # Zip only the necessary files and name it correctly
     - task: PowerShell@2
       displayName: 'Create ZIP of Published Build'
       inputs:
         targetType: 'inline'
         script: |
-          Compress-Archive -Path "$(Build.ArtifactStagingDirectory)/publish/*" -DestinationPath "$(Build.ArtifactStagingDirectory)/s.zip"
+          $publishPath = "$(Build.ArtifactStagingDirectory)/publish"
+          $zipPath = "$(Build.ArtifactStagingDirectory)/s.zip"
+          if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
+          Compress-Archive -Path "$publishPath/*" -DestinationPath $zipPath
 
     - task: PublishBuildArtifacts@1
       displayName: 'Publish Artifacts'
@@ -64,6 +67,7 @@ stages:
         artifactName: 'drop'
 
 
+# ===================== Deploy Stage =====================
 - stage: Deploy
   displayName: 'Deploy to Windows VM'
   jobs:
@@ -100,36 +104,27 @@ stages:
                   Write-Host "ERROR: ZIP file not found!"
                   exit 1
                 }
-                # Stop IIS before deleting files
+
+                # Stop IIS before deployment
                 Write-Host "Stopping IIS..."
                 Stop-Service -Name W3SVC -Force
-                
-                # Remove old files before extracting
+
+                # Clean old files
                 if (Test-Path $extractPath) {
                   Remove-Item -Recurse -Force "$extractPath\*"
                 } else {
                   New-Item -ItemType Directory -Path $extractPath -Force
                 }
 
-                # Extract the first ZIP (AttendanceSystemAPI.zip)
+                # Extract the ZIP (only once)
                 Add-Type -AssemblyName System.IO.Compression.FileSystem
-                [System.IO.Compression.ZipFile]::ExtractToDirectory($zipFilePath, $extractPath)
-
-                # Find and extract the inner "s.zip"
-                $innerZip = Get-ChildItem -Path $extractPath -Filter "s.zip" -Recurse | Select-Object -ExpandProperty FullName
-                if ($innerZip) {
-                  Write-Host "Extracting inner s.zip..."
-                  [System.IO.Compression.ZipFile]::ExtractToDirectory($innerZip, $extractPath)
-                  Remove-Item -Force $innerZip  # Clean up inner ZIP after extraction
-                }
+                [System.IO.Compression.ZipFile]::ExtractToDirectory($zipFilePath, $extractPath, $true)
 
                 # Display extracted files for debugging
                 Write-Host "Extracted files:"
                 Get-ChildItem -Path $extractPath -Recurse
 
-                # Restart IIS to apply changes
+                # Restart IIS
                 IISReset /Restart
 
                 Write-Host "Deployment completed successfully."
-
-          
