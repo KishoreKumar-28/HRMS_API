@@ -27,11 +27,9 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                           ?? throw new ArgumentException("Leave type name is required"),
                     LeaveLimit = leaveTypeDto.LeaveLimit,
                     IsActive = leaveTypeDto.IsActive,
-                    CreatedBy = leaveTypeDto.CreatedBy
+                    CreatedBy = leaveTypeDto.CreatedBy,
+                    CreatedAt = DateTime.UtcNow 
                 };
-
-                _context.LeaveTypes.Add(leaveType);
-                await _context.SaveChangesAsync();
 
                 var reason = new Reason
                 {
@@ -41,10 +39,11 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     NewValue = JsonSerializer.Serialize(leaveTypeDto),
                     ReasonText = $"Created Leave Type: {leaveTypeDto.LeaveTypeName}",
                     EditBy = leaveTypeDto.CreatedBy,
-                    EditedAt = DateTime.UtcNow
                 };
 
                 _context.LeaveTypes.Add(leaveType);
+                _context.Reasons.Add(reason);
+
                 var created = await _context.SaveChangesAsync();
 
                 // Now that LeaveTypeId is generated, update RecordId
@@ -176,13 +175,15 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 leaveType.LeaveTypeName = leaveTypeDto.LeaveTypeName.Trim();
                 leaveType.LeaveLimit = leaveTypeDto.LeaveLimit;
                 leaveType.IsActive = leaveTypeDto.IsActive;
-                leaveType.EditedBy = leaveTypeDto.EditedBy;
                 leaveType.ReasonId = reason.ReasonId;
+                leaveType.EditedBy = leaveTypeDto.EditedBy;
+                leaveType.UpdatedAt = DateTime.UtcNow;
 
-                _context.Reasons.Add(reason);
                 _context.LeaveTypes.Update(leaveType);
+                _context.Reasons.Add(reason);
+                
+                await _context.SaveChangesAsync();
 
-                var updated = await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
 
                 return leaveType;
