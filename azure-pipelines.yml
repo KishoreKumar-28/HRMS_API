@@ -116,9 +116,27 @@ stages:
                   New-Item -ItemType Directory -Path $extractPath -Force
                 }
 
-                # Extract the ZIP (only once)
+                # Extract ZIP with overwrite support (works on Windows PowerShell)
                 Add-Type -AssemblyName System.IO.Compression.FileSystem
-                [System.IO.Compression.ZipFile]::ExtractToDirectory($zipFilePath, $extractPath, $true)
+                $zip = [System.IO.Compression.ZipFile]::OpenRead($zipFilePath)
+
+                foreach ($entry in $zip.Entries) {
+                    $destinationPath = Join-Path $extractPath $entry.FullName
+
+                    if ([string]::IsNullOrEmpty($entry.Name)) {
+                        if (!(Test-Path $destinationPath)) {
+                            New-Item -ItemType Directory -Path $destinationPath -Force | Out-Null
+                        }
+                    } else {
+                        $entryDir = Split-Path $destinationPath -Parent
+                        if (!(Test-Path $entryDir)) {
+                            New-Item -ItemType Directory -Path $entryDir -Force | Out-Null
+                        }
+                        # Overwrite files if they already exist
+                        $entry.ExtractToFile($destinationPath, $true)
+                    }
+                }
+                $zip.Dispose()
 
                 # Display extracted files for debugging
                 Write-Host "Extracted files:"
