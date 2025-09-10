@@ -130,9 +130,15 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<User> Users { get; set; }
 
     public virtual DbSet<WeekSchedule> WeekSchedules { get; set; }
+    public virtual DbSet<Reason> Reasons { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<Reason>(entity =>
+        {
+            entity.ToTable("Reason"); 
+            entity.HasKey(e => e.ReasonId);
+        });
         modelBuilder.Entity<AchievementType>(entity =>
         {
             entity.HasKey(e => e.AchievementTypeId).HasName("AchievementTypes_pkey");
@@ -466,7 +472,10 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.AddressId).UseIdentityAlwaysColumn();
             entity.Property(e => e.Address).HasMaxLength(200);
             entity.Property(e => e.CityOthers).HasMaxLength(100);
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.MobileNo).HasMaxLength(15);
             entity.Property(e => e.PermanentAddress).HasMaxLength(200);
@@ -1002,8 +1011,12 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.MembershipId).UseIdentityAlwaysColumn();
             entity.Property(e => e.Category).HasMaxLength(100);
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.MembershipFrom).HasColumnType("timestamp without time zone");
             entity.Property(e => e.MembershipNo).HasMaxLength(100);
             entity.Property(e => e.Name).HasMaxLength(50);
             entity.Property(e => e.Notes).HasMaxLength(500);

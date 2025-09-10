@@ -582,78 +582,100 @@ namespace HRMS_API.Controllers.Masters
             return NoContent();
         }
 
-        [Authorize]
-        [HttpGet("shifts")]
-        [ProducesResponseType(StatusCodes.Status201Created)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<ActionResult<IEnumerable<Shift>>> GetShifts([FromQuery] int? id, [FromQuery] string? name)
+        [HttpGet("GetAllShifts")]
+        public async Task<IActionResult> GetShiftList(
+               CancellationToken ct,
+               int? shiftId = null,
+               bool? isActive = null)
         {
-            var shifts = await _masterService.GetShiftsAsync(id, name);
-            return Ok(shifts);
-        }
+            if (shiftId.HasValue && shiftId <= 0)
+                return BadRequest("shiftId must be greater than zero.");
 
-        [Authorize]
-        [HttpPost("shifts")]
-        [ProducesResponseType(StatusCodes.Status201Created)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> AddShift([FromQuery] string shiftName, [FromQuery] decimal startTime, [FromQuery] decimal endTime)
-        {
-            if (string.IsNullOrEmpty(shiftName))
-                return BadRequest("ShiftName should not be null or empty.");
-
-            if (!int.TryParse(_user.UserId, out int userId))
+            if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            await _masterService.AddShiftAsync(shiftName, startTime, endTime, userId);
-            return StatusCode(StatusCodes.Status201Created);
+            IEnumerable<ShiftDto> result;
+
+            if (_user.Roles.Contains("Basic User"))
+            {
+
+                result = await _masterService.GetShiftsAsync(
+                    null,
+                    true,
+                    ct);
+            }
+            else
+            {
+                result = await _masterService.GetShiftsAsync(
+                    shiftId,
+                    isActive,
+                    ct);
+            }
+
+            return Ok(result);
         }
 
-        [Authorize]
-        [HttpPut("shifts")]
-        [ProducesResponseType(StatusCodes.Status201Created)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> UpdateShift([FromQuery] int id, [FromQuery] string shiftName, [FromQuery] decimal startTime, [FromQuery] decimal endTime)
+        [HttpPost("createShifts")]
+        public async Task<IActionResult> CreateShiftAsync([FromBody] ShiftInDto dto, CancellationToken ct)
         {
-            if (string.IsNullOrWhiteSpace(shiftName))
-                return BadRequest("ShiftName should not be null or empty.");
+            if (dto == null) return BadRequest("Invalid input.");
 
-            if (!int.TryParse(_user.UserId, out int userId))
+            if (!int.TryParse(_user.UserId, out int userIdFromToken))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            var result = await _masterService.UpdateShiftAsync(id, shiftName, startTime, endTime, userId);
-
-            if (!result)
-                return NotFound();
-
-            return Ok();
+            try
+            {
+                var result = await _masterService.CreateShiftAsync(dto, userIdFromToken, ct);
+                return result ? Ok("Shift record created successfully.") : StatusCode(500, "Creation failed.");
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, ex.Message);
+            }
         }
 
-        [Authorize]
-        [HttpDelete("shifts")]
-        [ProducesResponseType(StatusCodes.Status201Created)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> DeleteShift([FromQuery] int id)
+        [HttpPut("updateshifts")]
+        public async Task<IActionResult> UpdateShiftAsync([FromBody] ShiftUpdateDto dto, CancellationToken ct)
         {
-            if (id <= 0)
-                return BadRequest("Id must be greater than 0.");
+            if (dto == null) return BadRequest("Invalid input.");
 
-            if (!int.TryParse(_user.UserId, out int userId))
+            if (!int.TryParse(_user.UserId, out int userIdFromToken))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            var deleted = await _masterService.DeleteShiftAsync(id, userId);
+            try
+            {
+                var result = await _masterService.UpdateShiftAsync(dto, userIdFromToken, ct);
+                return result ? Ok("Shift record updated successfully.") : StatusCode(500, "Update failed.");
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, ex.Message);
+            }
+        }
 
-            if (!deleted)
-                return NotFound();
+        [HttpDelete("deleteshifts/{id}")]
+        public async Task<IActionResult> DeleteShift(int id, [FromQuery] int deletedBy, [FromQuery] string reason, CancellationToken ct)
+        {
+            if (id <= 0 || deletedBy <= 0)
+                return BadRequest("Invalid id or deletedBy.");
 
-            return NoContent();
+            try
+            {
+                var result = await _masterService.DeleteShiftAsync(id, deletedBy, reason, ct);
+                return result ? Ok("Shift record deleted successfully.") : StatusCode(500, "Delete failed.");
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, ex.Message);
+            }
         }
 
         [Authorize]
@@ -929,6 +951,71 @@ namespace HRMS_API.Controllers.Masters
                 return Unauthorized("Invalid or missing User ID in token.");
 
             var deleted = await _masterService.DeleteMasterMetaAsync(id, userId);
+            if (!deleted) return NotFound();
+
+            return NoContent();
+        }
+        [HttpGet("ShiftType")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<ActionResult<IEnumerable<ShiftType>>> GetShiftTypes([FromQuery] int? id, [FromQuery] string? name)
+        {
+            var shifts = await _masterService.GetShiftTypesAsync(id, name);
+            return Ok(shifts);
+        }
+
+        // POST api/ShiftType
+        [HttpPost("ShiftType")]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> AddShiftType([FromQuery] string shiftTypeName)
+        {
+            if (string.IsNullOrWhiteSpace(shiftTypeName))
+                return BadRequest("ShiftTypeName should not be null or empty.");
+
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            await _masterService.AddShiftTypeAsync(shiftTypeName, userId);
+            return StatusCode(StatusCodes.Status201Created);
+        }
+
+        // PUT api/ShiftType
+        [HttpPut("ShiftType")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> UpdateShiftType([FromQuery] int id, [FromQuery] string shiftTypeName)
+        {
+            if (string.IsNullOrWhiteSpace(shiftTypeName))
+                return BadRequest("ShiftTypeName should not be null or empty.");
+
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            var result = await _masterService.UpdateShiftTypeAsync(id, shiftTypeName, userId);
+            if (!result) return NotFound();
+
+            return Ok();
+        }
+
+       
+        [HttpDelete("ShiftType")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> DeleteShiftType([FromQuery] int id)
+        {
+            if (id <= 0) return BadRequest("Id must be greater than 0.");
+
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            var deleted = await _masterService.DeleteShiftTypeAsync(id, userId);
             if (!deleted) return NotFound();
 
             return NoContent();
