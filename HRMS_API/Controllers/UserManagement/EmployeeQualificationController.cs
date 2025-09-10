@@ -1,0 +1,119 @@
+﻿using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Utilities.JWT;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+
+namespace HRMS_API.Controllers.UserManagement
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    public class EmployeeQualificationController : ControllerBase
+    {
+        private readonly IEmployeeQualificationService _employeeQualificationService;
+        private readonly CurrentUserAccessor _user;
+
+        public EmployeeQualificationController(IEmployeeQualificationService employeeQualificationService, CurrentUserAccessor user)
+        {
+            _employeeQualificationService = employeeQualificationService;
+            _user = user;
+        }
+
+        [HttpGet("GetAllEmployeeQualifications")]
+        public async Task<IActionResult> GetEmployeeQualificationList(
+            CancellationToken ct,
+            int? userId = null,
+            bool? isActive = null)
+        {
+            if (userId.HasValue && userId <= 0)
+                return BadRequest("userId must be greater than zero.");
+
+            if (!int.TryParse(_user.UserId, out int loggedInUserId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            IEnumerable<EmployeeQualificationDto> result;
+
+            if (_user.Roles.Contains("Basic User"))
+            {
+                // Basic users only see their own qualifications
+                result = await _employeeQualificationService.GetEmployeeQualificationsAsync(
+                    loggedInUserId,
+                    isActive,
+                    ct);
+            }
+            else
+            {
+                // Admin/HR/Manager can see by filter
+                result = await _employeeQualificationService.GetEmployeeQualificationsAsync(
+                    userId,
+                    isActive,
+                    ct);
+            }
+
+            return Ok(result);
+        }
+
+        [HttpPost("create")]
+        public async Task<IActionResult> CreateEmployeeQualificationAsync([FromBody] EmployeeQualificationInDto dto, CancellationToken ct)
+        {
+            if (dto == null) return BadRequest("Invalid input.");
+
+            if (!int.TryParse(_user.UserId, out int userIdFromToken))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            try
+            {
+                var result = await _employeeQualificationService.CreateEmployeeQualificationAsync(dto, userIdFromToken, ct);
+                return result ? Ok("Employee qualification created successfully.") : StatusCode(500, "Creation failed.");
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, ex.Message);
+            }
+        }
+
+        [HttpPut("update")]
+        public async Task<IActionResult> UpdateEmployeeQualificationAsync([FromBody] EmployeeQualificationUpdateDto dto, CancellationToken ct)
+        {
+            if (dto == null) return BadRequest("Invalid input.");
+
+            if (!int.TryParse(_user.UserId, out int userIdFromToken))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            try
+            {
+                var result = await _employeeQualificationService.UpdateEmployeeQualificationAsync(dto, userIdFromToken, ct);
+                return result ? Ok("Employee qualification updated successfully.") : StatusCode(500, "Update failed.");
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, ex.Message);
+            }
+        }
+
+        [HttpDelete("delete/{id}")]
+        public async Task<IActionResult> DeleteEmployeeQualification(int id, [FromQuery] int deletedBy, [FromQuery] string reason, CancellationToken ct)
+        {
+            if (id <= 0 || deletedBy <= 0)
+                return BadRequest("Invalid id or deletedBy.");
+
+            try
+            {
+                var result = await _employeeQualificationService.DeleteEmployeeQualificationAsync(id, deletedBy, reason, ct);
+                return result ? Ok("Employee qualification deleted successfully.") : StatusCode(500, "Delete failed.");
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, ex.Message);
+            }
+        }
+    }
+}

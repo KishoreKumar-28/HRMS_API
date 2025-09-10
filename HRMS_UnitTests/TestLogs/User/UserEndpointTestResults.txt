@@ -1,0 +1,56 @@
+--------------------------------------------------
+Test Method : CreateUser_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-09 16:03:43
+Input Data  : {"userName":"User2","email":"user1@example.com","password":"pwd123","employeeCode":"EMP001","createdBy":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUser_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-09 16:03:46
+Input Data  : {"userName":"User3","email":"user3@example.com","password":"pwd456","employeeCode":"EMP002","createdBy":2}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateUser_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-09 16:03:47
+Input Data  : {"userName":"Updated1","email":"updated1@example.com","password":"pwd789","employeeCode":"EMP100","editedBy":99}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateUser_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-09 16:03:47
+Input Data  : {"userName":"Updated2","email":"updated2@example.com","password":"pwd999","employeeCode":"EMP200","editedBy":100}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteUser_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-09 16:03:47
+Input Data  : {"userId":1,"deletedBy":77,"reason":"Testing delete"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteUser_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-09 16:03:48
+Input Data  : {"userId":2,"deletedBy":88,"reason":"Another delete"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserList_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-09 16:03:48
+Input Data  : {"expectedName":"TestUser2"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserList_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-09 16:03:48
+Input Data  : {"expectedName":"TestUser1"}
+--------------------------------------------------
+

@@ -26,6 +26,12 @@ namespace HRMS_Infrastructure.Repository.EmployeeReferenceRepository
         {
             await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
 
+            var status = await _context.Statuses.FirstOrDefaultAsync(x => x.StatusAction == "Pending", cancellationToken);
+            if (status == null)
+            {
+                throw new Exception("Active status not found in the database.");
+            }
+
             var reference = new HRMS_Domain.Models.Entity.EmployeeReference
             {
                 UserId = userId,
@@ -34,7 +40,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeReferenceRepository
                 Designation = dto.Designation,
                 Address = dto.Address,
                 PhoneNo = dto.PhoneNo,
-                StatusId = 1,
+                StatusId = status.StatusId,
                 IsActive = true,
                 CreatedAt = DateTime.UtcNow,
                 CreatedBy = userId
@@ -81,6 +87,8 @@ namespace HRMS_Infrastructure.Repository.EmployeeReferenceRepository
                 throw new UnauthorizedAccessException("You can only update your own employee references.");
             }
 
+            var status = await _context.Statuses.FirstOrDefaultAsync(s => s.StatusAction == "Pending" && s.IsActive == true, cancellationToken);
+
             var oldValue = JsonSerializer.Serialize(reference);
 
             reference.ReferrerName = dto.ReferrerName;
@@ -88,7 +96,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeReferenceRepository
             reference.Designation = dto.Designation;
             reference.Address = dto.Address;
             reference.PhoneNo = dto.PhoneNo;
-            reference.StatusId = 1;
+            reference.StatusId = status.StatusId;
             reference.EditedBy = userId;
             reference.EditedAt = DateTime.UtcNow;
 
@@ -118,13 +126,34 @@ namespace HRMS_Infrastructure.Repository.EmployeeReferenceRepository
 
         }
 
-        public async Task<IEnumerable<HRMS_Domain.Models.Entity.EmployeeReference>> GetEmployeeReferences(int userId, int? referenceId = null, CancellationToken cancellationToken = default)
+        public async Task<IEnumerable<EmployeeReferenceGetDto>> GetEmployeeReferences(int userId, int? referenceId = null, CancellationToken cancellationToken = default)
         {
-            IQueryable<HRMS_Domain.Models.Entity.EmployeeReference> query = _context.EmployeeReferences
-                .Where(r => r.IsActive == true && r.UserId == userId);
-           
+            var query = from reference in _context.EmployeeReferences
+                        join createdBy in _context.Users on reference.CreatedBy equals createdBy.UserId
+                        join user in _context.Users on reference.UserId equals user.UserId
+                        join status in _context.Statuses on reference.StatusId equals status.StatusId
+                        join editedBy in _context.Users on reference.EditedBy equals editedBy.UserId into editedByGroup
+                        from editedBy in editedByGroup.DefaultIfEmpty()
 
-            if (referenceId.HasValue)
+                        where reference.IsActive == true && reference.UserId == userId
+                        select new EmployeeReferenceGetDto
+                        {
+                            ReferenceId = reference.ReferenceId,
+                            ReferrerName = reference.ReferrerName,
+                            CompanyCollegeName = reference.CompanyCollegeName,
+                            Designation = reference.Designation,
+                            Address = reference.Address,
+                            PhoneNo = reference.PhoneNo,
+                            StatusId = reference.StatusId,
+                            StatusName = status.StatusAction,
+                            IsActive = reference.IsActive,
+                            CreatedAt = reference.CreatedAt,
+                            EditedAt = reference.EditedAt,
+                            CreatedByName = createdBy.UserName,
+                            EditedByName = editedBy != null ? editedBy.UserName : null,
+                            UserName = user.UserName
+                        };
+            if (referenceId.HasValue && referenceId.Value > 0)
             {
                 query = query.Where(r => r.ReferenceId == referenceId.Value);
             }

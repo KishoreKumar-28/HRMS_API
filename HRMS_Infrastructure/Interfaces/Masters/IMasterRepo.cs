@@ -40,10 +40,13 @@ namespace HRMS_Infrastructure.Interfaces.Masters
         Task AddTeamAsync(string teamName, int userId);
         Task<bool> UpdateTeamAsync(short id, string teamName, int userId);
         Task<bool> DeleteTeamAsync(short id, int userId);
-        Task<IEnumerable<Shift>> GetShiftsAsync(int? id, string? name);
-        Task AddShiftAsync(string shiftName, decimal startTime, decimal endTime, int userId);
-        Task<bool> UpdateShiftAsync(int id, string shiftName, decimal startTime, decimal endTime, int userId);
-        Task<bool> DeleteShiftAsync(int id, int userId);
+        Task<IEnumerable<ShiftDto>> GetShiftsAsync(
+            int? shiftId = null,
+            bool? isActive = null,
+            CancellationToken ct = default);
+        Task<bool> CreateShiftAsync(ShiftInDto dto, int userId, CancellationToken ct = default);
+        Task<bool> UpdateShiftAsync(ShiftUpdateDto dto, int userId, CancellationToken ct = default);
+        Task<bool> DeleteShiftAsync(int shiftId, int deletedBy, string reasonText, CancellationToken ct = default);
         Task<IEnumerable<AchievementType>> GetAchievementTypesAsync(int? id, string? typeName);
         Task AddAchievementTypeAsync(string typeName, int userId);
         Task<bool> UpdateAchievementTypeAsync(int id, string typeName, int userId);
@@ -60,6 +63,10 @@ namespace HRMS_Infrastructure.Interfaces.Masters
         Task AddMasterMetaAsync(string masterName, int userId);
         Task<bool> UpdateMasterMetaAsync(short id, string masterName, int userId);
         Task<bool> DeleteMasterMetaAsync(short id, int userId);
+        Task<IEnumerable<ShiftType>> GetShiftTypesAsync(int? id, string? name, CancellationToken ct = default);
+        Task AddShiftTypeAsync(string shiftTypeName, int userId, CancellationToken ct = default);
+        Task<bool> UpdateShiftTypeAsync(int id, string shiftTypeName, int userId, CancellationToken ct = default);
+        Task<bool> DeleteShiftTypeAsync(int id, int userId, CancellationToken ct = default);
 
     }
 }
