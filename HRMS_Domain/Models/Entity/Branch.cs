@@ -27,5 +27,7 @@ public partial class Branch
 
     public virtual Company Company { get; set; } = null!;
 
+    public virtual ICollection<Holiday> Holidays { get; set; } = new List<Holiday>();
+
     public virtual ICollection<User> Users { get; set; } = new List<User>();
 }

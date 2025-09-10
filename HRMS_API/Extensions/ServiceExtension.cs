@@ -71,6 +71,14 @@ namespace HRMS_API.Extensions
             services.AddTransient<ICoreSkillsService, CoreSkillsService>();
             services.AddTransient<IEmployeeAchievementRepository, EmployeeAchievementRepository>();
             services.AddTransient<IEmployeeAchievementService, EmployeeAchievementService>();
+            services.AddTransient<IPreviousEmploymentService, PreviousEmploymentService>();
+            services.AddTransient<IPreviousEmployment, PreviousEmploymentRepo>();
+            services.AddTransient<IEmployeeOtherCourseData, EmployeeOtherCourseRepo>();
+            services.AddTransient<IEmployeeOtherCourseService, EmployeeOtherCourseService>();
+            services.AddTransient<IEmployeeFamilyService, EmployeeFamilyService>();
+            services.AddTransient<IEmployeeFamilyData, EmployeeFamilyRepo>();
+            services.AddTransient<IEmployeeQualificationService, EmployeeQualificationService>();
+            services.AddTransient<IEmployeeQualificationData, EmployeeQualificationRepo>();
             return services;
         }
     }
