@@ -151,7 +151,55 @@ namespace HRMS_Infrastructure.Repository.Masters
 
         public async Task<EmployeeType> UpdateEmployeeTypeAsync(EmployeeTypeDto employeeTypeDto)
         {
-            throw new NotImplementedException();
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+
+            try
+            {
+                var empType = await _context.EmployeeTypes.FindAsync(employeeTypeDto.EmpTypeId);
+                if (empType == null)
+                    return new();
+
+                var oldValue = JsonSerializer.Serialize(empType);
+                var newValue = JsonSerializer.Serialize(employeeTypeDto);
+
+                var reason = new Reason
+                {
+                    TableName = _context.Model.FindEntityType(typeof(EmployeeType))?.GetTableName(),
+                    RecordId = empType.EmpTypeId,
+                    ReasonText = $"Updated Employee Type: {empType.EmpTypeName}",
+                    OldValue = oldValue,
+                    NewValue = newValue,
+                    EditBy = employeeTypeDto.EditedBy,
+                    EditedAt = DateTime.UtcNow
+                };
+
+                // Apply updates
+                empType.EmpTypeName = employeeTypeDto.EmpTypeName.Trim();
+                empType.IsActive = employeeTypeDto.IsActive;
+                empType.ReasonId = reason.ReasonId;
+                empType.EditedBy = employeeTypeDto.EditedBy;
+                empType.UpdatedAt = DateTime.UtcNow;
+
+                _context.EmployeeTypes.Update(empType);
+                _context.Reasons.Add(reason);
+
+                await _context.SaveChangesAsync();
+
+                // Update Reason with the generated ReasonId
+                empType.ReasonId = reason.ReasonId;
+                _context.EmployeeTypes.Update(empType);
+                await _context.SaveChangesAsync();
+
+                await transaction.CommitAsync();
+
+                return empType;
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                // TODO: log error
+                throw;
+            }
         }
     }
 }
