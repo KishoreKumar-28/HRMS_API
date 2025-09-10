@@ -78,6 +78,14 @@ namespace HRMS_API.Extensions
             services.AddScoped<ILeaveTypeRepository, LeaveTypeRepository>();
             services.AddScoped<ILeaveTypeService, LeaveTypeService>();
 
+            services.AddTransient<IPreviousEmploymentService, PreviousEmploymentService>();
+            services.AddTransient<IPreviousEmployment, PreviousEmploymentRepo>();
+            services.AddTransient<IEmployeeOtherCourseData, EmployeeOtherCourseRepo>();
+            services.AddTransient<IEmployeeOtherCourseService, EmployeeOtherCourseService>();
+            services.AddTransient<IEmployeeFamilyService, EmployeeFamilyService>();
+            services.AddTransient<IEmployeeFamilyData, EmployeeFamilyRepo>();
+            services.AddTransient<IEmployeeQualificationService, EmployeeQualificationService>();
+            services.AddTransient<IEmployeeQualificationData, EmployeeQualificationRepo>();
             return services;
         }
     }

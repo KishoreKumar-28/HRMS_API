@@ -457,4 +457,203 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public string ReasonToEdit { get; set; } = string.Empty;
 
     }
+    public class PreviousEmploymentDto
+    {
+        public int Id { get; set; }
+        public int? UserId { get; set; }
+        public int StatusId { get; set; }
+        public string CompanyName { get; set; } = null!;
+        public DateTime FromDate { get; set; }
+        public DateTime? ToDate { get; set; }
+        public short? RoleId { get; set; }
+        public string? RoleName { get; set; }
+        public short? DesignationId { get; set; }
+        public string? DesignationName { get; set; }
+        public double? Salary { get; set; }
+        public string? FunctionalArea { get; set; }
+        public string? Location { get; set; }
+        public string? Others { get; set; }
+        public bool IsActive { get; set; }
+        public int CreatedBy { get; set; }
+        public string CreatedByName { get; set; } = null!;
+        public int? EditedBy { get; set; }
+        public string? EditedByName { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public DateTime? EditedAt { get; set; }
+        public long? ReasonId { get; set; }
+    }
+
+    public class PreviousEmploymentInDto
+    {
+
+        public int? UserId { get; set; }
+        public string CompanyName { get; set; } = null!;
+        public DateTime FromDate { get; set; }
+        public DateTime? ToDate { get; set; }
+        public short? RoleId { get; set; }
+        public short? DesignationId { get; set; }
+        public double? Salary { get; set; }
+        public string? FunctionalArea { get; set; }
+        public string? Location { get; set; }
+        public string? Others { get; set; }
+        public string? ReasonToEdit { get; set; }
+    }
+    public class PreviousEmploymentUpdateDto
+    {
+        public int Id { get; set; }
+        public int? UserId { get; set; }
+        public string CompanyName { get; set; } = null!;
+        public DateTime FromDate { get; set; }
+        public DateTime? ToDate { get; set; }
+        public short? RoleId { get; set; }
+        public short? DesignationId { get; set; }
+        public double? Salary { get; set; }
+        public string? FunctionalArea { get; set; }
+        public string? Location { get; set; }
+        public string? Others { get; set; }
+        public string? ReasonToEdit { get; set; } // optional
+    }
+
+    public class EmployeeOtherCourseDto
+    {
+        public int CourseId { get; set; }
+        public int? UserId { get; set; }
+        public string? Qualification { get; set; }
+        public string? Institute { get; set; }
+        public int? YearOfPassing { get; set; }
+        public string? CourseAppraisal { get; set; }
+        public int? StatusId { get; set; }
+        public bool? IsActive { get; set; }
+        public bool? IsOtherCourse { get; set; }
+
+        public int CreatedBy { get; set; }
+        public string? CreatedByName { get; set; }
+        public int? EditedBy { get; set; }
+        public string? EditedByName { get; set; }
+
+        public DateTime? CreatedAt { get; set; }
+        public DateTime? EditedAt { get; set; }
+        public long? ReasonId { get; set; }
+    }
+
+    public class EmployeeOtherCourseInDto
+    {
+        public int? UserId { get; set; }
+        public string? Qualification { get; set; }
+        public string? Institute { get; set; }
+        public int? YearOfPassing { get; set; }
+        public string? CourseAppraisal { get; set; }
+        public int StatusId { get; set; }
+        public bool? IsOtherCourse { get; set; }
+    }
+
+    public class EmployeeOtherCourseUpdateDto
+    {
+        public int CourseId { get; set; }
+        public int? UserId { get; set; }
+        public string? Qualification { get; set; }
+        public string? Institute { get; set; }
+        public int? YearOfPassing { get; set; }
+        public string? CourseAppraisal { get; set; }
+        public bool? Status { get; set; }
+        public bool? IsOtherCourse { get; set; }
+
+        // Reason for tracking edits
+        public string? ReasonToEdit { get; set; }
+    }
+    public class EmployeeFamilyDto
+    {
+        public int FamilyId { get; set; }
+        public int UserId { get; set; }
+        public string MemberName { get; set; } = string.Empty;
+        public string Relationship { get; set; } = string.Empty;
+        public DateTime? DateOfBirth { get; set; }
+        public string? Occupation { get; set; }
+        public decimal? IncomePerAnnum { get; set; }
+        public bool? NomineeForPf { get; set; }
+        public decimal? PfsharePercentage { get; set; }
+        public bool? NomineeForGratuity { get; set; }
+        public decimal? GratuitySharePercentage { get; set; }
+        public bool? IsActive { get; set; }
+        public long? ReasonId { get; set; }
+       public int  StatusId { get; set; }
+        public int CreatedBy { get; set; }
+        public string? CreatedByName { get; set; }
+        public int? EditedBy { get; set; }
+        public string? EditedByName { get; set; }
+        public DateTime? CreatedAt { get; set; }
+        public DateTime? EditedAt { get; set; }
+    }
+
+    // For creating a new EmployeeFamily record
+    public class EmployeeFamilyInDto
+    {
+        public int UserId { get; set; }
+        public string MemberName { get; set; } = string.Empty;
+        public string Relationship { get; set; } = string.Empty;
+        public DateTime? DateOfBirth { get; set; }
+        public string? Occupation { get; set; }
+        public decimal? IncomePerAnnum { get; set; }
+        public bool? NomineeForPf { get; set; }
+        public decimal? PfsharePercentage { get; set; }
+        public bool? NomineeForGratuity { get; set; }
+        public decimal? GratuitySharePercentage { get; set; }
+    }
+
+    // For updating an existing EmployeeFamily record
+    public class EmployeeFamilyUpdateDto
+    {
+        public int FamilyId { get; set; }
+        public string MemberName { get; set; } = string.Empty;
+        public string Relationship { get; set; } = string.Empty;
+        public DateTime? DateOfBirth { get; set; }
+        public string? Occupation { get; set; }
+        public decimal? IncomePerAnnum { get; set; }
+        public bool? NomineeForPf { get; set; }
+        public decimal? PfsharePercentage { get; set; }
+        public bool? NomineeForGratuity { get; set; }
+        public decimal? GratuitySharePercentage { get; set; }
+        public string? ReasonToEdit { get; set; }
+    }
+    public class EmployeeQualificationDto
+    {
+        public int QualificationId { get; set; }
+        public int UserId { get; set; }
+        public int StatusId { get; set; }
+        public string Qualification { get; set; } = null!;
+        public string? Specialization { get; set; }
+        public string? University { get; set; }
+        public string? Institute { get; set; }
+        public string? MediumOfInstruction { get; set; }
+        public int? YearOfPassing { get; set; }
+        public string? CourseType { get; set; }
+        public string? CourseAppraisal { get; set; }
+        public bool? IsActive { get; set; }
+        public int CreatedBy { get; set; }
+        public string? CreatedByName { get; set; }
+        public int? EditedBy { get; set; }
+        public string? EditedByName { get; set; }
+        public DateTime? CreatedAt { get; set; }
+        public DateTime? EditedAt { get; set; }
+        public long? ReasonId { get; set; }
+    }
+
+    public class EmployeeQualificationInDto
+    {
+        public int UserId { get; set; }
+        public string Qualification { get; set; } = null!;
+        public string? Specialization { get; set; }
+        public string? University { get; set; }
+        public string? Institute { get; set; }
+        public string? MediumOfInstruction { get; set; }
+        public int? YearOfPassing { get; set; }
+        public string? CourseType { get; set; }
+        public string? CourseAppraisal { get; set; }
+    }
+
+    public class EmployeeQualificationUpdateDto : EmployeeQualificationInDto
+    {
+        public int QualificationId { get; set; }
+        public string? ReasonToEdit { get; set; }
+    }
 }
