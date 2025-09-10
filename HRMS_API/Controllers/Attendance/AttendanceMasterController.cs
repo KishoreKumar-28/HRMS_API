@@ -1,7 +1,7 @@
 ﻿using System.Text.RegularExpressions;
 using HRMS_Application.Interfaces.Attendance;
 using HRMS_Domain.Models.DTOs.Attendance;
-using HRMS_Domain.Models.DTOs.RateLimiting; // PolicyNames
+using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -33,32 +33,34 @@ namespace HRMS_API.Controllers.Attendance
             _status = status; _ptype = ptype; _pmode = pmode; _dtype = dtype; _rtype = rtype; _me = me;
         }
 
-        // ===== Status =====
+        [AllowAnonymous]
         [HttpGet("status")]
         [EnableRateLimiting(PolicyNames.SlidingPerIp)]
-        public async Task<IActionResult> StatusList([FromQuery] bool? isActive, [FromQuery] string? q, CancellationToken ct)
-            => Ok(await _status.ListAsync(isActive, string.IsNullOrWhiteSpace(q) ? null : q.Trim(), ct));
-
-        [HttpGet("status/{id:int}")]
-        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
-        public async Task<IActionResult> StatusGet(int id, CancellationToken ct)
+        public async Task<IActionResult> StatusGetOrList(
+            int? id,
+            [FromQuery] bool? isActive,
+            [FromQuery] string? q,
+            CancellationToken ct)
         {
-            if (id <= 0) return BadRequest("id must be greater than zero.");
-            var dto = await _status.GetAsync(id, ct);
-            return dto is null ? NotFound() : Ok(dto);
+            if (id.HasValue && id.Value > 0)
+            {
+                var dto = await _status.GetAsync(id.Value, ct);
+                return dto is null ? NotFound() : Ok(dto);
+            }
+
+            return Ok(await _status.ListAsync(isActive, string.IsNullOrWhiteSpace(q) ? null : q.Trim(), ct));
         }
 
         [HttpPost("status")]
         [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
         public async Task<IActionResult> StatusCreate(
             [FromBody] StatusCreateDto dto,
-            [FromHeader(Name = "X-Reason")] string? reason,
             CancellationToken ct)
         {
             RequireUserId(out var uid);
             ValidateStatusCreate(dto);
-            var r = RequireReason(reason);
-            return Ok(await _status.CreateAsync(dto, uid, r, ct));
+            var reason = "create status";
+            return Ok(await _status.CreateAsync(dto, uid, reason, ct));
         }
 
         [HttpPut("status/{id:int}")]
@@ -104,33 +106,34 @@ namespace HRMS_API.Controllers.Attendance
             return NoContent();
         }
 
-        // ===== PunchType =====
+        [AllowAnonymous]
         [HttpGet("punch-types")]
         [EnableRateLimiting(PolicyNames.SlidingPerIp)]
-        public async Task<IActionResult> PunchTypeList([FromQuery] bool? isActive, [FromQuery] string? q, CancellationToken ct)
-            => Ok(await _ptype.ListAsync(isActive, string.IsNullOrWhiteSpace(q) ? null : q.Trim(), ct));
-
-        [HttpGet("punch-types/{id:int}")]
-        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
-        public async Task<IActionResult> PunchTypeGet(int id, CancellationToken ct)
+        public async Task<IActionResult> PunchTypeGetOrList(
+            int? id,
+            [FromQuery] bool? isActive,
+            [FromQuery] string? q,
+            CancellationToken ct)
         {
-            if (id <= 0) return BadRequest("id must be greater than zero.");
-            var dto = await _ptype.GetAsync(id, ct);
-            return dto is null ? NotFound() : Ok(dto);
+            if (id.HasValue && id.Value > 0)
+            {
+                var dto = await _ptype.GetAsync(id.Value, ct);
+                return dto is null ? NotFound() : Ok(dto);
+            }
+            return Ok(await _ptype.ListAsync(isActive, string.IsNullOrWhiteSpace(q) ? null : q.Trim(), ct));
         }
 
         [HttpPost("punch-types")]
         [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
         public async Task<IActionResult> PunchTypeCreate(
             [FromBody] PunchTypeCreateDto dto,
-            [FromHeader(Name = "X-Reason")] string? reason,
             CancellationToken ct)
         {
             RequireUserId(out var uid);
             ValidateCode(dto.PunchTypeCode, 20, nameof(dto.PunchTypeCode));
             if (string.IsNullOrWhiteSpace(dto.PunchTypeName)) return BadRequest("PunchTypeName is required.");
-            var r = RequireReason(reason);
-            return Ok(await _ptype.CreateAsync(dto, uid, r, ct));
+            var reason = "create punch-type";
+            return Ok(await _ptype.CreateAsync(dto, uid, reason, ct));
         }
 
         [HttpPut("punch-types/{id:int}")]
@@ -176,33 +179,34 @@ namespace HRMS_API.Controllers.Attendance
             return NoContent();
         }
 
-        // ===== PunchMode =====
+        [AllowAnonymous]
         [HttpGet("punch-modes")]
         [EnableRateLimiting(PolicyNames.SlidingPerIp)]
-        public async Task<IActionResult> PunchModeList([FromQuery] bool? isActive, [FromQuery] string? q, CancellationToken ct)
-            => Ok(await _pmode.ListAsync(isActive, string.IsNullOrWhiteSpace(q) ? null : q.Trim(), ct));
-
-        [HttpGet("punch-modes/{id:int}")]
-        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
-        public async Task<IActionResult> PunchModeGet(int id, CancellationToken ct)
+        public async Task<IActionResult> PunchModeGetOrList(
+            int? id,
+            [FromQuery] bool? isActive,
+            [FromQuery] string? q,
+            CancellationToken ct)
         {
-            if (id <= 0) return BadRequest("id must be greater than zero.");
-            var dto = await _pmode.GetAsync(id, ct);
-            return dto is null ? NotFound() : Ok(dto);
+            if (id.HasValue && id.Value > 0)
+            {
+                var dto = await _pmode.GetAsync(id.Value, ct);
+                return dto is null ? NotFound() : Ok(dto);
+            }
+            return Ok(await _pmode.ListAsync(isActive, string.IsNullOrWhiteSpace(q) ? null : q.Trim(), ct));
         }
 
         [HttpPost("punch-modes")]
         [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
         public async Task<IActionResult> PunchModeCreate(
             [FromBody] PunchModeCreateDto dto,
-            [FromHeader(Name = "X-Reason")] string? reason,
             CancellationToken ct)
         {
             RequireUserId(out var uid);
             ValidateCode(dto.PunchModeCode, 30, nameof(dto.PunchModeCode));
             if (string.IsNullOrWhiteSpace(dto.PunchModeName)) return BadRequest("PunchModeName is required.");
-            var r = RequireReason(reason);
-            return Ok(await _pmode.CreateAsync(dto, uid, r, ct));
+            var reason = "create punch-mode";
+            return Ok(await _pmode.CreateAsync(dto, uid, reason, ct));
         }
 
         [HttpPut("punch-modes/{id:int}")]
@@ -248,33 +252,34 @@ namespace HRMS_API.Controllers.Attendance
             return NoContent();
         }
 
-        // ===== DeviceType =====
+        [AllowAnonymous]
         [HttpGet("device-types")]
         [EnableRateLimiting(PolicyNames.SlidingPerIp)]
-        public async Task<IActionResult> DeviceTypeList([FromQuery] bool? isActive, [FromQuery] string? q, CancellationToken ct)
-            => Ok(await _dtype.ListAsync(isActive, string.IsNullOrWhiteSpace(q) ? null : q.Trim(), ct));
-
-        [HttpGet("device-types/{id:int}")]
-        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
-        public async Task<IActionResult> DeviceTypeGet(int id, CancellationToken ct)
+        public async Task<IActionResult> DeviceTypeGetOrList(
+            int? id,
+            [FromQuery] bool? isActive,
+            [FromQuery] string? q,
+            CancellationToken ct)
         {
-            if (id <= 0) return BadRequest("id must be greater than zero.");
-            var dto = await _dtype.GetAsync(id, ct);
-            return dto is null ? NotFound() : Ok(dto);
+            if (id.HasValue && id.Value > 0)
+            {
+                var dto = await _dtype.GetAsync(id.Value, ct);
+                return dto is null ? NotFound() : Ok(dto);
+            }
+            return Ok(await _dtype.ListAsync(isActive, string.IsNullOrWhiteSpace(q) ? null : q.Trim(), ct));
         }
 
         [HttpPost("device-types")]
         [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
         public async Task<IActionResult> DeviceTypeCreate(
             [FromBody] DeviceTypeCreateDto dto,
-            [FromHeader(Name = "X-Reason")] string? reason,
             CancellationToken ct)
         {
             RequireUserId(out var uid);
             ValidateCode(dto.DeviceTypeCode, 30, nameof(dto.DeviceTypeCode));
             if (string.IsNullOrWhiteSpace(dto.DeviceTypeName)) return BadRequest("DeviceTypeName is required.");
-            var r = RequireReason(reason);
-            return Ok(await _dtype.CreateAsync(dto, uid, r, ct));
+            var reason = "create device-type";
+            return Ok(await _dtype.CreateAsync(dto, uid, reason, ct));
         }
 
         [HttpPut("device-types/{id:int}")]
@@ -320,33 +325,34 @@ namespace HRMS_API.Controllers.Attendance
             return NoContent();
         }
 
-        // ===== RegularizationType =====
+        [AllowAnonymous]
         [HttpGet("regularization-types")]
         [EnableRateLimiting(PolicyNames.SlidingPerIp)]
-        public async Task<IActionResult> RegTypeList([FromQuery] bool? isActive, [FromQuery] string? q, CancellationToken ct)
-            => Ok(await _rtype.ListAsync(isActive, string.IsNullOrWhiteSpace(q) ? null : q.Trim(), ct));
-
-        [HttpGet("regularization-types/{id:int}")]
-        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
-        public async Task<IActionResult> RegTypeGet(int id, CancellationToken ct)
+        public async Task<IActionResult> RegTypeGetOrList(
+            int? id,
+            [FromQuery] bool? isActive,
+            [FromQuery] string? q,
+            CancellationToken ct)
         {
-            if (id <= 0) return BadRequest("id must be greater than zero.");
-            var dto = await _rtype.GetAsync(id, ct);
-            return dto is null ? NotFound() : Ok(dto);
+            if (id.HasValue && id.Value > 0)
+            {
+                var dto = await _rtype.GetAsync(id.Value, ct);
+                return dto is null ? NotFound() : Ok(dto);
+            }
+            return Ok(await _rtype.ListAsync(isActive, string.IsNullOrWhiteSpace(q) ? null : q.Trim(), ct));
         }
 
         [HttpPost("regularization-types")]
         [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
         public async Task<IActionResult> RegTypeCreate(
             [FromBody] RegTypeCreateDto dto,
-            [FromHeader(Name = "X-Reason")] string? reason,
             CancellationToken ct)
         {
             RequireUserId(out var uid);
             ValidateCode(dto.RegularizationTypeCode, 40, nameof(dto.RegularizationTypeCode));
             if (string.IsNullOrWhiteSpace(dto.RegularizationTypeName)) return BadRequest("RegularizationTypeName is required.");
-            var r = RequireReason(reason);
-            return Ok(await _rtype.CreateAsync(dto, uid, r, ct));
+            var reason = "create regularization-type";
+            return Ok(await _rtype.CreateAsync(dto, uid, reason, ct));
         }
 
         [HttpPut("regularization-types/{id:int}")]

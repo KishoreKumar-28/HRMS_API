@@ -32,6 +32,7 @@ using HRMS_Infrastructure.Repository.CompanyBranchRepository;
 using HRMS_Infrastructure.Repository.CompanyRepo;
 using HRMS_Infrastructure.Repository.EmployeeReferenceRepository;
 using HRMS_Infrastructure.Repository.UserManagement;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace HRMS_API.Extensions
 {
@@ -39,47 +40,47 @@ namespace HRMS_API.Extensions
     {
         public static IServiceCollection AddApplicationServices(this IServiceCollection services)
         {
-            services.AddTransient<IUserManagement, UserManagementRepo>();
-            services.AddTransient<IUserManagementService, UserManagementService>();
-            services.AddTransient<IAuthService, AuthService>();
-            services.AddTransient<IAuthRepo, AuthRepo>();
-            services.AddTransient<ICompanyRepository, CompanyRepository>();
-            services.AddTransient<ICompanyService, CompanyService>();
-            services.AddTransient<ICompanyBranchRepository, CompanyBranchRepository>();
-            services.AddTransient<ICompanyBranchService, CompanyBranchService>();
-            services.AddTransient<IPersonalData, PersonalDataRepo>();
-            services.AddTransient<IPersonalDataService, PersonalDataService>();
-            services.AddTransient<IMaritalData, MaritalDataRepo>();
-            services.AddTransient<IMaritalDataService, MaritalDataServices>();
-            services.AddTransient<ICompanyBranchAddressRepository, CompanyBranchAddressRepository>();
-            services.AddTransient<ICompanyBranchAddressService, CompanyBranchAddressService>();
-            services.AddTransient<IDrivingData, DrivingDataRepo>();
-            services.AddTransient<IDrivingDataService, DrivingDataServices>();
-            services.AddTransient<IMedicalData, MedicalDataRepo>();
-            services.AddTransient<IMedicalDataService, MedicalDataServices>();
-            services.AddTransient<IPassportData, PassportDataRepo>();
-            services.AddTransient<IPassportDataService, PassportDataServices>();
-            services.AddTransient<ILanguageData, LanguageDataRepo>();
-            services.AddTransient<ILanguageDataService, LanguageDataServices>();
-            services.AddTransient<ICertificationCourseRepository, CertificationCourseRepository>();
-            services.AddTransient<ICertificationCourseService, CertificationCourseService>();
-            services.AddTransient<IEmployeeReferenceRepository, EmployeeReferenceRepository>();
-            services.AddTransient<IEmployeeReferenceService, EmployeeReferenceService>();
-            services.AddTransient<IAttendancePunchService, AttendancePunchService>();
-            services.AddTransient<IAttendancePunchRepository, AttendancePunchRepository>();
-            services.AddTransient<IReasonRepository, ReasonRepository>();
-            services.AddTransient<IStatusRepository, StatusRepository>();
-            services.AddTransient<IStatusService, StatusService>();
-            services.AddTransient<IRegTypeRepository, RegTypeRepository>();
-            services.AddTransient<IRegTypeService, RegTypeService>();
-            services.AddTransient<IPunchModeRepository, PunchModeRepository>();
-            services.AddTransient<IPunchModeService, PunchModeService>();
-            services.AddTransient<IPunchTypeRepository, PunchTypeRepository>();
-            services.AddTransient<IPunchTypeService, PunchTypeService>();
-            services.AddTransient<IDeviceTypeRepository, DeviceTypeRepository>();
-            services.AddTransient<IDeviceTypeService, DeviceTypeService>();
-            services.AddTransient<IAttendanceLocationRepository, AttendanceLocationRepository>();
-            services.AddTransient<IAttendanceLocationService, AttendanceLocationService>();
+            services.AddScoped<IUserManagement, UserManagementRepo>();
+            services.AddScoped<IUserManagementService, UserManagementService>();
+            services.AddScoped<IAuthService, AuthService>();
+            services.AddScoped<IAuthRepo, AuthRepo>();
+            services.AddScoped<ICompanyRepository, CompanyRepository>();
+            services.AddScoped<ICompanyService, CompanyService>();
+            services.AddScoped<ICompanyBranchRepository, CompanyBranchRepository>();
+            services.AddScoped<ICompanyBranchService, CompanyBranchService>();
+            services.AddScoped<IPersonalData, PersonalDataRepo>();
+            services.AddScoped<IPersonalDataService, PersonalDataService>();
+            services.AddScoped<IMaritalData, MaritalDataRepo>();
+            services.AddScoped<IMaritalDataService, MaritalDataServices>();
+            services.AddScoped<ICompanyBranchAddressRepository, CompanyBranchAddressRepository>();
+            services.AddScoped<ICompanyBranchAddressService, CompanyBranchAddressService>();
+            services.AddScoped<IDrivingData, DrivingDataRepo>();
+            services.AddScoped<IDrivingDataService, DrivingDataServices>();
+            services.AddScoped<IMedicalData, MedicalDataRepo>();
+            services.AddScoped<IMedicalDataService, MedicalDataServices>();
+            services.AddScoped<IPassportData, PassportDataRepo>();
+            services.AddScoped<IPassportDataService, PassportDataServices>();
+            services.AddScoped<ILanguageData, LanguageDataRepo>();
+            services.AddScoped<ILanguageDataService, LanguageDataServices>();
+            services.AddScoped<ICertificationCourseRepository, CertificationCourseRepository>();
+            services.AddScoped<ICertificationCourseService, CertificationCourseService>();
+            services.AddScoped<IEmployeeReferenceRepository, EmployeeReferenceRepository>();
+            services.AddScoped<IEmployeeReferenceService, EmployeeReferenceService>();
+            services.AddScoped<IAttendancePunchService, AttendancePunchService>();
+            services.AddScoped<IAttendancePunchRepository, AttendancePunchRepository>();
+            services.AddScoped<IReasonRepository, ReasonRepository>();
+            services.AddScoped<IStatusRepository, StatusRepository>();
+            services.AddScoped<IStatusService, StatusService>();
+            services.AddScoped<IRegTypeRepository, RegTypeRepository>();
+            services.AddScoped<IRegTypeService, RegTypeService>();
+            services.AddScoped<IPunchModeRepository, PunchModeRepository>();
+            services.AddScoped<IPunchModeService, PunchModeService>();
+            services.AddScoped<IPunchTypeRepository, PunchTypeRepository>();
+            services.AddScoped<IPunchTypeService, PunchTypeService>();
+            services.AddScoped<IDeviceTypeRepository, DeviceTypeRepository>();
+            services.AddScoped<IDeviceTypeService, DeviceTypeService>();
+            services.AddScoped<IAttendanceLocationRepository, AttendanceLocationRepository>();
+            services.AddScoped<IAttendanceLocationService, AttendanceLocationService>();
             return services;
         }
     }

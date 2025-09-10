@@ -31,5 +31,7 @@ public partial class DailyAttendance
 
     public virtual AttendanceStatusMaster AttendanceStatus { get; set; } = null!;
 
+    public virtual User CreatedByNavigation { get; set; } = null!;
+
     public virtual User User { get; set; } = null!;
 }

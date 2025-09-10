@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 using HRMS_API.Extensions;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Models.DTOs.Attendance;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
@@ -18,6 +19,7 @@ builder.Services.AddDbContext<HRMSDbContext>(options =>
 builder.Services.AddJwtAuth(builder.Configuration);
 builder.Services.AddGlobalExceptionHandling();
 builder.Services.AddHrmsRateLimiting();
+builder.Services.Configure<AttendanceRulesOptions>(builder.Configuration.GetSection("AttendanceRules"));
 
 
 builder.Services.AddMasterRepository();

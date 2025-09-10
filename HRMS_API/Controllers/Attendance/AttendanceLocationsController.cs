@@ -21,31 +21,34 @@ namespace HRMS_API.Controllers.Attendance
         public AttendanceLocationsController(IAttendanceLocationService svc, CurrentUserAccessor me)
         { _svc = svc; _me = me; }
 
-        [HttpGet]
+        [AllowAnonymous]
+        [HttpGet("{id:int?}")]
         [EnableRateLimiting(PolicyNames.SlidingPerIp)]
-        public async Task<IActionResult> List([FromQuery] bool? isActive, [FromQuery] string? q, CancellationToken ct)
-            => Ok(await _svc.ListAsync(isActive, string.IsNullOrWhiteSpace(q) ? null : q.Trim(), ct));
-
-        [HttpGet("{id:int}")]
-        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
-        public async Task<IActionResult> Get(int id, CancellationToken ct)
+        public async Task<IActionResult> GetOrList(
+            int? id,
+            [FromQuery] bool? isActive,
+            [FromQuery] string? q,
+            CancellationToken ct)
         {
-            if (id <= 0) return BadRequest("id must be greater than zero.");
-            var dto = await _svc.GetAsync(id, ct);
-            return dto is null ? NotFound() : Ok(dto);
+            if (id.HasValue && id.Value > 0)
+            {
+                var dto = await _svc.GetAsync(id.Value, ct);
+                return dto is null ? NotFound() : Ok(dto);
+            }
+
+            return Ok(await _svc.ListAsync(isActive, string.IsNullOrWhiteSpace(q) ? null : q.Trim(), ct));
         }
 
         [HttpPost]
         [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
         public async Task<IActionResult> Create(
             [FromBody] LocationCreateDto dto,
-            [FromHeader(Name = "X-Reason")] string? reason,
             CancellationToken ct)
         {
             RequireUserId(out var uid);
             ValidateCreate(dto);
-            var r = RequireReason(reason);
-            return Ok(await _svc.CreateAsync(dto, uid, r, ct));
+            var reason = "create location";
+            return Ok(await _svc.CreateAsync(dto, uid, reason, ct));
         }
 
         [HttpPut("{id:int}")]

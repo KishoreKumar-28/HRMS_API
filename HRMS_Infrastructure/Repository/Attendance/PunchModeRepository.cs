@@ -66,9 +66,9 @@ namespace HRMS_Infrastructure.Repository.Attendance
             var old = new { e.PunchModeId, e.PunchModeName, e.IsActive };
             e.PunchModeName = dto.PunchModeName;
             e.IsActive = dto.IsActive;
-/*            e.EditedBy = editedBy;
+            e.EditedBy = editedBy;
             e.EditedAt = DateTime.UtcNow;
-*/
+
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
             await _db.SaveChangesAsync(ct);
             await _reason.AddAsync("PunchModeMaster", e.PunchModeId, old, e, $"[UPDATE] {reasonText}", editedBy, ct);
@@ -85,9 +85,9 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             var old = new { e.PunchModeId, e.IsActive };
             e.IsActive = active;
-/*            e.EditedBy = editedBy;
+            e.EditedBy = editedBy;
             e.EditedAt = DateTime.UtcNow;
-*/
+
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
             await _db.SaveChangesAsync(ct);
             await _reason.AddAsync("PunchModeMaster", e.PunchModeId, old, new { e.PunchModeId, e.IsActive }, $"[ACTIVATE] {reasonText}", editedBy, ct);
@@ -104,9 +104,9 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             var old = new { e.PunchModeId, e.IsActive };
             e.IsActive = false;
-/*            e.EditedBy = editedBy;
+            e.EditedBy = editedBy;
             e.EditedAt = DateTime.UtcNow;
-*/
+
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
             await _db.SaveChangesAsync(ct);
             await _reason.AddAsync("PunchModeMaster", e.PunchModeId, old, new { e.PunchModeId, e.IsActive }, $"[DELETE] {reasonText}", editedBy, ct);

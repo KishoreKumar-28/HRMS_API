@@ -1,26 +1,33 @@
-﻿using HRMS_Application.Interfaces.Attendance;
-using HRMS_Domain.Models.DTOs.Attendance;
-using HRMS_Domain.Models.Entity;
-using HRMS_Infrastructure.Interfaces.Attendance;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
-using System.Text;
-using System.Threading.Tasks;
+using HRMS_Application.Interfaces.Attendance;
+using HRMS_Domain.Models.DTOs.Attendance;
+using HRMS_Domain.Models.Entity;
+using HRMS_Infrastructure.Interfaces.Attendance;
+using Microsoft.Extensions.Options;
 
 namespace HRMS_Application.Services.Attendance
 {
     public sealed class AttendancePunchService : IAttendancePunchService
     {
         private readonly IAttendancePunchRepository _repo;
+        private readonly AttendanceRulesOptions _rules;
+
         private const string ModeWeb = "WEB_PORTAL";
         private const string PTCheckIn = "CHECK_IN";
         private const string PTCheckOut = "CHECK_OUT";
         private const string PTBreakOut = "BREAK_OUT";
         private const string PTBreakIn = "BREAK_IN";
 
-        public AttendancePunchService(IAttendancePunchRepository repo) => _repo = repo;
+        public AttendancePunchService(
+            IAttendancePunchRepository repo,
+            IOptionsSnapshot<AttendanceRulesOptions> rules)
+        {
+            _repo = repo;
+            _rules = rules.Value;
+        }
 
         public Task<PunchResultDto> CheckInAsync(int uid, PunchRequestDto dto, CancellationToken ct) => PunchAndProcessAsync(uid, PTCheckIn, dto, ct);
         public Task<PunchResultDto> BreakOutAsync(int uid, PunchRequestDto dto, CancellationToken ct) => PunchAndProcessAsync(uid, PTBreakOut, dto, ct);
@@ -29,6 +36,7 @@ namespace HRMS_Application.Services.Attendance
 
         public async Task<IReadOnlyList<PunchOutDto>> GetMyDayTimelineAsync(int uid, DateOnly date, CancellationToken ct)
         {
+            if (uid <= 0) throw new UnauthorizedAccessException("Invalid user.");
             var punches = await _repo.ListDayPunchesAsync(uid, date, ct);
             return punches.Select(p => new PunchOutDto(
                 p.PunchId, p.UserId, p.PunchDateTime,
@@ -40,6 +48,16 @@ namespace HRMS_Application.Services.Attendance
 
         private async Task<PunchResultDto> PunchAndProcessAsync(int uid, string punchTypeCode, PunchRequestDto dto, CancellationToken ct)
         {
+            if (uid <= 0) throw new UnauthorizedAccessException("Invalid user.");
+            if (dto is null) throw new ArgumentNullException(nameof(dto));
+
+            if (dto.Latitude is not null && (dto.Latitude < -90m || dto.Latitude > 90m))
+                throw new ArgumentException("Latitude must be between -90 and 90.");
+            if (dto.Longitude is not null && (dto.Longitude < -180m || dto.Longitude > 180m))
+                throw new ArgumentException("Longitude must be between -180 and 180.");
+            if (!string.IsNullOrWhiteSpace(dto.IpAddress) && !IPAddress.TryParse(dto.IpAddress, out _))
+                throw new ArgumentException("IpAddress is invalid.");
+
             var nowUtc = DateTime.UtcNow;
             var today = DateOnly.FromDateTime(nowUtc);
 
@@ -47,6 +65,8 @@ namespace HRMS_Application.Services.Attendance
 
             var typeId = await _repo.GetPunchTypeIdByCodeAsync(punchTypeCode, ct);
             var modeId = await _repo.GetPunchModeIdByCodeAsync(ModeWeb, ct);
+
+            await _repo.ValidateLocationForPunchAsync(dto.LocationId, dto.Latitude, dto.Longitude, ct);
 
             var entity = new AttendancePunch
             {
@@ -85,19 +105,29 @@ namespace HRMS_Application.Services.Attendance
             switch (typeCode)
             {
                 case PTCheckIn:
-                    if (hasIn && !hasOut) throw new InvalidOperationException("Already checked in. Check out before another check-in.");
+                    if (hasIn)
+                        throw new InvalidOperationException("Already checked in. Check out before another check-in.");
                     break;
+
                 case PTBreakOut:
-                    if (!hasIn) throw new InvalidOperationException("Break out not allowed before check-in.");
-                    if (openBreak) throw new InvalidOperationException("Break already open. Do break-in first.");
+                    if (!hasIn)
+                        throw new InvalidOperationException("Break out not allowed before check-in.");
+                    if (openBreak)
+                        throw new InvalidOperationException("Break already open. Do break-in first.");
                     break;
+
                 case PTBreakIn:
-                    if (!openBreak) throw new InvalidOperationException("No open break to close.");
+                    if (!openBreak)
+                        throw new InvalidOperationException("No open break to close.");
                     break;
+
                 case PTCheckOut:
-                    if (!hasIn) throw new InvalidOperationException("Check-out not allowed before check-in.");
-                    if (hasOut) throw new InvalidOperationException("Already checked out.");
-                    if (openBreak) throw new InvalidOperationException("Close the open break before check-out.");
+                    if (!hasIn)
+                        throw new InvalidOperationException("Check-out not allowed before check-in.");
+                    if (hasOut)
+                        throw new InvalidOperationException("Already checked out.");
+                    if (openBreak)
+                        throw new InvalidOperationException("Close the open break before check-out.");
                     break;
             }
         }
@@ -114,11 +144,15 @@ namespace HRMS_Application.Services.Attendance
             var punches = await _repo.ListDayPunchesAsync(uid, date, ct);
 
             DateTime? checkIn = punches.Where(p => p.PunchType!.PunchTypeCode == PTCheckIn)
-                                       .OrderBy(p => p.PunchDateTime).Select(p => (DateTime?)p.PunchDateTime).FirstOrDefault();
-            DateTime? checkOut = punches.Where(p => p.PunchType!.PunchTypeCode == PTCheckOut)
-                                       .OrderByDescending(p => p.PunchDateTime).Select(p => (DateTime?)p.PunchDateTime).FirstOrDefault();
+                                       .OrderBy(p => p.PunchDateTime)
+                                       .Select(p => (DateTime?)p.PunchDateTime)
+                                       .FirstOrDefault();
 
-            // Pair BREAK_OUT -> BREAK_IN
+            DateTime? checkOut = punches.Where(p => p.PunchType!.PunchTypeCode == PTCheckOut)
+                                        .OrderByDescending(p => p.PunchDateTime)
+                                        .Select(p => (DateTime?)p.PunchDateTime)
+                                        .FirstOrDefault();
+
             var breakPairs = new List<(DateTime start, DateTime end)>();
             DateTime? open = null;
             foreach (var p in punches.OrderBy(p => p.PunchDateTime))
@@ -137,7 +171,8 @@ namespace HRMS_Application.Services.Attendance
                 workingHours = Math.Round(totalHours.Value - breakHours, 2);
             }
 
-            var statusId = (checkIn.HasValue && checkOut.HasValue) ? 1 /* PRESENT */ : 2 /* ABSENT */;
+            var statusCode = await DetermineStatusCodeAsync(uid, date, checkIn, checkOut, workingHours, ct);
+            var statusId = await _repo.GetStatusIdByCodeAsync(statusCode, ct);
 
             var daily = await _repo.GetDailyAsync(uid, date, ct) ?? new DailyAttendance
             {
@@ -155,7 +190,67 @@ namespace HRMS_Application.Services.Attendance
 
             await _repo.UpsertDailyAsync(daily, ct);
 
-            return new DailySummaryDto(date, daily.CheckInTime, daily.CheckOutTime, daily.TotalHours, daily.WorkingHours, daily.BreakHours, daily.AttendanceStatusId);
+            return new DailySummaryDto(
+                date,
+                daily.CheckInTime,
+                daily.CheckOutTime,
+                daily.TotalHours,
+                daily.WorkingHours,
+                daily.BreakHours,
+                daily.AttendanceStatusId
+            );
         }
+
+        private async Task<string> DetermineStatusCodeAsync(
+            int uid, DateOnly date,
+            DateTime? checkIn, DateTime? checkOut, decimal? workingHours,
+            CancellationToken ct)
+        {
+            if (!checkIn.HasValue || !checkOut.HasValue || workingHours is null || workingHours <= 0m)
+                return _rules.StatusCodeMap["Absent"];
+
+            var shift = await _repo.GetAssignedShiftAsync(uid, date, ct);
+
+            var required = (shift is not null && shift.RequiredHours > 0m)
+                ? shift.RequiredHours
+                : _rules.DefaultRequiredHours;
+
+            if (workingHours >= required)
+                return _rules.StatusCodeMap["Present"];
+
+            var grace = TimeSpan.FromMinutes(_rules.GraceMinutes);
+            DateTime mid;
+
+            if (shift is not null)
+            {
+                var start = Combine(date, shift.StartTime);
+                var end = Combine(date, shift.EndTime);
+
+                if (shift.CrossMidnight || end <= start)
+                    end = end.AddDays(1);
+
+                var dur = end - start;
+                mid = start + TimeSpan.FromTicks(dur.Ticks / 2);
+            }
+            else
+            {
+                var dur = checkOut.Value - checkIn.Value;
+                mid = checkIn.Value + TimeSpan.FromTicks(dur.Ticks / 2);
+            }
+
+            if (workingHours >= Math.Max(1m, _rules.MinHalfDayHours))
+            {
+                if (checkOut.Value <= mid + grace)
+                    return _rules.StatusCodeMap["FirstHalf"];
+
+                if (checkIn.Value >= mid - grace)
+                    return _rules.StatusCodeMap["SecondHalf"];
+            }
+
+            return _rules.StatusCodeMap["Absent"];
+        }
+
+        private static DateTime Combine(DateOnly d, TimeSpan t) =>
+            new DateTime(d.Year, d.Month, d.Day, t.Hours, t.Minutes, t.Seconds, DateTimeKind.Utc);
     }
 }

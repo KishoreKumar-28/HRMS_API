@@ -70,8 +70,8 @@ namespace HRMS_Infrastructure.Repository.Attendance
             e.RadiusMeters = dto.RadiusMeters;
             e.IsGeoFencingEnabled = dto.IsGeoFencingEnabled;
             e.IsActive = dto.IsActive;
-/*            e.EditedBy = editedBy;
-            e.EditedAt = DateTime.UtcNow;*/
+            e.EditedBy = editedBy;
+            e.EditedAt = DateTime.UtcNow;
 
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
             await _db.SaveChangesAsync(ct);
@@ -89,8 +89,8 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             var old = new { e.LocationId, e.IsActive };
             e.IsActive = active;
-/*            e.EditedBy = editedBy;
-            e.EditedAt = DateTime.UtcNow;*/
+            e.EditedBy = editedBy;
+            e.EditedAt = DateTime.UtcNow;
 
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
             await _db.SaveChangesAsync(ct);
@@ -108,8 +108,8 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             var old = new { e.LocationId, e.IsActive };
             e.IsActive = false;
-/*            e.EditedBy = editedBy;
-            e.EditedAt = DateTime.UtcNow;*/
+            e.EditedBy = editedBy;
+            e.EditedAt = DateTime.UtcNow;
 
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
             await _db.SaveChangesAsync(ct);
