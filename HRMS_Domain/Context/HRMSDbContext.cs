@@ -132,6 +132,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<WeekSchedule> WeekSchedules { get; set; }
 
+    public virtual DbSet<Reason> Reasons { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<AchievementType>(entity =>
