@@ -6,6 +6,7 @@ using HRMS_Application.Interfaces.CoreSkillsService;
 using HRMS_Application.Interfaces.EmployeeAchievementService;
 using HRMS_Application.Interfaces.EmployeeReferenceService;
 using HRMS_Application.Interfaces.ICompanyService;
+using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Services.Auth;
 using HRMS_Application.Services.CertificationCourse;
@@ -15,6 +16,7 @@ using HRMS_Application.Services.CompanyService;
 using HRMS_Application.Services.CoreSkillsService;
 using HRMS_Application.Services.EmployeeAchievementService;
 using HRMS_Application.Services.EmployeeReferenceService;
+using HRMS_Application.Services.LeaveManagement;
 using HRMS_Application.Services.UserManagement;
 using HRMS_Infrastructure.Interfaces.Auth;
 using HRMS_Infrastructure.Interfaces.CertificationCourse;
@@ -24,6 +26,7 @@ using HRMS_Infrastructure.Interfaces.CoreSkillsRepository;
 using HRMS_Infrastructure.Interfaces.EmployeeReferenceRepository;
 using HRMS_Infrastructure.Interfaces.EmploymentAchievementRepository;
 using HRMS_Infrastructure.Interfaces.ICompanyrepository;
+using HRMS_Infrastructure.Interfaces.LeaveManagement;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using HRMS_Infrastructure.Repository.Auth;
 using HRMS_Infrastructure.Repository.CertificationCourseRepository;
@@ -33,6 +36,7 @@ using HRMS_Infrastructure.Repository.CompanyRepo;
 using HRMS_Infrastructure.Repository.CoreSkillsRepository;
 using HRMS_Infrastructure.Repository.EmployeeAchievementRepository;
 using HRMS_Infrastructure.Repository.EmployeeReferenceRepository;
+using HRMS_Infrastructure.Repository.LeaveManagement;
 using HRMS_Infrastructure.Repository.UserManagement;
 
 namespace HRMS_API.Extensions
@@ -71,6 +75,9 @@ namespace HRMS_API.Extensions
             services.AddTransient<ICoreSkillsService, CoreSkillsService>();
             services.AddTransient<IEmployeeAchievementRepository, EmployeeAchievementRepository>();
             services.AddTransient<IEmployeeAchievementService, EmployeeAchievementService>();
+            services.AddScoped<ILeaveTypeRepository, LeaveTypeRepository>();
+            services.AddScoped<ILeaveTypeService, LeaveTypeService>();
+
             return services;
         }
     }
