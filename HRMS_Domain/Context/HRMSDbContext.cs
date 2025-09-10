@@ -12,7 +12,6 @@ public partial class HRMSDbContext : DbContext
     {
     }
     public virtual DbSet<Reason> Reasons { get; set; }
-
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<AssignShift> AssignShifts { get; set; }

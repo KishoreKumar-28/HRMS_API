@@ -1,0 +1,21 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace HRMS_Domain.Models.DTOs.EmployeeBank
+{
+    public class EmployeeBankInfoDto
+    {
+        public int? BankInfoId { get; set; }
+        public DateTime EffectiveDate { get; set; }
+        public string PaymentTransaction { get; set; } = null!;
+        public string Ifsccode { get; set; } = null!;
+        public string BranchName { get; set; } = null!;
+        public string BankAccountName { get; set; } = null!;
+        public string BankAccountNo { get; set; } = null!;
+        public string AccountName { get; set; } = null!;
+        public string AttachmentFilePath { get; set; } = null!;
+    }
+}
