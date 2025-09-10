@@ -116,12 +116,37 @@ namespace HRMS_Infrastructure.Repository.Masters
 
         public async Task<IEnumerable<EmployeeTypeDto>> GetAllEmployeeTypesAsync()
         {
-            throw new NotImplementedException();
+            return await _context.EmployeeTypes
+                      .Select(lt => new EmployeeTypeDto
+                      {
+                          EmpTypeId = lt.EmpTypeId,
+                          EmpTypeName = lt.EmpTypeName,
+                          IsActive = lt.IsActive,
+                          CreatedBy = lt.CreatedBy,
+                          EditedBy = lt.EditedBy,
+                          CreatedAt = lt.CreatedAt,
+                          UpdatedAt = lt.UpdatedAt,
+                          ReasonId = lt.ReasonId
+                      })
+                      .ToListAsync();
         }
 
         public async Task<EmployeeTypeDto> GetEmployeeTypeAsync(int? employeeTypeId = null)
         {
-            throw new NotImplementedException();
+            return await _context.EmployeeTypes
+                                   .Where(lt => !employeeTypeId.HasValue || lt.EmpTypeId == employeeTypeId.Value)
+                                   .Select(lt => new EmployeeTypeDto
+                                   {
+                                       EmpTypeId = lt.EmpTypeId,
+                                       EmpTypeName = lt.EmpTypeName,
+                                       IsActive = lt.IsActive,
+                                       CreatedBy = lt.CreatedBy,
+                                       EditedBy = lt.EditedBy,
+                                       CreatedAt = lt.CreatedAt,
+                                       UpdatedAt = lt.UpdatedAt,
+                                       ReasonId = lt.ReasonId
+                                   })
+                                   .FirstOrDefaultAsync() ?? new();
         }
 
         public async Task<EmployeeType> UpdateEmployeeTypeAsync(EmployeeTypeDto employeeTypeDto)

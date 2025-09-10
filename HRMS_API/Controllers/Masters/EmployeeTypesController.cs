@@ -11,7 +11,7 @@ namespace HRMS_API.Controllers.Masters
     /// </summary>
     [Route("api/[controller]")]
     [ApiController]
-    public class EmployeeTypesController: ControllerBase
+    public class EmployeeTypesController : ControllerBase
     {
         private readonly IEmployeeTypeService _service;
         private readonly CurrentUserAccessor _user;
@@ -105,7 +105,9 @@ namespace HRMS_API.Controllers.Masters
             if (empType == null)
                 return NotFound();
 
-            await _service.DeleteEmployeeTypeAsync(id);
+            var userId = _user.UserIdInt();
+
+            await _service.DeleteEmployeeTypeAsync(id, userId);
 
             return NoContent();
         }
