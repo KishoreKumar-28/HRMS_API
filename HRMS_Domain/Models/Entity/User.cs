@@ -203,6 +203,9 @@ public partial class User
 
     public virtual ICollection<Team> TeamCreatedByNavigations { get; set; } = new List<Team>();
 
+    public virtual ICollection<EmployeeBankInfo> EmployeeBankInfoCreatedByNavigations { get; set; } = new List<EmployeeBankInfo>();
+    public virtual ICollection<EmployeeBankInfo> EmployeeBankInfoEditedByNavigations { get; set; } = new List<EmployeeBankInfo>();
+    public virtual ICollection<EmployeeBankInfo> EmployeeBankInfoUsers { get; set; } = new List<EmployeeBankInfo>();
     public virtual ICollection<Team> TeamEditedByNavigations { get; set; } = new List<Team>();
 
     public virtual WeekSchedule? WeekSchedule { get; set; }

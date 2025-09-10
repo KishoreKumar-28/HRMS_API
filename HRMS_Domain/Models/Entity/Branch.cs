@@ -24,10 +24,9 @@ public partial class Branch
     public long? ReasonId { get; set; }
 
     public virtual ICollection<BranchAddress> BranchAddresses { get; set; } = new List<BranchAddress>();
+    public virtual ICollection<Holiday> Holidays { get; set; } = new List<Holiday>();
 
     public virtual Company Company { get; set; } = null!;
-
-    public virtual ICollection<Holiday> Holidays { get; set; } = new List<Holiday>();
 
     public virtual ICollection<User> Users { get; set; } = new List<User>();
 }
