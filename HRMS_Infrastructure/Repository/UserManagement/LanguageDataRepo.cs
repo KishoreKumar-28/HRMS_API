@@ -53,123 +53,215 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
         public async Task<bool> CreateLanguageDataAsync(LanguageDatumInDto dto, CancellationToken ct = default)
         {
-            if (dto == null) throw new ArgumentNullException(nameof(dto));
+            if (dto == null)
+                throw new ArgumentNullException(nameof(dto));
             if (!dto.CreatedBy.HasValue || dto.CreatedBy <= 0)
-                throw new ArgumentException("CreatedBy is required.");
+                throw new ArgumentException("CreatedBy is required.", nameof(dto.CreatedBy));
 
-            var entity = new LanguageDatum
+            await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
+
+            try
             {
-                UserId = dto.UserId,
-                LanguageId = dto.LanguageId,
-                Read = dto.Read,
-                Write = dto.Write,
-                Speak = dto.Speak,
-                CreatedBy = dto.CreatedBy,
-                CreatedAt = DateTime.UtcNow,
-                IsActive = dto.IsActive
-            };
+                // Step 1: Create entity
+                var entity = new LanguageDatum
+                {
+                    UserId = dto.UserId,
+                    LanguageId = dto.LanguageId,
+                    Read = dto.Read,
+                    Write = dto.Write,
+                    Speak = dto.Speak,
+                    CreatedBy = dto.CreatedBy,
+                    CreatedAt = DateTime.UtcNow,
+                    IsActive = dto.IsActive
+                };
 
-            using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
-            _hRMSDbContext.LanguageData.Add(entity);
-            await _hRMSDbContext.SaveChangesAsync(ct);
+                _hRMSDbContext.LanguageData.Add(entity);
+                await _hRMSDbContext.SaveChangesAsync(ct); // generates LanguageDataId
 
-            var reason = new Reason
+                // Step 2: Create reason
+                var reason = new Reason
+                {
+                    TableName = nameof(LanguageDatum),
+                    RecordId = entity.LanguageDataId,
+                    OldValue = null,
+                    NewValue = JsonSerializer.Serialize(new
+                    {
+                        entity.UserId,
+                        entity.LanguageId,
+                        entity.Read,
+                        entity.Write,
+                        entity.Speak,
+                        entity.IsActive
+                    }),
+                    ReasonText = "Created new language data",
+                    EditBy = dto.CreatedBy,
+                    EditedAt = DateTime.UtcNow
+                };
+
+                _hRMSDbContext.Reasons.Add(reason);
+
+                // Step 3: Save reason + reason link
+                await _hRMSDbContext.SaveChangesAsync(ct);
+
+                // Step 4: Link ReasonId
+                entity.ReasonId = reason.ReasonId;
+                await _hRMSDbContext.SaveChangesAsync(ct);
+
+                await transaction.CommitAsync(ct);
+                return true;
+            }
+            catch
             {
-                TableName = "LanguageData",
-                RecordId = entity.LanguageDataId,
-                OldValue = null,
-                NewValue = JsonSerializer.Serialize(entity),
-                ReasonText = "Created new language data",
-                EditBy = dto.CreatedBy,
-                EditedAt = DateTime.UtcNow
-            };
-
-            _hRMSDbContext.Reasons.Add(reason);
-            await _hRMSDbContext.SaveChangesAsync(ct);
-
-            entity.ReasonId = reason.ReasonId;
-            await _hRMSDbContext.SaveChangesAsync(ct);
-            await transaction.CommitAsync(ct);
-
-            return true;
+                await transaction.RollbackAsync(ct);
+                throw;
+            }
         }
 
         public async Task<bool> UpdateLanguageDataAsync(LanguageDatumInDto dto, CancellationToken ct = default)
         {
             if (dto == null) throw new ArgumentNullException(nameof(dto));
-            if (dto.LanguageDataId <= 0) throw new ArgumentException("LanguageDataId is required.");
+            if (dto.LanguageDataId <= 0) throw new ArgumentException("LanguageDataId is required.", nameof(dto.LanguageDataId));
             if (!dto.EditedBy.HasValue || dto.EditedBy <= 0)
-                throw new ArgumentException("EditedBy is required.");
+                throw new ArgumentException("EditedBy is required.", nameof(dto.EditedBy));
 
-            var entity = await _hRMSDbContext.LanguageData.FindAsync(dto.LanguageDataId);
-            if (entity == null) throw new KeyNotFoundException($"Language record {dto.LanguageDataId} not found.");
+            var entity = await _hRMSDbContext.LanguageData.FindAsync(new object[] { dto.LanguageDataId }, ct);
+            if (entity == null)
+                throw new KeyNotFoundException($"Language record with ID {dto.LanguageDataId} not found.");
 
-            var oldSnapshot = JsonSerializer.Serialize(entity);
+            var oldSnapshot = JsonSerializer.Serialize(new
+            {
+                entity.LanguageDataId,
+                entity.UserId,
+                entity.LanguageId,
+                entity.Read,
+                entity.Write,
+                entity.Speak,
+                entity.IsActive
+            });
 
+            // Apply updates
             entity.LanguageId = dto.LanguageId;
             entity.Read = dto.Read;
             entity.Write = dto.Write;
             entity.Speak = dto.Speak;
+            entity.IsActive = dto.IsActive;
             entity.EditedBy = dto.EditedBy;
             entity.EditedAt = DateTime.UtcNow;
 
-            using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
-            await _hRMSDbContext.SaveChangesAsync(ct);
-
-            var reason = new Reason
+            var newSnapshot = JsonSerializer.Serialize(new
             {
-                TableName = "LanguageData",
-                RecordId = entity.LanguageDataId,
-                OldValue = oldSnapshot,
-                NewValue = JsonSerializer.Serialize(entity),
-                ReasonText = dto.ReasonToEdit ?? "Updated language data",
-                EditBy = dto.EditedBy,
-                EditedAt = DateTime.UtcNow
-            };
+                entity.LanguageDataId,
+                entity.UserId,
+                entity.LanguageId,
+                entity.Read,
+                entity.Write,
+                entity.Speak,
+                entity.IsActive
+            });
 
-            _hRMSDbContext.Reasons.Add(reason);
-            await _hRMSDbContext.SaveChangesAsync(ct);
+            await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
 
-            entity.ReasonId = reason.ReasonId;
-            await _hRMSDbContext.SaveChangesAsync(ct);
-            await transaction.CommitAsync(ct);
+            try
+            {
+                // Reason log
+                var reason = new Reason
+                {
+                    TableName = nameof(LanguageDatum),
+                    RecordId = entity.LanguageDataId,
+                    OldValue = oldSnapshot,
+                    NewValue = newSnapshot,
+                    ReasonText = dto.ReasonToEdit ?? "Updated language data",
+                    EditBy = dto.EditedBy,
+                    EditedAt = DateTime.UtcNow
+                };
 
-            return true;
+                _hRMSDbContext.Reasons.Add(reason);
+
+                // Save entity update + reason together
+                await _hRMSDbContext.SaveChangesAsync(ct);
+
+                // Link back ReasonId
+                entity.ReasonId = reason.ReasonId;
+                await _hRMSDbContext.SaveChangesAsync(ct);
+
+                await transaction.CommitAsync(ct);
+                return true;
+            }
+            catch
+            {
+                await transaction.RollbackAsync(ct);
+                throw;
+            }
         }
+
 
         public async Task<bool> DeleteLanguageDataAsync(int languageDataId, int deletedBy, string reasonText, CancellationToken ct = default)
         {
-            var entity = await _hRMSDbContext.LanguageData.FindAsync(languageDataId);
-            if (entity == null) throw new KeyNotFoundException($"Language record {languageDataId} not found.");
+            var entity = await _hRMSDbContext.LanguageData.FindAsync(new object[] { languageDataId }, ct);
+            if (entity == null)
+                throw new KeyNotFoundException($"Language record with ID {languageDataId} not found.");
 
-            var oldSnapshot = JsonSerializer.Serialize(entity);
+            var oldSnapshot = JsonSerializer.Serialize(new
+            {
+                entity.LanguageDataId,
+                entity.UserId,
+                entity.LanguageId,
+                entity.Read,
+                entity.Write,
+                entity.Speak,
+                entity.IsActive
+            });
 
+            // Soft delete
             entity.IsActive = false;
             entity.EditedBy = deletedBy;
             entity.EditedAt = DateTime.UtcNow;
 
-            using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
-            await _hRMSDbContext.SaveChangesAsync(ct);
-
-            var reason = new Reason
+            var newSnapshot = JsonSerializer.Serialize(new
             {
-                TableName = "LanguageData",
-                RecordId = entity.LanguageDataId,
-                OldValue = oldSnapshot,
-                NewValue = JsonSerializer.Serialize(entity),
-                ReasonText = reasonText ?? "Soft deleted language data",
-                EditBy = deletedBy,
-                EditedAt = DateTime.UtcNow
-            };
+                entity.LanguageDataId,
+                entity.UserId,
+                entity.LanguageId,
+                entity.Read,
+                entity.Write,
+                entity.Speak,
+                entity.IsActive
+            });
 
-            _hRMSDbContext.Reasons.Add(reason);
-            await _hRMSDbContext.SaveChangesAsync(ct);
+            await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
 
-            entity.ReasonId = reason.ReasonId;
-            await _hRMSDbContext.SaveChangesAsync(ct);
-            await transaction.CommitAsync(ct);
+            try
+            {
+                // Reason log
+                var reason = new Reason
+                {
+                    TableName = nameof(LanguageDatum),
+                    RecordId = entity.LanguageDataId,
+                    OldValue = oldSnapshot,
+                    NewValue = newSnapshot,
+                    ReasonText = string.IsNullOrWhiteSpace(reasonText) ? "Soft deleted language data" : reasonText,
+                    EditBy = deletedBy,
+                    EditedAt = DateTime.UtcNow
+                };
 
-            return true;
+                _hRMSDbContext.Reasons.Add(reason);
+
+                // Save entity update + reason together
+                await _hRMSDbContext.SaveChangesAsync(ct);
+
+                // Link ReasonId back
+                entity.ReasonId = reason.ReasonId;
+                await _hRMSDbContext.SaveChangesAsync(ct);
+
+                await transaction.CommitAsync(ct);
+                return true;
+            }
+            catch
+            {
+                await transaction.RollbackAsync(ct);
+                throw;
+            }
         }
+
     }
 }

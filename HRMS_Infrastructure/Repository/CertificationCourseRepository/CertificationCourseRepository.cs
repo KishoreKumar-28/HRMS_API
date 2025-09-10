@@ -25,7 +25,13 @@ namespace HRMS_Infrastructure.Repository.CertificationCourseRepository
         public async Task AddCertificationCourse(CertificationCourseDto dto, int userId, CancellationToken cancellationToken = default)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
-            
+
+            var status = await _context.Statuses.FirstOrDefaultAsync(x => x.StatusAction == "Pending", cancellationToken);
+            if (status == null)
+            {
+                throw new Exception("Active status not found in the database.");
+            }
+
             var course = new CertificationCourse
             {
                 IsCertification = dto.IsCertification,
@@ -35,7 +41,7 @@ namespace HRMS_Infrastructure.Repository.CertificationCourseRepository
                 ValidUpto = dto.ValidUpto,
                 YearOfPassing = dto.YearOfPassing,
                 CourseAppraisal = dto.CourseAppraisal,
-                StatusId = 1,
+                StatusId = status.StatusId,
                 UserId = userId,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow,
@@ -75,6 +81,8 @@ namespace HRMS_Infrastructure.Repository.CertificationCourseRepository
             var course = await _context.CertificationCourses
                 .FirstOrDefaultAsync(c => c.CourseId == dto.CourseId && c.IsActive == true, cancellationToken);
 
+            var status = await _context.Statuses.FirstOrDefaultAsync(s => s.StatusAction == "Pending" && s.IsActive == true, cancellationToken);
+
             if (course == null)
             {
                 throw new KeyNotFoundException("Certification course not found.");
@@ -94,7 +102,7 @@ namespace HRMS_Infrastructure.Repository.CertificationCourseRepository
             course.ValidUpto = dto.ValidUpto;
             course.YearOfPassing = dto.YearOfPassing;
             course.CourseAppraisal = dto.CourseAppraisal;
-            course.StatusId = 1;
+            course.StatusId = status.StatusId;
             course.EditedBy = userId;
             course.EditedAt = DateTime.UtcNow;
 
@@ -166,7 +174,7 @@ namespace HRMS_Infrastructure.Repository.CertificationCourseRepository
             var reason = new Reason
             {
                 TableName = TableConstants.CertificationCourse,
-                RecordId = course.CourseId,
+                RecordId = course.CourseId, 
                 OldValue = oldValue,
                 NewValue = newValue,
                 ReasonText = "Certification Course Deleted (Soft Delete)",
@@ -196,31 +204,45 @@ namespace HRMS_Infrastructure.Repository.CertificationCourseRepository
                 throw new KeyNotFoundException("Certification course not found.");
             }
 
-            if (statusId < 1 || statusId > 3)
+            var newStatus = await _context.Statuses
+                .FirstOrDefaultAsync(x => x.StatusId == statusId, cancellationToken);
+
+            if (newStatus == null)
             {
-                throw new ArgumentException("Invalid status ID. Allowed values are: 1 (Pending), 2 (Approved), 3 (Rejected).");
+                throw new ArgumentException($"Status ID '{statusId}' not found in the database.");
             }
 
-            if (course.StatusId == 1 && (statusId == 2 || statusId == 3))
+            var pendingStatus = await _context.Statuses.FirstOrDefaultAsync(x => x.StatusAction == "Pending", cancellationToken);
+            var approvedStatus = await _context.Statuses.FirstOrDefaultAsync(x => x.StatusAction == "Approved", cancellationToken);
+            var rejectedStatus = await _context.Statuses.FirstOrDefaultAsync(x => x.StatusAction == "Rejected", cancellationToken);
+
+            if (pendingStatus == null || approvedStatus == null || rejectedStatus == null)
             {
-                // pending to approve or reject
+                throw new Exception("Required statuses (Pending/Approved/Rejected) are not properly configured in the database.");
             }
-            else if (course.StatusId == 3 && statusId == 2)
+
+            if (course.StatusId == pendingStatus.StatusId &&
+                (newStatus.StatusId == approvedStatus.StatusId || newStatus.StatusId == rejectedStatus.StatusId))
             {
-                // reject to approve                
+                // pending → approve or reject
             }
-            else if (course.StatusId == statusId)
+            else if (course.StatusId == rejectedStatus.StatusId && newStatus.StatusId == approvedStatus.StatusId)
+            {
+                // reject → approve                
+            }
+            else if (course.StatusId == newStatus.StatusId)
             {
                 throw new InvalidOperationException("The course is already in the requested status.");
             }
             else
             {
-                throw new InvalidOperationException($"Invalid status transition from {course.StatusId} to {statusId}.");
+                throw new InvalidOperationException(
+                    $"Invalid status transition from {course.StatusId} to {newStatus.StatusId}.");
             }
 
             var oldValue = JsonSerializer.Serialize(course);
-            
-            course.StatusId = statusId;
+
+            course.StatusId = newStatus.StatusId;
             course.EditedBy = userId;
             course.EditedAt = DateTime.UtcNow;
 
@@ -234,9 +256,7 @@ namespace HRMS_Infrastructure.Repository.CertificationCourseRepository
                 RecordId = course.CourseId,
                 OldValue = oldValue,
                 NewValue = newValue,
-                ReasonText = statusId == 2 ? "Certification Course Approved" :
-                     statusId == 3 ? "Certification Course Rejected" :
-                     "Certification Course Status Changed",
+                ReasonText = $"{newStatus.StatusAction} Certification Course",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
@@ -251,12 +271,30 @@ namespace HRMS_Infrastructure.Repository.CertificationCourseRepository
             await transaction.CommitAsync(cancellationToken);
         }
 
+
         // HR use
         public async Task<IEnumerable<CertificationCourse>>GetCertificationCoursesByStatus(int? courseId, int statusId, int userId, CancellationToken cancellationToken = default)
-        {            
-            if (statusId < 1 || statusId > 3)
+        {
+            var status = await _context.Statuses
+                .FirstOrDefaultAsync(s => s.StatusId == statusId && s.IsActive == true, cancellationToken);
+
+            if (status == null)
             {
-                throw new ArgumentException("Invalid status ID. Allowed values are: 1 (Pending), 2 (Approved), 3 (Rejected).");
+                throw new ArgumentException($"Invalid StatusId: {statusId}. Allowed values must exist in Statuses table.");
+            }
+
+            if (status.StatusAction == "Pending")
+            {
+                // custom logic for pending if required
+            }
+            else if (status.StatusAction == "Approved")
+            {
+                // custom logic for approved if required
+            }
+
+            else if (status.StatusAction == "Rejected")
+            {
+                // custom logic for rejected if required
             }
 
             IQueryable<CertificationCourse> query = _context.CertificationCourses
