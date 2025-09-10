@@ -8,6 +8,6 @@ namespace HRMS_Application.Interfaces.Masters
         Task<EmployeeTypeDto> GetEmployeeTypeAsync(int? employeeTypeId = null);
         Task<EmployeeTypeDto> CreateEmployeeTypeAsync(EmployeeTypeDto employeeTypeDto);
         Task<EmployeeTypeDto> UpdateEmployeeTypeAsync(EmployeeTypeDto employeeTypeDto);
-        Task<bool> DeleteEmployeeTypeAsync(int leaveTypeId);
+        Task<bool> DeleteEmployeeTypeAsync(int employeeTypeId, int deletedBy);
     }
 }

@@ -67,9 +67,51 @@ namespace HRMS_Infrastructure.Repository.Masters
             }
         }
 
-        public async Task<bool> DeleteEmployeeTypeAsync(int employeeTypeId)
+        public async Task<bool> DeleteEmployeeTypeAsync(int employeeTypeId, int deletedBy)
         {
-            throw new NotImplementedException();
+            using var transaction = await _context.Database.BeginTransactionAsync();
+
+            try
+            {
+                var empType = await _context.EmployeeTypes.FindAsync((short)employeeTypeId);
+                if (empType == null)
+                    return false;
+
+                var reason = new Reason
+                {
+                    TableName = _context.Model.FindEntityType(typeof(EmployeeType))?.GetTableName(),
+                    RecordId = employeeTypeId,
+                    OldValue = JsonSerializer.Serialize(empType),
+                    NewValue = null,
+                    ReasonText = $"Deleted Employee Type: {empType.EmpTypeName}",
+                    EditBy = deletedBy,
+                    EditedAt = DateTime.UtcNow
+                };
+
+                // Soft delete
+                empType.IsActive = false;
+                empType.UpdatedAt = DateTime.UtcNow;
+                empType.EditedBy = deletedBy;
+                empType.ReasonId = reason.ReasonId;
+
+                // Update Reason with new value
+                reason.NewValue = JsonSerializer.Serialize(empType);
+
+                _context.Reasons.Add(reason);
+                _context.EmployeeTypes.Update(empType);
+
+                await _context.SaveChangesAsync();
+
+                await transaction.CommitAsync();
+
+                return true;
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                // TODO: log error
+                throw;
+            }
         }
 
         public async Task<IEnumerable<EmployeeTypeDto>> GetAllEmployeeTypesAsync()

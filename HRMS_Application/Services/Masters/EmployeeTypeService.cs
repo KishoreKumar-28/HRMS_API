@@ -10,7 +10,7 @@ namespace HRMS_Application.Services.Masters
             throw new NotImplementedException();
         }
 
-        public Task<bool> DeleteEmployeeTypeAsync(int leaveTypeId)
+        public Task<bool> DeleteEmployeeTypeAsync(int employeeTypeId, int deletedBy)
         {
             throw new NotImplementedException();
         }
