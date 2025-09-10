@@ -56,6 +56,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                             FunctionalArea = p.FunctionalArea,
                             Location = p.Location,
                             Others = p.Others,
+                            StatusId=p.StatusId,
                             IsActive = p.IsActive,
                             CreatedBy = p.CreatedBy,
                             CreatedByName = createdByUser.UserName,
@@ -71,9 +72,18 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
         public async Task<bool> CreatePreviousEmploymentAsync(PreviousEmploymentInDto dto, int userId, CancellationToken ct = default)
         {
+            await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
+
+            // ✅ Fetch default status (Pending)
+            var status = await _hRMSDbContext.Statuses
+                .FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct);
+
+            if (status == null)
+                throw new Exception("Pending status not found in the database.");
+
             var entity = new PreviousEmployment
             {
-                UserId =userId,
+                UserId = userId,
                 CompanyName = dto.CompanyName,
                 FromDate = dto.FromDate,
                 ToDate = dto.ToDate,
@@ -83,12 +93,12 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 FunctionalArea = dto.FunctionalArea,
                 Location = dto.Location,
                 Others = dto.Others,
+                StatusId = status.StatusId,  // ✅ Store FK instead of string
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true
             };
 
-            using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
             _hRMSDbContext.PreviousEmployments.Add(entity);
             await _hRMSDbContext.SaveChangesAsync(ct);
 
@@ -110,9 +120,10 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             await _hRMSDbContext.SaveChangesAsync(ct);
 
             await transaction.CommitAsync(ct);
-            return true;
 
+            return true;
         }
+
 
         public async Task<bool> UpdatePreviousEmploymentAsync(PreviousEmploymentUpdateDto dto, int userId, CancellationToken ct = default)
         {

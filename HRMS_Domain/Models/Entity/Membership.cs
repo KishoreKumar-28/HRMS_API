@@ -5,39 +5,39 @@ namespace HRMS_Domain.Models.Entity;
 
 public partial class Membership
 {
-    public int Membershipid { get; set; }
+    public int MembershipId { get; set; }
 
-    public bool? Ismember { get; set; }
+    public bool? IsMember { get; set; }
 
     public string? Name { get; set; }
 
-    public string? Membershipno { get; set; }
+    public string? MembershipNo { get; set; }
 
     public string? Category { get; set; }
 
-    public string? Subcategory { get; set; }
+    public string? SubCategory { get; set; }
 
     public bool? Status { get; set; }
 
-    public DateTime? Membershipfrom { get; set; }
+    public DateTime? MembershipFrom { get; set; }
 
-    public int? Membershiptenureyears { get; set; }
+    public int? MembershipTenureYears { get; set; }
 
-    public int? Membershiptenuremonths { get; set; }
+    public int? MembershipTenureMonths { get; set; }
 
     public string? Notes { get; set; }
 
-    public DateTime? Createdat { get; set; }
+    public DateTime? CreatedAt { get; set; }
 
-    public DateTime? Editedat { get; set; }
+    public DateTime? EditedAt { get; set; }
 
-    public int? Createdby { get; set; }
+    public int? CreatedBy { get; set; }
 
-    public int? Editedby { get; set; }
+    public int? EditedBy { get; set; }
 
-    public long? Reasonid { get; set; }
+    public long? ReasonId { get; set; }
 
-    public int? Userid { get; set; }
+    public int? UserId { get; set; }
 
-    public bool? Isactive { get; set; }
+    public bool? IsActive { get; set; }
 }

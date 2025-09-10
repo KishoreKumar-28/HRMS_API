@@ -17,7 +17,7 @@ public partial class Holiday
 
     public short CompanyId { get; set; }
 
-    public short BranchId { get; set; }
+    public short? BranchId { get; set; }
 
     public bool? IsActive { get; set; }
 
@@ -31,7 +31,7 @@ public partial class Holiday
 
     public long? ReasonId { get; set; }
 
-    public virtual Branch Branch { get; set; } = null!;
+    public virtual Branch? Branch { get; set; }
 
     public virtual Company Company { get; set; } = null!;
 

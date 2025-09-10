@@ -39,6 +39,8 @@ public partial class PreviousEmployment
 
     public bool IsActive { get; set; }
 
+    public int StatusId { get; set; }
+
     public virtual User CreatedByNavigation { get; set; } = null!;
 
     public virtual Designation? Designation { get; set; }
@@ -46,6 +48,8 @@ public partial class PreviousEmployment
     public virtual User? EditedByNavigation { get; set; }
 
     public virtual Role? Role { get; set; }
+
+    public virtual Status Status { get; set; } = null!;
 
     public virtual User? User { get; set; }
 }

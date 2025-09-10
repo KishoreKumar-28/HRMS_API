@@ -40,6 +40,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                             MediumOfInstruction = q.MediumOfInstruction,
                             YearOfPassing = q.YearOfPassing,
                             CourseType = q.CourseType,
+                            StatusId=q.StatusId,
                             CourseAppraisal = q.CourseAppraisal,
                             IsActive = q.IsActive,
                             CreatedBy = q.CreatedBy,
@@ -56,6 +57,15 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
         public async Task<bool> CreateEmployeeQualificationAsync(EmployeeQualificationInDto dto, int userId, CancellationToken ct = default)
         {
+            await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
+
+            // ✅ Fetch default status (Pending)
+            var status = await _hRMSDbContext.Statuses
+                .FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct);
+
+            if (status == null)
+                throw new Exception("Pending status not found in the database.");
+
             var entity = new EmployeeQualification
             {
                 UserId = userId,
@@ -67,12 +77,12 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 YearOfPassing = dto.YearOfPassing,
                 CourseType = dto.CourseType,
                 CourseAppraisal = dto.CourseAppraisal,
+                StatusId = status.StatusId,   // ✅ Store FK
                 IsActive = true,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow
             };
 
-            using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
             _hRMSDbContext.EmployeeQualifications.Add(entity);
             await _hRMSDbContext.SaveChangesAsync(ct);
 
@@ -94,8 +104,10 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             await _hRMSDbContext.SaveChangesAsync(ct);
 
             await transaction.CommitAsync(ct);
+
             return true;
         }
+
 
         public async Task<bool> UpdateEmployeeQualificationAsync(EmployeeQualificationUpdateDto dto, int userId, CancellationToken ct = default)
         {

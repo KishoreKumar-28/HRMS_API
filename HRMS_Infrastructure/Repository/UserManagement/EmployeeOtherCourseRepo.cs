@@ -41,7 +41,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                             Institute = c.Institute,
                             YearOfPassing = c.YearOfPassing,
                             CourseAppraisal = c.CourseAppraisal,
-                            Status = c.Status,
+                            StatusId = c.StatusId,
                             IsActive = c.IsActive,
                             CreatedBy = c.CreatedBy,
                             CreatedByName = createdByUser.UserName,
@@ -58,6 +58,15 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
         public async Task<bool> CreateEmployeeOtherCourseAsync(EmployeeOtherCourseInDto dto, int userId, CancellationToken ct = default)
         {
+            await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
+
+            
+            var status = await _hRMSDbContext.Statuses
+                 .FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct);
+
+            if (status == null)
+                throw new Exception("Pending status not found in the database.");
+
             var entity = new EmployeeOtherCourse
             {
                 UserId = userId,
@@ -65,14 +74,13 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 Institute = dto.Institute,
                 YearOfPassing = dto.YearOfPassing,
                 CourseAppraisal = dto.CourseAppraisal,
-                Status = dto.Status,
+                StatusId = status.StatusId,   // ✅ Store FK instead of string
                 IsActive = true,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow,
                 IsOtherCourse = dto.IsOtherCourse
             };
 
-            using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
             _hRMSDbContext.EmployeeOtherCourses.Add(entity);
             await _hRMSDbContext.SaveChangesAsync(ct);
 
@@ -94,8 +102,10 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             await _hRMSDbContext.SaveChangesAsync(ct);
 
             await transaction.CommitAsync(ct);
+
             return true;
         }
+
 
         public async Task<bool> UpdateEmployeeOtherCourseAsync(EmployeeOtherCourseUpdateDto dto, int userId, CancellationToken ct = default)
         {
@@ -108,7 +118,6 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             entity.Institute = dto.Institute;
             entity.YearOfPassing = dto.YearOfPassing;
             entity.CourseAppraisal = dto.CourseAppraisal;
-            entity.Status = dto.Status;
             entity.IsOtherCourse = dto.IsOtherCourse;
             entity.EditedBy = userId;
             entity.EditedAt = DateTime.UtcNow;

@@ -40,7 +40,7 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<Company> Companies { get; set; }
 
-    public virtual DbSet<Contactaddress> Contactaddresses { get; set; }
+    public virtual DbSet<ContactAddress> ContactAddresses { get; set; }
 
     public virtual DbSet<CoreSkill> CoreSkills { get; set; }
 
@@ -133,13 +133,13 @@ public partial class HRMSDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<Reason>(entity =>
+        {
+            entity.ToTable("Reason"); 
+            entity.HasKey(e => e.ReasonId);
+        });
         modelBuilder.Entity<AchievementType>(entity =>
         {
-            modelBuilder.Entity<Reason>(entity =>
-            {
-                entity.ToTable("Reason"); // Parent partitioned table
-                entity.HasKey(e => e.ReasonId);
-            });
             entity.HasKey(e => e.AchievementTypeId).HasName("AchievementTypes_pkey");
 
             entity.Property(e => e.AchievementTypeId).UseIdentityAlwaysColumn();
@@ -458,57 +458,25 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.Name).HasMaxLength(50);
         });
 
-        modelBuilder.Entity<Contactaddress>(entity =>
+        modelBuilder.Entity<ContactAddress>(entity =>
         {
-            entity.HasKey(e => e.Addressid).HasName("contactaddress_pkey");
+            entity.HasKey(e => e.AddressId).HasName("ContactAddress_pkey");
 
-            entity.ToTable("contactaddress");
+            entity.ToTable("ContactAddress");
 
-            entity.Property(e => e.Addressid)
-                .UseIdentityAlwaysColumn()
-                .HasColumnName("addressid");
-            entity.Property(e => e.Address)
-                .HasMaxLength(200)
-                .HasColumnName("address");
-            entity.Property(e => e.Cityid).HasColumnName("cityid");
-            entity.Property(e => e.Cityothers)
-                .HasMaxLength(100)
-                .HasColumnName("cityothers");
-            entity.Property(e => e.Countryid).HasColumnName("countryid");
-            entity.Property(e => e.Createdat)
+            entity.Property(e => e.AddressId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.Address).HasMaxLength(200);
+            entity.Property(e => e.CityOthers).HasMaxLength(100);
+            entity.Property(e => e.CreatedAt)
                 .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone")
-                .HasColumnName("createdat");
-            entity.Property(e => e.Createdby).HasColumnName("createdby");
-            entity.Property(e => e.Editedat)
-                .HasColumnType("timestamp without time zone")
-                .HasColumnName("editedat");
-            entity.Property(e => e.Editedby).HasColumnName("editedby");
-            entity.Property(e => e.Isactive)
-                .HasDefaultValue(true)
-                .HasColumnName("isactive");
-            entity.Property(e => e.Issameaspermanent).HasColumnName("issameaspermanent");
-            entity.Property(e => e.Mobileno)
-                .HasMaxLength(15)
-                .HasColumnName("mobileno");
-            entity.Property(e => e.Permanentaddress)
-                .HasMaxLength(200)
-                .HasColumnName("permanentaddress");
-            entity.Property(e => e.Permanentcityid).HasColumnName("permanentcityid");
-            entity.Property(e => e.Permanentcityothers)
-                .HasMaxLength(100)
-                .HasColumnName("permanentcityothers");
-            entity.Property(e => e.Permanentcountryid).HasColumnName("permanentcountryid");
-            entity.Property(e => e.Permanentpincode)
-                .HasMaxLength(10)
-                .HasColumnName("permanentpincode");
-            entity.Property(e => e.Permanentstateid).HasColumnName("permanentstateid");
-            entity.Property(e => e.Pincode)
-                .HasMaxLength(10)
-                .HasColumnName("pincode");
-            entity.Property(e => e.Reasonid).HasColumnName("reasonid");
-            entity.Property(e => e.Stateid).HasColumnName("stateid");
-            entity.Property(e => e.Userid).HasColumnName("userid");
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.MobileNo).HasMaxLength(15);
+            entity.Property(e => e.PermanentAddress).HasMaxLength(200);
+            entity.Property(e => e.PermanentCityOthers).HasMaxLength(100);
+            entity.Property(e => e.PermanentPinCode).HasMaxLength(10);
+            entity.Property(e => e.PinCode).HasMaxLength(10);
         });
 
         modelBuilder.Entity<CoreSkill>(entity =>
@@ -744,6 +712,7 @@ public partial class HRMSDbContext : DbContext
                 .HasPrecision(5, 2)
                 .HasColumnName("PFSharePercentage");
             entity.Property(e => e.Relationship).HasMaxLength(50);
+            entity.Property(e => e.StatusId).HasDefaultValue(3);
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.EmployeeFamilyCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
@@ -753,6 +722,11 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.EmployeeFamilyEditedByNavigations)
                 .HasForeignKey(d => d.EditedBy)
                 .HasConstraintName("fk_employeefamily_editedby");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.EmployeeFamilies)
+                .HasForeignKey(d => d.StatusId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_employeefamily_status");
 
             entity.HasOne(d => d.User).WithMany(p => p.EmployeeFamilyUsers)
                 .HasForeignKey(d => d.UserId)
@@ -769,6 +743,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.Institute).HasMaxLength(100);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.Qualification).HasMaxLength(100);
+            entity.Property(e => e.StatusId).HasDefaultValue(3);
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.EmployeeOtherCourseCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
@@ -778,6 +753,11 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.EmployeeOtherCourseEditedByNavigations)
                 .HasForeignKey(d => d.EditedBy)
                 .HasConstraintName("fk_editedby");
+
+            entity.HasOne(d => d.StatusNavigation).WithMany(p => p.EmployeeOtherCourses)
+                .HasForeignKey(d => d.StatusId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_employeefamily_status");
         });
 
         modelBuilder.Entity<EmployeeQualification>(entity =>
@@ -795,6 +775,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.MediumOfInstruction).HasMaxLength(100);
             entity.Property(e => e.Qualification).HasMaxLength(200);
             entity.Property(e => e.Specialization).HasMaxLength(100);
+            entity.Property(e => e.StatusId).HasDefaultValue(3);
             entity.Property(e => e.University).HasMaxLength(100);
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.EmployeeQualificationCreatedByNavigations)
@@ -805,6 +786,11 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.EmployeeQualificationEditedByNavigations)
                 .HasForeignKey(d => d.EditedBy)
                 .HasConstraintName("fk_employeequalification_editedby");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.EmployeeQualifications)
+                .HasForeignKey(d => d.StatusId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_employeefamily_status");
 
             entity.HasOne(d => d.User).WithMany(p => p.EmployeeQualificationUsers)
                 .HasForeignKey(d => d.UserId)
@@ -1014,49 +1000,22 @@ public partial class HRMSDbContext : DbContext
 
         modelBuilder.Entity<Membership>(entity =>
         {
-            entity.HasKey(e => e.Membershipid).HasName("membership_pkey");
+            entity.HasKey(e => e.MembershipId).HasName("Membership_pkey");
 
-            entity.ToTable("membership");
+            entity.ToTable("Membership");
 
-            entity.Property(e => e.Membershipid)
-                .UseIdentityAlwaysColumn()
-                .HasColumnName("membershipid");
-            entity.Property(e => e.Category)
-                .HasMaxLength(100)
-                .HasColumnName("category");
-            entity.Property(e => e.Createdat)
+            entity.Property(e => e.MembershipId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.Category).HasMaxLength(100);
+            entity.Property(e => e.CreatedAt)
                 .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone")
-                .HasColumnName("createdat");
-            entity.Property(e => e.Createdby).HasColumnName("createdby");
-            entity.Property(e => e.Editedat)
-                .HasColumnType("timestamp without time zone")
-                .HasColumnName("editedat");
-            entity.Property(e => e.Editedby).HasColumnName("editedby");
-            entity.Property(e => e.Isactive)
-                .HasDefaultValue(true)
-                .HasColumnName("isactive");
-            entity.Property(e => e.Ismember).HasColumnName("ismember");
-            entity.Property(e => e.Membershipfrom)
-                .HasColumnType("timestamp without time zone")
-                .HasColumnName("membershipfrom");
-            entity.Property(e => e.Membershipno)
-                .HasMaxLength(100)
-                .HasColumnName("membershipno");
-            entity.Property(e => e.Membershiptenuremonths).HasColumnName("membershiptenuremonths");
-            entity.Property(e => e.Membershiptenureyears).HasColumnName("membershiptenureyears");
-            entity.Property(e => e.Name)
-                .HasMaxLength(50)
-                .HasColumnName("name");
-            entity.Property(e => e.Notes)
-                .HasMaxLength(500)
-                .HasColumnName("notes");
-            entity.Property(e => e.Reasonid).HasColumnName("reasonid");
-            entity.Property(e => e.Status).HasColumnName("status");
-            entity.Property(e => e.Subcategory)
-                .HasMaxLength(100)
-                .HasColumnName("subcategory");
-            entity.Property(e => e.Userid).HasColumnName("userid");
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.MembershipFrom).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.MembershipNo).HasMaxLength(100);
+            entity.Property(e => e.Name).HasMaxLength(50);
+            entity.Property(e => e.Notes).HasMaxLength(500);
+            entity.Property(e => e.SubCategory).HasMaxLength(100);
         });
 
         modelBuilder.Entity<Menu>(entity =>
@@ -1183,6 +1142,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.Location).HasMaxLength(50);
             entity.Property(e => e.Others).HasMaxLength(250);
+            entity.Property(e => e.StatusId).HasDefaultValue(3);
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.PreviousEmploymentCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
@@ -1203,6 +1163,11 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.RoleId)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_prevemp_role");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.PreviousEmployments)
+                .HasForeignKey(d => d.StatusId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_employeefamily_status");
 
             entity.HasOne(d => d.User).WithMany(p => p.PreviousEmploymentUsers)
                 .HasForeignKey(d => d.UserId)

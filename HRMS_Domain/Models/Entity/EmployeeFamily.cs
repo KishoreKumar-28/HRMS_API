@@ -39,9 +39,13 @@ public partial class EmployeeFamily
 
     public DateTime? EditedAt { get; set; }
 
+    public int StatusId { get; set; }
+
     public virtual User CreatedByNavigation { get; set; } = null!;
 
     public virtual User? EditedByNavigation { get; set; }
+
+    public virtual Status Status { get; set; } = null!;
 
     public virtual User User { get; set; } = null!;
 }

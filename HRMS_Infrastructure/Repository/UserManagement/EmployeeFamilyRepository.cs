@@ -41,12 +41,14 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                             PfsharePercentage = f.PfsharePercentage,
                             NomineeForGratuity = f.NomineeForGratuity,
                             GratuitySharePercentage = f.GratuitySharePercentage,
+                            StatusId=f.StatusId,
                             IsActive = f.IsActive,
                             CreatedBy = f.CreatedBy,
                             CreatedByName = createdByUser.UserName,
                             EditedBy = f.EditedBy,
                             EditedByName = editedByUser.UserName,
                             CreatedAt = f.CreatedAt,
+                            
                             EditedAt = f.EditedAt,
                             ReasonId = f.ReasonId
                         };
@@ -56,6 +58,15 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
         public async Task<bool> CreateEmployeeFamilyAsync(EmployeeFamilyInDto dto, int userId, CancellationToken ct = default)
         {
+            await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
+
+            
+            var status = await _hRMSDbContext.Statuses
+                .FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct);
+
+            if (status == null)
+                throw new Exception("Pending status not found in the database.");
+
             var entity = new EmployeeFamily
             {
                 UserId = userId,
@@ -68,12 +79,12 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 PfsharePercentage = dto.PfsharePercentage,
                 NomineeForGratuity = dto.NomineeForGratuity,
                 GratuitySharePercentage = dto.GratuitySharePercentage,
+                StatusId = status.StatusId,   
                 IsActive = true,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow
             };
 
-            using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
             _hRMSDbContext.EmployeeFamilies.Add(entity);
             await _hRMSDbContext.SaveChangesAsync(ct);
 
@@ -93,10 +104,12 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
             entity.ReasonId = reason.ReasonId;
             await _hRMSDbContext.SaveChangesAsync(ct);
+
             await transaction.CommitAsync(ct);
 
             return true;
         }
+
 
         public async Task<bool> UpdateEmployeeFamilyAsync(EmployeeFamilyUpdateDto dto, int userId, CancellationToken ct = default)
         {
