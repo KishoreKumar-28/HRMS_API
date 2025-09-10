@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 
-namespace HRMS_API.Models.Entity;
+namespace HRMS_Domain.Models.Entity;
 
 public partial class EmployeeBankInfo
 {

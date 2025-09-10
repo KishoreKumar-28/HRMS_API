@@ -60,6 +60,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<EmployeeAchievement> EmployeeAchievements { get; set; }
 
+    public virtual DbSet<EmployeeBankInfo> EmployeeBankInfos { get; set; }
+
     public virtual DbSet<EmployeeFamily> EmployeeFamilies { get; set; }
 
     public virtual DbSet<EmployeeOtherCourse> EmployeeOtherCourses { get; set; }
@@ -129,15 +131,9 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<User> Users { get; set; }
 
     public virtual DbSet<WeekSchedule> WeekSchedules { get; set; }
-    public virtual DbSet<Reason> Reasons { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<Reason>(entity =>
-        {
-            entity.ToTable("Reason"); 
-            entity.HasKey(e => e.ReasonId);
-        });
         modelBuilder.Entity<AchievementType>(entity =>
         {
             entity.HasKey(e => e.AchievementTypeId).HasName("AchievementTypes_pkey");
@@ -471,16 +467,17 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.AddressId).UseIdentityAlwaysColumn();
             entity.Property(e => e.Address).HasMaxLength(200);
             entity.Property(e => e.CityOthers).HasMaxLength(100);
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
-            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.MobileNo).HasMaxLength(15);
             entity.Property(e => e.PermanentAddress).HasMaxLength(200);
             entity.Property(e => e.PermanentCityOthers).HasMaxLength(100);
             entity.Property(e => e.PermanentPinCode).HasMaxLength(10);
             entity.Property(e => e.PinCode).HasMaxLength(10);
+
+            entity.HasOne(d => d.User).WithMany(p => p.ContactAddresses)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("fk_contactaddress_user");
         });
 
         modelBuilder.Entity<CoreSkill>(entity =>
@@ -693,6 +690,46 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.UserId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_employeeachievements_user");
+        });
+
+        modelBuilder.Entity<EmployeeBankInfo>(entity =>
+        {
+            entity.HasKey(e => e.BankInfoId).HasName("EmployeeBankInfo_pkey");
+
+            entity.ToTable("EmployeeBankInfo");
+
+            entity.Property(e => e.BankInfoId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.AccountName).HasMaxLength(100);
+            entity.Property(e => e.AttachmentFilePath).HasMaxLength(250);
+            entity.Property(e => e.BankAccountName).HasMaxLength(100);
+            entity.Property(e => e.BankAccountNo).HasMaxLength(30);
+            entity.Property(e => e.BranchName).HasMaxLength(100);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.Ifsccode)
+                .HasMaxLength(15)
+                .HasColumnName("IFSCCode");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.PaymentTransaction).HasMaxLength(50);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.EmployeeBankInfoCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_created_by");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.EmployeeBankInfoEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_edited_by");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.EmployeeBankInfos)
+                .HasForeignKey(d => d.StatusId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_status");
+
+            entity.HasOne(d => d.User).WithMany(p => p.EmployeeBankInfoUsers)
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_user");
         });
 
         modelBuilder.Entity<EmployeeFamily>(entity =>
@@ -1010,16 +1047,17 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.MembershipId).UseIdentityAlwaysColumn();
             entity.Property(e => e.Category).HasMaxLength(100);
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
-            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.MembershipFrom).HasColumnType("timestamp without time zone");
             entity.Property(e => e.MembershipNo).HasMaxLength(100);
             entity.Property(e => e.Name).HasMaxLength(50);
             entity.Property(e => e.Notes).HasMaxLength(500);
             entity.Property(e => e.SubCategory).HasMaxLength(100);
+
+            entity.HasOne(d => d.User).WithMany(p => p.Memberships)
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_membership_user");
         });
 
         modelBuilder.Entity<Menu>(entity =>
@@ -1461,6 +1499,11 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.RoleId)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_users_role");
+
+            entity.HasOne(d => d.Shift).WithMany(p => p.Users)
+                .HasForeignKey(d => d.ShiftId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_users_shift");
 
             entity.HasOne(d => d.Team).WithMany(p => p.Users)
                 .HasForeignKey(d => d.TeamId)

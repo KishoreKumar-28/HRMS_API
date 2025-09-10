@@ -48,4 +48,6 @@ public partial class Shift
     public virtual User? EditedByNavigation { get; set; }
 
     public virtual ShiftType ShiftType { get; set; } = null!;
+
+    public virtual ICollection<User> Users { get; set; } = new List<User>();
 }

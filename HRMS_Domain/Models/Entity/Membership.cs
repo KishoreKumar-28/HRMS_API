@@ -40,4 +40,6 @@ public partial class Membership
     public int? UserId { get; set; }
 
     public bool? IsActive { get; set; }
+
+    public virtual User? User { get; set; }
 }
