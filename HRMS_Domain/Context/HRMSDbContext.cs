@@ -22,6 +22,7 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<AttendanceException> AttendanceExceptions { get; set; }
     public virtual DbSet<Holiday> Holidays { get; set; }
 
+    public virtual DbSet<EmployeeBankInfo> EmployeeBankInfos { get; set; }
     public virtual DbSet<AttendanceLocation> AttendanceLocations { get; set; }
 
     public virtual DbSet<AttendancePunch> AttendancePunches { get; set; }
@@ -132,6 +133,46 @@ public partial class HRMSDbContext : DbContext
         {
             entity.ToTable("Reason"); 
             entity.HasKey(e => e.ReasonId);
+        });
+
+        modelBuilder.Entity<EmployeeBankInfo>(entity =>
+        {
+            entity.HasKey(e => e.BankInfoId).HasName("EmployeeBankInfo_pkey");
+
+            entity.ToTable("EmployeeBankInfo");
+
+            entity.Property(e => e.BankInfoId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.AccountName).HasMaxLength(100);
+            entity.Property(e => e.AttachmentFilePath).HasMaxLength(250);
+            entity.Property(e => e.BankAccountName).HasMaxLength(100);
+            entity.Property(e => e.BankAccountNo).HasMaxLength(30);
+            entity.Property(e => e.BranchName).HasMaxLength(100);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.Ifsccode)
+                .HasMaxLength(15)
+                .HasColumnName("IFSCCode");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.PaymentTransaction).HasMaxLength(50);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.EmployeeBankInfoCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_created_by");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.EmployeeBankInfoEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_edited_by");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.EmployeeBankInfos)
+                .HasForeignKey(d => d.StatusId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_status");
+
+            entity.HasOne(d => d.User).WithMany(p => p.EmployeeBankInfoUsers)
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_user");
         });
 
         modelBuilder.Entity<Holiday>(entity =>

@@ -26,4 +26,5 @@ public partial class Status
     public virtual ICollection<EmployeeAchievement> EmployeeAchievements { get; set; } = new List<EmployeeAchievement>();
 
     public virtual ICollection<EmployeeReference> EmployeeReferences { get; set; } = new List<EmployeeReference>();
+    public virtual ICollection<EmployeeBankInfo> EmployeeBankInfos { get; set; } = new List<EmployeeBankInfo>();
 }

@@ -201,6 +201,9 @@ public partial class User
     public virtual ICollection<Holiday> HolidayCreatedByNavigations { get; set; } = new List<Holiday>();
     public virtual ICollection<Holiday> HolidayEditedByNavigations { get; set; } = new List<Holiday>();
 
+    public virtual ICollection<EmployeeBankInfo> EmployeeBankInfoCreatedByNavigations { get; set; } = new List<EmployeeBankInfo>();
+    public virtual ICollection<EmployeeBankInfo> EmployeeBankInfoEditedByNavigations { get; set; } = new List<EmployeeBankInfo>();
+    public virtual ICollection<EmployeeBankInfo> EmployeeBankInfoUsers { get; set; } = new List<EmployeeBankInfo>();
     public virtual ICollection<Team> TeamEditedByNavigations { get; set; } = new List<Team>();
 
     public virtual WeekSchedule? WeekSchedule { get; set; }

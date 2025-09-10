@@ -16,5 +16,6 @@ namespace HRMS_Domain.Constants
         public const string CoreSkills = "CoreSkills";
         public const string EmployeeAchievement = "EmployeeAchievement";
         public const string Holiday = "Holiday";
+        public const string EmployeeBankInfo = "EmployeeBankInfo";
     }
 }
