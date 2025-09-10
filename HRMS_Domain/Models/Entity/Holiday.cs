@@ -33,12 +33,13 @@ public partial class Holiday
 
     public long? ReasonId { get; set; }
 
-    [JsonIgnore]
-    public virtual Branch Branch { get; set; } = null!;
-    [JsonIgnore]
+    public virtual Branch? Branch { get; set; }
+
     public virtual Company Company { get; set; } = null!;
+
     [JsonIgnore]
     public virtual User CreatedByNavigation { get; set; } = null!;
+
     [JsonIgnore]
     public virtual User? EditedByNavigation { get; set; }
 }
