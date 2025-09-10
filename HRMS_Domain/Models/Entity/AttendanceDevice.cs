@@ -15,7 +15,7 @@ public partial class AttendanceDevice
 
     public int CreatedBy { get; set; }
 
-    public DateTime CreatedAt { get; set; }
+    public TimeOnly CreatedAt { get; set; }
 
     public virtual ICollection<AttendancePunch> AttendancePunches { get; set; } = new List<AttendancePunch>();
 

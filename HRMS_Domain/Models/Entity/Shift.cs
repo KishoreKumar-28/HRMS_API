@@ -41,6 +41,8 @@ public partial class Shift
 
     public int ShiftTypeId { get; set; }
 
+    public virtual ICollection<AssignShift> AssignShifts { get; set; } = new List<AssignShift>();
+
     public virtual User CreatedByNavigation { get; set; } = null!;
 
     public virtual User? EditedByNavigation { get; set; }

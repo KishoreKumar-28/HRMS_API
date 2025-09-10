@@ -141,6 +141,10 @@ public partial class User
 
     public virtual ICollection<EmployeeReference> EmployeeReferenceUsers { get; set; } = new List<EmployeeReference>();
 
+    public virtual ICollection<Holiday> HolidayCreatedByNavigations { get; set; } = new List<Holiday>();
+
+    public virtual ICollection<Holiday> HolidayEditedByNavigations { get; set; } = new List<Holiday>();
+
     public virtual ICollection<User> InverseCreatedByNavigation { get; set; } = new List<User>();
 
     public virtual ICollection<User> InverseEditedByNavigation { get; set; } = new List<User>();
@@ -202,7 +206,4 @@ public partial class User
     public virtual ICollection<Team> TeamEditedByNavigations { get; set; } = new List<Team>();
 
     public virtual WeekSchedule? WeekSchedule { get; set; }
-    
-   
-
 }
