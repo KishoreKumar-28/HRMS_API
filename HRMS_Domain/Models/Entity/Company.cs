@@ -22,4 +22,5 @@ public partial class Company
     public long? ReasonId { get; set; }
 
     public virtual ICollection<Branch> Branches { get; set; } = new List<Branch>();
+    public virtual ICollection<Holiday> Holidays { get; set; } = new List<Holiday>();
 }

@@ -198,6 +198,8 @@ public partial class User
     public virtual Team? Team { get; set; }
 
     public virtual ICollection<Team> TeamCreatedByNavigations { get; set; } = new List<Team>();
+    public virtual ICollection<Holiday> HolidayCreatedByNavigations { get; set; } = new List<Holiday>();
+    public virtual ICollection<Holiday> HolidayEditedByNavigations { get; set; } = new List<Holiday>();
 
     public virtual ICollection<Team> TeamEditedByNavigations { get; set; } = new List<Team>();
 

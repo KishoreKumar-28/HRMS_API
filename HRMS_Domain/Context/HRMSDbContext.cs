@@ -20,6 +20,7 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<AttendanceDevice> AttendanceDevices { get; set; }
 
     public virtual DbSet<AttendanceException> AttendanceExceptions { get; set; }
+    public virtual DbSet<Holiday> Holidays { get; set; }
 
     public virtual DbSet<AttendanceLocation> AttendanceLocations { get; set; }
 
@@ -131,6 +132,37 @@ public partial class HRMSDbContext : DbContext
         {
             entity.ToTable("Reason"); 
             entity.HasKey(e => e.ReasonId);
+        });
+
+        modelBuilder.Entity<Holiday>(entity =>
+        {
+            entity.HasKey(e => e.HolidayId).HasName("Holidays_pkey");
+
+            entity.Property(e => e.HolidayId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.HolidayName).HasMaxLength(50);
+            entity.Property(e => e.HolidayType).HasMaxLength(50);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.Branch).WithMany(p => p.Holidays)
+                .HasForeignKey(d => d.BranchId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_holidays_branch");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.Holidays)
+                .HasForeignKey(d => d.CompanyId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_holidays_company");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.HolidayCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_holidays_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.HolidayEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_holidays_editedby");
         });
 
         modelBuilder.Entity<AchievementType>(entity =>
