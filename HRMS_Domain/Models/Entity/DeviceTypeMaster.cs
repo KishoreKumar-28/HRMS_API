@@ -17,5 +17,13 @@ public partial class DeviceTypeMaster
 
     public DateTime CreatedAt { get; set; }
 
+    public int? EditedBy { get; set; }
+
+    public DateTime? EditedAt { get; set; }
+
     public virtual ICollection<AttendanceDevice> AttendanceDevices { get; set; } = new List<AttendanceDevice>();
+
+    public virtual User CreatedByNavigation { get; set; } = null!;
+
+    public virtual User? EditedByNavigation { get; set; }
 }
