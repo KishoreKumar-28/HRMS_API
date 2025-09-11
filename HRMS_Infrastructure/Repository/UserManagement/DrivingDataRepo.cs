@@ -67,8 +67,6 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
             await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
 
-            try
-            {
                 // Step 1: Create driving data entity
                 var entity = new DrivingDatum
                 {
@@ -125,12 +123,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
                 await transaction.CommitAsync(ct);
                 return true;
-            }
-            catch
-            {
-                await transaction.RollbackAsync(ct);
-                throw;
-            }
+          
         }
 
         public async Task<bool> UpdateDrivingDataAsync(DrivingDatumInDto dto, CancellationToken ct = default)
@@ -193,8 +186,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
             await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
 
-            try
-            {
+     
                 // Reason log
                 var reason = new Reason
                 {
@@ -218,12 +210,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
                 await transaction.CommitAsync(ct);
                 return true;
-            }
-            catch
-            {
-                await transaction.RollbackAsync(ct);
-                throw;
-            }
+           
         }
 
 
@@ -238,7 +225,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             entity.EditedBy = deletedBy;
             entity.EditedAt = DateTime.UtcNow;
 
-            using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
+            await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
             await _hRMSDbContext.SaveChangesAsync(ct);
 
             var reason = new Reason

@@ -77,8 +77,6 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
             await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
 
-            try
-            {
                 // Step 1: Create personal data entity
                 var entity = new PersonalDatum
                 {
@@ -125,12 +123,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
                 await transaction.CommitAsync(ct);
                 return true;
-            }
-            catch
-            {
-                await transaction.RollbackAsync(ct);
-                throw;
-            }
+            
         }
 
         public async Task<bool> UpdatePersonalDataAsync(PersonalDatumInDto dto, CancellationToken ct = default)
@@ -171,8 +164,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
             await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
 
-            try
-            {
+            
                 // Add reason log in the same unit of work
                 var reason = new Reason
                 {
@@ -196,12 +188,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
                 await transaction.CommitAsync(ct);
                 return true;
-            }
-            catch
-            {
-                await transaction.RollbackAsync(ct);
-                throw;
-            }
+            
         }
 
         public async Task<bool> DeletePersonalDataAsync(int personalId, int deletedBy, string reasonText, CancellationToken ct = default)
@@ -227,8 +214,6 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
             await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
 
-            try
-            {
                 // Reason log
                 var reason = new Reason
                 {
@@ -260,14 +245,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
                 await transaction.CommitAsync(ct);
                 return true;
-            }
-            catch
-            {
-                await transaction.RollbackAsync(ct);
-                throw;
-            }
+            
         }
-
-
     }
 }

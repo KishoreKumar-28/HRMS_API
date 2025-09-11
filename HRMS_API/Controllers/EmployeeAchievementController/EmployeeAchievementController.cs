@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace HRMS_API.Controllers.EmployeeAchievementController
 {
+    [Authorize]
     [Route("api/[controller]")]
     [ApiController]
     public class EmployeeAchievementController : ControllerBase
@@ -21,7 +22,7 @@ namespace HRMS_API.Controllers.EmployeeAchievementController
         }
 
         [HttpPost()]
-        [Authorize(policy: "BasicUser")]
+        [Authorize(Roles = "BasicUser")]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -43,7 +44,7 @@ namespace HRMS_API.Controllers.EmployeeAchievementController
         }
 
         [HttpPut]
-        [Authorize(policy: "BasicUser")]
+        [Authorize(Roles = "BasicUser")]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -64,7 +65,7 @@ namespace HRMS_API.Controllers.EmployeeAchievementController
         }
 
         [HttpGet]
-        [Authorize(policy: "BasicUser")]
+        [Authorize(Roles = "BasicUser")]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -81,7 +82,7 @@ namespace HRMS_API.Controllers.EmployeeAchievementController
         }
 
         [HttpDelete]
-        [Authorize(policy: "BasicUser")]
+        [Authorize(Roles = "BasicUser")]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -98,11 +99,11 @@ namespace HRMS_API.Controllers.EmployeeAchievementController
                 return Unauthorized("Invalid user information in token.");
             }
             await _service.DeleteEmployeeAchievement(achievementId, userId, cancellationToken);
-            return Ok();
+            return StatusCode(StatusCodes.Status204NoContent);
         }
 
         [HttpPatch("status")]
-        [Authorize(policy: "HR Manager")]
+        [Authorize(Roles = "HR Manager")]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
