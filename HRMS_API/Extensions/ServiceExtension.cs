@@ -9,6 +9,7 @@ using HRMS_Application.Interfaces.EmployeeReferenceService;
 using HRMS_Application.Interfaces.HolidayService;
 using HRMS_Application.Interfaces.ICompanyService;
 using HRMS_Application.Interfaces.LeaveManagement;
+using HRMS_Application.Interfaces.Masters;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Services.Attendance;
 using HRMS_Application.Services.Auth;
@@ -21,6 +22,7 @@ using HRMS_Application.Services.EmployeeAchievementService;
 using HRMS_Application.Services.EmployeeReferenceService;
 using HRMS_Application.Services.LeaveManagement;
 using HRMS_Application.Services.HolidayService;
+using HRMS_Application.Services.Masters;
 using HRMS_Application.Services.UserManagement;
 using HRMS_Infrastructure.Interfaces.Attendance;
 using HRMS_Infrastructure.Interfaces.Audit;
@@ -34,6 +36,7 @@ using HRMS_Infrastructure.Interfaces.EmploymentAchievementRepository;
 using HRMS_Infrastructure.Interfaces.HolidayRepository;
 using HRMS_Infrastructure.Interfaces.ICompanyrepository;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
+using HRMS_Infrastructure.Interfaces.Masters;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using HRMS_Infrastructure.Repository.Attendance;
 using HRMS_Infrastructure.Repository.Audit;
@@ -47,6 +50,7 @@ using HRMS_Infrastructure.Repository.EmployeeAchievementRepository;
 using HRMS_Infrastructure.Repository.EmployeeReferenceRepository;
 using HRMS_Infrastructure.Repository.LeaveManagement;
 using HRMS_Infrastructure.Repository.HolidaysRepository;
+using HRMS_Infrastructure.Repository.Masters;
 using HRMS_Infrastructure.Repository.UserManagement;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -119,7 +123,9 @@ namespace HRMS_API.Extensions
             services.AddScoped<IEmployeeQualificationService, EmployeeQualificationService>();
             services.AddScoped<IHolidayRepository, HolidayRepository>();
             services.AddScoped<IHolidayService, HolidayService>();
-
+            services.AddScoped<IEmployeeTypeRepository, EmployeeTypeRepository>();
+            services.AddScoped<IEmployeeTypeService, EmployeeTypeService>();
+            
             return services;
         }
     }
