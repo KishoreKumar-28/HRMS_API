@@ -61,8 +61,6 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
             await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
 
-            try
-            {
                 // Step 1: Create entity
                 var entity = new MaritalDatum
                 {
@@ -105,12 +103,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
                 await transaction.CommitAsync(ct);
                 return true;
-            }
-            catch
-            {
-                await transaction.RollbackAsync(ct);
-                throw;
-            }
+           
         }
 
 
@@ -156,8 +149,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
             await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
 
-            try
-            {
+          
                 // Add reason log in the same unit of work
                 var reason = new Reason
                 {
@@ -181,12 +173,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
                 await transaction.CommitAsync(ct);
                 return true;
-            }
-            catch
-            {
-                await transaction.RollbackAsync(ct);
-                throw;
-            }
+           
         }
 
 
@@ -221,8 +208,6 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
             await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
 
-            try
-            {
                 // Reason log
                 var reason = new Reason
                 {
@@ -246,12 +231,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
                 await transaction.CommitAsync(ct);
                 return true;
-            }
-            catch
-            {
-                await transaction.RollbackAsync(ct);
-                throw;
-            }
+           
         }
 
 

@@ -1,0 +1,450 @@
+--------------------------------------------------
+Test Method : GetUserListAsync_Positive_ShouldReturn200
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-11 11:39:32
+Input Data  : {"userName":"UserRepoTest1"}
+Error       : Expected result not to be empty.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-11 11:39:34
+Input Data  : {"UserId":0,"UserName":"UserRepoTest1","Email":"userrepo1@test.com","Password":"pwd123","EmployeeCode":"EMPX01","RoleId":0,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":0,"WeekScheduleId":1,"ShiftId":1,"IsActive":true,"CreatedBy":4,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : An error occurred while saving the entity changes. See the inner exception for details.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-11 11:39:34
+Input Data  : {"UserId":0,"UserName":"UserRepoTest2","Email":"userrepo2@test.com","Password":"pwd456","EmployeeCode":"EMPX02","RoleId":0,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":0,"WeekScheduleId":1,"ShiftId":1,"IsActive":true,"CreatedBy":6,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : An error occurred while saving the entity changes. See the inner exception for details.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Negative_ShouldReturn404
+Status      : PASS
+Http Code   : 404
+Timestamp   : 2025-09-11 11:39:34
+Input Data  : {"userName":"NoSuchUser9999"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Positive_ShouldReturn200
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-11 11:41:56
+Input Data  : {"userName":"UserRepoTest1"}
+Error       : Expected result not to be empty.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-11 11:42:23
+Input Data  : {"UserId":0,"UserName":"UserRepoTest1","Email":"userrepo1@test.com","Password":"pwd123","EmployeeCode":"EMPX01","RoleId":0,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":0,"WeekScheduleId":1,"ShiftId":1,"IsActive":true,"CreatedBy":4,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : An error occurred while saving the entity changes. See the inner exception for details.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-11 11:43:03
+Input Data  : {"UserId":0,"UserName":"UserRepoTest2","Email":"userrepo2@test.com","Password":"pwd456","EmployeeCode":"EMPX02","RoleId":0,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":0,"WeekScheduleId":1,"ShiftId":1,"IsActive":true,"CreatedBy":6,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : An error occurred while saving the entity changes. See the inner exception for details.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Negative_ShouldReturn404
+Status      : PASS
+Http Code   : 404
+Timestamp   : 2025-09-11 11:43:07
+Input Data  : {"userName":"NoSuchUser9999"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Positive_ShouldReturn200
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-11 11:43:31
+Input Data  : {"userName":"UserRepoTest1"}
+Error       : Expected result not to be empty.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-11 11:43:31
+Input Data  : {"UserId":0,"UserName":"UserRepoTest1","Email":"userrepo1@test.com","Password":"pwd123","EmployeeCode":"EMPX01","RoleId":0,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":0,"WeekScheduleId":1,"ShiftId":1,"IsActive":true,"CreatedBy":4,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : An error occurred while saving the entity changes. See the inner exception for details.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-11 11:43:32
+Input Data  : {"UserId":0,"UserName":"UserRepoTest2","Email":"userrepo2@test.com","Password":"pwd456","EmployeeCode":"EMPX02","RoleId":0,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":0,"WeekScheduleId":1,"ShiftId":1,"IsActive":true,"CreatedBy":6,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : An error occurred while saving the entity changes. See the inner exception for details.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Negative_ShouldReturn404
+Status      : PASS
+Http Code   : 404
+Timestamp   : 2025-09-11 11:43:32
+Input Data  : {"userName":"NoSuchUser9999"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Positive_ShouldReturn200
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-11 11:44:16
+Input Data  : {"userName":"UserRepoTest1"}
+Error       : Expected result not to be empty.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-11 11:45:33
+Input Data  : {"UserId":0,"UserName":"UserRepoTest1","Email":"userrepo1@test.com","Password":"pwd123","EmployeeCode":"EMPX01","RoleId":0,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":0,"WeekScheduleId":1,"ShiftId":1,"IsActive":true,"CreatedBy":4,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : An error occurred while saving the entity changes. See the inner exception for details.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Positive_ShouldReturn200
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-11 11:51:38
+Input Data  : {"userName":"UserRepoTest1"}
+Error       : Expected result not to be empty.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-11 11:51:39
+Input Data  : {"UserId":0,"UserName":"UserRepoTest1","Email":"userrepo1@test.com","Password":"pwd123","EmployeeCode":"EMPX01","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":0,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":4,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : An error occurred while saving the entity changes. See the inner exception for details.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-11 11:51:40
+Input Data  : {"UserId":0,"UserName":"UserRepoTest2","Email":"userrepo2@test.com","Password":"pwd456","EmployeeCode":"EMPX02","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":0,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":6,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : An error occurred while saving the entity changes. See the inner exception for details.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Negative_ShouldReturn404
+Status      : PASS
+Http Code   : 404
+Timestamp   : 2025-09-11 11:51:40
+Input Data  : {"userName":"NoSuchUser9999"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Positive_ShouldReturn200
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-11 11:52:21
+Input Data  : {"userName":"UserRepoTest1"}
+Error       : Expected result not to be empty.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-11 11:52:36
+Input Data  : {"UserId":0,"UserName":"UserRepoTest1","Email":"userrepo1@test.com","Password":"pwd123","EmployeeCode":"EMPX01","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":0,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":4,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : An error occurred while saving the entity changes. See the inner exception for details.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Positive_ShouldReturn200
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-11 11:53:52
+Input Data  : {"userName":"UserRepoTest1"}
+Error       : Expected result not to be empty.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-11 11:53:53
+Input Data  : {"UserId":0,"UserName":"UserRepoTest1","Email":"userrepo1@test.com","Password":"pwd123","EmployeeCode":"EMPX01","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":4,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-11 11:53:54
+Input Data  : {"UserId":0,"UserName":"UserRepoTest2","Email":"userrepo2@test.com","Password":"pwd456","EmployeeCode":"EMPX02","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":6,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Negative_ShouldReturn404
+Status      : PASS
+Http Code   : 404
+Timestamp   : 2025-09-11 11:53:54
+Input Data  : {"userName":"NoSuchUser9999"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Positive_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 11:55:02
+Input Data  : {"userName":"UserRepoTest1"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-11 11:55:03
+Input Data  : {"UserId":0,"UserName":"UserRepoTest1","Email":"userrepo1@test.com","Password":"pwd123","EmployeeCode":"EMPX01","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":4,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : A user with username 'UserRepoTest1' already exists.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-11 11:55:13
+Input Data  : {"UserId":0,"UserName":"UserRepoTest2","Email":"userrepo2@test.com","Password":"pwd456","EmployeeCode":"EMPX02","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":6,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : A user with username 'UserRepoTest2' already exists.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Negative_ShouldReturn404
+Status      : PASS
+Http Code   : 404
+Timestamp   : 2025-09-11 11:55:36
+Input Data  : {"userName":"NoSuchUser9999"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Positive_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 12:14:47
+Input Data  : {"userName":"UserRepoTest1"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-11 12:14:48
+Input Data  : {"UserId":0,"UserName":"UserRepoTest1","Email":"userrepo1@test.com","Password":"pwd123","EmployeeCode":"EMPX01","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":4,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : A user with username 'UserRepoTest1' already exists.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-11 12:15:16
+Input Data  : {"UserId":0,"UserName":"UserRepoTest2","Email":"userrepo2@test.com","Password":"pwd456","EmployeeCode":"EMPX02","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":6,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : A user with username 'UserRepoTest2' already exists.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Negative_ShouldReturn404
+Status      : PASS
+Http Code   : 404
+Timestamp   : 2025-09-11 12:15:18
+Input Data  : {"userName":"NoSuchUser9999"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateUserAsync_ShouldReturn200
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-11 12:15:19
+Input Data  : {"UserId":26,"UserName":"UpdatedUserName","Email":"updateduser@test.com","Password":"newpwd123","EmployeeCode":"EMP999","RoleId":0,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":0,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":null,"EditedBy":4,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : An error occurred while saving the entity changes. See the inner exception for details.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteUserAsync_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 12:15:47
+Input Data  : {"userId":27,"deletedBy":6,"reasonText":"Test delete"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateUserAsync_ShouldReturn200
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-11 12:17:23
+Input Data  : {"UserId":26,"UserName":"UpdatedUserName","Email":"updateduser@test.com","Password":"newpwd123","EmployeeCode":"EMP999","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":0,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":null,"EditedBy":4,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : An error occurred while saving the entity changes. See the inner exception for details.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Positive_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 12:19:03
+Input Data  : {"userName":"UserRepoTest1"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-11 12:19:04
+Input Data  : {"UserId":0,"UserName":"UserRepoTest1","Email":"userrepo1@test.com","Password":"pwd123","EmployeeCode":"EMPX01","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":4,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : A user with username 'UserRepoTest1' already exists.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-11 12:19:17
+Input Data  : {"UserId":0,"UserName":"UserRepoTest2","Email":"userrepo2@test.com","Password":"pwd456","EmployeeCode":"EMPX02","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":6,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : A user with username 'UserRepoTest2' already exists.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Negative_ShouldReturn404
+Status      : PASS
+Http Code   : 404
+Timestamp   : 2025-09-11 12:19:21
+Input Data  : {"userName":"NoSuchUser9999"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateUserAsync_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 12:19:22
+Input Data  : {"UserId":26,"UserName":"UpdatedUserName","Email":"updateduser@test.com","Password":"newpwd123","EmployeeCode":"EMP999","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":null,"EditedBy":4,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteUserAsync_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 12:19:22
+Input Data  : {"userId":27,"deletedBy":6,"reasonText":"Test delete"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Positive_ShouldReturn200
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-11 12:21:36
+Input Data  : {"userName":"UserRepoTest1"}
+Error       : Expected result not to be empty.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Negative_ShouldReturn404
+Status      : PASS
+Http Code   : 404
+Timestamp   : 2025-09-11 12:21:53
+Input Data  : {"userName":"NoSuchUser9999"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateUserAsync_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 12:21:53
+Input Data  : {"UserId":26,"UserName":"UpdatedUserName","Email":"updateduser@test.com","Password":"newpwd123","EmployeeCode":"EMP999","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":null,"EditedBy":4,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteUserAsync_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 12:21:54
+Input Data  : {"userId":27,"deletedBy":6,"reasonText":"Test delete"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-11 12:22:05
+Input Data  : {"UserId":0,"UserName":"UserRepoTest3","Email":"userrepo3@test.com","Password":"pwd123","EmployeeCode":"EMPX03","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":4,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-11 12:22:05
+Input Data  : {"UserId":0,"UserName":"UserRepoTest4","Email":"userrepo4@test.com","Password":"pwd456","EmployeeCode":"EMPX04","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":6,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Negative_ShouldReturn404
+Status      : PASS
+Http Code   : 404
+Timestamp   : 2025-09-11 12:23:35
+Input Data  : {"userName":"NoSuchUser9999"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateUserAsync_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 12:23:36
+Input Data  : {"UserId":26,"UserName":"UpdatedUserName","Email":"updateduser@test.com","Password":"newpwd123","EmployeeCode":"EMP999","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":null,"EditedBy":4,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-11 12:23:36
+Input Data  : {"UserId":0,"UserName":"UserRepoTest6","Email":"userrepo6@test.com","Password":"pwd456","EmployeeCode":"EMPX06","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":6,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteUserAsync_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 12:23:37
+Input Data  : {"userId":27,"deletedBy":6,"reasonText":"Test delete"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-11 12:23:37
+Input Data  : {"UserId":0,"UserName":"UserRepoTest5","Email":"userrepo5@test.com","Password":"pwd123","EmployeeCode":"EMPX05","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":4,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Positive_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 12:23:37
+Input Data  : {"userName":"UserRepoTest4"}
+--------------------------------------------------
+

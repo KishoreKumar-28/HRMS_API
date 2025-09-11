@@ -457,4 +457,185 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public string ReasonToEdit { get; set; } = string.Empty;
 
     }
+
+    public partial class MembershipDto
+    {
+        public int MembershipId { get; set; }
+
+        public bool? IsMember { get; set; }
+
+        public string? Name { get; set; }
+
+        public string? MembershipNo { get; set; }
+
+        public string? Category { get; set; }
+
+        public string? SubCategory { get; set; }
+
+        public bool? Status { get; set; }
+
+        public DateTime? MembershipFrom { get; set; }
+
+        public int? MembershipTenureYears { get; set; }
+
+        public int? MembershipTenureMonths { get; set; }
+
+        public string? Notes { get; set; }
+
+        public DateTime? CreatedAt { get; set; }
+
+        public DateTime? EditedAt { get; set; }
+
+        public int? CreatedBy { get; set; }
+
+        public int? EditedBy { get; set; }
+
+        public long? ReasonId { get; set; }
+
+        public int? UserId { get; set; }
+
+        public bool? IsActive { get; set; }
+        public string ReasonName { get; set; } = string.Empty;
+        public string EditedByName { get; set; } = string.Empty;
+        public string CreatedByName { get; set; } = string.Empty;
+    }
+
+    public partial class MembershipInDto
+    {
+        public int MembershipId { get; set; }
+
+        public bool? IsMember { get; set; }
+
+        public string? Name { get; set; }
+
+        public string? MembershipNo { get; set; }
+
+        public string? Category { get; set; }
+
+        public string? SubCategory { get; set; }
+
+        public bool? Status { get; set; }
+
+        public DateTime? MembershipFrom { get; set; }
+
+        public int? MembershipTenureYears { get; set; }
+
+        public int? MembershipTenureMonths { get; set; }
+
+        public string? Notes { get; set; }
+
+      
+        public int? CreatedBy { get; set; }
+
+        public int? EditedBy { get; set; }
+
+        public long? ReasonId { get; set; }
+
+        public int? UserId { get; set; }
+
+        public bool? IsActive { get; set; }
+
+        public string ReasonToEdit { get; set; } = string.Empty;
+
+    }
+
+
+    public partial class ContactAddressInDto
+    {
+        public int AddressId { get; set; }
+
+        public int UserId { get; set; }
+
+        public string? Address { get; set; }
+
+        public int? CountryId { get; set; }
+
+        public int? StateId { get; set; }
+
+        public int? CityId { get; set; }
+
+        public string? CityOthers { get; set; }
+
+        public string? PinCode { get; set; }
+
+        public string? MobileNo { get; set; }
+
+        public bool? IsSameAsPermanent { get; set; }
+
+        public string? PermanentAddress { get; set; }
+
+        public int? PermanentCountryId { get; set; }
+
+        public int? PermanentStateId { get; set; }
+
+        public int? PermanentCityId { get; set; }
+
+        public string? PermanentCityOthers { get; set; }
+
+        public string? PermanentPinCode { get; set; }
+
+        public DateTime? CreatedAt { get; set; }
+
+        public DateTime? EditedAt { get; set; }
+
+        public int? CreatedBy { get; set; }
+
+        public int? EditedBy { get; set; }
+
+        public long? ReasonId { get; set; }
+
+        public bool? IsActive { get; set; }
+        public string ReasonToEdit { get; set; } = string.Empty;
+        
+    }
+    public partial class ContactAddressDto
+    {
+        public int AddressId { get; set; }
+
+        public int UserId { get; set; }
+
+        public string? Address { get; set; }
+
+        public int? CountryId { get; set; }
+
+        public int? StateId { get; set; }
+
+        public int? CityId { get; set; }
+
+        public string? CityOthers { get; set; }
+
+        public string? PinCode { get; set; }
+
+        public string? MobileNo { get; set; }
+
+        public bool? IsSameAsPermanent { get; set; }
+
+        public string? PermanentAddress { get; set; }
+
+        public int? PermanentCountryId { get; set; }
+
+        public int? PermanentStateId { get; set; }
+
+        public int? PermanentCityId { get; set; }
+
+        public string? PermanentCityOthers { get; set; }
+
+        public string? PermanentPinCode { get; set; }
+
+        public DateTime? CreatedAt { get; set; }
+
+        public DateTime? EditedAt { get; set; }
+
+        public int? CreatedBy { get; set; }
+
+        public int? EditedBy { get; set; }
+
+        public long? ReasonId { get; set; }
+
+        public bool? IsActive { get; set; }
+        public string ReasonName { get; set; } = string.Empty;
+        public string EditedByName { get; set; } = string.Empty;
+        public string CreatedByName { get; set; } = string.Empty;
+    }
+
 }
