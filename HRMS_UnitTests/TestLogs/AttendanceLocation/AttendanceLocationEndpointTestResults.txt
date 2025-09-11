@@ -208,3 +208,101 @@ Timestamp   : 2025-09-11 11:27:29
 Input Data  : {"id":1,"expectedName":"LocationA"}
 --------------------------------------------------
 
+--------------------------------------------------
+Test Method : Delete_ShouldReturnNoContent
+Status      : PASS
+Timestamp   : 2025-09-11 18:15:18
+Input Data  : {"id":1,"reason":"delete"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Activate_ShouldReturnNoContent
+Status      : PASS
+Timestamp   : 2025-09-11 18:15:18
+Input Data  : {"id":1,"active":true,"reason":"activate"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Create_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 18:15:18
+Input Data  : {"dto":{"LocationName":"HQ","Latitude":12.34,"Longitude":56.78,"RadiusMeters":100,"IsGeoFencingEnabled":true,"IsActive":true}}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Update_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 18:15:18
+Input Data  : {"id":1,"dto":{"LocationName":"Updated","Latitude":11.11,"Longitude":22.22,"RadiusMeters":200,"IsGeoFencingEnabled":false,"IsActive":false},"reason":"Update location"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Delete_ShouldThrow_WhenReasonMissing
+Status      : PASS
+Timestamp   : 2025-09-11 18:15:18
+Input Data  : {"id":1,"reason":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetOrList_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 18:15:18
+Input Data  : {"id":null,"expectedName":"LocationB"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetOrList_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 18:15:18
+Input Data  : {"id":1,"expectedName":"LocationA"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Update_ShouldReturnBadRequest_WhenIdInvalid
+Status      : PASS
+Timestamp   : 2025-09-11 18:15:18
+Input Data  : {"id":0,"dto":{"LocationName":"Name","Latitude":1,"Longitude":1,"RadiusMeters":1,"IsGeoFencingEnabled":false,"IsActive":true},"reason":"reason"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Update_ShouldThrow_WhenReasonMissing
+Status      : PASS
+Timestamp   : 2025-09-11 18:15:18
+Input Data  : {"id":1,"dto":{"LocationName":"Name","Latitude":1,"Longitude":1,"RadiusMeters":1,"IsGeoFencingEnabled":false,"IsActive":true},"reason":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Create_ShouldThrow_WhenDtoIsNull
+Status      : PASS
+Timestamp   : 2025-09-11 18:15:18
+Input Data  : {"dto":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Activate_ShouldThrow_WhenReasonMissing
+Status      : PASS
+Timestamp   : 2025-09-11 18:15:18
+Input Data  : {"id":1,"active":true,"reason":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetOrList_ShouldReturnNotFound_WhenIdNotExists
+Status      : PASS
+Timestamp   : 2025-09-11 18:15:18
+Input Data  : {"id":999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Delete_ShouldReturnBadRequest_WhenIdInvalid
+Status      : PASS
+Timestamp   : 2025-09-11 18:15:18
+Input Data  : {"id":0,"reason":"delete"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Activate_ShouldReturnBadRequest_WhenIdInvalid
+Status      : PASS
+Timestamp   : 2025-09-11 18:15:18
+Input Data  : {"id":0,"active":true,"reason":"activate"}
+--------------------------------------------------
+

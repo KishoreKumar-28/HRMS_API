@@ -1,10 +1,16 @@
 ﻿using FluentAssertions;
 using HRMS_API.Controllers.Attendance;
 using HRMS_Application.Interfaces.Attendance;
+using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Attendance;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Infrastructure.Interfaces.Audit;
+using HRMS_Infrastructure.Repository.Attendance;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Moq;
 using System.Security.Claims;
 
@@ -381,6 +387,276 @@ namespace HRMS_UnitTests.API.Attendance
             catch (Exception ex)
             {
                 await LogResult(nameof(Delete_ShouldThrow_WhenReasonMissing), false, new { id, reason }, ex.Message);
+                throw;
+            }
+        }
+    }
+    public class AttendanceLocationRepoIntegrationTests
+    {
+        private readonly HRMSDbContext _dbContext;
+        private readonly AttendanceLocationRepository _repo;
+
+        private static readonly string SolutionRoot =
+            Directory.GetParent(AppContext.BaseDirectory)!.Parent!.Parent!.Parent!.FullName;
+
+        private static readonly string LogDirectory =
+            Path.Combine(SolutionRoot, "TestLogs", "AttendanceLocation");
+
+        private static readonly string LogFile =
+            Path.Combine(LogDirectory, "AttendanceLocationRepoTestResults.txt");
+
+        public AttendanceLocationRepoIntegrationTests()
+        {
+            var config = new ConfigurationBuilder()
+                .SetBasePath(Directory.GetCurrentDirectory())
+                .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
+                .Build();
+
+            var connectionString = config.GetConnectionString("DefaultConnection");
+
+            var options = new DbContextOptionsBuilder<HRMSDbContext>()
+                .UseNpgsql(connectionString)
+                .Options;
+
+            _dbContext = new HRMSDbContext(options);
+
+            // Mock IReasonRepository for integration test
+            var reasonRepo = new Mock<IReasonRepository>().Object;
+            _repo = new AttendanceLocationRepository(_dbContext, reasonRepo);
+        }
+
+        private async Task LogResult(string testName, bool passed, object inputData, int httpStatusCode, string? errorMessage = null)
+        {
+            Directory.CreateDirectory(LogDirectory);
+
+            var status = passed ? "PASS" : "FAIL";
+            var logEntry = new System.Text.StringBuilder();
+            logEntry.AppendLine("--------------------------------------------------");
+            logEntry.AppendLine($"Test Method : {testName}");
+            logEntry.AppendLine($"Status      : {status}");
+            logEntry.AppendLine($"Http Code   : {httpStatusCode}");
+            logEntry.AppendLine($"Timestamp   : {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+            logEntry.AppendLine($"Input Data  : {System.Text.Json.JsonSerializer.Serialize(inputData)}");
+            if (!passed && !string.IsNullOrEmpty(errorMessage))
+                logEntry.AppendLine($"Error       : {errorMessage}");
+            logEntry.AppendLine("--------------------------------------------------");
+            logEntry.AppendLine();
+
+            await File.AppendAllTextAsync(LogFile, logEntry.ToString());
+        }
+
+        // ---------------- CREATE ----------------
+        [Fact]
+        public async Task CreateLocation_ShouldStoreInDb()
+        {
+            var dto = new LocationCreateDto("TestLocation", 10.1m, 20.2m, 50, true, true);
+            try
+            {
+                var result = await _repo.CreateAsync(dto, createdBy: 1, reasonText: "IntegrationTest", CancellationToken.None);
+                result.Should().NotBeNull();
+                result.LocationName.Should().Be("TestLocation");
+
+                var inserted = await _dbContext.AttendanceLocations.FirstOrDefaultAsync(l => l.LocationName == "TestLocation");
+                inserted.Should().NotBeNull();
+
+                await LogResult(nameof(CreateLocation_ShouldStoreInDb), true, dto, 201);
+            }
+            catch (Exception ex)
+            {
+                await LogResult(nameof(CreateLocation_ShouldStoreInDb), false, dto, 500, ex.Message);
+                throw;
+            }
+        }
+
+        // ---------------- GET BY ID ----------------
+        [Fact]
+        public async Task GetLocationById_ShouldReturnLocation()
+        {
+            // Arrange: Insert a location first
+            var location = new AttendanceLocation
+            {
+                LocationName = "GetByIdTest",
+                Latitude = 1,
+                Longitude = 2,
+                RadiusMeters = 10,
+                IsActive = true,
+                CreatedBy = 1,
+                CreatedAt = DateTime.UtcNow
+            };
+            _dbContext.AttendanceLocations.Add(location);
+            await _dbContext.SaveChangesAsync();
+
+            try
+            {
+                var result = await _repo.GetAsync(location.LocationId, CancellationToken.None);
+                result.Should().NotBeNull();
+                result!.LocationName.Should().Be("GetByIdTest");
+
+                await LogResult(nameof(GetLocationById_ShouldReturnLocation), true, new { locationId = location.LocationId }, 200);
+            }
+            catch (Exception ex)
+            {
+                await LogResult(nameof(GetLocationById_ShouldReturnLocation), false, new { locationId = location.LocationId }, 500, ex.Message);
+                throw;
+            }
+        }
+
+        [Fact]
+        public async Task GetLocationById_ShouldReturnNull_WhenNotExists()
+        {
+            int nonExistentId = 999999;
+            try
+            {
+                var result = await _repo.GetAsync(nonExistentId, CancellationToken.None);
+                result.Should().BeNull();
+
+                await LogResult(nameof(GetLocationById_ShouldReturnNull_WhenNotExists), true, new { locationId = nonExistentId }, 404);
+            }
+            catch (Exception ex)
+            {
+                await LogResult(nameof(GetLocationById_ShouldReturnNull_WhenNotExists), false, new { locationId = nonExistentId }, 500, ex.Message);
+                throw;
+            }
+        }
+
+        // ---------------- LIST ----------------
+        [Fact]
+        public async Task ListLocations_ShouldReturnAll()
+        {
+            try
+            {
+                var result = await _repo.ListAsync(isActive: null, q: null, CancellationToken.None);
+                result.Should().NotBeNull();
+
+                await LogResult(nameof(ListLocations_ShouldReturnAll), true, new { }, 200);
+            }
+            catch (Exception ex)
+            {
+                await LogResult(nameof(ListLocations_ShouldReturnAll), false, new { }, 500, ex.Message);
+                throw;
+            }
+        }
+
+        // ---------------- UPDATE ----------------
+        [Fact]
+        public async Task UpdateLocation_ShouldUpdateInDb()
+        {
+            // Arrange: Insert a location first
+            var location = new AttendanceLocation
+            {
+                LocationName = "UpdateTest",
+                Latitude = 1,
+                Longitude = 2,
+                RadiusMeters = 10,
+                IsActive = true,
+                CreatedBy = 1,
+                CreatedAt = DateTime.UtcNow
+            };
+            _dbContext.AttendanceLocations.Add(location);
+            await _dbContext.SaveChangesAsync();
+
+            var dto = new LocationUpdateDto("UpdatedName", 11.1m, 22.2m, 100, false, true);
+            try
+            {
+                var result = await _repo.UpdateAsync(location.LocationId, dto, editedBy: 2, reasonText: "UpdateTest", CancellationToken.None);
+                result.Should().NotBeNull();
+                result.LocationName.Should().Be("UpdatedName");
+
+                var updated = await _dbContext.AttendanceLocations.FindAsync(location.LocationId);
+                updated!.LocationName.Should().Be("UpdatedName");
+
+                await LogResult(nameof(UpdateLocation_ShouldUpdateInDb), true, new { locationId = location.LocationId, dto }, 200);
+            }
+            catch (Exception ex)
+            {
+                await LogResult(nameof(UpdateLocation_ShouldUpdateInDb), false, new { locationId = location.LocationId, dto }, 500, ex.Message);
+                throw;
+            }
+        }
+
+        [Fact]
+        public async Task UpdateLocation_ShouldFail_WhenIdInvalid()
+        {
+            int invalidId = 0;
+            var dto = new LocationUpdateDto("Name", 1, 1, 1, false, true);
+            try
+            {
+                Func<Task> act = async () => await _repo.UpdateAsync(invalidId, dto, 2, "reason", CancellationToken.None);
+                await act.Should().ThrowAsync<ArgumentException>();
+
+                await LogResult(nameof(UpdateLocation_ShouldFail_WhenIdInvalid), true, new { invalidId, dto }, 400);
+            }
+            catch (Exception ex)
+            {
+                await LogResult(nameof(UpdateLocation_ShouldFail_WhenIdInvalid), false, new { invalidId, dto }, 500, ex.Message);
+                throw;
+            }
+        }
+
+        // ---------------- ACTIVATE ----------------
+        [Fact]
+        public async Task ActivateLocation_ShouldSetActive()
+        {
+            // Arrange: Insert a location first
+            var location = new AttendanceLocation
+            {
+                LocationName = "ActivateTest",
+                Latitude = 1,
+                Longitude = 2,
+                RadiusMeters = 10,
+                IsActive = false,
+                CreatedBy = 1,
+                CreatedAt = DateTime.UtcNow
+            };
+            _dbContext.AttendanceLocations.Add(location);
+            await _dbContext.SaveChangesAsync();
+
+            try
+            {
+                await _repo.ActivateAsync(location.LocationId, true, editedBy: 2, reasonText: "ActivateTest", CancellationToken.None);
+
+                var updated = await _dbContext.AttendanceLocations.FindAsync(location.LocationId);
+                updated!.IsActive.Should().BeTrue();
+
+                await LogResult(nameof(ActivateLocation_ShouldSetActive), true, new { locationId = location.LocationId }, 204);
+            }
+            catch (Exception ex)
+            {
+                await LogResult(nameof(ActivateLocation_ShouldSetActive), false, new { locationId = location.LocationId }, 500, ex.Message);
+                throw;
+            }
+        }
+
+        // ---------------- DELETE ----------------
+        [Fact]
+        public async Task DeleteLocation_ShouldSetInactive()
+        {
+            // Arrange: Insert a location first
+            var location = new AttendanceLocation
+            {
+                LocationName = "DeleteTest",
+                Latitude = 1,
+                Longitude = 2,
+                RadiusMeters = 10,
+                IsActive = true,
+                CreatedBy = 1,
+                CreatedAt = DateTime.UtcNow
+            };
+            _dbContext.AttendanceLocations.Add(location);
+            await _dbContext.SaveChangesAsync();
+
+            try
+            {
+                await _repo.SoftDeleteAsync(location.LocationId, editedBy: 2, reasonText: "DeleteTest", CancellationToken.None);
+
+                var deleted = await _dbContext.AttendanceLocations.FindAsync(location.LocationId);
+                deleted!.IsActive.Should().BeFalse();
+
+                await LogResult(nameof(DeleteLocation_ShouldSetInactive), true, new { locationId = location.LocationId }, 204);
+            }
+            catch (Exception ex)
+            {
+                await LogResult(nameof(DeleteLocation_ShouldSetInactive), false, new { locationId = location.LocationId }, 500, ex.Message);
                 throw;
             }
         }
