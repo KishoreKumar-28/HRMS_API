@@ -25,30 +25,25 @@ namespace HRMS_Application.Services.AssignShift
             if (dto.ShiftId <= 0)
                 throw new ArgumentException("Invalid ShiftId.", nameof(dto.ShiftId));
 
-            if (dto.EffectiveFrom == dto.EffectiveTo)
-                throw new ArgumentException("Effective From and Effective To cannot be the same.");
-
             if (dto.EffectiveTo < dto.EffectiveFrom)
                 throw new ArgumentException("Effective To cannot be earlier than Effective From.");
 
-            var existingShifts = await _repo.GetAssignShifts(null, cancellationToken);
+            var existingShifts = await _repo.GetAssignShifts(dto.UserId, cancellationToken);
             if (existingShifts.Any(s =>
-                s.UserId == dto.UserId &&
                 s.IsActive &&
-                s.EffectiveFrom >= dto.EffectiveFrom &&
-                s.EffectiveFrom <= dto.EffectiveTo))
+                s.EffectiveFrom <= dto.EffectiveTo &&
+                s.EffectiveTo >= dto.EffectiveFrom))
             {
                 throw new InvalidOperationException("User already has an active shift in this date range.");
             }
+
             await _repo.AddAssignShift(dto, userId, cancellationToken);
         }
-
         public async Task UpdateAssignShift(UpdateAssignShiftDto dto, int userId, CancellationToken cancellationToken = default)
         {
             if (dto == null)
                 throw new ArgumentNullException(nameof(dto));
 
-            // Just call repo once (repo handles range logic)
             await _repo.UpdateAssignShift(dto, userId, cancellationToken);
         }
 

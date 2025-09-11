@@ -46,21 +46,21 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchRepository
             var newValueJson = 
                 JsonSerializer.Serialize(branch);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = TableConstants.Branch,
                 RecordId = branch.BranchId,
                 OldValue = null,
                 NewValue = newValueJson,
-                ReasonText = "New Branch Added",
+                AuditInfo = "New Branch Added",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
+            _context.AuditLogs.Add(reason);
             await _context.SaveChangesAsync();
 
-            branch.ReasonId = reason.ReasonId;
+            branch.ReasonId = reason.AuditId;
             _context.Branches.Update(branch);
             await _context.SaveChangesAsync();
         }
@@ -81,18 +81,18 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchRepository
 
             var newValue = JsonSerializer.Serialize(branch);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = TableConstants.Branch,
                 RecordId = branch.BranchId,
                 OldValue = oldValue,
                 NewValue = newValue,
-                ReasonText = "Branch Name Updated",
+                AuditInfo = "Branch Name Updated",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
+            _context.AuditLogs.Add(reason);
             await _context.SaveChangesAsync();
         }
 
@@ -130,21 +130,21 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchRepository
 
             var newValue = JsonSerializer.Serialize(branch);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = TableConstants.Branch,
                 RecordId = branch.BranchId,
                 OldValue = oldValue,
                 NewValue = newValue,
-                ReasonText = "Branch marked as inactive (soft delete)",
+                AuditInfo = "Branch marked as inactive (soft delete)",
                 EditedAt = DateTime.UtcNow,
                 EditBy = userId
             };
 
-            _context.Reasons.Add(reason);
+            _context.AuditLogs.Add(reason);
             await _context.SaveChangesAsync();
 
-            branch.ReasonId = reason.ReasonId;
+            branch.ReasonId = reason.AuditId;
             _context.Branches.Update(branch);
             await _context.SaveChangesAsync();
         }

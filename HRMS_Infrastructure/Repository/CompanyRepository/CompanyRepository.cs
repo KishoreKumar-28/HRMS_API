@@ -44,22 +44,22 @@ namespace HRMS_Infrastructure.Repository.CompanyRepo
             var newValueJson =
                 JsonSerializer.Serialize(company);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = TableConstants.Company,
                 RecordId = company.CompanyId,
                 OldValue = null,
                 NewValue = newValueJson,
-                ReasonText = "Added new Company",
+                AuditInfo = "Added new Company",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
             
 
-            _context.Reasons.Add(reason);
+            _context.AuditLogs.Add(reason);
             await _context.SaveChangesAsync();
 
-            company.ReasonId = reason.ReasonId;
+            company.ReasonId = reason.AuditId;
             _context.Companies.Update(company);
             await _context.SaveChangesAsync();
         }
@@ -79,18 +79,18 @@ namespace HRMS_Infrastructure.Repository.CompanyRepo
 
             var newValue = JsonSerializer.Serialize(company);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = TableConstants.Company,
                 RecordId = company.CompanyId,
                 OldValue = oldValue,
                 NewValue = newValue,
-                ReasonText = "Updated company details",
+                AuditInfo = "Updated company details",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
+            _context.AuditLogs.Add(reason);
             await _context.SaveChangesAsync();
         }
 
@@ -123,21 +123,21 @@ namespace HRMS_Infrastructure.Repository.CompanyRepo
 
             var newValue = JsonSerializer.Serialize(company);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = TableConstants.Company,
                 RecordId = company.CompanyId,
                 OldValue = oldValue,
                 NewValue = newValue,
-                ReasonText = "Company marked as inactive (soft delete)",
+                AuditInfo = "Company marked as inactive (soft delete)",
                 EditedAt = DateTime.UtcNow,
                 EditBy = userId
             };
 
-            _context.Reasons.Add(reason);
+            _context.AuditLogs.Add(reason);
             await _context.SaveChangesAsync();
 
-            company.ReasonId = reason.ReasonId;
+            company.ReasonId = reason.AuditId;
             _context.Companies.Update(company);
             await _context.SaveChangesAsync();
         }

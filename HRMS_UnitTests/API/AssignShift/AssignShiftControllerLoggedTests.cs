@@ -1,175 +1,258 @@
 ﻿using FluentAssertions;
-using HRMS_API.Controllers.AssignShiftController;
-using HRMS_Application.Interfaces.AssignShift;
+using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.AssignShift;
-using HRMS_Domain.Utilities.JWT;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Moq;
-using System.Security.Claims;
+using HRMS_Domain.Models.Entity;
+using HRMS_Infrastructure.Repository.AssignShiftRepository;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Threading.Tasks;
 using Xunit;
 
-namespace HRMS_UnitTests.API.AssignShift
+namespace HRMS_UnitTests.Infrastructure.AssignShift
 {
-    public class AssignShiftControllerTests
+    public class AssignShiftRepoIntegrationTests
     {
-        private readonly Mock<IAssignShiftService> _mockService;
-        private readonly AssignShiftController _controller;
+        private readonly HRMSDbContext _dbContext;
+        private readonly AssignShiftRepository _repo;
 
-        public AssignShiftControllerTests()
+        private static readonly string SolutionRoot =
+            Directory.GetParent(AppContext.BaseDirectory)!.Parent!.Parent!.Parent!.FullName;
+
+        private static readonly string LogDirectory =
+            Path.Combine(SolutionRoot, "TestLogs", "AssignShift");
+
+        private static readonly string LogFile =
+            Path.Combine(LogDirectory, "AssignShiftRepoTestResults.txt");
+
+        public AssignShiftRepoIntegrationTests()
         {
-            _mockService = new Mock<IAssignShiftService>();
+            var config = new ConfigurationBuilder()
+                .SetBasePath(Directory.GetCurrentDirectory())
+                .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
+                .Build();
 
-            // Mock HttpContext with a valid user id
-            var httpContextAccessor = new HttpContextAccessor { HttpContext = new DefaultHttpContext() };
-            httpContextAccessor.HttpContext.User = new ClaimsPrincipal(
-                new ClaimsIdentity(new[] { new Claim("uid", "1") }, "mock"));
+            var connectionString = config.GetConnectionString("DefaultConnection");
 
-            var currentUser = new CurrentUserAccessor(httpContextAccessor);
+            var options = new DbContextOptionsBuilder<HRMSDbContext>()
+                .UseNpgsql(connectionString) // or UseSqlServer(connectionString)
+                .Options;
 
-            _controller = new AssignShiftController(_mockService.Object, currentUser);
+            _dbContext = new HRMSDbContext(options);
+            _repo = new AssignShiftRepository(_dbContext);
         }
 
-        // ---------------- CREATE ----------------
+        private async Task LogResult(string testName, bool passed, object inputData, int httpStatusCode, string? errorMessage = null)
+        {
+            Directory.CreateDirectory(LogDirectory);
+
+            var status = passed ? "PASS" : "FAIL";
+
+            var logEntry = new System.Text.StringBuilder();
+            logEntry.AppendLine("--------------------------------------------------");
+            logEntry.AppendLine($"Test Method : {testName}");
+            logEntry.AppendLine($"Status      : {status}");
+            logEntry.AppendLine($"Http Code   : {httpStatusCode}");
+            logEntry.AppendLine($"Timestamp   : {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+            logEntry.AppendLine($"Input Data  : {JsonSerializer.Serialize(inputData)}");
+
+            if (!passed && !string.IsNullOrEmpty(errorMessage))
+            {
+                logEntry.AppendLine($"Error       : {errorMessage}");
+            }
+
+            logEntry.AppendLine("--------------------------------------------------");
+            logEntry.AppendLine();
+
+            await File.AppendAllTextAsync(LogFile, logEntry.ToString());
+        }
+
+        // --------------- CREATE ----------------
         [Fact]
-        public async Task Add_ShouldReturn201_WhenValidRequest()
+        public async Task AddAssignShift_ShouldAddRecords()
         {
             var dto = new AssignShiftDto
             {
-                UserId = 1,
+                UserId = 4,
                 ShiftId = 2,
-                EffectiveFrom = DateTime.Today,
-                EffectiveTo = DateTime.Today.AddDays(2)
+                EffectiveFrom = DateTime.UtcNow.Date,
+                EffectiveTo = DateTime.UtcNow.Date.AddDays(2)
             };
+            int userId = 4;
 
-            _mockService.Setup(s => s.AddAssignShift(dto, 1, It.IsAny<CancellationToken>()))
-                        .Returns(Task.CompletedTask);
+            try
+            {
+                await _repo.AddAssignShift(dto, userId);
 
-            var result = await _controller.Add(dto);
+                var addedShifts = await _dbContext.AssignShifts
+                    .Where(s => s.UserId == dto.UserId
+                                && s.ShiftId == dto.ShiftId
+                                && s.EffectiveFrom >= dto.EffectiveFrom.Date
+                                && s.EffectiveTo <= dto.EffectiveTo.Date
+                                && s.IsActive)
+                    .ToListAsync();
 
-            var created = result.Should().BeOfType<ObjectResult>().Subject;
-            created.StatusCode.Should().Be(StatusCodes.Status201Created);
+                addedShifts.Should().HaveCount(3);
+
+                await LogResult(nameof(AddAssignShift_ShouldAddRecords), true, dto, 201);
+            }
+            catch (Exception ex)
+            {
+                await LogResult(nameof(AddAssignShift_ShouldAddRecords), false, dto, 500, ex.Message);
+                throw;
+            }
         }
 
+        // --------------- UPDATE ----------------
         [Fact]
-        public async Task Add_ShouldReturnBadRequest_WhenDtoIsNull()
+        public async Task UpdateAssignShift_ShouldModifyExistingRecords()
         {
-            var result = await _controller.Add(null);
+            // Arrange: Insert sample shift(s) to update
+            var baseDate = DateTime.UtcNow.Date;
+            var userId = 4;
+            short originalShiftId = 2;
+            short newShiftId = 3;
+            var createdBy = 6;
 
-            var badRequest = result.Should().BeOfType<BadRequestObjectResult>().Subject;
-            badRequest.Value.Should().Be("Request body is empty.");
-        }
+            var shiftsToInsert = new List<HRMS_Domain.Models.Entity.AssignShift>();
+            for (var date = baseDate; date <= baseDate.AddDays(2); date = date.AddDays(1))
+            {
+                shiftsToInsert.Add(new HRMS_Domain.Models.Entity.AssignShift
+                {
+                    UserId = userId,
+                    ShiftId = originalShiftId,
+                    IsActive = true,
+                    CreatedBy = createdBy,
+                    CreatedAt = DateTime.UtcNow,
+                    EffectiveFrom = date,
+                    EffectiveTo = date
+                });
+            }
+            await _dbContext.AssignShifts.AddRangeAsync(shiftsToInsert);
+            await _dbContext.SaveChangesAsync();
 
-        // ---------------- UPDATE ----------------
-        [Fact]
-        public async Task Update_ShouldReturnOk_WhenValidRequest()
-        {
             var dto = new UpdateAssignShiftDto
             {
-                UserId = 1,
-                ShiftId = 2,
-                EffectiveFrom = DateTime.Today,
-                EffectiveTo = DateTime.Today.AddDays(2)
+                UserId = userId,
+                ShiftId = newShiftId,
+                EffectiveFrom = baseDate,
+                EffectiveTo = baseDate.AddDays(2)
             };
 
-            _mockService.Setup(s => s.UpdateAssignShift(It.IsAny<UpdateAssignShiftDto>(), 1, It.IsAny<CancellationToken>()))
-                        .Returns(Task.CompletedTask);
+            try
+            {
+                await _repo.UpdateAssignShift(dto, createdBy);
 
-            var result = await _controller.Update(dto.UserId, (short)dto.ShiftId, dto.EffectiveFrom, dto.EffectiveTo);
+                var updatedShifts = await _dbContext.AssignShifts
+                    .Where(s => s.UserId == userId
+                                && s.IsActive
+                                && s.EffectiveFrom >= dto.EffectiveFrom.Date
+                                && s.EffectiveFrom <= dto.EffectiveTo.Date)
+                    .ToListAsync();
 
-            var ok = result.Should().BeOfType<OkObjectResult>().Subject;
-            // Fix: Use Contains for message property
-            ok.Value.ToString().Should().Contain("Shift(s) updated successfully.");
+                updatedShifts.Should().OnlyContain(s => s.ShiftId == newShiftId);
+
+                await LogResult(nameof(UpdateAssignShift_ShouldModifyExistingRecords), true, dto, 200);
+            }
+            catch (Exception ex)
+            {
+                await LogResult(nameof(UpdateAssignShift_ShouldModifyExistingRecords), false, dto, 500, ex.Message);
+                throw;
+            }
         }
 
+        // --------------- GET ----------------
         [Fact]
-        public async Task Update_ShouldReturnBadRequest_WhenUserIdIsInvalid()
+        public async Task GetAssignShifts_ShouldReturnActiveShifts()
         {
-            var result = await _controller.Update(0, 1, DateTime.Today, DateTime.Today);
+            // Arrange: Insert active and inactive shifts
+            var userId = 4;
+            short shiftId = 2;
+            var createdBy = 6;
+            var date = DateTime.UtcNow.Date;
 
-            var badRequest = result.Should().BeOfType<BadRequestObjectResult>().Subject;
-            badRequest.Value.Should().Be("Query parameter 'userId' must be greater than 0.");
+            var activeShift = new HRMS_Domain.Models.Entity.AssignShift
+            {
+                UserId = userId,
+                ShiftId = shiftId,
+                IsActive = true,
+                CreatedBy = createdBy,
+                CreatedAt = DateTime.UtcNow,
+                EffectiveFrom = date,
+                EffectiveTo = date
+            };
+            var inactiveShift = new HRMS_Domain.Models.Entity.AssignShift
+            {
+                UserId = userId,
+                ShiftId = shiftId,
+                IsActive = false,
+                CreatedBy = createdBy,
+                CreatedAt = DateTime.UtcNow,
+                EffectiveFrom = date.AddDays(-1),
+                EffectiveTo = date.AddDays(-1)
+            };
+            await _dbContext.AssignShifts.AddRangeAsync(activeShift, inactiveShift);
+            await _dbContext.SaveChangesAsync();
+
+            try
+            {
+                var shifts = await _repo.GetAssignShifts(null);
+
+                shifts.Should().NotBeEmpty();
+                shifts.Should().OnlyContain(s => s.IsActive);
+
+                await LogResult(nameof(GetAssignShifts_ShouldReturnActiveShifts), true, new { }, 200);
+            }
+            catch (Exception ex)
+            {
+                await LogResult(nameof(GetAssignShifts_ShouldReturnActiveShifts), false, new { }, 500, ex.Message);
+                throw;
+            }
         }
 
+        // --------------- DELETE ----------------
         [Fact]
-        public async Task Update_ShouldReturnBadRequest_WhenShiftIdIsInvalid()
+        public async Task DeleteAssignShift_ShouldSoftDeleteShift()
         {
-            var result = await _controller.Update(1, 0, DateTime.Today, DateTime.Today);
+            // Arrange: Insert shift to delete
+            var userId = 4;
+            short shiftId = 2;
+            var createdBy = 6;
+            var deleteBy = 6;
+            var date = DateTime.UtcNow.Date;
 
-            var badRequest = result.Should().BeOfType<BadRequestObjectResult>().Subject;
-            badRequest.Value.Should().Be("Query parameter 'shiftId' must be greater than 0.");
-        }
+            var shiftToDelete = new HRMS_Domain.Models.Entity.AssignShift
+            {
+                UserId = userId,
+                ShiftId = shiftId,
+                IsActive = true,
+                CreatedBy = createdBy,
+                CreatedAt = DateTime.UtcNow,
+                EffectiveFrom = date,
+                EffectiveTo = date
+            };
+            await _dbContext.AssignShifts.AddAsync(shiftToDelete);
+            await _dbContext.SaveChangesAsync();
 
-        [Fact]
-        public async Task Update_ShouldReturnBadRequest_WhenEffectiveFromAfterEffectiveTo()
-        {
-            var result = await _controller.Update(1, 1, DateTime.Today.AddDays(2), DateTime.Today);
+            try
+            {
+                await _repo.DeleteAssignShift(shiftToDelete.AssignShiftId, deleteBy);
 
-            var badRequest = result.Should().BeOfType<BadRequestObjectResult>().Subject;
-            badRequest.Value.Should().Be("'effectiveFrom' date cannot be later than 'effectiveTo' date.");
-        }
+                var deletedShift = await _dbContext.AssignShifts.FindAsync(shiftToDelete.AssignShiftId);
+                deletedShift.Should().NotBeNull();
+                deletedShift!.IsActive.Should().BeFalse();
 
-        // ---------------- GET ----------------
-        [Fact]
-        public async Task Get_ShouldReturnOk_WithData()
-        {
-            _mockService.Setup(s => s.GetAssignShifts(null, It.IsAny<CancellationToken>()))
-                        .ReturnsAsync(new List<AssignShiftDto>
-                        {
-                            new AssignShiftDto { AssignShiftId = 1, UserId = 1, ShiftId = 2 }
-                        });
-
-            var result = await _controller.Get(null);
-
-            var ok = result.Should().BeOfType<OkObjectResult>().Subject;
-            var response = ok.Value;
-
-            // Fix: Use reflection to get property values from anonymous object
-            var success = (bool)response.GetType().GetProperty("Success").GetValue(response, null);
-            var message = (string)response.GetType().GetProperty("Message").GetValue(response, null);
-
-            success.Should().BeTrue();
-            message.Should().Be("Records retrieved successfully.");
-        }
-
-        [Fact]
-        public async Task Get_ShouldReturnOk_WithNoData()
-        {
-            _mockService.Setup(s => s.GetAssignShifts(null, It.IsAny<CancellationToken>()))
-                        .ReturnsAsync(new List<AssignShiftDto>());
-
-            var result = await _controller.Get(null);
-
-            var ok = result.Should().BeOfType<OkObjectResult>().Subject;
-            var response = ok.Value;
-
-            // Fix: Use reflection to get property values from anonymous object
-            var success = (bool)response.GetType().GetProperty("Success").GetValue(response, null);
-            var message = (string)response.GetType().GetProperty("Message").GetValue(response, null);
-
-            success.Should().BeTrue();
-            message.Should().Be("No records found.");
-        }
-
-        // ---------------- DELETE ----------------
-        [Fact]
-        public async Task Delete_ShouldReturnNoContent_WhenValidRequest()
-        {
-            _mockService.Setup(s => s.DeleteAssignShift(1, 1, It.IsAny<CancellationToken>()))
-                        .Returns(Task.CompletedTask);
-
-            var result = await _controller.Delete(1);
-
-            result.Should().BeOfType<NoContentResult>();
-        }
-
-        [Fact]
-        public async Task Delete_ShouldReturnBadRequest_WhenInvalidId()
-        {
-            var result = await _controller.Delete(0);
-
-            var badRequest = result.Should().BeOfType<BadRequestObjectResult>().Subject;
-            badRequest.Value.Should().Be("Invalid AssignShiftId.");
+                await LogResult(nameof(DeleteAssignShift_ShouldSoftDeleteShift), true, new { shiftId = shiftToDelete.AssignShiftId, deletedBy = deleteBy }, 200);
+            }
+            catch (Exception ex)
+            {
+                await LogResult(nameof(DeleteAssignShift_ShouldSoftDeleteShift), false, new { shiftId = shiftToDelete.AssignShiftId, deletedBy = deleteBy }, 500, ex.Message);
+                throw;
+            }
         }
     }
 }

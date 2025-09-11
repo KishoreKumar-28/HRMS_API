@@ -35,10 +35,23 @@ namespace HRMS_API.Controllers.AssignShiftController
             if (userId <= 0)
                 return Unauthorized("Invalid user information in token.");
 
-            await _service.AddAssignShift(dto, userId, cancellationToken);
-
-            // Return a CreatedAtAction or ObjectResult with a value
-            return StatusCode(StatusCodes.Status201Created, new { message = "Shift assigned successfully." });
+            try
+            {
+                await _service.AddAssignShift(dto, userId, cancellationToken);
+                return StatusCode(StatusCodes.Status201Created, new { message = "Shift assigned successfully." });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(ex.Message);
+            }
+            catch (Exception)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while assigning shift.");
+            }
         }
 
         [HttpPut]
@@ -47,11 +60,11 @@ namespace HRMS_API.Controllers.AssignShiftController
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> Update(
-        [FromQuery] int userId,
-        [FromQuery] short shiftId,
-        [FromQuery] DateTime effectiveFrom,
-        [FromQuery] DateTime effectiveTo,
-        CancellationToken cancellationToken = default)
+     [FromQuery] int userId,
+     [FromQuery] short shiftId,
+     [FromQuery] DateTime effectiveFrom,
+     [FromQuery] DateTime effectiveTo,
+     CancellationToken cancellationToken = default)
         {
             var loggedInUserId = _user.UserIdInt();
             if (loggedInUserId <= 0)
@@ -74,9 +87,23 @@ namespace HRMS_API.Controllers.AssignShiftController
                 EffectiveTo = effectiveTo
             };
 
-            await _service.UpdateAssignShift(dto, loggedInUserId, cancellationToken);
-
-            return Ok(new { message = "Shift(s) updated successfully." });
+            try
+            {
+                await _service.UpdateAssignShift(dto, loggedInUserId, cancellationToken);
+                return Ok(new { message = "Shift(s) updated successfully." });
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (Exception)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, new { message = "An error occurred while updating the shift(s)." });
+            }
         }
 
 

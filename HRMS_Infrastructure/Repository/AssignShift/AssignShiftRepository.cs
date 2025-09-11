@@ -23,7 +23,6 @@ namespace HRMS_Infrastructure.Repository.AssignShiftRepository
             await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
 
             var shifts = new List<AssignShift>();
-
             for (var date = dto.EffectiveFrom.Date; date <= dto.EffectiveTo.Date; date = date.AddDays(1))
             {
                 var assignShift = new AssignShift
@@ -36,55 +35,62 @@ namespace HRMS_Infrastructure.Repository.AssignShiftRepository
                     EffectiveFrom = date,
                     EffectiveTo = date
                 };
-
                 shifts.Add(assignShift);
             }
 
             await _context.AssignShifts.AddRangeAsync(shifts, cancellationToken);
             await _context.SaveChangesAsync(cancellationToken);
 
+            var auditLogs = new List<AuditLog>();
+
             foreach (var shift in shifts)
             {
                 var newValueJson = JsonSerializer.Serialize(shift);
-
-                var reason = new Reason
+                var auditLog = new AuditLog
                 {
                     TableName = "AssignShift",
                     RecordId = shift.AssignShiftId,
                     OldValue = null,
                     NewValue = newValueJson,
-                    ReasonText = "New Shift Assigned",
+                    AuditInfo = "New Shift Assigned",
                     EditBy = userId,
                     EditedAt = DateTime.UtcNow
                 };
-
-                _context.Reasons.Add(reason);
-                await _context.SaveChangesAsync(cancellationToken);
-
-                shift.ReasonId = reason.ReasonId;
-                _context.AssignShifts.Update(shift);
-                await _context.SaveChangesAsync(cancellationToken);
+                auditLogs.Add(auditLog);
             }
+
+            await _context.AuditLogs.AddRangeAsync(auditLogs, cancellationToken);
+            await _context.SaveChangesAsync(cancellationToken);
+
+            for (int i = 0; i < shifts.Count; i++)
+            {
+                shifts[i].ReasonId = auditLogs[i].AuditId;
+            }
+
+            _context.AssignShifts.UpdateRange(shifts);
+            await _context.SaveChangesAsync(cancellationToken);
 
             await transaction.CommitAsync(cancellationToken);
         }
-
         public async Task UpdateAssignShift(UpdateAssignShiftDto dto, int userId, CancellationToken cancellationToken = default)
         {
             if (dto == null)
                 throw new ArgumentNullException(nameof(dto));
 
-            // Get all records for each day inside the range
+            // Ensure EffectiveFrom and EffectiveTo are date-only (no time portion)
+            var fromDate = dto.EffectiveFrom.Date;
+            var toDate = dto.EffectiveTo.Date;
+
             var existingShifts = await _context.AssignShifts
                 .Where(s => s.UserId == dto.UserId
                          && s.IsActive
-                         && s.EffectiveFrom >= dto.EffectiveFrom
-                         && s.EffectiveFrom <= dto.EffectiveTo) // ✅ FIXED
+                         && s.EffectiveFrom.Date >= fromDate
+                         && s.EffectiveFrom.Date <= toDate)
                 .ToListAsync(cancellationToken);
 
             if (!existingShifts.Any())
                 throw new KeyNotFoundException(
-                    $"No active shifts found for UserId {dto.UserId} between {dto.EffectiveFrom:dd-MM-yyyy} and {dto.EffectiveTo:dd-MM-yyyy}.");
+                    $"No active shifts found for UserId {dto.UserId} between {fromDate:dd-MM-yyyy} and {toDate:dd-MM-yyyy}.");
 
             foreach (var shift in existingShifts)
             {
@@ -96,21 +102,21 @@ namespace HRMS_Infrastructure.Repository.AssignShiftRepository
 
                 var newValue = JsonSerializer.Serialize(shift);
 
-                var reason = new Reason
+                var auditLog = new AuditLog
                 {
                     TableName = "AssignShift",
                     RecordId = shift.AssignShiftId,
                     OldValue = oldValue,
                     NewValue = newValue,
-                    ReasonText = $"Shift updated to {dto.ShiftId} for User {dto.UserId}",
+                    AuditInfo = $"Shift updated to {dto.ShiftId} for User {dto.UserId}",
                     EditBy = userId,
                     EditedAt = DateTime.UtcNow
                 };
 
-                _context.Reasons.Add(reason);
-                await _context.SaveChangesAsync(cancellationToken); // get ReasonId
+                _context.AuditLogs.Add(auditLog);
+                await _context.SaveChangesAsync(cancellationToken); // Get AuditId
 
-                shift.ReasonId = reason.ReasonId;
+                shift.ReasonId = auditLog.AuditId;
 
                 _context.AssignShifts.Update(shift);
             }
@@ -167,21 +173,21 @@ namespace HRMS_Infrastructure.Repository.AssignShiftRepository
 
             var newValue = JsonSerializer.Serialize(assignShift);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = "AssignShift",
                 RecordId = assignShift.AssignShiftId,
                 OldValue = oldValue,
                 NewValue = newValue,
-                ReasonText = "Assigned Shift Deleted (Soft Delete)",
+                AuditInfo = "Assigned Shift Deleted (Soft Delete)",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
+            _context.AuditLogs.Add(reason);
             await _context.SaveChangesAsync(cancellationToken);
 
-            assignShift.ReasonId = reason.ReasonId;
+            assignShift.ReasonId = reason.AuditId;
             _context.AssignShifts.Update(assignShift);
             await _context.SaveChangesAsync(cancellationToken);
 

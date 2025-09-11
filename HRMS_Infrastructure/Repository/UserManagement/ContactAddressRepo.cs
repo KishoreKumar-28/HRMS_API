@@ -27,7 +27,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                         from createdByUser in createdByGroup.DefaultIfEmpty()
                         join editedByUser in _hRMSDbContext.Users on a.EditedBy equals editedByUser.UserId into editedByGroup
                         from editedByUser in editedByGroup.DefaultIfEmpty()
-                        join reason in _hRMSDbContext.Reasons on a.ReasonId equals reason.ReasonId into reasonGroup
+                        join reason in _hRMSDbContext.AuditLogs on a.ReasonId equals reason.AuditId into reasonGroup
                         from reason in reasonGroup.DefaultIfEmpty()
                         where (!userId.HasValue || a.UserId == userId)
                            && (!addressId.HasValue || a.AddressId == addressId)
@@ -58,7 +58,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                             CreatedAt = a.CreatedAt,
                             EditedAt = a.EditedAt,
                             ReasonId = a.ReasonId,
-                            ReasonName = reason.ReasonText
+                            ReasonName = reason.AuditInfo
                         };
 
             return await query.ToListAsync(ct);
@@ -98,21 +98,21 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 _hRMSDbContext.ContactAddresses.Add(entity);
                 await _hRMSDbContext.SaveChangesAsync(ct);
 
-                var reason = new Reason
+                var reason = new AuditLog
                 {
                     TableName = nameof(ContactAddress),
                     RecordId = entity.AddressId,
                     OldValue = null,
                     NewValue = JsonSerializer.Serialize(entity),
-                    ReasonText = "Created new contact address",
+                    AuditInfo = "Created new contact address",
                     EditBy = dto.CreatedBy,
                     EditedAt = DateTime.UtcNow
                 };
 
-                _hRMSDbContext.Reasons.Add(reason);
+                _hRMSDbContext.AuditLogs.Add(reason);
                 await _hRMSDbContext.SaveChangesAsync(ct);
 
-                entity.ReasonId = reason.ReasonId;
+                entity.ReasonId = reason.AuditId;
                 await _hRMSDbContext.SaveChangesAsync(ct);
 
                 await transaction.CommitAsync(ct);
@@ -156,21 +156,21 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
 
             
-                var reason = new Reason
+                var reason = new AuditLog
                 {
                     TableName = nameof(ContactAddress),
                     RecordId = entity.AddressId,
                     OldValue = oldSnapshot,
                     NewValue = newSnapshot,
-                    ReasonText = dto.ReasonToEdit ?? "Updated contact address",
+                    AuditInfo = dto.ReasonToEdit ?? "Updated contact address",
                     EditBy = dto.EditedBy,
                     EditedAt = DateTime.UtcNow
                 };
 
-                _hRMSDbContext.Reasons.Add(reason);
+                _hRMSDbContext.AuditLogs.Add(reason);
                 await _hRMSDbContext.SaveChangesAsync(ct);
 
-                entity.ReasonId = reason.ReasonId;
+                entity.ReasonId = reason.AuditId;
                 await _hRMSDbContext.SaveChangesAsync(ct);
 
                 await transaction.CommitAsync(ct);
@@ -192,21 +192,21 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
             await _hRMSDbContext.SaveChangesAsync(ct);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = nameof(ContactAddress),
                 RecordId = entity.AddressId,
                 OldValue = oldSnapshot,
                 NewValue = JsonSerializer.Serialize(entity),
-                ReasonText = reasonText ?? "Soft deleted contact address",
+                AuditInfo = reasonText ?? "Soft deleted contact address",
                 EditBy = deletedBy,
                 EditedAt = DateTime.UtcNow
             };
 
-            _hRMSDbContext.Reasons.Add(reason);
+            _hRMSDbContext.AuditLogs.Add(reason);
             await _hRMSDbContext.SaveChangesAsync(ct);
 
-            entity.ReasonId = reason.ReasonId;
+            entity.ReasonId = reason.AuditId;
             await _hRMSDbContext.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
 
