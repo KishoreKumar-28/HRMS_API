@@ -8,10 +8,9 @@ using HRMS_Infrastructure.Configuration.Masters;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
-using HRMS_API.Extensions;
-using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Models.DTOs.Attendance;
 using System.Reflection;
+using HRMS_Application.Services.BackgroundService;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
@@ -22,6 +21,7 @@ builder.Services.AddDbContext<HRMSDbContext>(options =>
 builder.Services.AddJwtAuth(builder.Configuration);
 builder.Services.AddGlobalExceptionHandling();
 builder.Services.AddHrmsRateLimiting();
+builder.Services.AddHostedService<LogSyncService>();
 builder.Services.Configure<AttendanceRulesOptions>(builder.Configuration.GetSection("AttendanceRules"));
 
 
@@ -29,6 +29,16 @@ builder.Services.AddMasterRepository();
 // Register service layer
 builder.Services.AddMasterServices();
 builder.Services.AddApplicationServices();
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAll", policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyMethod()
+              .AllowAnyHeader();
+    });
+});
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>

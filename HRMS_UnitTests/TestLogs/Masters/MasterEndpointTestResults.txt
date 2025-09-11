@@ -663,3 +663,339 @@ Timestamp   : 2025-09-10 16:16:17
 Input Data  : {"id":2}
 --------------------------------------------------
 
+--------------------------------------------------
+Test Method : DeleteRole_ShouldReturnNoContent
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:02
+Input Data  : {"id":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteRole_ShouldReturnNoContent
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:03
+Input Data  : {"id":2}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteDesignation_ShouldReturnNoContent
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:03
+Input Data  : {"id":2}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteDesignation_ShouldReturnNoContent
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:03
+Input Data  : {"id":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateRole_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:03
+Input Data  : {"id":2,"newName":"UpdatedManager"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateRole_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:03
+Input Data  : {"id":1,"newName":"UpdatedAdmin"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetRoles_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:03
+Input Data  : {"expectedRole":"Admin"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetRoles_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:03
+Input Data  : {"expectedRole":"Manager"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteState_ShouldReturnNoContent
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:03
+Input Data  : {"id":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteState_ShouldReturnNoContent
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:03
+Input Data  : {"id":2}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateCity_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:03
+Input Data  : {"id":2,"newName":"UpdatedNewYork"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateCity_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:03
+Input Data  : {"id":1,"newName":"UpdatedChennai"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : AddState_ShouldReturnCreated
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:03
+Input Data  : {"stateName":"Texas"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : AddState_ShouldReturnCreated
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:03
+Input Data  : {"stateName":"Karnataka"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetDepartments_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:03
+Input Data  : {"expectedDepartment":"IT"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetDepartments_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:03
+Input Data  : {"expectedDepartment":"Finance"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateDepartment_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:03
+Input Data  : {"id":2,"newName":"UpdatedFinance"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateDepartment_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:03
+Input Data  : {"id":1,"newName":"UpdatedIT"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : AddDesignation_ShouldReturnCreated
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:03
+Input Data  : {"designationName":"Tester"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : AddDesignation_ShouldReturnCreated
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:03
+Input Data  : {"designationName":"Team Lead"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateDesignation_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:03
+Input Data  : {"id":1,"newName":"UpdatedManager"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateDesignation_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:03
+Input Data  : {"id":2,"newName":"UpdatedDeveloper"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetCities_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:03
+Input Data  : {"expectedCity":"Chennai"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetCities_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:03
+Input Data  : {"expectedCity":"New York"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteDepartment_ShouldReturnNoContent
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:03
+Input Data  : {"id":2}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteDepartment_ShouldReturnNoContent
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:03
+Input Data  : {"id":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetDesignations_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:04
+Input Data  : {"expectedDesignation":"Manager"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetDesignations_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:04
+Input Data  : {"expectedDesignation":"Developer"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : AddCountry_ShouldReturnCreated
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:04
+Input Data  : {"countryName":"Germany"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : AddCountry_ShouldReturnCreated
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:04
+Input Data  : {"countryName":"Canada"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : AddRole_ShouldReturnCreated
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:04
+Input Data  : {"roleName":"HR"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : AddRole_ShouldReturnCreated
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:04
+Input Data  : {"roleName":"Finance"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateCountry_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:04
+Input Data  : {"id":2,"newName":"United States"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateCountry_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:04
+Input Data  : {"id":1,"newName":"Bharat"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : AddDepartment_ShouldReturnCreated
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:04
+Input Data  : {"departmentName":"HR"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : AddDepartment_ShouldReturnCreated
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:04
+Input Data  : {"departmentName":"Operations"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateState_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:04
+Input Data  : {"id":2,"newName":"New York"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateState_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:04
+Input Data  : {"id":1,"newName":"Kerala"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetStates_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:04
+Input Data  : {"expectedState":"California"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetStates_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:04
+Input Data  : {"expectedState":"Tamil Nadu"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteCity_ShouldReturnNoContent
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:04
+Input Data  : {"id":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteCity_ShouldReturnNoContent
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:04
+Input Data  : {"id":2}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : AddCity_ShouldReturnCreated
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:04
+Input Data  : {"cityName":"Berlin"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : AddCity_ShouldReturnCreated
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:04
+Input Data  : {"cityName":"Toronto"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetCountries_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:04
+Input Data  : {"expectedCountry":"India"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetCountries_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:04
+Input Data  : {"expectedCountry":"USA"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteCountry_ShouldReturnNoContent
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:04
+Input Data  : {"id":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteCountry_ShouldReturnNoContent
+Status      : PASS
+Timestamp   : 2025-09-11 10:51:04
+Input Data  : {"id":2}
+--------------------------------------------------
+

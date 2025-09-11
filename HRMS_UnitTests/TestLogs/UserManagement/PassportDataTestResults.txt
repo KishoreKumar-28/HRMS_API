@@ -1,0 +1,98 @@
+--------------------------------------------------
+Test Method : UpdatePassportDataAsync_ShouldUpdateWithDynamicValues
+Status      : FAIL
+Http Code   : 404
+Timestamp   : 2025-09-11 14:53:56
+Input Data  : {"Error":"No passport data found"}
+Error       : No passport data found in DB
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeletePassportDataAsync_ShouldDeleteLatestRecord
+Status      : FAIL
+Http Code   : 404
+Timestamp   : 2025-09-11 14:54:01
+Input Data  : {"Error":"No passport data found"}
+Error       : No passport data found in DB
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreatePassportDataAsync_ShouldCreateWithDynamicValues
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-11 14:54:04
+Input Data  : {"PassportId":0,"UserId":35,"HasPassport":true,"PassportNumber":"Pac4621b3a","Name":"Passport_328","PlaceOfIssue":"Dubai","IssuedOn":"2020-09-11T09:24:03.662838Z","IsActive":true,"ValidityExpired":"2030-09-11T09:24:03.6632248Z","Ecnrstatus":true,"CreatedBy":4,"EditedBy":null,"ReasonToEdit":""}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdatePassportDataAsync_ShouldUpdateWithDynamicValues
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 14:54:38
+Input Data  : {"PassportId":1,"UserId":35,"HasPassport":true,"PassportNumber":"UPDATED_b8","Name":"Updated_ae8c","PlaceOfIssue":"UpdatedPlace","IssuedOn":"2022-09-11T09:24:37.8261373Z","IsActive":true,"ValidityExpired":"2032-09-11T09:24:37.8263146Z","Ecnrstatus":false,"CreatedBy":null,"EditedBy":4,"ReasonToEdit":""}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeletePassportDataAsync_ShouldDeleteLatestRecord
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 14:54:39
+Input Data  : {"PassportId":1,"UserId":35}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreatePassportDataAsync_ShouldCreateWithDynamicValues
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-11 14:55:00
+Input Data  : {"PassportId":0,"UserId":35,"HasPassport":true,"PassportNumber":"P939ed379a","Name":"Passport_9e8","PlaceOfIssue":"Delhi","IssuedOn":"2020-09-11T09:24:39.5113082Z","IsActive":true,"ValidityExpired":"2030-09-11T09:24:39.5113093Z","Ecnrstatus":true,"CreatedBy":4,"EditedBy":null,"ReasonToEdit":""}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdatePassportDataAsync_ShouldUpdateWithDynamicValues
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 14:55:44
+Input Data  : {"PassportId":2,"UserId":35,"HasPassport":true,"PassportNumber":"UPDATED_96","Name":"Updated_9688","PlaceOfIssue":"UpdatedPlace","IssuedOn":"2022-09-11T09:25:43.3354597Z","IsActive":true,"ValidityExpired":"2032-09-11T09:25:43.3355788Z","Ecnrstatus":false,"CreatedBy":null,"EditedBy":4,"ReasonToEdit":""}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeletePassportDataAsync_ShouldDeleteLatestRecord
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 14:55:44
+Input Data  : {"PassportId":2,"UserId":35}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreatePassportDataAsync_ShouldCreateWithDynamicValues
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-11 14:55:45
+Input Data  : {"PassportId":0,"UserId":35,"HasPassport":true,"PassportNumber":"P96a2f1ab0","Name":"Passport_c8a","PlaceOfIssue":"Dubai","IssuedOn":"2020-09-11T09:25:45.3601691Z","IsActive":true,"ValidityExpired":"2030-09-11T09:25:45.3601719Z","Ecnrstatus":true,"CreatedBy":4,"EditedBy":null,"ReasonToEdit":""}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdatePassportDataAsync_ShouldUpdateWithDynamicValues
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 14:57:32
+Input Data  : {"PassportId":3,"UserId":35,"HasPassport":true,"PassportNumber":"UPDATED_b9","Name":"Updated_6345","PlaceOfIssue":"UpdatedPlace","IssuedOn":"2022-09-11T09:27:31.5576054Z","IsActive":true,"ValidityExpired":"2032-09-11T09:27:31.5577836Z","Ecnrstatus":false,"CreatedBy":null,"EditedBy":4,"ReasonToEdit":""}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeletePassportDataAsync_ShouldDeleteLatestRecord
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 14:57:33
+Input Data  : {"PassportId":3,"UserId":35}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreatePassportDataAsync_ShouldCreateWithDynamicValues
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-11 14:57:33
+Input Data  : {"PassportId":0,"UserId":35,"HasPassport":true,"PassportNumber":"P848c0acde","Name":"Passport_782","PlaceOfIssue":"Delhi","IssuedOn":"2020-09-11T09:27:33.2619943Z","IsActive":true,"ValidityExpired":"2030-09-11T09:27:33.2619958Z","Ecnrstatus":true,"CreatedBy":4,"EditedBy":null,"ReasonToEdit":""}
+--------------------------------------------------
+

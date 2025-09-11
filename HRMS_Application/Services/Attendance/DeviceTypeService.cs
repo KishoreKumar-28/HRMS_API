@@ -1,12 +1,11 @@
 ﻿using HRMS_Application.Interfaces.Attendance;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Attendance;
-using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace HRMS_Application.Services.Attendance
@@ -17,10 +16,17 @@ namespace HRMS_Application.Services.Attendance
         public DeviceTypeService(IDeviceTypeRepository repo) => _repo = repo;
 
         public Task<IReadOnlyList<DeviceTypeOutDto>> ListAsync(bool? isActive, string? q, CancellationToken ct = default)
-            => _repo.ListAsync(isActive, q, ct);
+        {
+            AppLogger.Info($"DeviceTypeService.ListAsync called | IsActive={isActive} Query={q}");
+            return _repo.ListAsync(isActive, q, ct);
+        }
 
         public Task<DeviceTypeOutDto?> GetAsync(int id, CancellationToken ct = default)
-        { Guard.Positive(id, nameof(id)); return _repo.GetAsync(id, ct); }
+        {
+            Guard.Positive(id, nameof(id));
+            AppLogger.Info($"DeviceTypeService.GetAsync called | Id={id}");
+            return _repo.GetAsync(id, ct);
+        }
 
         public Task<DeviceTypeOutDto> CreateAsync(DeviceTypeCreateDto dto, int createdBy, string reasonText, CancellationToken ct = default)
         {
@@ -29,6 +35,9 @@ namespace HRMS_Application.Services.Attendance
             Guard.Reason(reasonText);
             Guard.Code(dto.DeviceTypeCode, 30, nameof(dto.DeviceTypeCode));
             Guard.Name(dto.DeviceTypeName, 100, nameof(dto.DeviceTypeName));
+
+            AppLogger.Info($"DeviceTypeService.CreateAsync | Code={dto.DeviceTypeCode} Name={dto.DeviceTypeName} User={createdBy}");
+
             return _repo.CreateAsync(dto, createdBy, reasonText.Trim(), ct);
         }
 
@@ -39,6 +48,9 @@ namespace HRMS_Application.Services.Attendance
             Guard.Positive(editedBy, nameof(editedBy));
             Guard.Reason(reasonText);
             Guard.Name(dto.DeviceTypeName, 100, nameof(dto.DeviceTypeName));
+
+            AppLogger.Info($"DeviceTypeService.UpdateAsync | Id={id} Name={dto.DeviceTypeName} User={editedBy}");
+
             return _repo.UpdateAsync(id, dto, editedBy, reasonText.Trim(), ct);
         }
 
@@ -47,6 +59,9 @@ namespace HRMS_Application.Services.Attendance
             Guard.Positive(id, nameof(id));
             Guard.Positive(editedBy, nameof(editedBy));
             Guard.Reason(reasonText);
+
+            AppLogger.Info($"DeviceTypeService.ActivateAsync | Id={id} Active={active} User={editedBy}");
+
             return _repo.ActivateAsync(id, active, editedBy, reasonText.Trim(), ct);
         }
 
@@ -55,6 +70,9 @@ namespace HRMS_Application.Services.Attendance
             Guard.Positive(id, nameof(id));
             Guard.Positive(editedBy, nameof(editedBy));
             Guard.Reason(reasonText);
+
+            AppLogger.Info($"DeviceTypeService.DeleteAsync | Id={id} User={editedBy}");
+
             return _repo.SoftDeleteAsync(id, editedBy, reasonText.Trim(), ct);
         }
     }

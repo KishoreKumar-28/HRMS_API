@@ -1,9 +1,11 @@
 ﻿using HRMS_Application.Interfaces.CertificationCourse;
 using HRMS_Domain.Models.DTOs.CertificationCourse;
+using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace HRMS_API.Controllers.CertificationCourseController
 {
@@ -23,6 +25,7 @@ namespace HRMS_API.Controllers.CertificationCourseController
 
         [HttpPost]
         [Authorize]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -46,6 +49,7 @@ namespace HRMS_API.Controllers.CertificationCourseController
 
         [HttpPut]
         [Authorize]
+        [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -68,6 +72,7 @@ namespace HRMS_API.Controllers.CertificationCourseController
 
         [HttpGet]
         [Authorize]
+        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -87,6 +92,7 @@ namespace HRMS_API.Controllers.CertificationCourseController
 
         [HttpDelete]
         [Authorize]
+        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -112,6 +118,7 @@ namespace HRMS_API.Controllers.CertificationCourseController
         // HR use
         [HttpPatch("status")]
         [Authorize(Roles = "HR Manager")]
+        [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -128,6 +135,7 @@ namespace HRMS_API.Controllers.CertificationCourseController
 
         [Authorize(Roles = "HR Manager")]
         [HttpGet("by-status")]
+        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
