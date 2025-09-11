@@ -3,9 +3,9 @@ using System.Collections.Generic;
 
 namespace HRMS_Domain.Models.Entity;
 
-public partial class Reason
+public partial class AuditLog
 {
-    public long ReasonId { get; set; }
+    public long AuditId { get; set; }
 
     public string? TableName { get; set; }
 
@@ -15,7 +15,7 @@ public partial class Reason
 
     public string? NewValue { get; set; }
 
-    public string? ReasonText { get; set; }
+    public string? AuditInfo { get; set; }
 
     public int? EditBy { get; set; }
 

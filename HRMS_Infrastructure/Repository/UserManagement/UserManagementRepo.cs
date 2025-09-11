@@ -115,9 +115,9 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 EditedAt = u.EditedAt,
 
                 ReasonId = u.ReasonId,          
-                ReasonName = _hRMSDbContext.Reasons
-             .Where(r => r.ReasonId == u.ReasonId)
-             .Select(r => r.ReasonText)
+                ReasonName = _hRMSDbContext.AuditLogs
+             .Where(r => r.AuditId == u.ReasonId)
+             .Select(r => r.AuditInfo)
              .FirstOrDefault(),
                 IsProbation = u.IsProbation,
                 IsConfirmed = u.IsConfirmed,
@@ -195,22 +195,22 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 await _hRMSDbContext.SaveChangesAsync(ct); // UserId generated
 
                 // Step 2: Create Reason with UserId
-                var reason = new Reason
+                var reason = new AuditLog
                 {
                     TableName = nameof(User),
                     RecordId = user.UserId,
                     OldValue = null,
                     NewValue = JsonSerializer.Serialize(user, new JsonSerializerOptions { IgnoreNullValues = true }),
-                    ReasonText = "Created new user",
+                    AuditInfo = "Created new user",
                     EditBy = dto.CreatedBy.Value,
                     EditedAt = DateTime.UtcNow
                 };
 
-                _hRMSDbContext.Reasons.Add(reason);
+                _hRMSDbContext.AuditLogs.Add(reason);
                 await _hRMSDbContext.SaveChangesAsync(ct); // ReasonId generated
 
                 // Step 3: Update User with ReasonId
-                user.ReasonId = reason.ReasonId;
+                user.ReasonId = reason.AuditId;
                 await _hRMSDbContext.SaveChangesAsync(ct);
 
                 // Commit everything in one transaction
@@ -296,7 +296,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 user.ConfirmedDate = dto.ConfirmedDate;
 
                 // Reason log
-                var reason = new Reason
+                var reason = new AuditLog
                 {
                     TableName = nameof(User),
                     RecordId = user.UserId,
@@ -320,18 +320,18 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                         user.ConfirmedDate,
                         user.IsActive
                     }),
-                    ReasonText = dto.ReasonToEdit ?? "Updated user",
+                    AuditInfo = dto.ReasonToEdit ?? "Updated user",
                     EditBy = dto.EditedBy,
                     EditedAt = DateTime.UtcNow
                 };
 
-                _hRMSDbContext.Reasons.Add(reason);
+                _hRMSDbContext.AuditLogs.Add(reason);
 
                 // Save both user + reason in one go
                 await _hRMSDbContext.SaveChangesAsync(ct);
 
                 // Link reason back to user
-                user.ReasonId = reason.ReasonId;
+                user.ReasonId = reason.AuditId;
 
                 await _hRMSDbContext.SaveChangesAsync(ct);
 
@@ -370,7 +370,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
            
                 // Reason log
-                var reason = new Reason
+                var reason = new AuditLog
                 {
                     TableName = nameof(User),
                     RecordId = user.UserId,
@@ -384,18 +384,18 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                         user.IsActive,
                         user.RelievedDate
                     }),
-                    ReasonText = string.IsNullOrWhiteSpace(reasonText) ? "Soft deleted user" : reasonText,
+                    AuditInfo = string.IsNullOrWhiteSpace(reasonText) ? "Soft deleted user" : reasonText,
                     EditBy = deletedBy,
                     EditedAt = DateTime.UtcNow
                 };
 
-                _hRMSDbContext.Reasons.Add(reason);
+                _hRMSDbContext.AuditLogs.Add(reason);
 
                 // Save both User + Reason in one go
                 await _hRMSDbContext.SaveChangesAsync(ct);
 
                 // Now update User with generated ReasonId
-                user.ReasonId = reason.ReasonId;
+                user.ReasonId = reason.AuditId;
                 await _hRMSDbContext.SaveChangesAsync(ct);
 
                 await transaction.CommitAsync(ct);

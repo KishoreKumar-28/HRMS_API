@@ -27,7 +27,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                         from createdByUser in createdByGroup.DefaultIfEmpty()
                         join editedByUser in _hRMSDbContext.Users on d.EditedBy equals editedByUser.UserId into editedByGroup
                         from editedByUser in editedByGroup.DefaultIfEmpty()
-                        join reason in _hRMSDbContext.Reasons on d.ReasonId equals reason.ReasonId into reasonGroup
+                        join reason in _hRMSDbContext.AuditLogs on d.ReasonId equals reason.AuditId into reasonGroup
                         from reason in reasonGroup.DefaultIfEmpty()
                         where (!userId.HasValue || d.UserId == userId)
                            && (!dlId.HasValue || d.Dlid == dlId)
@@ -53,7 +53,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                             CreatedAt = d.CreatedAt,
                             EditedAt = d.EditedAt,
                             ReasonId = d.ReasonId,
-                            ReasonName = reason.ReasonText
+                            ReasonName = reason.AuditInfo
                         };
 
             return await query.ToListAsync(ct);
@@ -89,7 +89,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 await _hRMSDbContext.SaveChangesAsync(ct); // generates Dlid
 
                 // Step 2: Create reason log
-                var reason = new Reason
+                var reason = new AuditLog
                 {
                     TableName = nameof(DrivingDatum),
                     RecordId = entity.Dlid,
@@ -108,17 +108,17 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                         entity.ValidYear,
                         entity.IsActive
                     }),
-                    ReasonText = "Created new driving data",
+                    AuditInfo = "Created new driving data",
                     EditBy = dto.CreatedBy,
                     EditedAt = DateTime.UtcNow
                 };
 
-                _hRMSDbContext.Reasons.Add(reason);
+                _hRMSDbContext.AuditLogs.Add(reason);
 
                 // Step 3: Save reason + link ReasonId
                 await _hRMSDbContext.SaveChangesAsync(ct);
 
-                entity.ReasonId = reason.ReasonId;
+                entity.ReasonId = reason.AuditId;
                 await _hRMSDbContext.SaveChangesAsync(ct);
 
                 await transaction.CommitAsync(ct);
@@ -188,24 +188,24 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
      
                 // Reason log
-                var reason = new Reason
+                var reason = new AuditLog
                 {
                     TableName = nameof(DrivingDatum),
                     RecordId = entity.Dlid,
                     OldValue = oldSnapshot,
                     NewValue = newSnapshot,
-                    ReasonText = dto.ReasonToEdit ?? "Updated driving data",
+                    AuditInfo = dto.ReasonToEdit ?? "Updated driving data",
                     EditBy = dto.EditedBy,
                     EditedAt = DateTime.UtcNow
                 };
 
-                _hRMSDbContext.Reasons.Add(reason);
+                _hRMSDbContext.AuditLogs.Add(reason);
 
                 // Save entity + reason in one go
                 await _hRMSDbContext.SaveChangesAsync(ct);
 
                 // Link ReasonId
-                entity.ReasonId = reason.ReasonId;
+                entity.ReasonId = reason.AuditId;
                 await _hRMSDbContext.SaveChangesAsync(ct);
 
                 await transaction.CommitAsync(ct);
@@ -228,21 +228,21 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
             await _hRMSDbContext.SaveChangesAsync(ct);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = "DrivingData",
                 RecordId = entity.Dlid,
                 OldValue = oldSnapshot,
                 NewValue = JsonSerializer.Serialize(entity),
-                ReasonText = reasonText ?? "Soft deleted driving data",
+                AuditInfo = reasonText ?? "Soft deleted driving data",
                 EditBy = deletedBy,
                 EditedAt = DateTime.UtcNow
             };
 
-            _hRMSDbContext.Reasons.Add(reason);
+            _hRMSDbContext.AuditLogs.Add(reason);
             await _hRMSDbContext.SaveChangesAsync(ct);
 
-            entity.ReasonId = reason.ReasonId;
+            entity.ReasonId = reason.AuditId;
             await _hRMSDbContext.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
 

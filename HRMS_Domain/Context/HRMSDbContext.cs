@@ -28,6 +28,15 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<AttendanceStatusMaster> AttendanceStatusMasters { get; set; }
 
+    public virtual DbSet<AuditLog> AuditLogs { get; set; }
+    public virtual DbSet<AuditLog202509> AuditLog202509s { get; set; }
+
+    public virtual DbSet<AuditLog202510> AuditLog202510s { get; set; }
+
+    public virtual DbSet<AuditLog202511> AuditLog202511s { get; set; }
+
+    public virtual DbSet<AuditLog202512> AuditLog202512s { get; set; }
+
     public virtual DbSet<AuthToken> AuthTokens { get; set; }
 
     public virtual DbSet<Branch> Branches { get; set; }
@@ -106,14 +115,6 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<PunchTypeMaster> PunchTypeMasters { get; set; }
 
-    public virtual DbSet<Reason202509> Reason202509s { get; set; }
-
-    public virtual DbSet<Reason202510> Reason202510s { get; set; }
-
-    public virtual DbSet<Reason202511> Reason202511s { get; set; }
-
-    public virtual DbSet<Reason202512> Reason202512s { get; set; }
-
     public virtual DbSet<RegularizationTypeMaster> RegularizationTypeMasters { get; set; }
 
     public virtual DbSet<Role> Roles { get; set; }
@@ -131,14 +132,9 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<User> Users { get; set; }
 
     public virtual DbSet<WeekSchedule> WeekSchedules { get; set; }
-    public virtual DbSet<Reason> Reasons { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<Reason>(entity =>
-        {
-            entity.ToTable("Reason");
-            entity.HasKey(e => e.ReasonId);
-        });
         modelBuilder.Entity<AchievementType>(entity =>
         {
             entity.HasKey(e => e.AchievementTypeId).HasName("AchievementTypes_pkey");
@@ -351,6 +347,66 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.AttendanceStatusMasterEditedByNavigations)
                 .HasForeignKey(d => d.EditedBy)
                 .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<AuditLog202509>(entity =>
+        {
+            entity.HasKey(e => new { e.AuditId, e.EditedAt }).HasName("AuditLog_2025_09_pkey");
+
+            entity.ToTable("AuditLog_2025_09");
+
+            entity.Property(e => e.AuditId)
+                .ValueGeneratedOnAdd()
+                .UseIdentityAlwaysColumn()
+                .HasIdentityOptions(null, 0L, 0L, 0L, null, 0L);
+            entity.Property(e => e.EditedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.AuditInfo).HasColumnName("Audit_Info");
+            entity.Property(e => e.TableName).HasMaxLength(150);
+        });
+
+        modelBuilder.Entity<AuditLog202510>(entity =>
+        {
+            entity.HasKey(e => new { e.AuditId, e.EditedAt }).HasName("AuditLog_2025_10_pkey");
+
+            entity.ToTable("AuditLog_2025_10");
+
+            entity.Property(e => e.AuditId)
+                .ValueGeneratedOnAdd()
+                .UseIdentityAlwaysColumn()
+                .HasIdentityOptions(null, 0L, 0L, 0L, null, 0L);
+            entity.Property(e => e.EditedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.AuditInfo).HasColumnName("Audit_Info");
+            entity.Property(e => e.TableName).HasMaxLength(150);
+        });
+
+        modelBuilder.Entity<AuditLog202511>(entity =>
+        {
+            entity.HasKey(e => new { e.AuditId, e.EditedAt }).HasName("AuditLog_2025_11_pkey");
+
+            entity.ToTable("AuditLog_2025_11");
+
+            entity.Property(e => e.AuditId)
+                .ValueGeneratedOnAdd()
+                .UseIdentityAlwaysColumn()
+                .HasIdentityOptions(null, 0L, 0L, 0L, null, 0L);
+            entity.Property(e => e.EditedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.AuditInfo).HasColumnName("Audit_Info");
+            entity.Property(e => e.TableName).HasMaxLength(150);
+        });
+
+        modelBuilder.Entity<AuditLog202512>(entity =>
+        {
+            entity.HasKey(e => new { e.AuditId, e.EditedAt }).HasName("AuditLog_2025_12_pkey");
+
+            entity.ToTable("AuditLog_2025_12");
+
+            entity.Property(e => e.AuditId)
+                .ValueGeneratedOnAdd()
+                .UseIdentityAlwaysColumn()
+                .HasIdentityOptions(null, 0L, 0L, 0L, null, 0L);
+            entity.Property(e => e.EditedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.AuditInfo).HasColumnName("Audit_Info");
+            entity.Property(e => e.TableName).HasMaxLength(150);
         });
 
         modelBuilder.Entity<AuthToken>(entity =>
@@ -1321,50 +1377,6 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.PunchTypeMasterEditedByNavigations)
                 .HasForeignKey(d => d.EditedBy)
                 .OnDelete(DeleteBehavior.SetNull);
-        });
-
-        modelBuilder.Entity<Reason202509>(entity =>
-        {
-            entity.HasKey(e => new { e.ReasonId, e.EditedAt }).HasName("Reason_2025_09_pkey");
-
-            entity.ToTable("Reason_2025_09");
-
-            entity.Property(e => e.ReasonId).HasDefaultValueSql("nextval('\"Reason_ReasonId_seq\"'::regclass)");
-            entity.Property(e => e.EditedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.TableName).HasMaxLength(150);
-        });
-
-        modelBuilder.Entity<Reason202510>(entity =>
-        {
-            entity.HasKey(e => new { e.ReasonId, e.EditedAt }).HasName("Reason_2025_10_pkey");
-
-            entity.ToTable("Reason_2025_10");
-
-            entity.Property(e => e.ReasonId).HasDefaultValueSql("nextval('\"Reason_ReasonId_seq\"'::regclass)");
-            entity.Property(e => e.EditedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.TableName).HasMaxLength(150);
-        });
-
-        modelBuilder.Entity<Reason202511>(entity =>
-        {
-            entity.HasKey(e => new { e.ReasonId, e.EditedAt }).HasName("Reason_2025_11_pkey");
-
-            entity.ToTable("Reason_2025_11");
-
-            entity.Property(e => e.ReasonId).HasDefaultValueSql("nextval('\"Reason_ReasonId_seq\"'::regclass)");
-            entity.Property(e => e.EditedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.TableName).HasMaxLength(150);
-        });
-
-        modelBuilder.Entity<Reason202512>(entity =>
-        {
-            entity.HasKey(e => new { e.ReasonId, e.EditedAt }).HasName("Reason_2025_12_pkey");
-
-            entity.ToTable("Reason_2025_12");
-
-            entity.Property(e => e.ReasonId).HasDefaultValueSql("nextval('\"Reason_ReasonId_seq\"'::regclass)");
-            entity.Property(e => e.EditedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.TableName).HasMaxLength(150);
         });
 
         modelBuilder.Entity<RegularizationTypeMaster>(entity =>
