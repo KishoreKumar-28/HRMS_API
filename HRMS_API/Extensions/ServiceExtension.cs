@@ -53,6 +53,10 @@ using HRMS_Infrastructure.Repository.HolidaysRepository;
 using HRMS_Infrastructure.Repository.Masters;
 using HRMS_Infrastructure.Repository.UserManagement;
 using Microsoft.Extensions.DependencyInjection;
+using HRMS_Infrastructure.Interfaces.EmployeeBankInfoRepository;
+using HRMS_Infrastructure.Repository.EmployeeBankInfoRepository;
+using HRMS_Application.Interfaces.EmployeeBankInfoService;
+using HRMS_Application.Services.EmployeeBankInfoService;
 
 namespace HRMS_API.Extensions
 {
@@ -125,7 +129,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IHolidayService, HolidayService>();
             services.AddScoped<IEmployeeTypeRepository, EmployeeTypeRepository>();
             services.AddScoped<IEmployeeTypeService, EmployeeTypeService>();
-            
+            services.AddScoped<IEmployeeBankInfoRepository, EmployeeBankInfoRepository>();
+            services.AddScoped<IEmployeeBankInfoService, EmployeeBankInfoService>();
             return services;
         }
     }
