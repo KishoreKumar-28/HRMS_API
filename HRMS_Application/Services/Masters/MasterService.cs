@@ -397,51 +397,29 @@ namespace HRMS_Application.Services.Masters
         }
 
 
-        public async Task<IEnumerable<Shift>> GetShiftsAsync(int? id, string? name)
+        public async Task<IEnumerable<ShiftDto>> GetShiftsAsync(
+             int? shiftId = null,
+             bool? isActive = null,
+             CancellationToken ct = default)
         {
-            return await _masterRepository.GetShiftsAsync(id, name);
+            return await _masterRepository.GetShiftsAsync(shiftId, isActive, ct);
         }
 
-        public async Task AddShiftAsync(string shiftName, decimal startTime, decimal endTime, int userId)
+        public async Task<bool> CreateShiftAsync(ShiftInDto dto, int userIdFromToken, CancellationToken ct = default)
         {
-            if (string.IsNullOrWhiteSpace(shiftName))
-                throw new ArgumentException("ShiftName cannot be null or empty", nameof(shiftName));
-
-            var existingShifts = await _masterRepository.GetShiftsAsync(null, shiftName);
-            if (existingShifts.Any(s => s.ShiftName.Equals(shiftName, StringComparison.OrdinalIgnoreCase)))
-                throw new InvalidOperationException($"Shift '{shiftName}' already exists.");
-
-            await _masterRepository.AddShiftAsync(shiftName, startTime, endTime, userId);
+            return await _masterRepository.CreateShiftAsync(dto, userIdFromToken, ct);
         }
 
-        public async Task<bool> UpdateShiftAsync(int id, string shiftName, decimal startTime, decimal endTime, int userId)
+        public async Task<bool> UpdateShiftAsync(ShiftUpdateDto dto, int userIdFromToken, CancellationToken ct = default)
         {
-            if (string.IsNullOrWhiteSpace(shiftName))
-                throw new ArgumentException("ShiftName cannot be null or empty", nameof(shiftName));
-
-            
-            var existingShifts = await _masterRepository.GetShiftsAsync(null, shiftName);
-            if (existingShifts.Any(s => s.ShiftId != id && s.ShiftName.Equals(shiftName, StringComparison.OrdinalIgnoreCase)))
-                throw new InvalidOperationException($"Shift '{shiftName}' already exists.");
-
-            var updated = await _masterRepository.UpdateShiftAsync(id, shiftName, startTime, endTime, userId);
-            if (!updated)
-                throw new InvalidOperationException($"Shift with Id {id} not found for update.");
-
-            return updated;
+            return await _masterRepository.UpdateShiftAsync(dto, userIdFromToken, ct);
         }
 
-        public async Task<bool> DeleteShiftAsync(int id, int userId)
+        public async Task<bool> DeleteShiftAsync(int shiftId, int deletedBy, string reasonText, CancellationToken ct = default)
         {
-            if (id <= 0)
-                throw new ArgumentException("Id must be greater than 0.", nameof(id));
-
-            var deleted = await _masterRepository.DeleteShiftAsync(id, userId);
-            if (!deleted)
-                throw new InvalidOperationException($"Shift with Id {id} not found for deletion.");
-
-            return deleted;
+            return await _masterRepository.DeleteShiftAsync(shiftId, deletedBy, reasonText, ct);
         }
+
         public async Task<IEnumerable<AchievementType>> GetAchievementTypesAsync(int? id, string? typeName)
         {
             return await _masterRepository.GetAchievementTypesAsync(id, typeName);
@@ -650,6 +628,57 @@ namespace HRMS_Application.Services.Masters
             var deleted = await _masterRepository.DeleteMasterMetaAsync(id, userId);
             if (!deleted)
                 throw new InvalidOperationException($"MasterMeta with Id {id} not found for deletion.");
+
+            return deleted;
+        }
+        public async Task<IEnumerable<ShiftType>> GetShiftTypesAsync(int? id, string? name)
+        {
+            return await _masterRepository.GetShiftTypesAsync(id, name);
+        }
+
+        // Add new ShiftType
+        public async Task AddShiftTypeAsync(string shiftTypeName, int userId)
+        {
+            shiftTypeName = shiftTypeName?.Trim() ?? string.Empty;
+
+            if (string.IsNullOrWhiteSpace(shiftTypeName))
+                throw new ArgumentException("ShiftTypeName cannot be null or empty", nameof(shiftTypeName));
+
+            var existing = await _masterRepository.GetShiftTypesAsync(null, shiftTypeName);
+            if (existing.Any(s => s.ShiftTypeName.Equals(shiftTypeName, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException($"ShiftType '{shiftTypeName}' already exists.");
+
+            await _masterRepository.AddShiftTypeAsync(shiftTypeName, userId);
+        }
+
+        // Update ShiftType
+        public async Task<bool> UpdateShiftTypeAsync(int id, string shiftTypeName, int userId)
+        {
+            shiftTypeName = shiftTypeName?.Trim() ?? string.Empty;
+
+            if (string.IsNullOrWhiteSpace(shiftTypeName))
+                throw new ArgumentException("ShiftTypeName cannot be null or empty", nameof(shiftTypeName));
+
+            var existing = await _masterRepository.GetShiftTypesAsync(null, shiftTypeName);
+            if (existing.Any(s => s.ShiftTypeId != id && s.ShiftTypeName.Equals(shiftTypeName, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException($"ShiftType '{shiftTypeName}' already exists.");
+
+            var updated = await _masterRepository.UpdateShiftTypeAsync(id, shiftTypeName, userId);
+            if (!updated)
+                throw new InvalidOperationException($"ShiftType with Id {id} not found for update.");
+
+            return updated;
+        }
+
+        // Soft delete ShiftType
+        public async Task<bool> DeleteShiftTypeAsync(int id, int userId)
+        {
+            if (id <= 0)
+                throw new ArgumentException("Id must be greater than 0.", nameof(id));
+
+            var deleted = await _masterRepository.DeleteShiftTypeAsync(id, userId);
+            if (!deleted)
+                throw new InvalidOperationException($"ShiftType with Id {id} not found for deletion.");
 
             return deleted;
         }

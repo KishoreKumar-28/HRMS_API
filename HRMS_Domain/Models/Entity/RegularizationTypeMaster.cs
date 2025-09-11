@@ -19,5 +19,13 @@ public partial class RegularizationTypeMaster
 
     public DateTime CreatedAt { get; set; }
 
+    public int? EditedBy { get; set; }
+
+    public DateTime? EditedAt { get; set; }
+
     public virtual ICollection<AttendanceRegularization> AttendanceRegularizations { get; set; } = new List<AttendanceRegularization>();
+
+    public virtual User CreatedByNavigation { get; set; } = null!;
+
+    public virtual User? EditedByNavigation { get; set; }
 }

@@ -1038,131 +1038,165 @@ namespace HRMS_Infrastructure.Repository.Masters
             return true;
         }
 
-        public async Task<IEnumerable<Shift>> GetShiftsAsync(int? id, string? name)
+        public async Task<IEnumerable<ShiftDto>> GetShiftsAsync(int? shiftId = null, bool? isActive = null, CancellationToken ct = default)
         {
-            var query = _context.Shifts.Where(s => s.IsActive == true).AsQueryable();
+            var query = from s in _context.Shifts
+                        join createdByUser in _context.Users on s.CreatedBy equals createdByUser.UserId into createdByGroup
+                        from createdByUser in createdByGroup.DefaultIfEmpty()
+                        join editedByUser in _context.Users on s.EditedBy equals editedByUser.UserId into editedByGroup
+                        from editedByUser in editedByGroup.DefaultIfEmpty()
+                        where (!shiftId.HasValue || s.ShiftId == shiftId)
+                           && (!isActive.HasValue || s.IsActive == isActive)
+                        select new ShiftDto
+                        {
+                            ShiftId = s.ShiftId,
+                            ShiftCode = s.ShiftCode,
+                            ShiftName = s.ShiftName,
+                            StartTime = s.StartTime,
+                            ShiftTypeId = s.ShiftTypeId,
+                            EndTime = s.EndTime,
+                            CrossMidnight = s.CrossMidnight,
+                            BreakMinutes = s.BreakMinutes,
+                            GraceInMinutes = s.GraceInMinutes,
+                            GraceOutMinutes = s.GraceOutMinutes,
+                            MinHours = s.MinHours,
+                            MaxHours = s.MaxHours,
+                            IsActive = s.IsActive,
+                            CreatedBy = s.CreatedBy,
+                            CreatedByName = createdByUser.UserName,
+                            EditedBy = s.EditedBy,
+                            EditedByName = editedByUser.UserName,
+                            CreatedAt = s.CreatedAt,
+                            EditedAt = s.EditedAt,
+                            ReasonId = s.ReasonId
+                        };
 
-            if (id.HasValue)
-                query = query.Where(s => s.ShiftId == id.Value);
-
-            if (!string.IsNullOrWhiteSpace(name))
-                query = query.Where(s => s.ShiftName.Contains(name));
-
-            return await query.ToListAsync();
+            return await query.ToListAsync(ct);
         }
 
-        public async Task AddShiftAsync(string shiftName, decimal startTime, decimal endTime, int userId)
+        public async Task<bool> CreateShiftAsync(ShiftInDto dto, int userId, CancellationToken ct = default)
         {
-            if (string.IsNullOrWhiteSpace(shiftName))
-                throw new ArgumentException("ShiftName cannot be null or empty.", nameof(shiftName));
-
-            var shift = new Shift
+            var entity = new Shift
             {
-                ShiftName = shiftName,
-                StartTime = startTime,
-                EndTime = endTime,
+                ShiftCode = dto.ShiftCode,
+                ShiftTypeId = dto.ShiftTypeId,
+                ShiftName = dto.ShiftName,
+                StartTime = dto.StartTime,
+                EndTime = dto.EndTime,
+                CrossMidnight = dto.CrossMidnight,
+                BreakMinutes = dto.BreakMinutes,
+                GraceInMinutes = dto.GraceInMinutes,
+                GraceOutMinutes = dto.GraceOutMinutes,
+                MinHours = dto.MinHours,
+                MaxHours = dto.MaxHours,
                 IsActive = true,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow
             };
 
-            _context.Shifts.Add(shift);
-            await _context.SaveChangesAsync();
-
-            var newValueJson = JsonSerializer.Serialize(shift);
+            using var transaction = await _context.Database.BeginTransactionAsync(ct);
+            _context.Shifts.Add(entity);
+            await _context.SaveChangesAsync(ct);
 
             var reason = new Reason
             {
-                TableName = nameof(Shift),
-                RecordId = shift.ShiftId,
+                TableName = "Shift",
+                RecordId = entity.ShiftId,
                 OldValue = null,
-                NewValue = newValueJson,
-                ReasonText = "Shift Created",
+                NewValue = JsonSerializer.Serialize(entity),
+                ReasonText = "Created new shift record",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
             _context.Reasons.Add(reason);
-            await _context.SaveChangesAsync();
+            await _context.SaveChangesAsync(ct);
 
-            shift.ReasonId = reason.ReasonId;
-            _context.Shifts.Update(shift);
-            await _context.SaveChangesAsync();
-        }
-
-        public async Task<bool> UpdateShiftAsync(int id, string shiftName, decimal startTime, decimal endTime, int userId)
-        {
-            var shift = await _context.Set<Shift>().FindAsync(id);
-            if (shift == null || string.IsNullOrWhiteSpace(shiftName))
-                return false;
-
-            var oldValueJson = JsonSerializer.Serialize(shift);
-
-            shift.ShiftName = shiftName;
-            shift.StartTime = startTime;
-            shift.EndTime = endTime;
-            shift.EditedBy = userId;
-            shift.EditedAt = DateTime.UtcNow;
-
-            await _context.SaveChangesAsync();
-
-            var newValueJson = JsonSerializer.Serialize(shift);
-
-            var reason = new Reason
-            {
-                TableName = nameof(Shift),
-                RecordId = shift.ShiftId,
-                OldValue = oldValueJson,
-                NewValue = newValueJson,
-                ReasonText = "Shift Updated",
-                EditBy = userId,
-                EditedAt = DateTime.UtcNow
-            };
-
-            _context.Reasons.Add(reason);
-            await _context.SaveChangesAsync();
-
-            shift.ReasonId = reason.ReasonId;
-            _context.Shifts.Update(shift);
-            await _context.SaveChangesAsync();
+            entity.ReasonId = reason.ReasonId;
+            await _context.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
 
             return true;
         }
 
-        public async Task<bool> DeleteShiftAsync(int id, int userId)
+        public async Task<bool> UpdateShiftAsync(ShiftUpdateDto dto, int userId, CancellationToken ct = default)
         {
-            var shift = await _context.Set<Shift>().FindAsync(id);
-            if (shift == null)
-                return false;
+            var entity = await _context.Shifts.FindAsync(dto.ShiftId);
+            if (entity == null) throw new KeyNotFoundException($"Shift record {dto.ShiftId} not found.");
 
-            var oldValueJson = JsonSerializer.Serialize(shift);
+            var oldSnapshot = JsonSerializer.Serialize(entity);
 
-            shift.IsActive = false;
-            shift.EditedBy = userId;
-            shift.EditedAt = DateTime.UtcNow;
+            entity.ShiftCode = dto.ShiftCode;
+            entity.ShiftTypeId = dto.ShiftTypeId;
+            entity.ShiftName = dto.ShiftName;
+            entity.StartTime = dto.StartTime;
+            entity.EndTime = dto.EndTime;
+            entity.CrossMidnight = dto.CrossMidnight;
+            entity.BreakMinutes = dto.BreakMinutes;
+            entity.GraceInMinutes = dto.GraceInMinutes;
+            entity.GraceOutMinutes = dto.GraceOutMinutes;
+            entity.MinHours = dto.MinHours;
+            entity.MaxHours = dto.MaxHours;
+            entity.EditedBy = userId;
+            entity.EditedAt = DateTime.UtcNow;
 
-            _context.Shifts.Update(shift);
-            await _context.SaveChangesAsync();
+            using var transaction = await _context.Database.BeginTransactionAsync(ct);
+            await _context.SaveChangesAsync(ct);
 
-            var newValueJson = JsonSerializer.Serialize(shift);
+            var newSnapshot = JsonSerializer.Serialize(entity);
 
             var reason = new Reason
             {
-                TableName = nameof(Shift),
-                RecordId = shift.ShiftId,
-                OldValue = oldValueJson,
-                NewValue = newValueJson,
-                ReasonText = "Shift marked as inactive (soft delete)",
+                TableName = "Shift",
+                RecordId = entity.ShiftId,
+                OldValue = oldSnapshot,
+                NewValue = newSnapshot,
+                ReasonText = dto.ReasonToEdit ?? "Updated shift record",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
             _context.Reasons.Add(reason);
-            await _context.SaveChangesAsync();
+            await _context.SaveChangesAsync(ct);
 
-            shift.ReasonId = reason.ReasonId;
-            _context.Shifts.Update(shift);
-            await _context.SaveChangesAsync();
+            entity.ReasonId = reason.ReasonId;
+            await _context.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+
+            return true;
+        }
+
+        public async Task<bool> DeleteShiftAsync(int shiftId, int deletedBy, string reasonText, CancellationToken ct = default)
+        {
+            var entity = await _context.Shifts.FindAsync(shiftId);
+            if (entity == null) throw new KeyNotFoundException($"Shift record {shiftId} not found.");
+
+            var oldSnapshot = JsonSerializer.Serialize(entity);
+
+            entity.IsActive = false;
+            entity.EditedBy = deletedBy;
+            entity.EditedAt = DateTime.UtcNow;
+
+            using var transaction = await _context.Database.BeginTransactionAsync(ct);
+            await _context.SaveChangesAsync(ct);
+
+            var reason = new Reason
+            {
+                TableName = "Shift",
+                RecordId = entity.ShiftId,
+                OldValue = oldSnapshot,
+                NewValue = JsonSerializer.Serialize(entity),
+                ReasonText = reasonText ?? "Soft deleted shift record",
+                EditBy = deletedBy,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync(ct);
+
+            entity.ReasonId = reason.ReasonId;
+            await _context.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
 
             return true;
         }
@@ -1746,6 +1780,135 @@ namespace HRMS_Infrastructure.Repository.Masters
             master.ReasonId = reason.ReasonId;
             _context.Set<MasterMetum>().Update(master);
             await _context.SaveChangesAsync();
+
+            return true;
+        }
+        public async Task<IEnumerable<ShiftType>> GetShiftTypesAsync(int? id, string? name, CancellationToken ct = default)
+        {
+            var query = _context.Set<ShiftType>()
+                                .Where(s => s.IsActive)
+                                .AsQueryable();
+
+            if (id.HasValue)
+                query = query.Where(s => s.ShiftTypeId == id.Value);
+
+            if (!string.IsNullOrWhiteSpace(name))
+                query = query.Where(s => s.ShiftTypeName.Contains(name));
+
+            return await query.ToListAsync(ct);
+        }
+
+        // Add new ShiftType
+        public async Task AddShiftTypeAsync(string shiftTypeName, int userId, CancellationToken ct = default)
+        {
+            if (string.IsNullOrWhiteSpace(shiftTypeName))
+                throw new ArgumentException("ShiftTypeName cannot be null or empty.", nameof(shiftTypeName));
+
+            var entity = new ShiftType
+            {
+                ShiftTypeName = shiftTypeName,
+                IsActive = true,
+                CreatedBy = userId,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            _context.Set<ShiftType>().Add(entity);
+            await _context.SaveChangesAsync(ct);
+
+            var newValueJson = JsonSerializer.Serialize(entity);
+
+            var reason = new Reason
+            {
+                TableName = nameof(ShiftType),
+                RecordId = entity.ShiftTypeId,
+                OldValue = null,
+                NewValue = newValueJson,
+                ReasonText = "ShiftType Created",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Set<Reason>().Add(reason);
+            await _context.SaveChangesAsync(ct);
+
+            entity.ReasonId = reason.ReasonId;
+            _context.Set<ShiftType>().Update(entity);
+            await _context.SaveChangesAsync(ct);
+        }
+
+        // Update existing ShiftType
+        public async Task<bool> UpdateShiftTypeAsync(int id, string shiftTypeName, int userId, CancellationToken ct = default)
+        {
+            var entity = await _context.Set<ShiftType>().FindAsync(new object[] { id }, ct);
+            if (entity == null || string.IsNullOrWhiteSpace(shiftTypeName))
+                return false;
+
+            var oldValueJson = JsonSerializer.Serialize(entity);
+
+            entity.ShiftTypeName = shiftTypeName;
+            entity.EditedBy = userId;
+            entity.EditedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync(ct);
+
+            var newValueJson = JsonSerializer.Serialize(entity);
+
+            var reason = new Reason
+            {
+                TableName = nameof(ShiftType),
+                RecordId = entity.ShiftTypeId,
+                OldValue = oldValueJson,
+                NewValue = newValueJson,
+                ReasonText = "ShiftType Updated",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Set<Reason>().Add(reason);
+            await _context.SaveChangesAsync(ct);
+
+            entity.ReasonId = reason.ReasonId;
+            _context.Set<ShiftType>().Update(entity);
+            await _context.SaveChangesAsync(ct);
+
+            return true;
+        }
+
+        // Soft delete ShiftType
+        public async Task<bool> DeleteShiftTypeAsync(int id, int userId, CancellationToken ct = default)
+        {
+            var entity = await _context.Set<ShiftType>().FindAsync(new object[] { id }, ct);
+            if (entity == null)
+                return false;
+
+            var oldValueJson = JsonSerializer.Serialize(entity);
+
+            entity.IsActive = false;
+            entity.EditedBy = userId;
+            entity.EditedAt = DateTime.UtcNow;
+
+            _context.Set<ShiftType>().Update(entity);
+            await _context.SaveChangesAsync(ct);
+
+            var newValueJson = JsonSerializer.Serialize(entity);
+
+            var reason = new Reason
+            {
+                TableName = nameof(ShiftType),
+                RecordId = entity.ShiftTypeId,
+                OldValue = oldValueJson,
+                NewValue = newValueJson,
+                ReasonText = "ShiftType marked as inactive (soft delete)",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+
+            _context.Set<Reason>().Add(reason);
+            await _context.SaveChangesAsync(ct);
+
+            entity.ReasonId = reason.ReasonId;
+            _context.Set<ShiftType>().Update(entity);
+            await _context.SaveChangesAsync(ct);
 
             return true;
         }

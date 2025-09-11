@@ -1,6 +1,8 @@
-using HRMS_Domain.Utilities.ExceptionHandling;
+using HRMS_API.Extensions;
 using HRMS_Application.Configuration.NewFolder;
 using HRMS_Domain.Context;
+using HRMS_Domain.Utilities.ExceptionHandling;
+using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.RateLimiting;
 using HRMS_Infrastructure.Configuration.Masters;
 using Microsoft.AspNetCore.Builder;
@@ -8,6 +10,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 using HRMS_API.Extensions;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Models.DTOs.Attendance;
+using System.Reflection;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
@@ -18,6 +22,7 @@ builder.Services.AddDbContext<HRMSDbContext>(options =>
 builder.Services.AddJwtAuth(builder.Configuration);
 builder.Services.AddGlobalExceptionHandling();
 builder.Services.AddHrmsRateLimiting();
+builder.Services.Configure<AttendanceRulesOptions>(builder.Configuration.GetSection("AttendanceRules"));
 
 
 builder.Services.AddMasterRepository();
@@ -54,10 +59,10 @@ builder.Services.AddSwaggerGen(c =>
             Array.Empty<string>()
         }
     });
+    c.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory,
+        $"{Assembly.GetExecutingAssembly().GetName().Name}.xml"));
 });
 
-builder.Services.AddDbContext<HRMSDbContext>(options =>
-options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {

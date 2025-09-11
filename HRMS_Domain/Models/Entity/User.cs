@@ -67,9 +67,19 @@ public partial class User
 
     public virtual ICollection<AttendanceException> AttendanceExceptions { get; set; } = new List<AttendanceException>();
 
-    public virtual ICollection<AttendancePunch> AttendancePunches { get; set; } = new List<AttendancePunch>();
+    public virtual ICollection<AttendanceLocation> AttendanceLocationCreatedByNavigations { get; set; } = new List<AttendanceLocation>();
+
+    public virtual ICollection<AttendanceLocation> AttendanceLocationEditedByNavigations { get; set; } = new List<AttendanceLocation>();
+
+    public virtual ICollection<AttendancePunch> AttendancePunchCreatedByNavigations { get; set; } = new List<AttendancePunch>();
+
+    public virtual ICollection<AttendancePunch> AttendancePunchUsers { get; set; } = new List<AttendancePunch>();
 
     public virtual ICollection<AttendanceRegularization> AttendanceRegularizations { get; set; } = new List<AttendanceRegularization>();
+
+    public virtual ICollection<AttendanceStatusMaster> AttendanceStatusMasterCreatedByNavigations { get; set; } = new List<AttendanceStatusMaster>();
+
+    public virtual ICollection<AttendanceStatusMaster> AttendanceStatusMasterEditedByNavigations { get; set; } = new List<AttendanceStatusMaster>();
 
     public virtual ICollection<AuthToken> AuthTokens { get; set; } = new List<AuthToken>();
 
@@ -95,7 +105,9 @@ public partial class User
 
     public virtual User? CreatedByNavigation { get; set; }
 
-    public virtual ICollection<DailyAttendance> DailyAttendances { get; set; } = new List<DailyAttendance>();
+    public virtual ICollection<DailyAttendance> DailyAttendanceCreatedByNavigations { get; set; } = new List<DailyAttendance>();
+
+    public virtual ICollection<DailyAttendance> DailyAttendanceUsers { get; set; } = new List<DailyAttendance>();
 
     public virtual Department? Department { get; set; }
 
@@ -108,6 +120,10 @@ public partial class User
     public virtual ICollection<Designation> DesignationCreatedByNavigations { get; set; } = new List<Designation>();
 
     public virtual ICollection<Designation> DesignationEditedByNavigations { get; set; } = new List<Designation>();
+
+    public virtual ICollection<DeviceTypeMaster> DeviceTypeMasterCreatedByNavigations { get; set; } = new List<DeviceTypeMaster>();
+
+    public virtual ICollection<DeviceTypeMaster> DeviceTypeMasterEditedByNavigations { get; set; } = new List<DeviceTypeMaster>();
 
     public virtual ICollection<DeviceUserMap> DeviceUserMaps { get; set; } = new List<DeviceUserMap>();
 
@@ -192,6 +208,18 @@ public partial class User
     public virtual ICollection<PreviousEmployment> PreviousEmploymentEditedByNavigations { get; set; } = new List<PreviousEmployment>();
 
     public virtual ICollection<PreviousEmployment> PreviousEmploymentUsers { get; set; } = new List<PreviousEmployment>();
+
+    public virtual ICollection<PunchModeMaster> PunchModeMasterCreatedByNavigations { get; set; } = new List<PunchModeMaster>();
+
+    public virtual ICollection<PunchModeMaster> PunchModeMasterEditedByNavigations { get; set; } = new List<PunchModeMaster>();
+
+    public virtual ICollection<PunchTypeMaster> PunchTypeMasterCreatedByNavigations { get; set; } = new List<PunchTypeMaster>();
+
+    public virtual ICollection<PunchTypeMaster> PunchTypeMasterEditedByNavigations { get; set; } = new List<PunchTypeMaster>();
+
+    public virtual ICollection<RegularizationTypeMaster> RegularizationTypeMasterCreatedByNavigations { get; set; } = new List<RegularizationTypeMaster>();
+
+    public virtual ICollection<RegularizationTypeMaster> RegularizationTypeMasterEditedByNavigations { get; set; } = new List<RegularizationTypeMaster>();
 
     public virtual User? ReportingToNavigation { get; set; }
 
