@@ -130,7 +130,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeBankInfoRepository
             _context.Reasons.Add(reason);
             await _context.SaveChangesAsync(cancellationToken);
 
-            existingBankInfo.ReasonId = reason.RecordId;
+            existingBankInfo.ReasonId = reason.ReasonId;
             _context.EmployeeBankInfos.Update(existingBankInfo);
             await _context.SaveChangesAsync(cancellationToken);
 
@@ -228,6 +228,119 @@ namespace HRMS_Infrastructure.Repository.EmployeeBankInfoRepository
         }
 
         // HR use
+        public async Task UpdateEmployeeBankStatus(int bankInfoId, int statusId, int userId, CancellationToken cancellationToken = default)
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+
+            var employeeBank = await _context.EmployeeBankInfos
+                .FirstOrDefaultAsync(b => b.BankInfoId == bankInfoId && b.IsActive == true, cancellationToken);
+
+            if (employeeBank == null)
+            {
+                throw new Exception("Employee Bank record not found.");
+            }
+
+            var newStatus = await _context.Statuses
+                .FirstOrDefaultAsync(x => x.StatusId == statusId, cancellationToken);
+
+            if (newStatus == null)
+            {
+                throw new ArgumentException($"Status ID '{statusId}' not found in the database.");
+            }
+
+            var pendingStatus = await _context.Statuses.FirstOrDefaultAsync(x => x.StatusAction == "Pending", cancellationToken);
+            var approvedStatus = await _context.Statuses.FirstOrDefaultAsync(x => x.StatusAction == "Approved", cancellationToken);
+            var rejectedStatus = await _context.Statuses.FirstOrDefaultAsync(x => x.StatusAction == "Rejected", cancellationToken);
+
+            if (pendingStatus == null || approvedStatus == null || rejectedStatus == null)
+            {
+                throw new Exception("Required statuses (Pending/Approved/Rejected) are not properly configured in the database.");
+            }
+
+            if (employeeBank.StatusId == pendingStatus.StatusId &&
+                (newStatus.StatusId == approvedStatus.StatusId || newStatus.StatusId == rejectedStatus.StatusId))
+            {
+
+            }
+            else if (employeeBank.StatusId == rejectedStatus.StatusId && newStatus.StatusId == approvedStatus.StatusId)
+            {
+
+            }
+            else if (employeeBank.StatusId == newStatus.StatusId)
+            {
+                throw new InvalidOperationException("The Employee Bank record is already in the requested status.");
+            }
+            else
+            {
+                throw new InvalidOperationException(
+                    $"Invalid status transition from {employeeBank.StatusId} to {newStatus.StatusId}.");
+            }
+
+            var oldValue = JsonSerializer.Serialize(employeeBank);
+
+            employeeBank.StatusId = newStatus.StatusId;
+            employeeBank.EditedBy = userId;
+            employeeBank.EditedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync(cancellationToken);
+
+            var newValue = JsonSerializer.Serialize(employeeBank);
+
+            var reason = new Reason
+            {
+                TableName = TableConstants.EmployeeBankInfo,
+                RecordId = employeeBank.BankInfoId,
+                OldValue = oldValue,
+                NewValue = newValue,
+                ReasonText = $"{newStatus.StatusAction} Employee Bank Record",
+                EditBy = userId,
+                EditedAt = DateTime.UtcNow
+            };
+            _context.Reasons.Add(reason);
+            await _context.SaveChangesAsync(cancellationToken);
+            
+            employeeBank.ReasonId = reason.ReasonId;
+            _context.EmployeeBankInfos.Update(employeeBank);
+            await _context.SaveChangesAsync(cancellationToken);
+
+            await transaction.CommitAsync(cancellationToken);
+
+        }
+
+        // HR use
+        public async Task<IEnumerable<EmployeeBankInfo>> GetEmployeeBanksByStatus(int? bankInfoId, int statusId, int userId, CancellationToken cancellationToken = default)
+        {
+            var status = await _context.Statuses
+                .FirstOrDefaultAsync(s => s.StatusId == statusId && s.IsActive == true, cancellationToken);
+
+            if (status == null)
+            {
+                throw new Exception("Status not found.");
+            }
+
+            if (status.StatusAction == "Pending")
+            {                
+            }
+            else if (status.StatusAction == "Approved")
+            {
+            }
+            else if (status.StatusAction == "Rejected")
+            {
+            }
+
+            IQueryable<EmployeeBankInfo> query = _context.EmployeeBankInfos
+                .Where(b => b.IsActive == true && b.StatusId == statusId);
+
+            
+            if (bankInfoId.HasValue && bankInfoId.Value > 0)
+            {
+                query = query.Where(b => b.BankInfoId == bankInfoId.Value);
+            }
+
+            return await query.ToListAsync(cancellationToken);
+
+        }
+
 
     }
 }

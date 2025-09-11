@@ -9,6 +9,7 @@ using HRMS_Application.Interfaces.EmployeeReferenceService;
 using HRMS_Application.Interfaces.HolidayService;
 using HRMS_Application.Interfaces.ICompanyService;
 using HRMS_Application.Interfaces.LeaveManagement;
+using HRMS_Application.Interfaces.Masters;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Services.Attendance;
 using HRMS_Application.Services.Auth;
@@ -21,6 +22,7 @@ using HRMS_Application.Services.EmployeeAchievementService;
 using HRMS_Application.Services.EmployeeReferenceService;
 using HRMS_Application.Services.LeaveManagement;
 using HRMS_Application.Services.HolidayService;
+using HRMS_Application.Services.Masters;
 using HRMS_Application.Services.UserManagement;
 using HRMS_Infrastructure.Interfaces.Attendance;
 using HRMS_Infrastructure.Interfaces.Audit;
@@ -34,6 +36,7 @@ using HRMS_Infrastructure.Interfaces.EmploymentAchievementRepository;
 using HRMS_Infrastructure.Interfaces.HolidayRepository;
 using HRMS_Infrastructure.Interfaces.ICompanyrepository;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
+using HRMS_Infrastructure.Interfaces.Masters;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using HRMS_Infrastructure.Repository.Attendance;
 using HRMS_Infrastructure.Repository.Audit;
@@ -47,8 +50,13 @@ using HRMS_Infrastructure.Repository.EmployeeAchievementRepository;
 using HRMS_Infrastructure.Repository.EmployeeReferenceRepository;
 using HRMS_Infrastructure.Repository.LeaveManagement;
 using HRMS_Infrastructure.Repository.HolidaysRepository;
+using HRMS_Infrastructure.Repository.Masters;
 using HRMS_Infrastructure.Repository.UserManagement;
 using Microsoft.Extensions.DependencyInjection;
+using HRMS_Infrastructure.Interfaces.EmployeeBankInfoRepository;
+using HRMS_Infrastructure.Repository.EmployeeBankInfoRepository;
+using HRMS_Application.Interfaces.EmployeeBankInfoService;
+using HRMS_Application.Services.EmployeeBankInfoService;
 
 namespace HRMS_API.Extensions
 {
@@ -56,6 +64,40 @@ namespace HRMS_API.Extensions
     {
         public static IServiceCollection AddApplicationServices(this IServiceCollection services)
         {
+            services.AddScoped<IUserManagement, UserManagementRepo>();
+            services.AddScoped<IUserManagementService, UserManagementService>();
+            services.AddScoped<IAuthService, AuthService>();
+            services.AddScoped<IAuthRepo, AuthRepo>();
+            services.AddScoped<ICompanyRepository, CompanyRepository>();
+            services.AddScoped<ICompanyService, CompanyService>();
+            services.AddScoped<ICompanyBranchRepository, CompanyBranchRepository>();
+            services.AddScoped<ICompanyBranchService, CompanyBranchService>();
+            services.AddScoped<IPersonalData, PersonalDataRepo>();
+            services.AddScoped<IPersonalDataService, PersonalDataService>();
+            services.AddScoped<IMaritalData, MaritalDataRepo>();
+            services.AddScoped<IMaritalDataService, MaritalDataServices>();
+            services.AddScoped<ICompanyBranchAddressRepository, CompanyBranchAddressRepository>();
+            services.AddScoped<ICompanyBranchAddressService, CompanyBranchAddressService>();
+            services.AddScoped<IDrivingData, DrivingDataRepo>();
+            services.AddScoped<IDrivingDataService, DrivingDataServices>();
+            services.AddScoped<IMedicalData, MedicalDataRepo>();
+            services.AddScoped<IMedicalDataService, MedicalDataServices>();
+            services.AddScoped<IPassportData, PassportDataRepo>();
+            services.AddScoped<IPassportDataService, PassportDataServices>();
+            services.AddScoped<ILanguageData, LanguageDataRepo>();
+            services.AddScoped<ILanguageDataService, LanguageDataServices>();
+            services.AddScoped<ICertificationCourseRepository, CertificationCourseRepository>();
+            services.AddScoped<ICertificationCourseService, CertificationCourseService>();
+            services.AddScoped<IEmployeeReferenceRepository, EmployeeReferenceRepository>();
+            services.AddScoped<IEmployeeReferenceService, EmployeeReferenceService>();
+            services.AddScoped<ICoreSkillsRepository, CoreSkillsRepository>();
+            services.AddScoped<ICoreSkillsService, CoreSkillsService>();
+            services.AddScoped<IEmployeeAchievementRepository, EmployeeAchievementRepository>();
+            services.AddScoped<IEmployeeAchievementService, EmployeeAchievementService>();
+            services.AddScoped<IMembership, MembershipRepo>();
+            services.AddScoped<IMembershipService, MembershipService>();
+            services.AddScoped<IContactAddress, ContactAddressRepo>();
+            services.AddScoped<IContactAddressService, ContactAddressService>();
             services.AddScoped<IUserManagement, UserManagementRepo>();
             services.AddScoped<IUserManagementService, UserManagementService>();
             services.AddScoped<IAuthService, AuthService>();
@@ -119,7 +161,10 @@ namespace HRMS_API.Extensions
             services.AddScoped<IEmployeeQualificationService, EmployeeQualificationService>();
             services.AddScoped<IHolidayRepository, HolidayRepository>();
             services.AddScoped<IHolidayService, HolidayService>();
-
+            services.AddScoped<IEmployeeTypeRepository, EmployeeTypeRepository>();
+            services.AddScoped<IEmployeeTypeService, EmployeeTypeService>();
+            services.AddScoped<IEmployeeBankInfoRepository, EmployeeBankInfoRepository>();
+            services.AddScoped<IEmployeeBankInfoService, EmployeeBankInfoService>();
             return services;
         }
     }

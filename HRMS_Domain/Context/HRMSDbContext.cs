@@ -11,7 +11,7 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
-    public virtual DbSet<Reason> Reasons { get; set; }
+
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<AssignShift> AssignShifts { get; set; }
@@ -131,12 +131,12 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<User> Users { get; set; }
 
     public virtual DbSet<WeekSchedule> WeekSchedules { get; set; }
-
+    public virtual DbSet<Reason> Reasons { get; set; }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Reason>(entity =>
         {
-            entity.ToTable("Reason"); // Parent partitioned table
+            entity.ToTable("Reason");
             entity.HasKey(e => e.ReasonId);
         });
         modelBuilder.Entity<AchievementType>(entity =>

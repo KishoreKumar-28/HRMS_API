@@ -26,9 +26,9 @@ namespace HRMS_API.Controllers.Attendance
         }
 
         [AllowAnonymous]
-        [HttpGet("{id:int?}")]
+        [HttpGet]
         [EnableRateLimiting(PolicyNames.SlidingPerIp)]
-        public async Task<IActionResult> GetOrList(int? id, [FromQuery] bool? isActive, [FromQuery] string? q, CancellationToken ct)
+        public async Task<IActionResult> GetOrList([FromQuery] int? id, [FromQuery] bool? isActive, [FromQuery] string? q, CancellationToken ct)
         {
             try
             {

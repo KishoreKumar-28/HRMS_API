@@ -60,8 +60,6 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
             await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
 
-            try
-            {
                 // Step 1: Create entity
                 var entity = new LanguageDatum
                 {
@@ -109,12 +107,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
                 await transaction.CommitAsync(ct);
                 return true;
-            }
-            catch
-            {
-                await transaction.RollbackAsync(ct);
-                throw;
-            }
+            
         }
 
         public async Task<bool> UpdateLanguageDataAsync(LanguageDatumInDto dto, CancellationToken ct = default)
@@ -161,8 +154,6 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
             await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
 
-            try
-            {
                 // Reason log
                 var reason = new Reason
                 {
@@ -186,12 +177,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
                 await transaction.CommitAsync(ct);
                 return true;
-            }
-            catch
-            {
-                await transaction.RollbackAsync(ct);
-                throw;
-            }
+          
         }
 
 
@@ -230,8 +216,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
             await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
 
-            try
-            {
+           
                 // Reason log
                 var reason = new Reason
                 {
@@ -255,12 +240,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
                 await transaction.CommitAsync(ct);
                 return true;
-            }
-            catch
-            {
-                await transaction.RollbackAsync(ct);
-                throw;
-            }
+          
         }
 
     }
