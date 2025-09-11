@@ -42,6 +42,10 @@ using HRMS_Infrastructure.Repository.EmployeeReferenceRepository;
 using HRMS_Infrastructure.Repository.LeaveManagement;
 using HRMS_Infrastructure.Repository.HolidaysRepository;
 using HRMS_Infrastructure.Repository.UserManagement;
+using HRMS_Infrastructure.Interfaces.EmployeeBankInfoRepository;
+using HRMS_Infrastructure.Repository.EmployeeBankInfoRepository;
+using HRMS_Application.Interfaces.EmployeeBankInfoService;
+using HRMS_Application.Services.EmployeeBankInfoService;
 
 namespace HRMS_API.Extensions
 {
@@ -92,6 +96,8 @@ namespace HRMS_API.Extensions
             services.AddTransient<IEmployeeQualificationData, EmployeeQualificationRepo>();
             services.AddTransient<IHolidayRepository, HolidayRepository>();
             services.AddTransient<IHolidayService, HolidayService>();
+            services.AddTransient<IEmployeeBankInfoRepository, EmployeeBankInfoRepository>();
+            services.AddTransient<IEmployeeBankInfoService, EmployeeBankInfoService>();
             return services;
         }
     }
