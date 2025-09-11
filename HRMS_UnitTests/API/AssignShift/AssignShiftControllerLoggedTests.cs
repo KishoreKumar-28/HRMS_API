@@ -111,7 +111,6 @@ namespace HRMS_UnitTests.Infrastructure.AssignShift
         [Fact]
         public async Task UpdateAssignShift_ShouldModifyExistingRecords()
         {
-            // Arrange: Insert sample shift(s) to update
             var baseDate = DateTime.UtcNow.Date;
             var userId = 4;
             short originalShiftId = 2;
@@ -169,7 +168,6 @@ namespace HRMS_UnitTests.Infrastructure.AssignShift
         [Fact]
         public async Task GetAssignShifts_ShouldReturnActiveShifts()
         {
-            // Arrange: Insert active and inactive shifts
             var userId = 4;
             short shiftId = 2;
             var createdBy = 6;
@@ -218,7 +216,6 @@ namespace HRMS_UnitTests.Infrastructure.AssignShift
         [Fact]
         public async Task DeleteAssignShift_ShouldSoftDeleteShift()
         {
-            // Arrange: Insert shift to delete
             var userId = 4;
             short shiftId = 2;
             var createdBy = 6;
