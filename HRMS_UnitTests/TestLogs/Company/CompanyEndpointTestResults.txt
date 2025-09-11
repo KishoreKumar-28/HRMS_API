@@ -225,3 +225,115 @@ Timestamp   : 2025-09-11 12:12:45
 Input Data  : {"companyName":"NewCompany"}
 --------------------------------------------------
 
+--------------------------------------------------
+Test Method : Update_ShouldReturnBadRequest_WhenCompanyIdInvalid
+Status      : PASS
+Timestamp   : 2025-09-11 14:54:36
+Input Data  : {"companyId":0}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Get_ShouldReturnOkOrNotFound
+Status      : PASS
+Timestamp   : 2025-09-11 14:54:36
+Input Data  : {"companyId":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Get_ShouldReturnOkOrNotFound
+Status      : PASS
+Timestamp   : 2025-09-11 14:54:36
+Input Data  : {"companyId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Update_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 14:54:36
+Input Data  : {"companyId":1,"companyName":"UpdatedCompany"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Add_ShouldReturnBadRequest_WhenCompanyNameInvalid
+Status      : PASS
+Timestamp   : 2025-09-11 14:54:36
+Input Data  : {"companyName":""}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Delete_ShouldReturnNoContent
+Status      : PASS
+Timestamp   : 2025-09-11 14:54:37
+Input Data  : {"companyId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Delete_ShouldReturnBadRequest_WhenCompanyIdInvalid
+Status      : PASS
+Timestamp   : 2025-09-11 14:54:37
+Input Data  : {"companyId":0}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Add_ShouldReturnCreated
+Status      : PASS
+Timestamp   : 2025-09-11 14:54:37
+Input Data  : {"companyName":"NewCompany"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Update_ShouldReturnBadRequest_WhenCompanyIdInvalid
+Status      : PASS
+Timestamp   : 2025-09-11 14:57:25
+Input Data  : {"companyId":0}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Get_ShouldReturnOkOrNotFound
+Status      : PASS
+Timestamp   : 2025-09-11 14:57:25
+Input Data  : {"companyId":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Get_ShouldReturnOkOrNotFound
+Status      : PASS
+Timestamp   : 2025-09-11 14:57:26
+Input Data  : {"companyId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Update_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 14:57:26
+Input Data  : {"companyId":1,"companyName":"UpdatedCompany"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Add_ShouldReturnBadRequest_WhenCompanyNameInvalid
+Status      : PASS
+Timestamp   : 2025-09-11 14:57:27
+Input Data  : {"companyName":""}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Delete_ShouldReturnNoContent
+Status      : PASS
+Timestamp   : 2025-09-11 14:57:27
+Input Data  : {"companyId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Delete_ShouldReturnBadRequest_WhenCompanyIdInvalid
+Status      : PASS
+Timestamp   : 2025-09-11 14:57:28
+Input Data  : {"companyId":0}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Add_ShouldReturnCreated
+Status      : PASS
+Timestamp   : 2025-09-11 14:57:28
+Input Data  : {"companyName":"NewCompany"}
+--------------------------------------------------
+
