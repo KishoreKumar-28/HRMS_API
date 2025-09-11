@@ -135,6 +135,12 @@ public partial class HRMSDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<AuditLog>(entity =>
+        {
+            entity.ToTable("AuditLog");
+            entity.HasKey(e => e.AuditId);
+        });
+
         modelBuilder.Entity<AchievementType>(entity =>
         {
             entity.HasKey(e => e.AchievementTypeId).HasName("AchievementTypes_pkey");
