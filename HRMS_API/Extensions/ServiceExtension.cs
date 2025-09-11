@@ -77,7 +77,6 @@ namespace HRMS_API.Extensions
             services.AddTransient<IEmployeeAchievementService, EmployeeAchievementService>();
             services.AddScoped<ILeaveTypeRepository, LeaveTypeRepository>();
             services.AddScoped<ILeaveTypeService, LeaveTypeService>();
-
             services.AddTransient<IPreviousEmploymentService, PreviousEmploymentService>();
             services.AddTransient<IPreviousEmployment, PreviousEmploymentRepo>();
             services.AddTransient<IEmployeeOtherCourseData, EmployeeOtherCourseRepo>();

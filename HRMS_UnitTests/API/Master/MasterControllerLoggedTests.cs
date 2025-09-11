@@ -1,6 +1,7 @@
 ﻿using FluentAssertions;
 using HRMS_API.Controllers.Masters;
 using HRMS_Application.Interfaces.Masters;
+using HRMS_Domain.Models.DTOs.Masters;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Http;
@@ -20,6 +21,7 @@ namespace HRMS_UnitTests.API.Masters
     {
         private readonly Mock<IMasterService> _mockService;
         private readonly MasterController _controller;
+        private readonly CurrentUserAccessor _user;
 
         private static readonly string SolutionRoot =
             Directory.GetParent(AppContext.BaseDirectory)!.Parent!.Parent!.Parent!.FullName;
@@ -75,10 +77,10 @@ namespace HRMS_UnitTests.API.Masters
         {
             try
             {
-                _mockService.Setup(s => s.GetRolesAsync(null, null))
+                _mockService.Setup(s => s.GetRolesAsync(null, null, It.IsAny<CancellationToken>()))
                             .ReturnsAsync(new[] { new Role { RoleId = 1, RoleName = expectedRole } });
 
-                var result = await _controller.GetRoles(null, null);
+                var result = await _controller.GetRoles(null, null, CancellationToken.None);
 
                 var ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
                 var roles = ok.Value.Should().BeAssignableTo<IEnumerable<Role>>().Subject;
@@ -101,10 +103,10 @@ namespace HRMS_UnitTests.API.Masters
         {
             try
             {
-                _mockService.Setup(s => s.AddRoleAsync(roleName, 1))
+                _mockService.Setup(s => s.AddRoleAsync(roleName, 1, It.IsAny<CancellationToken>()))
                             .Returns(Task.CompletedTask);
 
-                var result = await _controller.AddRole(roleName);
+                var result = await _controller.AddRole(roleName, CancellationToken.None);
 
                 var created = result.Should().BeOfType<StatusCodeResult>().Subject;
                 created.StatusCode.Should().Be(StatusCodes.Status201Created);
@@ -126,10 +128,10 @@ namespace HRMS_UnitTests.API.Masters
         {
             try
             {
-                _mockService.Setup(s => s.UpdateRoleAsync(id, newName, 1))
+                _mockService.Setup(s => s.UpdateRoleAsync(id, newName, 1, It.IsAny<CancellationToken>()))
                             .ReturnsAsync(true);
 
-                var result = await _controller.UpdateRole(id, newName);
+                var result = await _controller.UpdateRole(id, newName, CancellationToken.None);
 
                 result.Should().BeOfType<OkResult>();
 
@@ -150,10 +152,10 @@ namespace HRMS_UnitTests.API.Masters
         {
             try
             {
-                _mockService.Setup(s => s.DeleteRoleAsync(id, 1))
+                _mockService.Setup(s => s.DeleteRoleAsync(id, 1, It.IsAny<CancellationToken>()))
                             .ReturnsAsync(true);
 
-                var result = await _controller.DeleteRole(id);
+                var result = await _controller.DeleteRole(id, CancellationToken.None);
 
                 result.Should().BeOfType<NoContentResult>();
 
@@ -167,7 +169,6 @@ namespace HRMS_UnitTests.API.Masters
         }
 
         #endregion
-
         #region Country Tests
 
         // ---------------- GET ----------------
@@ -178,10 +179,10 @@ namespace HRMS_UnitTests.API.Masters
         {
             try
             {
-                _mockService.Setup(s => s.GetCountriesAsync(null, null))
+                _mockService.Setup(s => s.GetCountriesAsync(null, null, It.IsAny<CancellationToken>()))
                             .ReturnsAsync(new[] { new Country { CountryId = 1, CountryName = expectedCountry, IsActive = true } });
 
-                var result = await _controller.GetCountries(null, null);
+                var result = await _controller.GetCountries(null, null, CancellationToken.None);
 
                 var ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
                 var countries = ok.Value.Should().BeAssignableTo<IEnumerable<Country>>().Subject;
@@ -204,10 +205,10 @@ namespace HRMS_UnitTests.API.Masters
         {
             try
             {
-                _mockService.Setup(s => s.AddCountryAsync(countryName, 1))
+                _mockService.Setup(s => s.AddCountryAsync(countryName, 1, It.IsAny<CancellationToken>()))
                             .Returns(Task.CompletedTask);
 
-                var result = await _controller.AddCountry(countryName);
+                var result = await _controller.AddCountry(countryName, CancellationToken.None);
 
                 var created = result.Should().BeOfType<StatusCodeResult>().Subject;
                 created.StatusCode.Should().Be(StatusCodes.Status201Created);
@@ -229,10 +230,10 @@ namespace HRMS_UnitTests.API.Masters
         {
             try
             {
-                _mockService.Setup(s => s.UpdateCountryAsync(id, newName, 1))
+                _mockService.Setup(s => s.UpdateCountryAsync(id, newName, 1, It.IsAny<CancellationToken>()))
                             .ReturnsAsync(true);
 
-                var result = await _controller.UpdateCountry(id, newName);
+                var result = await _controller.UpdateCountry(id, newName, CancellationToken.None);
 
                 result.Should().BeOfType<OkResult>();
 
@@ -253,10 +254,10 @@ namespace HRMS_UnitTests.API.Masters
         {
             try
             {
-                _mockService.Setup(s => s.DeleteCountryAsync(id, 1))
+                _mockService.Setup(s => s.DeleteCountryAsync(id, 1, It.IsAny<CancellationToken>()))
                             .ReturnsAsync(true);
 
-                var result = await _controller.DeleteCountry(id);
+                var result = await _controller.DeleteCountry(id, CancellationToken.None);
 
                 result.Should().BeOfType<NoContentResult>();
 
@@ -280,10 +281,10 @@ namespace HRMS_UnitTests.API.Masters
         {
             try
             {
-                _mockService.Setup(s => s.GetStatesAsync(null, null))
+                _mockService.Setup(s => s.GetStatesAsync(null, null, It.IsAny<CancellationToken>()))
                             .ReturnsAsync(new[] { new State { StateId = 1, StateName = expectedState, IsActive = true } });
 
-                var result = await _controller.GetStates(null, null);
+                var result = await _controller.GetStates(null, null, CancellationToken.None);
 
                 var ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
                 var states = ok.Value.Should().BeAssignableTo<IEnumerable<State>>().Subject;
@@ -306,10 +307,10 @@ namespace HRMS_UnitTests.API.Masters
         {
             try
             {
-                _mockService.Setup(s => s.AddStateAsync(stateName, 1))
+                _mockService.Setup(s => s.AddStateAsync(stateName, 1, It.IsAny<CancellationToken>()))
                             .Returns(Task.CompletedTask);
 
-                var result = await _controller.AddState(stateName);
+                var result = await _controller.AddState(stateName, CancellationToken.None);
 
                 var created = result.Should().BeOfType<StatusCodeResult>().Subject;
                 created.StatusCode.Should().Be(StatusCodes.Status201Created);
@@ -331,10 +332,10 @@ namespace HRMS_UnitTests.API.Masters
         {
             try
             {
-                _mockService.Setup(s => s.UpdateStateAsync(id, newName, 1))
+                _mockService.Setup(s => s.UpdateStateAsync(id, newName, 1, It.IsAny<CancellationToken>()))
                             .ReturnsAsync(true);
 
-                var result = await _controller.UpdateState(id, newName);
+                var result = await _controller.UpdateState(id, newName, CancellationToken.None);
 
                 result.Should().BeOfType<OkResult>();
 
@@ -355,10 +356,10 @@ namespace HRMS_UnitTests.API.Masters
         {
             try
             {
-                _mockService.Setup(s => s.DeleteStateAsync(id, 1))
+                _mockService.Setup(s => s.DeleteStateAsync(id, 1, It.IsAny<CancellationToken>()))
                             .ReturnsAsync(true);
 
-                var result = await _controller.DeleteState(id);
+                var result = await _controller.DeleteState(id, CancellationToken.None);
 
                 result.Should().BeOfType<NoContentResult>();
 
@@ -372,6 +373,7 @@ namespace HRMS_UnitTests.API.Masters
         }
 
         #endregion
+
         #region City Tests
 
         // ---------------- GET ----------------
@@ -382,10 +384,10 @@ namespace HRMS_UnitTests.API.Masters
         {
             try
             {
-                _mockService.Setup(s => s.GetCitiesAsync(null, null))
+                _mockService.Setup(s => s.GetCitiesAsync(null, null, It.IsAny<CancellationToken>()))
                             .ReturnsAsync(new[] { new City { CityId = 1, CityName = expectedCity, IsActive = true } });
 
-                var result = await _controller.GetCities(null, null);
+                var result = await _controller.GetCities(null, null, CancellationToken.None);
 
                 var ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
                 var cities = ok.Value.Should().BeAssignableTo<IEnumerable<City>>().Subject;
@@ -408,10 +410,10 @@ namespace HRMS_UnitTests.API.Masters
         {
             try
             {
-                _mockService.Setup(s => s.AddCityAsync(cityName, 1))
+                _mockService.Setup(s => s.AddCityAsync(cityName, 1, It.IsAny<CancellationToken>()))
                             .Returns(Task.CompletedTask);
 
-                var result = await _controller.AddCity(cityName);
+                var result = await _controller.AddCity(cityName, CancellationToken.None);
 
                 var created = result.Should().BeOfType<StatusCodeResult>().Subject;
                 created.StatusCode.Should().Be(StatusCodes.Status201Created);
@@ -433,10 +435,10 @@ namespace HRMS_UnitTests.API.Masters
         {
             try
             {
-                _mockService.Setup(s => s.UpdateCityAsync(id, newName, 1))
+                _mockService.Setup(s => s.UpdateCityAsync(id, newName, 1, It.IsAny<CancellationToken>()))
                             .ReturnsAsync(true);
 
-                var result = await _controller.UpdateCity(id, newName);
+                var result = await _controller.UpdateCity(id, newName, CancellationToken.None);
 
                 result.Should().BeOfType<OkResult>();
 
@@ -457,10 +459,10 @@ namespace HRMS_UnitTests.API.Masters
         {
             try
             {
-                _mockService.Setup(s => s.DeleteCityAsync(id, 1))
+                _mockService.Setup(s => s.DeleteCityAsync(id, 1, It.IsAny<CancellationToken>()))
                             .ReturnsAsync(true);
 
-                var result = await _controller.DeleteCity(id);
+                var result = await _controller.DeleteCity(id, CancellationToken.None);
 
                 result.Should().BeOfType<NoContentResult>();
 
@@ -484,10 +486,11 @@ namespace HRMS_UnitTests.API.Masters
         {
             try
             {
-                _mockService.Setup(s => s.GetDepartmentsAsync(null, null))
+                _mockService.Setup(s => s.GetDepartmentsAsync(null, null, It.IsAny<CancellationToken>()))
                             .ReturnsAsync(new[] { new Department { DepartmentId = 1, DepartmentName = expectedDepartment, IsActive = true } });
 
-                var result = await _controller.GetDepartments(null, null);
+                var ct = CancellationToken.None;
+                var result = await _controller.GetDepartments(null, null, ct);
 
                 var ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
                 var departments = ok.Value.Should().BeAssignableTo<IEnumerable<Department>>().Subject;
@@ -510,10 +513,11 @@ namespace HRMS_UnitTests.API.Masters
         {
             try
             {
-                _mockService.Setup(s => s.AddDepartmentAsync(departmentName, 1))
+                _mockService.Setup(s => s.AddDepartmentAsync(departmentName, 1, It.IsAny<CancellationToken>()))
                             .Returns(Task.CompletedTask);
 
-                var result = await _controller.AddDepartment(departmentName);
+                var ct = CancellationToken.None;
+                var result = await _controller.AddDepartment(departmentName, ct);
 
                 var created = result.Should().BeOfType<StatusCodeResult>().Subject;
                 created.StatusCode.Should().Be(StatusCodes.Status201Created);
@@ -535,10 +539,11 @@ namespace HRMS_UnitTests.API.Masters
         {
             try
             {
-                _mockService.Setup(s => s.UpdateDepartmentAsync(id, newName, 1))
+                _mockService.Setup(s => s.UpdateDepartmentAsync(id, newName, 1, It.IsAny<CancellationToken>()))
                             .ReturnsAsync(true);
 
-                var result = await _controller.UpdateDepartment(id, newName);
+                var ct = CancellationToken.None;
+                var result = await _controller.UpdateDepartment(id, newName, ct);
 
                 result.Should().BeOfType<OkResult>();
 
@@ -559,10 +564,11 @@ namespace HRMS_UnitTests.API.Masters
         {
             try
             {
-                _mockService.Setup(s => s.DeleteDepartmentAsync(id, 1))
+                _mockService.Setup(s => s.DeleteDepartmentAsync(id, 1, It.IsAny<CancellationToken>()))
                             .ReturnsAsync(true);
 
-                var result = await _controller.DeleteDepartment(id);
+                var ct = CancellationToken.None;
+                var result = await _controller.DeleteDepartment(id, ct);
 
                 result.Should().BeOfType<NoContentResult>();
 
@@ -576,6 +582,7 @@ namespace HRMS_UnitTests.API.Masters
         }
 
         #endregion
+
         #region Designation Tests
 
         // ---------------- GET ----------------
@@ -586,10 +593,10 @@ namespace HRMS_UnitTests.API.Masters
         {
             try
             {
-                _mockService.Setup(s => s.GetDesignationsAsync(null, null))
+                _mockService.Setup(s => s.GetDesignationsAsync(null, null, CancellationToken.None))
                             .ReturnsAsync(new[] { new Designation { DesignationId = 1, DesignationName = expectedDesignation, IsActive = true } });
 
-                var result = await _controller.GetDesignations(null, null);
+                var result = await _controller.GetDesignations(null, null, CancellationToken.None);
 
                 var ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
                 var designations = ok.Value.Should().BeAssignableTo<IEnumerable<Designation>>().Subject;
@@ -612,10 +619,10 @@ namespace HRMS_UnitTests.API.Masters
         {
             try
             {
-                _mockService.Setup(s => s.AddDesignationAsync(designationName, 1))
+                _mockService.Setup(s => s.AddDesignationAsync(designationName, 1, CancellationToken.None))
                             .Returns(Task.CompletedTask);
 
-                var result = await _controller.AddDesignation(designationName);
+                var result = await _controller.AddDesignation(designationName, CancellationToken.None);
 
                 var created = result.Should().BeOfType<StatusCodeResult>().Subject;
                 created.StatusCode.Should().Be(StatusCodes.Status201Created);
@@ -637,10 +644,10 @@ namespace HRMS_UnitTests.API.Masters
         {
             try
             {
-                _mockService.Setup(s => s.UpdateDesignationAsync(id, newName, 1))
+                _mockService.Setup(s => s.UpdateDesignationAsync(id, newName, 1, CancellationToken.None))
                             .ReturnsAsync(true);
 
-                var result = await _controller.UpdateDesignation(id, newName);
+                var result = await _controller.UpdateDesignation(id, newName, CancellationToken.None);
 
                 result.Should().BeOfType<OkResult>();
 
@@ -661,10 +668,10 @@ namespace HRMS_UnitTests.API.Masters
         {
             try
             {
-                _mockService.Setup(s => s.DeleteDesignationAsync(id, 1))
+                _mockService.Setup(s => s.DeleteDesignationAsync(id, 1, CancellationToken.None))
                             .ReturnsAsync(true);
 
-                var result = await _controller.DeleteDesignation(id);
+                var result = await _controller.DeleteDesignation(id, CancellationToken.None);
 
                 result.Should().BeOfType<NoContentResult>();
 
@@ -680,5 +687,424 @@ namespace HRMS_UnitTests.API.Masters
         #endregion
 
 
+        #region Language Tests
+
+        // ---------------- GET ----------------
+        [Theory]
+        [InlineData("English")]
+        [InlineData("French")]
+        public async Task GetLanguages_ShouldReturnOk(string expectedLanguage)
+        {
+            try
+            {
+                _mockService.Setup(s => s.GetLanguagesAsync(null, null, CancellationToken.None))
+                            .ReturnsAsync(new[] { new Language { LanguageId = 1, LanguageName = expectedLanguage, IsActive = true } });
+
+                var result = await _controller.GetLanguages(null, null, CancellationToken.None);
+
+                var ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
+                var languages = ok.Value.Should().BeAssignableTo<IEnumerable<Language>>().Subject;
+                languages.Should().ContainSingle(l => l.LanguageName == expectedLanguage);
+
+                await LogResult(nameof(GetLanguages_ShouldReturnOk), true, new { expectedLanguage });
+            }
+            catch (Exception ex)
+            {
+                await LogResult(nameof(GetLanguages_ShouldReturnOk), false, new { expectedLanguage }, ex.Message);
+                throw;
+            }
+        }
+
+        // ---------------- CREATE ----------------
+        [Theory]
+        [InlineData("Spanish")]
+        [InlineData("German")]
+        public async Task AddLanguage_ShouldReturnCreated(string languageName)
+        {
+            try
+            {
+                _mockService.Setup(s => s.AddLanguageAsync(languageName, 1, CancellationToken.None))
+                            .Returns(Task.CompletedTask);
+
+                var result = await _controller.AddLanguage(languageName, CancellationToken.None);
+
+                var created = result.Should().BeOfType<StatusCodeResult>().Subject;
+                created.StatusCode.Should().Be(StatusCodes.Status201Created);
+
+                await LogResult(nameof(AddLanguage_ShouldReturnCreated), true, new { languageName });
+            }
+            catch (Exception ex)
+            {
+                await LogResult(nameof(AddLanguage_ShouldReturnCreated), false, new { languageName }, ex.Message);
+                throw;
+            }
+        }
+
+        // ---------------- UPDATE ----------------
+        [Theory]
+        [InlineData(1, "UpdatedEnglish")]
+        [InlineData(2, "UpdatedFrench")]
+        public async Task UpdateLanguage_ShouldReturnOk(short id, string newName)
+        {
+            try
+            {
+                _mockService.Setup(s => s.UpdateLanguageAsync(id, newName, 1, CancellationToken.None))
+                            .ReturnsAsync(true);
+
+                var result = await _controller.UpdateLanguage(id, newName, CancellationToken.None);
+
+                result.Should().BeOfType<OkResult>();
+
+                await LogResult(nameof(UpdateLanguage_ShouldReturnOk), true, new { id, newName });
+            }
+            catch (Exception ex)
+            {
+                await LogResult(nameof(UpdateLanguage_ShouldReturnOk), false, new { id, newName }, ex.Message);
+                throw;
+            }
+        }
+
+        // ---------------- DELETE ----------------
+        [Theory]
+        [InlineData(1)]
+        [InlineData(2)]
+        public async Task DeleteLanguage_ShouldReturnNoContent(short id)
+        {
+            try
+            {
+                _mockService.Setup(s => s.DeleteLanguageAsync(id, 1, CancellationToken.None))
+                            .ReturnsAsync(true);
+
+                var result = await _controller.DeleteLanguage(id, CancellationToken.None);
+
+                result.Should().BeOfType<NoContentResult>();
+
+                await LogResult(nameof(DeleteLanguage_ShouldReturnNoContent), true, new { id });
+            }
+            catch (Exception ex)
+            {
+                await LogResult(nameof(DeleteLanguage_ShouldReturnNoContent), false, new { id }, ex.Message);
+                throw;
+            }
+        }
+
+        #endregion
+
+        #region Team Tests
+
+        // ---------------- GET ----------------
+        [Theory]
+        [InlineData("Alpha")]
+        [InlineData("Beta")]
+        public async Task GetTeams_ShouldReturnOk(string expectedTeam)
+        {
+            try
+            {
+                _mockService.Setup(s => s.GetTeamsAsync(null, null, It.IsAny<CancellationToken>()))
+                            .ReturnsAsync(new[] { new Team { TeamId = 1, TeamName = expectedTeam, IsActive = true } });
+
+                var result = await _controller.GetTeams(null, null, CancellationToken.None);
+
+                var ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
+                var teams = ok.Value.Should().BeAssignableTo<IEnumerable<Team>>().Subject;
+                teams.Should().ContainSingle(t => t.TeamName == expectedTeam);
+
+                await LogResult(nameof(GetTeams_ShouldReturnOk), true, new { expectedTeam });
+            }
+            catch (Exception ex)
+            {
+                await LogResult(nameof(GetTeams_ShouldReturnOk), false, new { expectedTeam }, ex.Message);
+                throw;
+            }
+        }
+
+        // ---------------- CREATE ----------------
+        [Theory]
+        [InlineData("Gamma")]
+        [InlineData("Delta")]
+        public async Task AddTeam_ShouldReturnCreated(string teamName)
+        {
+            try
+            {
+                _mockService.Setup(s => s.AddTeamAsync(teamName, 1, It.IsAny<CancellationToken>()))
+                            .Returns(Task.CompletedTask);
+
+                var result = await _controller.AddTeam(teamName, CancellationToken.None);
+
+                var created = result.Should().BeOfType<StatusCodeResult>().Subject;
+                created.StatusCode.Should().Be(StatusCodes.Status201Created);
+
+                await LogResult(nameof(AddTeam_ShouldReturnCreated), true, new { teamName });
+            }
+            catch (Exception ex)
+            {
+                await LogResult(nameof(AddTeam_ShouldReturnCreated), false, new { teamName }, ex.Message);
+                throw;
+            }
+        }
+
+        // ---------------- UPDATE ----------------
+        [Theory]
+        [InlineData(1, "UpdatedAlpha")]
+        [InlineData(2, "UpdatedBeta")]
+        public async Task UpdateTeam_ShouldReturnOk(short id, string newName)
+        {
+            try
+            {
+                _mockService.Setup(s => s.UpdateTeamAsync(id, newName, 1, It.IsAny<CancellationToken>()))
+                            .ReturnsAsync(true);
+
+                var result = await _controller.UpdateTeam(id, newName, CancellationToken.None);
+
+                result.Should().BeOfType<OkResult>();
+
+                await LogResult(nameof(UpdateTeam_ShouldReturnOk), true, new { id, newName });
+            }
+            catch (Exception ex)
+            {
+                await LogResult(nameof(UpdateTeam_ShouldReturnOk), false, new { id, newName }, ex.Message);
+                throw;
+            }
+        }
+
+        // ---------------- DELETE ----------------
+        [Theory]
+        [InlineData(1)]
+        [InlineData(2)]
+        public async Task DeleteTeam_ShouldReturnNoContent(short id)
+        {
+            try
+            {
+                _mockService.Setup(s => s.DeleteTeamAsync(id, 1, It.IsAny<CancellationToken>()))
+                            .ReturnsAsync(true);
+
+                var result = await _controller.DeleteTeam(id, CancellationToken.None);
+
+                result.Should().BeOfType<NoContentResult>();
+
+                await LogResult(nameof(DeleteTeam_ShouldReturnNoContent), true, new { id });
+            }
+            catch (Exception ex)
+            {
+                await LogResult(nameof(DeleteTeam_ShouldReturnNoContent), false, new { id }, ex.Message);
+                throw;
+            }
+        }
+
+        #endregion
+
+        #region Shift Tests
+
+        // ---------------- GET ----------------
+        [Theory]
+        [InlineData(1, "Morning Shift")]
+        [InlineData(2, "Night Shift")]
+        public async Task GetShifts_ShouldReturnOk(short shiftId, string shiftName)
+        {
+            try
+            {
+                _mockService.Setup(s => s.GetShiftsAsync(shiftId, null, It.IsAny<CancellationToken>()))
+                            .ReturnsAsync(new[] { new ShiftDto { ShiftId = shiftId, ShiftName = shiftName } });
+
+                var result = await _controller.GetShiftList(CancellationToken.None, shiftId);
+
+                var ok = result.Should().BeOfType<OkObjectResult>().Subject;
+                var shifts = ok.Value.Should().BeAssignableTo<IEnumerable<ShiftDto>>().Subject;
+                shifts.Should().ContainSingle(s => s.ShiftName == shiftName);
+
+                await LogResult(nameof(GetShifts_ShouldReturnOk), true, new { shiftId, shiftName });
+            }
+            catch (Exception ex)
+            {
+                await LogResult(nameof(GetShifts_ShouldReturnOk), false, new { shiftId, shiftName }, ex.Message);
+                throw;
+            }
+        }
+
+
+        // ---------------- CREATE ----------------
+        [Theory]
+        [InlineData("Morning")]
+        [InlineData("Evening")]
+        public async Task CreateShift_ShouldReturnOk(string shiftName)
+        {
+            try
+            {
+                var dto = new ShiftInDto { ShiftName = shiftName };
+                _mockService.Setup(s => s.CreateShiftAsync(dto, 1, It.IsAny<CancellationToken>()))
+                            .ReturnsAsync(true);
+
+                var result = await _controller.CreateShiftAsync(dto, CancellationToken.None);
+
+                var ok = result.Should().BeOfType<OkObjectResult>().Subject;
+                ok.Value.Should().Be("Shift record created successfully.");
+
+                await LogResult(nameof(CreateShift_ShouldReturnOk), true, new { shiftName });
+            }
+            catch (Exception ex)
+            {
+                await LogResult(nameof(CreateShift_ShouldReturnOk), false, new { shiftName }, ex.Message);
+                throw;
+            }
+        }
+
+        // ---------------- UPDATE ----------------
+        [Theory]
+        [InlineData(1, "UpdatedMorning")]
+        [InlineData(2, "UpdatedEvening")]
+        public async Task UpdateShift_ShouldReturnOk(short shiftId, string updatedName)
+        {
+            try
+            {
+                var dto = new ShiftUpdateDto { ShiftId = shiftId, ShiftName = updatedName };
+                _mockService.Setup(s => s.UpdateShiftAsync(dto, 1, It.IsAny<CancellationToken>()))
+                            .ReturnsAsync(true);
+
+                var result = await _controller.UpdateShiftAsync(dto, CancellationToken.None);
+
+                result.Should().BeOfType<OkObjectResult>()
+                      .Which.Value.Should().Be("Shift record updated successfully.");
+
+                await LogResult(nameof(UpdateShift_ShouldReturnOk), true, new { shiftId, updatedName });
+            }
+            catch (Exception ex)
+            {
+                await LogResult(nameof(UpdateShift_ShouldReturnOk), false, new { shiftId, updatedName }, ex.Message);
+                throw;
+            }
+        }
+
+
+        // ---------------- DELETE ----------------
+        [Theory]
+        [InlineData(1, "Reason A")]
+        [InlineData(2, "Reason B")]
+        public async Task DeleteShift_ShouldReturnOk(short shiftId, string reason)
+        {
+            try
+            {
+                _mockService.Setup(s => s.DeleteShiftAsync(shiftId, 1, reason, It.IsAny<CancellationToken>()))
+                            .ReturnsAsync(true);
+
+                var result = await _controller.DeleteShift(shiftId, 1, reason, CancellationToken.None);
+
+                result.Should().BeOfType<OkObjectResult>()
+                      .Which.Value.Should().Be("Shift record deleted successfully.");
+
+                await LogResult(nameof(DeleteShift_ShouldReturnOk), true, new { shiftId, reason });
+            }
+            catch (Exception ex)
+            {
+                await LogResult(nameof(DeleteShift_ShouldReturnOk), false, new { shiftId, reason }, ex.Message);
+                throw;
+            }
+        }
+
+        #endregion
+        #region AchievementTypes
+        // ---------------- GET ----------------
+        [Theory]
+        [InlineData("Best Performer")]
+        [InlineData("Top Innovator")]
+        public async Task GetAchievementTypes_ShouldReturnOk(string expectedType)
+        {
+            try
+            {
+                _mockService.Setup(s => s.GetAchievementTypesAsync(null, null, It.IsAny<CancellationToken>()))
+                            .ReturnsAsync(new[]
+                            {
+                        new AchievementType { AchievementTypeId = 1, TypeName = expectedType, IsActive = true }
+                            });
+
+                var result = await _controller.GetAchievementTypes(null, null, CancellationToken.None);
+
+                var ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
+                var types = ok.Value.Should().BeAssignableTo<IEnumerable<AchievementType>>().Subject;
+                types.Should().ContainSingle(t => t.TypeName == expectedType);
+
+                await LogResult(nameof(GetAchievementTypes_ShouldReturnOk), true, new { expectedType });
+            }
+            catch (Exception ex)
+            {
+                await LogResult(nameof(GetAchievementTypes_ShouldReturnOk), false, new { expectedType }, ex.Message);
+                throw;
+            }
+        }
+
+        // ---------------- CREATE ----------------
+        [Theory]
+        [InlineData("Employee of the Month")]
+        [InlineData("Star Performer")]
+        public async Task AddAchievementType_ShouldReturnCreated(string typeName)
+        {
+            try
+            {
+                _mockService.Setup(s => s.AddAchievementTypeAsync(typeName, 1, It.IsAny<CancellationToken>()))
+                            .Returns(Task.CompletedTask);
+
+                var result = await _controller.AddAchievementType(typeName, CancellationToken.None);
+
+                var created = result.Should().BeOfType<StatusCodeResult>().Subject;
+                created.StatusCode.Should().Be(StatusCodes.Status201Created);
+
+                await LogResult(nameof(AddAchievementType_ShouldReturnCreated), true, new { typeName });
+            }
+            catch (Exception ex)
+            {
+                await LogResult(nameof(AddAchievementType_ShouldReturnCreated), false, new { typeName }, ex.Message);
+                throw;
+            }
+        }
+
+        // ---------------- UPDATE ----------------
+        [Theory]
+        [InlineData(1, "Updated Performer")]
+        [InlineData(2, "Updated Innovator")]
+        public async Task UpdateAchievementType_ShouldReturnOk(int id, string newName)
+        {
+            try
+            {
+                _mockService.Setup(s => s.UpdateAchievementTypeAsync(id, newName, 1, It.IsAny<CancellationToken>()))
+                            .ReturnsAsync(true);
+
+                var result = await _controller.UpdateAchievementType(id, newName, CancellationToken.None);
+
+                result.Should().BeOfType<OkResult>();
+
+                await LogResult(nameof(UpdateAchievementType_ShouldReturnOk), true, new { id, newName });
+            }
+            catch (Exception ex)
+            {
+                await LogResult(nameof(UpdateAchievementType_ShouldReturnOk), false, new { id, newName }, ex.Message);
+                throw;
+            }
+        }
+
+        // ---------------- DELETE ----------------
+        [Theory]
+        [InlineData(1)]
+        [InlineData(2)]
+        public async Task DeleteAchievementType_ShouldReturnNoContent(int id)
+        {
+            try
+            {
+                _mockService.Setup(s => s.DeleteAchievementTypeAsync(id, 1, It.IsAny<CancellationToken>()))
+                            .ReturnsAsync(true);
+
+                var result = await _controller.DeleteAchievementType(id, CancellationToken.None);
+
+                result.Should().BeOfType<NoContentResult>();
+
+                await LogResult(nameof(DeleteAchievementType_ShouldReturnNoContent), true, new { id });
+            }
+            catch (Exception ex)
+            {
+                await LogResult(nameof(DeleteAchievementType_ShouldReturnNoContent), false, new { id }, ex.Message);
+                throw;
+            }
+        }
+        #endregion
+
     }
 }
+

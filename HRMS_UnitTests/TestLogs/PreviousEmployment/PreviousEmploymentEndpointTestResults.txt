@@ -1,0 +1,56 @@
+--------------------------------------------------
+Test Method : UpdatePreviousEmployment_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 12:21:48
+Input Data  : {"Id":2,"UserId":null,"CompanyName":"UpdatedCompany2","FromDate":"2022-09-11T06:51:48.4458618Z","ToDate":"2025-09-11T06:51:48.4459092Z","RoleId":2,"DesignationId":2,"Salary":60000,"FunctionalArea":"Finance","Location":"LA","Others":"Updated","ReasonToEdit":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdatePreviousEmployment_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 12:21:48
+Input Data  : {"Id":1,"UserId":null,"CompanyName":"UpdatedCompany1","FromDate":"2022-09-11T06:51:48.6836006Z","ToDate":"2025-09-11T06:51:48.6836017Z","RoleId":2,"DesignationId":2,"Salary":60000,"FunctionalArea":"Finance","Location":"LA","Others":"Updated","ReasonToEdit":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetPreviousEmploymentList_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 12:21:48
+Input Data  : {"id":1,"companyName":"Company1"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetPreviousEmploymentList_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 12:21:48
+Input Data  : {"id":2,"companyName":"Company2"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeletePreviousEmployment_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 12:21:48
+Input Data  : {"id":2,"deletedBy":2,"reason":"Reason2"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeletePreviousEmployment_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 12:21:48
+Input Data  : {"id":1,"deletedBy":1,"reason":"Reason1"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreatePreviousEmployment_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 12:21:48
+Input Data  : {"UserId":2,"CompanyName":"Company2","FromDate":"2023-09-11T06:51:48.7697905Z","ToDate":"2025-09-11T06:51:48.7698238Z","RoleId":1,"DesignationId":1,"Salary":50000,"FunctionalArea":"IT","Location":"NY","Others":"N/A","ReasonToEdit":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreatePreviousEmployment_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 12:21:48
+Input Data  : {"UserId":1,"CompanyName":"Company1","FromDate":"2023-09-11T06:51:48.7839975Z","ToDate":"2025-09-11T06:51:48.7839986Z","RoleId":1,"DesignationId":1,"Salary":50000,"FunctionalArea":"IT","Location":"NY","Others":"N/A","ReasonToEdit":null}
+--------------------------------------------------
+
