@@ -48,21 +48,21 @@ namespace HRMS_Infrastructure.Repository.CoreSkillsRepository
 
             var newValueJson = JsonSerializer.Serialize(coreSkill);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = TableConstants.CoreSkills,
                 RecordId = coreSkill.SkillId,
                 OldValue = null,
                 NewValue = newValueJson,
-                ReasonText = "New Core Skill Added",
+                AuditInfo = "New Core Skill Added",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
+            _context.AuditLogs.Add(reason);
             await _context.SaveChangesAsync(cancellationToken);
 
-            coreSkill.ReasonId = reason.ReasonId;
+            coreSkill.ReasonId = reason.AuditId;
             _context.CoreSkills.Update(coreSkill);
             await _context.SaveChangesAsync(cancellationToken);
 
@@ -102,21 +102,21 @@ namespace HRMS_Infrastructure.Repository.CoreSkillsRepository
 
             var newValue = JsonSerializer.Serialize(coreSkills);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = TableConstants.CoreSkills,
                 RecordId = coreSkills.SkillId,
                 OldValue = oldValueJson,
                 NewValue = newValue,
-                ReasonText = "Core Skill Updated",
+                AuditInfo = "Core Skill Updated",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
+            _context.AuditLogs.Add(reason);
             await _context.SaveChangesAsync(cancellationToken);
 
-            coreSkills.ReasonId = reason.ReasonId;
+            coreSkills.ReasonId = reason.AuditId;
             _context.CoreSkills.Update(coreSkills);
             await _context.SaveChangesAsync(cancellationToken);
 
@@ -182,21 +182,21 @@ namespace HRMS_Infrastructure.Repository.CoreSkillsRepository
             await _context.SaveChangesAsync(cancellationToken);
 
             var newValue = JsonSerializer.Serialize(coreSkills);
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = TableConstants.CoreSkills,
                 RecordId = coreSkills.SkillId,
                 OldValue = oldValue,
                 NewValue = newValue,
-                ReasonText = "Core Skills Deleted (Soft Delete)",
+                AuditInfo = "Core Skills Deleted (Soft Delete)",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
+            _context.AuditLogs.Add(reason);
             await _context.SaveChangesAsync(cancellationToken);
 
-            coreSkills.ReasonId = reason.ReasonId;
+            coreSkills.ReasonId = reason.AuditId;
             _context.CoreSkills.Update(coreSkills);
             await _context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
@@ -261,21 +261,21 @@ namespace HRMS_Infrastructure.Repository.CoreSkillsRepository
 
             var newValue = JsonSerializer.Serialize(coreSkill);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = TableConstants.CoreSkills,
                 RecordId = coreSkill.SkillId,
                 OldValue = oldValue,
                 NewValue = newValue,
-                ReasonText = $"{newStatus.StatusAction} Core Skill", 
+                AuditInfo = $"{newStatus.StatusAction} Core Skill", 
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
+            _context.AuditLogs.Add(reason);
             await _context.SaveChangesAsync(cancellationToken);
 
-            coreSkill.ReasonId = reason.ReasonId;
+            coreSkill.ReasonId = reason.AuditId;
             _context.CoreSkills.Update(coreSkill);
             await _context.SaveChangesAsync(cancellationToken);
 

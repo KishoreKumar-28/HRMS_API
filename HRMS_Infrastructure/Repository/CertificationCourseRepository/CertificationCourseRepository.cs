@@ -53,21 +53,21 @@ namespace HRMS_Infrastructure.Repository.CertificationCourseRepository
 
             var newValueJson = JsonSerializer.Serialize(course);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = TableConstants.CertificationCourse,
                 RecordId = course.CourseId,
                 OldValue = null,
                 NewValue = newValueJson,
-                ReasonText = "New Certification Course Added",
+                AuditInfo = "New Certification Course Added",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
+            _context.AuditLogs.Add(reason);
             await _context.SaveChangesAsync(cancellationToken);
 
-            course.ReasonId = reason.ReasonId;
+            course.ReasonId = reason.AuditId;
             _context.CertificationCourses.Update(course);
             await _context.SaveChangesAsync(cancellationToken);
 
@@ -110,21 +110,21 @@ namespace HRMS_Infrastructure.Repository.CertificationCourseRepository
 
             var newValue = JsonSerializer.Serialize(course);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = TableConstants.CertificationCourse,
                 RecordId = course.CourseId,
                 OldValue = oldValue,
                 NewValue = newValue,
-                ReasonText = "Certification Course Updated",
+                AuditInfo = "Certification Course Updated",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
+            _context.AuditLogs.Add(reason);
             await _context.SaveChangesAsync(cancellationToken);
 
-            course.ReasonId = reason.ReasonId;
+            course.ReasonId = reason.AuditId;
             _context.CertificationCourses.Update(course);
             await _context.SaveChangesAsync(cancellationToken);
 
@@ -171,21 +171,21 @@ namespace HRMS_Infrastructure.Repository.CertificationCourseRepository
 
             var newValue = JsonSerializer.Serialize(course);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = TableConstants.CertificationCourse,
                 RecordId = course.CourseId, 
                 OldValue = oldValue,
                 NewValue = newValue,
-                ReasonText = "Certification Course Deleted (Soft Delete)",
+                AuditInfo = "Certification Course Deleted (Soft Delete)",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
+            _context.AuditLogs.Add(reason);
             await _context.SaveChangesAsync(cancellationToken);
 
-            course.ReasonId = reason.ReasonId;
+            course.ReasonId = reason.AuditId;
             _context.CertificationCourses.Update(course);
             await _context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
@@ -250,21 +250,21 @@ namespace HRMS_Infrastructure.Repository.CertificationCourseRepository
 
             var newValue = JsonSerializer.Serialize(course);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = TableConstants.CertificationCourse,
                 RecordId = course.CourseId,
                 OldValue = oldValue,
                 NewValue = newValue,
-                ReasonText = $"{newStatus.StatusAction} Certification Course",
+                AuditInfo = $"{newStatus.StatusAction} Certification Course",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
+            _context.AuditLogs.Add(reason);
             await _context.SaveChangesAsync(cancellationToken);
 
-            course.ReasonId = reason.ReasonId;
+            course.ReasonId = reason.AuditId;
             _context.CertificationCourses.Update(course);
             await _context.SaveChangesAsync(cancellationToken);
 

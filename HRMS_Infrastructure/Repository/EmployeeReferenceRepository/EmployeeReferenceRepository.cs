@@ -51,21 +51,21 @@ namespace HRMS_Infrastructure.Repository.EmployeeReferenceRepository
 
             var newValueJson = JsonSerializer.Serialize(reference);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = TableConstants.EmployeeReference,
                 RecordId = reference.ReferenceId,
                 OldValue = null,
                 NewValue = newValueJson,
-                ReasonText = "New Employee Reference Added",
+                AuditInfo = "New Employee Reference Added",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
+            _context.AuditLogs.Add(reason);
             await _context.SaveChangesAsync(cancellationToken);
 
-            reference.ReasonId = reason.ReasonId;
+            reference.ReasonId = reason.AuditId;
             _context.EmployeeReferences.Update(reference);
             await _context.SaveChangesAsync(cancellationToken);
 
@@ -104,21 +104,21 @@ namespace HRMS_Infrastructure.Repository.EmployeeReferenceRepository
 
             var newValue = JsonSerializer.Serialize(reference);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = TableConstants.EmployeeReference,
                 RecordId = reference.ReferenceId,
                 OldValue = oldValue,
                 NewValue = newValue,
-                ReasonText = "Employee Reference Updated",
+                AuditInfo = "Employee Reference Updated",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
+            _context.AuditLogs.Add(reason);
             await _context.SaveChangesAsync(cancellationToken);
 
-            reference.ReasonId = reason.ReasonId;
+            reference.ReasonId = reason.AuditId;
             _context.EmployeeReferences.Update(reference);
             await _context.SaveChangesAsync(cancellationToken);
 
@@ -189,21 +189,21 @@ namespace HRMS_Infrastructure.Repository.EmployeeReferenceRepository
 
             var newValue = JsonSerializer.Serialize(reference);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = TableConstants.EmployeeReference,
                 RecordId = reference.ReferenceId,
                 OldValue = oldValue,
                 NewValue = newValue,
-                ReasonText = "Employee Reference Deleted (Soft Delete)",
+                AuditInfo = "Employee Reference Deleted (Soft Delete)",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
+            _context.AuditLogs.Add(reason);
             await _context.SaveChangesAsync(cancellationToken);
 
-            reference.ReasonId = reason.ReasonId;
+            reference.ReasonId = reason.AuditId;
             _context.EmployeeReferences.Update(reference);
             await _context.SaveChangesAsync(cancellationToken);
 
@@ -253,23 +253,23 @@ namespace HRMS_Infrastructure.Repository.EmployeeReferenceRepository
 
             var newValue = JsonSerializer.Serialize(reference);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = TableConstants.EmployeeReference,
                 RecordId = reference.ReferenceId,
                 OldValue = oldValue,
                 NewValue = newValue,
-                ReasonText = statusId == 2 ? "Employee Reference Approved" :
+                AuditInfo = statusId == 2 ? "Employee Reference Approved" :
                      statusId == 3 ? "Employee Reference Rejected" :
                      "Employee Reference Status Changed",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
+            _context.AuditLogs.Add(reason);
             await _context.SaveChangesAsync(cancellationToken);
 
-            reference.ReasonId = reason.ReasonId;
+            reference.ReasonId = reason.AuditId;
             _context.EmployeeReferences.Update(reference);
             await _context.SaveChangesAsync(cancellationToken);
 

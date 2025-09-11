@@ -57,20 +57,20 @@ namespace HRMS_Infrastructure.Repository.EmployeeBankInfoRepository
 
             var newValueJson = JsonSerializer.Serialize(employeeBankInfo);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = TableConstants.EmployeeBankInfo,
                 RecordId = employeeBankInfo.BankInfoId,
                 OldValue = null,
                 NewValue = newValueJson,
-                ReasonText = "New Employee Bank Info Added",
+                AuditInfo = "New Employee Bank Info Added",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
-            _context.Reasons.Add(reason);
+            _context.AuditLogs.Add(reason);
             await _context.SaveChangesAsync(cancellationToken);
 
-            employeeBankInfo.ReasonId = reason.ReasonId;
+            employeeBankInfo.ReasonId = reason.AuditId;
             _context.EmployeeBankInfos.Update(employeeBankInfo);
             await _context.SaveChangesAsync(cancellationToken);
 
@@ -116,21 +116,21 @@ namespace HRMS_Infrastructure.Repository.EmployeeBankInfoRepository
 
             var newValueJson = JsonSerializer.Serialize(existingBankInfo);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = TableConstants.EmployeeBankInfo,
                 RecordId = existingBankInfo.BankInfoId,
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
-                ReasonText = "Employee Bank Info Updated",
+                AuditInfo = "Employee Bank Info Updated",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
+            _context.AuditLogs.Add(reason);
             await _context.SaveChangesAsync(cancellationToken);
 
-            existingBankInfo.ReasonId = reason.ReasonId;
+            existingBankInfo.ReasonId = reason.AuditId;
             _context.EmployeeBankInfos.Update(existingBankInfo);
             await _context.SaveChangesAsync(cancellationToken);
 
@@ -145,7 +145,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeBankInfoRepository
                         join status in _context.Statuses on bank.StatusId equals status.StatusId
                         join editedBy in _context.Users on bank.EditedBy equals editedBy.UserId into editedByGroup
                         from editedBy in editedByGroup.DefaultIfEmpty()
-                        join reason in _context.Reasons on bank.ReasonId equals reason.RecordId into reasonGroup
+                        join reason in _context.AuditLogs on bank.ReasonId equals reason.RecordId into reasonGroup
                         from reason in reasonGroup.DefaultIfEmpty()
 
                         where bank.IsActive == true && bank.UserId == userId
@@ -168,7 +168,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeBankInfoRepository
                             CreatedByUserName = createdBy.UserName,
                             EditedByUserName = editedBy != null ? editedBy.UserName : null,
                             UserName = user.UserName,
-                            ReasonText = reason != null ? reason.ReasonText : null,
+                            ReasonText = reason != null ? reason.AuditInfo : null,
                             IsActive = bank.IsActive
                         };
             if (bankInfoId.HasValue && bankInfoId.Value > 0)
@@ -206,21 +206,21 @@ namespace HRMS_Infrastructure.Repository.EmployeeBankInfoRepository
 
             var newValueJson = JsonSerializer.Serialize(existingBankInfo);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = TableConstants.EmployeeBankInfo,
                 RecordId = existingBankInfo.BankInfoId,
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
-                ReasonText = "Employee Bank Info Deleted",
+                AuditInfo = "Employee Bank Info Deleted",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
+            _context.AuditLogs.Add(reason);
             await _context.SaveChangesAsync(cancellationToken);
             
-            existingBankInfo.ReasonId = reason.ReasonId;
+            existingBankInfo.ReasonId = reason.AuditId;
             _context.EmployeeBankInfos.Update(existingBankInfo);
 
             await _context.SaveChangesAsync(cancellationToken);
@@ -286,20 +286,20 @@ namespace HRMS_Infrastructure.Repository.EmployeeBankInfoRepository
 
             var newValue = JsonSerializer.Serialize(employeeBank);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = TableConstants.EmployeeBankInfo,
                 RecordId = employeeBank.BankInfoId,
                 OldValue = oldValue,
                 NewValue = newValue,
-                ReasonText = $"{newStatus.StatusAction} Employee Bank Record",
+                AuditInfo = $"{newStatus.StatusAction} Employee Bank Record",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
-            _context.Reasons.Add(reason);
+            _context.AuditLogs.Add(reason);
             await _context.SaveChangesAsync(cancellationToken);
             
-            employeeBank.ReasonId = reason.ReasonId;
+            employeeBank.ReasonId = reason.AuditId;
             _context.EmployeeBankInfos.Update(employeeBank);
             await _context.SaveChangesAsync(cancellationToken);
 

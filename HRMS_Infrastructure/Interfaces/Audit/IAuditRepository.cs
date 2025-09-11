@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace HRMS_Infrastructure.Interfaces.Audit
 {
-    public interface IReasonRepository
+    public interface IAuditRepository
     {
         /// <summary>
         /// Serializes old/new objects and writes a row into Reason table.

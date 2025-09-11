@@ -10,12 +10,12 @@ using System.Threading.Tasks;
 
 namespace HRMS_Infrastructure.Repository.Audit
 {
-    public sealed class ReasonRepository : IReasonRepository
+    public sealed class AuditRepository : IAuditRepository
     {
         private readonly HRMSDbContext _db;
         private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
 
-        public ReasonRepository(HRMSDbContext db) => _db = db;
+        public AuditRepository(HRMSDbContext db) => _db = db;
 
         public async Task AddAsync(string tableName, long recordId, object? oldValue, object? newValue, string reasonText, int editedBy, CancellationToken ct = default)
         {
@@ -24,18 +24,18 @@ namespace HRMS_Infrastructure.Repository.Audit
             if (string.IsNullOrWhiteSpace(reasonText)) throw new ArgumentException("reasonText is required.");
             if (editedBy <= 0) throw new ArgumentException("editedBy must be greater than zero.");
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = tableName,
                 RecordId = recordId,
                 OldValue = oldValue is null ? null : JsonSerializer.Serialize(oldValue, JsonOpts),
                 NewValue = newValue is null ? null : JsonSerializer.Serialize(newValue, JsonOpts),
-                ReasonText = reasonText.Trim(),
+                AuditInfo = reasonText.Trim(),
                 EditBy = editedBy,
                 EditedAt = DateTime.UtcNow
             };
 
-            _db.Set<Reason>().Add(reason);
+            _db.Set<AuditLog>().Add(reason);
             await _db.SaveChangesAsync(ct);
         }
     }
