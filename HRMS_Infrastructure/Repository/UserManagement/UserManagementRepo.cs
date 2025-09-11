@@ -39,7 +39,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 .Include(u => u.Designation)
                 .Include(u => u.ReportingToNavigation)   // assuming navigation property
                 .Include(u => u.WeekSchedule)
-                //.Include(u => u.Shift)
+                .Include(u => u.Shift)
                 .Include(u => u.CreatedByNavigation)     // assuming navigation property
                 .Include(u => u.EditedByNavigation)      // assuming navigation property
                 
@@ -99,9 +99,9 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 EndDay = u.WeekSchedule.EndDay,
 
                 ShiftId = u.ShiftId,
-                //ShiftName = u.Shift.ShiftName,
-                //StartTime = u.Shift.StartTime,
-                //EndTime = u.Shift.EndTime,
+                ShiftName = u.Shift.ShiftName,
+                StartTime = u.Shift.StartTime,
+                EndTime = u.Shift.EndTime,
 
                 IsActive = u.IsActive,
 
@@ -167,8 +167,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
            
             await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
 
-            try
-            {
+           
                
                 var user = new User
                 {
@@ -218,12 +217,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 await transaction.CommitAsync(ct);
 
                 return true;
-            }
-            catch
-            {
-                await transaction.RollbackAsync(ct);
-                throw;
-            }
+           
         }
 
         private static string? Normalize(string? value) =>
@@ -280,8 +274,6 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             // Begin transaction
             await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
 
-            try
-            {
                 // Update fields
                 user.UserName = normalizedUserName ?? user.UserName;
                 user.Email = normalizedEmail ?? user.Email;
@@ -347,12 +339,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 await transaction.CommitAsync(ct);
 
                 return true;
-            }
-            catch
-            {
-                await transaction.RollbackAsync(ct);
-                throw;
-            }
+            
         }
 
 
@@ -381,8 +368,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
             await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
 
-            try
-            {
+           
                 // Reason log
                 var reason = new Reason
                 {
@@ -414,15 +400,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
                 await transaction.CommitAsync(ct);
                 return true;
-            }
-            catch
-            {
-                await transaction.RollbackAsync(ct);
-                throw;
-            }
+            
         }
-
-
-
     }
 }
