@@ -3,7 +3,7 @@ using HRMS_Application.Interfaces.Attendance;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Utilities.JWT;
-using HRMS_Domain.Utilities.Logging; 
+using HRMS_Domain.Utilities.Logging;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -30,116 +30,76 @@ namespace HRMS_API.Controllers.Attendance
         [EnableRateLimiting(PolicyNames.SlidingPerIp)]
         public async Task<IActionResult> GetOrList([FromQuery] int? id, [FromQuery] bool? isActive, [FromQuery] string? q, CancellationToken ct)
         {
-            try
-            {
-                AppLogger.Info($"[Controller] GetOrList called. Id={id}, IsActive={isActive}, Query={q}");
+            AppLogger.Info($"[Controller] GetOrList called. Id={id}, IsActive={isActive}, Query={q}");
 
-                if (id.HasValue && id.Value > 0)
+            if (id.HasValue && id.Value > 0)
+            {
+                var dto = await _svc.GetAsync(id.Value, ct);
+                if (dto is null)
                 {
-                    var dto = await _svc.GetAsync(id.Value, ct);
-                    if (dto is null)
-                    {
-                        AppLogger.Warn($"[Controller] Location {id} not found.");
-                        return NotFound();
-                    }
-                    return Ok(dto);
+                    AppLogger.Warn($"[Controller] Location {id} not found.");
+                    return NotFound();
                 }
+                return Ok(dto);
+            }
 
-                return Ok(await _svc.ListAsync(isActive, string.IsNullOrWhiteSpace(q) ? null : q.Trim(), ct));
-            }
-            catch (Exception ex)
-            {
-                AppLogger.Error("[Controller] Error in GetOrList", ex);
-                return StatusCode(500, "Unexpected error occurred.");
-            }
+            return Ok(await _svc.ListAsync(isActive, string.IsNullOrWhiteSpace(q) ? null : q.Trim(), ct));
         }
 
         [HttpPost]
         [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
         public async Task<IActionResult> Create([FromBody] LocationCreateDto dto, CancellationToken ct)
         {
-            try
-            {
-                RequireUserId(out var uid);
-                ValidateCreate(dto);
-                var reason = "create location";
+            RequireUserId(out var uid);
+            ValidateCreate(dto);
+            var reason = "create location";
 
-                AppLogger.Info($"[Controller] Creating location {dto.LocationName} by User={uid}");
+            AppLogger.Info($"[Controller] Creating location {dto.LocationName} by User={uid}");
 
-                var result = await _svc.CreateAsync(dto, uid, reason, ct);
-                return Ok(result);
-            }
-            catch (Exception ex)
-            {
-                AppLogger.Error("[Controller] Error in Create", ex);
-                return StatusCode(500, "Unexpected error occurred.");
-            }
+            var result = await _svc.CreateAsync(dto, uid, reason, ct);
+            return Ok(result);
         }
 
         [HttpPut("{id:int}")]
         [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
         public async Task<IActionResult> Update(int id, [FromBody] LocationUpdateDto dto, [FromHeader(Name = "X-Reason")] string? reason, CancellationToken ct)
         {
-            try
-            {
-                if (id <= 0) return BadRequest("id must be greater than zero.");
-                ValidateUpdate(dto);
-                RequireUserId(out var uid);
-                var r = RequireReason(reason);
+            if (id <= 0) return BadRequest("id must be greater than zero.");
+            ValidateUpdate(dto);
+            RequireUserId(out var uid);
+            var r = RequireReason(reason);
 
-                AppLogger.Info($"[Controller] Updating location {id} by User={uid}, Reason={r}");
+            AppLogger.Info($"[Controller] Updating location {id} by User={uid}, Reason={r}");
 
-                return Ok(await _svc.UpdateAsync(id, dto, uid, r, ct));
-            }
-            catch (Exception ex)
-            {
-                AppLogger.Error($"[Controller] Error in Update for Id={id}", ex);
-                return StatusCode(500, "Unexpected error occurred.");
-            }
+            return Ok(await _svc.UpdateAsync(id, dto, uid, r, ct));
         }
 
         [HttpPost("{id:int}/activate")]
         [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         public async Task<IActionResult> Activate(int id, [FromQuery] bool active, [FromHeader(Name = "X-Reason")] string? reason, CancellationToken ct)
         {
-            try
-            {
-                if (id <= 0) return BadRequest("id must be greater than zero.");
-                RequireUserId(out var uid);
-                var r = RequireReason(reason);
+            if (id <= 0) return BadRequest("id must be greater than zero.");
+            RequireUserId(out var uid);
+            var r = RequireReason(reason);
 
-                AppLogger.Info($"[Controller] Activating Location={id}, Active={active}, By User={uid}");
+            AppLogger.Info($"[Controller] Activating Location={id}, Active={active}, By User={uid}");
 
-                await _svc.ActivateAsync(id, active, uid, r, ct);
-                return NoContent();
-            }
-            catch (Exception ex)
-            {
-                AppLogger.Error($"[Controller] Error in Activate for Id={id}", ex);
-                return StatusCode(500, "Unexpected error occurred.");
-            }
+            await _svc.ActivateAsync(id, active, uid, r, ct);
+            return NoContent();
         }
 
         [HttpDelete("{id:int}")]
         [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         public async Task<IActionResult> Delete(int id, [FromHeader(Name = "X-Reason")] string? reason, CancellationToken ct)
         {
-            try
-            {
-                if (id <= 0) return BadRequest("id must be greater than zero.");
-                RequireUserId(out var uid);
-                var r = RequireReason(reason);
+            if (id <= 0) return BadRequest("id must be greater than zero.");
+            RequireUserId(out var uid);
+            var r = RequireReason(reason);
 
-                AppLogger.Warn($"[Controller] Deleting Location={id}, By User={uid}, Reason={r}");
+            AppLogger.Warn($"[Controller] Deleting Location={id}, By User={uid}, Reason={r}");
 
-                await _svc.DeleteAsync(id, uid, r, ct);
-                return NoContent();
-            }
-            catch (Exception ex)
-            {
-                AppLogger.Error($"[Controller] Error in Delete for Id={id}", ex);
-                return StatusCode(500, "Unexpected error occurred.");
-            }
+            await _svc.DeleteAsync(id, uid, r, ct);
+            return NoContent();
         }
 
         // --- helpers ---
