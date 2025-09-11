@@ -36,7 +36,9 @@ namespace HRMS_API.Controllers.AssignShiftController
                 return Unauthorized("Invalid user information in token.");
 
             await _service.AddAssignShift(dto, userId, cancellationToken);
-            return StatusCode(StatusCodes.Status201Created);
+
+            // Return a CreatedAtAction or ObjectResult with a value
+            return StatusCode(StatusCodes.Status201Created, new { message = "Shift assigned successfully." });
         }
 
         [HttpPut]
