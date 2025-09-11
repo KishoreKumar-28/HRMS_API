@@ -98,26 +98,26 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 };
 
                 // Step 2: Prepare reason log
-                var reason = new Reason
+                var reason = new AuditLog
                 {
                     TableName = nameof(PersonalDatum),
                     RecordId = entity.PersonalId, // Will be set after SaveChanges
                     OldValue = null,
                     NewValue = JsonSerializer.Serialize(entity, new JsonSerializerOptions { IgnoreNullValues = true }),
-                    ReasonText = "Created new personal data",
+                    AuditInfo = "Created new personal data",
                     EditBy = dto.CreatedBy,
                     EditedAt = DateTime.UtcNow
                 };
 
                 // Add both to change tracker
                 _hRMSDbContext.PersonalData.Add(entity);
-                _hRMSDbContext.Reasons.Add(reason);
+                _hRMSDbContext.AuditLogs.Add(reason);
 
                 // Step 3: Save both in one call
                 await _hRMSDbContext.SaveChangesAsync(ct);
 
                 // Step 4: Link ReasonId back to PersonalDatum
-                entity.ReasonId = reason.ReasonId;
+                entity.ReasonId = reason.AuditId;
 
                 await _hRMSDbContext.SaveChangesAsync(ct);
 
@@ -166,24 +166,24 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
             
                 // Add reason log in the same unit of work
-                var reason = new Reason
+                var reason = new AuditLog
                 {
                     TableName = nameof(PersonalDatum),
                     RecordId = entity.PersonalId,
                     OldValue = oldDataSnapshot,
                     NewValue = newDataSnapshot,
-                    ReasonText = dto.ReasonToEdit ?? "Updated personal data",
+                    AuditInfo = dto.ReasonToEdit ?? "Updated personal data",
                     EditBy = dto.EditedBy,
                     EditedAt = DateTime.UtcNow
                 };
 
-                _hRMSDbContext.Reasons.Add(reason);
+                _hRMSDbContext.AuditLogs.Add(reason);
 
                 // Save entity update + reason together
                 await _hRMSDbContext.SaveChangesAsync(ct);
 
                 // Link back the ReasonId
-                entity.ReasonId = reason.ReasonId;
+                entity.ReasonId = reason.AuditId;
                 await _hRMSDbContext.SaveChangesAsync(ct);
 
                 await transaction.CommitAsync(ct);
@@ -215,7 +215,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
 
                 // Reason log
-                var reason = new Reason
+                var reason = new AuditLog
                 {
                     TableName = nameof(PersonalDatum),
                     RecordId = personalDatum.PersonalId,
@@ -229,18 +229,18 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                         personalDatum.PersonalEmail,
                         personalDatum.IsActive
                     }),
-                    ReasonText = string.IsNullOrWhiteSpace(reasonText) ? "Soft deleted personal data." : reasonText,
+                    AuditInfo = string.IsNullOrWhiteSpace(reasonText) ? "Soft deleted personal data." : reasonText,
                     EditBy = deletedBy,
                     EditedAt = DateTime.UtcNow
                 };
 
-                _hRMSDbContext.Reasons.Add(reason);
+                _hRMSDbContext.AuditLogs.Add(reason);
 
                 // Save entity + reason together
                 await _hRMSDbContext.SaveChangesAsync(ct);
 
                 // Link reason back
-                personalDatum.ReasonId = reason.ReasonId;
+                personalDatum.ReasonId = reason.AuditId;
                 await _hRMSDbContext.SaveChangesAsync(ct);
 
                 await transaction.CommitAsync(ct);

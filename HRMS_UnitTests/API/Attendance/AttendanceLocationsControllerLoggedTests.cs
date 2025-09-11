@@ -421,7 +421,7 @@ namespace HRMS_UnitTests.API.Attendance
             _dbContext = new HRMSDbContext(options);
 
             // Mock IReasonRepository for integration test
-            var reasonRepo = new Mock<IReasonRepository>().Object;
+            var reasonRepo = new Mock<IAuditRepository>().Object;
             _repo = new AttendanceLocationRepository(_dbContext, reasonRepo);
         }
 

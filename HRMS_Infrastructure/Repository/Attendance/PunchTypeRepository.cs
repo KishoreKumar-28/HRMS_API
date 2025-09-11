@@ -17,8 +17,8 @@ namespace HRMS_Infrastructure.Repository.Attendance
     public sealed class PunchTypeRepository : IPunchTypeRepository
     {
         private readonly HRMSDbContext _db;
-        private readonly IReasonRepository _reason;
-        public PunchTypeRepository(HRMSDbContext db, IReasonRepository reason) { _db = db; _reason = reason; }
+        private readonly IAuditRepository _reason;
+        public PunchTypeRepository(HRMSDbContext db, IAuditRepository reason) { _db = db; _reason = reason; }
 
         public async Task<IReadOnlyList<PunchTypeOutDto>> ListAsync(bool? isActive, string? q, CancellationToken ct = default)
         {

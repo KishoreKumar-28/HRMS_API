@@ -50,21 +50,21 @@ namespace HRMS_Infrastructure.Repository.EmployeeAchievementRepository
 
             var newValueJson = JsonSerializer.Serialize(employeeAchievement);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = TableConstants.EmployeeAchievement,
                 RecordId = employeeAchievement.AchievementId,
                 OldValue = null,
                 NewValue = newValueJson,
-                ReasonText = "New Employee Achievement Added",
+                AuditInfo = "New Employee Achievement Added",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
+            _context.AuditLogs.Add(reason);
             await _context.SaveChangesAsync(cancellationToken);
 
-            employeeAchievement.ReasonId = reason.ReasonId;
+            employeeAchievement.ReasonId = reason.AuditId;
             _context.EmployeeAchievements.Update(employeeAchievement);
             await _context.SaveChangesAsync(cancellationToken);
 
@@ -105,18 +105,18 @@ namespace HRMS_Infrastructure.Repository.EmployeeAchievementRepository
 
             var newValueJson = JsonSerializer.Serialize(existingAchievement);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = TableConstants.EmployeeAchievement,
                 RecordId = existingAchievement.AchievementId,
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
-                ReasonText = "Employee Achievement Updated",
+                AuditInfo = "Employee Achievement Updated",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
+            _context.AuditLogs.Add(reason);
             await _context.SaveChangesAsync(cancellationToken);
 
             existingAchievement.ReasonId = reason.RecordId;
@@ -135,7 +135,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeAchievementRepository
                         join achievementType in _context.AchievementTypes on achievement.AchievementTypeId equals achievementType.AchievementTypeId
                         join editedBy in _context.Users on achievement.EditedBy equals editedBy.UserId into editedByGroup
                         from editedBy in editedByGroup.DefaultIfEmpty()
-                        join reason in _context.Reasons on achievement.ReasonId equals reason.RecordId into reasonGroup
+                        join reason in _context.AuditLogs on achievement.ReasonId equals reason.RecordId into reasonGroup
                         from reason in reasonGroup.DefaultIfEmpty()
 
                         where achievement.IsActive == true && achievement.UserId == userId
@@ -155,7 +155,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeAchievementRepository
                             CreatedByName = createdBy.UserName,
                             EditedByName = editedBy != null ? editedBy.UserName : null,
                             UserName = user.UserName,
-                            ReasonText = reason != null ? reason.ReasonText : null
+                            ReasonText = reason != null ? reason.AuditInfo : null
                         };
 
             if (achievementId.HasValue && achievementId.Value > 0)
@@ -193,21 +193,21 @@ namespace HRMS_Infrastructure.Repository.EmployeeAchievementRepository
 
             var newValueJson = JsonSerializer.Serialize(existingAchievement);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = TableConstants.EmployeeAchievement,
                 RecordId = existingAchievement.AchievementId,
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
-                ReasonText = "Employee Achievement Deleted",
+                AuditInfo = "Employee Achievement Deleted",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
+            _context.AuditLogs.Add(reason);
             await _context.SaveChangesAsync(cancellationToken);
 
-            existingAchievement.ReasonId = reason.ReasonId;
+            existingAchievement.ReasonId = reason.AuditId;
             _context.EmployeeAchievements.Update(existingAchievement);
             await _context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
@@ -272,20 +272,20 @@ namespace HRMS_Infrastructure.Repository.EmployeeAchievementRepository
 
             var newValue = JsonSerializer.Serialize(employeeAchievement);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = TableConstants.EmployeeAchievement,
                 RecordId = employeeAchievement.AchievementId,
                 OldValue = oldValue,
                 NewValue = newValue,
-                ReasonText = $"{newStatus.StatusAction} Employee Achievement",
+                AuditInfo = $"{newStatus.StatusAction} Employee Achievement",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
-            _context.Reasons.Add(reason);
+            _context.AuditLogs.Add(reason);
             await _context.SaveChangesAsync(cancellationToken);
 
-            employeeAchievement.ReasonId = reason.ReasonId;
+            employeeAchievement.ReasonId = reason.AuditId;
             _context.EmployeeAchievements.Update(employeeAchievement);
             await _context.SaveChangesAsync(cancellationToken);
 

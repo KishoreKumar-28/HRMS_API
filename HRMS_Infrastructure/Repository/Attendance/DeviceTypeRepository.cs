@@ -17,8 +17,8 @@ namespace HRMS_Infrastructure.Repository.Attendance
     public sealed class DeviceTypeRepository : IDeviceTypeRepository
     {
         private readonly HRMSDbContext _db;
-        private readonly IReasonRepository _reason;
-        public DeviceTypeRepository(HRMSDbContext db, IReasonRepository reason) { _db = db; _reason = reason; }
+        private readonly IAuditRepository _reason;
+        public DeviceTypeRepository(HRMSDbContext db, IAuditRepository reason) { _db = db; _reason = reason; }
 
         public async Task<IReadOnlyList<DeviceTypeOutDto>> ListAsync(bool? isActive, string? q, CancellationToken ct = default)
         {

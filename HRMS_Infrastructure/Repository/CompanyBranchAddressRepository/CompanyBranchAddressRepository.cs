@@ -72,23 +72,23 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchAddressRepository
             
             var newValueJson = JsonSerializer.Serialize(branchAddress);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = TableConstants.BranchAddress,
                 RecordId = branchAddress.BranchAddressId,
                 OldValue = oldValueJson,         
                 NewValue = newValueJson,
-                ReasonText = existingBranchAddress == null
+                AuditInfo = existingBranchAddress == null
                              ? "New BranchAddress Added"
                              : "BranchAddress Updated",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
+            _context.AuditLogs.Add(reason);
             await _context.SaveChangesAsync();
 
-            branchAddress.ReasonId = reason.ReasonId;
+            branchAddress.ReasonId = reason.AuditId;
             _context.BranchAddresses.Update(branchAddress);
             await _context.SaveChangesAsync();
         }
@@ -118,21 +118,21 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchAddressRepository
 
             var newValueJson = JsonSerializer.Serialize(existingBranchAddress);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = TableConstants.BranchAddress,
                 RecordId = existingBranchAddress.BranchAddressId,
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
-                ReasonText = "BranchAddress Updated",
+                AuditInfo = "BranchAddress Updated",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
+            _context.AuditLogs.Add(reason);
             await _context.SaveChangesAsync();
 
-            existingBranchAddress.ReasonId = reason.ReasonId;
+            existingBranchAddress.ReasonId = reason.AuditId;
             _context.BranchAddresses.Update(existingBranchAddress);
             await _context.SaveChangesAsync();
         }
@@ -173,21 +173,21 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchAddressRepository
 
             var newValueJson = JsonSerializer.Serialize(existingBranchAddress);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = TableConstants.BranchAddress,
                 RecordId = existingBranchAddress.BranchAddressId,
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
-                ReasonText = "BranchAddress Soft Deleted",
+                AuditInfo = "BranchAddress Soft Deleted",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
+            _context.AuditLogs.Add(reason);
             await _context.SaveChangesAsync();
 
-            existingBranchAddress.ReasonId = reason.ReasonId;
+            existingBranchAddress.ReasonId = reason.AuditId;
             _context.BranchAddresses.Update(existingBranchAddress);
             await _context.SaveChangesAsync();
         }

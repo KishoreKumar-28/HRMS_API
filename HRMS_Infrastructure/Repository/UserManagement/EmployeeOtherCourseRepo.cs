@@ -84,21 +84,21 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             _hRMSDbContext.EmployeeOtherCourses.Add(entity);
             await _hRMSDbContext.SaveChangesAsync(ct);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = "EmployeeOtherCourse",
                 RecordId = entity.CourseId,
                 OldValue = null,
                 NewValue = JsonSerializer.Serialize(entity),
-                ReasonText = "Created new employee other course",
+                AuditInfo = "Created new employee other course",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _hRMSDbContext.Reasons.Add(reason);
+            _hRMSDbContext.AuditLogs.Add(reason);
             await _hRMSDbContext.SaveChangesAsync(ct);
 
-            entity.ReasonId = reason.ReasonId;
+            entity.ReasonId = reason.AuditId;
             await _hRMSDbContext.SaveChangesAsync(ct);
 
             await transaction.CommitAsync(ct);
@@ -127,21 +127,21 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
             var newSnapshot = JsonSerializer.Serialize(entity);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = "EmployeeOtherCourse",
                 RecordId = entity.CourseId,
                 OldValue = oldSnapshot,
                 NewValue = newSnapshot,
-                ReasonText = dto.ReasonToEdit ?? "Updated employee other course",
+                AuditInfo = dto.ReasonToEdit ?? "Updated employee other course",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _hRMSDbContext.Reasons.Add(reason);
+            _hRMSDbContext.AuditLogs.Add(reason);
             await _hRMSDbContext.SaveChangesAsync(ct);
 
-            entity.ReasonId = reason.ReasonId;
+            entity.ReasonId = reason.AuditId;
             await _hRMSDbContext.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
 
@@ -162,21 +162,21 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
             await _hRMSDbContext.SaveChangesAsync(ct);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = "EmployeeOtherCourse",
                 RecordId = entity.CourseId,
                 OldValue = oldSnapshot,
                 NewValue = JsonSerializer.Serialize(entity),
-                ReasonText = reasonText ?? "Soft deleted employee other course",
+                AuditInfo = reasonText ?? "Soft deleted employee other course",
                 EditBy = deletedBy,
                 EditedAt = DateTime.UtcNow
             };
 
-            _hRMSDbContext.Reasons.Add(reason);
+            _hRMSDbContext.AuditLogs.Add(reason);
             await _hRMSDbContext.SaveChangesAsync(ct);
 
-            entity.ReasonId = reason.ReasonId;
+            entity.ReasonId = reason.AuditId;
             await _hRMSDbContext.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
 

@@ -17,8 +17,8 @@ namespace HRMS_Infrastructure.Repository.Attendance
     public sealed class RegTypeRepository : IRegTypeRepository
     {
         private readonly HRMSDbContext _db;
-        private readonly IReasonRepository _reason;
-        public RegTypeRepository(HRMSDbContext db, IReasonRepository reason) { _db = db; _reason = reason; }
+        private readonly IAuditRepository _reason;
+        public RegTypeRepository(HRMSDbContext db, IAuditRepository reason) { _db = db; _reason = reason; }
 
         public async Task<IReadOnlyList<RegTypeOutDto>> ListAsync(bool? isActive, string? q, CancellationToken ct = default)
         {

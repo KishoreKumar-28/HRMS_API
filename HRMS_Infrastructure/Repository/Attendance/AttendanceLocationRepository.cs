@@ -12,9 +12,9 @@ namespace HRMS_Infrastructure.Repository.Attendance
     public sealed class AttendanceLocationRepository : IAttendanceLocationRepository
     {
         private readonly HRMSDbContext _db;
-        private readonly IReasonRepository _reason;
+        private readonly IAuditRepository _reason;
 
-        public AttendanceLocationRepository(HRMSDbContext db, IReasonRepository reason)
+        public AttendanceLocationRepository(HRMSDbContext db, IAuditRepository reason)
         {
             _db = db;
             _reason = reason;

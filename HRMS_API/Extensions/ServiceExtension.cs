@@ -130,7 +130,7 @@ namespace HRMS_API.Extensions
 
             services.AddScoped<IAttendancePunchRepository, AttendancePunchRepository>();
             services.AddScoped<IAttendancePunchService, AttendancePunchService>();
-            services.AddScoped<IReasonRepository, ReasonRepository>();
+            services.AddScoped<IAuditRepository, AuditRepository>();
             services.AddScoped<IStatusRepository, StatusRepository>();
             services.AddScoped<IStatusService, StatusService>();
             services.AddScoped<IRegTypeRepository, RegTypeRepository>();
