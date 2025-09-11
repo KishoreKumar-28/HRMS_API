@@ -1,0 +1,227 @@
+--------------------------------------------------
+Test Method : Update_ShouldReturnBadRequest_WhenCompanyIdInvalid
+Status      : PASS
+Timestamp   : 2025-09-11 12:06:19
+Input Data  : {"companyId":0}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Get_ShouldReturnOkOrNotFound
+Status      : PASS
+Timestamp   : 2025-09-11 12:06:19
+Input Data  : {"companyId":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Get_ShouldReturnOkOrNotFound
+Status      : PASS
+Timestamp   : 2025-09-11 12:06:19
+Input Data  : {"companyId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Update_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 12:06:19
+Input Data  : {"companyId":1,"companyName":"UpdatedCompany"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Add_ShouldReturnBadRequest_WhenCompanyNameInvalid
+Status      : PASS
+Timestamp   : 2025-09-11 12:06:19
+Input Data  : {"companyName":""}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Delete_ShouldReturnNoContent
+Status      : PASS
+Timestamp   : 2025-09-11 12:06:19
+Input Data  : {"companyId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Delete_ShouldReturnBadRequest_WhenCompanyIdInvalid
+Status      : PASS
+Timestamp   : 2025-09-11 12:06:19
+Input Data  : {"companyId":0}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Add_ShouldReturnCreated
+Status      : FAIL
+Timestamp   : 2025-09-11 12:06:20
+Input Data  : {"companyName":"NewCompany"}
+Error       : Expected type to be Microsoft.AspNetCore.Mvc.ObjectResult, but found Microsoft.AspNetCore.Mvc.StatusCodeResult.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Update_ShouldReturnBadRequest_WhenCompanyIdInvalid
+Status      : PASS
+Timestamp   : 2025-09-11 12:08:56
+Input Data  : {"companyId":0}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Get_ShouldReturnOkOrNotFound
+Status      : PASS
+Timestamp   : 2025-09-11 12:08:56
+Input Data  : {"companyId":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Get_ShouldReturnOkOrNotFound
+Status      : PASS
+Timestamp   : 2025-09-11 12:08:56
+Input Data  : {"companyId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Update_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 12:08:56
+Input Data  : {"companyId":1,"companyName":"UpdatedCompany"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Add_ShouldReturnBadRequest_WhenCompanyNameInvalid
+Status      : PASS
+Timestamp   : 2025-09-11 12:08:56
+Input Data  : {"companyName":""}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Delete_ShouldReturnNoContent
+Status      : PASS
+Timestamp   : 2025-09-11 12:08:56
+Input Data  : {"companyId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Delete_ShouldReturnBadRequest_WhenCompanyIdInvalid
+Status      : PASS
+Timestamp   : 2025-09-11 12:08:56
+Input Data  : {"companyId":0}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Add_ShouldReturnCreated
+Status      : FAIL
+Timestamp   : 2025-09-11 12:08:56
+Input Data  : {"companyName":"NewCompany"}
+Error       : Expected type to be Microsoft.AspNetCore.Mvc.CreatedAtActionResult, but found Microsoft.AspNetCore.Mvc.StatusCodeResult.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Update_ShouldReturnBadRequest_WhenCompanyIdInvalid
+Status      : PASS
+Timestamp   : 2025-09-11 12:09:55
+Input Data  : {"companyId":0}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Get_ShouldReturnOkOrNotFound
+Status      : PASS
+Timestamp   : 2025-09-11 12:09:55
+Input Data  : {"companyId":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Get_ShouldReturnOkOrNotFound
+Status      : PASS
+Timestamp   : 2025-09-11 12:09:55
+Input Data  : {"companyId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Update_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 12:09:55
+Input Data  : {"companyId":1,"companyName":"UpdatedCompany"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Add_ShouldReturnBadRequest_WhenCompanyNameInvalid
+Status      : PASS
+Timestamp   : 2025-09-11 12:09:55
+Input Data  : {"companyName":""}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Delete_ShouldReturnNoContent
+Status      : PASS
+Timestamp   : 2025-09-11 12:09:55
+Input Data  : {"companyId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Delete_ShouldReturnBadRequest_WhenCompanyIdInvalid
+Status      : PASS
+Timestamp   : 2025-09-11 12:09:55
+Input Data  : {"companyId":0}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Add_ShouldReturnCreated
+Status      : FAIL
+Timestamp   : 2025-09-11 12:09:56
+Input Data  : {"companyName":"NewCompany"}
+Error       : Expected type to be Microsoft.AspNetCore.Mvc.CreatedAtActionResult, but found Microsoft.AspNetCore.Mvc.StatusCodeResult.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Update_ShouldReturnBadRequest_WhenCompanyIdInvalid
+Status      : PASS
+Timestamp   : 2025-09-11 12:12:45
+Input Data  : {"companyId":0}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Get_ShouldReturnOkOrNotFound
+Status      : PASS
+Timestamp   : 2025-09-11 12:12:45
+Input Data  : {"companyId":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Get_ShouldReturnOkOrNotFound
+Status      : PASS
+Timestamp   : 2025-09-11 12:12:45
+Input Data  : {"companyId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Update_ShouldReturnOk
+Status      : PASS
+Timestamp   : 2025-09-11 12:12:45
+Input Data  : {"companyId":1,"companyName":"UpdatedCompany"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Add_ShouldReturnBadRequest_WhenCompanyNameInvalid
+Status      : PASS
+Timestamp   : 2025-09-11 12:12:45
+Input Data  : {"companyName":""}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Delete_ShouldReturnNoContent
+Status      : PASS
+Timestamp   : 2025-09-11 12:12:45
+Input Data  : {"companyId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Delete_ShouldReturnBadRequest_WhenCompanyIdInvalid
+Status      : PASS
+Timestamp   : 2025-09-11 12:12:45
+Input Data  : {"companyId":0}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : Add_ShouldReturnCreated
+Status      : PASS
+Timestamp   : 2025-09-11 12:12:45
+Input Data  : {"companyName":"NewCompany"}
+--------------------------------------------------
+
