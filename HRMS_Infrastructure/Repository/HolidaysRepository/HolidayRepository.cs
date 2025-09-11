@@ -63,21 +63,21 @@ namespace HRMS_Infrastructure.Repository.HolidaysRepository
 
                     var newValueJson = JsonSerializer.Serialize(holiday);
 
-                    var reason = new Reason
+                    var reason = new AuditLog
                     {
                         TableName = TableConstants.Holiday,
                         RecordId = holiday.HolidayId,
                         OldValue = null,
                         NewValue = newValueJson,
-                        ReasonText = "New Holiday Added",
+                        AuditInfo = "New Holiday Added",
                         EditBy = userId,
                         EditedAt = DateTime.UtcNow
                     };
 
-                    _context.Reasons.Add(reason);
+                    _context.AuditLogs.Add(reason);
                     await _context.SaveChangesAsync(cancellationToken);
 
-                    holiday.ReasonId = reason.ReasonId;
+                    holiday.ReasonId = reason.AuditId;
                     _context.Holidays.Update(holiday);
                     await _context.SaveChangesAsync(cancellationToken);
                 }
@@ -115,21 +115,21 @@ namespace HRMS_Infrastructure.Repository.HolidaysRepository
 
                 var newValueJson = JsonSerializer.Serialize(holiday);
 
-                var reason = new Reason
+                var reason = new AuditLog
                 {
                     TableName = TableConstants.Holiday,
                     RecordId = holiday.HolidayId,
                     OldValue = null,
                     NewValue = newValueJson,
-                    ReasonText = "New Holiday Added",
+                    AuditInfo = "New Holiday Added",
                     EditBy = userId,
                     EditedAt = DateTime.UtcNow
                 };
 
-                _context.Reasons.Add(reason);
+                _context.AuditLogs.Add(reason);
                 await _context.SaveChangesAsync(cancellationToken);
 
-                holiday.ReasonId = reason.ReasonId;
+                holiday.ReasonId = reason.AuditId;
                 _context.Holidays.Update(holiday);
                 await _context.SaveChangesAsync(cancellationToken);
             }
@@ -171,21 +171,21 @@ namespace HRMS_Infrastructure.Repository.HolidaysRepository
 
                     var newValueJson = JsonSerializer.Serialize(holiday);
 
-                    var reason = new Reason
+                    var reason = new AuditLog
                     {
                         TableName = TableConstants.Holiday,
                         RecordId = holiday.HolidayId,
                         OldValue = oldValueJson,
                         NewValue = newValueJson,
-                        ReasonText = "Holiday Updated for All Branches",
+                        AuditInfo = "Holiday Updated for All Branches",
                         EditBy = userId,
                         EditedAt = DateTime.UtcNow
                     };
 
-                    _context.Reasons.Add(reason);
+                    _context.AuditLogs.Add(reason);
                     await _context.SaveChangesAsync(cancellationToken);
 
-                    holiday.ReasonId = reason.ReasonId;
+                    holiday.ReasonId = reason.AuditId;
                     _context.Holidays.Update(holiday);
                     await _context.SaveChangesAsync(cancellationToken);
                 }
@@ -230,21 +230,21 @@ namespace HRMS_Infrastructure.Repository.HolidaysRepository
 
                 var newValueJson = JsonSerializer.Serialize(holiday);
 
-                var reason = new Reason
+                var reason = new AuditLog
                 {
                     TableName = TableConstants.Holiday,
                     RecordId = holiday.HolidayId,
                     OldValue = oldValueJson,
                     NewValue = newValueJson,
-                    ReasonText = "Holiday Updated",
+                    AuditInfo = "Holiday Updated",
                     EditBy = userId,
                     EditedAt = DateTime.UtcNow
                 };
 
-                _context.Reasons.Add(reason);
+                _context.AuditLogs.Add(reason);
                 await _context.SaveChangesAsync(cancellationToken);
 
-                holiday.ReasonId = reason.ReasonId;
+                holiday.ReasonId = reason.AuditId;
                 _context.Holidays.Update(holiday);
                 await _context.SaveChangesAsync(cancellationToken);
             }
@@ -305,19 +305,19 @@ namespace HRMS_Infrastructure.Repository.HolidaysRepository
             _context.Holidays.Update(holiday);
             await _context.SaveChangesAsync(cancellationToken);
             var newValueJson = JsonSerializer.Serialize(holiday);
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = TableConstants.Holiday,
                 RecordId = holiday.HolidayId,
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
-                ReasonText = "Holiday Deleted",
+                AuditInfo = "Holiday Deleted",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
-            _context.Reasons.Add(reason);
+            _context.AuditLogs.Add(reason);
             await _context.SaveChangesAsync(cancellationToken);
-            holiday.ReasonId = reason.ReasonId;
+            holiday.ReasonId = reason.AuditId;
             _context.Holidays.Update(holiday);
             await _context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);

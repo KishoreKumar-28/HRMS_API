@@ -31,28 +31,28 @@ namespace HRMS_Infrastructure.Repository.Masters
                     CreatedAt = DateTime.UtcNow,
                 };
 
-                var reason = new Reason
+                var reason = new AuditLog
                 {
                     TableName = _context.Model.FindEntityType(typeof(EmployeeType))?.GetTableName(),
                     RecordId = empType.EmpTypeId,
                     OldValue = null,
                     NewValue = JsonSerializer.Serialize(employeeTypeDto),
-                    ReasonText = $"Created Employee Type: {employeeTypeDto.EmpTypeName}",
+                    AuditInfo = $"Created Employee Type: {employeeTypeDto.EmpTypeName}",
                     EditBy = employeeTypeDto.CreatedBy,
                     EditedAt = DateTime.UtcNow
                 };
 
                 _context.EmployeeTypes.Add(empType);
-                _context.Reasons.Add(reason);
+                _context.AuditLogs.Add(reason);
 
                 await _context.SaveChangesAsync();
 
                 // Now that EmpTypeId is generated, update RecordId
                 reason.RecordId = empType.EmpTypeId;
-                empType.ReasonId = reason.ReasonId;
+                empType.ReasonId = reason.AuditId;
 
                 _context.EmployeeTypes.Update(empType);
-                _context.Reasons.Update(reason);
+                _context.AuditLogs.Update(reason);
                 await _context.SaveChangesAsync();
 
                 await transaction.CommitAsync();
@@ -77,13 +77,13 @@ namespace HRMS_Infrastructure.Repository.Masters
                 if (empType == null)
                     return false;
 
-                var reason = new Reason
+                var reason = new AuditLog
                 {
                     TableName = _context.Model.FindEntityType(typeof(EmployeeType))?.GetTableName(),
                     RecordId = employeeTypeId,
                     OldValue = JsonSerializer.Serialize(empType),
                     NewValue = null,
-                    ReasonText = $"Deleted Employee Type: {empType.EmpTypeName}",
+                    AuditInfo = $"Deleted Employee Type: {empType.EmpTypeName}",
                     EditBy = deletedBy,
                     EditedAt = DateTime.UtcNow
                 };
@@ -92,12 +92,12 @@ namespace HRMS_Infrastructure.Repository.Masters
                 empType.IsActive = false;
                 empType.UpdatedAt = DateTime.UtcNow;
                 empType.EditedBy = deletedBy;
-                empType.ReasonId = reason.ReasonId;
+                empType.ReasonId = reason.AuditId;
 
                 // Update Reason with new value
                 reason.NewValue = JsonSerializer.Serialize(empType);
 
-                _context.Reasons.Add(reason);
+                _context.AuditLogs.Add(reason);
                 _context.EmployeeTypes.Update(empType);
 
                 await _context.SaveChangesAsync();
@@ -162,11 +162,11 @@ namespace HRMS_Infrastructure.Repository.Masters
                 var oldValue = JsonSerializer.Serialize(empType);
                 var newValue = JsonSerializer.Serialize(employeeTypeDto);
 
-                var reason = new Reason
+                var reason = new AuditLog
                 {
                     TableName = _context.Model.FindEntityType(typeof(EmployeeType))?.GetTableName(),
                     RecordId = empType.EmpTypeId,
-                    ReasonText = $"Updated Employee Type: {empType.EmpTypeName}",
+                    AuditInfo = $"Updated Employee Type: {empType.EmpTypeName}",
                     OldValue = oldValue,
                     NewValue = newValue,
                     EditBy = employeeTypeDto.EditedBy,
@@ -176,17 +176,17 @@ namespace HRMS_Infrastructure.Repository.Masters
                 // Apply updates
                 empType.EmpTypeName = employeeTypeDto.EmpTypeName.Trim();
                 empType.IsActive = employeeTypeDto.IsActive;
-                empType.ReasonId = reason.ReasonId;
+                empType.ReasonId = reason.AuditId;
                 empType.EditedBy = employeeTypeDto.EditedBy;
                 empType.UpdatedAt = DateTime.UtcNow;
 
                 _context.EmployeeTypes.Update(empType);
-                _context.Reasons.Add(reason);
+                _context.AuditLogs.Add(reason);
 
                 await _context.SaveChangesAsync();
 
                 // Update Reason with the generated ReasonId
-                empType.ReasonId = reason.ReasonId;
+                empType.ReasonId = reason.AuditId;
                 _context.EmployeeTypes.Update(empType);
                 await _context.SaveChangesAsync();
 

@@ -27,7 +27,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                         from createdByUser in createdByGroup.DefaultIfEmpty()
                         join editedByUser in _hRMSDbContext.Users on m.EditedBy equals editedByUser.UserId into editedByGroup
                         from editedByUser in editedByGroup.DefaultIfEmpty()
-                        join reason in _hRMSDbContext.Reasons on m.ReasonId equals reason.ReasonId into reasonGroup
+                        join reason in _hRMSDbContext.AuditLogs on m.ReasonId equals reason.AuditId into reasonGroup
                         from reason in reasonGroup.DefaultIfEmpty()
                         where (!userId.HasValue || m.UserId == userId)
                            && (!membershipId.HasValue || m.MembershipId == membershipId)
@@ -53,7 +53,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                             CreatedAt = m.CreatedAt,
                             EditedAt = m.EditedAt,
                             ReasonId = m.ReasonId,
-                            ReasonName = reason.ReasonText
+                            ReasonName = reason.AuditInfo
                         };
 
             return await query.ToListAsync(ct);
@@ -87,21 +87,21 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 _hRMSDbContext.Memberships.Add(entity);
                 await _hRMSDbContext.SaveChangesAsync(ct);
 
-                var reason = new Reason
+                var reason = new AuditLog
                 {
                     TableName = nameof(Membership),
                     RecordId = entity.MembershipId,
                     OldValue = null,
                     NewValue = JsonSerializer.Serialize(entity),
-                    ReasonText = "Created new membership",
+                    AuditInfo = "Created new membership",
                     EditBy = dto.CreatedBy,
                     EditedAt = DateTime.UtcNow
                 };
 
-                _hRMSDbContext.Reasons.Add(reason);
+                _hRMSDbContext.AuditLogs.Add(reason);
                 await _hRMSDbContext.SaveChangesAsync(ct);
 
-                entity.ReasonId = reason.ReasonId;
+                entity.ReasonId = reason.AuditId;
                 await _hRMSDbContext.SaveChangesAsync(ct);
 
                 await transaction.CommitAsync(ct);
@@ -140,21 +140,21 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
 
            
-                var reason = new Reason
+                var reason = new AuditLog
                 {
                     TableName = nameof(Membership),
                     RecordId = entity.MembershipId,
                     OldValue = oldSnapshot,
                     NewValue = newSnapshot,
-                    ReasonText = dto.ReasonToEdit ?? "Updated membership",
+                    AuditInfo = dto.ReasonToEdit ?? "Updated membership",
                     EditBy = dto.EditedBy,
                     EditedAt = DateTime.UtcNow
                 };
 
-                _hRMSDbContext.Reasons.Add(reason);
+                _hRMSDbContext.AuditLogs.Add(reason);
                 await _hRMSDbContext.SaveChangesAsync(ct);
 
-                entity.ReasonId = reason.ReasonId;
+                entity.ReasonId = reason.AuditId;
                 await _hRMSDbContext.SaveChangesAsync(ct);
 
                 await transaction.CommitAsync(ct);
@@ -176,21 +176,21 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
             await _hRMSDbContext.SaveChangesAsync(ct);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = nameof(Membership),
                 RecordId = entity.MembershipId,
                 OldValue = oldSnapshot,
                 NewValue = JsonSerializer.Serialize(entity),
-                ReasonText = reasonText ?? "Soft deleted membership",
+                AuditInfo = reasonText ?? "Soft deleted membership",
                 EditBy = deletedBy,
                 EditedAt = DateTime.UtcNow
             };
 
-            _hRMSDbContext.Reasons.Add(reason);
+            _hRMSDbContext.AuditLogs.Add(reason);
             await _hRMSDbContext.SaveChangesAsync(ct);
 
-            entity.ReasonId = reason.ReasonId;
+            entity.ReasonId = reason.AuditId;
             await _hRMSDbContext.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
 
