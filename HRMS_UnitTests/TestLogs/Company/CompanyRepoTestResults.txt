@@ -1,0 +1,40 @@
+--------------------------------------------------
+Test Method : DeleteCompany_ShouldSoftDelete
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 18:33:30
+Input Data  : {"companyId":2,"userId":4}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : AddCompany_ShouldCreateCompany
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-11 18:33:31
+Input Data  : {"companyName":"IntegrationTestCo1","userId":4}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetCompanies_ShouldReturnActiveCompanies
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 18:33:31
+Input Data  : {}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetCompanies_ById_ShouldReturnCompany
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 18:33:31
+Input Data  : {"id":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateCompany_ShouldEditCompany
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 18:33:31
+Input Data  : {"companyId":1,"newName":"UpdatedCompanyName","userId":4}
+--------------------------------------------------
+

@@ -57,6 +57,10 @@ using HRMS_Infrastructure.Interfaces.EmployeeBankInfoRepository;
 using HRMS_Infrastructure.Repository.EmployeeBankInfoRepository;
 using HRMS_Application.Interfaces.EmployeeBankInfoService;
 using HRMS_Application.Services.EmployeeBankInfoService;
+using HRMS_Infrastructure.Interfaces.FileUploadRepository;
+using HRMS_Infrastructure.Repository.FileUploadRepository;
+using HRMS_Application.Interfaces.FileUploadService;
+using HRMS_Application.Services.FileUploadService;
 
 namespace HRMS_API.Extensions
 {
@@ -165,6 +169,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IEmployeeTypeService, EmployeeTypeService>();
             services.AddScoped<IEmployeeBankInfoRepository, EmployeeBankInfoRepository>();
             services.AddScoped<IEmployeeBankInfoService, EmployeeBankInfoService>();
+            services.AddScoped<IFileUploadRepository, FileUploadRepository>();
+            services.AddScoped<IFileUploadService, FileUploadService>();
             return services;
         }
     }
