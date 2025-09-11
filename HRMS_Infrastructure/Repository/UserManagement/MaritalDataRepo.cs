@@ -25,7 +25,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                         join editedByUser in _hRMSDbContext.Users on m.EditedBy equals editedByUser.UserId into editedByGroup
                         from editedByUser in editedByGroup.DefaultIfEmpty()
 
-                        join reason in _hRMSDbContext.Reasons on m.ReasonId equals reason.ReasonId into reasonGroup
+                        join reason in _hRMSDbContext.AuditLogs on m.ReasonId equals reason.AuditId into reasonGroup
                         from reason in reasonGroup.DefaultIfEmpty()
 
                         where (!userId.HasValue || m.UserId == userId)
@@ -44,7 +44,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                             CreatedAt = (DateTime)m.CreatedAt,
                             EditedAt = m.EditedAt,
                             ReasonId = m.ReasonId,
-                            ReasonName = reason.ReasonText,
+                            ReasonName = reason.AuditInfo,
                             IsActive=m.IsActive
                         };
 
@@ -76,7 +76,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 await _hRMSDbContext.SaveChangesAsync(ct); // generates MaritalInfoId
 
                 // Step 2: Create reason
-                var reason = new Reason
+                var reason = new AuditLog
                 {
                     TableName = nameof(MaritalDatum),
                     RecordId = entity.MaritalInfoId,
@@ -88,17 +88,17 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                         entity.WeddingDate,
                         entity.IsActive
                     }),
-                    ReasonText = "Created new marital data",
+                    AuditInfo = "Created new marital data",
                     EditBy = dto.CreatedBy,
                     EditedAt = DateTime.UtcNow
                 };
 
-                _hRMSDbContext.Reasons.Add(reason);
+                _hRMSDbContext.AuditLogs.Add(reason);
 
                 // Step 3: Save reason + link ReasonId
                 await _hRMSDbContext.SaveChangesAsync(ct);
 
-                entity.ReasonId = reason.ReasonId;
+                entity.ReasonId = reason.AuditId;
                 await _hRMSDbContext.SaveChangesAsync(ct);
 
                 await transaction.CommitAsync(ct);
@@ -151,24 +151,24 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
           
                 // Add reason log in the same unit of work
-                var reason = new Reason
+                var reason = new AuditLog
                 {
                     TableName = nameof(MaritalDatum),
                     RecordId = entity.MaritalInfoId,
                     OldValue = oldSnapshot,
                     NewValue = newSnapshot,
-                    ReasonText = dto.ReasonToEdit ?? "Updated marital data",
+                    AuditInfo = dto.ReasonToEdit ?? "Updated marital data",
                     EditBy = dto.EditedBy,
                     EditedAt = DateTime.UtcNow
                 };
 
-                _hRMSDbContext.Reasons.Add(reason);
+                _hRMSDbContext.AuditLogs.Add(reason);
 
                 // Save entity update + reason in one go
                 await _hRMSDbContext.SaveChangesAsync(ct);
 
                 // Link back ReasonId
-                entity.ReasonId = reason.ReasonId;
+                entity.ReasonId = reason.AuditId;
                 await _hRMSDbContext.SaveChangesAsync(ct);
 
                 await transaction.CommitAsync(ct);
@@ -209,24 +209,24 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
 
                 // Reason log
-                var reason = new Reason
+                var reason = new AuditLog
                 {
                     TableName = nameof(MaritalDatum),
                     RecordId = entity.MaritalInfoId,
                     OldValue = oldSnapshot,
                     NewValue = newSnapshot,
-                    ReasonText = string.IsNullOrWhiteSpace(reasonText) ? "Soft deleted marital data." : reasonText,
+                    AuditInfo = string.IsNullOrWhiteSpace(reasonText) ? "Soft deleted marital data." : reasonText,
                     EditBy = deletedBy,
                     EditedAt = DateTime.UtcNow
                 };
 
-                _hRMSDbContext.Reasons.Add(reason);
+                _hRMSDbContext.AuditLogs.Add(reason);
 
                 // Save both entity update + reason together
                 await _hRMSDbContext.SaveChangesAsync(ct);
 
                 // Link reason back to entity
-                entity.ReasonId = reason.ReasonId;
+                entity.ReasonId = reason.AuditId;
                 await _hRMSDbContext.SaveChangesAsync(ct);
 
                 await transaction.CommitAsync(ct);
