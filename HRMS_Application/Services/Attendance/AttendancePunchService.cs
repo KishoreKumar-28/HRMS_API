@@ -2,9 +2,12 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
+using System.Threading;
+using System.Threading.Tasks;
 using HRMS_Application.Interfaces.Attendance;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.Attendance;
 using Microsoft.Extensions.Options;
 
@@ -29,14 +32,34 @@ namespace HRMS_Application.Services.Attendance
             _rules = rules.Value;
         }
 
-        public Task<PunchResultDto> CheckInAsync(int uid, PunchRequestDto dto, CancellationToken ct) => PunchAndProcessAsync(uid, PTCheckIn, dto, ct);
-        public Task<PunchResultDto> BreakOutAsync(int uid, PunchRequestDto dto, CancellationToken ct) => PunchAndProcessAsync(uid, PTBreakOut, dto, ct);
-        public Task<PunchResultDto> BreakInAsync(int uid, PunchRequestDto dto, CancellationToken ct) => PunchAndProcessAsync(uid, PTBreakIn, dto, ct);
-        public Task<PunchResultDto> CheckOutAsync(int uid, PunchRequestDto dto, CancellationToken ct) => PunchAndProcessAsync(uid, PTCheckOut, dto, ct);
+        public Task<PunchResultDto> CheckInAsync(int uid, PunchRequestDto dto, CancellationToken ct)
+        {
+            AppLogger.Info($"AttendancePunchService.CheckInAsync | User={uid}");
+            return PunchAndProcessAsync(uid, PTCheckIn, dto, ct);
+        }
+
+        public Task<PunchResultDto> BreakOutAsync(int uid, PunchRequestDto dto, CancellationToken ct)
+        {
+            AppLogger.Info($"AttendancePunchService.BreakOutAsync | User={uid}");
+            return PunchAndProcessAsync(uid, PTBreakOut, dto, ct);
+        }
+
+        public Task<PunchResultDto> BreakInAsync(int uid, PunchRequestDto dto, CancellationToken ct)
+        {
+            AppLogger.Info($"AttendancePunchService.BreakInAsync | User={uid}");
+            return PunchAndProcessAsync(uid, PTBreakIn, dto, ct);
+        }
+
+        public Task<PunchResultDto> CheckOutAsync(int uid, PunchRequestDto dto, CancellationToken ct)
+        {
+            AppLogger.Info($"AttendancePunchService.CheckOutAsync | User={uid}");
+            return PunchAndProcessAsync(uid, PTCheckOut, dto, ct);
+        }
 
         public async Task<IReadOnlyList<PunchOutDto>> GetMyDayTimelineAsync(int uid, DateOnly date, CancellationToken ct)
         {
             if (uid <= 0) throw new UnauthorizedAccessException("Invalid user.");
+            AppLogger.Info($"AttendancePunchService.GetMyDayTimelineAsync | User={uid} Date={date}");
             var punches = await _repo.ListDayPunchesAsync(uid, date, ct);
             return punches.Select(p => new PunchOutDto(
                 p.PunchId, p.UserId, p.PunchDateTime,
@@ -45,11 +68,12 @@ namespace HRMS_Application.Services.Attendance
         }
 
         // ---- helpers ----
-
         private async Task<PunchResultDto> PunchAndProcessAsync(int uid, string punchTypeCode, PunchRequestDto dto, CancellationToken ct)
         {
             if (uid <= 0) throw new UnauthorizedAccessException("Invalid user.");
             if (dto is null) throw new ArgumentNullException(nameof(dto));
+
+            AppLogger.Info($"PunchAndProcessAsync started | User={uid} Type={punchTypeCode}");
 
             if (dto.Latitude is not null && (dto.Latitude < -90m || dto.Latitude > 90m))
                 throw new ArgumentException("Latitude must be between -90 and 90.");
@@ -88,6 +112,8 @@ namespace HRMS_Application.Services.Attendance
 
             var summary = await RecomputeDailyAsync(uid, today, ct);
 
+            AppLogger.Info($"PunchAndProcessAsync completed | User={uid} PunchId={entity.PunchId}");
+
             return new PunchResultDto(
                 new PunchOutDto(entity.PunchId, entity.UserId, entity.PunchDateTime, punchTypeCode, ModeWeb),
                 summary
@@ -102,32 +128,24 @@ namespace HRMS_Application.Services.Attendance
             bool hasOut = punches.Any(x => x.PunchType!.PunchTypeCode == PTCheckOut);
             bool openBreak = IsOpenBreak(punches);
 
+            AppLogger.Info($"ValidateFlowAsync | User={uid} Type={typeCode} HasIn={hasIn} HasOut={hasOut} OpenBreak={openBreak}");
+
             switch (typeCode)
             {
                 case PTCheckIn:
-                    if (hasIn)
-                        throw new InvalidOperationException("Already checked in. Check out before another check-in.");
+                    if (hasIn) throw new InvalidOperationException("Already checked in. Check out before another check-in.");
                     break;
-
                 case PTBreakOut:
-                    if (!hasIn)
-                        throw new InvalidOperationException("Break out not allowed before check-in.");
-                    if (openBreak)
-                        throw new InvalidOperationException("Break already open. Do break-in first.");
+                    if (!hasIn) throw new InvalidOperationException("Break out not allowed before check-in.");
+                    if (openBreak) throw new InvalidOperationException("Break already open. Do break-in first.");
                     break;
-
                 case PTBreakIn:
-                    if (!openBreak)
-                        throw new InvalidOperationException("No open break to close.");
+                    if (!openBreak) throw new InvalidOperationException("No open break to close.");
                     break;
-
                 case PTCheckOut:
-                    if (!hasIn)
-                        throw new InvalidOperationException("Check-out not allowed before check-in.");
-                    if (hasOut)
-                        throw new InvalidOperationException("Already checked out.");
-                    if (openBreak)
-                        throw new InvalidOperationException("Close the open break before check-out.");
+                    if (!hasIn) throw new InvalidOperationException("Check-out not allowed before check-in.");
+                    if (hasOut) throw new InvalidOperationException("Already checked out.");
+                    if (openBreak) throw new InvalidOperationException("Close the open break before check-out.");
                     break;
             }
         }
@@ -141,6 +159,8 @@ namespace HRMS_Application.Services.Attendance
 
         private async Task<DailySummaryDto> RecomputeDailyAsync(int uid, DateOnly date, CancellationToken ct)
         {
+            AppLogger.Info($"RecomputeDailyAsync | User={uid} Date={date}");
+
             var punches = await _repo.ListDayPunchesAsync(uid, date, ct);
 
             DateTime? checkIn = punches.Where(p => p.PunchType!.PunchTypeCode == PTCheckIn)

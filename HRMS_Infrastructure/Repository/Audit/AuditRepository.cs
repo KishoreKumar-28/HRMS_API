@@ -10,12 +10,12 @@ using System.Threading.Tasks;
 
 namespace HRMS_Infrastructure.Repository.Audit
 {
-    public sealed class ReasonRepository : IReasonRepository
+    public sealed class AuditRepository : IAuditRepository
     {
         private readonly HRMSDbContext _db;
         private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
 
-        public ReasonRepository(HRMSDbContext db) => _db = db;
+        public AuditRepository(HRMSDbContext db) => _db = db;
 
         public async Task AddAsync(string tableName, long recordId, object? oldValue, object? newValue, string reasonText, int editedBy, CancellationToken ct = default)
         {

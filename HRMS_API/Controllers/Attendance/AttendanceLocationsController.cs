@@ -1,8 +1,9 @@
 ﻿using System;
 using HRMS_Application.Interfaces.Attendance;
 using HRMS_Domain.Models.DTOs.Attendance;
-using HRMS_Domain.Models.DTOs.RateLimiting; // PolicyNames
+using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -19,21 +20,27 @@ namespace HRMS_API.Controllers.Attendance
         private readonly CurrentUserAccessor _me;
 
         public AttendanceLocationsController(IAttendanceLocationService svc, CurrentUserAccessor me)
-        { _svc = svc; _me = me; }
+        {
+            _svc = svc;
+            _me = me;
+        }
 
         [AllowAnonymous]
-        [HttpGet("{id:int?}")]
+        [HttpGet]
         [EnableRateLimiting(PolicyNames.SlidingPerIp)]
-        public async Task<IActionResult> GetOrList(
-            int? id,
-            [FromQuery] bool? isActive,
-            [FromQuery] string? q,
-            CancellationToken ct)
+        public async Task<IActionResult> GetOrList([FromQuery] int? id, [FromQuery] bool? isActive, [FromQuery] string? q, CancellationToken ct)
         {
+            AppLogger.Info($"[Controller] GetOrList called. Id={id}, IsActive={isActive}, Query={q}");
+
             if (id.HasValue && id.Value > 0)
             {
                 var dto = await _svc.GetAsync(id.Value, ct);
-                return dto is null ? NotFound() : Ok(dto);
+                if (dto is null)
+                {
+                    AppLogger.Warn($"[Controller] Location {id} not found.");
+                    return NotFound();
+                }
+                return Ok(dto);
             }
 
             return Ok(await _svc.ListAsync(isActive, string.IsNullOrWhiteSpace(q) ? null : q.Trim(), ct));
@@ -41,55 +48,56 @@ namespace HRMS_API.Controllers.Attendance
 
         [HttpPost]
         [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
-        public async Task<IActionResult> Create(
-            [FromBody] LocationCreateDto dto,
-            CancellationToken ct)
+        public async Task<IActionResult> Create([FromBody] LocationCreateDto dto, CancellationToken ct)
         {
             RequireUserId(out var uid);
             ValidateCreate(dto);
             var reason = "create location";
-            return Ok(await _svc.CreateAsync(dto, uid, reason, ct));
+
+            AppLogger.Info($"[Controller] Creating location {dto.LocationName} by User={uid}");
+
+            var result = await _svc.CreateAsync(dto, uid, reason, ct);
+            return Ok(result);
         }
 
         [HttpPut("{id:int}")]
         [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
-        public async Task<IActionResult> Update(
-            int id,
-            [FromBody] LocationUpdateDto dto,
-            [FromHeader(Name = "X-Reason")] string? reason,
-            CancellationToken ct)
+        public async Task<IActionResult> Update(int id, [FromBody] LocationUpdateDto dto, [FromHeader(Name = "X-Reason")] string? reason, CancellationToken ct)
         {
             if (id <= 0) return BadRequest("id must be greater than zero.");
             ValidateUpdate(dto);
             RequireUserId(out var uid);
             var r = RequireReason(reason);
+
+            AppLogger.Info($"[Controller] Updating location {id} by User={uid}, Reason={r}");
+
             return Ok(await _svc.UpdateAsync(id, dto, uid, r, ct));
         }
 
         [HttpPost("{id:int}/activate")]
         [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
-        public async Task<IActionResult> Activate(
-            int id, [FromQuery] bool active,
-            [FromHeader(Name = "X-Reason")] string? reason,
-            CancellationToken ct)
+        public async Task<IActionResult> Activate(int id, [FromQuery] bool active, [FromHeader(Name = "X-Reason")] string? reason, CancellationToken ct)
         {
             if (id <= 0) return BadRequest("id must be greater than zero.");
             RequireUserId(out var uid);
             var r = RequireReason(reason);
+
+            AppLogger.Info($"[Controller] Activating Location={id}, Active={active}, By User={uid}");
+
             await _svc.ActivateAsync(id, active, uid, r, ct);
             return NoContent();
         }
 
         [HttpDelete("{id:int}")]
         [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
-        public async Task<IActionResult> Delete(
-            int id,
-            [FromHeader(Name = "X-Reason")] string? reason,
-            CancellationToken ct)
+        public async Task<IActionResult> Delete(int id, [FromHeader(Name = "X-Reason")] string? reason, CancellationToken ct)
         {
             if (id <= 0) return BadRequest("id must be greater than zero.");
             RequireUserId(out var uid);
             var r = RequireReason(reason);
+
+            AppLogger.Warn($"[Controller] Deleting Location={id}, By User={uid}, Reason={r}");
+
             await _svc.DeleteAsync(id, uid, r, ct);
             return NoContent();
         }
@@ -101,6 +109,7 @@ namespace HRMS_API.Controllers.Attendance
                 throw new ArgumentException("X-Reason header is required (min 3 chars).");
             return reason.Trim();
         }
+
         private void RequireUserId(out int userId)
         {
             if (_me.User == null || string.IsNullOrEmpty(_me.UserId))

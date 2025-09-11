@@ -1,0 +1,64 @@
+--------------------------------------------------
+Test Method : GetLocationById_ShouldReturnNull_WhenNotExists
+Status      : PASS
+Http Code   : 404
+Timestamp   : 2025-09-11 18:15:21
+Input Data  : {"locationId":999999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateLocation_ShouldFail_WhenIdInvalid
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-11 18:15:22
+Input Data  : {"invalidId":0,"dto":{"LocationName":"Name","Latitude":1,"Longitude":1,"RadiusMeters":1,"IsGeoFencingEnabled":false,"IsActive":true}}
+Error       : Expected a <System.ArgumentException> to be thrown, but found <System.Collections.Generic.KeyNotFoundException>:
+System.Collections.Generic.KeyNotFoundException: Location not found.
+   at HRMS_Domain.Utilities.Validation.Guard.EnsureFound[T](T entity, String message) in C:\Users\kishorekumar.g\Source\Repos\Kryptos_HRMS_API\HRMS_Domain\Utilities\Validation\Guard.cs:line 68
+   at HRMS_Infrastructure.Repository.Attendance.AttendanceLocationRepository.UpdateAsync(Int32 id, LocationUpdateDto dto, Int32 editedBy, String reasonText, CancellationToken ct) in C:\Users\kishorekumar.g\Source\Repos\Kryptos_HRMS_API\HRMS_Infrastructure\Repository\Attendance\AttendanceLocationRepository.cs:line 74
+   at HRMS_UnitTests.API.Attendance.AttendanceLocationRepoIntegrationTests.<>c__DisplayClass12_0.<<UpdateLocation_ShouldFail_WhenIdInvalid>b__0>d.MoveNext() in C:\Users\kishorekumar.g\Source\Repos\Kryptos_HRMS_API\HRMS_UnitTests\API\Attendance\AttendanceLocationsControllerLoggedTests.cs:line 584
+--- End of stack trace from previous location ---
+   at FluentAssertions.Specialized.AsyncFunctionAssertions`2.InvokeWithInterceptionAsync(Func`1 action).
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateLocation_ShouldStoreInDb
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-11 18:15:22
+Input Data  : {"LocationName":"TestLocation","Latitude":10.1,"Longitude":20.2,"RadiusMeters":50,"IsGeoFencingEnabled":true,"IsActive":true}
+Error       : An error occurred while saving the entity changes. See the inner exception for details.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : ListLocations_ShouldReturnAll
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 18:15:23
+Input Data  : {}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateLocation_ShouldFail_WhenIdInvalid
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-11 18:15:51
+Input Data  : {"invalidId":0,"dto":{"LocationName":"Name","Latitude":1,"Longitude":1,"RadiusMeters":1,"IsGeoFencingEnabled":false,"IsActive":true}}
+Error       : Expected a <System.ArgumentException> to be thrown, but found <System.Collections.Generic.KeyNotFoundException>:
+System.Collections.Generic.KeyNotFoundException: Location not found.
+   at HRMS_Domain.Utilities.Validation.Guard.EnsureFound[T](T entity, String message) in C:\Users\kishorekumar.g\Source\Repos\Kryptos_HRMS_API\HRMS_Domain\Utilities\Validation\Guard.cs:line 68
+   at HRMS_Infrastructure.Repository.Attendance.AttendanceLocationRepository.UpdateAsync(Int32 id, LocationUpdateDto dto, Int32 editedBy, String reasonText, CancellationToken ct) in C:\Users\kishorekumar.g\Source\Repos\Kryptos_HRMS_API\HRMS_Infrastructure\Repository\Attendance\AttendanceLocationRepository.cs:line 74
+   at HRMS_UnitTests.API.Attendance.AttendanceLocationRepoIntegrationTests.<>c__DisplayClass12_0.<<UpdateLocation_ShouldFail_WhenIdInvalid>b__0>d.MoveNext() in C:\Users\kishorekumar.g\Source\Repos\Kryptos_HRMS_API\HRMS_UnitTests\API\Attendance\AttendanceLocationsControllerLoggedTests.cs:line 584
+--- End of stack trace from previous location ---
+   at FluentAssertions.Specialized.AsyncFunctionAssertions`2.InvokeWithInterceptionAsync(Func`1 action).
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateLocation_ShouldStoreInDb
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-11 18:15:51
+Input Data  : {"LocationName":"TestLocation","Latitude":10.1,"Longitude":20.2,"RadiusMeters":50,"IsGeoFencingEnabled":true,"IsActive":true}
+Error       : An error occurred while saving the entity changes. See the inner exception for details.
+--------------------------------------------------
+
