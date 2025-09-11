@@ -1,0 +1,49 @@
+--------------------------------------------------
+Test Method : DeletePersonalDataAsync_ShouldDeleteLatestRecord
+Status      : FAIL
+Http Code   : 404
+Timestamp   : 2025-09-11 13:19:51
+Input Data  : {"Error":"No personal data found"}
+Error       : No personal data found in DB
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreatePersonalDataAsync_ShouldCreateWithDynamicValues
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-11 13:20:09
+Input Data  : {"PersonalId":0,"UserId":35,"Name":"Dynamic_bb0a","ShortName":null,"Dob":null,"OfficialEmail":"official_4853a460194946c98404ab6cd85dab57@test.com","PersonalEmail":"personal_89bedbce46c44b39829a735ced62cf90@test.com","CountryOfBirth":"Qatar","DomicileState":null,"PlaceOfBirth":null,"HighQualification":null,"IsSpeciallyAbled":null,"Religion":null,"CreatedBy":4,"EditedBy":null,"ReasonToEdit":null,"IsActive":true}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdatePersonalDataAsync_ShouldUpdateWithDynamicValues
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 13:20:10
+Input Data  : {"PersonalId":5,"UserId":35,"Name":"Updated_1f9c","ShortName":null,"Dob":null,"OfficialEmail":"updated_5f60c3864a644769ba9fdadaa6631e77@test.com","PersonalEmail":"updated_310b7204d94241cbb27d377340a0dd1a@test.com","CountryOfBirth":"UpdatedCountry","DomicileState":null,"PlaceOfBirth":null,"HighQualification":null,"IsSpeciallyAbled":null,"Religion":null,"CreatedBy":null,"EditedBy":4,"ReasonToEdit":null,"IsActive":true}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeletePersonalDataAsync_ShouldDeleteLatestRecord
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 13:22:39
+Input Data  : {"PersonalId":5,"UserId":35}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreatePersonalDataAsync_ShouldCreateWithDynamicValues
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-11 13:22:41
+Input Data  : {"PersonalId":0,"UserId":35,"Name":"Dynamic_9c43","ShortName":null,"Dob":null,"OfficialEmail":"official_3eed438b7f3448b68f0c40d4cc0dbb43@test.com","PersonalEmail":"personal_052b5037b10d4f90b75136416d32290a@test.com","CountryOfBirth":"UAE","DomicileState":null,"PlaceOfBirth":null,"HighQualification":null,"IsSpeciallyAbled":null,"Religion":null,"CreatedBy":4,"EditedBy":null,"ReasonToEdit":null,"IsActive":true}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdatePersonalDataAsync_ShouldUpdateWithDynamicValues
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 13:22:41
+Input Data  : {"PersonalId":6,"UserId":35,"Name":"Updated_df67","ShortName":null,"Dob":null,"OfficialEmail":"updated_aedca6c21ba846029bd5178387a0d7b3@test.com","PersonalEmail":"updated_15f4b3fbd847400eae9df7fcff03f972@test.com","CountryOfBirth":"UpdatedCountry","DomicileState":null,"PlaceOfBirth":null,"HighQualification":null,"IsSpeciallyAbled":null,"Religion":null,"CreatedBy":null,"EditedBy":4,"ReasonToEdit":null,"IsActive":true}
+--------------------------------------------------
+
