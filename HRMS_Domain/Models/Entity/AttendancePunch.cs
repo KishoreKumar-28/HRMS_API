@@ -38,6 +38,8 @@ public partial class AttendancePunch
 
     public virtual ICollection<AttendanceException> AttendanceExceptions { get; set; } = new List<AttendanceException>();
 
+    public virtual User CreatedByNavigation { get; set; } = null!;
+
     public virtual AttendanceDevice? Device { get; set; }
 
     public virtual AttendanceLocation? Location { get; set; }

@@ -21,7 +21,15 @@ public partial class AttendanceStatusMaster
 
     public DateTime CreatedAt { get; set; }
 
+    public int? EditedBy { get; set; }
+
+    public DateTime? EditedAt { get; set; }
+
     public virtual ICollection<AttendanceRegularization> AttendanceRegularizations { get; set; } = new List<AttendanceRegularization>();
 
+    public virtual User CreatedByNavigation { get; set; } = null!;
+
     public virtual ICollection<DailyAttendance> DailyAttendances { get; set; } = new List<DailyAttendance>();
+
+    public virtual User? EditedByNavigation { get; set; }
 }

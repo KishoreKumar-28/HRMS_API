@@ -17,7 +17,7 @@ public partial class EmployeeOtherCourse
 
     public string? CourseAppraisal { get; set; }
 
- 
+    public bool? Status { get; set; }
 
     public bool? IsActive { get; set; }
 

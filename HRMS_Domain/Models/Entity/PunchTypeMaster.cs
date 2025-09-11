@@ -19,5 +19,13 @@ public partial class PunchTypeMaster
 
     public DateTime CreatedAt { get; set; }
 
+    public int? EditedBy { get; set; }
+
+    public DateTime? EditedAt { get; set; }
+
     public virtual ICollection<AttendancePunch> AttendancePunches { get; set; } = new List<AttendancePunch>();
+
+    public virtual User CreatedByNavigation { get; set; } = null!;
+
+    public virtual User? EditedByNavigation { get; set; }
 }
