@@ -24,7 +24,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                         from createdByUser in createdByGroup.DefaultIfEmpty()
                         join editedByUser in _hRMSDbContext.Users on l.EditedBy equals editedByUser.UserId into editedByGroup
                         from editedByUser in editedByGroup.DefaultIfEmpty()
-                        join reason in _hRMSDbContext.Reasons on l.ReasonId equals reason.ReasonId into reasonGroup
+                        join reason in _hRMSDbContext.AuditLogs on l.ReasonId equals reason.AuditId into reasonGroup
                         from reason in reasonGroup.DefaultIfEmpty()
                         where (!userId.HasValue || l.UserId == userId)
                            && (!languageDataId.HasValue || l.LanguageDataId == languageDataId)
@@ -45,7 +45,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                             CreatedAt = l.CreatedAt,
                             EditedAt = l.EditedAt,
                             ReasonId = l.ReasonId,
-                            ReasonName = reason.ReasonText
+                            ReasonName = reason.AuditInfo
                         };
 
             return await query.ToListAsync(ct);
@@ -77,7 +77,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 await _hRMSDbContext.SaveChangesAsync(ct); // generates LanguageDataId
 
                 // Step 2: Create reason
-                var reason = new Reason
+                var reason = new AuditLog
                 {
                     TableName = nameof(LanguageDatum),
                     RecordId = entity.LanguageDataId,
@@ -91,18 +91,18 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                         entity.Speak,
                         entity.IsActive
                     }),
-                    ReasonText = "Created new language data",
+                    AuditInfo = "Created new language data",
                     EditBy = dto.CreatedBy,
                     EditedAt = DateTime.UtcNow
                 };
 
-                _hRMSDbContext.Reasons.Add(reason);
+                _hRMSDbContext.AuditLogs.Add(reason);
 
                 // Step 3: Save reason + reason link
                 await _hRMSDbContext.SaveChangesAsync(ct);
 
                 // Step 4: Link ReasonId
-                entity.ReasonId = reason.ReasonId;
+                entity.ReasonId = reason.AuditId;
                 await _hRMSDbContext.SaveChangesAsync(ct);
 
                 await transaction.CommitAsync(ct);
@@ -155,24 +155,24 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
 
                 // Reason log
-                var reason = new Reason
+                var reason = new AuditLog
                 {
                     TableName = nameof(LanguageDatum),
                     RecordId = entity.LanguageDataId,
                     OldValue = oldSnapshot,
                     NewValue = newSnapshot,
-                    ReasonText = dto.ReasonToEdit ?? "Updated language data",
+                    AuditInfo = dto.ReasonToEdit ?? "Updated language data",
                     EditBy = dto.EditedBy,
                     EditedAt = DateTime.UtcNow
                 };
 
-                _hRMSDbContext.Reasons.Add(reason);
+                _hRMSDbContext.AuditLogs.Add(reason);
 
                 // Save entity update + reason together
                 await _hRMSDbContext.SaveChangesAsync(ct);
 
                 // Link back ReasonId
-                entity.ReasonId = reason.ReasonId;
+                entity.ReasonId = reason.AuditId;
                 await _hRMSDbContext.SaveChangesAsync(ct);
 
                 await transaction.CommitAsync(ct);
@@ -218,24 +218,24 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
            
                 // Reason log
-                var reason = new Reason
+                var reason = new AuditLog
                 {
                     TableName = nameof(LanguageDatum),
                     RecordId = entity.LanguageDataId,
                     OldValue = oldSnapshot,
                     NewValue = newSnapshot,
-                    ReasonText = string.IsNullOrWhiteSpace(reasonText) ? "Soft deleted language data" : reasonText,
+                    AuditInfo = string.IsNullOrWhiteSpace(reasonText) ? "Soft deleted language data" : reasonText,
                     EditBy = deletedBy,
                     EditedAt = DateTime.UtcNow
                 };
 
-                _hRMSDbContext.Reasons.Add(reason);
+                _hRMSDbContext.AuditLogs.Add(reason);
 
                 // Save entity update + reason together
                 await _hRMSDbContext.SaveChangesAsync(ct);
 
                 // Link ReasonId back
-                entity.ReasonId = reason.ReasonId;
+                entity.ReasonId = reason.AuditId;
                 await _hRMSDbContext.SaveChangesAsync(ct);
 
                 await transaction.CommitAsync(ct);

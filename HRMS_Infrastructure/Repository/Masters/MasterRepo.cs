@@ -48,21 +48,21 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             var newValueJson = JsonSerializer.Serialize(role);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = nameof(Role),
                 RecordId = role.RoleId,
                 OldValue = null,
                 NewValue = newValueJson,
-                ReasonText = "Role Created",
-                EditBy = userId,
+                AuditInfo = "Role Created",
+                EditBy = userId,            // use UID
                 EditedAt = DateTime.UtcNow
             };
 
-            await _context.Reasons.AddAsync(reason, ct);
-            await _context.SaveChangesAsync(ct);
+            _context.AuditLogs.Add(reason);
+            await _context.SaveChangesAsync();
 
-            role.ReasonId = reason.ReasonId;
+            role.ReasonId = reason.AuditId;
             _context.Roles.Update(role);
             await _context.SaveChangesAsync(ct);
         }
@@ -83,21 +83,22 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             var newValueJson = JsonSerializer.Serialize(role);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = nameof(Role),
                 RecordId = role.RoleId,
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
-                ReasonText = "Role Updated",
-                EditBy = userId,
+                AuditInfo = "Role Updated",
+                EditBy = userId,           
                 EditedAt = DateTime.UtcNow
             };
 
-            await _context.Set<Reason>().AddAsync(reason, ct);
-            await _context.SaveChangesAsync(ct);
+            _context.Set<AuditLog>().Add(reason);
+            await _context.SaveChangesAsync();
 
-            role.ReasonId = reason.ReasonId;
+            // Update ReasonId on Role
+            role.ReasonId = reason.AuditId;
             _context.Set<Role>().Update(role);
             await _context.SaveChangesAsync(ct);
 
@@ -121,21 +122,21 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             var newValueJson = JsonSerializer.Serialize(role);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = nameof(Role),
                 RecordId = role.RoleId,
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
-                ReasonText = "Role marked as inactive (soft delete)",
-                EditBy = userId,
+                AuditInfo = "Role marked as inactive (soft delete)",
+                EditBy = userId,           // use UID
                 EditedAt = DateTime.UtcNow
             };
 
-            await _context.Set<Reason>().AddAsync(reason, ct);
-            await _context.SaveChangesAsync(ct);
+            _context.Set<AuditLog>().Add(reason);
+            await _context.SaveChangesAsync();
 
-            role.ReasonId = reason.ReasonId;
+            role.ReasonId = reason.AuditId;
             _context.Set<Role>().Update(role);
             await _context.SaveChangesAsync(ct);
 
@@ -176,21 +177,21 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             var newValueJson = JsonSerializer.Serialize(country);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = nameof(Country),
                 RecordId = country.CountryId,
                 OldValue = null,
                 NewValue = newValueJson,
-                ReasonText = "Country Created",
+                AuditInfo = "Country Created",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            await _context.Reasons.AddAsync(reason, ct);
-            await _context.SaveChangesAsync(ct);
+            _context.AuditLogs.Add(reason);
+            await _context.SaveChangesAsync();
 
-            country.ReasonId = reason.ReasonId;
+            country.ReasonId = reason.AuditId;
             _context.Countries.Update(country);
             await _context.SaveChangesAsync(ct);
         }
@@ -211,21 +212,21 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             var newValueJson = JsonSerializer.Serialize(country);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = nameof(Country),
                 RecordId = country.CountryId,
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
-                ReasonText = "Country Updated",
+                AuditInfo = "Country Updated",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            await _context.Reasons.AddAsync(reason, ct);
-            await _context.SaveChangesAsync(ct);
+            _context.AuditLogs.Add(reason);
+            await _context.SaveChangesAsync();
 
-            country.ReasonId = reason.ReasonId;
+            country.ReasonId = reason.AuditId;
             _context.Countries.Update(country);
             await _context.SaveChangesAsync(ct);
 
@@ -249,21 +250,21 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             var newValueJson = JsonSerializer.Serialize(country);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = nameof(Country),
                 RecordId = country.CountryId,
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
-                ReasonText = "Country marked as inactive (soft delete)",
+                AuditInfo = "Country marked as inactive (soft delete)",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            await _context.Reasons.AddAsync(reason, ct);
-            await _context.SaveChangesAsync(ct);
+            _context.AuditLogs.Add(reason);
+            await _context.SaveChangesAsync();
 
-            country.ReasonId = reason.ReasonId;
+            country.ReasonId = reason.AuditId;
             _context.Countries.Update(country);
             await _context.SaveChangesAsync(ct);
 
@@ -305,21 +306,21 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             var newValueJson = JsonSerializer.Serialize(state);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = nameof(State),
                 RecordId = state.StateId,
                 OldValue = null,
                 NewValue = newValueJson,
-                ReasonText = "State Created",
+                AuditInfo = "State Created",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
-            await _context.SaveChangesAsync(ct);
+            _context.AuditLogs.Add(reason);
+            await _context.SaveChangesAsync();
 
-            state.ReasonId = reason.ReasonId;
+            state.ReasonId = reason.AuditId;
             _context.States.Update(state);
             await _context.SaveChangesAsync(ct);
         }
@@ -340,21 +341,21 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             var newValueJson = JsonSerializer.Serialize(state);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = nameof(State),
                 RecordId = state.StateId,
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
-                ReasonText = "State Updated",
+                AuditInfo = "State Updated",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
-            await _context.SaveChangesAsync(ct);
+            _context.AuditLogs.Add(reason);
+            await _context.SaveChangesAsync();
 
-            state.ReasonId = reason.ReasonId;
+            state.ReasonId = reason.AuditId;
             _context.States.Update(state);
             await _context.SaveChangesAsync(ct);
 
@@ -378,21 +379,21 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             var newValueJson = JsonSerializer.Serialize(state);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = nameof(State),
                 RecordId = state.StateId,
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
-                ReasonText = "State marked as inactive (soft delete)",
+                AuditInfo = "State marked as inactive (soft delete)",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
-            await _context.SaveChangesAsync(ct);
+            _context.AuditLogs.Add(reason);
+            await _context.SaveChangesAsync();
 
-            state.ReasonId = reason.ReasonId;
+            state.ReasonId = reason.AuditId;
             _context.States.Update(state);
             await _context.SaveChangesAsync(ct);
 
@@ -433,21 +434,21 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             var newValueJson = JsonSerializer.Serialize(city);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = nameof(City),
                 RecordId = city.CityId,
                 OldValue = null,
                 NewValue = newValueJson,
-                ReasonText = "City Created",
+                AuditInfo = "City Created",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            await _context.Reasons.AddAsync(reason, ct);
-            await _context.SaveChangesAsync(ct);
+            _context.AuditLogs.Add(reason);
+            await _context.SaveChangesAsync();
 
-            city.ReasonId = reason.ReasonId;
+            city.ReasonId = reason.AuditId;
             _context.Cities.Update(city);
             await _context.SaveChangesAsync(ct);
         }
@@ -468,21 +469,21 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             var newValueJson = JsonSerializer.Serialize(city);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = nameof(City),
                 RecordId = city.CityId,
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
-                ReasonText = "City Updated",
+                AuditInfo = "City Updated",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            await _context.Reasons.AddAsync(reason, ct);
-            await _context.SaveChangesAsync(ct);
+            _context.AuditLogs.Add(reason);
+            await _context.SaveChangesAsync();
 
-            city.ReasonId = reason.ReasonId;
+            city.ReasonId = reason.AuditId;
             _context.Cities.Update(city);
             await _context.SaveChangesAsync(ct);
 
@@ -506,21 +507,21 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             var newValueJson = JsonSerializer.Serialize(city);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = nameof(City),
                 RecordId = city.CityId,
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
-                ReasonText = "City marked as inactive (soft delete)",
+                AuditInfo = "City marked as inactive (soft delete)",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            await _context.Reasons.AddAsync(reason, ct);
-            await _context.SaveChangesAsync(ct);
+            _context.AuditLogs.Add(reason);
+            await _context.SaveChangesAsync();
 
-            city.ReasonId = reason.ReasonId;
+            city.ReasonId = reason.AuditId;
             _context.Cities.Update(city);
             await _context.SaveChangesAsync(ct);
 
@@ -560,21 +561,23 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.Departments.Add(department);
             await _context.SaveChangesAsync(ct);
 
-            var reason = new Reason
+            var newValueJson = JsonSerializer.Serialize(department);
+
+            var reason = new AuditLog
             {
                 TableName = nameof(Department),
                 RecordId = department.DepartmentId,
                 OldValue = null,
-                NewValue = JsonSerializer.Serialize(department),
-                ReasonText = "Department Created",
+                NewValue = newValueJson,
+                AuditInfo = "Department Created",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
-            await _context.SaveChangesAsync(ct);
+            _context.AuditLogs.Add(reason);
+            await _context.SaveChangesAsync();
 
-            department.ReasonId = reason.ReasonId;
+            department.ReasonId = reason.AuditId;
             _context.Departments.Update(department);
             await _context.SaveChangesAsync(ct);
         }
@@ -593,21 +596,23 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             await _context.SaveChangesAsync(ct);
 
-            var reason = new Reason
+            var newValueJson = JsonSerializer.Serialize(department);
+
+            var reason = new AuditLog
             {
                 TableName = nameof(Department),
                 RecordId = department.DepartmentId,
                 OldValue = oldValueJson,
-                NewValue = JsonSerializer.Serialize(department),
-                ReasonText = "Department Updated",
+                NewValue = newValueJson,
+                AuditInfo = "Department Updated",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
-            await _context.SaveChangesAsync(ct);
+            _context.AuditLogs.Add(reason);
+            await _context.SaveChangesAsync();
 
-            department.ReasonId = reason.ReasonId;
+            department.ReasonId = reason.AuditId;
             _context.Departments.Update(department);
             await _context.SaveChangesAsync(ct);
 
@@ -629,21 +634,23 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.Departments.Update(department);
             await _context.SaveChangesAsync(ct);
 
-            var reason = new Reason
+            var newValueJson = JsonSerializer.Serialize(department);
+
+            var reason = new AuditLog
             {
                 TableName = nameof(Department),
                 RecordId = department.DepartmentId,
                 OldValue = oldValueJson,
-                NewValue = JsonSerializer.Serialize(department),
-                ReasonText = "Department marked as inactive (soft delete)",
+                NewValue = newValueJson,
+                AuditInfo = "Department marked as inactive (soft delete)",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
-            await _context.SaveChangesAsync(ct);
+            _context.AuditLogs.Add(reason);
+            await _context.SaveChangesAsync();
 
-            department.ReasonId = reason.ReasonId;
+            department.ReasonId = reason.AuditId;
             _context.Departments.Update(department);
             await _context.SaveChangesAsync(ct);
 
@@ -679,22 +686,27 @@ namespace HRMS_Infrastructure.Repository.Masters
                 CreatedAt = DateTime.UtcNow
             };
 
-            var reason = new Reason
+            _context.Designations.Add(designation);
+            await _context.SaveChangesAsync();
+
+            var newValueJson = JsonSerializer.Serialize(designation);
+
+            var reason = new AuditLog
             {
                 TableName = nameof(Designation),
                 OldValue = null,
-                NewValue = JsonSerializer.Serialize(designation),
-                ReasonText = "Designation Created",
+                NewValue = newValueJson,
+                AuditInfo = "Designation Created",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
-            await _context.SaveChangesAsync(ct);
+            _context.AuditLogs.Add(reason);
+            await _context.SaveChangesAsync();
 
-            designation.ReasonId = reason.ReasonId;
-            _context.Designations.Add(designation);
-            await _context.SaveChangesAsync(ct);
+            designation.ReasonId = reason.AuditId;
+            _context.Designations.Update(designation);
+            await _context.SaveChangesAsync();
         }
 
         public async Task<bool> UpdateDesignationAsync(short id, string designationName, int userId, CancellationToken ct = default)
@@ -714,21 +726,21 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             var newValueJson = JsonSerializer.Serialize(designation);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = nameof(Designation),
                 RecordId = designation.DesignationId,
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
-                ReasonText = "Designation Updated",
+                AuditInfo = "Designation Updated",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
-            await _context.SaveChangesAsync(ct);
+            _context.AuditLogs.Add(reason);
+            await _context.SaveChangesAsync();
 
-            designation.ReasonId = reason.ReasonId;
+            designation.ReasonId = reason.AuditId;
             _context.Designations.Update(designation);
             await _context.SaveChangesAsync(ct);
 
@@ -749,21 +761,21 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             var newValueJson = JsonSerializer.Serialize(designation);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = nameof(Designation),
                 RecordId = designation.DesignationId,
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
-                ReasonText = "Designation marked as inactive (soft delete)",
+                AuditInfo = "Designation marked as inactive (soft delete)",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
-            await _context.SaveChangesAsync(ct);
+            _context.AuditLogs.Add(reason);
+            await _context.SaveChangesAsync();
 
-            designation.ReasonId = reason.ReasonId;
+            designation.ReasonId = reason.AuditId;
             _context.Designations.Update(designation);
             await _context.SaveChangesAsync(ct);
 
@@ -801,21 +813,23 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.Languages.Add(language);
             await _context.SaveChangesAsync(ct);
 
-            var reason = new Reason
+            var newValueJson = JsonSerializer.Serialize(language);
+
+            var reason = new AuditLog
             {
                 TableName = nameof(Language),
                 RecordId = language.LanguageId,
                 OldValue = null,
-                NewValue = JsonSerializer.Serialize(language),
-                ReasonText = "Language Created",
+                NewValue = newValueJson,
+                AuditInfo = "Language Created",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
-            await _context.SaveChangesAsync(ct);
+            _context.AuditLogs.Add(reason);
+            await _context.SaveChangesAsync();
 
-            language.ReasonId = reason.ReasonId;
+            language.ReasonId = reason.AuditId;
             _context.Languages.Update(language);
             await _context.SaveChangesAsync(ct);
         }
@@ -830,28 +844,28 @@ namespace HRMS_Infrastructure.Repository.Masters
                 return false;
 
             var oldValueJson = JsonSerializer.Serialize(language);
-
+            var newValueJson = JsonSerializer.Serialize(language);
             language.LanguageName = languageName;
             language.EditedBy = userId;
             language.EditedAt = DateTime.UtcNow;
 
             await _context.SaveChangesAsync(ct);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = nameof(Language),
                 RecordId = language.LanguageId,
                 OldValue = oldValueJson,
-                NewValue = JsonSerializer.Serialize(language),
-                ReasonText = "Language Updated",
+                NewValue = newValueJson,
+                AuditInfo = "Language Updated",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
-            await _context.SaveChangesAsync(ct);
+            _context.AuditLogs.Add(reason);
+            await _context.SaveChangesAsync();
 
-            language.ReasonId = reason.ReasonId;
+            language.ReasonId = reason.AuditId;
             _context.Languages.Update(language);
             await _context.SaveChangesAsync(ct);
 
@@ -865,7 +879,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 return false;
 
             var oldValueJson = JsonSerializer.Serialize(language);
-
+            var newValueJson = JsonSerializer.Serialize(language);
             language.IsActive = false;
             language.EditedBy = userId;
             language.EditedAt = DateTime.UtcNow;
@@ -873,21 +887,21 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.Languages.Update(language);
             await _context.SaveChangesAsync(ct);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = nameof(Language),
                 RecordId = language.LanguageId,
                 OldValue = oldValueJson,
-                NewValue = JsonSerializer.Serialize(language),
-                ReasonText = "Language marked as inactive (soft delete)",
+                NewValue = newValueJson,
+                AuditInfo = "Language marked as inactive (soft delete)",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
-            await _context.SaveChangesAsync(ct);
+            _context.AuditLogs.Add(reason);
+            await _context.SaveChangesAsync();
 
-            language.ReasonId = reason.ReasonId;
+            language.ReasonId = reason.AuditId;
             _context.Languages.Update(language);
             await _context.SaveChangesAsync(ct);
 
@@ -927,21 +941,21 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             var newValueJson = JsonSerializer.Serialize(team);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = nameof(Team),
                 RecordId = team.TeamId,
                 OldValue = null,
                 NewValue = newValueJson,
-                ReasonText = "Team Created",
+                AuditInfo = "Team Created",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
-            await _context.SaveChangesAsync(ct);
+            _context.AuditLogs.Add(reason);
+            await _context.SaveChangesAsync();
 
-            team.ReasonId = reason.ReasonId;
+            team.ReasonId = reason.AuditId;
             _context.Teams.Update(team);
             await _context.SaveChangesAsync(ct);
         }
@@ -962,21 +976,21 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             var newValueJson = JsonSerializer.Serialize(team);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = nameof(Team),
                 RecordId = team.TeamId,
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
-                ReasonText = "Team Updated",
+                AuditInfo = "Team Updated",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
-            await _context.SaveChangesAsync(ct);
+            _context.AuditLogs.Add(reason);
+            await _context.SaveChangesAsync();
 
-            team.ReasonId = reason.ReasonId;
+            team.ReasonId = reason.AuditId;
             _context.Teams.Update(team);
             await _context.SaveChangesAsync(ct);
 
@@ -1000,21 +1014,21 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             var newValueJson = JsonSerializer.Serialize(team);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = nameof(Team),
                 RecordId = team.TeamId,
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
-                ReasonText = "Team marked as inactive (soft delete)",
+                AuditInfo = "Team marked as inactive (soft delete)",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
-            await _context.SaveChangesAsync(ct);
+            _context.AuditLogs.Add(reason);
+            await _context.SaveChangesAsync();
 
-            team.ReasonId = reason.ReasonId;
+            team.ReasonId = reason.AuditId;
             _context.Teams.Update(team);
             await _context.SaveChangesAsync(ct);
 
@@ -1081,21 +1095,21 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.Shifts.Add(entity);
             await _context.SaveChangesAsync(ct);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = "Shift",
                 RecordId = entity.ShiftId,
                 OldValue = null,
                 NewValue = JsonSerializer.Serialize(entity),
-                ReasonText = "Created new shift record",
+                AuditInfo = "Created new shift record",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
+            _context.AuditLogs.Add(reason);
             await _context.SaveChangesAsync(ct);
 
-            entity.ReasonId = reason.ReasonId;
+            entity.ReasonId = reason.AuditId;
             await _context.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
 
@@ -1128,21 +1142,21 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             var newSnapshot = JsonSerializer.Serialize(entity);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = "Shift",
                 RecordId = entity.ShiftId,
                 OldValue = oldSnapshot,
                 NewValue = newSnapshot,
-                ReasonText = dto.ReasonToEdit ?? "Updated shift record",
+                AuditInfo = dto.ReasonToEdit ?? "Updated shift record",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
+            _context.AuditLogs.Add(reason);
             await _context.SaveChangesAsync(ct);
 
-            entity.ReasonId = reason.ReasonId;
+            entity.ReasonId = reason.AuditId;
             await _context.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
 
@@ -1163,21 +1177,21 @@ namespace HRMS_Infrastructure.Repository.Masters
             using var transaction = await _context.Database.BeginTransactionAsync(ct);
             await _context.SaveChangesAsync(ct);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = "Shift",
                 RecordId = entity.ShiftId,
                 OldValue = oldSnapshot,
                 NewValue = JsonSerializer.Serialize(entity),
-                ReasonText = reasonText ?? "Soft deleted shift record",
+                AuditInfo = reasonText ?? "Soft deleted shift record",
                 EditBy = deletedBy,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
+            _context.AuditLogs.Add(reason);
             await _context.SaveChangesAsync(ct);
 
-            entity.ReasonId = reason.ReasonId;
+            entity.ReasonId = reason.AuditId;
             await _context.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
 
@@ -1214,23 +1228,23 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             var newValueJson = JsonSerializer.Serialize(achievementType);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = nameof(AchievementType),
                 RecordId = achievementType.AchievementTypeId,
                 OldValue = null,
                 NewValue = newValueJson,
-                ReasonText = "Achievement Type Created",
+                AuditInfo = "Achievement Type Created",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Set<Reason>().Add(reason);
-            await _context.SaveChangesAsync(ct);
+            _context.AuditLogs.Add(reason);
+            await _context.SaveChangesAsync();
 
-            achievementType.ReasonId = reason.ReasonId;
-            _context.Set<AchievementType>().Update(achievementType);
-            await _context.SaveChangesAsync(ct);
+            achievementType.ReasonId = reason.AuditId;
+            _context.AchievementTypes.Update(achievementType);
+            await _context.SaveChangesAsync();
         }
 
         public async Task<bool> UpdateAchievementTypeAsync(int id, string typeName, int userId, CancellationToken ct = default)
@@ -1249,23 +1263,23 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             var newValueJson = JsonSerializer.Serialize(achievementType);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = nameof(AchievementType),
                 RecordId = achievementType.AchievementTypeId,
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
-                ReasonText = "Achievement Type Updated",
+                AuditInfo = "Achievement Type Updated",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Set<Reason>().Add(reason);
-            await _context.SaveChangesAsync(ct);
+            _context.AuditLogs.Add(reason);
+            await _context.SaveChangesAsync();
 
-            achievementType.ReasonId = reason.ReasonId;
-            _context.Set<AchievementType>().Update(achievementType);
-            await _context.SaveChangesAsync(ct);
+            achievementType.ReasonId = reason.AuditId;
+            _context.AchievementTypes.Update(achievementType);
+            await _context.SaveChangesAsync();
 
             return true;
         }
@@ -1287,23 +1301,23 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             var newValueJson = JsonSerializer.Serialize(achievementType);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = nameof(AchievementType),
                 RecordId = achievementType.AchievementTypeId,
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
-                ReasonText = "Achievement Type marked as inactive (soft delete)",
+                AuditInfo = "Achievement Type marked as inactive (soft delete)",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Set<Reason>().Add(reason);
-            await _context.SaveChangesAsync(ct);
+            _context.AuditLogs.Add(reason);
+            await _context.SaveChangesAsync();
 
-            achievementType.ReasonId = reason.ReasonId;
-            _context.Set<AchievementType>().Update(achievementType);
-            await _context.SaveChangesAsync(ct);
+            achievementType.ReasonId = reason.AuditId;
+            _context.AchievementTypes.Update(achievementType);
+            await _context.SaveChangesAsync();
 
             return true;
         }
@@ -1366,21 +1380,21 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             var newValueJson = JsonSerializer.Serialize(menu);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = nameof(Menu),
                 RecordId = menu.MenuId,
                 OldValue = null,
                 NewValue = newValueJson,
-                ReasonText = "Menu Created",
+                AuditInfo = "Menu Created",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
-            await _context.SaveChangesAsync(ct);
+            _context.AuditLogs.Add(reason);
+            await _context.SaveChangesAsync();
 
-            menu.ReasonId = reason.ReasonId;
+            menu.ReasonId = reason.AuditId;
             _context.Menus.Update(menu);
             await _context.SaveChangesAsync(ct);
         }
@@ -1403,21 +1417,22 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             var newValueJson = JsonSerializer.Serialize(menu);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = nameof(Menu),
                 RecordId = menu.MenuId,
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
-                ReasonText = "Menu Updated",
+                AuditInfo = "Menu Updated",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
-            await _context.SaveChangesAsync(ct);
+            _context.AuditLogs.Add(reason);
+            await _context.SaveChangesAsync();
 
-            menu.ReasonId = reason.ReasonId;
+            // Link ReasonId to menu
+            menu.ReasonId = reason.AuditId;
             _context.Menus.Update(menu);
             await _context.SaveChangesAsync(ct);
 
@@ -1440,21 +1455,21 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             var newValueJson = JsonSerializer.Serialize(menu);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = nameof(Menu),
                 RecordId = menu.MenuId,
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
-                ReasonText = "Menu marked as inactive (soft delete)",
+                AuditInfo = "Menu marked as inactive (soft delete)",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
-            await _context.SaveChangesAsync(ct);
+            _context.AuditLogs.Add(reason);
+            await _context.SaveChangesAsync();
 
-            menu.ReasonId = reason.ReasonId;
+            menu.ReasonId = reason.AuditId;
             _context.Menus.Update(menu);
             await _context.SaveChangesAsync(ct);
 
@@ -1498,21 +1513,21 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.MenuTransactions.Add(menuTransaction);
             await _context.SaveChangesAsync(ct);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = nameof(MenuTransaction),
                 RecordId = menuTransaction.MenuTransactionId,
                 OldValue = null,
                 NewValue = jsonValue,
-                ReasonText = "Menu Transaction Created",
+                AuditInfo = "Menu Transaction Created",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
-            await _context.SaveChangesAsync(ct);
+            _context.AuditLogs.Add(reason);
+            await _context.SaveChangesAsync();
 
-            menuTransaction.ReasonId = reason.ReasonId;
+            menuTransaction.ReasonId = reason.AuditId;
             _context.MenuTransactions.Update(menuTransaction);
             await _context.SaveChangesAsync(ct);
         }
@@ -1532,21 +1547,21 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             await _context.SaveChangesAsync(ct);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = nameof(MenuTransaction),
                 RecordId = menuTransaction.MenuTransactionId,
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
-                ReasonText = "Menu Transaction Updated",
+                AuditInfo = "Menu Transaction Updated",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
-            await _context.SaveChangesAsync(ct);
+            _context.AuditLogs.Add(reason);
+            await _context.SaveChangesAsync();
 
-            menuTransaction.ReasonId = reason.ReasonId;
+            menuTransaction.ReasonId = reason.AuditId;
             _context.MenuTransactions.Update(menuTransaction);
             await _context.SaveChangesAsync(ct);
 
@@ -1569,21 +1584,21 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             var newValueJson = JsonSerializer.Serialize(menuTransaction);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = nameof(MenuTransaction),
                 RecordId = menuTransaction.MenuTransactionId,
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
-                ReasonText = "Menu Transaction marked inactive (soft delete)",
+                AuditInfo = "Menu Transaction marked inactive (soft delete)",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Reasons.Add(reason);
-            await _context.SaveChangesAsync(ct);
+            _context.AuditLogs.Add(reason);
+            await _context.SaveChangesAsync();
 
-            menuTransaction.ReasonId = reason.ReasonId;
+            menuTransaction.ReasonId = reason.AuditId;
             _context.MenuTransactions.Update(menuTransaction);
             await _context.SaveChangesAsync(ct);
 
@@ -1623,21 +1638,21 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             var newValueJson = JsonSerializer.Serialize(master);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = nameof(MasterMetum),
                 RecordId = master.MasterId,
                 OldValue = null,
                 NewValue = newValueJson,
-                ReasonText = "MasterMeta Created",
+                AuditInfo = "MasterMeta Created",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Set<Reason>().Add(reason);
-            await _context.SaveChangesAsync(ct);
+            _context.Set<AuditLog>().Add(reason);
+            await _context.SaveChangesAsync();
 
-            master.ReasonId = reason.ReasonId;
+            master.ReasonId = reason.AuditId;
             _context.Set<MasterMetum>().Update(master);
             await _context.SaveChangesAsync(ct);
         }
@@ -1658,21 +1673,21 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             var newValueJson = JsonSerializer.Serialize(master);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = nameof(MasterMetum),
                 RecordId = master.MasterId,
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
-                ReasonText = "MasterMeta Updated",
+                AuditInfo = "MasterMeta Updated",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Set<Reason>().Add(reason);
-            await _context.SaveChangesAsync(ct);
+            _context.Set<AuditLog>().Add(reason);
+            await _context.SaveChangesAsync();
 
-            master.ReasonId = reason.ReasonId;
+            master.ReasonId = reason.AuditId;
             _context.Set<MasterMetum>().Update(master);
             await _context.SaveChangesAsync(ct);
 
@@ -1696,21 +1711,21 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             var newValueJson = JsonSerializer.Serialize(master);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = nameof(MasterMetum),
                 RecordId = master.MasterId,
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
-                ReasonText = "MasterMeta marked as inactive (soft delete)",
+                AuditInfo = "MasterMeta marked as inactive (soft delete)",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Set<Reason>().Add(reason);
-            await _context.SaveChangesAsync(ct);
+            _context.Set<AuditLog>().Add(reason);
+            await _context.SaveChangesAsync();
 
-            master.ReasonId = reason.ReasonId;
+            master.ReasonId = reason.AuditId;
             _context.Set<MasterMetum>().Update(master);
             await _context.SaveChangesAsync(ct);
 
@@ -1750,21 +1765,21 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             var newValueJson = JsonSerializer.Serialize(entity);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = nameof(ShiftType),
                 RecordId = entity.ShiftTypeId,
                 OldValue = null,
                 NewValue = newValueJson,
-                ReasonText = "ShiftType Created",
+                AuditInfo = "ShiftType Created",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Set<Reason>().Add(reason);
+            _context.Set<AuditLog>().Add(reason);
             await _context.SaveChangesAsync(ct);
 
-            entity.ReasonId = reason.ReasonId;
+            entity.ReasonId = reason.AuditId;
             _context.Set<ShiftType>().Update(entity);
             await _context.SaveChangesAsync(ct);
         }
@@ -1786,21 +1801,21 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             var newValueJson = JsonSerializer.Serialize(entity);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = nameof(ShiftType),
                 RecordId = entity.ShiftTypeId,
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
-                ReasonText = "ShiftType Updated",
+                AuditInfo = "ShiftType Updated",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Set<Reason>().Add(reason);
+            _context.Set<AuditLog>().Add(reason);
             await _context.SaveChangesAsync(ct);
 
-            entity.ReasonId = reason.ReasonId;
+            entity.ReasonId = reason.AuditId;
             _context.Set<ShiftType>().Update(entity);
             await _context.SaveChangesAsync(ct);
 
@@ -1825,21 +1840,21 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             var newValueJson = JsonSerializer.Serialize(entity);
 
-            var reason = new Reason
+            var reason = new AuditLog
             {
                 TableName = nameof(ShiftType),
                 RecordId = entity.ShiftTypeId,
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
-                ReasonText = "ShiftType marked as inactive (soft delete)",
+                AuditInfo = "ShiftType marked as inactive (soft delete)",
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
 
-            _context.Set<Reason>().Add(reason);
+            _context.Set<AuditLog>().Add(reason);
             await _context.SaveChangesAsync(ct);
 
-            entity.ReasonId = reason.ReasonId;
+            entity.ReasonId = reason.AuditId;
             _context.Set<ShiftType>().Update(entity);
             await _context.SaveChangesAsync(ct);
 
