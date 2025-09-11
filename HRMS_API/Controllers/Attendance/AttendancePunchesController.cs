@@ -3,6 +3,7 @@ using System.Net;
 using HRMS_Application.Interfaces.Attendance;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -26,6 +27,7 @@ namespace HRMS_API.Controllers.Attendance
         {
             var uid = RequireUserId();
             dto = NormalizeAndValidate(dto);
+            AppLogger.Info($"CheckIn requested | User={uid} Location={dto.LocationId}");
             return Ok(await _svc.CheckInAsync(uid, dto, ct));
         }
 
@@ -34,6 +36,7 @@ namespace HRMS_API.Controllers.Attendance
         {
             var uid = RequireUserId();
             dto = NormalizeAndValidate(dto);
+            AppLogger.Info($"BreakOut requested | User={uid} Location={dto.LocationId}");
             return Ok(await _svc.BreakOutAsync(uid, dto, ct));
         }
 
@@ -42,6 +45,7 @@ namespace HRMS_API.Controllers.Attendance
         {
             var uid = RequireUserId();
             dto = NormalizeAndValidate(dto);
+            AppLogger.Info($"BreakIn requested | User={uid} Location={dto.LocationId}");
             return Ok(await _svc.BreakInAsync(uid, dto, ct));
         }
 
@@ -50,6 +54,7 @@ namespace HRMS_API.Controllers.Attendance
         {
             var uid = RequireUserId();
             dto = NormalizeAndValidate(dto);
+            AppLogger.Info($"CheckOut requested | User={uid} Location={dto.LocationId}");
             return Ok(await _svc.CheckOutAsync(uid, dto, ct));
         }
 
@@ -58,6 +63,7 @@ namespace HRMS_API.Controllers.Attendance
         {
             var uid = RequireUserId();
             var d = date ?? DateOnly.FromDateTime(DateTime.UtcNow);
+            AppLogger.Info($"Timeline requested | User={uid} Date={d}");
             var res = await _svc.GetMyDayTimelineAsync(uid, d, ct);
             return Ok(res);
         }
@@ -96,7 +102,6 @@ namespace HRMS_API.Controllers.Attendance
             if (!string.IsNullOrWhiteSpace(dto.Notes) && dto.Notes.Length > 500)
                 throw new ArgumentException("Notes max length is 500.");
 
-            // Prefer server-observed IP if client didn't send one
             var ip = dto.IpAddress;
             if (string.IsNullOrWhiteSpace(ip))
                 ip = HttpContext?.Connection?.RemoteIpAddress?.ToString();

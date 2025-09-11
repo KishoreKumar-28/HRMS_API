@@ -1,25 +1,28 @@
-﻿using HRMS_Domain.Context;
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Attendance;
 using HRMS_Infrastructure.Interfaces.Audit;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace HRMS_Infrastructure.Repository.Attendance
 {
     public sealed class RegTypeRepository : IRegTypeRepository
     {
-        private readonly HRMSDbContext _db; private readonly IReasonRepository _reason;
+        private readonly HRMSDbContext _db;
+        private readonly IReasonRepository _reason;
         public RegTypeRepository(HRMSDbContext db, IReasonRepository reason) { _db = db; _reason = reason; }
 
         public async Task<IReadOnlyList<RegTypeOutDto>> ListAsync(bool? isActive, string? q, CancellationToken ct = default)
         {
+            AppLogger.Info($"RegTypeRepository.ListAsync | IsActive={isActive} Query={q}");
             var qry = _db.RegularizationTypeMasters.AsNoTracking().AsQueryable();
             if (isActive is not null) qry = qry.Where(x => x.IsActive == isActive);
             if (!string.IsNullOrWhiteSpace(q)) qry = qry.Where(x => x.RegularizationTypeCode.Contains(q) || x.RegularizationTypeName.Contains(q));
@@ -30,14 +33,14 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
         public async Task<RegTypeOutDto?> GetAsync(int id, CancellationToken ct = default)
         {
+            AppLogger.Info($"RegTypeRepository.GetAsync | Id={id}");
             var e = await _db.RegularizationTypeMasters.AsNoTracking().FirstOrDefaultAsync(x => x.RegularizationTypeId == id, ct);
             return e is null ? null : new RegTypeOutDto(e.RegularizationTypeId, e.RegularizationTypeCode, e.RegularizationTypeName, e.RequiresApproval, e.IsActive);
         }
 
         public async Task<RegTypeOutDto> CreateAsync(RegTypeCreateDto dto, int createdBy, string reasonText, CancellationToken ct = default)
         {
-            Guard.EnsureUnique(await _db.RegularizationTypeMasters.AnyAsync(x => x.RegularizationTypeCode == dto.RegularizationTypeCode, ct),
-                               "Duplicate RegularizationTypeCode.");
+            Guard.EnsureUnique(await _db.RegularizationTypeMasters.AnyAsync(x => x.RegularizationTypeCode == dto.RegularizationTypeCode, ct), "Duplicate RegularizationTypeCode.");
 
             var e = new RegularizationTypeMaster
             {
@@ -48,6 +51,8 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 CreatedBy = createdBy,
                 CreatedAt = DateTime.UtcNow
             };
+
+            AppLogger.Info($"RegTypeRepository.CreateAsync | Code={dto.RegularizationTypeCode} Name={dto.RegularizationTypeName} User={createdBy}");
 
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
             _db.RegularizationTypeMasters.Add(e);
@@ -60,6 +65,8 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
         public async Task<RegTypeOutDto> UpdateAsync(int id, RegTypeUpdateDto dto, int editedBy, string reasonText, CancellationToken ct = default)
         {
+            AppLogger.Info($"RegTypeRepository.UpdateAsync | Id={id} Name={dto.RegularizationTypeName} User={editedBy}");
+
             var e = Guard.EnsureFound(
                 await _db.RegularizationTypeMasters.FirstOrDefaultAsync(x => x.RegularizationTypeId == id, ct),
                 "RegularizationType not found.");
@@ -81,6 +88,8 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
         public async Task ActivateAsync(int id, bool active, int editedBy, string reasonText, CancellationToken ct = default)
         {
+            AppLogger.Info($"RegTypeRepository.ActivateAsync | Id={id} Active={active} User={editedBy}");
+
             var e = Guard.EnsureFound(
                 await _db.RegularizationTypeMasters.FirstOrDefaultAsync(x => x.RegularizationTypeId == id, ct),
                 "RegularizationType not found.");
@@ -98,6 +107,8 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
         public async Task SoftDeleteAsync(int id, int editedBy, string reasonText, CancellationToken ct = default)
         {
+            AppLogger.Warn($"RegTypeRepository.SoftDeleteAsync | Id={id} User={editedBy}");
+
             var e = Guard.EnsureFound(
                 await _db.RegularizationTypeMasters.FirstOrDefaultAsync(x => x.RegularizationTypeId == id, ct),
                 "RegularizationType not found.");
