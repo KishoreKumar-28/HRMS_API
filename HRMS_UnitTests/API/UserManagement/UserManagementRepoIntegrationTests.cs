@@ -77,8 +77,8 @@ namespace HRMS_UnitTests.Infrastructure.UserManagement
 
         // ---------------- CREATE ----------------
         [Theory]
-        [InlineData("UserRepoTest5", "userrepo5@test.com", "pwd123", "EMPX05", 4)]
-        [InlineData("UserRepoTest6", "userrepo6@test.com", "pwd456", "EMPX06", 6)]
+        [InlineData("UserRepoTest9", "userrepo9@test.com", "pwd123", "EMPX09", 4)]
+        [InlineData("UserRepoTest10", "userrepo10@test.com", "pwd456", "EMPX10", 6)]
         public async Task CreateUserAsync_ShouldStoreInDevDb(string userName, string email, string password, string employeeCode, int createdBy)
         {
             var dto = new UserInDto
