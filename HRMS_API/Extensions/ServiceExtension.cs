@@ -76,6 +76,7 @@ namespace HRMS_API.Extensions
     {
         public static IServiceCollection AddApplicationServices(this IServiceCollection services)
         {
+           
             services.AddScoped<IUserManagement, UserManagementRepo>();
             services.AddScoped<IUserManagementService, UserManagementService>();
             services.AddScoped<IAuthService, AuthService>();
@@ -84,12 +85,12 @@ namespace HRMS_API.Extensions
             services.AddScoped<ICompanyService, CompanyService>();
             services.AddScoped<ICompanyBranchRepository, CompanyBranchRepository>();
             services.AddScoped<ICompanyBranchService, CompanyBranchService>();
+            services.AddScoped<ICompanyBranchAddressRepository, CompanyBranchAddressRepository>();
+            services.AddScoped<ICompanyBranchAddressService, CompanyBranchAddressService>();
             services.AddScoped<IPersonalData, PersonalDataRepo>();
             services.AddScoped<IPersonalDataService, PersonalDataService>();
             services.AddScoped<IMaritalData, MaritalDataRepo>();
             services.AddScoped<IMaritalDataService, MaritalDataServices>();
-            services.AddScoped<ICompanyBranchAddressRepository, CompanyBranchAddressRepository>();
-            services.AddScoped<ICompanyBranchAddressService, CompanyBranchAddressService>();
             services.AddScoped<IDrivingData, DrivingDataRepo>();
             services.AddScoped<IDrivingDataService, DrivingDataServices>();
             services.AddScoped<IMedicalData, MedicalDataRepo>();
@@ -110,36 +111,6 @@ namespace HRMS_API.Extensions
             services.AddScoped<IMembershipService, MembershipService>();
             services.AddScoped<IContactAddress, ContactAddressRepo>();
             services.AddScoped<IContactAddressService, ContactAddressService>();
-            services.AddScoped<IUserManagement, UserManagementRepo>();
-            services.AddScoped<IUserManagementService, UserManagementService>();
-            services.AddScoped<IAuthService, AuthService>();
-            services.AddScoped<IAuthRepo, AuthRepo>();
-
-            services.AddScoped<ICompanyRepository, CompanyRepository>();
-            services.AddScoped<ICompanyService, CompanyService>();
-            services.AddScoped<ICompanyBranchRepository, CompanyBranchRepository>();
-            services.AddScoped<ICompanyBranchService, CompanyBranchService>();
-            services.AddScoped<ICompanyBranchAddressRepository, CompanyBranchAddressRepository>();
-            services.AddScoped<ICompanyBranchAddressService, CompanyBranchAddressService>();
-
-            services.AddScoped<IPersonalData, PersonalDataRepo>();
-            services.AddScoped<IPersonalDataService, PersonalDataService>();
-            services.AddScoped<IMaritalData, MaritalDataRepo>();
-            services.AddScoped<IMaritalDataService, MaritalDataServices>();
-            services.AddScoped<IDrivingData, DrivingDataRepo>();
-            services.AddScoped<IDrivingDataService, DrivingDataServices>();
-            services.AddScoped<IMedicalData, MedicalDataRepo>();
-            services.AddScoped<IMedicalDataService, MedicalDataServices>();
-            services.AddScoped<IPassportData, PassportDataRepo>();
-            services.AddScoped<IPassportDataService, PassportDataServices>();
-            services.AddScoped<ILanguageData, LanguageDataRepo>();
-            services.AddScoped<ILanguageDataService, LanguageDataServices>();
-
-            services.AddScoped<ICertificationCourseRepository, CertificationCourseRepository>();
-            services.AddScoped<ICertificationCourseService, CertificationCourseService>();
-            services.AddScoped<IEmployeeReferenceRepository, EmployeeReferenceRepository>();
-            services.AddScoped<IEmployeeReferenceService, EmployeeReferenceService>();
-
             services.AddScoped<IAttendancePunchRepository, AttendancePunchRepository>();
             services.AddScoped<IAttendancePunchService, AttendancePunchService>();
             services.AddScoped<IAuditRepository, AuditRepository>();
@@ -155,14 +126,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IDeviceTypeService, DeviceTypeService>();
             services.AddScoped<IAttendanceLocationRepository, AttendanceLocationRepository>();
             services.AddScoped<IAttendanceLocationService, AttendanceLocationService>();
-
-            services.AddScoped<ICoreSkillsRepository, CoreSkillsRepository>();
-            services.AddScoped<ICoreSkillsService, CoreSkillsService>();
-            services.AddScoped<IEmployeeAchievementRepository, EmployeeAchievementRepository>();
-            services.AddScoped<IEmployeeAchievementService, EmployeeAchievementService>();
             services.AddScoped<ILeaveTypeRepository, LeaveTypeRepository>();
             services.AddScoped<ILeaveTypeService, LeaveTypeService>();
-
             services.AddScoped<IPreviousEmployment, PreviousEmploymentRepo>();
             services.AddScoped<IPreviousEmploymentService, PreviousEmploymentService>();
             services.AddScoped<IEmployeeOtherCourseData, EmployeeOtherCourseRepo>();
@@ -183,5 +148,6 @@ namespace HRMS_API.Extensions
             services.AddScoped<IAssignShiftRepo, AssignShiftRepository>();
             return services;
         }
+
     }
 }
