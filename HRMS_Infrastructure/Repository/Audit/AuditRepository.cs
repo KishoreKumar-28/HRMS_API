@@ -17,10 +17,10 @@ namespace HRMS_Infrastructure.Repository.Audit
 
         public AuditRepository(HRMSDbContext db) => _db = db;
 
-        public async Task AddAsync(string tableName, long recordId, object? oldValue, object? newValue, string reasonText, int editedBy, CancellationToken ct = default)
+        public async Task AddAsync(string tableName, string recordId, object? oldValue, object? newValue, string reasonText, int editedBy, CancellationToken ct = default)
         {
             if (string.IsNullOrWhiteSpace(tableName)) throw new ArgumentException("tableName is required.");
-            if (recordId <= 0) throw new ArgumentException("recordId must be greater than zero.");
+            if (recordId == null) throw new ArgumentException("recordId is Empty.");
             if (string.IsNullOrWhiteSpace(reasonText)) throw new ArgumentException("reasonText is required.");
             if (editedBy <= 0) throw new ArgumentException("editedBy must be greater than zero.");
 

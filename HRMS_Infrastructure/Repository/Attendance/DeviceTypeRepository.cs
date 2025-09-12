@@ -56,7 +56,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
             _db.DeviceTypeMasters.Add(e);
             await _db.SaveChangesAsync(ct);
-            await _reason.AddAsync("DeviceTypeMaster", e.DeviceTypeId, null, e, $"[CREATE] {reasonText}", createdBy, ct);
+            await _reason.AddAsync("DeviceTypeMaster", e.DeviceTypeId.ToString(), null, e, $"[CREATE] {reasonText}", createdBy, ct);
             await tx.CommitAsync(ct);
 
             return new DeviceTypeOutDto(e.DeviceTypeId, e.DeviceTypeCode, e.DeviceTypeName, e.IsActive);
@@ -78,7 +78,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
             await _db.SaveChangesAsync(ct);
-            await _reason.AddAsync("DeviceTypeMaster", e.DeviceTypeId, old, e, $"[UPDATE] {reasonText}", editedBy, ct);
+            await _reason.AddAsync("DeviceTypeMaster", e.DeviceTypeId.ToString(), old, e, $"[UPDATE] {reasonText}", editedBy, ct);
             await tx.CommitAsync(ct);
 
             return new DeviceTypeOutDto(e.DeviceTypeId, e.DeviceTypeCode, e.DeviceTypeName, e.IsActive);
@@ -99,7 +99,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
             await _db.SaveChangesAsync(ct);
-            await _reason.AddAsync("DeviceTypeMaster", e.DeviceTypeId, old, new { e.DeviceTypeId, e.IsActive }, $"[ACTIVATE] {reasonText}", editedBy, ct);
+            await _reason.AddAsync("DeviceTypeMaster", e.DeviceTypeId.ToString(), old, new { e.DeviceTypeId, e.IsActive }, $"[ACTIVATE] {reasonText}", editedBy, ct);
             await tx.CommitAsync(ct);
         }
 
@@ -120,7 +120,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
             await _db.SaveChangesAsync(ct);
-            await _reason.AddAsync("DeviceTypeMaster", e.DeviceTypeId, old, new { e.DeviceTypeId, e.IsActive }, $"[DELETE] {reasonText}", editedBy, ct);
+            await _reason.AddAsync("DeviceTypeMaster", e.DeviceTypeId.ToString(), old, new { e.DeviceTypeId, e.IsActive }, $"[DELETE] {reasonText}", editedBy, ct);
             await tx.CommitAsync(ct);
         }
     }

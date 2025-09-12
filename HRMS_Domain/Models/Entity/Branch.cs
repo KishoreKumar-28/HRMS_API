@@ -9,7 +9,7 @@ public partial class Branch
 
     public string BranchName { get; set; } = null!;
 
-    public short CompanyId { get; set; }
+    public Guid CompanyId { get; set; }
 
     public bool? IsActive { get; set; }
 
@@ -27,7 +27,9 @@ public partial class Branch
 
     public virtual Company Company { get; set; } = null!;
 
-    public virtual ICollection<Holiday> Holidays { get; set; } = new List<Holiday>();
+    public virtual User? CreatedByNavigation { get; set; }
 
-    public virtual ICollection<User> Users { get; set; } = new List<User>();
+    public virtual User? EditedByNavigation { get; set; }
+
+    public virtual ICollection<Holiday> Holidays { get; set; } = new List<Holiday>();
 }

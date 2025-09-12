@@ -55,6 +55,8 @@ public partial class User
 
     public DateOnly? JoiningDate { get; set; }
 
+    public Guid? CompanyId { get; set; }
+
     public virtual ICollection<AchievementType> AchievementTypeCreatedByNavigations { get; set; } = new List<AchievementType>();
 
     public virtual ICollection<AchievementType> AchievementTypeEditedByNavigations { get; set; } = new List<AchievementType>();
@@ -83,7 +85,9 @@ public partial class User
 
     public virtual ICollection<AuthToken> AuthTokens { get; set; } = new List<AuthToken>();
 
-    public virtual Branch? Branch { get; set; }
+    public virtual ICollection<Branch> BranchCreatedByNavigations { get; set; } = new List<Branch>();
+
+    public virtual ICollection<Branch> BranchEditedByNavigations { get; set; } = new List<Branch>();
 
     public virtual ICollection<CertificationCourse> CertificationCourses { get; set; } = new List<CertificationCourse>();
 
@@ -116,6 +120,7 @@ public partial class User
     public virtual ICollection<Department> DepartmentEditedByNavigations { get; set; } = new List<Department>();
 
     public virtual Designation? Designation { get; set; }
+    public virtual Branch? Branch { get; set; }
 
     public virtual ICollection<Designation> DesignationCreatedByNavigations { get; set; } = new List<Designation>();
 

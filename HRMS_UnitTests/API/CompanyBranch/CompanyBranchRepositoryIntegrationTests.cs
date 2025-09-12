@@ -10,7 +10,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 
-namespace HRMS_UnitTests.API.CompanyBranchAddress
+namespace HRMS_UnitTests.API.CompanyBranch
 {
     public class CompanyBranchRepositoryIntegrationTests
     {

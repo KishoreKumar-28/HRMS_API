@@ -92,7 +92,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 var reason = new AuditLog
                 {
                     TableName = nameof(DrivingDatum),
-                    RecordId = entity.Dlid,
+                    RecordId = entity.Dlid.ToString(),
                     OldValue = null,
                     NewValue = JsonSerializer.Serialize(new
                     {
@@ -191,7 +191,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 var reason = new AuditLog
                 {
                     TableName = nameof(DrivingDatum),
-                    RecordId = entity.Dlid,
+                    RecordId = entity.Dlid.ToString(),
                     OldValue = oldSnapshot,
                     NewValue = newSnapshot,
                     AuditInfo = dto.ReasonToEdit ?? "Updated driving data",
@@ -231,7 +231,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             var reason = new AuditLog
             {
                 TableName = "DrivingData",
-                RecordId = entity.Dlid,
+                RecordId = entity.Dlid.ToString(),
                 OldValue = oldSnapshot,
                 NewValue = JsonSerializer.Serialize(entity),
                 AuditInfo = reasonText ?? "Soft deleted driving data",

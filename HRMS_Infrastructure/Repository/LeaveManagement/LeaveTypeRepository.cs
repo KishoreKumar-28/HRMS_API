@@ -34,7 +34,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 var reason = new AuditLog
                 {
                     TableName = _context.Model.FindEntityType(typeof(LeaveType))?.GetTableName(),
-                    RecordId = leaveType.LeaveTypeId,
+                    RecordId = leaveType.LeaveTypeId.ToString(),
                     OldValue = null,
                     NewValue = JsonSerializer.Serialize(leaveTypeDto),
                     AuditInfo = $"Created Leave Type: {leaveTypeDto.LeaveTypeName}",
@@ -48,7 +48,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 await _context.SaveChangesAsync();
 
                 // Now that LeaveTypeId is generated, update RecordId
-                reason.RecordId = leaveType.LeaveTypeId;
+                reason.RecordId = leaveType.LeaveTypeId.ToString();
                 leaveType.ReasonId = reason.AuditId;
 
                 _context.LeaveTypes.Update(leaveType);
@@ -80,7 +80,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 var reason = new AuditLog
                 {
                     TableName = _context.Model.FindEntityType(typeof(LeaveType))?.GetTableName(),
-                    RecordId = leaveTypeId,
+                    RecordId = leaveTypeId.ToString(),
                     OldValue = JsonSerializer.Serialize(leaveType),
                     NewValue = null,
                     AuditInfo = $"Deleted Leave Type: {leaveType.LeaveTypeName}",
@@ -167,7 +167,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 var reason = new AuditLog
                 {
                     TableName = _context.Model.FindEntityType(typeof(LeaveType))?.GetTableName(),
-                    RecordId = leaveType.LeaveTypeId,
+                    RecordId = leaveType.LeaveTypeId.ToString(),
                     AuditInfo = $"Updated Leave Type: {leaveType.LeaveTypeName}",
                     OldValue = oldValue,
                     NewValue = newValue,

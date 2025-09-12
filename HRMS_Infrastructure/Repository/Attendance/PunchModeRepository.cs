@@ -56,7 +56,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
             _db.PunchModeMasters.Add(e);
             await _db.SaveChangesAsync(ct);
-            await _reason.AddAsync("PunchModeMaster", e.PunchModeId, null, e, $"[CREATE] {reasonText}", createdBy, ct);
+            await _reason.AddAsync("PunchModeMaster", e.PunchModeId.ToString(), null, e, $"[CREATE] {reasonText}", createdBy, ct);
             await tx.CommitAsync(ct);
 
             return new PunchModeOutDto(e.PunchModeId, e.PunchModeCode, e.PunchModeName, e.IsActive);
@@ -78,7 +78,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
             await _db.SaveChangesAsync(ct);
-            await _reason.AddAsync("PunchModeMaster", e.PunchModeId, old, e, $"[UPDATE] {reasonText}", editedBy, ct);
+            await _reason.AddAsync("PunchModeMaster", e.PunchModeId.ToString(), old, e, $"[UPDATE] {reasonText}", editedBy, ct);
             await tx.CommitAsync(ct);
 
             return new PunchModeOutDto(e.PunchModeId, e.PunchModeCode, e.PunchModeName, e.IsActive);
@@ -99,7 +99,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
             await _db.SaveChangesAsync(ct);
-            await _reason.AddAsync("PunchModeMaster", e.PunchModeId, old, new { e.PunchModeId, e.IsActive }, $"[ACTIVATE] {reasonText}", editedBy, ct);
+            await _reason.AddAsync("PunchModeMaster", e.PunchModeId.ToString(), old, new { e.PunchModeId, e.IsActive }, $"[ACTIVATE] {reasonText}", editedBy, ct);
             await tx.CommitAsync(ct);
         }
 
@@ -120,7 +120,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
             await _db.SaveChangesAsync(ct);
-            await _reason.AddAsync("PunchModeMaster", e.PunchModeId, old, new { e.PunchModeId, e.IsActive }, $"[DELETE] {reasonText}", editedBy, ct);
+            await _reason.AddAsync("PunchModeMaster", e.PunchModeId.ToString(), old, new { e.PunchModeId, e.IsActive }, $"[DELETE] {reasonText}", editedBy, ct);
             await tx.CommitAsync(ct);
         }
     }

@@ -13,7 +13,7 @@ namespace HRMS_Infrastructure.Interfaces.Audit
         /// </summary>
         Task AddAsync(
             string tableName,
-            long recordId,
+            string recordId,
             object? oldValue,
             object? newValue,
             string reasonText,
