@@ -1,5 +1,6 @@
 ﻿using HRMS_Domain.Models.DTOs;
 using HRMS_Domain.Models.DTOs.ExceptionHandler;
+using HRMS_Domain.Utilities.Logging;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -10,15 +11,19 @@ using Npgsql;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
-using System.Linq;
+using System.IO;
 using System.Net;
 using System.Security;
-using System.Text;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace HRMS_Domain.Utilities.ExceptionHandling
 {
+    /// <summary>
+    /// Centralized exception handler that maps framework/domain exceptions into
+    /// consistent HTTP responses + logs both via ILogger and AppLogger (NLog + Blob).
+    /// </summary>
     public sealed class CommonExceptionHandler : IExceptionHandler
     {
         private readonly ILogger<CommonExceptionHandler> _logger;
@@ -55,13 +60,20 @@ namespace HRMS_Domain.Utilities.ExceptionHandling
                     : null
             };
 
+            // Log via ILogger (structured for console/monitoring sinks)
             _logger.LogError(exception,
                 "Unhandled exception | Status: {Status} | Title: {Title} | CorrelationId: {CorrelationId} | Path: {Path}",
                 (int)status, title, correlationId, context.Request.Path);
 
+            // Log via AppLogger (NLog + Blob sync)
+            AppLogger.Error(
+                $"[GlobalExceptionHandler] {title} ({(int)status}) | CorrelationId={correlationId} | Path={context.Request.Path} | TraceId={context.TraceIdentifier}",
+                exception);
+
             context.Response.StatusCode = response.Status;
             context.Response.ContentType = "application/json";
             await context.Response.WriteAsJsonAsync(response, ct);
+
             return true;
         }
 

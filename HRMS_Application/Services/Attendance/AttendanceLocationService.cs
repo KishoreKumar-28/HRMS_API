@@ -1,13 +1,8 @@
 ﻿using HRMS_Application.Interfaces.Attendance;
 using HRMS_Domain.Models.DTOs.Attendance;
-using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Logging; // ✅ Added
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Attendance;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace HRMS_Application.Services.Attendance
 {
@@ -17,13 +12,21 @@ namespace HRMS_Application.Services.Attendance
         public AttendanceLocationService(IAttendanceLocationRepository repo) => _repo = repo;
 
         public Task<IReadOnlyList<LocationOutDto>> ListAsync(bool? isActive, string? q, CancellationToken ct = default)
-            => _repo.ListAsync(isActive, q, ct);
+        {
+            AppLogger.Debug($"[Service] Listing Locations. IsActive={isActive}, Query={q}");
+            return _repo.ListAsync(isActive, q, ct);
+        }
 
         public Task<LocationOutDto?> GetAsync(int id, CancellationToken ct = default)
-        { Guard.Positive(id, nameof(id)); return _repo.GetAsync(id, ct); }
+        {
+            AppLogger.Debug($"[Service] Getting Location {id}");
+            Guard.Positive(id, nameof(id));
+            return _repo.GetAsync(id, ct);
+        }
 
         public Task<LocationOutDto> CreateAsync(LocationCreateDto dto, int createdBy, string reasonText, CancellationToken ct = default)
         {
+            AppLogger.Info($"[Service] Creating Location={dto.LocationName}, By={createdBy}, Reason={reasonText}");
             Guard.NotNull(dto, nameof(dto));
             Guard.Positive(createdBy, nameof(createdBy));
             Guard.Reason(reasonText);
@@ -34,6 +37,7 @@ namespace HRMS_Application.Services.Attendance
 
         public Task<LocationOutDto> UpdateAsync(int id, LocationUpdateDto dto, int editedBy, string reasonText, CancellationToken ct = default)
         {
+            AppLogger.Info($"[Service] Updating Location={id}, By={editedBy}, Reason={reasonText}");
             Guard.Positive(id, nameof(id));
             Guard.NotNull(dto, nameof(dto));
             Guard.Positive(editedBy, nameof(editedBy));
@@ -45,6 +49,7 @@ namespace HRMS_Application.Services.Attendance
 
         public Task ActivateAsync(int id, bool active, int editedBy, string reasonText, CancellationToken ct = default)
         {
+            AppLogger.Info($"[Service] Activating Location={id}, Active={active}, By={editedBy}, Reason={reasonText}");
             Guard.Positive(id, nameof(id));
             Guard.Positive(editedBy, nameof(editedBy));
             Guard.Reason(reasonText);
@@ -53,6 +58,7 @@ namespace HRMS_Application.Services.Attendance
 
         public Task DeleteAsync(int id, int editedBy, string reasonText, CancellationToken ct = default)
         {
+            AppLogger.Warn($"[Service] Deleting Location={id}, By={editedBy}, Reason={reasonText}");
             Guard.Positive(id, nameof(id));
             Guard.Positive(editedBy, nameof(editedBy));
             Guard.Reason(reasonText);

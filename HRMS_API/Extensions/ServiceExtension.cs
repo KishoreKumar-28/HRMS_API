@@ -1,16 +1,19 @@
-﻿using HRMS_Application.Interfaces.Attendance;
+﻿using HRMS_Application.Interfaces.AssignShift;
+using HRMS_Application.Interfaces.Attendance;
 using HRMS_Application.Interfaces.Auth;
 using HRMS_Application.Interfaces.CertificationCourse;
 using HRMS_Application.Interfaces.CompanyBranch;
 using HRMS_Application.Interfaces.CompanyBranchAddressService;
 using HRMS_Application.Interfaces.CoreSkillsService;
 using HRMS_Application.Interfaces.EmployeeAchievementService;
+using HRMS_Application.Interfaces.EmployeeBankInfoService;
 using HRMS_Application.Interfaces.EmployeeReferenceService;
 using HRMS_Application.Interfaces.HolidayService;
 using HRMS_Application.Interfaces.ICompanyService;
 using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Application.Interfaces.Masters;
 using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Application.Services.AssignShift;
 using HRMS_Application.Services.Attendance;
 using HRMS_Application.Services.Auth;
 using HRMS_Application.Services.CertificationCourse;
@@ -19,11 +22,13 @@ using HRMS_Application.Services.CompanyBranchAddressService;
 using HRMS_Application.Services.CompanyService;
 using HRMS_Application.Services.CoreSkillsService;
 using HRMS_Application.Services.EmployeeAchievementService;
+using HRMS_Application.Services.EmployeeBankInfoService;
 using HRMS_Application.Services.EmployeeReferenceService;
-using HRMS_Application.Services.LeaveManagement;
 using HRMS_Application.Services.HolidayService;
+using HRMS_Application.Services.LeaveManagement;
 using HRMS_Application.Services.Masters;
 using HRMS_Application.Services.UserManagement;
+using HRMS_Infrastructure.Interfaces.AssignShift;
 using HRMS_Infrastructure.Interfaces.Attendance;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.Auth;
@@ -31,6 +36,7 @@ using HRMS_Infrastructure.Interfaces.CertificationCourse;
 using HRMS_Infrastructure.Interfaces.CompanyBranchAddressRepository;
 using HRMS_Infrastructure.Interfaces.CompanyBranchRepository;
 using HRMS_Infrastructure.Interfaces.CoreSkillsRepository;
+using HRMS_Infrastructure.Interfaces.EmployeeBankInfoRepository;
 using HRMS_Infrastructure.Interfaces.EmployeeReferenceRepository;
 using HRMS_Infrastructure.Interfaces.EmploymentAchievementRepository;
 using HRMS_Infrastructure.Interfaces.HolidayRepository;
@@ -38,6 +44,7 @@ using HRMS_Infrastructure.Interfaces.ICompanyrepository;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
 using HRMS_Infrastructure.Interfaces.Masters;
 using HRMS_Infrastructure.Interfaces.UserManagement;
+using HRMS_Infrastructure.Repository.AssignShiftRepository;
 using HRMS_Infrastructure.Repository.Attendance;
 using HRMS_Infrastructure.Repository.Audit;
 using HRMS_Infrastructure.Repository.Auth;
@@ -47,9 +54,10 @@ using HRMS_Infrastructure.Repository.CompanyBranchRepository;
 using HRMS_Infrastructure.Repository.CompanyRepo;
 using HRMS_Infrastructure.Repository.CoreSkillsRepository;
 using HRMS_Infrastructure.Repository.EmployeeAchievementRepository;
+using HRMS_Infrastructure.Repository.EmployeeBankInfoRepository;
 using HRMS_Infrastructure.Repository.EmployeeReferenceRepository;
-using HRMS_Infrastructure.Repository.LeaveManagement;
 using HRMS_Infrastructure.Repository.HolidaysRepository;
+using HRMS_Infrastructure.Repository.LeaveManagement;
 using HRMS_Infrastructure.Repository.Masters;
 using HRMS_Infrastructure.Repository.UserManagement;
 using Microsoft.Extensions.DependencyInjection;
@@ -57,6 +65,10 @@ using HRMS_Infrastructure.Interfaces.EmployeeBankInfoRepository;
 using HRMS_Infrastructure.Repository.EmployeeBankInfoRepository;
 using HRMS_Application.Interfaces.EmployeeBankInfoService;
 using HRMS_Application.Services.EmployeeBankInfoService;
+using HRMS_Infrastructure.Interfaces.FileUploadRepository;
+using HRMS_Infrastructure.Repository.FileUploadRepository;
+using HRMS_Application.Interfaces.FileUploadService;
+using HRMS_Application.Services.FileUploadService;
 
 namespace HRMS_API.Extensions
 {
@@ -101,7 +113,7 @@ namespace HRMS_API.Extensions
             services.AddScoped<IContactAddressService, ContactAddressService>();
             services.AddScoped<IAttendancePunchRepository, AttendancePunchRepository>();
             services.AddScoped<IAttendancePunchService, AttendancePunchService>();
-            services.AddScoped<IReasonRepository, ReasonRepository>();
+            services.AddScoped<IAuditRepository, AuditRepository>();
             services.AddScoped<IStatusRepository, StatusRepository>();
             services.AddScoped<IStatusService, StatusService>();
             services.AddScoped<IRegTypeRepository, RegTypeRepository>();
@@ -130,7 +142,10 @@ namespace HRMS_API.Extensions
             services.AddScoped<IEmployeeTypeService, EmployeeTypeService>();
             services.AddScoped<IEmployeeBankInfoRepository, EmployeeBankInfoRepository>();
             services.AddScoped<IEmployeeBankInfoService, EmployeeBankInfoService>();
-
+            services.AddScoped<IFileUploadRepository, FileUploadRepository>();
+            services.AddScoped<IFileUploadService, FileUploadService>();
+            services.AddScoped<IAssignShiftService, AssignShiftService>();
+            services.AddScoped<IAssignShiftRepo, AssignShiftRepository>();
             return services;
         }
 
