@@ -1,41 +1,21 @@
 
 --------------------------------------------------
-Test Method : GetRolesAsync_Positive_ShouldReturn200
+Test Method : CreateRoleAsync_ShouldStoreInDevDb
 Status      : PASS
-Http Code   : 200
-Timestamp   : 2025-09-11 17:21:14
-Input Data  : {"roleName":"Basic User"}
-
---------------------------------------------------
-
-
---------------------------------------------------
-Test Method : CreateRoleAsync_ShouldStoreInDevDb
-Status      : FAIL
-Http Code   : 500
-Timestamp   : 2025-09-11 17:21:14
+Http Code   : 201
+Timestamp   : 2025-09-11 18:30:05
 Input Data  : {"roleName":"HR"}
-Error       : An error occurred while saving the entity changes. See the inner exception for details.
---------------------------------------------------
 
-
---------------------------------------------------
-Test Method : DeleteRoleAsync_ShouldReturn200
-Status      : FAIL
-Http Code   : 500
-Timestamp   : 2025-09-11 17:21:14
-Input Data  : {"roleId":6}
-Error       : An error occurred while saving the entity changes. See the inner exception for details.
 --------------------------------------------------
 
 
 --------------------------------------------------
 Test Method : CreateRoleAsync_ShouldStoreInDevDb
-Status      : FAIL
-Http Code   : 500
-Timestamp   : 2025-09-11 17:21:15
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-11 18:30:06
 Input Data  : {"roleName":"Finance"}
-Error       : An error occurred while saving the entity changes. See the inner exception for details.
+
 --------------------------------------------------
 
 
@@ -43,37 +23,7 @@ Error       : An error occurred while saving the entity changes. See the inner e
 Test Method : GetRolesAsync_Negative_ShouldReturn404
 Status      : PASS
 Http Code   : 404
-Timestamp   : 2025-09-11 17:21:15
-Input Data  : {"roleName":"NoSuchRole9999"}
-
---------------------------------------------------
-
-
---------------------------------------------------
-Test Method : CreateRoleAsync_ShouldStoreInDevDb
-Status      : FAIL
-Http Code   : 500
-Timestamp   : 2025-09-11 17:22:46
-Input Data  : {"roleName":"HR"}
-Error       : An error occurred while saving the entity changes. See the inner exception for details.
---------------------------------------------------
-
-
---------------------------------------------------
-Test Method : CreateRoleAsync_ShouldStoreInDevDb
-Status      : FAIL
-Http Code   : 500
-Timestamp   : 2025-09-11 17:22:46
-Input Data  : {"roleName":"Finance"}
-Error       : An error occurred while saving the entity changes. See the inner exception for details.
---------------------------------------------------
-
-
---------------------------------------------------
-Test Method : GetRolesAsync_Negative_ShouldReturn404
-Status      : PASS
-Http Code   : 404
-Timestamp   : 2025-09-11 17:22:47
+Timestamp   : 2025-09-11 18:30:06
 Input Data  : {"roleName":"NoSuchRole9999"}
 
 --------------------------------------------------
@@ -83,7 +33,7 @@ Input Data  : {"roleName":"NoSuchRole9999"}
 Test Method : GetRolesAsync_Positive_ShouldReturn200
 Status      : PASS
 Http Code   : 200
-Timestamp   : 2025-09-11 17:22:47
+Timestamp   : 2025-09-11 18:30:06
 Input Data  : {"roleName":"Basic User"}
 
 --------------------------------------------------
@@ -91,20 +41,20 @@ Input Data  : {"roleName":"Basic User"}
 
 --------------------------------------------------
 Test Method : DeleteRoleAsync_ShouldReturn200
-Status      : FAIL
-Http Code   : 500
-Timestamp   : 2025-09-11 17:22:47
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 18:30:07
 Input Data  : {"roleId":6}
-Error       : An error occurred while saving the entity changes. See the inner exception for details.
+
 --------------------------------------------------
 
 
 --------------------------------------------------
 Test Method : UpdateRoleAsync_ShouldReturn200
-Status      : FAIL
-Http Code   : 500
-Timestamp   : 2025-09-11 17:22:47
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 18:30:07
 Input Data  : {"roleId":6,"newRoleName":"UpdatedHR"}
-Error       : An error occurred while saving the entity changes. See the inner exception for details.
+
 --------------------------------------------------
 
