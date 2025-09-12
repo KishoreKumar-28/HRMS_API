@@ -39,6 +39,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             {
                 RoleName = roleName,
                 IsActive = true,
+               
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow
             };

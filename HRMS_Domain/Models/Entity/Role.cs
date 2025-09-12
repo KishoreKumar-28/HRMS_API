@@ -21,6 +21,10 @@ public partial class Role
 
     public long? ReasonId { get; set; }
 
+    public short CompanyId { get; set; }
+
+    public virtual Company Company { get; set; } = null!;
+
     public virtual ICollection<MenuTransaction> MenuTransactions { get; set; } = new List<MenuTransaction>();
 
     public virtual ICollection<PreviousEmployment> PreviousEmployments { get; set; } = new List<PreviousEmployment>();

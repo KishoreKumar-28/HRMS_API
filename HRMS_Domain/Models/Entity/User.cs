@@ -55,6 +55,8 @@ public partial class User
 
     public DateOnly? JoiningDate { get; set; }
 
+    public short? CompanyId { get; set; }
+
     public virtual ICollection<AchievementType> AchievementTypeCreatedByNavigations { get; set; } = new List<AchievementType>();
 
     public virtual ICollection<AchievementType> AchievementTypeEditedByNavigations { get; set; } = new List<AchievementType>();
@@ -94,6 +96,10 @@ public partial class User
     public virtual ICollection<City> CityCreatedByNavigations { get; set; } = new List<City>();
 
     public virtual ICollection<City> CityEditedByNavigations { get; set; } = new List<City>();
+
+    public virtual ICollection<Company> CompanyCreatedByNavigations { get; set; } = new List<Company>();
+
+    public virtual ICollection<Company> CompanyEditedByNavigations { get; set; } = new List<Company>();
 
     public virtual ICollection<ContactAddress> ContactAddresses { get; set; } = new List<ContactAddress>();
 

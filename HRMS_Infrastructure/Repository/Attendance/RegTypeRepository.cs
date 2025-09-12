@@ -27,7 +27,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
             if (isActive is not null) qry = qry.Where(x => x.IsActive == isActive);
             if (!string.IsNullOrWhiteSpace(q)) qry = qry.Where(x => x.RegularizationTypeCode.Contains(q) || x.RegularizationTypeName.Contains(q));
             return await qry.OrderBy(x => x.RegularizationTypeId)
-                .Select(e => new RegTypeOutDto(e.RegularizationTypeId, e.RegularizationTypeCode, e.RegularizationTypeName, e.RequiresApproval, e.IsActive))
+                .Select(e => new RegTypeOutDto(e.RegularizationTypeId, e.RegularizationTypeCode, e.RegularizationTypeName, e.RequiresManagerApproval, e.IsActive))
                 .ToListAsync(ct);
         }
 
@@ -35,7 +35,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
         {
             AppLogger.Info($"RegTypeRepository.GetAsync | Id={id}");
             var e = await _db.RegularizationTypeMasters.AsNoTracking().FirstOrDefaultAsync(x => x.RegularizationTypeId == id, ct);
-            return e is null ? null : new RegTypeOutDto(e.RegularizationTypeId, e.RegularizationTypeCode, e.RegularizationTypeName, e.RequiresApproval, e.IsActive);
+            return e is null ? null : new RegTypeOutDto(e.RegularizationTypeId, e.RegularizationTypeCode, e.RegularizationTypeName, e.RequiresManagerApproval, e.IsActive);
         }
 
         public async Task<RegTypeOutDto> CreateAsync(RegTypeCreateDto dto, int createdBy, string reasonText, CancellationToken ct = default)
@@ -46,7 +46,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
             {
                 RegularizationTypeCode = dto.RegularizationTypeCode,
                 RegularizationTypeName = dto.RegularizationTypeName,
-                RequiresApproval = dto.RequiresApproval,
+                RequiresManagerApproval = dto.RequiresApproval,
                 IsActive = dto.IsActive,
                 CreatedBy = createdBy,
                 CreatedAt = DateTime.UtcNow
@@ -60,7 +60,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
             await _reason.AddAsync("RegularizationTypeMaster", e.RegularizationTypeId, null, e, $"[CREATE] {reasonText}", createdBy, ct);
             await tx.CommitAsync(ct);
 
-            return new RegTypeOutDto(e.RegularizationTypeId, e.RegularizationTypeCode, e.RegularizationTypeName, e.RequiresApproval, e.IsActive);
+            return new RegTypeOutDto(e.RegularizationTypeId, e.RegularizationTypeCode, e.RegularizationTypeName, e.RequiresManagerApproval, e.IsActive);
         }
 
         public async Task<RegTypeOutDto> UpdateAsync(int id, RegTypeUpdateDto dto, int editedBy, string reasonText, CancellationToken ct = default)
@@ -71,9 +71,9 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 await _db.RegularizationTypeMasters.FirstOrDefaultAsync(x => x.RegularizationTypeId == id, ct),
                 "RegularizationType not found.");
 
-            var old = new { e.RegularizationTypeId, e.RegularizationTypeName, e.RequiresApproval, e.IsActive };
+            var old = new { e.RegularizationTypeId, e.RegularizationTypeName, e.RequiresManagerApproval, e.IsActive };
             e.RegularizationTypeName = dto.RegularizationTypeName;
-            e.RequiresApproval = dto.RequiresApproval;
+            e.RequiresManagerApproval = dto.RequiresApproval;
             e.IsActive = dto.IsActive;
             e.EditedBy = editedBy;
             e.EditedAt = DateTime.UtcNow;
@@ -83,7 +83,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
             await _reason.AddAsync("RegularizationTypeMaster", e.RegularizationTypeId, old, e, $"[UPDATE] {reasonText}", editedBy, ct);
             await tx.CommitAsync(ct);
 
-            return new RegTypeOutDto(e.RegularizationTypeId, e.RegularizationTypeCode, e.RegularizationTypeName, e.RequiresApproval, e.IsActive);
+            return new RegTypeOutDto(e.RegularizationTypeId, e.RegularizationTypeCode, e.RegularizationTypeName, e.RequiresManagerApproval, e.IsActive);
         }
 
         public async Task ActivateAsync(int id, bool active, int editedBy, string reasonText, CancellationToken ct = default)
