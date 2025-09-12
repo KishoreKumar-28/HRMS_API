@@ -85,6 +85,10 @@ public partial class User
 
     public virtual Branch? Branch { get; set; }
 
+    public virtual ICollection<Branch> BranchCreatedByNavigations { get; set; } = new List<Branch>();
+
+    public virtual ICollection<Branch> BranchEditedByNavigations { get; set; } = new List<Branch>();
+
     public virtual ICollection<CertificationCourse> CertificationCourses { get; set; } = new List<CertificationCourse>();
 
     public virtual ICollection<City> CityCreatedByNavigations { get; set; } = new List<City>();

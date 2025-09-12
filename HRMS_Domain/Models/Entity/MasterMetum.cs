@@ -9,19 +9,19 @@ public partial class MasterMetum
 
     public string MasterName { get; set; } = null!;
 
-    public bool? IsActive { get; set; }
+    public bool IsActive { get; set; }
 
     public int CreatedBy { get; set; }
 
     public int? EditedBy { get; set; }
 
-    public DateTime? CreatedAt { get; set; }
+    public DateTime CreatedAt { get; set; }
 
     public DateTime? EditedAt { get; set; }
 
     public long? ReasonId { get; set; }
 
-    public string? ColumnName { get; set; }
+    public string ColumnName { get; set; } = null!;
 
-    public string? EndpointName { get; set; }
+    public string EndpointName { get; set; } = null!;
 }

@@ -10,9 +10,9 @@ namespace HRMS_Domain.Models.DTOs.Masters
     {
         public short MasterId { get; set; }
         public string MasterName { get; set; } = null!;
-        public string? ColumnName { get; set; }
-        public string? EndpointName { get; set; }
-        public bool? IsActive { get; set; }
+        public string ColumnName { get; set; } = null!;
+        public string EndpointName { get; set; } = null!;
+        public bool IsActive { get; set; }
     }
     public class MasterMetaInDto
     {

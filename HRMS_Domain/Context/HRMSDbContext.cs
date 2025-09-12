@@ -31,7 +31,7 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<AuditLog202509> AuditLog202509s { get; set; }
 
     public virtual DbSet<AuditLog202510> AuditLog202510s { get; set; }
-    public virtual DbSet<AuditLog> AuditLogs { get; set; }
+
     public virtual DbSet<AuditLog202511> AuditLog202511s { get; set; }
 
     public virtual DbSet<AuditLog202512> AuditLog202512s { get; set; }
@@ -129,7 +129,7 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<Team> Teams { get; set; }
 
     public virtual DbSet<User> Users { get; set; }
-
+    public virtual DbSet<AuditLog> AuditLogs { get; set; }
     public virtual DbSet<WeekSchedule> WeekSchedules { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -442,6 +442,16 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.Company).WithMany(p => p.Branches)
                 .HasForeignKey(d => d.CompanyId)
                 .HasConstraintName("fk_branch_company");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.BranchCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_branch_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.BranchEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_branch_editedby");
         });
 
         modelBuilder.Entity<BranchAddress>(entity =>
