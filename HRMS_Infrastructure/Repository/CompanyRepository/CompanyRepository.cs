@@ -1,6 +1,7 @@
 ﻿using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.Entity;
+using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.ICompanyrepository;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -54,7 +55,7 @@ namespace HRMS_Infrastructure.Repository.CompanyRepo
                 EditBy = userId,
                 EditedAt = DateTime.UtcNow
             };
-            
+
 
             _context.AuditLogs.Add(reason);
             await _context.SaveChangesAsync();
