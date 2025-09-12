@@ -1605,7 +1605,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             return true;
         }
 
-        public async Task<IEnumerable<MasterMetum>> GetMasterMetaAsync(short? id, string? name, CancellationToken ct = default)
+        public async Task<IEnumerable<MasterMetaDto>> GetMasterMetaAsync(short? id, string? name, CancellationToken ct = default)
         {
             var query = _context.Set<MasterMetum>()
                                 .Where(m => m.IsActive==true)
@@ -1617,17 +1617,28 @@ namespace HRMS_Infrastructure.Repository.Masters
             if (!string.IsNullOrWhiteSpace(name))
                 query = query.Where(m => m.MasterName.Contains(name));
 
-            return await query.ToListAsync(ct);
+            return await query
+                .Select(m => new MasterMetaDto
+                {
+                    MasterId = m.MasterId,
+                    MasterName = m.MasterName,
+                    ColumnName = m.ColumnName,
+                    EndpointName = m.EndpointName,
+                    IsActive = m.IsActive
+                })
+                .ToListAsync(ct);
         }
 
-        public async Task AddMasterMetaAsync(string masterName, int userId, CancellationToken ct = default)
+        public async Task AddMasterMetaAsync(MasterMetaInDto dto, int userId, CancellationToken ct = default)
         {
-            if (string.IsNullOrWhiteSpace(masterName))
-                throw new ArgumentException("MasterName cannot be null or empty.", nameof(masterName));
+            if (string.IsNullOrWhiteSpace(dto.MasterName))
+                throw new ArgumentException("MasterName cannot be null or empty.", nameof(dto.MasterName));
 
             var master = new MasterMetum
             {
-                MasterName = masterName,
+                MasterName = dto.MasterName,
+                ColumnName = dto.ColumnName,
+                EndpointName = dto.EndpointName,
                 IsActive = true,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow
@@ -1650,22 +1661,24 @@ namespace HRMS_Infrastructure.Repository.Masters
             };
 
             _context.Set<AuditLog>().Add(reason);
-            await _context.SaveChangesAsync();
+            await _context.SaveChangesAsync(ct);
 
             master.ReasonId = reason.AuditId;
             _context.Set<MasterMetum>().Update(master);
             await _context.SaveChangesAsync(ct);
         }
 
-        public async Task<bool> UpdateMasterMetaAsync(short id, string masterName, int userId, CancellationToken ct = default)
+        public async Task<bool> UpdateMasterMetaAsync(short id, MasterMetaInDto dto, int userId, CancellationToken ct = default)
         {
             var master = await _context.Set<MasterMetum>().FindAsync(new object[] { id }, ct);
-            if (master == null || string.IsNullOrWhiteSpace(masterName))
+            if (master == null || string.IsNullOrWhiteSpace(dto.MasterName))
                 return false;
 
             var oldValueJson = JsonSerializer.Serialize(master);
 
-            master.MasterName = masterName;
+            master.MasterName = dto.MasterName;
+            master.ColumnName = dto.ColumnName;
+            master.EndpointName = dto.EndpointName;
             master.EditedBy = userId;
             master.EditedAt = DateTime.UtcNow;
 
@@ -1685,7 +1698,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             };
 
             _context.Set<AuditLog>().Add(reason);
-            await _context.SaveChangesAsync();
+            await _context.SaveChangesAsync(ct);
 
             master.ReasonId = reason.AuditId;
             _context.Set<MasterMetum>().Update(master);
@@ -1723,7 +1736,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             };
 
             _context.Set<AuditLog>().Add(reason);
-            await _context.SaveChangesAsync();
+            await _context.SaveChangesAsync(ct);
 
             master.ReasonId = reason.AuditId;
             _context.Set<MasterMetum>().Update(master);
@@ -1731,6 +1744,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             return true;
         }
+
         public async Task<IEnumerable<ShiftType>> GetShiftTypesAsync(int? id, string? name, CancellationToken ct = default)
         {
             var query = _context.Set<ShiftType>()

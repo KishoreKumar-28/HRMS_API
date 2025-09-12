@@ -28,11 +28,10 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<AttendanceStatusMaster> AttendanceStatusMasters { get; set; }
 
-    public virtual DbSet<AuditLog> AuditLogs { get; set; }
     public virtual DbSet<AuditLog202509> AuditLog202509s { get; set; }
 
     public virtual DbSet<AuditLog202510> AuditLog202510s { get; set; }
-
+    public virtual DbSet<AuditLog> AuditLogs { get; set; }
     public virtual DbSet<AuditLog202511> AuditLog202511s { get; set; }
 
     public virtual DbSet<AuditLog202512> AuditLog202512s { get; set; }
@@ -137,10 +136,9 @@ public partial class HRMSDbContext : DbContext
     {
         modelBuilder.Entity<AuditLog>(entity =>
         {
-            entity.ToTable("AuditLog");
+            entity.ToTable("AuditLog"); // Parent partitioned table
             entity.HasKey(e => e.AuditId);
         });
-
         modelBuilder.Entity<AchievementType>(entity =>
         {
             entity.HasKey(e => e.AchievementTypeId).HasName("AchievementTypes_pkey");
@@ -366,7 +364,6 @@ public partial class HRMSDbContext : DbContext
                 .UseIdentityAlwaysColumn()
                 .HasIdentityOptions(null, 0L, 0L, 0L, null, 0L);
             entity.Property(e => e.EditedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.AuditInfo).HasColumnName("Audit_Info");
             entity.Property(e => e.TableName).HasMaxLength(150);
         });
 
@@ -381,7 +378,6 @@ public partial class HRMSDbContext : DbContext
                 .UseIdentityAlwaysColumn()
                 .HasIdentityOptions(null, 0L, 0L, 0L, null, 0L);
             entity.Property(e => e.EditedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.AuditInfo).HasColumnName("Audit_Info");
             entity.Property(e => e.TableName).HasMaxLength(150);
         });
 
@@ -396,7 +392,6 @@ public partial class HRMSDbContext : DbContext
                 .UseIdentityAlwaysColumn()
                 .HasIdentityOptions(null, 0L, 0L, 0L, null, 0L);
             entity.Property(e => e.EditedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.AuditInfo).HasColumnName("Audit_Info");
             entity.Property(e => e.TableName).HasMaxLength(150);
         });
 
@@ -411,7 +406,6 @@ public partial class HRMSDbContext : DbContext
                 .UseIdentityAlwaysColumn()
                 .HasIdentityOptions(null, 0L, 0L, 0L, null, 0L);
             entity.Property(e => e.EditedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.AuditInfo).HasColumnName("Audit_Info");
             entity.Property(e => e.TableName).HasMaxLength(150);
         });
 
@@ -1129,7 +1123,9 @@ public partial class HRMSDbContext : DbContext
             entity.HasKey(e => e.MasterId).HasName("MasterMeta_pkey");
 
             entity.Property(e => e.MasterId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.ColumnName).HasMaxLength(50);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.EndpointName).HasMaxLength(50);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.MasterName).HasMaxLength(50);
         });

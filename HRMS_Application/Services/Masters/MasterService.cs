@@ -573,37 +573,33 @@ namespace HRMS_Application.Services.Masters
             return deleted;
         }
 
-        public async Task<IEnumerable<MasterMetum>> GetMasterMetaAsync(short? id, string? name, CancellationToken ct = default)
+        public async Task<IEnumerable<MasterMetaDto>> GetMasterMetaAsync(short? id, string? name, CancellationToken ct = default)
         {
             return await _masterRepository.GetMasterMetaAsync(id, name, ct);
         }
 
-
-
-       
-
-        public async Task AddMasterMetaAsync(string masterName, int userId, CancellationToken ct = default)
+        public async Task AddMasterMetaAsync(MasterMetaInDto dto, int userId, CancellationToken ct = default)
         {
-            if (string.IsNullOrWhiteSpace(masterName))
-                throw new ArgumentException("MasterName cannot be null or empty", nameof(masterName));
+            if (string.IsNullOrWhiteSpace(dto.MasterName))
+                throw new ArgumentException("MasterName cannot be null or empty", nameof(dto.MasterName));
 
-            var existingMasters = await _masterRepository.GetMasterMetaAsync(null, masterName, ct);
-            if (existingMasters.Any(m => m.MasterName.Equals(masterName, StringComparison.OrdinalIgnoreCase)))
-                throw new InvalidOperationException($"MasterMeta '{masterName}' already exists.");
+            var existingMasters = await _masterRepository.GetMasterMetaAsync(null, dto.MasterName, ct);
+            if (existingMasters.Any(m => m.MasterName.Equals(dto.MasterName, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException($"MasterMeta '{dto.MasterName}' already exists.");
 
-            await _masterRepository.AddMasterMetaAsync(masterName, userId, ct);
+            await _masterRepository.AddMasterMetaAsync(dto, userId, ct);
         }
 
-        public async Task<bool> UpdateMasterMetaAsync(short id, string masterName, int userId, CancellationToken ct = default)
+        public async Task<bool> UpdateMasterMetaAsync(short id, MasterMetaInDto dto, int userId, CancellationToken ct = default)
         {
-            if (string.IsNullOrWhiteSpace(masterName))
-                throw new ArgumentException("MasterName cannot be null or empty", nameof(masterName));
+            if (string.IsNullOrWhiteSpace(dto.MasterName))
+                throw new ArgumentException("MasterName cannot be null or empty", nameof(dto.MasterName));
 
-            var existingMasters = await _masterRepository.GetMasterMetaAsync(null, masterName, ct);
-            if (existingMasters.Any(m => m.MasterId != id && m.MasterName.Equals(masterName, StringComparison.OrdinalIgnoreCase)))
-                throw new InvalidOperationException($"MasterMeta '{masterName}' already exists.");
+            var existingMasters = await _masterRepository.GetMasterMetaAsync(null, dto.MasterName, ct);
+            if (existingMasters.Any(m => m.MasterId != id && m.MasterName.Equals(dto.MasterName, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException($"MasterMeta '{dto.MasterName}' already exists.");
 
-            var updated = await _masterRepository.UpdateMasterMetaAsync(id, masterName, userId, ct);
+            var updated = await _masterRepository.UpdateMasterMetaAsync(id, dto, userId, ct);
             if (!updated)
                 throw new InvalidOperationException($"MasterMeta with Id {id} not found for update.");
 
@@ -621,6 +617,7 @@ namespace HRMS_Application.Services.Masters
 
             return deleted;
         }
+
         public async Task<IEnumerable<ShiftType>> GetShiftTypesAsync(int? id, string? name, CancellationToken ct = default)
         {
             return await _masterRepository.GetShiftTypesAsync(id, name, ct);

@@ -985,12 +985,11 @@ namespace HRMS_API.Controllers.Masters
             return NoContent();
         }
 
-
         [HttpGet("MasterMeta")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<ActionResult<IEnumerable<MasterMetum>>> GetMasterMeta([FromQuery] short? id, [FromQuery] string? name, CancellationToken ct)
+        public async Task<ActionResult<IEnumerable<MasterMetaDto>>> GetMasterMeta([FromQuery] short? id, [FromQuery] string? name, CancellationToken ct)
         {
             var masters = await _masterService.GetMasterMetaAsync(id, name, ct);
             return Ok(masters);
@@ -1000,7 +999,7 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> AddMasterMeta([FromQuery] string masterName, CancellationToken ct)
+        public async Task<IActionResult> AddMasterMeta([FromQuery] string masterName, [FromQuery] string? columnName, [FromQuery] string? endpointName, CancellationToken ct)
         {
             if (string.IsNullOrEmpty(masterName))
                 return BadRequest("MasterName should not be null or empty.");
@@ -1008,7 +1007,14 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            await _masterService.AddMasterMetaAsync(masterName, userId, ct);
+            var dto = new MasterMetaInDto
+            {
+                MasterName = masterName,
+                ColumnName = columnName,
+                EndpointName = endpointName
+            };
+
+            await _masterService.AddMasterMetaAsync(dto, userId, ct);
             return StatusCode(StatusCodes.Status201Created);
         }
 
@@ -1017,7 +1023,7 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> UpdateMasterMeta([FromQuery] short id, [FromQuery] string masterName, CancellationToken ct)
+        public async Task<IActionResult> UpdateMasterMeta([FromQuery] short id, [FromQuery] string masterName, [FromQuery] string? columnName, [FromQuery] string? endpointName, CancellationToken ct)
         {
             if (string.IsNullOrWhiteSpace(masterName))
                 return BadRequest("MasterName should not be null or empty.");
@@ -1025,7 +1031,14 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            var result = await _masterService.UpdateMasterMetaAsync(id, masterName, userId, ct);
+            var dto = new MasterMetaInDto
+            {
+                MasterName = masterName,
+                ColumnName = columnName,
+                EndpointName = endpointName
+            };
+
+            var result = await _masterService.UpdateMasterMetaAsync(id, dto, userId, ct);
             if (!result) return NotFound();
 
             return Ok();
