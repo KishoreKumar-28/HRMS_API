@@ -19,6 +19,10 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public string? EmployeeCode { get; set; }
 
+        public Guid CompanyId { get; set; }
+        public string? CompanyName { get; set; } = null!;
+
+
         public short? RoleId { get; set; }
         public string? RoleName { get; set; }=null!;
 
@@ -85,6 +89,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public string EmployeeCode { get; set; }
 
+        public Guid CompanyId { get; set; }
         public short RoleId { get; set; }
 
         public short BranchId { get; set; }

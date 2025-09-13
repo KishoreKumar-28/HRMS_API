@@ -1,6 +1,9 @@
-﻿using System;
+﻿using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Utilities.JWT;
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Claims;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -71,5 +74,29 @@ namespace HRMS_Domain.Utilities.Validation
         {
             if (exists) throw new InvalidOperationException(messageIfExists);
         }
+        public static string? Normalize(string? value) =>
+               string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        public static void ValidateIds(Dictionary<string, int?> parameters)
+        {
+            var invalidParams = parameters
+                .Where(p => p.Value.HasValue && p.Value <= 0)
+                .Select(p => p.Key)
+                .ToList();
+
+            if (invalidParams.Any())
+            {
+                throw new ArgumentException($"{string.Join(", ", invalidParams)} must be greater than zero.");
+            }
+        }
+
+        public static int GetContextUserId(CurrentUserAccessor currentUser)
+        {
+            if (currentUser?.User == null || string.IsNullOrEmpty(currentUser.UserId))
+                throw new UnauthorizedAccessException("Invalid or expired user token.");
+
+            return Convert.ToInt32(currentUser.UserId);
+        }
+       
     }
+    
 }
