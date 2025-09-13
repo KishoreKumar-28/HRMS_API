@@ -129,14 +129,14 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<Team> Teams { get; set; }
 
     public virtual DbSet<User> Users { get; set; }
-
+    public virtual DbSet<AuditLog> AuditLogs { get; set; }
     public virtual DbSet<WeekSchedule> WeekSchedules { get; set; }
     public virtual DbSet<AuditLog> AuditLogs { get; set; }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<AuditLog>(entity =>
         {
-            entity.ToTable("AuditLog");
+            entity.ToTable("AuditLog"); // Parent partitioned table
             entity.HasKey(e => e.AuditId);
         });
         modelBuilder.Entity<AchievementType>(entity =>

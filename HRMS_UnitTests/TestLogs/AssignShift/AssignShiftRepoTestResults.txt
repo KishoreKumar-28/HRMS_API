@@ -1,0 +1,74 @@
+--------------------------------------------------
+Test Method : AddAssignShift_ShouldAddRecords
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-11 19:36:19
+Input Data  : {"AssignShiftId":0,"UserId":1,"ShiftId":2,"IsActive":true,"CreatedBy":0,"EditedBy":null,"CreatedAt":"2025-09-11T14:06:19.4728592Z","EditedAt":null,"ReasonId":null,"EffectiveFrom":"2025-09-11T00:00:00Z","EffectiveTo":"2025-09-13T00:00:00Z"}
+Error       : An error occurred while saving the entity changes. See the inner exception for details.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetAssignShifts_ShouldReturnActiveShifts
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 19:38:11
+Input Data  : {}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateAssignShift_ShouldModifyExistingRecords
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 19:38:12
+Input Data  : {"UserId":4,"ShiftId":3,"EffectiveFrom":"2025-09-11T00:00:00Z","EffectiveTo":"2025-09-13T00:00:00Z"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteAssignShift_ShouldSoftDeleteShift
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 19:38:13
+Input Data  : {"shiftId":118,"deletedBy":6}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : AddAssignShift_ShouldAddRecords
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-11 19:38:13
+Input Data  : {"AssignShiftId":0,"UserId":4,"ShiftId":2,"IsActive":true,"CreatedBy":0,"EditedBy":null,"CreatedAt":"2025-09-11T14:08:13.0857705Z","EditedAt":null,"ReasonId":null,"EffectiveFrom":"2025-09-11T00:00:00Z","EffectiveTo":"2025-09-13T00:00:00Z"}
+Error       : An error occurred while saving the entity changes. See the inner exception for details.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetAssignShifts_ShouldReturnActiveShifts
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 19:39:04
+Input Data  : {}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateAssignShift_ShouldModifyExistingRecords
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 19:39:05
+Input Data  : {"UserId":4,"ShiftId":3,"EffectiveFrom":"2025-09-11T00:00:00Z","EffectiveTo":"2025-09-13T00:00:00Z"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteAssignShift_ShouldSoftDeleteShift
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 19:39:06
+Input Data  : {"shiftId":125,"deletedBy":6}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : AddAssignShift_ShouldAddRecords
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-11 19:39:06
+Input Data  : {"AssignShiftId":0,"UserId":4,"ShiftId":2,"IsActive":true,"CreatedBy":0,"EditedBy":null,"CreatedAt":"2025-09-11T14:09:06.1059036Z","EditedAt":null,"ReasonId":null,"EffectiveFrom":"2025-09-11T00:00:00Z","EffectiveTo":"2025-09-13T00:00:00Z"}
+--------------------------------------------------
+
