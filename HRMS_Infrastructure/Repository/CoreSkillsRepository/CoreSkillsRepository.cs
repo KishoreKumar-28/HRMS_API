@@ -51,7 +51,7 @@ namespace HRMS_Infrastructure.Repository.CoreSkillsRepository
             var reason = new AuditLog
             {
                 TableName = TableConstants.CoreSkills,
-                RecordId = coreSkill.SkillId,
+                RecordId = coreSkill.SkillId.ToString(),
                 OldValue = null,
                 NewValue = newValueJson,
                 AuditInfo = "New Core Skill Added",
@@ -105,7 +105,7 @@ namespace HRMS_Infrastructure.Repository.CoreSkillsRepository
             var reason = new AuditLog
             {
                 TableName = TableConstants.CoreSkills,
-                RecordId = coreSkills.SkillId,
+                RecordId = coreSkills.SkillId.ToString(),
                 OldValue = oldValueJson,
                 NewValue = newValue,
                 AuditInfo = "Core Skill Updated",
@@ -185,7 +185,7 @@ namespace HRMS_Infrastructure.Repository.CoreSkillsRepository
             var reason = new AuditLog
             {
                 TableName = TableConstants.CoreSkills,
-                RecordId = coreSkills.SkillId,
+                RecordId = coreSkills.SkillId.ToString(),
                 OldValue = oldValue,
                 NewValue = newValue,
                 AuditInfo = "Core Skills Deleted (Soft Delete)",
@@ -264,7 +264,7 @@ namespace HRMS_Infrastructure.Repository.CoreSkillsRepository
             var reason = new AuditLog
             {
                 TableName = TableConstants.CoreSkills,
-                RecordId = coreSkill.SkillId,
+                RecordId = coreSkill.SkillId.ToString(),
                 OldValue = oldValue,
                 NewValue = newValue,
                 AuditInfo = $"{newStatus.StatusAction} Core Skill", 

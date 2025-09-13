@@ -60,7 +60,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeBankInfoRepository
             var reason = new AuditLog
             {
                 TableName = TableConstants.EmployeeBankInfo,
-                RecordId = employeeBankInfo.BankInfoId,
+                RecordId = employeeBankInfo.BankInfoId.ToString(),
                 OldValue = null,
                 NewValue = newValueJson,
                 AuditInfo = "New Employee Bank Info Added",
@@ -119,7 +119,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeBankInfoRepository
             var reason = new AuditLog
             {
                 TableName = TableConstants.EmployeeBankInfo,
-                RecordId = existingBankInfo.BankInfoId,
+                RecordId = existingBankInfo.BankInfoId.ToString(),
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 AuditInfo = "Employee Bank Info Updated",
@@ -145,8 +145,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeBankInfoRepository
                         join status in _context.Statuses on bank.StatusId equals status.StatusId
                         join editedBy in _context.Users on bank.EditedBy equals editedBy.UserId into editedByGroup
                         from editedBy in editedByGroup.DefaultIfEmpty()
-                        join reason in _context.AuditLogs on bank.ReasonId equals reason.RecordId into reasonGroup
-                        from reason in reasonGroup.DefaultIfEmpty()
+                        
 
                         where bank.IsActive == true && bank.UserId == userId
                         select new EmployeeBankInfoGetDto
@@ -168,7 +167,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeBankInfoRepository
                             CreatedByUserName = createdBy.UserName,
                             EditedByUserName = editedBy != null ? editedBy.UserName : null,
                             UserName = user.UserName,
-                            ReasonText = reason != null ? reason.AuditInfo : null,
+                           
                             IsActive = bank.IsActive
                         };
             if (bankInfoId.HasValue && bankInfoId.Value > 0)
@@ -209,7 +208,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeBankInfoRepository
             var reason = new AuditLog
             {
                 TableName = TableConstants.EmployeeBankInfo,
-                RecordId = existingBankInfo.BankInfoId,
+                RecordId = existingBankInfo.BankInfoId.ToString(),
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 AuditInfo = "Employee Bank Info Deleted",
@@ -289,7 +288,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeBankInfoRepository
             var reason = new AuditLog
             {
                 TableName = TableConstants.EmployeeBankInfo,
-                RecordId = employeeBank.BankInfoId,
+                RecordId = employeeBank.BankInfoId.ToString(),
                 OldValue = oldValue,
                 NewValue = newValue,
                 AuditInfo = $"{newStatus.StatusAction} Employee Bank Record",

@@ -28,7 +28,7 @@ namespace HRMS_API.Controllers.CompanyController
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Get([FromQuery] short? id)
+        public async Task<IActionResult> Get([FromQuery] Guid? id)
         {           
             var companies = await _service.GetCompanies(id);
 
@@ -63,9 +63,9 @@ namespace HRMS_API.Controllers.CompanyController
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Update([FromQuery]short companyId, [FromQuery] string companyName)
+        public async Task<IActionResult> Update([FromQuery]Guid companyId, [FromQuery] string companyName)
         {
-            if (companyId <= 0)
+            if (companyId == Guid.Empty)
             {
                 return BadRequest("Invalid CompanyId");
             }
@@ -80,9 +80,9 @@ namespace HRMS_API.Controllers.CompanyController
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Delete(short companyId)
+        public async Task<IActionResult> Delete(Guid companyId)
         {
-            if (companyId <= 0)
+            if (companyId == Guid.Empty)
             {
                 return BadRequest("Invalid CompanyId");
             }

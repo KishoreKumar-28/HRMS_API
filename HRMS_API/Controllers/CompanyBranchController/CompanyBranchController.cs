@@ -23,17 +23,8 @@ namespace HRMS_API.Controllers.CompanyBranchController
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Get([FromQuery] short? companyId, [FromQuery] short? branchId)
-        {
-            if(companyId.HasValue && companyId <= 0)
-            {
-                return BadRequest("Invalid Id.");
-            }
-
-            if (branchId.HasValue && branchId <= 0)
-            {
-                return BadRequest("Invalid Id.");
-            }
+        public async Task<IActionResult> Get([FromQuery] Guid? companyId, [FromQuery] short? branchId, CancellationToken cancellationToken = default)
+        {           
             var branches = await _service.GetBranches(companyId, branchId);
             if (branches == null || !branches.Any())
             {
@@ -47,9 +38,9 @@ namespace HRMS_API.Controllers.CompanyBranchController
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Add([FromQuery] short companyId, [FromQuery] string branchName)
+        public async Task<IActionResult> Add([FromQuery] Guid companyId, [FromQuery] string branchName, CancellationToken cancellationToken = default)
         {
-            if (companyId <= 0 || String.IsNullOrEmpty(branchName))
+            if (companyId == Guid.Empty || String.IsNullOrEmpty(branchName))
             {
                 return BadRequest("Invalid branch data.");
             }
@@ -62,9 +53,9 @@ namespace HRMS_API.Controllers.CompanyBranchController
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Update([FromQuery] short branchId, [FromQuery] short companyId, [FromQuery] string branchName)
+        public async Task<IActionResult> Update([FromQuery] short branchId, [FromQuery] Guid companyId, [FromQuery] string branchName, CancellationToken cancellationToken = default)
         {
-            if (branchId <= 0 || companyId <= 0 || String.IsNullOrEmpty(branchName))
+            if (branchId <= 0 || companyId == Guid.Empty || String.IsNullOrEmpty(branchName))
             {
                 return BadRequest("Invalid branch data.");
             }
@@ -77,7 +68,7 @@ namespace HRMS_API.Controllers.CompanyBranchController
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Delete([FromQuery] short branchId)
+        public async Task<IActionResult> Delete([FromQuery] short branchId, CancellationToken cancellationToken = default)
         {
             if (branchId <= 0)
             {

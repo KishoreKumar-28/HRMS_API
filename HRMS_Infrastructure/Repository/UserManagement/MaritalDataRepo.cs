@@ -79,7 +79,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 var reason = new AuditLog
                 {
                     TableName = nameof(MaritalDatum),
-                    RecordId = entity.MaritalInfoId,
+                    RecordId = entity.MaritalInfoId.ToString(),
                     OldValue = null,
                     NewValue = JsonSerializer.Serialize(new
                     {
@@ -154,7 +154,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 var reason = new AuditLog
                 {
                     TableName = nameof(MaritalDatum),
-                    RecordId = entity.MaritalInfoId,
+                    RecordId = entity.MaritalInfoId.ToString(),
                     OldValue = oldSnapshot,
                     NewValue = newSnapshot,
                     AuditInfo = dto.ReasonToEdit ?? "Updated marital data",
@@ -212,7 +212,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 var reason = new AuditLog
                 {
                     TableName = nameof(MaritalDatum),
-                    RecordId = entity.MaritalInfoId,
+                    RecordId = entity.MaritalInfoId.ToString(),
                     OldValue = oldSnapshot,
                     NewValue = newSnapshot,
                     AuditInfo = string.IsNullOrWhiteSpace(reasonText) ? "Soft deleted marital data." : reasonText,

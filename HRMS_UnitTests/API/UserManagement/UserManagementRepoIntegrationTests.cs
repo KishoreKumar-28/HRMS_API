@@ -224,7 +224,7 @@ namespace HRMS_UnitTests.Application.UserManagement
                 Email = email,
                 Password = password,
                 EmployeeCode = employeeCode,
-                CompanyId = existingUser.CompanyId,
+                CompanyId = (Guid)existingUser.CompanyId,
                 RoleId = (short)existingUser.RoleId,
                 BranchId = (short)existingUser.BranchId,
                 DepartmentId = (short)existingUser.DepartmentId,

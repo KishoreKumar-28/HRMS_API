@@ -80,7 +80,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 var reason = new AuditLog
                 {
                     TableName = nameof(LanguageDatum),
-                    RecordId = entity.LanguageDataId,
+                    RecordId = entity.LanguageDataId.ToString(),
                     OldValue = null,
                     NewValue = JsonSerializer.Serialize(new
                     {
@@ -158,7 +158,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 var reason = new AuditLog
                 {
                     TableName = nameof(LanguageDatum),
-                    RecordId = entity.LanguageDataId,
+                    RecordId = entity.LanguageDataId.ToString(),
                     OldValue = oldSnapshot,
                     NewValue = newSnapshot,
                     AuditInfo = dto.ReasonToEdit ?? "Updated language data",
@@ -221,7 +221,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 var reason = new AuditLog
                 {
                     TableName = nameof(LanguageDatum),
-                    RecordId = entity.LanguageDataId,
+                    RecordId = entity.LanguageDataId.ToString(),
                     OldValue = oldSnapshot,
                     NewValue = newSnapshot,
                     AuditInfo = string.IsNullOrWhiteSpace(reasonText) ? "Soft deleted language data" : reasonText,

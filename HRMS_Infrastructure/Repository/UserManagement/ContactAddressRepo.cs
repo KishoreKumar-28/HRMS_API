@@ -101,7 +101,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 var reason = new AuditLog
                 {
                     TableName = nameof(ContactAddress),
-                    RecordId = entity.AddressId,
+                    RecordId = entity.AddressId.ToString(),
                     OldValue = null,
                     NewValue = JsonSerializer.Serialize(entity),
                     AuditInfo = "Created new contact address",
@@ -159,7 +159,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 var reason = new AuditLog
                 {
                     TableName = nameof(ContactAddress),
-                    RecordId = entity.AddressId,
+                    RecordId = entity.AddressId.ToString(),
                     OldValue = oldSnapshot,
                     NewValue = newSnapshot,
                     AuditInfo = dto.ReasonToEdit ?? "Updated contact address",
@@ -195,7 +195,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             var reason = new AuditLog
             {
                 TableName = nameof(ContactAddress),
-                RecordId = entity.AddressId,
+                RecordId = entity.AddressId.ToString(),
                 OldValue = oldSnapshot,
                 NewValue = JsonSerializer.Serialize(entity),
                 AuditInfo = reasonText ?? "Soft deleted contact address",

@@ -77,7 +77,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 YearOfPassing = dto.YearOfPassing,
                 CourseType = dto.CourseType,
                 CourseAppraisal = dto.CourseAppraisal,
-                StatusId = status.StatusId,   // ✅ Store FK
+                StatusId = status.StatusId,   
                 IsActive = true,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow
@@ -89,7 +89,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             var reason = new AuditLog
             {
                 TableName = "EmployeeQualification",
-                RecordId = entity.QualificationId,
+                RecordId = entity.QualificationId.ToString(),
                 OldValue = null,
                 NewValue = JsonSerializer.Serialize(entity),
                 AuditInfo = "Created new employee qualification",
@@ -135,7 +135,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             var reason = new AuditLog
             {
                 TableName = "EmployeeQualification",
-                RecordId = entity.QualificationId,
+                RecordId = entity.QualificationId.ToString(),
                 OldValue = oldSnapshot,
                 NewValue = newSnapshot,
                 AuditInfo = dto.ReasonToEdit ?? "Updated employee qualification",
@@ -170,7 +170,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             var reason = new AuditLog
             {
                 TableName = "EmployeeQualification",
-                RecordId = entity.QualificationId,
+                RecordId = entity.QualificationId.ToString(),
                 OldValue = oldSnapshot,
                 NewValue = JsonSerializer.Serialize(entity),
                 AuditInfo = reasonText ?? "Soft deleted employee qualification",

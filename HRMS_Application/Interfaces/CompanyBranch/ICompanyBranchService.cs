@@ -1,4 +1,5 @@
-﻿using HRMS_Domain.Models.Entity;
+﻿using HRMS_Domain.Models.DTOs.Company;
+using HRMS_Domain.Models.Entity;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,9 +10,9 @@ namespace HRMS_Application.Interfaces.CompanyBranch
 {
     public interface ICompanyBranchService
     {
-        Task<IEnumerable<Branch>> GetBranches(short? companyId = null, short? branchId = null);
-        Task AddBranch(short companyId, string branchName, int userId);
-        Task UpdateBranch(short branchId, short companyId, string branchName, int userId);
-        Task DeleteBranch(short branchId, int userId);
+        Task<IEnumerable<BranchGetDto>> GetBranches(Guid? companyId = null, short? branchId = null, CancellationToken cancellationToken = default);
+        Task AddBranch(Guid companyId, string branchName, int userId, CancellationToken cancellationToken = default);
+        Task UpdateBranch(short branchId, Guid companyId, string branchName, int userId, CancellationToken cancellationToken = default);
+        Task DeleteBranch(short branchId, int userId, CancellationToken cancellationToken = default);
     }
 }

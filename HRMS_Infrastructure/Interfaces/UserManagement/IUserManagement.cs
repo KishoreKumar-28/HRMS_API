@@ -15,7 +15,7 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
         //Task<bool> UpdateUserAsync(UserInDto dto, CancellationToken ct = default);
         //Task<bool> DeleteUserAsync(int userId, int deletedBy, string reasonText, CancellationToken ct = default);
 
-        Task<IEnumerable<User>> GetUsersAsync(Guid? companyId = null,
+        Task<IEnumerable<User>> GetUserListAsync(Guid? companyId = null,
  int? branchId = null,
  int? userId = null,
  string? userName = null,

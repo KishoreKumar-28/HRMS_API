@@ -62,7 +62,7 @@ namespace HRMS_Application.Services.UserManagement
                 { nameof(reportingToId), reportingToId }
             });
 
-            var users = await _userManagement.GetUsersAsync(companyId,branchId, userId, userName,
+            var users = await _userManagement.GetUserListAsync(companyId,branchId, userId, userName,
                 departmentId, teamId, reportingToId, isActive, ct);
 
             var tasks = users.Select(async u =>
@@ -176,7 +176,7 @@ namespace HRMS_Application.Services.UserManagement
             };
 
             var userId = await _userManagement.AddAsync(user, ct);
-            var auditId=await _auditRepository.AddAsync(nameof(User), userId,null, JsonSerializer.Serialize(user), "Created new user", dto.CreatedBy.Value, ct);
+            var auditId=await _auditRepository.AddAsync(nameof(User), userId.ToString(),null, JsonSerializer.Serialize(user), "Created new user", dto.CreatedBy.Value, ct);
             user.ReasonId=auditId;
             await _userManagement.UpdateAsync(user, ct);
             return true;
@@ -231,7 +231,7 @@ namespace HRMS_Application.Services.UserManagement
 
             await _userManagement.UpdateAsync(user, ct);
 
-            var auditId = await _auditRepository.AddAsync(nameof(User), user.UserId,
+            var auditId = await _auditRepository.AddAsync(nameof(User), user.UserId.ToString(),
             oldUserSnapshot, JsonSerializer.Serialize(user), dto.ReasonToEdit ?? "Updated user", dto.EditedBy.Value, ct);
             user.ReasonId = auditId;
             await _userManagement.UpdateAsync(user, ct);
@@ -251,7 +251,7 @@ namespace HRMS_Application.Services.UserManagement
 
             await _userManagement.UpdateAsync(user, ct);
 
-            var auditId = await _auditRepository.AddAsync(nameof(User), user.UserId,
+            var auditId = await _auditRepository.AddAsync(nameof(User), user.UserId.ToString(),
             oldUserSnapshot, JsonSerializer.Serialize(user), reasonText ?? "Soft deleted user",deletedBy, ct);
             user.ReasonId = auditId;
             await _userManagement.UpdateAsync(user, ct);
