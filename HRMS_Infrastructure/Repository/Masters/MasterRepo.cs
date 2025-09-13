@@ -51,7 +51,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(Role),
-                RecordId = role.RoleId,
+                RecordId = role.RoleId.ToString(),
                 OldValue = null,
                 NewValue = newValueJson,
                 AuditInfo = "Role Created",
@@ -86,7 +86,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(Role),
-                RecordId = role.RoleId,
+                RecordId = role.RoleId.ToString(),
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 AuditInfo = "Role Updated",
@@ -125,7 +125,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(Role),
-                RecordId = role.RoleId,
+                RecordId = role.RoleId.ToString(),
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 AuditInfo = "Role marked as inactive (soft delete)",
@@ -180,7 +180,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(Country),
-                RecordId = country.CountryId,
+                RecordId = country.CountryId.ToString(),
                 OldValue = null,
                 NewValue = newValueJson,
                 AuditInfo = "Country Created",
@@ -215,7 +215,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(Country),
-                RecordId = country.CountryId,
+                RecordId = country.CountryId.ToString(),
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 AuditInfo = "Country Updated",
@@ -253,7 +253,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(Country),
-                RecordId = country.CountryId,
+                RecordId = country.CountryId.ToString(),
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 AuditInfo = "Country marked as inactive (soft delete)",
@@ -309,7 +309,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(State),
-                RecordId = state.StateId,
+                RecordId = state.StateId.ToString(),
                 OldValue = null,
                 NewValue = newValueJson,
                 AuditInfo = "State Created",
@@ -344,7 +344,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(State),
-                RecordId = state.StateId,
+                RecordId = state.StateId.ToString(),
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 AuditInfo = "State Updated",
@@ -382,7 +382,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(State),
-                RecordId = state.StateId,
+                RecordId = state.StateId.ToString(),
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 AuditInfo = "State marked as inactive (soft delete)",
@@ -437,7 +437,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(City),
-                RecordId = city.CityId,
+                RecordId = city.CityId.ToString(),
                 OldValue = null,
                 NewValue = newValueJson,
                 AuditInfo = "City Created",
@@ -472,7 +472,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(City),
-                RecordId = city.CityId,
+                RecordId = city.CityId.ToString(),
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 AuditInfo = "City Updated",
@@ -510,7 +510,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(City),
-                RecordId = city.CityId,
+                RecordId = city.CityId.ToString(),
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 AuditInfo = "City marked as inactive (soft delete)",
@@ -566,7 +566,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(Department),
-                RecordId = department.DepartmentId,
+                RecordId = department.DepartmentId.ToString(),
                 OldValue = null,
                 NewValue = newValueJson,
                 AuditInfo = "Department Created",
@@ -601,7 +601,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(Department),
-                RecordId = department.DepartmentId,
+                RecordId = department.DepartmentId.ToString(),
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 AuditInfo = "Department Updated",
@@ -639,7 +639,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(Department),
-                RecordId = department.DepartmentId,
+                RecordId = department.DepartmentId.ToString(),
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 AuditInfo = "Department marked as inactive (soft delete)",
@@ -694,6 +694,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(Designation),
+                RecordId = designation.DesignationId.ToString(),
                 OldValue = null,
                 NewValue = newValueJson,
                 AuditInfo = "Designation Created",
@@ -729,7 +730,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(Designation),
-                RecordId = designation.DesignationId,
+                RecordId = designation.DesignationId.ToString(),
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 AuditInfo = "Designation Updated",
@@ -764,7 +765,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(Designation),
-                RecordId = designation.DesignationId,
+                RecordId = designation.DesignationId.ToString(),
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 AuditInfo = "Designation marked as inactive (soft delete)",
@@ -818,7 +819,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(Language),
-                RecordId = language.LanguageId,
+                RecordId = language.LanguageId.ToString(),
                 OldValue = null,
                 NewValue = newValueJson,
                 AuditInfo = "Language Created",
@@ -854,7 +855,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(Language),
-                RecordId = language.LanguageId,
+                RecordId = language.LanguageId.ToString(),
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 AuditInfo = "Language Updated",
@@ -890,7 +891,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(Language),
-                RecordId = language.LanguageId,
+                RecordId = language.LanguageId.ToString(),
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 AuditInfo = "Language marked as inactive (soft delete)",
@@ -944,7 +945,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(Team),
-                RecordId = team.TeamId,
+                RecordId = team.TeamId.ToString(),
                 OldValue = null,
                 NewValue = newValueJson,
                 AuditInfo = "Team Created",
@@ -979,7 +980,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(Team),
-                RecordId = team.TeamId,
+                RecordId = team.TeamId.ToString(),
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 AuditInfo = "Team Updated",
@@ -1017,7 +1018,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(Team),
-                RecordId = team.TeamId,
+                RecordId = team.TeamId.ToString(),
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 AuditInfo = "Team marked as inactive (soft delete)",
@@ -1098,7 +1099,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = "Shift",
-                RecordId = entity.ShiftId,
+                RecordId = entity.ShiftId.ToString(),
                 OldValue = null,
                 NewValue = JsonSerializer.Serialize(entity),
                 AuditInfo = "Created new shift record",
@@ -1145,7 +1146,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = "Shift",
-                RecordId = entity.ShiftId,
+                RecordId = entity.ShiftId.ToString(),
                 OldValue = oldSnapshot,
                 NewValue = newSnapshot,
                 AuditInfo = dto.ReasonToEdit ?? "Updated shift record",
@@ -1180,7 +1181,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = "Shift",
-                RecordId = entity.ShiftId,
+                RecordId = entity.ShiftId.ToString(),
                 OldValue = oldSnapshot,
                 NewValue = JsonSerializer.Serialize(entity),
                 AuditInfo = reasonText ?? "Soft deleted shift record",
@@ -1231,7 +1232,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(AchievementType),
-                RecordId = achievementType.AchievementTypeId,
+                RecordId = achievementType.AchievementTypeId.ToString(),
                 OldValue = null,
                 NewValue = newValueJson,
                 AuditInfo = "Achievement Type Created",
@@ -1266,7 +1267,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(AchievementType),
-                RecordId = achievementType.AchievementTypeId,
+                RecordId = achievementType.AchievementTypeId.ToString(),
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 AuditInfo = "Achievement Type Updated",
@@ -1304,7 +1305,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(AchievementType),
-                RecordId = achievementType.AchievementTypeId,
+                RecordId = achievementType.AchievementTypeId.ToString(),
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 AuditInfo = "Achievement Type marked as inactive (soft delete)",
@@ -1383,7 +1384,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(Menu),
-                RecordId = menu.MenuId,
+                RecordId = menu.MenuId.ToString(),
                 OldValue = null,
                 NewValue = newValueJson,
                 AuditInfo = "Menu Created",
@@ -1420,7 +1421,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(Menu),
-                RecordId = menu.MenuId,
+                RecordId = menu.MenuId.ToString(),
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 AuditInfo = "Menu Updated",
@@ -1458,7 +1459,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(Menu),
-                RecordId = menu.MenuId,
+                RecordId = menu.MenuId.ToString(),
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 AuditInfo = "Menu marked as inactive (soft delete)",
@@ -1516,7 +1517,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(MenuTransaction),
-                RecordId = menuTransaction.MenuTransactionId,
+                RecordId = menuTransaction.MenuTransactionId.ToString(),
                 OldValue = null,
                 NewValue = jsonValue,
                 AuditInfo = "Menu Transaction Created",
@@ -1550,7 +1551,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(MenuTransaction),
-                RecordId = menuTransaction.MenuTransactionId,
+                RecordId = menuTransaction.MenuTransactionId.ToString(),
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 AuditInfo = "Menu Transaction Updated",
@@ -1587,7 +1588,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(MenuTransaction),
-                RecordId = menuTransaction.MenuTransactionId,
+                RecordId = menuTransaction.MenuTransactionId.ToString(),
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 AuditInfo = "Menu Transaction marked inactive (soft delete)",
@@ -1652,7 +1653,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(MasterMetum),
-                RecordId = master.MasterId,
+                RecordId = master.MasterId.ToString(),
                 OldValue = null,
                 NewValue = newValueJson,
                 AuditInfo = "MasterMeta Created",
@@ -1689,7 +1690,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(MasterMetum),
-                RecordId = master.MasterId,
+                RecordId = master.MasterId.ToString(),
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 AuditInfo = "MasterMeta Updated",
@@ -1727,7 +1728,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(MasterMetum),
-                RecordId = master.MasterId,
+                RecordId = master.MasterId.ToString(),
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 AuditInfo = "MasterMeta marked as inactive (soft delete)",
@@ -1782,7 +1783,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(ShiftType),
-                RecordId = entity.ShiftTypeId,
+                RecordId = entity.ShiftTypeId.ToString(),
                 OldValue = null,
                 NewValue = newValueJson,
                 AuditInfo = "ShiftType Created",
@@ -1818,7 +1819,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(ShiftType),
-                RecordId = entity.ShiftTypeId,
+                RecordId = entity.ShiftTypeId.ToString(),
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 AuditInfo = "ShiftType Updated",
@@ -1857,7 +1858,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var reason = new AuditLog
             {
                 TableName = nameof(ShiftType),
-                RecordId = entity.ShiftTypeId,
+                RecordId = entity.ShiftTypeId.ToString(),
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 AuditInfo = "ShiftType marked as inactive (soft delete)",

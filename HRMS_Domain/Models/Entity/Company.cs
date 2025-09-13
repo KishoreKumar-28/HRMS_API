@@ -5,7 +5,7 @@ namespace HRMS_Domain.Models.Entity;
 
 public partial class Company
 {
-    public short CompanyId { get; set; }
+    public Guid CompanyId { get; set; }
 
     public string Name { get; set; } = null!;
 
@@ -15,11 +15,13 @@ public partial class Company
 
     public int? EditedBy { get; set; }
 
-    public DateTime? CreatedAt { get; set; }
+    public DateTime CreatedAt { get; set; }
 
     public DateTime? EditedAt { get; set; }
 
     public long? ReasonId { get; set; }
+
+    public virtual ICollection<BranchAddress> BranchAddresses { get; set; } = new List<BranchAddress>();
 
     public virtual ICollection<Branch> Branches { get; set; } = new List<Branch>();
 

@@ -101,7 +101,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 var reason = new AuditLog
                 {
                     TableName = nameof(PersonalDatum),
-                    RecordId = entity.PersonalId, // Will be set after SaveChanges
+                    RecordId = entity.PersonalId.ToString(), // Will be set after SaveChanges
                     OldValue = null,
                     NewValue = JsonSerializer.Serialize(entity, new JsonSerializerOptions { IgnoreNullValues = true }),
                     AuditInfo = "Created new personal data",
@@ -169,7 +169,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 var reason = new AuditLog
                 {
                     TableName = nameof(PersonalDatum),
-                    RecordId = entity.PersonalId,
+                    RecordId = entity.PersonalId.ToString(),
                     OldValue = oldDataSnapshot,
                     NewValue = newDataSnapshot,
                     AuditInfo = dto.ReasonToEdit ?? "Updated personal data",
@@ -218,7 +218,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 var reason = new AuditLog
                 {
                     TableName = nameof(PersonalDatum),
-                    RecordId = personalDatum.PersonalId,
+                    RecordId = personalDatum.PersonalId.ToString(),
                     OldValue = oldSnapshot,
                     NewValue = JsonSerializer.Serialize(new
                     {

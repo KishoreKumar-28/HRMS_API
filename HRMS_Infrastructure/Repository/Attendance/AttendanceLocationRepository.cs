@@ -60,7 +60,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
             _db.AttendanceLocations.Add(e);
             await _db.SaveChangesAsync(ct);
-            await _reason.AddAsync("AttendanceLocations", e.LocationId, null, e, $"[CREATE] {reasonText}", createdBy, ct);
+            await _reason.AddAsync("AttendanceLocations", e.LocationId.ToString(), null, e, $"[CREATE] {reasonText}", createdBy, ct);
             await tx.CommitAsync(ct);
 
             AppLogger.Info($"[Repository] Location {e.LocationId} created successfully.");
@@ -87,7 +87,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
             await _db.SaveChangesAsync(ct);
-            await _reason.AddAsync("AttendanceLocations", e.LocationId, old, e, $"[UPDATE] {reasonText}", editedBy, ct);
+            await _reason.AddAsync("AttendanceLocations", e.LocationId.ToString(), old, e, $"[UPDATE] {reasonText}", editedBy, ct);
             await tx.CommitAsync(ct);
 
             AppLogger.Info($"[Repository] Location {id} updated successfully.");
@@ -109,7 +109,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
             await _db.SaveChangesAsync(ct);
-            await _reason.AddAsync("AttendanceLocations", e.LocationId, old, new { e.LocationId, e.IsActive }, $"[ACTIVATE] {reasonText}", editedBy, ct);
+            await _reason.AddAsync("AttendanceLocations", e.LocationId.ToString(), old, new { e.LocationId, e.IsActive }, $"[ACTIVATE] {reasonText}", editedBy, ct);
             await tx.CommitAsync(ct);
 
             AppLogger.Info($"[Repository] Location {id} activate/deactivate successful.");
@@ -132,7 +132,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
             await _db.SaveChangesAsync(ct);
-            await _reason.AddAsync("AttendanceLocations", e.LocationId, old, new { e.LocationId, e.IsActive }, $"[DELETE] {reasonText}", editedBy, ct);
+            await _reason.AddAsync("AttendanceLocations", e.LocationId.ToString(), old, new { e.LocationId, e.IsActive }, $"[DELETE] {reasonText}", editedBy, ct);
             await tx.CommitAsync(ct);
 
             AppLogger.Info($"[Repository] Location {id} soft deleted successfully.");

@@ -54,7 +54,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeReferenceRepository
             var reason = new AuditLog
             {
                 TableName = TableConstants.EmployeeReference,
-                RecordId = reference.ReferenceId,
+                RecordId = reference.ReferenceId.ToString(),
                 OldValue = null,
                 NewValue = newValueJson,
                 AuditInfo = "New Employee Reference Added",
@@ -107,7 +107,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeReferenceRepository
             var reason = new AuditLog
             {
                 TableName = TableConstants.EmployeeReference,
-                RecordId = reference.ReferenceId,
+                RecordId = reference.ReferenceId.ToString(),
                 OldValue = oldValue,
                 NewValue = newValue,
                 AuditInfo = "Employee Reference Updated",
@@ -192,7 +192,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeReferenceRepository
             var reason = new AuditLog
             {
                 TableName = TableConstants.EmployeeReference,
-                RecordId = reference.ReferenceId,
+                RecordId = reference.ReferenceId.ToString(),
                 OldValue = oldValue,
                 NewValue = newValue,
                 AuditInfo = "Employee Reference Deleted (Soft Delete)",
@@ -256,7 +256,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeReferenceRepository
             var reason = new AuditLog
             {
                 TableName = TableConstants.EmployeeReference,
-                RecordId = reference.ReferenceId,
+                RecordId = reference.ReferenceId.ToString(),
                 OldValue = oldValue,
                 NewValue = newValue,
                 AuditInfo = statusId == 2 ? "Employee Reference Approved" :

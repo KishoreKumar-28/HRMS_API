@@ -1,4 +1,5 @@
 ﻿using HRMS_Application.Interfaces.CompanyBranch;
+using HRMS_Domain.Models.DTOs.Company;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.CompanyBranchRepository;
 using System;
@@ -18,9 +19,9 @@ namespace HRMS_Application.Services.CompanyBranch
             _repository = repository;
         }
 
-        public async Task AddBranch(short companyId, string branchName, int userId)
+        public async Task AddBranch(Guid companyId, string branchName, int userId, CancellationToken cancellationToken = default)
         {
-            if(companyId <= 0 || string.IsNullOrEmpty(branchName))
+            if(companyId ==Guid.Empty || string.IsNullOrEmpty(branchName))
             {
                 throw new ArgumentException("Invalid branch data.");
             }
@@ -28,19 +29,19 @@ namespace HRMS_Application.Services.CompanyBranch
             await _repository.AddBranch(companyId, branchName, userId);
         }
 
-        public async Task DeleteBranch(short branchId, int userId)
+        public async Task DeleteBranch(short branchId, int userId, CancellationToken cancellationToken = default)
         {
             await _repository.DeleteBranch(branchId, userId);
         }
 
-        public async Task<IEnumerable<Branch>> GetBranches(short? companyId = null, short? branchId = null)
+        public async Task<IEnumerable<BranchGetDto>> GetBranches(Guid? companyId = null, short? branchId = null, CancellationToken cancellationToken = default)
         {
             return await _repository.GetBranches(companyId, branchId);
         }
 
-        public async Task UpdateBranch(short branchId, short companyId, string branchName, int userId)
+        public async Task UpdateBranch(short branchId, Guid companyId, string branchName, int userId, CancellationToken cancellationToken = default)
         {
-            if(branchId <= 0 || companyId <= 0 || string.IsNullOrEmpty(branchName))
+            if(branchId <= 0 || companyId==Guid.Empty || string.IsNullOrEmpty(branchName))
             {
                 throw new ArgumentException("Invalid branch data.");
             }

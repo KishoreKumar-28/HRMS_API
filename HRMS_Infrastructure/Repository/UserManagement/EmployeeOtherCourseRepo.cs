@@ -74,7 +74,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 Institute = dto.Institute,
                 YearOfPassing = dto.YearOfPassing,
                 CourseAppraisal = dto.CourseAppraisal,
-                StatusId = status.StatusId,   // ✅ Store FK instead of string
+                StatusId = status.StatusId,   
                 IsActive = true,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow,
@@ -87,7 +87,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             var reason = new AuditLog
             {
                 TableName = "EmployeeOtherCourse",
-                RecordId = entity.CourseId,
+                RecordId = entity.CourseId.ToString(),
                 OldValue = null,
                 NewValue = JsonSerializer.Serialize(entity),
                 AuditInfo = "Created new employee other course",
@@ -130,7 +130,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             var reason = new AuditLog
             {
                 TableName = "EmployeeOtherCourse",
-                RecordId = entity.CourseId,
+                RecordId = entity.CourseId.ToString(),
                 OldValue = oldSnapshot,
                 NewValue = newSnapshot,
                 AuditInfo = dto.ReasonToEdit ?? "Updated employee other course",
@@ -165,7 +165,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             var reason = new AuditLog
             {
                 TableName = "EmployeeOtherCourse",
-                RecordId = entity.CourseId,
+                RecordId = entity.CourseId.ToString(),
                 OldValue = oldSnapshot,
                 NewValue = JsonSerializer.Serialize(entity),
                 AuditInfo = reasonText ?? "Soft deleted employee other course",

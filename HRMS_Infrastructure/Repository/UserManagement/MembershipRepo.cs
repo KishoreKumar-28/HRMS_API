@@ -90,7 +90,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 var reason = new AuditLog
                 {
                     TableName = nameof(Membership),
-                    RecordId = entity.MembershipId,
+                    RecordId = entity.MembershipId.ToString(),
                     OldValue = null,
                     NewValue = JsonSerializer.Serialize(entity),
                     AuditInfo = "Created new membership",
@@ -143,7 +143,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 var reason = new AuditLog
                 {
                     TableName = nameof(Membership),
-                    RecordId = entity.MembershipId,
+                    RecordId = entity.MembershipId.ToString(),
                     OldValue = oldSnapshot,
                     NewValue = newSnapshot,
                     AuditInfo = dto.ReasonToEdit ?? "Updated membership",
@@ -179,7 +179,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             var reason = new AuditLog
             {
                 TableName = nameof(Membership),
-                RecordId = entity.MembershipId,
+                RecordId = entity.MembershipId.ToString(),
                 OldValue = oldSnapshot,
                 NewValue = JsonSerializer.Serialize(entity),
                 AuditInfo = reasonText ?? "Soft deleted membership",

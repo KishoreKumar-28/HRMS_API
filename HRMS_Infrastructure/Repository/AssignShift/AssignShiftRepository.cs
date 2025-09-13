@@ -49,7 +49,7 @@ namespace HRMS_Infrastructure.Repository.AssignShiftRepository
                 var auditLog = new AuditLog
                 {
                     TableName = "AssignShift",
-                    RecordId = shift.AssignShiftId,
+                    RecordId = shift.AssignShiftId.ToString(),
                     OldValue = null,
                     NewValue = newValueJson,
                     AuditInfo = "New Shift Assigned",
@@ -105,7 +105,7 @@ namespace HRMS_Infrastructure.Repository.AssignShiftRepository
                 var auditLog = new AuditLog
                 {
                     TableName = "AssignShift",
-                    RecordId = shift.AssignShiftId,
+                    RecordId = shift.AssignShiftId.ToString(),
                     OldValue = oldValue,
                     NewValue = newValue,
                     AuditInfo = $"Shift updated to {dto.ShiftId} for User {dto.UserId}",
@@ -176,7 +176,7 @@ namespace HRMS_Infrastructure.Repository.AssignShiftRepository
             var reason = new AuditLog
             {
                 TableName = "AssignShift",
-                RecordId = assignShift.AssignShiftId,
+                RecordId = assignShift.AssignShiftId.ToString(),
                 OldValue = oldValue,
                 NewValue = newValue,
                 AuditInfo = "Assigned Shift Deleted (Soft Delete)",

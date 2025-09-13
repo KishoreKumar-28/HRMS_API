@@ -93,7 +93,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 FunctionalArea = dto.FunctionalArea,
                 Location = dto.Location,
                 Others = dto.Others,
-                StatusId = status.StatusId,  // ✅ Store FK instead of string
+                StatusId = status.StatusId,  
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true
@@ -105,7 +105,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             var reason = new AuditLog
             {
                 TableName = "PreviousEmployment",
-                RecordId = entity.Id,
+                RecordId = entity.Id.ToString(),
                 OldValue = null,
                 NewValue = JsonSerializer.Serialize(entity),
                 AuditInfo = "Created new previous employment",
@@ -153,7 +153,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             var reason = new AuditLog
             {
                 TableName = "PreviousEmployment",
-                RecordId = entity.Id,
+                RecordId = entity.Id.ToString(),
                 OldValue = oldSnapshot,
                 NewValue = newSnapshot,
                 AuditInfo = dto.ReasonToEdit ?? "Updated previous employment",
@@ -190,7 +190,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             var reason = new AuditLog
             {
                 TableName = "PreviousEmployment",
-                RecordId = entity.Id,
+                RecordId = entity.Id.ToString(),
                 OldValue = oldSnapshot,
                 NewValue = JsonSerializer.Serialize(entity),
                 AuditInfo = reasonText ?? "Soft deleted previous employment",

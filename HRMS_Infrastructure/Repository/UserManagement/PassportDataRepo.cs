@@ -87,7 +87,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 var reason = new AuditLog
                 {
                     TableName = nameof(PassportDatum),
-                    RecordId = entity.PassportId,
+                    RecordId = entity.PassportId.ToString(),
                     OldValue = null,
                     NewValue = JsonSerializer.Serialize(new
                     {
@@ -181,7 +181,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 var reason = new AuditLog
                 {
                     TableName = nameof(PassportDatum),
-                    RecordId = entity.PassportId,
+                    RecordId = entity.PassportId.ToString(),
                     OldValue = oldSnapshot,
                     NewValue = newSnapshot,
                     AuditInfo = dto.ReasonToEdit ?? "Updated passport data",
@@ -250,7 +250,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 var reason = new AuditLog
                 {
                     TableName = nameof(PassportDatum),
-                    RecordId = entity.PassportId,
+                    RecordId = entity.PassportId.ToString(),
                     OldValue = oldSnapshot,
                     NewValue = newSnapshot,
                     AuditInfo = string.IsNullOrWhiteSpace(reasonText) ? "Soft deleted passport data" : reasonText,

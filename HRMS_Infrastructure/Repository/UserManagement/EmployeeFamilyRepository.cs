@@ -91,7 +91,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             var reason = new AuditLog
             {
                 TableName = "EmployeeFamily",
-                RecordId = entity.FamilyId,
+                RecordId = entity.FamilyId.ToString(),
                 OldValue = null,
                 NewValue = JsonSerializer.Serialize(entity),
                 AuditInfo = "Created new employee family record",
@@ -138,7 +138,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             var reason = new AuditLog
             {
                 TableName = "EmployeeFamily",
-                RecordId = entity.FamilyId,
+                RecordId = entity.FamilyId.ToString(),
                 OldValue = oldSnapshot,
                 NewValue = newSnapshot,
                 AuditInfo = dto.ReasonToEdit ?? "Updated employee family record",
@@ -173,7 +173,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             var reason = new AuditLog
             {
                 TableName = "EmployeeFamily",
-                RecordId = entity.FamilyId,
+                RecordId = entity.FamilyId.ToString(),
                 OldValue = oldSnapshot,
                 NewValue = JsonSerializer.Serialize(entity),
                 AuditInfo = reasonText ?? "Soft deleted employee family record",
