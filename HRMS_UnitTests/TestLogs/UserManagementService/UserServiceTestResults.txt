@@ -1,0 +1,581 @@
+--------------------------------------------------
+Test Method : GetUserListAsync_Positive_ShouldReturn200
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-12 19:10:25
+Input Data  : {"userName":"UserSvcTest11"}
+Error       : Expected result not to be empty.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Negative_ShouldReturn404
+Status      : PASS
+Http Code   : 404
+Timestamp   : 2025-09-12 19:13:13
+Input Data  : {"userName":"NoSuchSvcUser9999"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-12 19:13:16
+Input Data  : {"UserId":0,"UserName":"UserSvcTest11","Email":"usersvc11@test.com","Password":"pwd123","EmployeeCode":"EMPX11","CompanyId":"b875bb95-e2c6-4415-bdd0-da6d8b659193","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":7,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : An error occurred while saving the entity changes. See the inner exception for details.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-12 19:13:26
+Input Data  : {"UserId":0,"UserName":"UserSvcTest12","Email":"usersvc12@test.com","Password":"pwd456","EmployeeCode":"EMPX12","CompanyId":"b875bb95-e2c6-4415-bdd0-da6d8b659193","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":7,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : An error occurred while saving the entity changes. See the inner exception for details.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateUserAsync_ShouldReturn200
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-12 19:13:29
+Input Data  : {"UserId":26,"UserName":"UpdatedUserName","Email":"updateduser@test.com","Password":"newpwd123","EmployeeCode":"EMP999","CompanyId":"b875bb95-e2c6-4415-bdd0-da6d8b659193","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":null,"EditedBy":7,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : User already exists.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateUserAsync_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-12 19:33:38
+Input Data  : {"UserId":26,"UserName":"UpdatedUser_6440b895-69b6-4d3b-9cc1-01df4411081b","Email":"updated_accf3c9a-ff4d-4921-a3c8-672ddbb741a4@test.com","Password":"newpwd123","EmployeeCode":"EMP7214","CompanyId":"b875bb95-e2c6-4415-bdd0-da6d8b659193","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":null,"EditedBy":7,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteUserAsync_ShouldReturn200
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-12 19:33:39
+Input Data  : {"userId":27,"deletedBy":6,"reasonText":"Test delete"}
+Error       : The process cannot access the file 'C:\Users\muralitharan.s\source\repos\Kryptos_HRMS_API\HRMS_UnitTests\TestLogs\UserManagementService\UserServiceTestResults.txt' because it is being used by another process.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-12 19:34:04
+Input Data  : {"UserId":0,"UserName":"UserSvc_a9bc","Email":"usersvc_ee1f473c1c0f4a6ea49e37fbe82ee157@test.com","Password":"pwd123","EmployeeCode":"EMP3754","CompanyId":"b875bb95-e2c6-4415-bdd0-da6d8b659193","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":7,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Negative_ShouldReturn404
+Status      : PASS
+Http Code   : 404
+Timestamp   : 2025-09-12 19:34:05
+Input Data  : {"userName":"NoSuchSvcUser9999"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Positive_ShouldReturn200
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-12 19:34:05
+Input Data  : {"userName":"Muralitharan"}
+Error       : Reading as 'System.Int16' is not supported for fields having DataTypeName 'uuid'
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteUserAsync_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-12 19:46:11
+Input Data  : {"userId":27,"deletedBy":6,"reasonText":"Test delete"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Negative_ShouldReturn404
+Status      : PASS
+Http Code   : 404
+Timestamp   : 2025-09-12 19:46:12
+Input Data  : {"userName":"NoSuchSvcUser9999"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Positive_ShouldReturn200
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-12 19:46:13
+Input Data  : {"userName":"Muralitharan"}
+Error       : Reading as 'System.Int16' is not supported for fields having DataTypeName 'uuid'
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateUserAsync_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-12 19:46:54
+Input Data  : {"UserId":26,"UserName":"UpdatedUser_f1b7387b-0c13-43d8-a064-2598ed4a203e","Email":"updated_8af73cb6-374a-4673-a0d4-e85528e2fd36@test.com","Password":"newpwd123","EmployeeCode":"EMP8358","CompanyId":"b875bb95-e2c6-4415-bdd0-da6d8b659193","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":null,"EditedBy":7,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-12 19:46:54
+Input Data  : {"UserId":0,"UserName":"UserSvc_a277","Email":"usersvc_eed1f9b6fce642398ca0a42599be446d@test.com","Password":"pwd123","EmployeeCode":"EMP8107","CompanyId":"b875bb95-e2c6-4415-bdd0-da6d8b659193","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":7,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteUserAsync_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-12 22:19:22
+Input Data  : {"userId":27,"deletedBy":6,"reasonText":"Test delete"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Negative_ShouldReturn404
+Status      : PASS
+Http Code   : 404
+Timestamp   : 2025-09-12 22:20:07
+Input Data  : {"userName":"NoSuchSvcUser9999"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Positive_ShouldReturn200
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-12 22:20:25
+Input Data  : {"userName":"Muralitharan"}
+Error       : Reading as 'System.Int16' is not supported for fields having DataTypeName 'uuid'
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateUserAsync_ShouldReturn200
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-12 22:21:18
+Input Data  : {"UserId":26,"UserName":"UpdatedUser_f1b7387b-0c13-43d8-a064-2598ed4a203e","Email":"updated_8af73cb6-374a-4673-a0d4-e85528e2fd36@test.com","Password":"newpwd123","EmployeeCode":"EMP8358","CompanyId":"b875bb95-e2c6-4415-bdd0-da6d8b659193","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":null,"EditedBy":7,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : User already exists.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-12 22:21:41
+Input Data  : {"UserId":0,"UserName":"UserSvc_a277","Email":"usersvc_eed1f9b6fce642398ca0a42599be446d@test.com","Password":"pwd123","EmployeeCode":"EMP8107","CompanyId":"b875bb95-e2c6-4415-bdd0-da6d8b659193","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":7,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : User already exists.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteUserAsync_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-12 22:24:14
+Input Data  : {"userId":27,"deletedBy":6,"reasonText":"Test delete"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-12 22:24:15
+Input Data  : {"UserId":0,"UserName":"UserSvc_2c0c","Email":"usersvc_f3b010bc98b1471da689605e0978e6aa@test.com","Password":"pwd123","EmployeeCode":"EMP5688","CompanyId":"b875bb95-e2c6-4415-bdd0-da6d8b659193","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":7,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateUserAsync_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-12 22:24:19
+Input Data  : {"UserId":26,"UserName":"UpdatedUser_00c8ffe2-24d8-4a5e-8517-2579f0f6f08f","Email":"updated_7bdeb5df-fa70-4c57-94c5-63e11887e18c@test.com","Password":"newpwd123","EmployeeCode":"EMP3775","CompanyId":"b875bb95-e2c6-4415-bdd0-da6d8b659193","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":null,"EditedBy":7,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Negative_ShouldReturn404
+Status      : PASS
+Http Code   : 404
+Timestamp   : 2025-09-12 22:24:20
+Input Data  : {"userName":"NoSuchSvcUser9999"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Positive_ShouldReturn200
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-12 22:24:22
+Input Data  : {"userName":"Muralitharan"}
+Error       : Reading as 'System.Int16' is not supported for fields having DataTypeName 'uuid'
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-13 07:07:11
+Input Data  : {"UserId":0,"UserName":"UserSvc_2c0c","Email":"usersvc_f3b010bc98b1471da689605e0978e6aa@test.com","Password":"pwd123","EmployeeCode":"EMP5688","CompanyId":"b875bb95-e2c6-4415-bdd0-da6d8b659193","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":7,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : User already exists.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateUserAsync_ShouldReturn200
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-13 07:07:18
+Input Data  : {"UserId":26,"UserName":"UpdatedUser_00c8ffe2-24d8-4a5e-8517-2579f0f6f08f","Email":"updated_7bdeb5df-fa70-4c57-94c5-63e11887e18c@test.com","Password":"newpwd123","EmployeeCode":"EMP3775","CompanyId":"b875bb95-e2c6-4415-bdd0-da6d8b659193","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":null,"EditedBy":7,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : User already exists.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteUserAsync_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-13 07:07:22
+Input Data  : {"userId":27,"deletedBy":6,"reasonText":"Test delete"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Negative_ShouldReturn404
+Status      : PASS
+Http Code   : 404
+Timestamp   : 2025-09-13 07:07:40
+Input Data  : {"userName":"NoSuchSvcUser9999"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Positive_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-13 07:07:44
+Input Data  : {"userName":"Muralitharan"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-13 07:11:11
+Input Data  : {"UserId":0,"UserName":"UserSvc_2c0c","Email":"usersvc_f3b010bc98b1471da689605e0978e6aa@test.com","Password":"pwd123","EmployeeCode":"EMP5688","CompanyId":"b875bb95-e2c6-4415-bdd0-da6d8b659193","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":7,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : User already exists.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateUserAsync_ShouldReturn200
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-13 07:11:34
+Input Data  : {"UserId":26,"UserName":"UpdatedUser_00c8ffe2-24d8-4a5e-8517-2579f0f6f08f","Email":"updated_7bdeb5df-fa70-4c57-94c5-63e11887e18c@test.com","Password":"newpwd123","EmployeeCode":"EMP3775","CompanyId":"b875bb95-e2c6-4415-bdd0-da6d8b659193","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":null,"EditedBy":7,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : User already exists.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteUserAsync_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-13 07:11:44
+Input Data  : {"userId":27,"deletedBy":6,"reasonText":"Test delete"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Negative_ShouldReturn404
+Status      : PASS
+Http Code   : 404
+Timestamp   : 2025-09-13 07:11:55
+Input Data  : {"userName":"NoSuchSvcUser9999"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Positive_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-13 07:11:56
+Input Data  : {"userName":"Muralitharan"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-13 07:15:01
+Input Data  : {"UserId":0,"UserName":"UserSvc_2c0c","Email":"usersvc_f3b010bc98b1471da689605e0978e6aa@test.com","Password":"pwd123","EmployeeCode":"EMP5688","CompanyId":"b875bb95-e2c6-4415-bdd0-da6d8b659193","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":7,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : User already exists.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateUserAsync_ShouldReturn200
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-13 07:15:18
+Input Data  : {"UserId":26,"UserName":"UpdatedUser_00c8ffe2-24d8-4a5e-8517-2579f0f6f08f","Email":"updated_7bdeb5df-fa70-4c57-94c5-63e11887e18c@test.com","Password":"newpwd123","EmployeeCode":"EMP3775","CompanyId":"b875bb95-e2c6-4415-bdd0-da6d8b659193","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":null,"EditedBy":7,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : User already exists.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteUserAsync_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-13 07:15:30
+Input Data  : {"userId":27,"deletedBy":6,"reasonText":"Test delete"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Negative_ShouldReturn404
+Status      : PASS
+Http Code   : 404
+Timestamp   : 2025-09-13 07:15:31
+Input Data  : {"userName":"NoSuchSvcUser9999"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Positive_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-13 07:15:33
+Input Data  : {"userName":"Muralitharan"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteUserAsync_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-13 07:19:56
+Input Data  : {"userId":27,"deletedBy":6,"reasonText":"Test delete"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-13 07:20:23
+Input Data  : {"UserId":0,"UserName":"UserSvc_5857","Email":"usersvc_723f03c7fda34f479503f70556d5e892@test.com","Password":"pwd123","EmployeeCode":"EMP8660","CompanyId":"b875bb95-e2c6-4415-bdd0-da6d8b659193","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":7,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Negative_ShouldReturn404
+Status      : PASS
+Http Code   : 404
+Timestamp   : 2025-09-13 07:20:23
+Input Data  : {"userName":"NoSuchSvcUser9999"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Positive_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-13 07:20:25
+Input Data  : {"userName":"Muralitharan"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-13 11:13:16
+Input Data  : {"UserId":0,"UserName":"UserSvc_5895","Email":"usersvc_e7711a5379284563b8756fa56d2f37b0@test.com","Password":"pwd123","EmployeeCode":"EMP7802","CompanyId":"b875bb95-e2c6-4415-bdd0-da6d8b659193","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":7,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : An error occurred while saving the entity changes. See the inner exception for details.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-13 11:16:43
+Input Data  : {"UserId":0,"UserName":"UserSvc_5895","Email":"usersvc_e7711a5379284563b8756fa56d2f37b0@test.com","Password":"pwd123","EmployeeCode":"EMP7802","CompanyId":"b875bb95-e2c6-4415-bdd0-da6d8b659193","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":7,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : User already exists.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteUserAsync_ShouldReturn200
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-13 11:16:52
+Input Data  : {"userId":27,"deletedBy":6,"reasonText":"Test delete"}
+Error       : An error occurred while saving the entity changes. See the inner exception for details.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Negative_ShouldReturn404
+Status      : PASS
+Http Code   : 404
+Timestamp   : 2025-09-13 11:17:39
+Input Data  : {"userName":"NoSuchSvcUser9999"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Positive_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-13 11:17:40
+Input Data  : {"userName":"Muralitharan"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateUserAsync_ShouldReturn200
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-13 11:18:42
+Input Data  : {"UserId":26,"UserName":"UpdatedUser_662c3df7-2c42-41ac-afca-60b8c55374c3","Email":"updated_5003a857-20fd-4a24-9e64-2b6d286eed33@test.com","Password":"newpwd123","EmployeeCode":"EMP6081","CompanyId":"b875bb95-e2c6-4415-bdd0-da6d8b659193","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":null,"EditedBy":7,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : An error occurred while saving the entity changes. See the inner exception for details.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-13 11:23:17
+Input Data  : {"UserId":0,"UserName":"UserSvc_5895","Email":"usersvc_e7711a5379284563b8756fa56d2f37b0@test.com","Password":"pwd123","EmployeeCode":"EMP7802","CompanyId":"b875bb95-e2c6-4415-bdd0-da6d8b659193","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":7,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : User already exists.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-13 11:24:49
+Input Data  : {"UserId":0,"UserName":"UserSvc_5895","Email":"usersvc_e7711a5379284563b8756fa56d2f37b0@test.com","Password":"pwd123","EmployeeCode":"EMP7802","CompanyId":"b875bb95-e2c6-4415-bdd0-da6d8b659193","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":7,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : User already exists.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-13 11:28:15
+Input Data  : {"UserId":0,"UserName":"UserSvc_5895","Email":"usersvc_e7711a5379284563b8756fa56d2f37b0@test.com","Password":"pwd123","EmployeeCode":"EMP7802","CompanyId":"b875bb95-e2c6-4415-bdd0-da6d8b659193","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":7,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : User already exists.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-13 11:33:12
+Input Data  : {"UserId":0,"UserName":"UserSvc_5895","Email":"usersvc_e7711a5379284563b8756fa56d2f37b0@test.com","Password":"pwd123","EmployeeCode":"EMP7802","CompanyId":"b875bb95-e2c6-4415-bdd0-da6d8b659193","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":7,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : User already exists.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-13 11:46:26
+Input Data  : {"UserId":0,"UserName":"UserSvc_5895","Email":"usersvc_e7711a5379284563b8756fa56d2f37b0@test.com","Password":"pwd123","EmployeeCode":"EMP7802","CompanyId":"b875bb95-e2c6-4415-bdd0-da6d8b659193","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":7,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : User already exists.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteUserAsync_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-13 11:46:35
+Input Data  : {"userId":27,"deletedBy":6,"reasonText":"Test delete"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Negative_ShouldReturn404
+Status      : PASS
+Http Code   : 404
+Timestamp   : 2025-09-13 11:46:36
+Input Data  : {"userName":"NoSuchSvcUser9999"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Positive_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-13 11:46:38
+Input Data  : {"userName":"Muralitharan"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateUserAsync_ShouldReturn200
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-13 11:46:39
+Input Data  : {"UserId":26,"UserName":"UpdatedUser_662c3df7-2c42-41ac-afca-60b8c55374c3","Email":"updated_5003a857-20fd-4a24-9e64-2b6d286eed33@test.com","Password":"newpwd123","EmployeeCode":"EMP6081","CompanyId":"b875bb95-e2c6-4415-bdd0-da6d8b659193","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":null,"EditedBy":7,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : User already exists.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-13 11:47:19
+Input Data  : {"UserId":0,"UserName":"UserSvc_5895","Email":"usersvc_e7711a5379284563b8756fa56d2f37b0@test.com","Password":"pwd123","EmployeeCode":"EMP7802","CompanyId":"b875bb95-e2c6-4415-bdd0-da6d8b659193","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":7,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : User already exists.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteUserAsync_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-13 11:47:45
+Input Data  : {"userId":27,"deletedBy":6,"reasonText":"Test delete"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Negative_ShouldReturn404
+Status      : PASS
+Http Code   : 404
+Timestamp   : 2025-09-13 11:47:48
+Input Data  : {"userName":"NoSuchSvcUser9999"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Positive_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-13 11:47:50
+Input Data  : {"userName":"Muralitharan"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateUserAsync_ShouldReturn200
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-13 11:47:51
+Input Data  : {"UserId":26,"UserName":"UpdatedUser_662c3df7-2c42-41ac-afca-60b8c55374c3","Email":"updated_5003a857-20fd-4a24-9e64-2b6d286eed33@test.com","Password":"newpwd123","EmployeeCode":"EMP6081","CompanyId":"b875bb95-e2c6-4415-bdd0-da6d8b659193","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":null,"EditedBy":7,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+Error       : User already exists.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteUserAsync_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-13 11:50:53
+Input Data  : {"userId":27,"deletedBy":6,"reasonText":"Test delete"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Negative_ShouldReturn404
+Status      : PASS
+Http Code   : 404
+Timestamp   : 2025-09-13 11:50:53
+Input Data  : {"userName":"NoSuchSvcUser9999"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Positive_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-13 11:50:54
+Input Data  : {"userName":"Muralitharan"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateUserAsync_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-13 11:52:08
+Input Data  : {"UserId":26,"UserName":"UpdatedUser_e1ad9c9b-28db-4d3a-9da5-ad0cdd3bc812","Email":"updated_ad718844-c429-40fd-b75b-750d086801b5@test.com","Password":"newpwd123","EmployeeCode":"EMP8612","CompanyId":"b875bb95-e2c6-4415-bdd0-da6d8b659193","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":null,"EditedBy":7,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-13 11:52:10
+Input Data  : {"UserId":0,"UserName":"UserSvc_1316","Email":"usersvc_02d08321df4a46ec8d3f54f55655df8f@test.com","Password":"pwd123","EmployeeCode":"EMP1444","CompanyId":"b875bb95-e2c6-4415-bdd0-da6d8b659193","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":7,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
+--------------------------------------------------
+

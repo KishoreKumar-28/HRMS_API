@@ -26,6 +26,17 @@ namespace HRMS_UnitTests.API.CompanyBranch
         private static readonly string LogFile =
             Path.Combine(LogDirectory, "CompanyBranchRepoTestResults.txt");
 
+        public static IEnumerable<object[]> CreateBranchTestData =>
+   new List<object[]>
+   {
+        new object[]
+        {
+            $"b875bb95-e2c6-4415-bdd0-da6d8b659193",
+            $"IntegrationBranch_{new Random().Next(1000, 9999)}",
+            4
+        }
+   };
+
         public CompanyBranchRepositoryIntegrationTests()
         {
             var config = new ConfigurationBuilder()
@@ -63,8 +74,8 @@ namespace HRMS_UnitTests.API.CompanyBranch
 
         // ---------- CREATE ----------
         [Theory]
-        [InlineData((short)1, "IntegrationBranch1", 4)]
-        public async Task AddBranch_ShouldCreateBranch(short companyId, string branchName, int userId)
+        [MemberData(nameof(CreateBranchTestData))]
+        public async Task AddBranch_ShouldCreateBranch(Guid companyId, string branchName, int userId)
         {
             try
             {
@@ -105,8 +116,8 @@ namespace HRMS_UnitTests.API.CompanyBranch
         }
 
         [Theory]
-        [InlineData((short)1)]
-        public async Task GetBranches_ByCompanyId_ShouldReturnBranches(short companyId)
+        [InlineData("b875bb95-e2c6-4415-bdd0-da6d8b659193")]
+        public async Task GetBranches_ByCompanyId_ShouldReturnBranches(Guid companyId)
         {
             try
             {
@@ -124,8 +135,8 @@ namespace HRMS_UnitTests.API.CompanyBranch
 
         // ---------- UPDATE ----------
         [Theory]
-        [InlineData((short)1, (short)1, "UpdatedBranchName", 4)]
-        public async Task UpdateBranch_ShouldEditBranch(short branchId, short companyId, string branchName, int userId)
+        [InlineData((short)1, "b875bb95-e2c6-4415-bdd0-da6d8b659193", "UpdatedBranchName", 4)]
+        public async Task UpdateBranch_ShouldEditBranch(short branchId, Guid companyId, string branchName, int userId)
         {
             var existing = await _dbContext.Branches.FindAsync(branchId);
             if (existing == null)
