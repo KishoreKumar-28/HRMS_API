@@ -29,9 +29,15 @@ public partial class DailyAttendance
 
     public DateTime CreatedAt { get; set; }
 
+    public int? EditedBy { get; set; }
+
+    public DateTime? EditedAt { get; set; }
+
     public virtual AttendanceStatusMaster AttendanceStatus { get; set; } = null!;
 
     public virtual User CreatedByNavigation { get; set; } = null!;
+
+    public virtual User? EditedByNavigation { get; set; }
 
     public virtual User User { get; set; } = null!;
 }
