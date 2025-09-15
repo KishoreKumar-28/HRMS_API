@@ -4,6 +4,7 @@ using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
+using HRMS_Infrastructure.Interfaces.Attendance;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -24,6 +25,7 @@ namespace HRMS_API.Controllers.Attendance
         private readonly IPunchModeService _pmode;
         private readonly IDeviceTypeService _dtype;
         private readonly IRegTypeService _rtype;
+        private readonly IAttendanceDeviceService _adevice;
         private readonly CurrentUserAccessor _me;
 
         /// <summary>
@@ -41,9 +43,10 @@ namespace HRMS_API.Controllers.Attendance
             IPunchModeService pmode,
             IDeviceTypeService dtype,
             IRegTypeService rtype,
+            IAttendanceDeviceService adevice,
             CurrentUserAccessor me)
         {
-            _status = status; _ptype = ptype; _pmode = pmode; _dtype = dtype; _rtype = rtype; _me = me;
+            _status = status; _ptype = ptype; _pmode = pmode; _dtype = dtype; _rtype = rtype; _adevice = adevice; _me = me;
         }
 
         // ---------------- STATUS ----------------
@@ -408,6 +411,58 @@ namespace HRMS_API.Controllers.Attendance
             AppLogger.Warn($"[Controller] Deleting RegType {id}, User={uid}, Reason={r}");
 
             await _rtype.DeleteAsync(id, uid, r, ct);
+            return NoContent();
+        }
+
+        // ---------------- ATTENDANCE DEVICES ----------------
+        [AllowAnonymous]
+        [HttpGet("devices")]
+        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
+        public async Task<IActionResult> DeviceGetOrList(int? id, [FromQuery] bool? isActive, [FromQuery] string? q, CancellationToken ct)
+        {
+            if (id.HasValue && id.Value > 0)
+            {
+                var dto = await _adevice.GetAsync(id.Value, ct);
+                return dto is null ? NotFound() : Ok(dto);
+            }
+            return Ok(await _adevice.ListAsync(isActive, q, ct));
+        }
+
+        [HttpPost("devices")]
+        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
+        public async Task<IActionResult> DeviceCreate([FromBody] AttendanceDeviceCreateDto dto, CancellationToken ct)
+        {
+            RequireUserId(out var uid);
+            var reason = "create device";
+            return Ok(await _adevice.CreateAsync(dto, uid, reason, ct));
+        }
+
+        [HttpPut("devices/{id:int}")]
+        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
+        public async Task<IActionResult> DeviceUpdate(int id, [FromBody] AttendanceDeviceUpdateDto dto, [FromHeader(Name = "X-Reason")] string? reason, CancellationToken ct)
+        {
+            RequireUserId(out var uid);
+            var r = RequireReason(reason);
+            return Ok(await _adevice.UpdateAsync(id, dto, uid, r, ct));
+        }
+
+        [HttpPost("devices/{id:int}/activate")]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
+        public async Task<IActionResult> DeviceActivate(int id, [FromQuery] bool active, [FromHeader(Name = "X-Reason")] string? reason, CancellationToken ct)
+        {
+            RequireUserId(out var uid);
+            var r = RequireReason(reason);
+            await _adevice.ActivateAsync(id, active, uid, r, ct);
+            return NoContent();
+        }
+
+        [HttpDelete("devices/{id:int}")]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
+        public async Task<IActionResult> DeviceDelete(int id, [FromHeader(Name = "X-Reason")] string? reason, CancellationToken ct)
+        {
+            RequireUserId(out var uid);
+            var r = RequireReason(reason);
+            await _adevice.DeleteAsync(id, uid, r, ct);
             return NoContent();
         }
 

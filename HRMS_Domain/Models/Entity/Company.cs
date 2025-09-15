@@ -25,17 +25,21 @@ public partial class Company
 
     public virtual ICollection<Branch> Branches { get; set; } = new List<Branch>();
 
-    public virtual User? CreatedByNavigation { get; set; }
-
     public virtual ICollection<Department> Departments { get; set; } = new List<Department>();
 
     public virtual ICollection<Designation> Designations { get; set; } = new List<Designation>();
 
-    public virtual User? EditedByNavigation { get; set; }
+    public virtual ICollection<EventAttendee> EventAttendees { get; set; } = new List<EventAttendee>();
+
+    public virtual ICollection<EventPost> EventPosts { get; set; } = new List<EventPost>();
+
+    public virtual ICollection<Event> Events { get; set; } = new List<Event>();
 
     public virtual ICollection<Holiday> Holidays { get; set; } = new List<Holiday>();
 
     public virtual ICollection<Role> Roles { get; set; } = new List<Role>();
 
     public virtual ICollection<Team> Teams { get; set; } = new List<Team>();
+
+    public virtual ICollection<User> Users { get; set; } = new List<User>();
 }

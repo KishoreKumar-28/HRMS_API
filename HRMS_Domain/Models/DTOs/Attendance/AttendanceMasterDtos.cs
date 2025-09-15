@@ -35,4 +35,24 @@ namespace HRMS_Domain.Models.DTOs.Attendance
     public sealed record LocationCreateDto(string LocationName, decimal? Latitude, decimal? Longitude, int RadiusMeters = 200, bool IsGeoFencingEnabled = false, bool IsActive = true);
     public sealed record LocationUpdateDto(string LocationName, decimal? Latitude, decimal? Longitude, int RadiusMeters, bool IsGeoFencingEnabled, bool IsActive);
     public sealed record LocationOutDto(int LocationId, string LocationName, decimal? Latitude, decimal? Longitude, int RadiusMeters, bool IsGeoFencingEnabled, bool IsActive);
+
+    // AttendanceDevice (CRUD)
+    public record AttendanceDeviceOutDto(
+        int DeviceId,
+        string DeviceName,
+        int DeviceTypeId,
+        bool IsActive
+    );
+
+    public record AttendanceDeviceCreateDto(
+        string DeviceName,
+        int DeviceTypeId,
+        bool IsActive
+    );
+
+    public record AttendanceDeviceUpdateDto(
+        string DeviceName,
+        int DeviceTypeId,
+        bool IsActive
+    );
 }
