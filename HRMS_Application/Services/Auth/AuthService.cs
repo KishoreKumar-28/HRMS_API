@@ -1,6 +1,7 @@
 ﻿using HRMS_Application.Interfaces.Auth;
 using HRMS_Domain.Models.DTOs.Auth;
 using HRMS_Domain.Models.DTOs.JWT;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Infrastructure.Interfaces.Auth;
 using Microsoft.Extensions.Options;
@@ -33,7 +34,6 @@ namespace HRMS_Application.Services.Auth
 
             var roleName = await _repo.GetRoleNameAsync(user.RoleId, ct);
 
-
             var identity = new JwtIdentity
             {
                 UserId = user.UserId.ToString(),
@@ -42,9 +42,9 @@ namespace HRMS_Application.Services.Auth
                 RoleId = user.RoleId,
                 RoleName = roleName,
                 CompanyId = user.CompanyId,
-                CompanyName = user.Company.Name?? string.Empty,
+                CompanyName = user.Company?.Name ?? string.Empty,
                 BranchId = user.BranchId ?? 0,
-                BranchName = user.Branch.BranchName ?? string.Empty,
+                BranchName = user.Branch?.BranchName ?? string.Empty,
                 Roles = roleName is null ? Array.Empty<string>() : new[] { roleName }
             };
 
@@ -52,7 +52,18 @@ namespace HRMS_Application.Services.Auth
             var refresh = _jwt.CreateRefreshToken();
             var refreshExp = DateTimeOffset.UtcNow.AddDays(_opt.RefreshTokenDays);
 
-            await _repo.StoreRefreshTokenAsync(user.UserId, refresh, refreshExp, null, null, null, ct);
+            var tokenEntity = new AuthToken
+            {
+                UserId = user.UserId,
+                TokenHash = _repo.HashRawToken(refresh),
+                IssuedAt = DateTime.UtcNow,
+                ExpiresAt = refreshExp.UtcDateTime,
+                IpAddress = null,
+                UserAgent = null,
+                DeviceId = null
+            };
+
+            await _repo.StoreRefreshTokenAsync(tokenEntity, ct);
 
             return new AuthResponse(access, accessExp, refresh, refreshExp);
         }
@@ -78,9 +89,9 @@ namespace HRMS_Application.Services.Auth
                 RoleId = user.RoleId,
                 RoleName = roleName,
                 CompanyId = user.CompanyId,
-                CompanyName = user.Company.Name ?? string.Empty,
+                CompanyName = user.Company?.Name ?? string.Empty,
                 BranchId = user.BranchId ?? 0,
-                BranchName = user.Branch.BranchName ?? string.Empty,
+                BranchName = user.Branch?.BranchName ?? string.Empty,
                 Roles = roleName is null ? Array.Empty<string>() : new[] { roleName }
             };
 
@@ -88,7 +99,22 @@ namespace HRMS_Application.Services.Auth
             var newRefresh = _jwt.CreateRefreshToken();
             var newRefreshExp = DateTimeOffset.UtcNow.AddDays(_opt.RefreshTokenDays);
 
-            await _repo.RotateRefreshTokenAsync(current.Id, current.UserId, newRefresh, newRefreshExp, ip, userAgent, current.DeviceId, ct);
+            var currentEntity = await _repo.GetRefreshTokenByIdAsync(current.Id, ct);
+            currentEntity.RevokedAt = DateTime.UtcNow;
+            currentEntity.ReplacedByHash = _repo.HashRawToken(newRefresh);
+
+            var replacement = new AuthToken
+            {
+                UserId = user.UserId,
+                TokenHash = _repo.HashRawToken(newRefresh),
+                IssuedAt = DateTime.UtcNow,
+                ExpiresAt = newRefreshExp.UtcDateTime,
+                IpAddress = _repo.ParseIp(ip),
+                UserAgent = userAgent,
+                DeviceId = currentEntity.DeviceId
+            };
+
+            await _repo.AddReplacementTokenAsync(replacement, ct);
 
             return new AuthResponse(newAccess, newAccessExp, newRefresh, newRefreshExp);
         }
@@ -96,8 +122,10 @@ namespace HRMS_Application.Services.Auth
         public async Task LogoutAsync(string? rawRefreshToken, CancellationToken ct = default)
         {
             if (string.IsNullOrWhiteSpace(rawRefreshToken)) return;
+
             var current = await _repo.FindActiveRefreshTokenAsync(rawRefreshToken, ct);
             if (current is null) return;
+
             await _repo.RevokeRefreshTokenAsync(current.Id, ct);
         }
     }
