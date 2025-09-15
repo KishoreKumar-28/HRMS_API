@@ -30,17 +30,12 @@ namespace HRMS_Application.Services.LeaveManagement
             throw new NotImplementedException();
         }
 
-        public Task<LeavePolicyDto> GetLeavePolicyAsync(int leavePolicyId)
+        public Task<LeavePolicyDto> GetLeavePolicyAsync(int? empTypeId, int? leaveTypeId)
         {
             throw new NotImplementedException();
         }
 
-        public Task<LeavePolicyDto> GetLeavePolicyByEmpTypeIdAsync(int empTypeId)
-        {
-            throw new NotImplementedException();
-        }
-
-        public Task<LeavePolicyDto> GetLeavePolicyByLeaveTypeIdAsync(int leaveTypeId)
+        public Task<LeavePolicyDto> GetLeavePolicyByIdAsync(int leavePolicyId)
         {
             throw new NotImplementedException();
         }

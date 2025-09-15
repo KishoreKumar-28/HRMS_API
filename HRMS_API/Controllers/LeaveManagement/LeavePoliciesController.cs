@@ -11,16 +11,16 @@ namespace HRMS_API.Controllers.LeaveManagement
     /// </summary>
     [Route("api/[controller]")]
     [ApiController]
-    public class LeavePolicyController : ControllerBase
+    public class LeavePoliciesController : ControllerBase
     {
         private readonly ILeavePolicyService _service;
         private readonly CurrentUserAccessor _user;
 
         /// <summary>
-        /// Initializes a new instance of the LeavePolicyController class.
+        /// Initializes a new instance of the LeavePoliciesController class.
         /// </summary>
         /// <param name="service">Service for leave policy business logic.</param>
-        public LeavePolicyController(ILeavePolicyService service, CurrentUserAccessor user)
+        public LeavePoliciesController(ILeavePolicyService service, CurrentUserAccessor user)
         {
             _service = service;
             _user = user;
@@ -45,38 +45,31 @@ namespace HRMS_API.Controllers.LeaveManagement
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(int id)
         {
-            var leavePolicy = await _service.GetLeavePolicyAsync(id);
+            var leavePolicy = await _service.GetLeavePolicyByIdAsync(id);
             if (leavePolicy == null)
                 return NotFound();
             return Ok(leavePolicy);
         }
 
         /// <summary>
-        /// Gets a specific leave policy by employee type ID.
+        /// Gets a specific leave policy by employee type and/or leave type ID.
         /// </summary>
-        /// <param name="id">Emmployee type ID.</param>
-        /// <returns>HTTP 200 with LeavePolicyDto if found, otherwise HTTP 404.</returns>
-        [HttpGet("{id}")]
-        public async Task<IActionResult> GetByEmpId(int id)
+        /// <param name="employeeTypeId">Employee Type ID</param>
+        /// <param name="leaveTypeId">Leave Type ID</param>
+        /// <returns>HTTP 200 with LeavePolicyDto if found, otherwise HTTP 404.
+        /// Returns 400 if neither parameter is provided.</returns>
+        [HttpGet]
+        public async Task<IActionResult> GetByEmpAndLeaveId([FromQuery] int? employeeTypeId,
+            [FromQuery] int? leaveTypeId)
         {
-            var leavePolicy = await _service.GetLeavePolicyAsync(id);
+            if (!employeeTypeId.HasValue && !leaveTypeId.HasValue)
+                return BadRequest("At least employeeTypeId or leaveTypeId must be provided.");
+
+            var leavePolicy = await _service.GetLeavePolicyAsync(employeeTypeId, leaveTypeId);
+
             if (leavePolicy == null)
                 return NotFound();
-            return Ok(leavePolicy);
-        }
 
-
-        /// <summary>
-        /// Gets a leave policy by leave type ID.
-        /// </summary>
-        /// <param name="leavetypeid">Leave type ID.</param>
-        /// <returns>HTTP 200 with LeavePolicyDto if found, otherwise HTTP 404.</returns>
-        [HttpGet("{leavetypeid}")]
-        public async Task<IActionResult> GetByLeaveTypeId(int leavetypeid)
-        {
-            var leavePolicy = await _service.GetLeavePolicyByLeaveTypeIdAsync(leavetypeid);
-            if (leavePolicy == null)
-                return NotFound();
             return Ok(leavePolicy);
         }
 
@@ -111,7 +104,7 @@ namespace HRMS_API.Controllers.LeaveManagement
             if (leavePolicyDto == null)
                 return BadRequest();
 
-            var leavePolicy = await _service.GetLeavePolicyAsync((int)leavePolicyDto.LeavePolicyId);
+            var leavePolicy = await _service.GetLeavePolicyByIdAsync((int)leavePolicyDto.LeavePolicyId);
             if (leavePolicy == null)
                 return NotFound();
 
@@ -130,7 +123,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
-            var leavePolicy = await _service.GetLeavePolicyAsync(id);
+            var leavePolicy = await _service.GetLeavePolicyByIdAsync(id);
             if (leavePolicy == null)
                 return NotFound();
 

@@ -1,5 +1,6 @@
 ﻿using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
+using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
 
 namespace HRMS_Infrastructure.Repository.LeaveManagement
@@ -13,7 +14,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             _context = context;
         }
 
-        public Task<LeavePolicyDto> CreateLeavePolicyAsync(LeavePolicyDto leavePolicyDto)
+        public Task<LeavePolicy> CreateLeavePolicyAsync(LeavePolicyDto leavePolicyDto)
         {
             throw new NotImplementedException();
         }
@@ -28,22 +29,17 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             throw new NotImplementedException();
         }
 
-        public Task<LeavePolicyDto> GetLeavePolicyAsync(int leavePolicyId)
+        public Task<LeavePolicyDto> GetLeavePolicyAsync(int? empTypeId, int? leaveTypeId)
         {
             throw new NotImplementedException();
         }
 
-        public Task<LeavePolicyDto> GetLeavePolicyByEmpTypeIdAsync(int empTypeId)
+        public Task<LeavePolicyDto> GetLeavePolicyByIdAsync(int leavePolicyId)
         {
             throw new NotImplementedException();
         }
 
-        public Task<LeavePolicyDto> GetLeavePolicyByLeaveTypeIdAsync(int leaveTypeId)
-        {
-            throw new NotImplementedException();
-        }
-
-        public Task<LeavePolicyDto> UpdateLeavePolicyAsync(LeavePolicyDto leavePolicyDto)
+        public Task<LeavePolicy> UpdateLeavePolicyAsync(LeavePolicyDto leavePolicyDto)
         {
             throw new NotImplementedException();
         }
