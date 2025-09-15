@@ -104,8 +104,8 @@ namespace HRMS_UnitTests.API.Company
         }
 
         [Theory]
-        [InlineData((short)1)]
-        public async Task GetCompanies_ById_ShouldReturnCompany(short id)
+        [InlineData("b875bb95-e2c6-4415-bdd0-da6d8b659193")]
+        public async Task GetCompanies_ById_ShouldReturnCompany(Guid id)
         {
             try
             {
@@ -123,8 +123,8 @@ namespace HRMS_UnitTests.API.Company
 
         // ---------- UPDATE ----------
         [Theory]
-        [InlineData((short)4, "UpdatedCompanyName", 4)]
-        public async Task UpdateCompany_ShouldEditCompany(short companyId, string newName, int userId)
+        [InlineData("b875bb95-e2c6-4415-bdd0-da6d8b659193", "UpdatedCompanyName", 4)]
+        public async Task UpdateCompany_ShouldEditCompany(Guid companyId, string newName, int userId)
         {
             var existing = await _dbContext.Companies.FindAsync(companyId);
             if (existing == null)
@@ -151,8 +151,8 @@ namespace HRMS_UnitTests.API.Company
 
         // ---------- DELETE ----------
         [Theory]
-        [InlineData((short)2, 4)]
-        public async Task DeleteCompany_ShouldSoftDelete(short companyId, int userId)
+        [InlineData("b875bb95-e2c6-4415-bdd0-da6d8b659193", 4)]
+        public async Task DeleteCompany_ShouldSoftDelete(Guid companyId, int userId)
         {
             var existing = await _dbContext.Companies.FindAsync(companyId);
             if (existing == null)
