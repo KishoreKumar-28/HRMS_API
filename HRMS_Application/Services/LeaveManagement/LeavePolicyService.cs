@@ -7,9 +7,9 @@ namespace HRMS_Application.Services.LeaveManagement
 {
     public class LeavePolicyService : ILeavePolicyService
     {
-        private readonly ILeaveTypeRepository _repository;
+        private readonly ILeavePolicyRepository _repository;
         private readonly HRMSDbContext _context;
-        public LeavePolicyService(ILeaveTypeRepository repository, HRMSDbContext context)
+        public LeavePolicyService(ILeavePolicyRepository repository, HRMSDbContext context)
         {
             _repository = repository;
             _context = context;
