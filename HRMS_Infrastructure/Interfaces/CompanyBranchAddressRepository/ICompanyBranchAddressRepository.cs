@@ -10,9 +10,10 @@ namespace HRMS_Infrastructure.Interfaces.CompanyBranchAddressRepository
 {
     public interface ICompanyBranchAddressRepository
     {
-        Task AddBranchAddress(BranchAddressDto dto, int userId);
+        Task AddBranchAddress(BranchAddress branchAddress, int userId);
         Task UpdateBranchAddress(BranchAddressDto dto, int userId);
         Task<IEnumerable<BranchAddress>> GetBranchAddresses(short? branchId = null, short? branchAddressId = null);
+        Task<BranchAddress?> GetBranchAddressByBranchId(int branchId);
         Task DeleteBranchAddress(short branchAddressId, int userId);
     }
 }

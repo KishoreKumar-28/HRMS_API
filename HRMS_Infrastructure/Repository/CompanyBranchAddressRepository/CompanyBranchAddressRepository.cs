@@ -22,74 +22,17 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchAddressRepository
             _context = context;
         }
 
-        public async Task AddBranchAddress(BranchAddressDto dto, int userId)
+        public async Task AddBranchAddress(BranchAddress branchAddress, int userId)
         {            
-            var existingBranchAddress = await _context.BranchAddresses
-                .FirstOrDefaultAsync(b => b.BranchId == dto.BranchId && b.IsActive == true);
-
-            BranchAddress branchAddress;
-            string? oldValueJson = null;
-
-            if (existingBranchAddress == null)
+            if(branchAddress.BranchAddressId == 0)
             {
-                branchAddress = new BranchAddress
-                {
-                    BranchId = dto.BranchId,
-                    FlatNo = dto.FlatNo,
-                    BlockName = dto.BlockName,
-                    Address = dto.Address,
-                    CityId = dto.CityId,
-                    StateId = dto.StateId,
-                    CountryId = dto.CountryId,
-                    Pincode = dto.Pincode,
-                    IsActive = true,
-                    CreatedBy = userId,
-                    CreatedAt = DateTime.UtcNow
-                };
-
                 _context.BranchAddresses.Add(branchAddress);
             }
             else
             {
-                branchAddress = existingBranchAddress;
-
-                oldValueJson = JsonSerializer.Serialize(existingBranchAddress);
-
-                branchAddress.FlatNo = dto.FlatNo;
-                branchAddress.BlockName = dto.BlockName;
-                branchAddress.Address = dto.Address;
-                branchAddress.CityId = dto.CityId;
-                branchAddress.StateId = dto.StateId;
-                branchAddress.CountryId = dto.CountryId;
-                branchAddress.Pincode = dto.Pincode;
-                branchAddress.EditedBy = userId;
-                branchAddress.EditedAt = DateTime.UtcNow;
-
                 _context.BranchAddresses.Update(branchAddress);
             }
 
-            await _context.SaveChangesAsync();
-            
-            var newValueJson = JsonSerializer.Serialize(branchAddress);
-
-            var reason = new AuditLog
-            {
-                TableName = TableConstants.BranchAddress,
-                RecordId = branchAddress.BranchAddressId.ToString(),
-                OldValue = oldValueJson,         
-                NewValue = newValueJson,
-                AuditInfo = existingBranchAddress == null
-                             ? "New BranchAddress Added"
-                             : "BranchAddress Updated",
-                EditBy = userId,
-                EditedAt = DateTime.UtcNow
-            };
-
-            _context.AuditLogs.Add(reason);
-            await _context.SaveChangesAsync();
-
-            branchAddress.ReasonId = reason.AuditId;
-            _context.BranchAddresses.Update(branchAddress);
             await _context.SaveChangesAsync();
         }
 
@@ -152,6 +95,12 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchAddressRepository
             }
 
             return await query.ToListAsync();
+        }
+
+        public async Task<BranchAddress?> GetBranchAddressByBranchId(int branchId)
+        {
+            return await _context.BranchAddresses
+                .FirstOrDefaultAsync(b => b.BranchId == branchId && b.IsActive == true);
         }
 
         public async Task DeleteBranchAddress(short branchAddressId, int userId)

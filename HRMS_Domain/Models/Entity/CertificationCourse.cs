@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 
 namespace HRMS_Domain.Models.Entity;
 
@@ -39,7 +40,8 @@ public partial class CertificationCourse
 
     public int? StatusId { get; set; }
 
+    [JsonIgnore]
     public virtual Status? StatusNavigation { get; set; }
-
+    [JsonIgnore]
     public virtual User User { get; set; } = null!;
 }
