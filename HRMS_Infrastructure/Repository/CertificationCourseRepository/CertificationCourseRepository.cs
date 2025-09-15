@@ -112,18 +112,19 @@ namespace HRMS_Infrastructure.Repository.CertificationCourseRepository
             return await query.ToListAsync(cancellationToken);
         }
 
-        public async Task DeleteCertificationCourse(int courseId, int userId, CancellationToken cancellationToken = default)
+        public async Task DeleteCertificationCourse(CertificationCourse course, int userId, CancellationToken cancellationToken = default)
         {
-            if (courseId == 0)
+            if (course == null)
             {
-                throw new ArgumentNullException(nameof(courseId));
+                throw new ArgumentNullException(nameof(course));
             }
             if (userId <= 0)
             {
                 throw new ArgumentNullException(nameof(userId));
             }
             await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
-                   
+
+            _context.CertificationCourses.Update(course);
             await _context.SaveChangesAsync(cancellationToken);
            
             await transaction.CommitAsync(cancellationToken);

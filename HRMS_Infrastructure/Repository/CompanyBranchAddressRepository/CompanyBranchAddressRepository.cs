@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace HRMS_Infrastructure.Repository.CompanyBranchAddressRepository
@@ -22,9 +23,10 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchAddressRepository
             _context = context;
         }
 
-        public async Task AddBranchAddress(BranchAddress branchAddress, int userId)
-        {            
-            if(branchAddress.BranchAddressId == 0)
+        public async Task AddBranchAddress(BranchAddress branchAddress, int userId, Guid companyId)
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            if (branchAddress.BranchAddressId == 0)
             {
                 _context.BranchAddresses.Add(branchAddress);
             }
@@ -34,50 +36,17 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchAddressRepository
             }
 
             await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+
         }
 
-        public async Task UpdateBranchAddress(BranchAddressDto dto, int userId)
+        public async Task UpdateBranchAddress(BranchAddress branchAddress, int userId, Guid companyId)
         {
-            var existingBranchAddress = await _context.BranchAddresses
-                .FirstOrDefaultAsync(b => b.BranchAddressId == dto.BranchAddressId && b.IsActive == true);
-
-            if (existingBranchAddress == null)
-                throw new Exception("BranchAddress not found");
-
-            var oldValueJson = JsonSerializer.Serialize(existingBranchAddress);
-
-            existingBranchAddress.FlatNo = dto.FlatNo;
-            existingBranchAddress.BlockName = dto.BlockName;
-            existingBranchAddress.Address = dto.Address;
-            existingBranchAddress.CityId = dto.CityId;
-            existingBranchAddress.StateId = dto.StateId;
-            existingBranchAddress.CountryId = dto.CountryId;
-            existingBranchAddress.Pincode = dto.Pincode;
-            existingBranchAddress.EditedBy = userId;
-            existingBranchAddress.EditedAt = DateTime.UtcNow;
-
-            _context.BranchAddresses.Update(existingBranchAddress);
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+                      
+            _context.BranchAddresses.Update(branchAddress);
             await _context.SaveChangesAsync();
-
-            var newValueJson = JsonSerializer.Serialize(existingBranchAddress);
-
-            var reason = new AuditLog
-            {
-                TableName = TableConstants.BranchAddress,
-                RecordId = existingBranchAddress.BranchAddressId.ToString(),
-                OldValue = oldValueJson,
-                NewValue = newValueJson,
-                AuditInfo = "BranchAddress Updated",
-                EditBy = userId,
-                EditedAt = DateTime.UtcNow
-            };
-
-            _context.AuditLogs.Add(reason);
-            await _context.SaveChangesAsync();
-
-            existingBranchAddress.ReasonId = reason.AuditId;
-            _context.BranchAddresses.Update(existingBranchAddress);
-            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
         }
 
         public async Task<IEnumerable<BranchAddress>> GetBranchAddresses(short? branchId = null, short? branchAddressId = null)
@@ -103,42 +72,24 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchAddressRepository
                 .FirstOrDefaultAsync(b => b.BranchId == branchId && b.IsActive == true);
         }
 
-        public async Task DeleteBranchAddress(short branchAddressId, int userId)
+        public async Task DeleteBranchAddress(BranchAddress branchAddress, int userId, Guid companyId)
         {
-            var existingBranchAddress = await _context.BranchAddresses
+            if (branchAddress == null)
+                throw new ArgumentNullException(nameof(branchAddress), "branchAddress cannot be null");
+
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+
+            _context.BranchAddresses.Update(branchAddress);
+            await _context.SaveChangesAsync();
+
+            await transaction.CommitAsync();
+
+        }
+
+        public async Task<BranchAddress?> GetBranchAddressById(short branchAddressId)
+        {
+            return await _context.BranchAddresses
                 .FirstOrDefaultAsync(b => b.BranchAddressId == branchAddressId && b.IsActive == true);
-
-            if (existingBranchAddress == null)
-                throw new Exception("BranchAddress not found or already deleted");
-
-            var oldValueJson = JsonSerializer.Serialize(existingBranchAddress);
-
-            existingBranchAddress.IsActive = false;
-            existingBranchAddress.EditedBy = userId; 
-            existingBranchAddress.EditedAt = DateTime.UtcNow;
-
-            _context.BranchAddresses.Update(existingBranchAddress);
-            await _context.SaveChangesAsync();
-
-            var newValueJson = JsonSerializer.Serialize(existingBranchAddress);
-
-            var reason = new AuditLog
-            {
-                TableName = TableConstants.BranchAddress,
-                RecordId = existingBranchAddress.BranchAddressId.ToString(),
-                OldValue = oldValueJson,
-                NewValue = newValueJson,
-                AuditInfo = "BranchAddress Soft Deleted",
-                EditBy = userId,
-                EditedAt = DateTime.UtcNow
-            };
-
-            _context.AuditLogs.Add(reason);
-            await _context.SaveChangesAsync();
-
-            existingBranchAddress.ReasonId = reason.AuditId;
-            _context.BranchAddresses.Update(existingBranchAddress);
-            await _context.SaveChangesAsync();
         }
     }
 }

@@ -24,7 +24,7 @@ namespace HRMS_Application.Services.CompanyBranchAddressService
             _audit = audit;
         }
 
-        public async Task AddBranchAddress(BranchAddressDto dto, int userId)
+        public async Task AddBranchAddress(BranchAddressDto dto, int userId, Guid companyId)
         {
             if(dto == null)
             {
@@ -50,6 +50,7 @@ namespace HRMS_Application.Services.CompanyBranchAddressService
                     Pincode = dto.Pincode,
                     IsActive = true,
                     CreatedBy = userId,
+                    CompanyId = companyId,
                     CreatedAt = DateTime.UtcNow
                 };
             }
@@ -66,6 +67,7 @@ namespace HRMS_Application.Services.CompanyBranchAddressService
                 branchAddress.CountryId = dto.CountryId;
                 branchAddress.Pincode = dto.Pincode;
                 branchAddress.EditedBy = userId;
+                branchAddress.CompanyId = companyId;
                 branchAddress.EditedAt = DateTime.UtcNow;
             }
 
@@ -82,16 +84,41 @@ namespace HRMS_Application.Services.CompanyBranchAddressService
 
             branchAddress.ReasonId = auditId;
 
-            await _repository.AddBranchAddress(branchAddress, userId);
+            await _repository.AddBranchAddress(branchAddress, userId, companyId);
         }
 
-        public async Task UpdateBranchAddress(BranchAddressDto dto, int userId)
+        public async Task UpdateBranchAddress(BranchAddressDto dto, int userId, Guid companyId)
         {
             if( dto == null)
             {
                 throw new ArgumentNullException(nameof(dto), "BranchAddressDto cannot be null");
             }
-            await _repository.UpdateBranchAddress(dto, userId);
+
+            var existingBranchAddress = await _repository.GetBranchAddressByBranchId(dto.BranchId);
+
+            if (existingBranchAddress == null)
+                throw new Exception("BranchAddress not found");
+
+            var oldValueJson = JsonSerializer.Serialize(existingBranchAddress);
+
+            existingBranchAddress.FlatNo = dto.FlatNo;
+            existingBranchAddress.BlockName = dto.BlockName;
+            existingBranchAddress.Address = dto.Address;
+            existingBranchAddress.CityId = dto.CityId;
+            existingBranchAddress.StateId = dto.StateId;
+            existingBranchAddress.CountryId = dto.CountryId;
+            existingBranchAddress.Pincode = dto.Pincode;
+            existingBranchAddress.EditedBy = userId;
+            existingBranchAddress.CompanyId = companyId;
+            existingBranchAddress.EditedAt = DateTime.UtcNow;
+
+
+            var newValueJson = JsonSerializer.Serialize(existingBranchAddress);
+
+            var auditlog = await _audit.AddAsync(TableConstants.BranchAddress, existingBranchAddress.BranchAddressId.ToString(), oldValueJson, newValueJson, "BranchAddress Updated", userId);
+
+
+            await _repository.UpdateBranchAddress(existingBranchAddress, userId, companyId);
         }
 
         public async Task<IEnumerable<BranchAddress>> GetBranchAddresses(short? branchId = null, short? branchAddressId = null)
@@ -99,9 +126,40 @@ namespace HRMS_Application.Services.CompanyBranchAddressService
             return await _repository.GetBranchAddresses(branchId, branchAddressId);
         }
 
-        public async Task DeleteBranchAddress(short branchAddressId, int userId)
+        public async Task DeleteBranchAddress(short branchAddressId, int userId, Guid companyId)
         {
-            await _repository.DeleteBranchAddress(branchAddressId, userId);
+            if(branchAddressId <= 0)
+            {
+                throw new ArgumentNullException("BranchAddressId need to greater than 1");
+            }
+
+
+            var existingBranchAddress = await _repository.GetBranchAddressById(branchAddressId);
+
+            if (existingBranchAddress == null)
+                throw new Exception("BranchAddress not found or already deleted.");
+
+            var oldValueJson = JsonSerializer.Serialize(existingBranchAddress);
+
+            existingBranchAddress.IsActive = false;
+            existingBranchAddress.EditedBy = userId;
+            existingBranchAddress.EditedAt = DateTime.UtcNow;
+            existingBranchAddress.CompanyId = companyId;
+
+            var newValueJson = JsonSerializer.Serialize(existingBranchAddress);
+
+            var auditId = await _audit.AddAsync(
+                TableConstants.BranchAddress,
+                existingBranchAddress.BranchAddressId.ToString(),
+                oldValueJson,
+                newValueJson,
+                "BranchAddress Soft Deleted",
+                userId
+                );
+
+            existingBranchAddress.ReasonId = auditId;
+
+            await _repository.DeleteBranchAddress(existingBranchAddress, userId, companyId);
         }
 
     }

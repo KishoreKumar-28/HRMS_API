@@ -118,7 +118,7 @@ namespace HRMS_Application.Services.CertificationCourse
 
             var auditlog = await _audit.AddAsync(TableConstants.CertificationCourse, course.CourseId.ToString(), oldValue, newValue, "Certification Course Deleted (Soft Delete)", userId);
 
-            await _repo.DeleteCertificationCourse(courseId, userId, cancellationToken);
+            await _repo.DeleteCertificationCourse(course, userId, cancellationToken);
         }
 
         // HR use

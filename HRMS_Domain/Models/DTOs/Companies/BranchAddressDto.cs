@@ -24,7 +24,6 @@ namespace HRMS_Domain.Models.DTOs.Companies
 
         public short? CountryId { get; set; }
 
-        public Guid CompanyId { get; set; }
 
         public long? Pincode { get; set; }
         

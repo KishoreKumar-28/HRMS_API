@@ -24,78 +24,29 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchRepository
             _context = context;
         }
 
-        public async Task AddBranch(Guid companyId, string branchName, int userId, CancellationToken cancellationToken = default)
+        public async Task AddBranch(Branch branch, int userId, CancellationToken cancellationToken = default)
         {
-            bool branchExists = await _context.Branches
-                .AnyAsync(c => c.BranchName.ToLower() == branchName.ToLower());
-
-            if (branchExists)
-            {
-                throw new InvalidOperationException($"The branch '{branchName}' already exists.");
-            }
-
-            var branch = new Branch
-            {
-                CompanyId = companyId,
-                BranchName = branchName,
-                CreatedBy = userId,
-                CreatedAt = DateTime.UtcNow
-            };
+            await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
 
             _context.Branches.Add(branch);
-            await _context.SaveChangesAsync();
+            await _context.SaveChangesAsync(cancellationToken);
 
-            var newValueJson = 
-                JsonSerializer.Serialize(branch);
 
-            var reason = new AuditLog
-            {
-                TableName = TableConstants.Branch,
-                RecordId = branch.BranchId.ToString(),
-                OldValue = null,
-                NewValue = newValueJson,
-                AuditInfo = "New Branch Added",
-                EditBy = userId,
-                EditedAt = DateTime.UtcNow
-            };
-
-            _context.AuditLogs.Add(reason);
-            await _context.SaveChangesAsync();
-
-            branch.ReasonId = reason.AuditId;
-            _context.Branches.Update(branch);
-            await _context.SaveChangesAsync();
+            await transaction.CommitAsync(cancellationToken);
         }
 
-        public async Task UpdateBranch(short branchId, Guid companyId, string branchName, int userId, CancellationToken cancellationToken = default)
+        public async Task<Branch?> GetBranchById(short branchId, CancellationToken cancellationToken = default)
         {
-            var branch = await _context.Branches.FindAsync(branchId);
-            if (branch == null || String.IsNullOrEmpty(branchName)) throw new KeyNotFoundException("Branch not found");
+            return await _context.Branches.FirstOrDefaultAsync(b => b.BranchId == branchId && b.IsActive == true, cancellationToken);
+        }
 
-            var oldValue = JsonSerializer.Serialize(branch);
+        public async Task UpdateBranch(Branch branch, int userId, CancellationToken cancellationToken = default)
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+            _context.Branches.Update(branch);
+            await _context.SaveChangesAsync(cancellationToken);
 
-            branch.BranchName = branchName;
-            branch.CompanyId = companyId;
-            branch.EditedBy = userId;
-            branch.EditedAt = DateTime.UtcNow;
-
-            await _context.SaveChangesAsync();
-
-            var newValue = JsonSerializer.Serialize(branch);
-
-            var reason = new AuditLog
-            {
-                TableName = TableConstants.Branch,
-                RecordId = branch.BranchId.ToString(),
-                OldValue = oldValue,
-                NewValue = newValue,
-                AuditInfo = "Branch Name Updated",
-                EditBy = userId,
-                EditedAt = DateTime.UtcNow
-            };
-
-            _context.AuditLogs.Add(reason);
-            await _context.SaveChangesAsync();
+            await transaction.CommitAsync(cancellationToken);
         }
 
         public async Task<IEnumerable<BranchGetDto>> GetBranches(Guid? companyId = null, short ? branchId = null, CancellationToken cancellationToken = default)
@@ -130,41 +81,29 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchRepository
             }
 
             return await query.ToListAsync();
-        }       
+        }
 
-        public async Task DeleteBranch(short branchId, int userId, CancellationToken cancellationToken = default)
+        public async Task<bool> BranchExists(string branchName, CancellationToken cancellationToken = default)
         {
-            var branch = await _context.Branches.FindAsync(branchId);
-            if (branch == null) throw new KeyNotFoundException("Branch not found");
+            return await _context.Branches
+                .AnyAsync(b => b.BranchName.ToLower() == branchName.ToLower(), cancellationToken);
+        }
+        public async Task DeleteBranch(Branch branch, int userId, Guid companyId, CancellationToken cancellationToken = default)
+        {
+            if (branch == null)
+                throw new ArgumentNullException(nameof(branch), "branch cannot be null");
 
-            var oldValue = JsonSerializer.Serialize(branch);
-
-            branch.IsActive = false;
-            branch.EditedAt = DateTime.UtcNow;
-            branch.EditedBy = userId;
-
-            _context.Branches.Update(branch);
-            await _context.SaveChangesAsync();
-
-            var newValue = JsonSerializer.Serialize(branch);
-
-            var reason = new AuditLog
+            if (userId <= 0)
             {
-                TableName = TableConstants.Branch,
-                RecordId = branch.BranchId.ToString(),
-                OldValue = oldValue,
-                NewValue = newValue,
-                AuditInfo = "Branch marked as inactive (soft delete)",
-                EditedAt = DateTime.UtcNow,
-                EditBy = userId
-            };
+                throw new ArgumentNullException(nameof(userId));
+            }
+            await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
 
-            _context.AuditLogs.Add(reason);
-            await _context.SaveChangesAsync();
-
-            branch.ReasonId = reason.AuditId;
             _context.Branches.Update(branch);
-            await _context.SaveChangesAsync();
+            await _context.SaveChangesAsync(cancellationToken);
+
+            await transaction.CommitAsync(cancellationToken);
+
         }
     }
 }
