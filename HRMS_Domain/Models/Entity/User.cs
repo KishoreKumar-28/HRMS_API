@@ -55,7 +55,7 @@ public partial class User
 
     public DateOnly? JoiningDate { get; set; }
 
-    public Guid? CompanyId { get; set; }
+    public Guid CompanyId { get; set; }
 
     public virtual ICollection<AchievementType> AchievementTypeCreatedByNavigations { get; set; } = new List<AchievementType>();
 
@@ -85,10 +85,11 @@ public partial class User
 
     public virtual ICollection<AuthToken> AuthTokens { get; set; } = new List<AuthToken>();
 
+    public virtual Branch? Branch { get; set; }
+
     public virtual ICollection<Branch> BranchCreatedByNavigations { get; set; } = new List<Branch>();
 
     public virtual ICollection<Branch> BranchEditedByNavigations { get; set; } = new List<Branch>();
-  
 
     public virtual ICollection<CertificationCourse> CertificationCourses { get; set; } = new List<CertificationCourse>();
 
@@ -96,9 +97,7 @@ public partial class User
 
     public virtual ICollection<City> CityEditedByNavigations { get; set; } = new List<City>();
 
-    public virtual ICollection<Company> CompanyCreatedByNavigations { get; set; } = new List<Company>();
-
-    public virtual ICollection<Company> CompanyEditedByNavigations { get; set; } = new List<Company>();
+    public virtual Company Company { get; set; } = null!;
 
     public virtual ICollection<ContactAddress> ContactAddresses { get; set; } = new List<ContactAddress>();
 
@@ -125,7 +124,6 @@ public partial class User
     public virtual ICollection<Department> DepartmentEditedByNavigations { get; set; } = new List<Department>();
 
     public virtual Designation? Designation { get; set; }
-    public virtual Branch? Branch { get; set; }
 
     public virtual ICollection<Designation> DesignationCreatedByNavigations { get; set; } = new List<Designation>();
 
@@ -174,6 +172,12 @@ public partial class User
     public virtual ICollection<EmployeeReference> EmployeeReferenceEditedByNavigations { get; set; } = new List<EmployeeReference>();
 
     public virtual ICollection<EmployeeReference> EmployeeReferenceUsers { get; set; } = new List<EmployeeReference>();
+
+    public virtual ICollection<EventAttendee> EventAttendees { get; set; } = new List<EventAttendee>();
+
+    public virtual ICollection<EventPost> EventPosts { get; set; } = new List<EventPost>();
+
+    public virtual ICollection<Event> Events { get; set; } = new List<Event>();
 
     public virtual ICollection<Holiday> HolidayCreatedByNavigations { get; set; } = new List<Holiday>();
 
