@@ -198,7 +198,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 var reason = new AuditLog
                 {
                     TableName = nameof(User),
-                    RecordId = user.UserId,
+                    RecordId = user.UserId.ToString(),
                     OldValue = null,
                     NewValue = JsonSerializer.Serialize(user, new JsonSerializerOptions { IgnoreNullValues = true }),
                     AuditInfo = "Created new user",
@@ -299,7 +299,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 var reason = new AuditLog
                 {
                     TableName = nameof(User),
-                    RecordId = user.UserId,
+                    RecordId = user.UserId.ToString(),
                     OldValue = oldUserSnapshot,
                     NewValue = JsonSerializer.Serialize(new
                     {
@@ -373,7 +373,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 var reason = new AuditLog
                 {
                     TableName = nameof(User),
-                    RecordId = user.UserId,
+                    RecordId = user.UserId.ToString(),
                     OldValue = oldUserSnapshot,
                     NewValue = JsonSerializer.Serialize(new
                     {

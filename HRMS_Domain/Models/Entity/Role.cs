@@ -20,10 +20,8 @@ public partial class Role
     public DateTime? EditedAt { get; set; }
 
     public long? ReasonId { get; set; }
-
-    public short CompanyId { get; set; }
-
     public virtual Company Company { get; set; } = null!;
+    public Guid? CompanyId { get; set; }
 
     public virtual ICollection<MenuTransaction> MenuTransactions { get; set; } = new List<MenuTransaction>();
 

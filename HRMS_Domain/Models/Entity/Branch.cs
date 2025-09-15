@@ -9,7 +9,7 @@ public partial class Branch
 
     public string BranchName { get; set; } = null!;
 
-    public short CompanyId { get; set; }
+    public Guid CompanyId { get; set; }
 
     public bool? IsActive { get; set; }
 

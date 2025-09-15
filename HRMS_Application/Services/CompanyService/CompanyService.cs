@@ -1,4 +1,5 @@
 ﻿using HRMS_Application.Interfaces.ICompanyService;
+using HRMS_Domain.Models.DTOs.Company;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.ICompanyrepository;
 using System;
@@ -27,19 +28,19 @@ namespace HRMS_Application.Services.CompanyService
             await _repository.AddCompany(companyName, userId);
         }
 
-        public async Task DeleteCompany(short companyId, int userId)
+        public async Task DeleteCompany(Guid companyId, int userId)
         {
             await _repository.DeleteCompany(companyId, userId);
         }
 
-        public async Task UpdateCompany(short companyId, string companyName, int userId)
+        public async Task UpdateCompany(Guid companyId, string companyName, int userId)
         {
-            if(string.IsNullOrWhiteSpace(companyName) && companyId <= 0)
+            if(string.IsNullOrWhiteSpace(companyName) && companyId==Guid.Empty)
                 throw new ValidationException("Company name and CompanyId is required.");
             await _repository.UpdateCompany(companyId, companyName, userId);
         }
 
-        public async Task<IEnumerable<Company>> GetCompanies(short? id = null)
+        public async Task<IEnumerable<CompanyGetDto>> GetCompanies(Guid? id = null)
         {
             return await _repository.GetCompanies(id);
         }

@@ -1,0 +1,51 @@
+--------------------------------------------------
+Test Method : UpdateCoreSkill_ShouldEditSkill
+Status      : FAIL
+Http Code   : 404
+Timestamp   : 2025-09-12 11:23:48
+Input Data  : {"skillId":7,"newName":"UpdatedSkillName"}
+Error       : Skill not found
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetCoreSkillByStatus_ShouldReturn
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-12 11:23:48
+Input Data  : {"skillId":null,"statusId":3,"userId":4}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteCoreSkill_ShouldSoftDelete
+Status      : FAIL
+Http Code   : 404
+Timestamp   : 2025-09-12 11:23:48
+Input Data  : {"skillId":7,"userId":4}
+Error       : Skill not found
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : AddCoreSkill_ShouldCreateSkill
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-12 11:23:50
+Input Data  : {"SkillId":null,"SkillName":"IntegrationSkill","Notes":"Integration Notes","LevelOfProficiency":2}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetCoreSkills_ShouldReturnActiveSkills
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-12 11:23:50
+Input Data  : {"userId":4}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateCoreSkillStatus_ShouldChangeStatus
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-12 11:23:50
+Input Data  : {"skillId":1,"statusId":3,"userId":4}
+Error       : Core Skill not found.
+--------------------------------------------------
+

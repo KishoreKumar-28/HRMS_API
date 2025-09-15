@@ -15,7 +15,7 @@ public partial class Holiday
 
     public DateOnly Date { get; set; }
 
-    public short CompanyId { get; set; }
+    public Guid CompanyId { get; set; }
 
     public short? BranchId { get; set; }
 

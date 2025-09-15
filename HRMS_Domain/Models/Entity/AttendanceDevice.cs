@@ -15,7 +15,11 @@ public partial class AttendanceDevice
 
     public int CreatedBy { get; set; }
 
-    public TimeOnly CreatedAt { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+
+    public int? EditedBy { get; set; }
+
+    public DateTime? EditedAt { get; set; }
 
     public virtual ICollection<AttendancePunch> AttendancePunches { get; set; } = new List<AttendancePunch>();
 

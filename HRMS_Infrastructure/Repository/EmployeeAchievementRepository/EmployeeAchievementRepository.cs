@@ -53,7 +53,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeAchievementRepository
             var reason = new AuditLog
             {
                 TableName = TableConstants.EmployeeAchievement,
-                RecordId = employeeAchievement.AchievementId,
+                RecordId = employeeAchievement.AchievementId.ToString(),
                 OldValue = null,
                 NewValue = newValueJson,
                 AuditInfo = "New Employee Achievement Added",
@@ -108,7 +108,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeAchievementRepository
             var reason = new AuditLog
             {
                 TableName = TableConstants.EmployeeAchievement,
-                RecordId = existingAchievement.AchievementId,
+                RecordId = existingAchievement.AchievementId.ToString(),
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 AuditInfo = "Employee Achievement Updated",
@@ -119,7 +119,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeAchievementRepository
             _context.AuditLogs.Add(reason);
             await _context.SaveChangesAsync(cancellationToken);
 
-            existingAchievement.ReasonId = reason.RecordId;
+            existingAchievement.ReasonId = reason.AuditId;
             _context.EmployeeAchievements.Update(existingAchievement);
             await _context.SaveChangesAsync(cancellationToken);
 
@@ -135,8 +135,8 @@ namespace HRMS_Infrastructure.Repository.EmployeeAchievementRepository
                         join achievementType in _context.AchievementTypes on achievement.AchievementTypeId equals achievementType.AchievementTypeId
                         join editedBy in _context.Users on achievement.EditedBy equals editedBy.UserId into editedByGroup
                         from editedBy in editedByGroup.DefaultIfEmpty()
-                        join reason in _context.AuditLogs on achievement.ReasonId equals reason.RecordId into reasonGroup
-                        from reason in reasonGroup.DefaultIfEmpty()
+                       
+                       
 
                         where achievement.IsActive == true && achievement.UserId == userId
                         select new EmployeeArchievementGetDto
@@ -155,7 +155,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeAchievementRepository
                             CreatedByName = createdBy.UserName,
                             EditedByName = editedBy != null ? editedBy.UserName : null,
                             UserName = user.UserName,
-                            ReasonText = reason != null ? reason.AuditInfo : null
+                            
                         };
 
             if (achievementId.HasValue && achievementId.Value > 0)
@@ -196,7 +196,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeAchievementRepository
             var reason = new AuditLog
             {
                 TableName = TableConstants.EmployeeAchievement,
-                RecordId = existingAchievement.AchievementId,
+                RecordId = existingAchievement.AchievementId.ToString(),
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 AuditInfo = "Employee Achievement Deleted",
@@ -275,7 +275,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeAchievementRepository
             var reason = new AuditLog
             {
                 TableName = TableConstants.EmployeeAchievement,
-                RecordId = employeeAchievement.AchievementId,
+                RecordId = employeeAchievement.AchievementId.ToString(),
                 OldValue = oldValue,
                 NewValue = newValue,
                 AuditInfo = $"{newStatus.StatusAction} Employee Achievement",

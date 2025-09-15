@@ -59,7 +59,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
             _db.AttendanceStatusMasters.Add(e);
             await _db.SaveChangesAsync(ct);
-            await _reason.AddAsync("AttendanceStatusMaster", e.StatusId, null, e, $"[CREATE] {reasonText}", createdBy, ct);
+            await _reason.AddAsync("AttendanceStatusMaster", e.StatusId.ToString(), null, e, $"[CREATE] {reasonText}", createdBy, ct);
             await tx.CommitAsync(ct);
 
             return new StatusOutDto(e.StatusId, e.StatusCode, e.StatusName, e.IsCountedAsPresent, e.IsDeductible, e.IsActive);
@@ -83,7 +83,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
             await _db.SaveChangesAsync(ct);
-            await _reason.AddAsync("AttendanceStatusMaster", e.StatusId, old, e, $"[UPDATE] {reasonText}", editedBy, ct);
+            await _reason.AddAsync("AttendanceStatusMaster", e.StatusId.ToString(), old, e, $"[UPDATE] {reasonText}", editedBy, ct);
             await tx.CommitAsync(ct);
 
             return new StatusOutDto(e.StatusId, e.StatusCode, e.StatusName, e.IsCountedAsPresent, e.IsDeductible, e.IsActive);
@@ -104,7 +104,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
             await _db.SaveChangesAsync(ct);
-            await _reason.AddAsync("AttendanceStatusMaster", e.StatusId, old, new { e.StatusId, e.IsActive }, $"[ACTIVATE] {reasonText}", editedBy, ct);
+            await _reason.AddAsync("AttendanceStatusMaster", e.StatusId.ToString(), old, new { e.StatusId, e.IsActive }, $"[ACTIVATE] {reasonText}", editedBy, ct);
             await tx.CommitAsync(ct);
         }
 
@@ -125,7 +125,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
             await _db.SaveChangesAsync(ct);
-            await _reason.AddAsync("AttendanceStatusMaster", e.StatusId, old, new { e.StatusId, e.IsActive }, $"[DELETE] {reasonText}", editedBy, ct);
+            await _reason.AddAsync("AttendanceStatusMaster", e.StatusId.ToString(), old, new { e.StatusId, e.IsActive }, $"[DELETE] {reasonText}", editedBy, ct);
             await tx.CommitAsync(ct);
         }
     }

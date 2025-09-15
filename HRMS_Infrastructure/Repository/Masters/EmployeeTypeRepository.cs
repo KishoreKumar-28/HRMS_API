@@ -34,7 +34,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 var reason = new AuditLog
                 {
                     TableName = _context.Model.FindEntityType(typeof(EmployeeType))?.GetTableName(),
-                    RecordId = empType.EmpTypeId,
+                    RecordId = empType.EmpTypeId.ToString(),
                     OldValue = null,
                     NewValue = JsonSerializer.Serialize(employeeTypeDto),
                     AuditInfo = $"Created Employee Type: {employeeTypeDto.EmpTypeName}",
@@ -48,7 +48,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 await _context.SaveChangesAsync();
 
                 // Now that EmpTypeId is generated, update RecordId
-                reason.RecordId = empType.EmpTypeId;
+                reason.RecordId = empType.EmpTypeId.ToString();
                 empType.ReasonId = reason.AuditId;
 
                 _context.EmployeeTypes.Update(empType);
@@ -80,7 +80,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 var reason = new AuditLog
                 {
                     TableName = _context.Model.FindEntityType(typeof(EmployeeType))?.GetTableName(),
-                    RecordId = employeeTypeId,
+                    RecordId = employeeTypeId.ToString(),
                     OldValue = JsonSerializer.Serialize(empType),
                     NewValue = null,
                     AuditInfo = $"Deleted Employee Type: {empType.EmpTypeName}",
@@ -165,7 +165,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 var reason = new AuditLog
                 {
                     TableName = _context.Model.FindEntityType(typeof(EmployeeType))?.GetTableName(),
-                    RecordId = empType.EmpTypeId,
+                    RecordId = empType.EmpTypeId.ToString(),
                     AuditInfo = $"Updated Employee Type: {empType.EmpTypeName}",
                     OldValue = oldValue,
                     NewValue = newValue,

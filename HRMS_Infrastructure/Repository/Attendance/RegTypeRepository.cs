@@ -57,7 +57,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
             _db.RegularizationTypeMasters.Add(e);
             await _db.SaveChangesAsync(ct);
-            await _reason.AddAsync("RegularizationTypeMaster", e.RegularizationTypeId, null, e, $"[CREATE] {reasonText}", createdBy, ct);
+            await _reason.AddAsync("RegularizationTypeMaster", e.RegularizationTypeId.ToString(), null, e, $"[CREATE] {reasonText}", createdBy, ct);
             await tx.CommitAsync(ct);
 
             return new RegTypeOutDto(e.RegularizationTypeId, e.RegularizationTypeCode, e.RegularizationTypeName, e.RequiresManagerApproval, e.IsActive);
@@ -80,7 +80,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
             await _db.SaveChangesAsync(ct);
-            await _reason.AddAsync("RegularizationTypeMaster", e.RegularizationTypeId, old, e, $"[UPDATE] {reasonText}", editedBy, ct);
+            await _reason.AddAsync("RegularizationTypeMaster", e.RegularizationTypeId.ToString(), old, e, $"[UPDATE] {reasonText}", editedBy, ct);
             await tx.CommitAsync(ct);
 
             return new RegTypeOutDto(e.RegularizationTypeId, e.RegularizationTypeCode, e.RegularizationTypeName, e.RequiresManagerApproval, e.IsActive);
@@ -101,7 +101,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
             await _db.SaveChangesAsync(ct);
-            await _reason.AddAsync("RegularizationTypeMaster", e.RegularizationTypeId, old, new { e.RegularizationTypeId, e.IsActive }, $"[ACTIVATE] {reasonText}", editedBy, ct);
+            await _reason.AddAsync("RegularizationTypeMaster", e.RegularizationTypeId.ToString(), old, new { e.RegularizationTypeId, e.IsActive }, $"[ACTIVATE] {reasonText}", editedBy, ct);
             await tx.CommitAsync(ct);
         }
 
@@ -122,7 +122,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
             await _db.SaveChangesAsync(ct);
-            await _reason.AddAsync("RegularizationTypeMaster", e.RegularizationTypeId, old, new { e.RegularizationTypeId, e.IsActive }, $"[DELETE] {reasonText}", editedBy, ct);
+            await _reason.AddAsync("RegularizationTypeMaster", e.RegularizationTypeId.ToString(), old, new { e.RegularizationTypeId, e.IsActive }, $"[DELETE] {reasonText}", editedBy, ct);
             await tx.CommitAsync(ct);
         }
     }
