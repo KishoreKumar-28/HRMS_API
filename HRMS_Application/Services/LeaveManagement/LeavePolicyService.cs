@@ -20,7 +20,7 @@ namespace HRMS_Application.Services.LeaveManagement
             throw new NotImplementedException();
         }
 
-        public Task<bool> DeleteLeavePolicyAsync(int leavePolicyId)
+        public Task<bool> DeleteLeavePolicyAsync(int leavePolicyId, int deletedBy)
         {
             throw new NotImplementedException();
         }
@@ -30,7 +30,7 @@ namespace HRMS_Application.Services.LeaveManagement
             throw new NotImplementedException();
         }
 
-        public Task<LeavePolicyDto> GetLeavePolicyAsync(int? empTypeId, int? leaveTypeId)
+        public Task<IEnumerable<LeavePolicyDto>> GetLeavePolicyAsync(int? empTypeId, int? leaveTypeId)
         {
             throw new NotImplementedException();
         }

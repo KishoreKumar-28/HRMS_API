@@ -126,8 +126,10 @@ namespace HRMS_API.Controllers.LeaveManagement
             var leavePolicy = await _service.GetLeavePolicyByIdAsync(id);
             if (leavePolicy == null)
                 return NotFound();
+            
+            var userId = _user.UserIdInt();
 
-            await _service.DeleteLeavePolicyAsync(id);
+            await _service.DeleteLeavePolicyAsync(id, userId);
 
             return NoContent();
         }
