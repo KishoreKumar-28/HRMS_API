@@ -135,20 +135,22 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<Team> Teams { get; set; }
 
     public virtual DbSet<User> Users { get; set; }
-
+    public virtual DbSet<AuditLog> AuditLogs { get; set; }
     public virtual DbSet<WeekSchedule> WeekSchedules { get; set; }
 
-    public virtual DbSet<AuditLog> AuditLogs { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.HasPostgresExtension("uuid-ossp");
-
         modelBuilder.Entity<AuditLog>(entity =>
+
         {
-            entity.ToTable("AuditLog"); // Parent partitioned table
+
+            entity.ToTable("AuditLog"); 
             entity.HasKey(e => e.AuditId);
+
         });
+
+        modelBuilder.HasPostgresExtension("uuid-ossp");
 
         modelBuilder.Entity<AchievementType>(entity =>
         {
@@ -703,7 +705,8 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasOne(d => d.Company).WithMany(p => p.Departments)
                 .HasForeignKey(d => d.CompanyId)
-                .HasConstraintName("fk_teams_company");
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_role_company");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.DepartmentCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
@@ -729,7 +732,8 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasOne(d => d.Company).WithMany(p => p.Designations)
                 .HasForeignKey(d => d.CompanyId)
-                .HasConstraintName("fk_teams_company");
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_role_company");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.DesignationCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
@@ -1555,7 +1559,8 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasOne(d => d.Company).WithMany(p => p.Roles)
                 .HasForeignKey(d => d.CompanyId)
-                .HasConstraintName("fk_teams_company");
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_role_company");
         });
 
         modelBuilder.Entity<Shift>(entity =>
@@ -1665,7 +1670,8 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasOne(d => d.Company).WithMany(p => p.Teams)
                 .HasForeignKey(d => d.CompanyId)
-                .HasConstraintName("fk_teams_company");
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_role_company");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.TeamCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
