@@ -137,20 +137,22 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<Team> Teams { get; set; }
 
     public virtual DbSet<User> Users { get; set; }
-
     public virtual DbSet<AuditLog> AuditLogs { get; set; }
-
     public virtual DbSet<WeekSchedule> WeekSchedules { get; set; }
+
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.HasPostgresExtension("uuid-ossp");
-
         modelBuilder.Entity<AuditLog>(entity =>
+
         {
-            entity.ToTable("AuditLog"); // Parent partitioned table
+
+            entity.ToTable("AuditLog"); 
             entity.HasKey(e => e.AuditId);
+
         });
+
+        modelBuilder.HasPostgresExtension("uuid-ossp");
 
         modelBuilder.Entity<AchievementType>(entity =>
         {
