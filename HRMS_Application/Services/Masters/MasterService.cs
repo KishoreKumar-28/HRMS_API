@@ -25,24 +25,25 @@ namespace HRMS_Application.Services.Masters
             _auditRepository = auditRepository;
         }
 
-        public async Task<IEnumerable<Role>> GetRolesAsync(short? id, string? name, CancellationToken ct = default)
+        public async Task<IEnumerable<Role>> GetRolesAsync(short? id, string? name, Guid companyId, CancellationToken ct = default)
         {
-            return await _masterRepository.GetRolesAsync(id, name, ct);
+            var roles = await _masterRepository.GetRolesAsync(id, name, companyId, ct);
+            return roles;
         }
 
-        public async Task AddRoleAsync(string roleName, int userId, CancellationToken ct = default)
+        public async Task AddRoleAsync(string roleName, int userId, Guid companyId, CancellationToken ct = default)
         {
             if (string.IsNullOrWhiteSpace(roleName))
                 throw new ArgumentException("RoleName cannot be null or empty", nameof(roleName));
 
-            var existingRoles = await _masterRepository.GetRolesAsync(null, roleName, ct);
+            var existingRoles = await _masterRepository.GetRolesAsync(null, roleName, companyId, ct);
             if (existingRoles.Any(r => r.RoleName.Equals(roleName, StringComparison.OrdinalIgnoreCase)))
-                throw new InvalidOperationException($"Role '{roleName}' already exists.");
+                throw new InvalidOperationException($"Role '{roleName}' already exists for this company.");
 
             var role = new Role
             {
                 RoleName = roleName,
-                CompanyId = Guid.Parse("b875bb95-e2c6-4415-bdd0-da6d8b659193"),
+                CompanyId = companyId,
                 IsActive = true,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow
@@ -55,7 +56,7 @@ namespace HRMS_Application.Services.Masters
                 role.RoleId.ToString(),
                 null,
                 JsonSerializer.Serialize(role),
-                "Role Created",
+               reasonText: "Role Created",
                 userId,
                 ct);
 
@@ -63,18 +64,19 @@ namespace HRMS_Application.Services.Masters
             await _masterRepository.UpdateRoleAsync(role, ct);
         }
 
-        public async Task<bool> UpdateRoleAsync(short id, string roleName, int userId, CancellationToken ct = default)
+
+        public async Task<bool> UpdateRoleAsync(short id, string roleName, int userId, Guid companyId, CancellationToken ct = default)
         {
             if (string.IsNullOrWhiteSpace(roleName))
                 throw new ArgumentException("RoleName cannot be null or empty", nameof(roleName));
 
-            var existingRoles = await _masterRepository.GetRolesAsync(null, roleName, ct);
+            var existingRoles = await _masterRepository.GetRolesAsync(null, roleName, companyId, ct);
             if (existingRoles.Any(r => r.RoleId != id && r.RoleName.Equals(roleName, StringComparison.OrdinalIgnoreCase)))
-                throw new InvalidOperationException($"Role '{roleName}' already exists.");
+                throw new InvalidOperationException($"Role '{roleName}' already exists for this company.");
 
             var role = await _masterRepository.GetRoleByIdAsync(id, ct);
-            if (role == null)
-                throw new InvalidOperationException($"Role with Id {id} not found for update.");
+            if (role == null || role.CompanyId != companyId) // 🔑 make sure company matches
+                throw new InvalidOperationException($"Role with Id {id} not found for update in this company.");
 
             var oldValueJson = JsonSerializer.Serialize(role);
 
@@ -100,6 +102,7 @@ namespace HRMS_Application.Services.Masters
 
             return true;
         }
+
 
         public async Task<bool> DeleteRoleAsync(short id, int userId, CancellationToken ct = default)
         {
@@ -452,24 +455,29 @@ namespace HRMS_Application.Services.Masters
 
             return true;
         }
-        public async Task<IEnumerable<Department>> GetDepartmentsAsync(short? id, string? name, CancellationToken ct = default)
+        public async Task<IEnumerable<Department>> GetDepartmentsAsync(Guid companyId, short? id, string? name, CancellationToken ct = default)
         {
-            return await _masterRepository.GetDepartmentsAsync(id, name, ct);
+            var query = await _masterRepository.GetDepartmentsAsync(id, name, ct);
+            return query.Where(d => d.CompanyId == companyId);
         }
 
-        public async Task AddDepartmentAsync(string departmentName, int userId, CancellationToken ct = default)
+        public async Task AddDepartmentAsync(Guid companyId, string departmentName, int userId, CancellationToken ct = default)
         {
             if (string.IsNullOrWhiteSpace(departmentName))
                 throw new ArgumentException("DepartmentName cannot be null or empty", nameof(departmentName));
 
             var existingDepartments = await _masterRepository.GetDepartmentsAsync(null, departmentName, ct);
-            if (existingDepartments.Any(d => d.DepartmentName.Equals(departmentName, StringComparison.OrdinalIgnoreCase)))
-                throw new InvalidOperationException($"Department '{departmentName}' already exists.");
+            if (existingDepartments.Any(d =>
+                d.CompanyId == companyId &&
+                d.DepartmentName.Equals(departmentName, StringComparison.OrdinalIgnoreCase)))
+            {
+                throw new InvalidOperationException($"Department '{departmentName}' already exists for this company.");
+            }
 
             var department = new Department
             {
                 DepartmentName = departmentName,
-                CompanyId = Guid.Parse("b875bb95-e2c6-4415-bdd0-da6d8b659193"),
+                CompanyId = companyId,
                 IsActive = true,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow
@@ -490,17 +498,22 @@ namespace HRMS_Application.Services.Masters
             await _masterRepository.UpdateDepartmentAsync(department, ct);
         }
 
-        public async Task<bool> UpdateDepartmentAsync(short id, string departmentName, int userId, CancellationToken ct = default)
+        public async Task<bool> UpdateDepartmentAsync(Guid companyId, short id, string departmentName, int userId, CancellationToken ct = default)
         {
             if (string.IsNullOrWhiteSpace(departmentName))
                 throw new ArgumentException("DepartmentName cannot be null or empty", nameof(departmentName));
 
-            var existingDepartments = await _masterRepository.GetDepartmentsAsync(null, departmentName, ct);
-            if (existingDepartments.Any(d => d.DepartmentId != id && d.DepartmentName.Equals(departmentName, StringComparison.OrdinalIgnoreCase)))
-                throw new InvalidOperationException($"Department '{departmentName}' already exists.");
-
             var department = await _masterRepository.GetDepartmentByIdAsync(id, ct);
-            if (department == null) return false;
+            if (department == null || department.CompanyId != companyId) return false;
+
+            var existingDepartments = await _masterRepository.GetDepartmentsAsync(null, departmentName, ct);
+            if (existingDepartments.Any(d =>
+                d.CompanyId == companyId &&
+                d.DepartmentId != id &&
+                d.DepartmentName.Equals(departmentName, StringComparison.OrdinalIgnoreCase)))
+            {
+                throw new InvalidOperationException($"Department '{departmentName}' already exists for this company.");
+            }
 
             var oldValueJson = JsonSerializer.Serialize(department);
 
@@ -525,13 +538,13 @@ namespace HRMS_Application.Services.Masters
             return true;
         }
 
-        public async Task<bool> DeleteDepartmentAsync(short id, int userId, CancellationToken ct = default)
+        public async Task<bool> DeleteDepartmentAsync(Guid companyId, short id, int userId, CancellationToken ct = default)
         {
             if (id <= 0)
                 throw new ArgumentException("Id must be greater than 0", nameof(id));
 
             var department = await _masterRepository.GetDepartmentByIdAsync(id, ct);
-            if (department == null) return false;
+            if (department == null || department.CompanyId != companyId) return false;
 
             var oldValueJson = JsonSerializer.Serialize(department);
 
@@ -556,23 +569,29 @@ namespace HRMS_Application.Services.Masters
             return true;
         }
 
-        public async Task<IEnumerable<Designation>> GetDesignationsAsync(short? id, string? name, CancellationToken ct = default)
+        public async Task<IEnumerable<Designation>> GetDesignationsAsync(Guid companyId, short? id, string? name, CancellationToken ct = default)
         {
-            return await _masterRepository.GetDesignationsAsync(id, name, ct);
+            var query = await _masterRepository.GetDesignationsAsync(id, name, ct);
+            return query.Where(d => d.CompanyId == companyId && d.IsActive);
         }
 
-        public async Task AddDesignationAsync(string designationName, int userId, CancellationToken ct = default)
+        public async Task AddDesignationAsync(Guid companyId, string designationName, int userId, CancellationToken ct = default)
         {
             if (string.IsNullOrWhiteSpace(designationName))
                 throw new ArgumentException("DesignationName cannot be null or empty.", nameof(designationName));
 
             var existingDesignations = await _masterRepository.GetDesignationsAsync(null, designationName, ct);
-            if (existingDesignations.Any(d => d.DesignationName.Equals(designationName, StringComparison.OrdinalIgnoreCase)))
-                throw new InvalidOperationException($"Designation '{designationName}' already exists.");
+            if (existingDesignations.Any(d =>
+                d.CompanyId == companyId &&
+                d.DesignationName.Equals(designationName, StringComparison.OrdinalIgnoreCase)))
+            {
+                throw new InvalidOperationException($"Designation '{designationName}' already exists for this company.");
+            }
 
             var designation = new Designation
             {
                 DesignationName = designationName,
+                CompanyId = companyId,
                 IsActive = true,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow
@@ -580,7 +599,6 @@ namespace HRMS_Application.Services.Masters
 
             designation = await _masterRepository.AddDesignationAsync(designation, ct);
 
-            // Audit log
             var auditId = await _auditRepository.AddAsync(
                 nameof(Designation),
                 designation.DesignationId.ToString(),
@@ -595,18 +613,23 @@ namespace HRMS_Application.Services.Masters
             await _masterRepository.UpdateDesignationAsync(designation, ct);
         }
 
-        public async Task<bool> UpdateDesignationAsync(short id, string designationName, int userId, CancellationToken ct = default)
+        public async Task<bool> UpdateDesignationAsync(Guid companyId, short id, string designationName, int userId, CancellationToken ct = default)
         {
             if (string.IsNullOrWhiteSpace(designationName))
                 throw new ArgumentException("DesignationName cannot be null or empty.", nameof(designationName));
 
-            var existingDesignations = await _masterRepository.GetDesignationsAsync(null, designationName, ct);
-            if (existingDesignations.Any(d => d.DesignationId != id && d.DesignationName.Equals(designationName, StringComparison.OrdinalIgnoreCase)))
-                throw new InvalidOperationException($"Designation '{designationName}' already exists.");
-
             var designation = await _masterRepository.GetDesignationByIdAsync(id, ct);
-            if (designation == null)
+            if (designation == null || designation.CompanyId != companyId)
                 return false;
+
+            var existingDesignations = await _masterRepository.GetDesignationsAsync(null, designationName, ct);
+            if (existingDesignations.Any(d =>
+                d.CompanyId == companyId &&
+                d.DesignationId != id &&
+                d.DesignationName.Equals(designationName, StringComparison.OrdinalIgnoreCase)))
+            {
+                throw new InvalidOperationException($"Designation '{designationName}' already exists for this company.");
+            }
 
             var oldValueJson = JsonSerializer.Serialize(designation);
 
@@ -616,7 +639,6 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.UpdateDesignationAsync(designation, ct);
 
-            // Audit log
             var auditId = await _auditRepository.AddAsync(
                 nameof(Designation),
                 designation.DesignationId.ToString(),
@@ -633,13 +655,13 @@ namespace HRMS_Application.Services.Masters
             return true;
         }
 
-        public async Task<bool> DeleteDesignationAsync(short id, int userId, CancellationToken ct = default)
+        public async Task<bool> DeleteDesignationAsync(Guid companyId, short id, int userId, CancellationToken ct = default)
         {
             if (id <= 0)
                 throw new ArgumentException("Id must be greater than 0.", nameof(id));
 
             var designation = await _masterRepository.GetDesignationByIdAsync(id, ct);
-            if (designation == null)
+            if (designation == null || designation.CompanyId != companyId)
                 return false;
 
             var oldValueJson = JsonSerializer.Serialize(designation);
@@ -650,7 +672,6 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.DeleteDesignationAsync(designation, ct);
 
-            // Audit log
             var auditId = await _auditRepository.AddAsync(
                 nameof(Designation),
                 designation.DesignationId.ToString(),
@@ -777,22 +798,23 @@ namespace HRMS_Application.Services.Masters
             return true;
         }
 
-        public async Task<IEnumerable<Team>> GetTeamsAsync(short? id, string? name, CancellationToken ct = default)
+        public async Task<IEnumerable<Team>> GetTeamsAsync(Guid companyId, short? id, string? name, CancellationToken ct = default)
         {
-            return await _masterRepository.GetTeamsAsync(id, name, ct);
+            return await _masterRepository.GetTeamsAsync( id, name, ct);
         }
 
-        public async Task AddTeamAsync(string teamName, int userId, CancellationToken ct = default)
+        public async Task AddTeamAsync(Guid companyId, string teamName, int userId, CancellationToken ct = default)
         {
             if (string.IsNullOrWhiteSpace(teamName))
                 throw new ArgumentException("TeamName cannot be null or empty.", nameof(teamName));
 
-            var existingTeams = await _masterRepository.GetTeamsAsync(null, teamName, ct);
+            var existingTeams = await _masterRepository.GetTeamsAsync( null, teamName, ct);
             if (existingTeams.Any(t => t.TeamName.Equals(teamName, StringComparison.OrdinalIgnoreCase)))
                 throw new InvalidOperationException($"Team '{teamName}' already exists.");
 
             var team = new Team
             {
+                CompanyId = companyId,
                 TeamName = teamName,
                 IsActive = true,
                 CreatedBy = userId,
@@ -816,13 +838,14 @@ namespace HRMS_Application.Services.Masters
             await _masterRepository.UpdateTeamAsync(team, ct);
         }
 
-        public async Task<bool> UpdateTeamAsync(short id, string teamName, int userId, CancellationToken ct = default)
+        public async Task<bool> UpdateTeamAsync(Guid companyId, short id, string teamName, int userId, CancellationToken ct = default)
         {
             if (string.IsNullOrWhiteSpace(teamName))
                 throw new ArgumentException("TeamName cannot be null or empty.", nameof(teamName));
 
             var existingTeams = await _masterRepository.GetTeamsAsync(null, teamName, ct);
-            if (existingTeams.Any(t => t.TeamId != id && t.TeamName.Equals(teamName, StringComparison.OrdinalIgnoreCase)))
+            if (existingTeams.Any(t => t.TeamId != id &&
+                                       t.TeamName.Equals(teamName, StringComparison.OrdinalIgnoreCase)))
                 throw new InvalidOperationException($"Team '{teamName}' already exists.");
 
             var team = await _masterRepository.GetTeamByIdAsync(id, ct);
@@ -853,12 +876,12 @@ namespace HRMS_Application.Services.Masters
             return true;
         }
 
-        public async Task<bool> DeleteTeamAsync(short id, int userId, CancellationToken ct = default)
+        public async Task<bool> DeleteTeamAsync(Guid companyId, short id, int userId, CancellationToken ct = default)
         {
             if (id <= 0)
                 throw new ArgumentException("Id must be greater than 0.", nameof(id));
 
-            var team = await _masterRepository.GetTeamByIdAsync(id, ct);
+            var team = await _masterRepository.GetTeamByIdAsync( id,ct);
             if (team == null) return false;
 
             var oldValueJson = JsonSerializer.Serialize(team);
@@ -885,6 +908,7 @@ namespace HRMS_Application.Services.Masters
 
             return true;
         }
+
 
 
 

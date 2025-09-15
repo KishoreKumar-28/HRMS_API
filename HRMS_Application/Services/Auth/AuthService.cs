@@ -33,28 +33,31 @@ namespace HRMS_Application.Services.Auth
 
             var roleName = await _repo.GetRoleNameAsync(user.RoleId, ct);
 
+
             var identity = new JwtIdentity
             {
                 UserId = user.UserId.ToString(),
                 UserName = user.UserName,
                 Email = user.Email,
+                RoleId = user.RoleId,
+                RoleName = roleName,
+                CompanyId = user.CompanyId,
+                CompanyName = user.Company.Name?? string.Empty,
+                BranchId = user.BranchId ?? 0,
+                BranchName = user.Branch.BranchName ?? string.Empty,
                 Roles = roleName is null ? Array.Empty<string>() : new[] { roleName }
             };
 
             var (access, accessExp) = _jwt.CreateAccessToken(identity);
-            var refresh = _jwt.CreateRefreshToken(); 
+            var refresh = _jwt.CreateRefreshToken();
             var refreshExp = DateTimeOffset.UtcNow.AddDays(_opt.RefreshTokenDays);
-
 
             await _repo.StoreRefreshTokenAsync(user.UserId, refresh, refreshExp, null, null, null, ct);
 
-            var usr = new UserSummary(user.UserId, user.UserName, user.Email, user.RoleId, roleName);
-            return new AuthResponse(access, accessExp, refresh, usr);
+            return new AuthResponse(access, accessExp, refresh, refreshExp);
         }
 
-        public async Task<(string accessToken, DateTimeOffset accessExpiresAt,
-                           string refreshToken, DateTimeOffset refreshExpiresAt)>
-        RefreshAsync(string? rawRefreshToken, string? ip, string? userAgent, CancellationToken ct = default)
+        public async Task<AuthResponse> RefreshAsync(string? rawRefreshToken, string? ip, string? userAgent, CancellationToken ct = default)
         {
             if (string.IsNullOrWhiteSpace(rawRefreshToken))
                 throw new UnauthorizedAccessException("Missing refresh token.");
@@ -72,6 +75,12 @@ namespace HRMS_Application.Services.Auth
                 UserId = user.UserId.ToString(),
                 UserName = user.UserName,
                 Email = user.Email,
+                RoleId = user.RoleId,
+                RoleName = roleName,
+                CompanyId = user.CompanyId,
+                CompanyName = user.Company.Name ?? string.Empty,
+                BranchId = user.BranchId ?? 0,
+                BranchName = user.Branch.BranchName ?? string.Empty,
                 Roles = roleName is null ? Array.Empty<string>() : new[] { roleName }
             };
 
@@ -81,7 +90,7 @@ namespace HRMS_Application.Services.Auth
 
             await _repo.RotateRefreshTokenAsync(current.Id, current.UserId, newRefresh, newRefreshExp, ip, userAgent, current.DeviceId, ct);
 
-            return (newAccess, newAccessExp, newRefresh, newRefreshExp);
+            return new AuthResponse(newAccess, newAccessExp, newRefresh, newRefreshExp);
         }
 
         public async Task LogoutAsync(string? rawRefreshToken, CancellationToken ct = default)

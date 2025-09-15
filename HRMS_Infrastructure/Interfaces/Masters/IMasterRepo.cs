@@ -8,7 +8,7 @@ namespace HRMS_Infrastructure.Interfaces.Masters
 {
     public interface IMasterRepo
     {
-        Task<IEnumerable<Role>> GetRolesAsync(short? id, string? name, CancellationToken ct = default);
+        Task<IEnumerable<Role>> GetRolesAsync(short? id, string? name, Guid companyId, CancellationToken ct = default);
         Task<Role?> GetRoleByIdAsync(short id, CancellationToken ct = default);
         Task<Role> AddRoleAsync(Role role, CancellationToken ct = default);
         Task UpdateRoleAsync(Role role, CancellationToken ct = default);

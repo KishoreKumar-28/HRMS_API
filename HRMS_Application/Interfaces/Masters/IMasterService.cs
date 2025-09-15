@@ -10,9 +10,9 @@ namespace HRMS_Application.Interfaces.Masters
     public interface IMasterService
     {
 
-        Task<IEnumerable<Role>> GetRolesAsync(short? id, string? name, CancellationToken ct = default);
-        Task AddRoleAsync(string roleName, int userId, CancellationToken ct = default);
-        Task<bool> UpdateRoleAsync(short id, string roleName, int userId, CancellationToken ct = default);
+        Task<IEnumerable<Role>> GetRolesAsync(short? id, string? name, Guid companyId, CancellationToken ct = default);
+        Task AddRoleAsync(string roleName, int userId, Guid companyId, CancellationToken ct = default);
+        Task<bool> UpdateRoleAsync(short id, string roleName, int userId, Guid companyId, CancellationToken ct = default);
         Task<bool> DeleteRoleAsync(short id, int userId, CancellationToken ct = default);
         Task<IEnumerable<Country>> GetCountriesAsync(short? id, string? name, CancellationToken ct = default);
 
@@ -29,25 +29,50 @@ namespace HRMS_Application.Interfaces.Masters
         Task AddCityAsync(string cityName, int userId, CancellationToken ct = default);
         Task<bool> UpdateCityAsync(short id, string cityName, int userId, CancellationToken ct = default);
         Task<bool> DeleteCityAsync(short id, int userId, CancellationToken ct = default);
-        Task<IEnumerable<Department>> GetDepartmentsAsync(short? id, string? name, CancellationToken ct = default);
+        Task<IEnumerable<Department>> GetDepartmentsAsync(Guid companyId, short? id, string? name, CancellationToken ct = default);
 
-        Task AddDepartmentAsync(string departmentName, int userId, CancellationToken ct = default);
+        Task AddDepartmentAsync(Guid companyId, string departmentName, int userId, CancellationToken ct = default);
 
-        Task<bool> UpdateDepartmentAsync(short id, string departmentName, int userId, CancellationToken ct = default);
+        Task<bool> UpdateDepartmentAsync(Guid companyId, short id, string departmentName, int userId, CancellationToken ct = default);
 
-        Task<bool> DeleteDepartmentAsync(short id, int userId, CancellationToken ct = default);
-        Task<IEnumerable<Designation>> GetDesignationsAsync(short? id, string? name, CancellationToken ct = default);
-        Task AddDesignationAsync(string designationName, int userId, CancellationToken ct = default);
-        Task<bool> UpdateDesignationAsync(short id, string designationName, int userId, CancellationToken ct = default);
-        Task<bool> DeleteDesignationAsync(short id, int userId, CancellationToken ct = default);
+        Task<bool> DeleteDepartmentAsync(Guid companyId, short id, int userId, CancellationToken ct = default);
+        
+            Task<IEnumerable<Designation>> GetDesignationsAsync(
+                Guid companyId,
+                short? id,
+                string? name,
+                CancellationToken ct = default);
+
+            Task AddDesignationAsync(
+                Guid companyId,
+                string designationName,
+                int userId,
+                CancellationToken ct = default);
+
+            Task<bool> UpdateDesignationAsync(
+                Guid companyId,
+                short id,
+                string designationName,
+                int userId,
+                CancellationToken ct = default);
+
+            Task<bool> DeleteDesignationAsync(
+                Guid companyId,
+                short id,
+                int userId,
+                CancellationToken ct = default);
+      
         Task<IEnumerable<Language>> GetLanguagesAsync(short? id, string? name, CancellationToken ct = default);
         Task AddLanguageAsync(string languageName, int userId, CancellationToken ct = default);
         Task<bool> UpdateLanguageAsync(short id, string languageName, int userId, CancellationToken ct = default);
         Task<bool> DeleteLanguageAsync(short id, int userId, CancellationToken ct = default);
-        Task<IEnumerable<Team>> GetTeamsAsync(short? id, string? name, CancellationToken ct = default);
-        Task AddTeamAsync(string teamName, int userId, CancellationToken ct = default);
-        Task<bool> UpdateTeamAsync(short id, string teamName, int userId, CancellationToken ct = default);
-        Task<bool> DeleteTeamAsync(short id, int userId, CancellationToken ct = default);
+        Task<IEnumerable<Team>> GetTeamsAsync(Guid companyId, short? id, string? name, CancellationToken ct = default);
+
+        Task AddTeamAsync(Guid companyId, string teamName, int userId, CancellationToken ct = default);
+
+        Task<bool> UpdateTeamAsync(Guid companyId, short id, string teamName, int userId, CancellationToken ct = default);
+
+        Task<bool> DeleteTeamAsync(Guid companyId, short id, int userId, CancellationToken ct = default);
         Task<IEnumerable<ShiftDto>> GetShiftsAsync(int? shiftId = null, bool? isActive = null, CancellationToken ct = default);
         Task<bool> CreateShiftAsync(ShiftInDto dto, int userIdFromToken, CancellationToken ct = default);
         Task<bool> UpdateShiftAsync(ShiftUpdateDto dto, int userIdFromToken, CancellationToken ct = default);

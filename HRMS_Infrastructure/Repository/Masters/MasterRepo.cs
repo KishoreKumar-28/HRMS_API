@@ -18,9 +18,11 @@ namespace HRMS_Infrastructure.Repository.Masters
             _auditRepository = auditRepository;
             _context = context;
         }
-        public async Task<IEnumerable<Role>> GetRolesAsync(short? id, string? name, CancellationToken ct = default)
+        public async Task<IEnumerable<Role>> GetRolesAsync(short? id, string? name, Guid companyId, CancellationToken ct = default)
         {
-            var query = _context.Roles.Where(r => r.IsActive).AsQueryable();
+            var query = _context.Roles
+                .Where(r => r.IsActive && r.CompanyId == companyId)
+                .AsQueryable();
 
             if (id.HasValue)
                 query = query.Where(r => r.RoleId == id.Value);
@@ -31,6 +33,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             return await query.ToListAsync(ct);
         }
 
+
         public async Task<Role?> GetRoleByIdAsync(short id, CancellationToken ct = default)
         {
             return await _context.Roles.FindAsync(new object[] { id }, ct);
@@ -38,10 +41,15 @@ namespace HRMS_Infrastructure.Repository.Masters
 
         public async Task<Role> AddRoleAsync(Role role, CancellationToken ct = default)
         {
+            if (role == null)
+                throw new ArgumentNullException(nameof(role));
+
             await _context.Roles.AddAsync(role, ct);
             await _context.SaveChangesAsync(ct);
+
             return role;
         }
+
 
         public async Task UpdateRoleAsync(Role role, CancellationToken ct = default)
         {
@@ -431,38 +439,39 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.Set<Menu>().Update(entity);
             await _context.SaveChangesAsync(ct);
         }
+       
+            public async Task<IEnumerable<MenuTransaction>> GetAsync(long? id = null, short? roleId = null, CancellationToken ct = default)
+            {
+                var query = _context.Set<MenuTransaction>().AsQueryable();
 
-        public async Task<IEnumerable<MenuTransaction>> GetAsync(long? id = null, short? roleId = null, CancellationToken ct = default)
-        {
-            var query = _context.Set<MenuTransaction>().AsQueryable();
+                if (id.HasValue)
+                    query = query.Where(mt => mt.MenuTransactionId == id.Value);
 
-            if (id.HasValue)
-                query = query.Where(mt => mt.MenuTransactionId == id.Value);
+                if (roleId.HasValue)
+                    query = query.Where(mt => mt.RoleId == roleId.Value);
 
-            if (roleId.HasValue)
-                query = query.Where(mt => mt.RoleId == roleId.Value);
+                return await query.ToListAsync(ct);
+            }
 
-            return await query.ToListAsync(ct);
-        }
+            public async Task AddAsync(MenuTransaction entity, CancellationToken ct = default)
+            {
+                _context.Set<MenuTransaction>().Add(entity);
+                await _context.SaveChangesAsync(ct);
+            }
 
-        public async Task AddAsync(MenuTransaction entity, CancellationToken ct = default)
-        {
-            _context.Set<MenuTransaction>().Add(entity);
-            await _context.SaveChangesAsync(ct);
-        }
+            public async Task UpdateAsync(MenuTransaction entity, CancellationToken ct = default)
+            {
+                _context.Set<MenuTransaction>().Update(entity);
+                await _context.SaveChangesAsync(ct);
+            }
 
-        public async Task UpdateAsync(MenuTransaction entity, CancellationToken ct = default)
-        {
-            _context.Set<MenuTransaction>().Update(entity);
-            await _context.SaveChangesAsync(ct);
-        }
-
-        public async Task DeleteAsync(MenuTransaction entity, CancellationToken ct = default)
-        {
-            // Soft delete should be handled in the service
-            _context.Set<MenuTransaction>().Update(entity);
-            await _context.SaveChangesAsync(ct);
-        }
+            public async Task DeleteAsync(MenuTransaction entity, CancellationToken ct = default)
+            {
+                // Soft delete should be handled in the service
+                _context.Set<MenuTransaction>().Update(entity);
+                await _context.SaveChangesAsync(ct);
+            }
+           
         public async Task AddAsync(MasterMetum entity, CancellationToken ct = default)
         {
             _context.Set<MasterMetum>().Add(entity);
