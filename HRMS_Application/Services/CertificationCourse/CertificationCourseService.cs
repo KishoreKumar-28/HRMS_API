@@ -37,7 +37,7 @@ namespace HRMS_Application.Services.CertificationCourse
             await _repo.UpdateCertificationCourse(dto, userId, cancellationToken);
         }
 
-        public async Task<IEnumerable<HRMS_Domain.Models.Entity.CertificationCourse>> GetCertificationCourses(int userId, int? courseId = null, CancellationToken cancellationToken = default)
+        public async Task<IEnumerable<CertificationCourseGetDto>> GetCertificationCourses(int userId, int? courseId = null, CancellationToken cancellationToken = default)
         {
             return await _repo.GetCertificationCourses(userId, courseId, cancellationToken);
         }

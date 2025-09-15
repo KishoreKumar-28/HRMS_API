@@ -14,7 +14,7 @@ namespace HRMS_Infrastructure.Interfaces.CertificationCourse
 
         Task UpdateCertificationCourse(CertificationCourseDto dto, int userId, CancellationToken cancellationToken = default);
         Task DeleteCertificationCourse(int courseId, int userId, CancellationToken cancellationToken = default);
-        Task<IEnumerable<HRMS_Domain.Models.Entity.CertificationCourse>> GetCertificationCourses(int userId, int? courseId = null, CancellationToken cancellationToken = default);
+        Task<IEnumerable<CertificationCourseGetDto>> GetCertificationCourses(int userId, int? courseId = null, CancellationToken cancellationToken = default);
         Task UpdateCertificationCourseStatus(int courseId, int statusId, int userId, CancellationToken cancellationToken = default);
         Task<IEnumerable<HRMS_Domain.Models.Entity.CertificationCourse>> GetCertificationCoursesByStatus(int? courseId, int statusId, int userId, CancellationToken cancellationToken = default);
 

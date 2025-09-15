@@ -131,12 +131,37 @@ namespace HRMS_Infrastructure.Repository.CertificationCourseRepository
             await transaction.CommitAsync(cancellationToken);
         }
 
-        public async Task<IEnumerable<CertificationCourse>> GetCertificationCourses(int userId, int? courseId = null, CancellationToken cancellationToken = default)
+        public async Task<IEnumerable<CertificationCourseGetDto>> GetCertificationCourses(int userId, int? courseId = null, CancellationToken cancellationToken = default)
         {
-            IQueryable<CertificationCourse> query = _context.CertificationCourses
-                .Where(c => c.IsActive == true && c.UserId == userId);
+            var query = from course in _context.CertificationCourses
+                        join createdBy in _context.Users on course.CreatedBy equals createdBy.UserId
+                        join user in _context.Users on course.UserId equals user.UserId
+                        join status in _context.Statuses on course.StatusId equals status.StatusId
+                        join editedBy in _context.Users on course.EditedBy equals editedBy.UserId into editedByGroup
+                        from editedBy in editedByGroup.DefaultIfEmpty()
 
-            if (courseId.HasValue)
+                        where course.IsActive == true && course.UserId == userId
+                        select new CertificationCourseGetDto
+                        {
+                            CourseId = course.CourseId,
+                            CertificationCourseName = course.CertificationCourseName,
+                            IsCertification = course.IsCertification,
+                            Institute = course.Institute,
+                            InstituteName = course.InstituteName,
+                            ValidUpto = course.ValidUpto,
+                            YearOfPassing = course.YearOfPassing,
+                            CourseAppraisal = course.CourseAppraisal,
+                            StatusId = course.StatusId,
+                            StatusName = status.StatusAction,
+                            CreatedAt = course.CreatedAt,
+                            EditedAt = course.EditedAt,
+                            IsActive = course.IsActive,
+                            CreatedByName = createdBy.UserName,
+                            EditedByName = editedBy != null ? editedBy.UserName : null,
+                            UserName = user.UserName
+                        };
+
+            if (courseId.HasValue && courseId.Value > 0)
             {
                 query = query.Where(c => c.CourseId == courseId.Value);
             }
