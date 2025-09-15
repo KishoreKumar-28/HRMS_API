@@ -11,4 +11,7 @@ namespace HRMS_Domain.Models.DTOs.Auth
     public sealed record UserSummary(int UserId, string UserName, string Email, short? RoleId, string? RoleName);
 
     public sealed record AuthResponse(string AccessToken, DateTimeOffset ExpiresAt, string RefreshToken, DateTimeOffset RefreshExpiresAt);
+    public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
+    public sealed record RevokeRequest(string? refreshToken);
+    public sealed record RefreshRequest(string? refreshToken);
 }

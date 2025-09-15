@@ -1,4 +1,5 @@
 ﻿using HRMS_Domain.Models.DTOs.Attendance;
+using HRMS_Domain.Models.Entity;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,11 +10,10 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
 {
     public interface IAttendanceDeviceRepository
     {
-        Task<IReadOnlyList<AttendanceDeviceOutDto>> ListAsync(bool? isActive, string? q, CancellationToken ct = default);
-        Task<AttendanceDeviceOutDto?> GetAsync(int id, CancellationToken ct = default);
-        Task<AttendanceDeviceOutDto> CreateAsync(AttendanceDeviceCreateDto dto, int createdBy, string reasonText, CancellationToken ct = default);
-        Task<AttendanceDeviceOutDto> UpdateAsync(int id, AttendanceDeviceUpdateDto dto, int editedBy, string reasonText, CancellationToken ct = default);
-        Task ActivateAsync(int id, bool active, int editedBy, string reasonText, CancellationToken ct = default);
-        Task SoftDeleteAsync(int id, int editedBy, string reasonText, CancellationToken ct = default);
+        Task<IReadOnlyList<AttendanceDevice>> ListAsync(bool? isActive, string? q, CancellationToken ct = default);
+        Task<AttendanceDevice?> GetAsync(int id, CancellationToken ct = default);
+        Task<AttendanceDevice> CreateAsync(AttendanceDevice entity, CancellationToken ct = default);
+        Task<AttendanceDevice> UpdateAsync(AttendanceDevice entity, CancellationToken ct = default);
+        Task DeleteAsync(AttendanceDevice entity, CancellationToken ct = default);
     }
 }
