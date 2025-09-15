@@ -23,7 +23,7 @@ public partial class Designation
     public virtual Company Company { get; set; } = null!;
 
     public Guid? CompanyId { get; set; }
-
+  
     public virtual User CreatedByNavigation { get; set; } = null!;
 
     public virtual User? EditedByNavigation { get; set; }

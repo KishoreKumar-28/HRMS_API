@@ -1628,6 +1628,7 @@ public partial class HRMSDbContext : DbContext
             entity.HasIndex(e => e.WeekScheduleId, "idx_users_week");
 
             entity.Property(e => e.UserId).UseIdentityAlwaysColumn();
+            //entity.Property(e => e.CompanyId).HasDefaultValue((short)1);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.Email).HasMaxLength(200);
             entity.Property(e => e.EmployeeCode).HasMaxLength(10);

@@ -1124,19 +1124,21 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> DeleteShiftType(
-            [FromQuery] int id,
-            CancellationToken ct)
+    [FromQuery] int id,
+    CancellationToken ct)
         {
             if (id <= 0) return BadRequest("Id must be greater than 0.");
 
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            var deleted = await _masterService.DeleteShiftTypeAsync(id, userId, ct);
+            // Service must return Task<bool>
+            bool deleted = await _masterService.DeleteShiftTypeAsync(id, userId, ct);
             if (!deleted) return NotFound();
 
             return NoContent();
         }
+
 
 
     }

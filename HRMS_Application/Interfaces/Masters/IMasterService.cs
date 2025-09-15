@@ -56,23 +56,19 @@ namespace HRMS_Application.Interfaces.Masters
     Task AddAchievementTypeAsync(string typeName, int userId, CancellationToken ct = default);
     Task<bool> UpdateAchievementTypeAsync(int id, string typeName, int userId, CancellationToken ct = default);
     Task<bool> DeleteAchievementTypeAsync(int id, int userId, CancellationToken ct = default);
-        Task<IEnumerable<GetMenuDto>> GetMenusAsync(int? id, CancellationToken ct = default);
+        Task<IEnumerable<GetMenuDto>> GetMenusAsync(int? id = null, CancellationToken ct = default);
         Task AddMenuAsync(MenuDto menuDto, int userId, CancellationToken ct = default);
         Task<bool> UpdateMenuAsync(int id, MenuDto menuDto, int userId, CancellationToken ct = default);
         Task<bool> DeleteMenuAsync(int id, int userId, CancellationToken ct = default);
-
         Task<IEnumerable<MenuTransactionDtos>> GetMenuTransactionsAsync(long? id = null, short? roleId = null, CancellationToken ct = default);
         Task AddMenuTransactionAsync(MenuTransactionDto dto, int userId, CancellationToken ct = default);
         Task<bool> UpdateMenuTransactionAsync(long id, MenuTransactionDto dto, int userId, CancellationToken ct = default);
         Task<bool> DeleteMenuTransactionAsync(long id, int userId, CancellationToken ct = default);
-        Task<IEnumerable<MasterMetaDto>> GetMasterMetaAsync(short? id, string? name, CancellationToken ct = default);
-
+        Task<IEnumerable<MasterMetaDto>> GetMasterMetaAsync(short? id = null, string? name = null, CancellationToken ct = default);
         Task AddMasterMetaAsync(MasterMetaInDto dto, int userId, CancellationToken ct = default);
-
         Task<bool> UpdateMasterMetaAsync(short id, MasterMetaInDto dto, int userId, CancellationToken ct = default);
-
         Task<bool> DeleteMasterMetaAsync(short id, int userId, CancellationToken ct = default);
-        Task<IEnumerable<ShiftType>> GetShiftTypesAsync(int? id, string? name, CancellationToken ct = default);
+        Task<IEnumerable<ShiftType>> GetShiftTypesAsync(int? id = null, string? name = null, CancellationToken ct = default);
         Task AddShiftTypeAsync(string shiftTypeName, int userId, CancellationToken ct = default);
         Task<bool> UpdateShiftTypeAsync(int id, string shiftTypeName, int userId, CancellationToken ct = default);
         Task<bool> DeleteShiftTypeAsync(int id, int userId, CancellationToken ct = default);
