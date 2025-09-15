@@ -29,7 +29,19 @@ builder.Services.AddMasterRepository();
 // Register service layer
 builder.Services.AddMasterServices();
 builder.Services.AddApplicationServices();
-
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowLocalhost", policy =>
+    {
+        policy.WithOrigins(
+                "http://localhost:3000",
+                "https://localhost:3000",
+                "http://127.0.0.1:3000")
+              .AllowAnyHeader()
+              .AllowAnyMethod() // This should include OPTIONS
+              .AllowCredentials();
+    });
+});
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
@@ -84,6 +96,7 @@ else
 }
 
 app.UseHttpsRedirection();
+app.UseCors("AllowLocalhost");
 app.UseHrmsRateLimiting();
 
 app.UseGlobalExceptionHandling();

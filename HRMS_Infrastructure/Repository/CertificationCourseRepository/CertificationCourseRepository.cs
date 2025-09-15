@@ -56,7 +56,7 @@ namespace HRMS_Infrastructure.Repository.CertificationCourseRepository
             var reason = new AuditLog
             {
                 TableName = TableConstants.CertificationCourse,
-                RecordId = course.CourseId,
+                RecordId = course.CourseId.ToString(),
                 OldValue = null,
                 NewValue = newValueJson,
                 AuditInfo = "New Certification Course Added",
@@ -113,7 +113,7 @@ namespace HRMS_Infrastructure.Repository.CertificationCourseRepository
             var reason = new AuditLog
             {
                 TableName = TableConstants.CertificationCourse,
-                RecordId = course.CourseId,
+                RecordId = course.CourseId.ToString(),
                 OldValue = oldValue,
                 NewValue = newValue,
                 AuditInfo = "Certification Course Updated",
@@ -174,7 +174,7 @@ namespace HRMS_Infrastructure.Repository.CertificationCourseRepository
             var reason = new AuditLog
             {
                 TableName = TableConstants.CertificationCourse,
-                RecordId = course.CourseId, 
+                RecordId = course.CourseId.ToString(), 
                 OldValue = oldValue,
                 NewValue = newValue,
                 AuditInfo = "Certification Course Deleted (Soft Delete)",
@@ -253,7 +253,7 @@ namespace HRMS_Infrastructure.Repository.CertificationCourseRepository
             var reason = new AuditLog
             {
                 TableName = TableConstants.CertificationCourse,
-                RecordId = course.CourseId,
+                RecordId = course.CourseId.ToString(),
                 OldValue = oldValue,
                 NewValue = newValue,
                 AuditInfo = $"{newStatus.StatusAction} Certification Course",
@@ -270,7 +270,6 @@ namespace HRMS_Infrastructure.Repository.CertificationCourseRepository
 
             await transaction.CommitAsync(cancellationToken);
         }
-
 
         // HR use
         public async Task<IEnumerable<CertificationCourse>>GetCertificationCoursesByStatus(int? courseId, int statusId, int userId, CancellationToken cancellationToken = default)

@@ -9,7 +9,7 @@ public partial class AuditLog202510
 
     public string? TableName { get; set; }
 
-    public long? RecordId { get; set; }
+    public string? RecordId { get; set; }
 
     public string? OldValue { get; set; }
 

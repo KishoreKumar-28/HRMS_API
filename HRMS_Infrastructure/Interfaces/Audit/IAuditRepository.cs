@@ -11,13 +11,15 @@ namespace HRMS_Infrastructure.Interfaces.Audit
         /// <summary>
         /// Serializes old/new objects and writes a row into Reason table.
         /// </summary>
-        Task AddAsync(
+        Task<long> AddAsync(
             string tableName,
-            long recordId,
+            string recordId,
             object? oldValue,
             object? newValue,
             string reasonText,
             int editedBy,
             CancellationToken ct = default);
+
+        Task<string> GetAuditLogInfo(long auditId, CancellationToken ct = default);
     }
 }

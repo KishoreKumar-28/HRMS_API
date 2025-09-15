@@ -75,7 +75,7 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchAddressRepository
             var reason = new AuditLog
             {
                 TableName = TableConstants.BranchAddress,
-                RecordId = branchAddress.BranchAddressId,
+                RecordId = branchAddress.BranchAddressId.ToString(),
                 OldValue = oldValueJson,         
                 NewValue = newValueJson,
                 AuditInfo = existingBranchAddress == null
@@ -121,7 +121,7 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchAddressRepository
             var reason = new AuditLog
             {
                 TableName = TableConstants.BranchAddress,
-                RecordId = existingBranchAddress.BranchAddressId,
+                RecordId = existingBranchAddress.BranchAddressId.ToString(),
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 AuditInfo = "BranchAddress Updated",
@@ -176,7 +176,7 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchAddressRepository
             var reason = new AuditLog
             {
                 TableName = TableConstants.BranchAddress,
-                RecordId = existingBranchAddress.BranchAddressId,
+                RecordId = existingBranchAddress.BranchAddressId.ToString(),
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 AuditInfo = "BranchAddress Soft Deleted",

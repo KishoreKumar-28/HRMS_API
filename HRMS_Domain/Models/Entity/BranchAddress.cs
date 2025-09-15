@@ -23,6 +23,8 @@ public partial class BranchAddress
 
     public short BranchId { get; set; }
 
+    public Guid CompanyId { get; set; }
+
     public bool? IsActive { get; set; }
 
     public int? CreatedBy { get; set; }
@@ -38,6 +40,8 @@ public partial class BranchAddress
     public virtual Branch Branch { get; set; } = null!;
 
     public virtual City? City { get; set; }
+
+    public virtual Company Company { get; set; } = null!;
 
     public virtual Country? Country { get; set; }
 

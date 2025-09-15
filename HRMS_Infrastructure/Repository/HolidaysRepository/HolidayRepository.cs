@@ -66,7 +66,7 @@ namespace HRMS_Infrastructure.Repository.HolidaysRepository
                     var reason = new AuditLog
                     {
                         TableName = TableConstants.Holiday,
-                        RecordId = holiday.HolidayId,
+                        RecordId = holiday.HolidayId.ToString(),
                         OldValue = null,
                         NewValue = newValueJson,
                         AuditInfo = "New Holiday Added",
@@ -118,7 +118,7 @@ namespace HRMS_Infrastructure.Repository.HolidaysRepository
                 var reason = new AuditLog
                 {
                     TableName = TableConstants.Holiday,
-                    RecordId = holiday.HolidayId,
+                    RecordId = holiday.HolidayId.ToString(),
                     OldValue = null,
                     NewValue = newValueJson,
                     AuditInfo = "New Holiday Added",
@@ -174,7 +174,7 @@ namespace HRMS_Infrastructure.Repository.HolidaysRepository
                     var reason = new AuditLog
                     {
                         TableName = TableConstants.Holiday,
-                        RecordId = holiday.HolidayId,
+                        RecordId = holiday.HolidayId.ToString(),
                         OldValue = oldValueJson,
                         NewValue = newValueJson,
                         AuditInfo = "Holiday Updated for All Branches",
@@ -233,7 +233,7 @@ namespace HRMS_Infrastructure.Repository.HolidaysRepository
                 var reason = new AuditLog
                 {
                     TableName = TableConstants.Holiday,
-                    RecordId = holiday.HolidayId,
+                    RecordId = holiday.HolidayId.ToString(),
                     OldValue = oldValueJson,
                     NewValue = newValueJson,
                     AuditInfo = "Holiday Updated",
@@ -308,7 +308,7 @@ namespace HRMS_Infrastructure.Repository.HolidaysRepository
             var reason = new AuditLog
             {
                 TableName = TableConstants.Holiday,
-                RecordId = holiday.HolidayId,
+                RecordId = holiday.HolidayId.ToString(),
                 OldValue = oldValueJson,
                 NewValue = newValueJson,
                 AuditInfo = "Holiday Deleted",

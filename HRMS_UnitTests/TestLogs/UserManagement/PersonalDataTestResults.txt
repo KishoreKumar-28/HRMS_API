@@ -47,3 +47,51 @@ Timestamp   : 2025-09-11 13:22:41
 Input Data  : {"PersonalId":6,"UserId":35,"Name":"Updated_df67","ShortName":null,"Dob":null,"OfficialEmail":"updated_aedca6c21ba846029bd5178387a0d7b3@test.com","PersonalEmail":"updated_15f4b3fbd847400eae9df7fcff03f972@test.com","CountryOfBirth":"UpdatedCountry","DomicileState":null,"PlaceOfBirth":null,"HighQualification":null,"IsSpeciallyAbled":null,"Religion":null,"CreatedBy":null,"EditedBy":4,"ReasonToEdit":null,"IsActive":true}
 --------------------------------------------------
 
+--------------------------------------------------
+Test Method : DeletePersonalDataAsync_ShouldDeleteLatestRecord
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 14:54:38
+Input Data  : {"PersonalId":6,"UserId":35}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreatePersonalDataAsync_ShouldCreateWithDynamicValues
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-11 14:54:40
+Input Data  : {"PersonalId":0,"UserId":35,"Name":"Dynamic_50bd","ShortName":null,"Dob":null,"OfficialEmail":"official_9ed969c161434bc59a239ec1ff347cdb@test.com","PersonalEmail":"personal_e16406fe5e744e0bb86e220b36b6404c@test.com","CountryOfBirth":"Qatar","DomicileState":null,"PlaceOfBirth":null,"HighQualification":null,"IsSpeciallyAbled":null,"Religion":null,"CreatedBy":4,"EditedBy":null,"ReasonToEdit":null,"IsActive":true}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdatePersonalDataAsync_ShouldUpdateWithDynamicValues
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 14:55:03
+Input Data  : {"PersonalId":7,"UserId":35,"Name":"Updated_b530","ShortName":null,"Dob":null,"OfficialEmail":"updated_476d86f9fff0485b93e390ac79d64e32@test.com","PersonalEmail":"updated_970a65628ced4205aaf52729213c5ba4@test.com","CountryOfBirth":"UpdatedCountry","DomicileState":null,"PlaceOfBirth":null,"HighQualification":null,"IsSpeciallyAbled":null,"Religion":null,"CreatedBy":null,"EditedBy":4,"ReasonToEdit":null,"IsActive":true}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeletePersonalDataAsync_ShouldDeleteLatestRecord
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 14:57:32
+Input Data  : {"PersonalId":7,"UserId":35}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreatePersonalDataAsync_ShouldCreateWithDynamicValues
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-11 14:57:33
+Input Data  : {"PersonalId":0,"UserId":35,"Name":"Dynamic_dc25","ShortName":null,"Dob":null,"OfficialEmail":"official_038ba4f5a5504711abdb10c728ac074c@test.com","PersonalEmail":"personal_2082a06fb5664220ad00d5fa75c3abef@test.com","CountryOfBirth":"India","DomicileState":null,"PlaceOfBirth":null,"HighQualification":null,"IsSpeciallyAbled":null,"Religion":null,"CreatedBy":4,"EditedBy":null,"ReasonToEdit":null,"IsActive":true}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdatePersonalDataAsync_ShouldUpdateWithDynamicValues
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 14:57:33
+Input Data  : {"PersonalId":8,"UserId":35,"Name":"Updated_7bb5","ShortName":null,"Dob":null,"OfficialEmail":"updated_4005240a1a21432a8e05a6837646fe65@test.com","PersonalEmail":"updated_d1ffaf6fea9f41a093de7e3f5b12d413@test.com","CountryOfBirth":"UpdatedCountry","DomicileState":null,"PlaceOfBirth":null,"HighQualification":null,"IsSpeciallyAbled":null,"Religion":null,"CreatedBy":null,"EditedBy":4,"ReasonToEdit":null,"IsActive":true}
+--------------------------------------------------
+

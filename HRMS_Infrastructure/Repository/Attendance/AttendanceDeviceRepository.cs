@@ -52,13 +52,13 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 DeviceTypeId = dto.DeviceTypeId,
                 IsActive = dto.IsActive,
                 CreatedBy = createdBy,
-                CreatedAt = TimeOnly.FromDateTime(DateTime.UtcNow)
+                CreatedAt = DateTime.UtcNow
             };
 
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
             _db.AttendanceDevices.Add(e);
             await _db.SaveChangesAsync(ct);
-            await _reason.AddAsync("AttendanceDevice", e.DeviceId, null, e, $"[CREATE] {reasonText}", createdBy, ct);
+            await _reason.AddAsync("AttendanceDevice", e.DeviceId.ToString(), null, e, $"[CREATE] {reasonText}", createdBy, ct);
             await tx.CommitAsync(ct);
 
             return new AttendanceDeviceOutDto(e.DeviceId, e.DeviceName, e.DeviceTypeId, e.IsActive);
@@ -72,12 +72,12 @@ namespace HRMS_Infrastructure.Repository.Attendance
             e.DeviceName = dto.DeviceName;
             e.DeviceTypeId = dto.DeviceTypeId;
             e.IsActive = dto.IsActive;
-/*            e.EditedBy = editedBy;
-            e.EditedAt = DateTime.UtcNow;*/
+            e.EditedBy = editedBy;
+            e.EditedAt = DateTime.UtcNow;
 
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
             await _db.SaveChangesAsync(ct);
-            await _reason.AddAsync("AttendanceDevice", e.DeviceId, old, e, $"[UPDATE] {reasonText}", editedBy, ct);
+            await _reason.AddAsync("AttendanceDevice", e.DeviceId.ToString(), old, e, $"[UPDATE] {reasonText}", editedBy, ct);
             await tx.CommitAsync(ct);
 
             return new AttendanceDeviceOutDto(e.DeviceId, e.DeviceName, e.DeviceTypeId, e.IsActive);
@@ -89,12 +89,12 @@ namespace HRMS_Infrastructure.Repository.Attendance
             var old = new { e.DeviceId, e.IsActive };
 
             e.IsActive = active;
-/*            e.EditedBy = editedBy;
-            e.EditedAt = DateTime.UtcNow;*/
+            e.EditedBy = editedBy;
+            e.EditedAt = DateTime.UtcNow;
 
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
             await _db.SaveChangesAsync(ct);
-            await _reason.AddAsync("AttendanceDevice", e.DeviceId, old, new { e.DeviceId, e.IsActive }, $"[ACTIVATE] {reasonText}", editedBy, ct);
+            await _reason.AddAsync("AttendanceDevice", e.DeviceId.ToString(), old, new { e.DeviceId, e.IsActive }, $"[ACTIVATE] {reasonText}", editedBy, ct);
             await tx.CommitAsync(ct);
         }
 
@@ -105,12 +105,12 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             var old = new { e.DeviceId, e.IsActive };
             e.IsActive = false;
-/*            e.EditedBy = editedBy;
-            e.EditedAt = DateTime.UtcNow;*/
+            e.EditedBy = editedBy;
+            e.EditedAt = DateTime.UtcNow;
 
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
             await _db.SaveChangesAsync(ct);
-            await _reason.AddAsync("AttendanceDevice", e.DeviceId, old, new { e.DeviceId, e.IsActive }, $"[DELETE] {reasonText}", editedBy, ct);
+            await _reason.AddAsync("AttendanceDevice", e.DeviceId.ToString(), old, new { e.DeviceId, e.IsActive }, $"[DELETE] {reasonText}", editedBy, ct);
             await tx.CommitAsync(ct);
         }
     }

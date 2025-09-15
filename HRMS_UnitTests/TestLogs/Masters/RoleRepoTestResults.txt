@@ -1,0 +1,60 @@
+
+--------------------------------------------------
+Test Method : CreateRoleAsync_ShouldStoreInDevDb
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-11 18:30:05
+Input Data  : {"roleName":"HR"}
+
+--------------------------------------------------
+
+
+--------------------------------------------------
+Test Method : CreateRoleAsync_ShouldStoreInDevDb
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-11 18:30:06
+Input Data  : {"roleName":"Finance"}
+
+--------------------------------------------------
+
+
+--------------------------------------------------
+Test Method : GetRolesAsync_Negative_ShouldReturn404
+Status      : PASS
+Http Code   : 404
+Timestamp   : 2025-09-11 18:30:06
+Input Data  : {"roleName":"NoSuchRole9999"}
+
+--------------------------------------------------
+
+
+--------------------------------------------------
+Test Method : GetRolesAsync_Positive_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 18:30:06
+Input Data  : {"roleName":"Basic User"}
+
+--------------------------------------------------
+
+
+--------------------------------------------------
+Test Method : DeleteRoleAsync_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 18:30:07
+Input Data  : {"roleId":6}
+
+--------------------------------------------------
+
+
+--------------------------------------------------
+Test Method : UpdateRoleAsync_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-11 18:30:07
+Input Data  : {"roleId":6,"newRoleName":"UpdatedHR"}
+
+--------------------------------------------------
+

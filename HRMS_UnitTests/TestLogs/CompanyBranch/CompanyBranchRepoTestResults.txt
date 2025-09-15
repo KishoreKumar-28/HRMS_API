@@ -1,0 +1,40 @@
+--------------------------------------------------
+Test Method : AddBranch_ShouldCreateBranch
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-12 10:19:03
+Input Data  : {"companyId":1,"branchName":"IntegrationBranch1","userId":4}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetBranches_ByCompanyId_ShouldReturnBranches
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-12 10:19:03
+Input Data  : {"companyId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteBranch_ShouldSoftDelete
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-12 10:19:04
+Input Data  : {"branchId":1,"userId":4}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateBranch_ShouldEditBranch
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-12 10:19:04
+Input Data  : {"branchId":1,"companyId":1,"branchName":"UpdatedBranchName","userId":4}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetBranches_ShouldReturnActiveBranches
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-12 10:19:04
+Input Data  : {}
+--------------------------------------------------
+

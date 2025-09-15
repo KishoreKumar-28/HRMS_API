@@ -28,7 +28,6 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<AttendanceStatusMaster> AttendanceStatusMasters { get; set; }
 
-    public virtual DbSet<AuditLog> AuditLogs { get; set; }
     public virtual DbSet<AuditLog202509> AuditLog202509s { get; set; }
 
     public virtual DbSet<AuditLog202510> AuditLog202510s { get; set; }
@@ -48,6 +47,8 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<City> Cities { get; set; }
 
     public virtual DbSet<Company> Companies { get; set; }
+
+    public virtual DbSet<CompanyIdMap> CompanyIdMaps { get; set; }
 
     public virtual DbSet<ContactAddress> ContactAddresses { get; set; }
 
@@ -80,6 +81,12 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<EmployeeReference> EmployeeReferences { get; set; }
 
     public virtual DbSet<EmployeeType> EmployeeTypes { get; set; }
+
+    public virtual DbSet<Event> Events { get; set; }
+
+    public virtual DbSet<EventAttendee> EventAttendees { get; set; }
+
+    public virtual DbSet<EventPost> EventPosts { get; set; }
 
     public virtual DbSet<ExceptionLog> ExceptionLogs { get; set; }
 
@@ -131,13 +138,18 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<User> Users { get; set; }
 
+    public virtual DbSet<AuditLog> AuditLogs { get; set; }
+
     public virtual DbSet<WeekSchedule> WeekSchedules { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+
+        modelBuilder.HasPostgresExtension("uuid-ossp");
+
         modelBuilder.Entity<AuditLog>(entity =>
         {
-            entity.ToTable("AuditLog");
+            entity.ToTable("AuditLog"); // Parent partitioned table
             entity.HasKey(e => e.AuditId);
         });
 
@@ -195,7 +207,9 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasKey(e => e.DeviceId).HasName("AttendanceDevices_pkey");
 
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("time with time zone");
             entity.Property(e => e.DeviceName).HasMaxLength(100);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
 
@@ -366,7 +380,6 @@ public partial class HRMSDbContext : DbContext
                 .UseIdentityAlwaysColumn()
                 .HasIdentityOptions(null, 0L, 0L, 0L, null, 0L);
             entity.Property(e => e.EditedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.AuditInfo).HasColumnName("Audit_Info");
             entity.Property(e => e.TableName).HasMaxLength(150);
         });
 
@@ -381,7 +394,6 @@ public partial class HRMSDbContext : DbContext
                 .UseIdentityAlwaysColumn()
                 .HasIdentityOptions(null, 0L, 0L, 0L, null, 0L);
             entity.Property(e => e.EditedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.AuditInfo).HasColumnName("Audit_Info");
             entity.Property(e => e.TableName).HasMaxLength(150);
         });
 
@@ -396,7 +408,6 @@ public partial class HRMSDbContext : DbContext
                 .UseIdentityAlwaysColumn()
                 .HasIdentityOptions(null, 0L, 0L, 0L, null, 0L);
             entity.Property(e => e.EditedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.AuditInfo).HasColumnName("Audit_Info");
             entity.Property(e => e.TableName).HasMaxLength(150);
         });
 
@@ -411,7 +422,6 @@ public partial class HRMSDbContext : DbContext
                 .UseIdentityAlwaysColumn()
                 .HasIdentityOptions(null, 0L, 0L, 0L, null, 0L);
             entity.Property(e => e.EditedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.AuditInfo).HasColumnName("Audit_Info");
             entity.Property(e => e.TableName).HasMaxLength(150);
         });
 
@@ -448,6 +458,16 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.Company).WithMany(p => p.Branches)
                 .HasForeignKey(d => d.CompanyId)
                 .HasConstraintName("fk_branch_company");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.BranchCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_branch_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.BranchEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_branch_editedby");
         });
 
         modelBuilder.Entity<BranchAddress>(entity =>
@@ -459,6 +479,8 @@ public partial class HRMSDbContext : DbContext
             entity.HasIndex(e => e.BranchId, "idx_branchaddress_branch");
 
             entity.HasIndex(e => e.CityId, "idx_branchaddress_city");
+
+            entity.HasIndex(e => e.CompanyId, "idx_branchaddress_company");
 
             entity.HasIndex(e => e.CountryId, "idx_branchaddress_country");
 
@@ -478,6 +500,10 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.CityId)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_branchaddress_city");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.BranchAddresses)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("fk_branchaddress_company");
 
             entity.HasOne(d => d.Country).WithMany(p => p.BranchAddresses)
                 .HasForeignKey(d => d.CountryId)
@@ -549,10 +575,20 @@ public partial class HRMSDbContext : DbContext
 
             entity.ToTable("Company");
 
-            entity.Property(e => e.CompanyId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CompanyId).HasDefaultValueSql("uuid_generate_v4()");
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.Name).HasMaxLength(50);
+        });
+
+        modelBuilder.Entity<CompanyIdMap>(entity =>
+        {
+            entity
+                .HasNoKey()
+                .ToTable("company_id_map");
+
+            entity.Property(e => e.NewId).HasColumnName("new_id");
+            entity.Property(e => e.OldId).HasColumnName("old_id");
         });
 
         modelBuilder.Entity<ContactAddress>(entity =>
@@ -670,6 +706,10 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.DepartmentName).HasMaxLength(50);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
 
+            entity.HasOne(d => d.Company).WithMany(p => p.Departments)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("fk_teams_company");
+
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.DepartmentCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
                 .OnDelete(DeleteBehavior.SetNull)
@@ -691,6 +731,10 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.DesignationName).HasMaxLength(50);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.Company).WithMany(p => p.Designations)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("fk_teams_company");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.DesignationCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
@@ -1002,6 +1046,89 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsActive).HasDefaultValue(true);
         });
 
+        modelBuilder.Entity<Event>(entity =>
+        {
+            entity.HasKey(e => e.EventId).HasName("Events_pkey");
+
+            entity.Property(e => e.EventId).ValueGeneratedNever();
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.EndTime).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.EventType).HasMaxLength(100);
+            entity.Property(e => e.Location).HasMaxLength(255);
+            entity.Property(e => e.StartTime).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.Title).HasMaxLength(200);
+
+            entity.HasOne(d => d.Branch).WithMany(p => p.Events)
+                .HasForeignKey(d => d.BranchId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_events_branchid");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.Events)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("fk_events_companyid");
+
+            entity.HasOne(d => d.User).WithMany(p => p.Events)
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_events_userid");
+        });
+
+        modelBuilder.Entity<EventAttendee>(entity =>
+        {
+            entity.HasKey(e => e.AttendeeId).HasName("EventAttendees_pkey");
+
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.Status).HasMaxLength(20);
+
+            entity.HasOne(d => d.Branch).WithMany(p => p.EventAttendees)
+                .HasForeignKey(d => d.BranchId)
+                .HasConstraintName("fk_eventattendees_branch");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.EventAttendees)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("fk_eventattendees_company");
+
+            entity.HasOne(d => d.Event).WithMany(p => p.EventAttendees)
+                .HasForeignKey(d => d.EventId)
+                .HasConstraintName("fk_eventattendees_event");
+
+            entity.HasOne(d => d.User).WithMany(p => p.EventAttendees)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("fk_eventattendees_user");
+        });
+
+        modelBuilder.Entity<EventPost>(entity =>
+        {
+            entity.HasKey(e => e.PostId).HasName("EventPosts_pkey");
+
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
+
+            entity.HasOne(d => d.Branch).WithMany(p => p.EventPosts)
+                .HasForeignKey(d => d.BranchId)
+                .HasConstraintName("fk_posts_branch");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.EventPosts)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("fk_posts_company");
+
+            entity.HasOne(d => d.Event).WithMany(p => p.EventPosts)
+                .HasForeignKey(d => d.EventId)
+                .HasConstraintName("fk_posts_event");
+
+            entity.HasOne(d => d.User).WithMany(p => p.EventPosts)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("fk_posts_user");
+        });
+
         modelBuilder.Entity<ExceptionLog>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("ExceptionLogs_pkey");
@@ -1012,6 +1139,10 @@ public partial class HRMSDbContext : DbContext
         modelBuilder.Entity<Holiday>(entity =>
         {
             entity.HasKey(e => e.HolidayId).HasName("Holidays_pkey");
+
+            entity.HasIndex(e => e.BranchId, "idx_holidays_branch");
+
+            entity.HasIndex(e => e.CompanyId, "idx_holidays_company");
 
             entity.Property(e => e.HolidayId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
@@ -1026,7 +1157,6 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasOne(d => d.Company).WithMany(p => p.Holidays)
                 .HasForeignKey(d => d.CompanyId)
-                .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("fk_holidays_company");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.HolidayCreatedByNavigations)
@@ -1129,7 +1259,9 @@ public partial class HRMSDbContext : DbContext
             entity.HasKey(e => e.MasterId).HasName("MasterMeta_pkey");
 
             entity.Property(e => e.MasterId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.ColumnName).HasMaxLength(50);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.EndpointName).HasMaxLength(50);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.MasterName).HasMaxLength(50);
         });
@@ -1401,7 +1533,10 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.RegularizationTypeCode).HasMaxLength(40);
             entity.Property(e => e.RegularizationTypeName).HasMaxLength(100);
-            entity.Property(e => e.RequiresApproval).HasDefaultValue(true);
+            entity.Property(e => e.RequiresHrapproval)
+                .HasDefaultValue(true)
+                .HasColumnName("RequiresHRApproval");
+            entity.Property(e => e.RequiresManagerApproval).HasDefaultValue(true);
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.RegularizationTypeMasterCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
@@ -1422,6 +1557,10 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.RoleName).HasMaxLength(50);
+
+            entity.HasOne(d => d.Company).WithMany(p => p.Roles)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("fk_teams_company");
         });
 
         modelBuilder.Entity<Shift>(entity =>
@@ -1529,6 +1668,10 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.TeamName).HasMaxLength(50);
 
+            entity.HasOne(d => d.Company).WithMany(p => p.Teams)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("fk_teams_company");
+
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.TeamCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
                 .OnDelete(DeleteBehavior.SetNull)
@@ -1574,8 +1717,13 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasOne(d => d.Branch).WithMany(p => p.Users)
                 .HasForeignKey(d => d.BranchId)
-                .OnDelete(DeleteBehavior.SetNull)
+                .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_users_branch");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.Users)
+                .HasForeignKey(d => d.CompanyId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_company");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.InverseCreatedByNavigation)
                 .HasForeignKey(d => d.CreatedBy)

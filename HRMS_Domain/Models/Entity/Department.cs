@@ -21,6 +21,10 @@ public partial class Department
 
     public long? ReasonId { get; set; }
 
+    public Guid? CompanyId { get; set; }
+
+    public virtual Company? Company { get; set; }
+
     public virtual User CreatedByNavigation { get; set; } = null!;
 
     public virtual User? EditedByNavigation { get; set; }

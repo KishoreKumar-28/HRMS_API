@@ -55,6 +55,8 @@ public partial class User
 
     public DateOnly? JoiningDate { get; set; }
 
+    public Guid CompanyId { get; set; }
+
     public virtual ICollection<AchievementType> AchievementTypeCreatedByNavigations { get; set; } = new List<AchievementType>();
 
     public virtual ICollection<AchievementType> AchievementTypeEditedByNavigations { get; set; } = new List<AchievementType>();
@@ -85,11 +87,17 @@ public partial class User
 
     public virtual Branch? Branch { get; set; }
 
+    public virtual ICollection<Branch> BranchCreatedByNavigations { get; set; } = new List<Branch>();
+
+    public virtual ICollection<Branch> BranchEditedByNavigations { get; set; } = new List<Branch>();
+
     public virtual ICollection<CertificationCourse> CertificationCourses { get; set; } = new List<CertificationCourse>();
 
     public virtual ICollection<City> CityCreatedByNavigations { get; set; } = new List<City>();
 
     public virtual ICollection<City> CityEditedByNavigations { get; set; } = new List<City>();
+
+    public virtual Company Company { get; set; } = null!;
 
     public virtual ICollection<ContactAddress> ContactAddresses { get; set; } = new List<ContactAddress>();
 
@@ -164,6 +172,12 @@ public partial class User
     public virtual ICollection<EmployeeReference> EmployeeReferenceEditedByNavigations { get; set; } = new List<EmployeeReference>();
 
     public virtual ICollection<EmployeeReference> EmployeeReferenceUsers { get; set; } = new List<EmployeeReference>();
+
+    public virtual ICollection<EventAttendee> EventAttendees { get; set; } = new List<EventAttendee>();
+
+    public virtual ICollection<EventPost> EventPosts { get; set; } = new List<EventPost>();
+
+    public virtual ICollection<Event> Events { get; set; } = new List<Event>();
 
     public virtual ICollection<Holiday> HolidayCreatedByNavigations { get; set; } = new List<Holiday>();
 

@@ -33,6 +33,10 @@ public partial class AttendanceRegularization
 
     public DateTime CreatedAt { get; set; }
 
+    public int? EditedBy { get; set; }
+
+    public DateTime? EditedAt { get; set; }
+
     public virtual RegularizationTypeMaster RegularizationType { get; set; } = null!;
 
     public virtual AttendanceStatusMaster? RequestedStatus { get; set; }
