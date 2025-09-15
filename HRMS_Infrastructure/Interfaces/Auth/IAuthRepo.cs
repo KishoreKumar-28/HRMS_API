@@ -1,9 +1,5 @@
 ﻿using HRMS_Domain.Models.Entity;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using System.Net;
 
 namespace HRMS_Infrastructure.Interfaces.Auth
 {
@@ -13,29 +9,14 @@ namespace HRMS_Infrastructure.Interfaces.Auth
         Task<User?> FindUserByIdAsync(int userId, CancellationToken ct = default);
         Task<string?> GetRoleNameAsync(short? roleId, CancellationToken ct = default);
 
-        Task StoreRefreshTokenAsync(
-            int userId,
-            string rawRefreshToken,
-            DateTimeOffset expiresAt,
-            string? ip,
-            string? userAgent,
-            string? deviceId,
-            CancellationToken ct = default);
+        Task<AuthToken> StoreRefreshTokenAsync(AuthToken entity, CancellationToken ct = default);
+        Task<AuthToken?> FindActiveRefreshTokenAsync(string rawRefreshToken, CancellationToken ct = default);
+        Task<AuthToken> GetRefreshTokenByIdAsync(long currentId, CancellationToken ct = default);
+        Task<AuthToken> AddReplacementTokenAsync(AuthToken entity, CancellationToken ct = default);
+        Task<AuthToken?> RevokeRefreshTokenAsync(long currentId, CancellationToken ct = default);
+        Task UpdatePasswordAsync(int userId, string hashedPassword, CancellationToken ct = default);
 
-        Task<AuthToken?> FindActiveRefreshTokenAsync(
-            string rawRefreshToken,
-            CancellationToken ct = default);
-
-        Task RotateRefreshTokenAsync(
-            long currentId,
-            int userId,
-            string newRawRefreshToken,
-            DateTimeOffset newExpiresAt,
-            string? ip,
-            string? userAgent,
-            string? deviceId,
-            CancellationToken ct = default);
-
-        Task RevokeRefreshTokenAsync(long currentId, CancellationToken ct = default);
+        string HashRawToken(string raw);
+        IPAddress? ParseIp(string? ip);
     }
 }

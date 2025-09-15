@@ -146,6 +146,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IFileUploadService, FileUploadService>();
             services.AddScoped<IAssignShiftService, AssignShiftService>();
             services.AddScoped<IAssignShiftRepo, AssignShiftRepository>();
+            services.AddScoped<IAttendanceDeviceRepository, AttendanceDeviceRepository>();
+            services.AddScoped<IAttendanceDeviceService, AttendanceDeviceService>();
             return services;
         }
 

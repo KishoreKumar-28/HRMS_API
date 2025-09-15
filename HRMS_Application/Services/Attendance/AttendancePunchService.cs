@@ -90,7 +90,7 @@ namespace HRMS_Application.Services.Attendance
             var typeId = await _repo.GetPunchTypeIdByCodeAsync(punchTypeCode, ct);
             var modeId = await _repo.GetPunchModeIdByCodeAsync(ModeWeb, ct);
 
-            await _repo.ValidateLocationForPunchAsync(dto.LocationId, dto.Latitude, dto.Longitude, ct);
+            await ValidateLocationAsync(dto.LocationId, dto.Latitude, dto.Longitude, ct);
 
             var entity = new AttendancePunch
             {
@@ -220,6 +220,45 @@ namespace HRMS_Application.Services.Attendance
                 daily.AttendanceStatusId
             );
         }
+        private async Task ValidateLocationAsync(int? locationId, decimal? lat, decimal? lon, CancellationToken ct)
+        {
+            if (locationId is null) return;
+
+            var loc = await _repo.GetLocationAsync(locationId.Value, ct);
+            if (loc is null) throw new InvalidOperationException("Location not found or inactive.");
+
+            if (loc.IsGeoFencingEnabled)
+            {
+                if (lat is null || lon is null)
+                    throw new InvalidOperationException("Latitude/Longitude are required for geo-fenced locations.");
+
+                if (loc.Latitude is null || loc.Longitude is null || loc.RadiusMeters <= 0)
+                    throw new InvalidOperationException("Geo-fence settings are incomplete for this location.");
+
+                var distanceMeters = HaversineMeters(
+                    (double)lat.Value, (double)lon.Value,
+                    (double)loc.Latitude.Value, (double)loc.Longitude.Value);
+
+                if (distanceMeters > (double)loc.RadiusMeters)
+                    throw new InvalidOperationException("Outside the allowed geo-fence radius.");
+            }
+        }
+
+        // helper
+        private static double HaversineMeters(double lat1, double lon1, double lat2, double lon2)
+        {
+            const double R = 6371000.0; // meters
+            static double ToRad(double d) => d * Math.PI / 180.0;
+
+            var dLat = ToRad(lat2 - lat1);
+            var dLon = ToRad(lon2 - lon1);
+            var a = Math.Sin(dLat / 2) * Math.Sin(dLat / 2)
+                    + Math.Cos(ToRad(lat1)) * Math.Cos(ToRad(lat2))
+                    * Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
+            var c = 2 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a));
+            return R * c;
+        }
+
 
         private async Task<string> DetermineStatusCodeAsync(
             int uid, DateOnly date,
@@ -272,5 +311,6 @@ namespace HRMS_Application.Services.Attendance
 
         private static DateTime Combine(DateOnly d, TimeSpan t) =>
             new DateTime(d.Year, d.Month, d.Day, t.Hours, t.Minutes, t.Seconds, DateTimeKind.Utc);
+
     }
 }
