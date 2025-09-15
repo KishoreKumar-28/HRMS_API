@@ -10,5 +10,6 @@ namespace HRMS_Application.Interfaces.Auth
         Task<AuthResponse>RefreshAsync(string? rawRefreshToken, string? ip, string? userAgent, CancellationToken ct = default);
 
         Task LogoutAsync(string? rawRefreshToken, CancellationToken ct = default);
+        Task ChangePasswordAsync(int userId, string currentPassword, string newPassword, CancellationToken ct = default);
     }
 }

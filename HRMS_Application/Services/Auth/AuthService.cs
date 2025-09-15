@@ -3,6 +3,7 @@ using HRMS_Domain.Models.DTOs.Auth;
 using HRMS_Domain.Models.DTOs.JWT;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.Auth;
 using Microsoft.Extensions.Options;
 
@@ -23,16 +24,26 @@ namespace HRMS_Application.Services.Auth
 
         public async Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken ct = default)
         {
+            AppLogger.Info("AuthService.LoginAsync | Started");
+
             if (string.IsNullOrWhiteSpace(request.UserNameOrEmailOrEmpCode) || string.IsNullOrWhiteSpace(request.Password))
+            {
+                AppLogger.Warn("AuthService.LoginAsync | Missing username/email or password");
                 throw new ArgumentException("Username/email and password are required.");
+            }
 
             var user = await _repo.FindByUserOrEmailAsync(request.UserNameOrEmailOrEmpCode, ct)
                        ?? throw new UnauthorizedAccessException("Invalid credentials.");
 
             if (!PasswordHelper.Verify(request.Password, user.Password))
+            {
+                AppLogger.Warn($"AuthService.LoginAsync | Invalid password for user {request.UserNameOrEmailOrEmpCode}");
                 throw new UnauthorizedAccessException("Invalid credentials.");
+            }
 
             var roleName = await _repo.GetRoleNameAsync(user.RoleId, ct);
+
+            AppLogger.Info($"AuthService.LoginAsync | Authenticated User={user.UserId}, Role={roleName}");
 
             var identity = new JwtIdentity
             {
@@ -57,21 +68,25 @@ namespace HRMS_Application.Services.Auth
                 UserId = user.UserId,
                 TokenHash = _repo.HashRawToken(refresh),
                 IssuedAt = DateTime.UtcNow,
-                ExpiresAt = refreshExp.UtcDateTime,
-                IpAddress = null,
-                UserAgent = null,
-                DeviceId = null
+                ExpiresAt = refreshExp.UtcDateTime
             };
 
             await _repo.StoreRefreshTokenAsync(tokenEntity, ct);
+
+            AppLogger.Info($"AuthService.LoginAsync | Completed | User={user.UserId}");
 
             return new AuthResponse(access, accessExp, refresh, refreshExp);
         }
 
         public async Task<AuthResponse> RefreshAsync(string? rawRefreshToken, string? ip, string? userAgent, CancellationToken ct = default)
         {
+            AppLogger.Info("AuthService.RefreshAsync | Started");
+
             if (string.IsNullOrWhiteSpace(rawRefreshToken))
+            {
+                AppLogger.Warn("AuthService.RefreshAsync | Missing refresh token");
                 throw new UnauthorizedAccessException("Missing refresh token.");
+            }
 
             var current = await _repo.FindActiveRefreshTokenAsync(rawRefreshToken, ct)
                           ?? throw new UnauthorizedAccessException("Invalid or expired refresh token.");
@@ -80,6 +95,8 @@ namespace HRMS_Application.Services.Auth
                        ?? throw new UnauthorizedAccessException("User not found or inactive.");
 
             var roleName = await _repo.GetRoleNameAsync(user.RoleId, ct);
+
+            AppLogger.Info($"AuthService.RefreshAsync | Valid refresh token for User={user.UserId}");
 
             var identity = new JwtIdentity
             {
@@ -116,17 +133,49 @@ namespace HRMS_Application.Services.Auth
 
             await _repo.AddReplacementTokenAsync(replacement, ct);
 
+            AppLogger.Info($"AuthService.RefreshAsync | Completed | User={user.UserId}");
+
             return new AuthResponse(newAccess, newAccessExp, newRefresh, newRefreshExp);
         }
 
         public async Task LogoutAsync(string? rawRefreshToken, CancellationToken ct = default)
         {
-            if (string.IsNullOrWhiteSpace(rawRefreshToken)) return;
+            AppLogger.Info("AuthService.LogoutAsync | Started");
+
+            if (string.IsNullOrWhiteSpace(rawRefreshToken))
+            {
+                AppLogger.Warn("AuthService.LogoutAsync | No refresh token provided");
+                return;
+            }
 
             var current = await _repo.FindActiveRefreshTokenAsync(rawRefreshToken, ct);
-            if (current is null) return;
+            if (current is null)
+            {
+                AppLogger.Warn("AuthService.LogoutAsync | No active refresh token found");
+                return;
+            }
 
             await _repo.RevokeRefreshTokenAsync(current.Id, ct);
+            AppLogger.Info($"AuthService.LogoutAsync | Completed | Revoked TokenId={current.Id}");
+        }
+
+        public async Task ChangePasswordAsync(int userId, string currentPassword, string newPassword, CancellationToken ct = default)
+        {
+            AppLogger.Info($"AuthService.ChangePasswordAsync | Started | User={userId}");
+
+            var user = await _repo.FindUserByIdAsync(userId, ct)
+                       ?? throw new UnauthorizedAccessException("User not found or inactive.");
+
+            if (!PasswordHelper.Verify(currentPassword, user.Password))
+            {
+                AppLogger.Warn($"AuthService.ChangePasswordAsync | Invalid current password | User={userId}");
+                throw new UnauthorizedAccessException("Current password is incorrect.");
+            }
+
+            var hashed = BCrypt.Net.BCrypt.HashPassword(newPassword);
+            await _repo.UpdatePasswordAsync(userId, hashed, ct);
+
+            AppLogger.Info($"AuthService.ChangePasswordAsync | Completed | User={userId}");
         }
     }
 }

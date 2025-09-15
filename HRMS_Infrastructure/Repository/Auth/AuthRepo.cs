@@ -93,6 +93,17 @@ namespace HRMS_Infrastructure.Repository.Auth
             return current;
         }
 
+        public async Task UpdatePasswordAsync(int userId, string hashedPassword, CancellationToken ct = default)
+        {
+            var user = await _db.Users.FirstOrDefaultAsync(u => u.UserId == userId && u.IsActive == true, ct);
+            if (user is null)
+                throw new InvalidOperationException("User not found or inactive.");
+
+            user.Password = hashedPassword;
+            user.EditedAt = DateTime.UtcNow;
+            await _db.SaveChangesAsync(ct);
+        }
+
         public string HashRawToken(string raw) => HashToken(raw);
         public IPAddress? ParseIp(string? ip) => ParseIpOrNull(ip);
     }
