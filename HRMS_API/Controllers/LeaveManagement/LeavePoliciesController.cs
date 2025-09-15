@@ -58,7 +58,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <param name="leaveTypeId">Leave Type ID</param>
         /// <returns>HTTP 200 with LeavePolicyDto if found, otherwise HTTP 404.
         /// Returns 400 if neither parameter is provided.</returns>
-        [HttpGet]
+        [HttpGet("filter")]
         public async Task<IActionResult> GetByEmpAndLeaveId([FromQuery] int? employeeTypeId,
             [FromQuery] int? leaveTypeId)
         {
