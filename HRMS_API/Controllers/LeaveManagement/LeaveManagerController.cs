@@ -31,9 +31,19 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// Credits Employee leaves
         /// </summary>
         /// <returns>HTTP 200 with LeaveEntitlements.</returns>
-        [HttpPost]
+        [HttpPost("credit")]
         public async Task<IActionResult> CreditEmployeeLeaves([FromBody] CreditLeaveRequest creditLeaveRequest)
         {
+            if(creditLeaveRequest == null)
+            {
+                return BadRequest("CreditLeaveRequest cannot be null.");
+            }
+
+            if(creditLeaveRequest.CreatedBy <= 0)
+            {
+                creditLeaveRequest.CreatedBy = _user.UserIdInt();
+            }
+
             var leaveEntitlements = await _service.CreditEmployeeLeave(creditLeaveRequest);
             return Ok(leaveEntitlements);
         }
