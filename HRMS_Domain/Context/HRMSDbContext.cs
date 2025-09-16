@@ -86,6 +86,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<EventPost> EventPosts { get; set; }
 
+    public virtual DbSet<EventType> EventTypes { get; set; }
+
     public virtual DbSet<ExceptionLog> ExceptionLogs { get; set; }
 
     public virtual DbSet<Holiday> Holidays { get; set; }
@@ -1128,6 +1130,20 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.User).WithMany(p => p.EventPosts)
                 .HasForeignKey(d => d.UserId)
                 .HasConstraintName("fk_posts_user");
+        });
+
+        modelBuilder.Entity<EventType>(entity =>
+        {
+            entity.HasKey(e => e.EventTypeId).HasName("EventTypes_pkey");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.EventAuditLog).HasDefaultValue(0L);
+            entity.Property(e => e.EventName).HasMaxLength(50);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.Company).WithMany(p => p.EventTypes)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("fk_eventtypes_company");
         });
 
         modelBuilder.Entity<ExceptionLog>(entity =>

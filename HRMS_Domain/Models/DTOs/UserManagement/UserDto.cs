@@ -682,7 +682,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public string? FunctionalArea { get; set; }
         public string? Location { get; set; }
         public string? Others { get; set; }
-        public string? ReasonToEdit { get; set; }
+       
     }
     public class PreviousEmploymentUpdateDto
     {
@@ -697,7 +697,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public string? FunctionalArea { get; set; }
         public string? Location { get; set; }
         public string? Others { get; set; }
-        public string? ReasonToEdit { get; set; } // optional
+       
     }
 
     public class EmployeeOtherCourseDto
@@ -729,7 +729,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public string? Institute { get; set; }
         public int? YearOfPassing { get; set; }
         public string? CourseAppraisal { get; set; }
-        public int StatusId { get; set; }
+       
         public bool? IsOtherCourse { get; set; }
     }
 
@@ -745,7 +745,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public bool? IsOtherCourse { get; set; }
 
         // Reason for tracking edits
-        public string? ReasonToEdit { get; set; }
+       
     }
     public class EmployeeFamilyDto
     {
@@ -799,7 +799,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public decimal? PfsharePercentage { get; set; }
         public bool? NomineeForGratuity { get; set; }
         public decimal? GratuitySharePercentage { get; set; }
-        public string? ReasonToEdit { get; set; }
+       
     }
     public class EmployeeQualificationDto
     {
@@ -840,6 +840,6 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
     public class EmployeeQualificationUpdateDto : EmployeeQualificationInDto
     {
         public int QualificationId { get; set; }
-        public string? ReasonToEdit { get; set; }
+       
     }
 }

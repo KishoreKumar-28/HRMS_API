@@ -1,0 +1,247 @@
+﻿using HRMS_Domain.Context;
+using HRMS_Domain.Models.DTOs.LeaveManagement;
+using HRMS_Domain.Models.Entity;
+using HRMS_Infrastructure.Interfaces.LeaveManagement;
+using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
+
+namespace HRMS_Infrastructure.Repository.LeaveManagement
+{
+    public class LeavePolicyRepository : ILeavePolicyRepository
+    {
+        private readonly HRMSDbContext _context;
+
+        public LeavePolicyRepository(HRMSDbContext context)
+        {
+            _context = context;
+        }
+
+        public async Task<LeavePolicy> CreateLeavePolicyAsync(LeavePolicyDto leavePolicyDto)
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                var leavePolicy = new LeavePolicy
+                {
+                    EmpTypeId = leavePolicyDto.EmpTypeId,
+                    LeaveTypeId = leavePolicyDto.LeaveTypeId,
+                    YearlyLeaveLimit = leavePolicyDto.YearlyLeaveLimit,
+                    IsCarryForward = leavePolicyDto.IsCarryForward,
+                    MaxCarryForwardInMonths = leavePolicyDto.MaxCarryForwardInMonths,
+                    IsMonthlyCredit = leavePolicyDto.IsMonthlyCredit,
+                    MonthlyCredit = leavePolicyDto.MonthlyCredit,
+                    CreatedBy = leavePolicyDto.CreatedBy,
+                    CreatedAt = DateTime.UtcNow,
+                };
+
+                var auditLog = new AuditLog
+                {
+                    TableName = _context.Model.FindEntityType(typeof(LeavePolicy))?.GetTableName(),
+                    RecordId = leavePolicy.LeavePolicyId.ToString(),
+                    OldValue = null,
+                    NewValue = JsonSerializer.Serialize(leavePolicyDto),
+                    AuditInfo = $"Created Leave Policy",
+                    EditBy = leavePolicyDto.CreatedBy,
+                    EditedAt = DateTime.UtcNow
+                };
+
+                _context.LeavePolicies.Add(leavePolicy);
+                _context.AuditLogs.Add(auditLog);
+
+                await _context.SaveChangesAsync();
+
+                // Now that LeavePolicyId is generated, update RecordId
+                auditLog.RecordId = leavePolicy.LeavePolicyId.ToString();
+                leavePolicy.ReasonId = auditLog.AuditId;
+
+                _context.LeavePolicies.Update(leavePolicy);
+                _context.AuditLogs.Update(auditLog);
+                await _context.SaveChangesAsync();
+
+                await transaction.CommitAsync();
+
+                return leavePolicy;
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                // TODO: log error
+                throw;
+            }
+        }
+
+        public async Task<bool> DeleteLeavePolicyAsync(int leavePolicyId, int deletedBy)
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+
+            try
+            {
+                var leavePolicy = await _context.LeavePolicies.FindAsync(leavePolicyId);
+                if (leavePolicy == null)
+                    return false;
+
+                var reason = new AuditLog
+                {
+                    TableName = _context.Model.FindEntityType(typeof(LeavePolicy))?.GetTableName(),
+                    RecordId = leavePolicyId.ToString(),
+                    OldValue = JsonSerializer.Serialize(leavePolicy),
+                    NewValue = null,
+                    AuditInfo = $"Deleted Leave Policy Type: {leavePolicy.LeavePolicyId}",
+                    EditBy = deletedBy,
+                    EditedAt = DateTime.UtcNow
+                };
+
+                // Soft delete
+                leavePolicy.UpdatedAt = DateTime.UtcNow;
+                leavePolicy.EditedBy = deletedBy;
+                leavePolicy.ReasonId = reason.AuditId;
+
+                // Update Reason with new value
+                reason.NewValue = JsonSerializer.Serialize(leavePolicy);
+
+                _context.AuditLogs.Add(reason);
+                _context.LeavePolicies.Update(leavePolicy);
+
+                await _context.SaveChangesAsync();
+
+                await transaction.CommitAsync();
+
+                return true;
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                // TODO: log error
+                throw;
+            }
+        }
+
+        public async Task<IEnumerable<LeavePolicyDto>> GetAllLeavePolicyAsync()
+        {
+            return await _context.LeavePolicies
+                       .Select(lt => new LeavePolicyDto
+                       {
+                           LeavePolicyId = lt.LeavePolicyId,
+                           EmpTypeId = lt.EmpTypeId,
+                           LeaveTypeId = lt.LeaveTypeId,
+                           YearlyLeaveLimit = lt.YearlyLeaveLimit,
+                           IsCarryForward = lt.IsCarryForward,
+                           MaxCarryForwardInMonths = lt.MaxCarryForwardInMonths,
+                           IsMonthlyCredit = lt.IsMonthlyCredit,
+                           MonthlyCredit = lt.MonthlyCredit,
+                           CreatedBy = lt.CreatedBy,
+                           EditedBy = lt.EditedBy,
+                           CreatedAt = lt.CreatedAt,
+                           UpdatedAt = lt.UpdatedAt,
+                           ReasonId = lt.ReasonId
+                       })
+                       .ToListAsync();
+        }
+
+        public async Task<IEnumerable<LeavePolicyDto>> GetLeavePolicyAsync(int? empTypeId, int? leaveTypeId)
+        {
+            return await _context.LeavePolicies.Where(lp =>
+                        (!empTypeId.HasValue || lp.EmpTypeId == empTypeId) &&
+                        (!leaveTypeId.HasValue || lp.LeaveTypeId == leaveTypeId))   
+                        .Select(lt => new LeavePolicyDto
+                        {
+                            LeavePolicyId = lt.LeavePolicyId,
+                            EmpTypeId = lt.EmpTypeId,
+                            LeaveTypeId = lt.LeaveTypeId,
+                            YearlyLeaveLimit = lt.YearlyLeaveLimit,
+                            IsCarryForward = lt.IsCarryForward,
+                            MaxCarryForwardInMonths = lt.MaxCarryForwardInMonths,
+                            IsMonthlyCredit = lt.IsMonthlyCredit,
+                            MonthlyCredit = lt.MonthlyCredit,
+                            CreatedBy = lt.CreatedBy,
+                            EditedBy = lt.EditedBy,
+                            CreatedAt = lt.CreatedAt,
+                            UpdatedAt = lt.UpdatedAt,
+                            ReasonId = lt.ReasonId
+                        })
+                        .ToListAsync();
+        }
+
+        public async Task<LeavePolicyDto> GetLeavePolicyByIdAsync(int leavePolicyId)
+        {
+            return await _context.LeavePolicies
+                                   .Where(lp => lp.LeavePolicyId == leavePolicyId)
+                                   .Select(lt => new LeavePolicyDto
+                                   {
+                                       LeavePolicyId = lt.LeavePolicyId,
+                                       EmpTypeId = lt.EmpTypeId,
+                                       LeaveTypeId = lt.LeaveTypeId,
+                                       YearlyLeaveLimit = lt.YearlyLeaveLimit,
+                                       IsCarryForward = lt.IsCarryForward,
+                                       MaxCarryForwardInMonths = lt.MaxCarryForwardInMonths,
+                                       IsMonthlyCredit = lt.IsMonthlyCredit,
+                                       MonthlyCredit = lt.MonthlyCredit,
+                                       CreatedBy = lt.CreatedBy,
+                                       EditedBy = lt.EditedBy,
+                                       CreatedAt = lt.CreatedAt,
+                                       UpdatedAt = lt.UpdatedAt,
+                                       ReasonId = lt.ReasonId
+                                   })
+                                   .FirstOrDefaultAsync() ?? new();
+        }
+
+        public async Task<LeavePolicy> UpdateLeavePolicyAsync(LeavePolicyDto leavePolicyDto)
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+
+            try
+            {
+                var leavePolicy = await _context.LeavePolicies.FindAsync(leavePolicyDto.LeavePolicyId);
+                if (leavePolicy == null)
+                    return new();
+
+                var oldValue = JsonSerializer.Serialize(leavePolicy);
+                var newValue = JsonSerializer.Serialize(leavePolicyDto);
+
+                var reason = new AuditLog
+                {
+                    TableName = _context.Model.FindEntityType(typeof(LeavePolicy))?.GetTableName(),
+                    RecordId = leavePolicy.EmpTypeId.ToString(),
+                    AuditInfo = $"Updated Leave Policy",
+                    OldValue = oldValue,
+                    NewValue = newValue,
+                    EditBy = leavePolicyDto.EditedBy,
+                    EditedAt = DateTime.UtcNow
+                };
+
+                // Apply updates
+                leavePolicy.EmpTypeId = leavePolicyDto.EmpTypeId;
+                leavePolicy.LeaveTypeId = leavePolicyDto.LeaveTypeId;
+                leavePolicy.YearlyLeaveLimit = leavePolicyDto.YearlyLeaveLimit;
+                leavePolicy.IsCarryForward = leavePolicyDto.IsCarryForward;
+                leavePolicy.MaxCarryForwardInMonths = leavePolicyDto.MaxCarryForwardInMonths;
+                leavePolicy.IsMonthlyCredit = leavePolicyDto.IsMonthlyCredit;
+                leavePolicy.MonthlyCredit = leavePolicyDto.MonthlyCredit;
+
+                leavePolicy.ReasonId = reason.AuditId;
+                leavePolicy.EditedBy = leavePolicyDto.EditedBy;
+                leavePolicy.UpdatedAt = DateTime.UtcNow;
+
+                _context.LeavePolicies.Update(leavePolicy);
+                _context.AuditLogs.Add(reason);
+
+                await _context.SaveChangesAsync();
+
+                // Update Reason with the generated ReasonId
+                leavePolicy.ReasonId = reason.AuditId;
+                _context.LeavePolicies.Update(leavePolicy);
+                await _context.SaveChangesAsync();
+
+                await transaction.CommitAsync();
+
+                return leavePolicy;
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                // TODO: log error
+                throw;
+            }
+        }
+    }
+}

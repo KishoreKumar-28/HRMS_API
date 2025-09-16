@@ -79,7 +79,7 @@ namespace HRMS_API.Extensions
     {
         public static IServiceCollection AddApplicationServices(this IServiceCollection services)
         {
-           
+
             services.AddScoped<IUserManagement, UserManagementRepo>();
             services.AddScoped<IUserManagementService, UserManagementService>();
             services.AddScoped<IAuthService, AuthService>();
@@ -156,6 +156,10 @@ namespace HRMS_API.Extensions
                 var opt = sp.GetRequiredService<IOptions<SendGridOptions>>().Value;
                 return new EmailSender(opt.ApiKey, opt.FromEmail, opt.FromName);
             });
+            services.AddScoped<ILeavePolicyRepository, LeavePolicyRepository>();
+            services.AddScoped<ILeavePolicyService, LeavePolicyService>();
+            services.AddScoped<ILeaveEntitlementRepository, LeaveEntitlementRepository>();
+            services.AddScoped<ILeaveEntitlementService, LeaveEntitlementService>();
             return services;
         }
 
