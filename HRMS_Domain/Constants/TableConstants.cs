@@ -19,5 +19,6 @@ namespace HRMS_Domain.Constants
         public const string EmployeeBankInfo = "EmployeeBankInfo";
         public const string MaritalData = "MaritalData";
         public const string MedicalData = "MedicalData";
+        public const string Membership = "Membership";
     }
 }

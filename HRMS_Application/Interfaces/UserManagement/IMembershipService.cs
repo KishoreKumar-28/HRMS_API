@@ -10,10 +10,10 @@ namespace HRMS_Application.Interfaces.UserManagement
             bool? isActive = null,
             CancellationToken ct = default);
 
-        Task<bool> CreateMembershipAsync(MembershipInDto dto, CancellationToken ct = default);
+        Task<bool> CreateMembershipAsync(MembershipInDto dto, int userId, CancellationToken ct = default);
 
-        Task<bool> UpdateMembershipAsync(MembershipInDto dto, CancellationToken ct = default);
+        Task<bool> UpdateMembershipAsync(MembershipInDto dto,int userId, CancellationToken ct = default);
 
-        Task<bool> DeleteMembershipAsync(int membershipId, int deletedBy, string reasonText, CancellationToken ct = default);
+        Task<bool> DeleteMembershipAsync(int membershipId, int deletedBy, CancellationToken ct = default);
     }
 }
