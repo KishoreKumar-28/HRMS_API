@@ -205,7 +205,11 @@ public partial class User
 
     public virtual ICollection<MaritalDatum> MaritalDatumUsers { get; set; } = new List<MaritalDatum>();
 
-    public virtual ICollection<MedicalDatum> MedicalData { get; set; } = new List<MedicalDatum>();
+    public virtual ICollection<MedicalDatum> MedicalDatumCreatedByNavigations { get; set; } = new List<MedicalDatum>();
+
+    public virtual ICollection<MedicalDatum> MedicalDatumEditedByNavigations { get; set; } = new List<MedicalDatum>();
+
+    public virtual ICollection<MedicalDatum> MedicalDatumUsers { get; set; } = new List<MedicalDatum>();
 
     public virtual ICollection<Membership> Memberships { get; set; } = new List<Membership>();
 

@@ -12,6 +12,7 @@ public partial class HRMSDbContext : DbContext
     {
     }
 
+    public virtual DbSet<AuditLog> AuditLogs { get; set; }
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<AssignShift> AssignShifts { get; set; }
@@ -86,6 +87,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<EventPost> EventPosts { get; set; }
 
+    public virtual DbSet<EventType> EventTypes { get; set; }
+
     public virtual DbSet<ExceptionLog> ExceptionLogs { get; set; }
 
     public virtual DbSet<Holiday> Holidays { get; set; }
@@ -143,17 +146,19 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<User> Users { get; set; }
 
     public virtual DbSet<WeekSchedule> WeekSchedules { get; set; }
-    public virtual DbSet<AuditLog> AuditLogs { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+
         modelBuilder.Entity<AuditLog>(entity =>
         {
-
             entity.ToTable("AuditLog");
             entity.HasKey(e => e.AuditId);
-
         });
-        modelBuilder.HasPostgresExtension("uuid-ossp");
+
+        modelBuilder
+            .HasPostgresExtension("pgcrypto")
+            .HasPostgresExtension("uuid-ossp");
 
         modelBuilder.Entity<AchievementType>(entity =>
         {
@@ -1127,6 +1132,20 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_posts_user");
         });
 
+        modelBuilder.Entity<EventType>(entity =>
+        {
+            entity.HasKey(e => e.EventTypeId).HasName("EventTypes_pkey");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.EventAuditLog).HasDefaultValue(0L);
+            entity.Property(e => e.EventName).HasMaxLength(50);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.Company).WithMany(p => p.EventTypes)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("fk_eventtypes_company");
+        });
+
         modelBuilder.Entity<ExceptionLog>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("ExceptionLogs_pkey");
@@ -1288,9 +1307,9 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasKey(e => e.MasterId).HasName("MasterMeta_pkey");
 
-            entity.Property(e => e.MasterId).UseIdentityAlwaysColumn();            
-            entity.Property(e => e.ColumnName).HasMaxLength(50);
+            entity.Property(e => e.MasterId).UseIdentityAlwaysColumn();
             entity.Property(e => e.ColumnId).HasMaxLength(50);
+            entity.Property(e => e.ColumnName).HasMaxLength(50);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.EndpointName).HasMaxLength(50);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
@@ -1312,7 +1331,17 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.Weight).HasPrecision(5, 1);
 
-            entity.HasOne(d => d.User).WithMany(p => p.MedicalData)
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.MedicalDatumCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_medical_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.MedicalDatumEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_medical_editedby");
+
+            entity.HasOne(d => d.User).WithMany(p => p.MedicalDatumUsers)
                 .HasForeignKey(d => d.UserId)
                 .HasConstraintName("fk_medical_user");
         });
