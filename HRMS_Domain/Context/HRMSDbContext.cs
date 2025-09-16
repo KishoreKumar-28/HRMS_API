@@ -94,6 +94,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<LanguageDatum> LanguageData { get; set; }
 
+    public virtual DbSet<LeavePolicy> LeavePolicies { get; set; }
+
     public virtual DbSet<LeaveTransaction> LeaveTransactions { get; set; }
 
     public virtual DbSet<LeaveType> LeaveTypes { get; set; }
@@ -1213,18 +1215,29 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_langdata_user");
         });
 
+        modelBuilder.Entity<LeavePolicy>(entity =>
+        {
+            entity.HasKey(e => e.LeavePolicyId).HasName("LeavePolicy_pkey");
+
+            entity.ToTable("LeavePolicy");
+
+            entity.Property(e => e.LeavePolicyId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsCarryForward).HasDefaultValue(false);
+            entity.Property(e => e.IsMonthlyCredit).HasDefaultValue(false);
+            entity.Property(e => e.MaxCarryForwardInMonths).HasDefaultValue((short)0);
+            entity.Property(e => e.MonthlyCredit).HasDefaultValue((short)0);
+        });
+
         modelBuilder.Entity<LeaveTransaction>(entity =>
         {
             entity.HasKey(e => e.LeaveTransactionId).HasName("LeaveTransactions_pkey");
 
             entity.Property(e => e.LeaveTransactionId).UseIdentityAlwaysColumn();
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.IsApproved).HasDefaultValue(false);
             entity.Property(e => e.LeaveReason).HasMaxLength(200);
-            entity.Property(e => e.UpdatedAt).HasColumnType("timestamp without time zone");
         });
 
         modelBuilder.Entity<LeaveType>(entity =>

@@ -2,7 +2,7 @@
 {
     public class LeaveTypeDto
     {
-        public short LeaveTypeId { get; set; }
+        public int LeaveTypeId { get; set; }
 
         public string LeaveTypeName { get; set; } = null!;
 
