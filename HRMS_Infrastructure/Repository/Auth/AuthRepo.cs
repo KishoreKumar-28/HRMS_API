@@ -104,7 +104,7 @@ namespace HRMS_Infrastructure.Repository.Auth
             await _db.SaveChangesAsync(ct);
         }
 
-        public async Task StorePasswordResetTokenAsync(int userId, Guid companyId, short? branchId, string token, DateTime expiresAt, CancellationToken ct = default)
+        public async Task<PasswordResetToken> StorePasswordResetTokenAsync(int userId, Guid companyId, short? branchId, string token, DateTime expiresAt, CancellationToken ct = default)
         {
             var entity = new PasswordResetToken
             {
@@ -117,6 +117,7 @@ namespace HRMS_Infrastructure.Repository.Auth
 
             _db.PasswordResetTokens.Add(entity);
             await _db.SaveChangesAsync(ct);
+            return entity;
         }
 
         public Task<PasswordResetToken?> GetValidPasswordResetTokenAsync(string token, CancellationToken ct = default)
@@ -137,7 +138,6 @@ namespace HRMS_Infrastructure.Repository.Auth
                 await _db.SaveChangesAsync(ct);
             }
         }
-
 
         public string HashRawToken(string raw) => HashToken(raw);
         public IPAddress? ParseIp(string? ip) => ParseIpOrNull(ip);
