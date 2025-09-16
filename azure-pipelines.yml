@@ -1,286 +1,66 @@
 trigger:
-
-- master
-
-
+- master
 
 pool:
-
-  vmImage: 'windows-latest'
-
-
-
-variables:
-
-  buildConfiguration: 'Release'
-
-  dotnetVersion: '9.0.x'  # Change this to match your project
-
-
+  vmImage: 'windows-latest'
 
 stages:
-
-- stage: Build
-
-  displayName: 'Build and Publish Application'
-
+- stage: Build
+  displayName: 'Build Next.js Application'
   jobs:
+  - job: Build
+    displayName: 'Build and Export Next.js'
+    steps:
+    - task: NodeTool@0
+      inputs:
+        versionSpec: '18.x'
+      displayName: 'Install Node.js'
 
-  - job: Build
+    - script: |
+        npm install
+        npm run build
+        npm run export
+      displayName: 'Build and Export Next.js App'
 
-    displayName: 'Build and Publish'
+    - task: CopyFiles@2
+      inputs:
+        SourceFolder: '$(System.DefaultWorkingDirectory)/out'
+        Contents: '**'
+        TargetFolder: '$(Build.ArtifactStagingDirectory)'
+      displayName: 'Copy export output'
 
-    steps:
+    - task: PublishBuildArtifacts@1
+      inputs:
+        PathtoPublish: '$(Build.ArtifactStagingDirectory)'
+        ArtifactName: 'drop'
+        publishLocation: 'Container'
+      displayName: 'Publish Artifact'
 
-    - task: UseDotNet@2
-
-      displayName: 'Install .NET 9.0'
-
-      inputs:
-
-        packageType: 'sdk'
-
-        version: '$(dotnetVersion)'
-
-        installationPath: $(Agent.ToolsDirectory)/dotnet
-
-
-
-    - task: DotNetCoreCLI@2
-
-      displayName: 'Restore Dependencies'
-
-      inputs:
-
-        command: 'restore'
-
-        projects: '**/*.csproj'
-
-
-
-    - task: DotNetCoreCLI@2
-
-      displayName: 'Build Solution'
-
-      inputs:
-
-        command: 'build'
-
-        projects: '**/*.csproj'
-
-        arguments: '--configuration $(buildConfiguration)'
-
-
-
-    - task: DotNetCoreCLI@2
-
-      displayName: 'Run Tests'
-
-      inputs:
-
-        command: 'test'
-
-        projects: '**/*Tests.csproj'
-
-        arguments: '--configuration $(buildConfiguration) --collect "Code Coverage"'
-
-
-
-    - task: DotNetCoreCLI@2
-
-      displayName: 'Publish Application'
-
-      inputs:
-
-        command: 'publish'
-
-        projects: '**/*.csproj'
-
-        arguments: '--configuration $(buildConfiguration) --output $(Build.ArtifactStagingDirectory)/publish'
-
-
-
-    - task: PowerShell@2
-
-      displayName: 'Create ZIP of Published Build'
-
-      inputs:
-
-        targetType: 'inline'
-
-        script: |
-
-          Compress-Archive -Path "$(Build.ArtifactStagingDirectory)/publish/*" -DestinationPath "$(Build.ArtifactStagingDirectory)/s.zip"
-
-
-
-    - task: PublishBuildArtifacts@1
-
-      displayName: 'Publish Artifacts'
-
-      inputs:
-
-        pathToPublish: '$(Build.ArtifactStagingDirectory)/s.zip'
-
-        artifactName: 'drop'
-
-
-
-
-
-- stage: Deploy
-
-  displayName: 'Deploy to Windows VM'
-
+- stage: Deploy
+  displayName: 'Deploy Next.js to Windows VM'
+  dependsOn: Build
   jobs:
-
-  - deployment: DeployToVM
-
-    displayName: 'Deploy WebApp to Windows VM'
-
-    environment:
-
-      name: 'HRMS_Dev'
-
-      resourceName: 'KTPL'  # Ensure this matches the VM name in the environment
-
-      resourceType: 'virtualMachine'
-
-    strategy:
-
-      runOnce:
-
-        deploy:
-
-          steps:
-
-          - task: DownloadBuildArtifacts@0
-
-            displayName: 'Download Build Artifacts'
-
-            inputs:
-
-              buildType: 'current'
-
-              artifactName: 'drop'
-
-              downloadPath: '$(Pipeline.Workspace)'
-
-
-
-          - task: PowerShell@2
-
-            displayName: 'Extract and Deploy WebApp to IIS'
-
-            inputs:
-
-              targetType: 'inline'
-
-              script: |
-
-                Write-Host "Deploying WebApp to Windows VM"
-
-                
-
-                # Define paths
-
-                $zipFilePath = "$(Pipeline.Workspace)\drop\s.zip"
-
-                $extractPath = "C:\inetpub\wwwroot\HRMS\API"
-
-
-
-                # Ensure the ZIP file exists
-
-                if (!(Test-Path ${zipFilePath})) {
-
-                  Write-Host "ERROR: ZIP file not found!"
-
-                  exit 1
-
-                }
-
-
-
-                # Stop IIS before deleting files
-
-                Write-Host "Stopping IIS..."
-
-                Stop-Service -Name W3SVC -Force
-
-                
-
-                # Remove old files but preserve wwwroot folder
-
-                if (Test-Path ${extractPath}) {
-
-                  Write-Host "Cleaning old files (except wwwroot)..."
-
-                  $items = Get-ChildItem -Path ${extractPath}
-
-                  foreach ($item in $items) {
-
-                    if ($item.Name -eq "wwwroot") {
-
-                      Write-Host "Preserved: $($item.FullName)"
-
-                    } else {
-
-                      Write-Host "Deleted: $($item.FullName)"
-
-                      Remove-Item -Recurse -Force $item.FullName
-
-                    }
-
-                  }
-
-                } else {
-
-                  New-Item -ItemType Directory -Path ${extractPath} -Force
-
-                }
-
-
-
-                # Extract the published ZIP
-
-                Write-Host "Extracting build package..."
-
-                Add-Type -AssemblyName System.IO.Compression.FileSystem
-
-                [System.IO.Compression.ZipFile]::ExtractToDirectory(${zipFilePath}, ${extractPath})
-
-
-
-                # Handle nested s.zip if present
-
-                $innerZip = Get-ChildItem -Path ${extractPath} -Filter "s.zip" -Recurse | Select-Object -ExpandProperty FullName
-
-                if ($innerZip) {
-
-                  Write-Host "Extracting inner s.zip..."
-
-                  [System.IO.Compression.ZipFile]::ExtractToDirectory($innerZip, ${extractPath})
-
-                  Remove-Item -Force $innerZip  # Clean up inner ZIP
-
-                }
-
-
-
-                # Display extracted files for verification
-
-                Write-Host "Final extracted files in ${extractPath}:"
-
-                Get-ChildItem -Path ${extractPath} -Recurse
-
-
-
-                # Restart IIS to apply changes
-
-                IISReset /Restart
-
-
-
-                Write-Host "Deployment completed successfully."
-
+  - deployment: DeployWeb
+    displayName: 'Deploy Next.js App'
+    environment:
+      name: 'HRMS_Dev'
+      resourceName: 'KTPL'
+      resourceType: 'virtualMachine'
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - download: current
+            artifact: drop
+
+          - task: PowerShell@2
+            inputs:
+              targetType: inline
+              script: |
+                $extractPath = "C:\inetpub\wwwroot\HRMS\UI"
+                if (Test-Path $extractPath) {
+                  Remove-Item -Recurse -Force $extractPath
+                }
+                New-Item -ItemType Directory -Path $extractPath | Out-Null
+                Copy-Item "$(Pipeline.Workspace)\drop\*" $extractPath -Recurse -Force
+                Write-Host "Next.js app deployed to $extractPath"
