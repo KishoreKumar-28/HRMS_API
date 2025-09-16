@@ -52,8 +52,13 @@ namespace HRMS_API.Controllers.CompanyController
             {
                 return BadRequest("Invalid company data.");
             }
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
 
-            await _service.AddCompany(companyName, _user.UserIdInt());
+            await _service.AddCompany(companyName, userId);
             return StatusCode(StatusCodes.Status201Created);
         }
 
@@ -69,8 +74,12 @@ namespace HRMS_API.Controllers.CompanyController
             {
                 return BadRequest("Invalid CompanyId");
             }
-
-            await _service.UpdateCompany(companyId, companyName, _user.UserIdInt());
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }           
+            await _service.UpdateCompany(companyId, companyName, userId);
             return Ok();
         }
 

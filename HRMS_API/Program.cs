@@ -11,9 +11,14 @@ using Microsoft.OpenApi.Models;
 using HRMS_Domain.Models.DTOs.Attendance;
 using System.Reflection;
 using HRMS_Application.Services.BackgroundService;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
+    });
 
 builder.Services.AddDbContext<HRMSDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));

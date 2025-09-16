@@ -19,10 +19,14 @@ namespace HRMS_API.Controllers.UserManagement
         }
 
         [HttpGet("GetAllMemberships")]
-        public async Task<IActionResult> GetMembershipList(CancellationToken ct, int? userId = null, int? membershipId = null, bool? isActive = null)
+        public async Task<IActionResult> GetMembershipList(CancellationToken ct, int? membershipId = null, bool? isActive = null)
         {
-            if (userId.HasValue && userId <= 0)
-                return BadRequest("userId must be greater than zero.");
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
+
             if (membershipId.HasValue && membershipId <= 0)
                 return BadRequest("membershipId must be greater than zero.");
 
@@ -37,9 +41,15 @@ namespace HRMS_API.Controllers.UserManagement
             if (!dto.CreatedBy.HasValue || dto.CreatedBy <= 0)
                 return BadRequest("CreatedBy is required.");
 
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
+
             try
             {
-                var result = await _membershipService.CreateMembershipAsync(dto, ct);
+                var result = await _membershipService.CreateMembershipAsync(dto, userId, ct);
                 return result ? Ok("Membership created successfully.") : StatusCode(500, "Membership creation failed.");
             }
             catch (Exception ex)
@@ -55,9 +65,15 @@ namespace HRMS_API.Controllers.UserManagement
             if (!dto.EditedBy.HasValue || dto.EditedBy <= 0)
                 return BadRequest("EditedBy is required.");
 
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
+
             try
             {
-                var result = await _membershipService.UpdateMembershipAsync(dto, ct);
+                var result = await _membershipService.UpdateMembershipAsync(dto, userId, ct);
                 return result ? Ok("Membership updated successfully.") : StatusCode(500, "Membership update failed.");
             }
             catch (Exception ex)
@@ -67,14 +83,20 @@ namespace HRMS_API.Controllers.UserManagement
         }
 
         [HttpDelete("delete/{membershipId}")]
-        public async Task<IActionResult> DeleteMembership(int membershipId, [FromQuery] int deletedBy, [FromQuery] string reason, CancellationToken ct)
+        public async Task<IActionResult> DeleteMembership(int membershipId, CancellationToken ct)
         {
-            if (membershipId <= 0 || deletedBy <= 0)
-                return BadRequest("Invalid membershipId or deletedBy.");
+            if (membershipId <= 0)
+                return BadRequest("Invalid membershipId .");
+
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
 
             try
             {
-                var result = await _membershipService.DeleteMembershipAsync(membershipId, deletedBy, reason, ct);
+                var result = await _membershipService.DeleteMembershipAsync(membershipId, userId, ct);
                 return result ? Ok("Membership deleted successfully.") : StatusCode(500, "Failed to delete membership.");
             }
             catch (KeyNotFoundException ex)

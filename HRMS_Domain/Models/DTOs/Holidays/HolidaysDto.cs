@@ -13,8 +13,7 @@ namespace HRMS_Domain.Models.DTOs.Holidays
         public string HolidayType { get; set; } = null!;
 
         public string HolidayName { get; set; } = null!;
-        public DateOnly Date { get; set; }
-        public Guid CompanyId { get; set; }
+        public DateOnly Date { get; set; }        
         public short? BranchId { get; set; }
     }
 }

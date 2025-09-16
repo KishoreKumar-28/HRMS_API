@@ -22,7 +22,7 @@ namespace HRMS_API.Controllers.EmployeeAchievementController
         }
 
         [HttpPost()]
-        [Authorize(Roles = "BasicUser")]
+        [Authorize]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -44,7 +44,7 @@ namespace HRMS_API.Controllers.EmployeeAchievementController
         }
 
         [HttpPut]
-        [Authorize(Roles = "BasicUser")]
+        [Authorize]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -65,7 +65,7 @@ namespace HRMS_API.Controllers.EmployeeAchievementController
         }
 
         [HttpGet]
-        [Authorize(Roles = "BasicUser")]
+        [Authorize]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -82,7 +82,7 @@ namespace HRMS_API.Controllers.EmployeeAchievementController
         }
 
         [HttpDelete]
-        [Authorize(Roles = "BasicUser")]
+        [Authorize]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]

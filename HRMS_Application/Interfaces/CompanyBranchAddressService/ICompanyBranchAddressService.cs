@@ -10,9 +10,9 @@ namespace HRMS_Application.Interfaces.CompanyBranchAddressService
 {
     public interface ICompanyBranchAddressService
     {
-        Task AddBranchAddress(BranchAddressDto dto, int userId);
-        Task UpdateBranchAddress(BranchAddressDto dto, int userId);
+        Task AddBranchAddress(BranchAddressDto dto, int userId, Guid companyId);
+        Task UpdateBranchAddress(BranchAddressDto dto, int userId, Guid companyId);
         Task<IEnumerable<BranchAddress>> GetBranchAddresses(short? branchId = null, short? branchAddressId = null);
-        Task DeleteBranchAddress(short branchAddressId, int userId);
+        Task DeleteBranchAddress(short branchAddressId, int userId, Guid companyId);
     }
 }

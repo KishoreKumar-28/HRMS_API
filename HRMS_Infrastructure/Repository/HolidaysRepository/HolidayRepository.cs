@@ -23,7 +23,9 @@ namespace HRMS_Infrastructure.Repository.HolidaysRepository
 
         public async Task<IEnumerable<Holiday>> GetAllAsync(string? holidayTypeFilter = null, int? year = null, CancellationToken ct = default)
         {
-            var query = _db.Holidays.Where(h => h.IsActive == true);
+            //var query = _db.Holidays.Where(h => h.IsActive == true);
+
+            var query = _db.Holidays.Include(h => h.CreatedByNavigation).Include(h => h.EditedByNavigation).Where(h => h.IsActive == true);
             if (!string.IsNullOrEmpty(holidayTypeFilter)) query = query.Where(h => h.HolidayType == holidayTypeFilter);
             if (year.HasValue) query = query.Where(h => h.Year == year.Value);
             return await query.ToListAsync(ct);
