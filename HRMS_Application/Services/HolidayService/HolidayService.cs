@@ -49,7 +49,7 @@ namespace HRMS_Application.Services.HolidayService
                 TableConstants.Holiday,
                 holiday.HolidayId.ToString(),
                 null,
-                entity,
+                holiday,
                 "New Holiday Added",
                 userId,
                 ct);
@@ -68,7 +68,7 @@ namespace HRMS_Application.Services.HolidayService
             var holiday = await _repo.GetByIdAsync((short)dto.HolidayId, ct)
                           ?? throw new KeyNotFoundException($"Holiday with ID {dto.HolidayId} not found.");
 
-            var oldValue = entity;
+            var oldValue = holiday;
 
             holiday.Year = dto.Year;
             holiday.HolidayType = dto.HolidayType;
@@ -85,7 +85,7 @@ namespace HRMS_Application.Services.HolidayService
                 TableConstants.Holiday,
                 holiday.HolidayId.ToString(),
                 oldValue,
-                entity,
+                holiday,
                 "Holiday Updated",
                 userId,
                 ct);
@@ -124,7 +124,7 @@ namespace HRMS_Application.Services.HolidayService
             var holiday = await _repo.GetByIdAsync(holidayId, ct)
                           ?? throw new KeyNotFoundException($"Holiday with ID {holidayId} not found.");
 
-            var oldValue = entity;
+            var oldValue = holiday;
 
             holiday.IsActive = false;
             holiday.EditedBy = userId;
@@ -136,7 +136,7 @@ namespace HRMS_Application.Services.HolidayService
                 TableConstants.Holiday,
                 holiday.HolidayId.ToString(),
                 oldValue,
-                entity,
+                holiday,
                 "Holiday Deleted",
                 userId,
                 ct);

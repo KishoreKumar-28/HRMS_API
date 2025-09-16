@@ -60,6 +60,37 @@ namespace HRMS_API.Controllers.UserManagement
             : StatusCode(StatusCodes.Status500InternalServerError, "Failed to delete user.");
 
         }
+        [HttpGet("paged")]
+        public async Task<IActionResult> GetUserListPaged(
+    CancellationToken ct,
+    string? searchText = null,
+    int pageNo = 1,
+    int pageSize = 10)
+        {
+            var result = await _userManagementService.GetUserListPagedAsync(searchText, pageNo, pageSize, ct);
+
+            if (result.Items == null || !result.Items.Any())
+                return NotFound("No users found matching criteria.");
+
+            return Ok(result);
+        }
+        [HttpGet("reportingto")]
+        public async Task<IActionResult> GetReportListAsync(
+    [FromQuery] Guid companyId,
+    [FromQuery] int? branchId,
+    [FromQuery] int? departmentId,
+    CancellationToken ct)
+        {
+            if (companyId == Guid.Empty)
+                return BadRequest("CompanyId is required.");
+
+            var result = await _userManagementService.GetReportListAsync(companyId, branchId, departmentId, ct);
+
+            if (result == null || !result.Any())
+                return NotFound("No users found matching criteria.");
+
+            return Ok(result);
+        }
     }
 
 }
