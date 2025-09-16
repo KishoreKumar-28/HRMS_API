@@ -28,7 +28,7 @@ namespace HRMS_Application.Services.LeaveManagement
 
             return new LeaveTypeDto
             {
-                LeaveTypeId = createdEntity.LeaveTypeId,
+             //   LeaveTypeId = createdEntity.LeaveTypeId,
                 LeaveTypeName = createdEntity.LeaveTypeName,
                 IsActive = createdEntity.IsActive,
                 CreatedBy = createdEntity.CreatedBy,
@@ -71,7 +71,7 @@ namespace HRMS_Application.Services.LeaveManagement
 
             return new LeaveTypeDto
             {
-                LeaveTypeId = updatedEntity.LeaveTypeId,
+           //     LeaveTypeId = updatedEntity.LeaveTypeId,
                 LeaveTypeName = updatedEntity.LeaveTypeName,
                 IsActive = updatedEntity.IsActive,
                 CreatedBy = updatedEntity.CreatedBy,

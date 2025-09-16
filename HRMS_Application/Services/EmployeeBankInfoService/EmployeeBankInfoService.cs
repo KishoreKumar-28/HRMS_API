@@ -1,63 +1,182 @@
 ﻿using HRMS_Application.Interfaces.EmployeeBankInfoService;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.EmployeeBank;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Logging;
+using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.EmployeeBankInfoRepository;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using HRMS_Infrastructure.Interfaces.Audit;
+using System.Text.Json;
 
 namespace HRMS_Application.Services.EmployeeBankInfoService
 {
-    public class EmployeeBankInfoService : IEmployeeBankInfoService
+    public sealed class EmployeeBankInfoService : IEmployeeBankInfoService
     {
-        private readonly IEmployeeBankInfoRepository _employeeBankInfoRepository;
-        public EmployeeBankInfoService(IEmployeeBankInfoRepository employeeBankInfoRepository)
+        private readonly IEmployeeBankInfoRepository _repo;
+        private readonly IAuditRepository _audit;
+
+        public EmployeeBankInfoService(IEmployeeBankInfoRepository repo, IAuditRepository audit)
         {
-            _employeeBankInfoRepository = employeeBankInfoRepository;
+            _repo = repo;
+            _audit = audit;
         }
 
-        public async Task AddEmployeeBankInfo(EmployeeBankInfoDto dto, int userId, CancellationToken cancellationToken = default)
+        public async Task AddEmployeeBankInfo(EmployeeBankInfoDto dto, int userId, CancellationToken ct = default)
         {
-            await _employeeBankInfoRepository.AddEmployeeBankInfo(dto, userId, cancellationToken);
-        }
+            Guard.NotNull(dto, nameof(dto));
+            Guard.Positive(userId, nameof(userId));
 
-        public async Task DeleteEmployeeBankInfo(int bankInfoId, int userId, CancellationToken cancellationToken = default)
-        {
-            if(bankInfoId <= 0)
+            var pendingStatus = await _repo.GetStatusByActionAsync("Pending", ct)
+                                ?? throw new InvalidOperationException("Pending status not configured.");
+
+            var entity = new EmployeeBankInfo
             {
-                throw new ArgumentException("Invalid bankInfoId");
-            }
-            await _employeeBankInfoRepository.DeleteEmployeeBankInfo(bankInfoId, userId, cancellationToken);
+                UserId = userId,
+                EffectiveDate = dto.EffectiveDate,
+                PaymentTransaction = dto.PaymentTransaction,
+                Ifsccode = dto.Ifsccode,
+                BranchName = dto.BranchName,
+                BankAccountName = dto.BankAccountName,
+                BankAccountNo = dto.BankAccountNo,
+                AccountName = dto.AccountName,
+                AttachmentFilePath = dto.AttachmentFilePath,
+                StatusId = pendingStatus.StatusId,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = userId,
+                IsActive = true
+            };
+
+            await _repo.AddAsync(entity, ct);
+
+            var auditId = await _audit.AddAsync(
+                TableConstants.EmployeeBankInfo,
+                entity.BankInfoId.ToString(),
+                null,
+                JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true }),
+                "New Employee Bank Info Added",
+                userId,
+                ct);
+
+            entity.ReasonId = auditId;
+            await _repo.UpdateAsync(entity, ct);
+
+            AppLogger.Info($"EmployeeBankInfoService.AddEmployeeBankInfo | User={userId} Bank={dto.BankAccountNo}");
         }
 
-        public async Task<IEnumerable<EmployeeBankInfoGetDto>> GetEmployeeBankInfos(int userId, int? bankInfoId = null, CancellationToken cancellationToken = default)
+        public async Task UpdateEmployeeBankInfo(EmployeeBankInfoDto dto, int userId, CancellationToken ct = default)
         {
-            return await _employeeBankInfoRepository.GetEmployeeBankInfos(userId, bankInfoId, cancellationToken);
+            Guard.NotNull(dto, nameof(dto));
+            Guard.Positive((int)dto.BankInfoId, nameof(dto.BankInfoId));
+
+            var entity = await _repo.GetByIdAsync((int)dto.BankInfoId, ct)
+                         ?? throw new KeyNotFoundException("Bank info not found.");
+
+            if (entity.UserId != userId)
+                throw new UnauthorizedAccessException("You can only update your own Bank Info.");
+
+            var oldValue = JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true });
+
+            entity.EffectiveDate = dto.EffectiveDate;
+            entity.PaymentTransaction = dto.PaymentTransaction;
+            entity.Ifsccode = dto.Ifsccode;
+            entity.BranchName = dto.BranchName;
+            entity.BankAccountName = dto.BankAccountName;
+            entity.BankAccountNo = dto.BankAccountNo;
+            entity.AccountName = dto.AccountName;
+            entity.AttachmentFilePath = dto.AttachmentFilePath;
+            entity.EditedBy = userId;
+            entity.EditedAt = DateTime.UtcNow;
+
+            await _repo.UpdateAsync(entity, ct);
+
+            var auditId = await _audit.AddAsync(
+                TableConstants.EmployeeBankInfo,
+                entity.BankInfoId.ToString(),
+                oldValue,
+                JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true }),
+                "Employee Bank Info Updated",
+                userId,
+                ct);
+
+            entity.ReasonId = auditId;
+            await _repo.UpdateAsync(entity, ct);
+
+            AppLogger.Info($"EmployeeBankInfoService.UpdateEmployeeBankInfo | Id={dto.BankInfoId} User={userId}");
         }
 
-        public async Task<IEnumerable<EmployeeBankInfo>> GetEmployeeBanksByStatus(int? bankIndoId, int statusId, int userId, CancellationToken cancellationToken = default)
+        public Task<IEnumerable<EmployeeBankInfo>> GetEmployeeBanksByStatus(int? bankInfoId, int statusId, int userId, CancellationToken ct = default)
         {
-            if(statusId <= 0)
-            {
-                throw new ArgumentException("Invalid statusId");
-            }
-            return await _employeeBankInfoRepository.GetEmployeeBanksByStatus(bankIndoId, statusId, userId, cancellationToken);
+            Guard.Positive(statusId, nameof(statusId));
+            return _repo.GetByStatusAsync(statusId, bankInfoId, userId, ct);
         }
 
-        public async Task UpdateEmployeeBankInfo(EmployeeBankInfoDto dto, int userId, CancellationToken cancellationToken = default)
+        public Task<IEnumerable<EmployeeBankInfo>> GetEmployeeBankInfos(int userId, int? bankInfoId, CancellationToken ct = default)
         {
-            await _employeeBankInfoRepository.UpdateEmployeeBankInfo(dto, userId, cancellationToken);
+            return _repo.GetByUserAsync(userId, bankInfoId, ct);
         }
 
-        public async Task UpdateEmployeeBankStatus(int bankInfoId, int statusId, int userId, CancellationToken cancellationToken = default)
+        public async Task DeleteEmployeeBankInfo(int bankInfoId, int userId, CancellationToken ct = default)
         {
-            if(bankInfoId <= 0)
-            {
-                throw new ArgumentException("Invalid bankInfoId");
-            }
-            await _employeeBankInfoRepository.UpdateEmployeeBankStatus(bankInfoId, statusId, userId, cancellationToken);
+            Guard.Positive(bankInfoId, nameof(bankInfoId));
+
+            var entity = await _repo.GetByIdAsync(bankInfoId, ct)
+                         ?? throw new KeyNotFoundException("Bank info not found.");
+
+            if (entity.UserId != userId)
+                throw new UnauthorizedAccessException("You can only delete your own Bank Info.");
+
+            var oldValue = JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true });
+
+            entity.IsActive = false;
+            entity.EditedBy = userId;
+            entity.EditedAt = DateTime.UtcNow;
+
+            await _repo.UpdateAsync(entity, ct);
+
+            var auditId = await _audit.AddAsync(
+                TableConstants.EmployeeBankInfo,
+                entity.BankInfoId.ToString(),
+                oldValue,
+                JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true }),
+                "Employee Bank Info Deleted",
+                userId,
+                ct);
+
+            entity.ReasonId = auditId;
+            await _repo.UpdateAsync(entity, ct);
+
+            AppLogger.Warn($"EmployeeBankInfoService.DeleteEmployeeBankInfo | Id={bankInfoId} User={userId}");
+        }
+
+        public async Task UpdateEmployeeBankStatus(int bankInfoId, int statusId, int userId, CancellationToken ct = default)
+        {
+            Guard.Positive(bankInfoId, nameof(bankInfoId));
+            Guard.Positive(statusId, nameof(statusId));
+
+            var entity = await _repo.GetByIdAsync(bankInfoId, ct)
+                         ?? throw new KeyNotFoundException("Bank info not found.");
+
+            var oldValue = JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true });
+
+            entity.StatusId = statusId;
+            entity.EditedBy = userId;
+            entity.EditedAt = DateTime.UtcNow;
+
+            await _repo.UpdateAsync(entity, ct);
+
+            var auditId = await _audit.AddAsync(
+                TableConstants.EmployeeBankInfo,
+                entity.BankInfoId.ToString(),
+                oldValue,
+                JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true }),
+                $"Employee Bank Info Status Updated to {statusId}",
+                userId,
+                ct);
+
+            entity.ReasonId = auditId;
+            await _repo.UpdateAsync(entity, ct);
+
+            AppLogger.Info($"EmployeeBankInfoService.UpdateEmployeeBankStatus | Id={bankInfoId} Status={statusId} User={userId}");
         }
     }
 }

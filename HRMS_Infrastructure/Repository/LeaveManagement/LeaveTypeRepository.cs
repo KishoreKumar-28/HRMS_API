@@ -18,7 +18,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
         public async Task<LeaveType> CreateLeaveTypeAsync(LeaveTypeDto leaveTypeDto)
         {
-            using var transaction = await _context.Database.BeginTransactionAsync();
+            await using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
                 var leaveType = new LeaveType
@@ -68,7 +68,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
         public async Task<bool> DeleteLeaveTypeAsync(int leaveTypeId)
         {
-            using var transaction = await _context.Database.BeginTransactionAsync();
+            await using var transaction = await _context.Database.BeginTransactionAsync();
 
             try
             {
@@ -118,7 +118,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             return await _context.LeaveTypes
                         .Select(lt => new LeaveTypeDto
                         {
-                            LeaveTypeId = lt.LeaveTypeId,
+                        //    LeaveTypeId = lt.LeaveTypeId,
                             LeaveTypeName = lt.LeaveTypeName,
                             IsActive = lt.IsActive,
                             CreatedBy = lt.CreatedBy,
@@ -136,7 +136,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                                    .Where(lt => !leaveTypeId.HasValue || lt.LeaveTypeId == leaveTypeId.Value)
                                    .Select(lt => new LeaveTypeDto
                                    {
-                                       LeaveTypeId = lt.LeaveTypeId,
+                         //              LeaveTypeId = lt.LeaveTypeId,
                                        LeaveTypeName = lt.LeaveTypeName,
                                        IsActive = lt.IsActive,
                                        CreatedBy = lt.CreatedBy,

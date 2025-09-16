@@ -116,6 +116,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<PassportDatum> PassportData { get; set; }
 
+    public virtual DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
+
     public virtual DbSet<PersonalDatum> PersonalData { get; set; }
 
     public virtual DbSet<PreviousEmployment> PreviousEmployments { get; set; }
@@ -139,20 +141,18 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<Team> Teams { get; set; }
 
     public virtual DbSet<User> Users { get; set; }
-    public virtual DbSet<AuditLog> AuditLogs { get; set; }
-    public virtual DbSet<WeekSchedule> WeekSchedules { get; set; }
 
+    public virtual DbSet<WeekSchedule> WeekSchedules { get; set; }
+    public virtual DbSet<AuditLog> AuditLogs { get; set; }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<AuditLog>(entity =>
-
         {
 
-            entity.ToTable("AuditLog"); 
+            entity.ToTable("AuditLog");
             entity.HasKey(e => e.AuditId);
 
         });
-
         modelBuilder.HasPostgresExtension("uuid-ossp");
 
         modelBuilder.Entity<AchievementType>(entity =>
@@ -1400,9 +1400,36 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.PassportNumber).HasMaxLength(20);
             entity.Property(e => e.PlaceOfIssue).HasMaxLength(50);
 
-            entity.HasOne(d => d.User).WithMany(p => p.PassportData)
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.PassportDatumCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_passport_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.PassportDatumEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_passport_editedby");
+
+            entity.HasOne(d => d.User).WithMany(p => p.PassportDatumUsers)
                 .HasForeignKey(d => d.UserId)
                 .HasConstraintName("fk_passport_user");
+        });
+
+        modelBuilder.Entity<PasswordResetToken>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PasswordResetTokens_pkey");
+
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.ExpiresAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.IsUsed).HasDefaultValue(false);
+            entity.Property(e => e.Token).HasMaxLength(200);
+
+            entity.HasOne(d => d.User).WithMany(p => p.PasswordResetTokens)
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("PasswordResetTokens_UserId_fkey");
         });
 
         modelBuilder.Entity<PersonalDatum>(entity =>

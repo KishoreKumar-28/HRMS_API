@@ -81,7 +81,7 @@ namespace HRMS_API.Controllers.HolidayController
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Delete([FromQuery] int holidayId, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> Delete([FromQuery] short holidayId, CancellationToken cancellationToken = default)
         {
             if (holidayId <= 0)
             {

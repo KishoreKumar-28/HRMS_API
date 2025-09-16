@@ -18,7 +18,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
         public async Task<EmployeeType> CreateEmployeeTypeAsync(EmployeeTypeDto employeeTypeDto)
         {
-            using var transaction = await _context.Database.BeginTransactionAsync();
+            await using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
                 var empType = new EmployeeType
@@ -69,7 +69,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
         public async Task<bool> DeleteEmployeeTypeAsync(int employeeTypeId, int deletedBy)
         {
-            using var transaction = await _context.Database.BeginTransactionAsync();
+            await using var transaction = await _context.Database.BeginTransactionAsync();
 
             try
             {
@@ -119,7 +119,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             return await _context.EmployeeTypes
                       .Select(lt => new EmployeeTypeDto
                       {
-                          EmpTypeId = lt.EmpTypeId,
+                     //     EmpTypeId = lt.EmpTypeId,
                           EmpTypeName = lt.EmpTypeName,
                           IsActive = lt.IsActive,
                           CreatedBy = lt.CreatedBy,
@@ -137,7 +137,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                                    .Where(lt => !employeeTypeId.HasValue || lt.EmpTypeId == employeeTypeId.Value)
                                    .Select(lt => new EmployeeTypeDto
                                    {
-                                       EmpTypeId = lt.EmpTypeId,
+                                  //     EmpTypeId = lt.EmpTypeId,
                                        EmpTypeName = lt.EmpTypeName,
                                        IsActive = lt.IsActive,
                                        CreatedBy = lt.CreatedBy,

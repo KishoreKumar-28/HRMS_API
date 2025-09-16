@@ -29,7 +29,7 @@ namespace HRMS_Application.Services.Masters
 
             return new EmployeeTypeDto
             {
-                EmpTypeId = createdEntity.EmpTypeId,
+               // EmpTypeId = createdEntity.EmpTypeId,
                 EmpTypeName = createdEntity.EmpTypeName,
                 IsActive = createdEntity.IsActive,
                 CreatedBy = createdEntity.CreatedBy,
@@ -72,7 +72,7 @@ namespace HRMS_Application.Services.Masters
 
             return new EmployeeTypeDto
             {
-                EmpTypeId = updatedEntity.EmpTypeId,
+             //   EmpTypeId = updatedEntity.EmpTypeId,
                 EmpTypeName = updatedEntity.EmpTypeName,
                 IsActive = updatedEntity.IsActive,
                 CreatedBy = updatedEntity.CreatedBy,
