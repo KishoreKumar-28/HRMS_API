@@ -144,16 +144,17 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<WeekSchedule> WeekSchedules { get; set; }
     public virtual DbSet<AuditLog> AuditLogs { get; set; }
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.HasPostgresExtension("uuid-ossp");
-
         modelBuilder.Entity<AuditLog>(entity =>
         {
-            entity.ToTable("AuditLog"); // Parent partitioned table
+
+            entity.ToTable("AuditLog");
             entity.HasKey(e => e.AuditId);
+
         });
+        modelBuilder.HasPostgresExtension("uuid-ossp");
+
         modelBuilder.Entity<AchievementType>(entity =>
         {
             entity.HasKey(e => e.AchievementTypeId).HasName("AchievementTypes_pkey");
@@ -1219,7 +1220,6 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.LeaveEntitlementId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.IsActive).HasDefaultValue(true);
         });
 
         modelBuilder.Entity<LeavePolicy>(entity =>

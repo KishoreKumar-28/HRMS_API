@@ -11,5 +11,12 @@ namespace HRMS_Domain.Models.DTOs.JWT
         public const string UserId = "uid";
         public const string UserName = "uname";
         public const string TenantId = "tid";
+        public const string Email = "email";
+        public const string RoleId = "roleid";
+        public const string RoleName = "rolename";
+        public const string CompanyId = "companyid";
+        public const string CompanyName = "companyname";
+        public const string BranchId = "branchid";
+        public const string BranchName = "branchname";
     }
 }

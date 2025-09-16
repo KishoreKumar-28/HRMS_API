@@ -65,72 +65,79 @@ namespace HRMS_Application.Services.UserManagement
             var users = await _userManagement.GetUserListAsync(companyId,branchId, userId, userName,
                 departmentId, teamId, reportingToId, isActive, ct);
 
-            var tasks = users.Select(async u =>
+            var reasonIds = users
+       .Where(u => u.ReasonId.HasValue)
+       .Select(u => u.ReasonId!.Value)
+       .Distinct()
+       .ToList();
+           
+            var reasons = reasonIds.Any()
+        ? await _auditRepository.GetAuditLogs(reasonIds, ct)
+        : new List<AuditLog>();
+
+            var reasonDict = reasons
+     .DistinctBy(r => r.AuditId)
+     .ToDictionary(r => r.AuditId, r => r.AuditInfo);
+
+            var result = users.Select(u => new UserDto
             {
-                string? reasonName = null;
-                if (u.ReasonId.HasValue)
-                {
-                    reasonName = await _auditRepository.GetAuditLogInfo(u.ReasonId.Value, ct);
-                }
+                UserId = u.UserId,
+                UserName = u.UserName,
+                Email = u.Email,
+                EmployeeCode = u.EmployeeCode,
 
-                return new UserDto
-                {
-                    UserId = u.UserId,
-                    UserName = u.UserName,
-                    Email = u.Email,
-                    EmployeeCode = u.EmployeeCode,
+                RoleId = u.RoleId,
+                RoleName = u.Role?.RoleName,
 
-                    RoleId = u.RoleId,
-                    RoleName = u.Role?.RoleName,
+                BranchId = u.BranchId,
+                BranchName = u.Branch?.BranchName,
 
-                    BranchId = u.BranchId,
-                    BranchName = u.Branch?.BranchName,
+                DepartmentId = u.DepartmentId,
+                DepartmentName = u.Department?.DepartmentName,
 
-                    DepartmentId = u.DepartmentId,
-                    DepartmentName = u.Department?.DepartmentName,
+                TeamId = u.TeamId,
+                TeamName = u.Team?.TeamName,
 
-                    TeamId = u.TeamId,
-                    TeamName = u.Team?.TeamName,
+                DesignationId = u.DesignationId,
+                Designation = u.Designation?.DesignationName,
 
-                    DesignationId = u.DesignationId,
-                    Designation = u.Designation?.DesignationName,
+                ReportingTo = u.ReportingTo,
+                ReportingToName = u.ReportingToNavigation?.UserName,
 
-                    ReportingTo = u.ReportingTo,
-                    ReportingToName = u.ReportingToNavigation?.UserName,
+                WeekScheduleId = u.WeekScheduleId,
+                WeekScheduleName = u.WeekSchedule?.ScheduleName,
+                StartDay = u.WeekSchedule?.StartDay,
+                EndDay = u.WeekSchedule?.EndDay,
 
-                    WeekScheduleId = u.WeekScheduleId,
-                    WeekScheduleName = u.WeekSchedule?.ScheduleName,
-                    StartDay = u.WeekSchedule?.StartDay,
-                    EndDay = u.WeekSchedule?.EndDay,
+                ShiftId = u.ShiftId,
+                ShiftName = u.Shift?.ShiftName,
+                StartTime = u.Shift?.StartTime,
+                EndTime = u.Shift?.EndTime,
 
-                    ShiftId = u.ShiftId,
-                    ShiftName = u.Shift?.ShiftName,
-                    StartTime = u.Shift?.StartTime,
-                    EndTime = u.Shift?.EndTime,
+                CreatedBy = u.CreatedBy,
+                CreatedByName = u.CreatedByNavigation?.UserName,
 
-                    CreatedBy = u.CreatedBy,
-                    CreatedByName = u.CreatedByNavigation?.UserName,
+                EditedBy = u.EditedBy,
+                EditedByName = u.EditedByNavigation?.UserName,
 
-                    EditedBy = u.EditedBy,
-                    EditedByName = u.EditedByNavigation?.UserName,
+                CreatedAt = u.CreatedAt,
+                EditedAt = u.EditedAt,
 
-                    CreatedAt = u.CreatedAt,
-                    EditedAt = u.EditedAt,
+                ReasonId = u.ReasonId,
+                ReasonName = u.ReasonId.HasValue && reasonDict.TryGetValue(u.ReasonId.Value, out var reasonName)
+                        ? reasonName
+                        : null,
 
-                    ReasonId = u.ReasonId,
-                    ReasonName = reasonName,
-
-                    IsActive = u.IsActive,
-                    IsProbation = u.IsProbation,
-                    IsConfirmed = u.IsConfirmed,
-                    ConfirmedDate = u.ConfirmedDate,
-                    RelievedDate = u.RelievedDate,
-                    JoiningDate = u.JoiningDate,
-                    ProbationMonths = u.ProbationMonths
-                };
+                IsActive = u.IsActive,
+                IsProbation = u.IsProbation,
+                IsConfirmed = u.IsConfirmed,
+                ConfirmedDate = u.ConfirmedDate,
+                RelievedDate = u.RelievedDate,
+                JoiningDate = u.JoiningDate,
+                ProbationMonths = u.ProbationMonths
             });
 
-            return await Task.WhenAll(tasks);
+            return result;
         }
 
         public async Task<bool> CreateUserAsync(UserInDto dto, CancellationToken ct)
@@ -151,14 +158,15 @@ namespace HRMS_Application.Services.UserManagement
                 throw new ArgumentException("UserName is required.", nameof(dto.UserName));
             if (string.IsNullOrWhiteSpace(normalizedEmail))
                 throw new ArgumentException("Email is required.", nameof(dto.Email));
- 
+            var hashedPassword = BCrypt.Net.BCrypt.HashPassword(dto.Password);
+
             var user = new User
             {
                 CreatedAt = DateTime.UtcNow,
                 CreatedBy = dto.CreatedBy.Value,
                 UserName = normalizedUserName!,
                 Email = normalizedEmail!,
-                Password = dto.Password,
+                Password = hashedPassword,
                 EmployeeCode = normalizedEmployeeCode,
                 CompanyId=dto.CompanyId,
                 RoleId = dto.RoleId,
@@ -208,7 +216,10 @@ namespace HRMS_Application.Services.UserManagement
             user.UserName = normalizedUserName;
             user.Email = normalizedEmail;
             user.EmployeeCode = normalizedEmployeeCode;
-            user.Password = dto.Password;
+            if (!string.IsNullOrWhiteSpace(dto.Password))
+            {
+                user.Password = BCrypt.Net.BCrypt.HashPassword(dto.Password);
+            }
             user.CompanyId = dto.CompanyId;
             user.RoleId = dto.RoleId;
             user.BranchId = dto.BranchId;

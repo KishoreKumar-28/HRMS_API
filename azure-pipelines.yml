@@ -4,66 +4,63 @@ trigger:
 pool:
   vmImage: 'windows-latest'
 
-variables:
-  imageName: 'hrms-api'
-  dockerRegistryServiceConnection: 'HRMSAPICR' # ACR service connection
-  containerRegistry: 'kryptoshrmsapi.azurecr.io' # ACR login server
-
 stages:
-# =============================
-# 1. Build and Push Docker Image
-# =============================
 - stage: Build
-  displayName: 'Build and Push Docker Image'
+  displayName: 'Build Next.js Application'
   jobs:
-  - job: DockerBuild
-    displayName: 'Build and Push to ACR'
+  - job: Build
+    displayName: 'Build and Export Next.js'
     steps:
-    - task: Docker@2
-      displayName: Build and Push Docker Image
+    - task: NodeTool@0
       inputs:
-        command: buildAndPush
-        repository: $(imageName)
-        dockerfile: '**/Dockerfile'
-        containerRegistry: $(dockerRegistryServiceConnection)
-        tags: |
-          latest
-          $(Build.BuildId)
+        versionSpec: '18.x'
+      displayName: 'Install Node.js'
 
-# =============================
-# 2. Deploy to Windows VM
-# =============================
+    - script: |
+        npm install
+        npm run build
+        npm run export
+      displayName: 'Build and Export Next.js App'
+
+    - task: CopyFiles@2
+      inputs:
+        SourceFolder: '$(System.DefaultWorkingDirectory)/out'
+        Contents: '**'
+        TargetFolder: '$(Build.ArtifactStagingDirectory)'
+      displayName: 'Copy export output'
+
+    - task: PublishBuildArtifacts@1
+      inputs:
+        PathtoPublish: '$(Build.ArtifactStagingDirectory)'
+        ArtifactName: 'drop'
+        publishLocation: 'Container'
+      displayName: 'Publish Artifact'
+
 - stage: Deploy
-  displayName: 'Deploy Container on Windows VM with IIS Reverse Proxy'
+  displayName: 'Deploy Next.js to Windows VM'
   dependsOn: Build
   jobs:
-  - deployment: DeployToVM
-    displayName: 'Deploy on Windows VM'
+  - deployment: DeployWeb
+    displayName: 'Deploy Next.js App'
     environment:
       name: 'HRMS_Dev'
-      resourceType: VirtualMachine
+      resourceName: 'KTPL'
+      resourceType: 'virtualMachine'
     strategy:
       runOnce:
         deploy:
           steps:
-          - task: AzureCLI@2
-            displayName: 'Run Docker Container on VM'
+          - download: current
+            artifact: drop
+
+          - task: PowerShell@2
             inputs:
-              azureSubscription: 'MyAzureServiceConnection'
-              scriptType: ps
-              scriptLocation: inlineScript
-              inlineScript: |
-                echo "Logging into ACR..."
-                az acr login --name myacr
-
-                echo "Stopping old container if exists..."
-                docker stop hrms || echo "No running container"
-                docker rm hrms || echo "No old container"
-
-                echo "Pulling latest image..."
-                docker pull $(containerRegistry)/$(imageName):latest
-
-                echo "Running container on port 5000..."
-                docker run -d -p 5000:80 --name hrms $(containerRegistry)/$(imageName):latest
-
-                echo "Container running. Next step is IIS reverse proxy."
+              targetType: inline
+              script: |
+                $extractPath = "C:\inetpub\wwwroot\HRMS\UI"
+                if (Test-Path $extractPath) {
+                  Remove-Item -Recurse -Force $extractPath
+                }
+                New-Item -ItemType Directory -Path $extractPath | Out-Null
+                Copy-Item "$(Pipeline.Workspace)\drop\*" $extractPath -Recurse -Force
+                Write-Host "Next.js app deployed to $extractPath"
