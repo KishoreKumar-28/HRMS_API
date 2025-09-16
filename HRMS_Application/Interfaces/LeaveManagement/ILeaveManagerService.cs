@@ -4,6 +4,6 @@ namespace HRMS_Application.Interfaces.LeaveManagement
 {
     public interface ILeaveManagerService
     {
-        Task<LeaveEntitlementDto> CreditEmployeeLeave(long employeeId);
+        Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(long employeeId);
     }
 }

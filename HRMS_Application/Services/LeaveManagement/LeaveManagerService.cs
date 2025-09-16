@@ -17,38 +17,36 @@ namespace HRMS_Application.Services.LeaveManagement
             _leaveEntitlementService = leaveEntitlementService;
         }
 
-        public async Task<LeaveEntitlementDto> CreditEmployeeLeave(long employeeId)
+        public async Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(long employeeId)
         {
-            // 1. Fetch employee details using employeeId
+            // 1. Fetch employee details using employeeId.
             var employee = await _userManagementService.GetUserListAsync(userId: (int)employeeId);
-            var employeeDetails = employee.FirstOrDefault();
-            if (employeeDetails == null)
-            {
-                throw new Exception("Employee not found");
-            }
+            var employeeDetails = employee.FirstOrDefault() ?? throw new Exception("Employee not found");
 
-            // 2. Determine leave entitlements based on employee type, tenure, etc.
+            // 2. Determine leave entitlements based on employee type.
             var leavePolicy = await _leavePolicyService.GetLeavePolicyAsync(empTypeId: employeeDetails.UserId);
 
-            // 3. Create or update leave entitlement records in the database
-            var leaveEntitlementDto = new LeaveEntitlementDto
+            // 3. For Each Leave Policy for the EmployeeType Create or update leave entitlement records in the database.
+            foreach (var policy in leavePolicy)
             {
-                EmpId = (int)employeeDetails.UserId,
-                EmpTypeId = employeeDetails.UserId,
-                LeaveTypeId = leavePolicy.FirstOrDefault()?.LeaveTypeId ?? 0,
-                LeaveTypeId = createdEntity.LeaveTypeId,
-                EmpTypeId = createdEntity.EmpTypeId,
-                Year = createdEntity.Year,
-                TotalAllocated = createdEntity.TotalAllocated,
-                TotalUsed = createdEntity.TotalUsed,
-                CreatedBy = 0, // This should be set to the system or admin user ID
-                CreatedAt = DateTime.UtcNow
-            };
-
-            var createdEntitlement = await _leaveEntitlementService.CreateLeaveEntitlementAsync(leaveEntitlementDto);
+                // Create new entitlement
+                var newEntitlementDto = new LeaveEntitlementDto
+                {
+                    EmpId = (int)employeeDetails.UserId,
+                    EmpTypeId = employeeDetails.UserId,
+                    LeaveTypeId = policy.LeaveTypeId,
+                    Year = (short)DateTime.UtcNow.Year,
+                    TotalAllocated = policy.YearlyLeaveLimit,
+                    TotalUsed = 0,
+                    CreatedBy = 0, // This should be set to the system or admin user ID
+                    CreatedAt = DateTime.UtcNow
+                };
+                await _leaveEntitlementService.CreateLeaveEntitlementAsync(newEntitlementDto);
+            }
 
             // 4. Return the leave entitlement details
-            return createdEntitlement != null;
+            var employeeEntitlement = await _leaveEntitlementService.GetLeaveEntitlementAsync(id: employeeDetails.UserId);
+            return [.. employeeEntitlement];
 
             // TODO: 5. Notify the employee about their updated leave entitlements
         }
