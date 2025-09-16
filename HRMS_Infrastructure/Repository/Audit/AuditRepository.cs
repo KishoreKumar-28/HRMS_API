@@ -51,5 +51,11 @@ namespace HRMS_Infrastructure.Repository.Audit
 
             return auditInfo ?? string.Empty; 
         }
+        public async Task<IEnumerable<AuditLog>> GetAuditLogs(IEnumerable<long> ids, CancellationToken ct)
+        {
+            return await _db.AuditLogs
+                .Where(a => ids.Contains(a.AuditId))
+                .ToListAsync(ct);
+        }
     }
 }
