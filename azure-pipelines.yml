@@ -1,82 +1,47 @@
 trigger:
-  - master
+- master
 
 pool:
   vmImage: 'windows-latest'
 
-variables:
-  buildConfiguration: 'Release'
-  dotnetVersion: '9.0.x'
-  deployPath: 'C:\inetpub\wwwroot\HRMS\API'   # IIS deployment path
-
 stages:
 - stage: Build
-  displayName: 'Build and Publish Application'
+  displayName: 'Build Next.js Application'
   jobs:
   - job: Build
-    displayName: 'Build and Publish'
+    displayName: 'Build and Export Next.js'
     steps:
-    # Install .NET 9.0 SDK
-    - task: UseDotNet@2
-      displayName: 'Install .NET 9 SDK'
+    - task: NodeTool@0
       inputs:
-        packageType: 'sdk'
-        version: '$(dotnetVersion)'
+        versionSpec: '18.x'
+      displayName: 'Install Node.js'
 
-    - task: DotNetCoreCLI@2
-      displayName: 'Restore Dependencies (excluding HRMS_UnitTests)'
-      inputs:
-        command: 'restore'
-        projects: |
-          **/*.csproj
-          !**/HRMS_UnitTests/*.csproj
+    - script: |
+        npm install
+        npm run build
+        npm run export
+      displayName: 'Build and Export Next.js App'
 
-    - task: DotNetCoreCLI@2
-      displayName: 'Build Solution (excluding HRMS_UnitTests)'
+    - task: CopyFiles@2
       inputs:
-        command: 'build'
-        projects: |
-          **/*.csproj
-          !**/HRMS_UnitTests/*.csproj
-        arguments: '--configuration $(buildConfiguration)'
-
-    # Optional — run tests except HRMS_UnitTests
-    - task: DotNetCoreCLI@2
-      displayName: 'Run Tests (excluding HRMS_UnitTests)'
-      inputs:
-        command: 'test'
-        projects: |
-          **/*Tests.csproj
-          !**/HRMS_UnitTests/*.csproj
-        arguments: '--configuration $(buildConfiguration) --collect "Code Coverage"'
-
-    - task: DotNetCoreCLI@2
-      displayName: 'Publish Application'
-      inputs:
-        command: 'publish'
-        projects: |
-          **/*.csproj
-          !**/HRMS_UnitTests/*.csproj
-        arguments: '--configuration $(buildConfiguration) --output $(Build.ArtifactStagingDirectory)/publish'
-
-    - task: PowerShell@2
-      displayName: 'Create ZIP of Published Build'
-      inputs:
-        targetType: 'inline'
-        script: |
-          Compress-Archive -Path "$(Build.ArtifactStagingDirectory)/publish/*" -DestinationPath "$(Build.ArtifactStagingDirectory)/s.zip"
+        SourceFolder: '$(System.DefaultWorkingDirectory)/out'
+        Contents: '**'
+        TargetFolder: '$(Build.ArtifactStagingDirectory)'
+      displayName: 'Copy export output'
 
     - task: PublishBuildArtifacts@1
-      displayName: 'Publish Artifacts'
       inputs:
-        pathToPublish: '$(Build.ArtifactStagingDirectory)/s.zip'
-        artifactName: 'drop'
+        PathtoPublish: '$(Build.ArtifactStagingDirectory)'
+        ArtifactName: 'drop'
+        publishLocation: 'Container'
+      displayName: 'Publish Artifact'
 
 - stage: Deploy
-  displayName: 'Deploy to Windows VM'
+  displayName: 'Deploy Next.js to Windows VM'
+  dependsOn: Build
   jobs:
-  - deployment: DeployToVM
-    displayName: 'Deploy WebApp to Windows VM'
+  - deployment: DeployWeb
+    displayName: 'Deploy Next.js App'
     environment:
       name: 'HRMS_Dev'
       resourceName: 'KTPL'
@@ -85,59 +50,17 @@ stages:
       runOnce:
         deploy:
           steps:
-          - task: DownloadBuildArtifacts@0
-            displayName: 'Download Build Artifacts'
-            inputs:
-              buildType: 'current'
-              artifactName: 'drop'
-              downloadPath: '$(Pipeline.Workspace)'
+          - download: current
+            artifact: drop
 
           - task: PowerShell@2
-            displayName: 'Extract and Deploy WebApp to IIS'
             inputs:
-              targetType: 'inline'
+              targetType: inline
               script: |
-                Write-Host "Deploying WebApp to Windows VM"
-                
-                $zipFilePath = "$(Pipeline.Workspace)\drop\s.zip"
-                $extractPath = "$(deployPath)"
-
-                if (!(Test-Path $zipFilePath)) {
-                  Write-Host "ERROR: ZIP file not found!"
-                  exit 1
-                }
-
-                Write-Host "Stopping IIS..."
-                Stop-Service -Name W3SVC -Force
-
+                $extractPath = "C:\inetpub\wwwroot\HRMS\UI"
                 if (Test-Path $extractPath) {
-                  Write-Host "Cleaning old files (except wwwroot)..."
-                  $items = Get-ChildItem -Path $extractPath
-                  foreach ($item in $items) {
-                    if ($item.Name -eq "wwwroot") {
-                      Write-Host "Preserved: $($item.FullName)"
-                    } else {
-                      Write-Host "Deleted: $($item.FullName)"
-                      Remove-Item -Recurse -Force $item.FullName
-                    }
-                  }
-                } else {
-                  New-Item -ItemType Directory -Path $extractPath -Force
+                  Remove-Item -Recurse -Force $extractPath
                 }
-
-                Write-Host "Extracting build package..."
-                Add-Type -AssemblyName System.IO.Compression.FileSystem
-                [System.IO.Compression.ZipFile]::ExtractToDirectory($zipFilePath, $extractPath)
-
-                $innerZip = Get-ChildItem -Path $extractPath -Filter "s.zip" -Recurse | Select-Object -ExpandProperty FullName
-                if ($innerZip) {
-                  Write-Host "Extracting inner s.zip..."
-                  [System.IO.Compression.ZipFile]::ExtractToDirectory($innerZip, $extractPath)
-                  Remove-Item -Force $innerZip
-                }
-
-                Write-Host "Final extracted files in ${extractPath}:"
-                Get-ChildItem -Path $extractPath -Recurse
-
-                IISReset /Restart
-                Write-Host "Deployment completed successfully."
+                New-Item -ItemType Directory -Path $extractPath | Out-Null
+                Copy-Item "$(Pipeline.Workspace)\drop\*" $extractPath -Recurse -Force
+                Write-Host "Next.js app deployed to $extractPath"
