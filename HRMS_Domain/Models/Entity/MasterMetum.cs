@@ -20,8 +20,10 @@ public partial class MasterMetum
     public DateTime? EditedAt { get; set; }
 
     public long? ReasonId { get; set; }
-    public string? ColumnId { get; set; } = null!;
+
     public string ColumnName { get; set; } = null!;
 
     public string EndpointName { get; set; } = null!;
+
+    public string? ColumnId { get; set; }
 }

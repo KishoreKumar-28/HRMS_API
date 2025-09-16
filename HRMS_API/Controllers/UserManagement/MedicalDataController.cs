@@ -19,10 +19,14 @@ namespace HRMS_API.Controllers.UserManagement
         }
 
         [HttpGet("GetAllMedicalData")]
-        public async Task<IActionResult> GetMedicalDataList(CancellationToken ct, int? userId = null, int? medicalId = null, bool? isActive = null)
+        public async Task<IActionResult> GetMedicalDataList(CancellationToken ct, int? medicalId = null, bool? isActive = null)
         {
-            if (userId.HasValue && userId <= 0)
-                return BadRequest("userId must be greater than zero.");
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
+
             if (medicalId.HasValue && medicalId <= 0)
                 return BadRequest("medicalId must be greater than zero.");
 
@@ -34,12 +38,16 @@ namespace HRMS_API.Controllers.UserManagement
         public async Task<IActionResult> CreateMedicalDataAsync([FromBody] MedicalDatumInDto dto, CancellationToken ct)
         {
             if (dto == null) return BadRequest("Invalid medical data input.");
-            if (!dto.CreatedBy.HasValue || dto.CreatedBy <= 0)
-                return BadRequest("CreatedBy is required.");
+           
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
 
             try
             {
-                var result = await _medicalDataService.CreateMedicalDataAsync(dto, ct);
+                var result = await _medicalDataService.CreateMedicalDataAsync(dto, userId, ct);
                 return result ? Ok("Medical data created successfully.") : StatusCode(500, "Medical data creation failed.");
             }
             catch (Exception ex)
@@ -51,13 +59,17 @@ namespace HRMS_API.Controllers.UserManagement
         [HttpPut("update")]
         public async Task<IActionResult> UpdateMedicalDataAsync([FromBody] MedicalDatumInDto dto, CancellationToken ct)
         {
-            if (dto == null) return BadRequest("Invalid medical data input.");
-            if (!dto.EditedBy.HasValue || dto.EditedBy <= 0)
-                return BadRequest("EditedBy is required.");
+            if (dto == null) return BadRequest("Invalid medical data input.");            
+
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
 
             try
             {
-                var result = await _medicalDataService.UpdateMedicalDataAsync(dto, ct);
+                var result = await _medicalDataService.UpdateMedicalDataAsync(dto, userId, ct);
                 return result ? Ok("Medical data updated successfully.") : StatusCode(500, "Medical data update failed.");
             }
             catch (Exception ex)
@@ -67,14 +79,20 @@ namespace HRMS_API.Controllers.UserManagement
         }
 
         [HttpDelete("delete/{medicalId}")]
-        public async Task<IActionResult> DeleteMedicalData(int medicalId, [FromQuery] int deletedBy, [FromQuery] string reason, CancellationToken ct)
+        public async Task<IActionResult> DeleteMedicalData(int medicalId, CancellationToken ct)
         {
-            if (medicalId <= 0 || deletedBy <= 0)
+            if (medicalId <= 0)
                 return BadRequest("Invalid medicalId or deletedBy.");
+
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
 
             try
             {
-                var result = await _medicalDataService.DeleteMedicalDataAsync(medicalId, deletedBy, reason, ct);
+                var result = await _medicalDataService.DeleteMedicalDataAsync(medicalId, userId, ct);
                 return result ? Ok("Medical data deleted successfully.") : StatusCode(500, "Failed to delete medical data.");
             }
             catch (KeyNotFoundException ex)

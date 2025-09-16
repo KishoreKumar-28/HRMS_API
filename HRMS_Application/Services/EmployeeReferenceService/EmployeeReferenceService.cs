@@ -15,12 +15,6 @@ namespace HRMS_Application.Services.EmployeeReferenceService
         private readonly IEmployeeReferenceRepository _repo;
         private readonly IAuditRepository _audit;
 
-        private static readonly JsonSerializerOptions _jsonOptions = new()
-        {
-            WriteIndented = false,
-            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
-        };
-
         public EmployeeReferenceService(IEmployeeReferenceRepository repo, IAuditRepository audit)
         {
             _repo = repo;
@@ -55,7 +49,7 @@ namespace HRMS_Application.Services.EmployeeReferenceService
                 TableConstants.EmployeeReference,
                 entity.ReferenceId.ToString(),
                 null,
-                JsonSerializer.Serialize(entity, _jsonOptions),
+                entity,
                 "New Employee Reference Added",
                 userId,
                 ct);
@@ -77,7 +71,7 @@ namespace HRMS_Application.Services.EmployeeReferenceService
             if (entity.UserId != userId)
                 throw new UnauthorizedAccessException("You can only update your own references.");
 
-            var oldValue = JsonSerializer.Serialize(entity, _jsonOptions);
+            var oldValue = entity;
 
             entity.ReferrerName = dto.ReferrerName;
             entity.CompanyCollegeName = dto.CompanyCollegeName;
@@ -93,7 +87,7 @@ namespace HRMS_Application.Services.EmployeeReferenceService
                 TableConstants.EmployeeReference,
                 entity.ReferenceId.ToString(),
                 oldValue,
-                JsonSerializer.Serialize(entity, _jsonOptions),
+                entity,
                 "Employee Reference Updated",
                 userId,
                 ct);
@@ -114,7 +108,7 @@ namespace HRMS_Application.Services.EmployeeReferenceService
             if (entity.UserId != userId)
                 throw new UnauthorizedAccessException("You can only delete your own references.");
 
-            var oldValue = JsonSerializer.Serialize(entity, _jsonOptions);
+            var oldValue = entity;
 
             entity.IsActive = false;
             entity.EditedBy = userId;
@@ -126,7 +120,7 @@ namespace HRMS_Application.Services.EmployeeReferenceService
                 TableConstants.EmployeeReference,
                 entity.ReferenceId.ToString(),
                 oldValue,
-                JsonSerializer.Serialize(entity, _jsonOptions),
+                entity,
                 "Employee Reference Deleted (Soft Delete)",
                 userId,
                 ct);
@@ -145,7 +139,7 @@ namespace HRMS_Application.Services.EmployeeReferenceService
             var entity = await _repo.GetByIdAsync(referenceId, ct)
                          ?? throw new KeyNotFoundException("Employee reference not found.");
 
-            var oldValue = JsonSerializer.Serialize(entity, _jsonOptions);
+            var oldValue = entity;
 
             entity.StatusId = statusId;
             entity.EditedBy = userId;
@@ -157,7 +151,7 @@ namespace HRMS_Application.Services.EmployeeReferenceService
                 TableConstants.EmployeeReference,
                 entity.ReferenceId.ToString(),
                 oldValue,
-                JsonSerializer.Serialize(entity, _jsonOptions),
+                entity,
                 $"Employee Reference Status Updated to {statusId}",
                 userId,
                 ct);

@@ -111,7 +111,7 @@ namespace HRMS_Application.Services.UserManagement
                 nameof(PassportDatum),
                 passportId.ToString(),
                 null,
-                JsonSerializer.Serialize(entity),
+                entity,
                 "Created new passport data",
                 dto.CreatedBy.Value,
                 ct);
@@ -137,7 +137,7 @@ namespace HRMS_Application.Services.UserManagement
             if (entity == null)
                 throw new KeyNotFoundException($"Passport record with ID {dto.PassportId} not found.");
 
-            var oldSnapshot = JsonSerializer.Serialize(entity);
+            var oldSnapshot = entity;
 
             entity.HasPassport = dto.HasPassport;
             entity.PassportNumber = dto.PassportNumber;
@@ -156,7 +156,7 @@ namespace HRMS_Application.Services.UserManagement
                 nameof(PassportDatum),
                 entity.PassportId.ToString(),
                 oldSnapshot,
-                JsonSerializer.Serialize(entity),
+                entity,
                 dto.ReasonToEdit ?? "Updated passport data",
                 dto.EditedBy.Value,
                 ct);
@@ -176,7 +176,7 @@ namespace HRMS_Application.Services.UserManagement
             if (entity == null)
                 throw new KeyNotFoundException($"Passport record with ID {passportId} not found.");
 
-            var oldSnapshot = JsonSerializer.Serialize(entity);
+            var oldSnapshot = entity;
 
             // Soft delete
             entity.IsActive = false;
@@ -189,7 +189,7 @@ namespace HRMS_Application.Services.UserManagement
                 nameof(PassportDatum),
                 entity.PassportId.ToString(),
                 oldSnapshot,
-                JsonSerializer.Serialize(entity),
+                entity,
                 string.IsNullOrWhiteSpace(reasonText) ? "Soft deleted passport data" : reasonText,
                 deletedBy,
                 ct);

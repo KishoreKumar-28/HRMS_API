@@ -20,11 +20,6 @@ namespace HRMS_Application.Services.CoreSkillsService
             _repo = repo;
             _audit = audit;
         }
-        private static readonly JsonSerializerOptions _jsonOptions = new JsonSerializerOptions
-        {
-            WriteIndented = false,
-            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
-        };
 
         public async Task AddCoreSkill(CoreSkillsDto dto, int userId, CancellationToken ct = default)
         {
@@ -53,7 +48,7 @@ namespace HRMS_Application.Services.CoreSkillsService
                 TableConstants.CoreSkills,
                 entity.SkillId.ToString(),
                 null,
-                JsonSerializer.Serialize(entity,_jsonOptions),
+                entity,
                 "New Core Skill Added",
                 userId,
                 ct);
@@ -75,7 +70,7 @@ namespace HRMS_Application.Services.CoreSkillsService
             if (entity.UserId != userId)
                 throw new UnauthorizedAccessException("You can only update your own skills.");
 
-            var oldValue = JsonSerializer.Serialize(entity, _jsonOptions);
+            var oldValue = entity;
 
             entity.SkillName = dto.SkillName;
             entity.Notes = dto.Notes;
@@ -89,7 +84,7 @@ namespace HRMS_Application.Services.CoreSkillsService
                 TableConstants.CoreSkills,
                 entity.SkillId.ToString(),
                 oldValue,
-                JsonSerializer.Serialize(entity, _jsonOptions),
+                entity,
                 "Core Skill Updated",
                 userId,
                 ct);
@@ -125,7 +120,7 @@ namespace HRMS_Application.Services.CoreSkillsService
             if (entity.UserId != userId)
                 throw new UnauthorizedAccessException("You can only delete your own skill.");
 
-            var oldValue = JsonSerializer.Serialize(entity, _jsonOptions);
+            var oldValue = entity;
 
             entity.IsActive = false;
             entity.EditedBy = userId;
@@ -137,7 +132,7 @@ namespace HRMS_Application.Services.CoreSkillsService
                 TableConstants.CoreSkills,
                 entity.SkillId.ToString(),
                 oldValue,
-                JsonSerializer.Serialize(entity, _jsonOptions),
+                entity,
                 "Core Skill Deleted (Soft Delete)",
                 userId,
                 ct);
@@ -156,7 +151,7 @@ namespace HRMS_Application.Services.CoreSkillsService
             var entity = await _repo.GetByIdAsync(skillId, ct)
                          ?? throw new KeyNotFoundException("Core Skill not found.");
 
-            var oldValue = JsonSerializer.Serialize(entity, _jsonOptions);
+            var oldValue = entity;
 
             entity.StatusId = statusId;
             entity.EditedBy = userId;
@@ -168,7 +163,7 @@ namespace HRMS_Application.Services.CoreSkillsService
                 TableConstants.CoreSkills,
                 entity.SkillId.ToString(),
                 oldValue,
-                JsonSerializer.Serialize(entity, _jsonOptions),
+                entity,
                 $"Core Skill Status Updated to {statusId}",
                 userId,
                 ct);
