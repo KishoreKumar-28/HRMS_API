@@ -100,6 +100,7 @@ namespace HRMS_Application.Services.HolidayService
         {
             var entities = await _repo.GetAllAsync(holidayTypeFilter, year, ct);
 
+           
             return entities.Select(h => new HolidaysGetDto
             {
                 HolidayId = h.HolidayId,
@@ -110,7 +111,9 @@ namespace HRMS_Application.Services.HolidayService
                 CompanyId = h.CompanyId,
                 BranchId = h.BranchId,
                 CreatedAt = h.CreatedAt,
-                EditedAt = h.EditedAt
+                EditedAt = h.EditedAt,
+                CreatedByName = h.CreatedByNavigation.UserName,
+                EditedByName = h.EditedByNavigation.UserName,
             });
         }
 
