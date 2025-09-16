@@ -1,52 +1,94 @@
 ﻿using HRMS_Application.Interfaces.Event;
 using HRMS_Domain.Models.DTOs.Events;
+using HRMS_Domain.Utilities.JWT;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HRMS_API.Controllers
 {
     [ApiController]
+    [Authorize]
     [Route("api/[controller]")]
     public class EventsController : ControllerBase
     {
         private readonly IEventService _service;
+        private readonly CurrentUserAccessor _user;
 
-        public EventsController(IEventService service)
+        public EventsController(IEventService service, CurrentUserAccessor user)
         {
             _service = service;
+            _user = user;
         }
 
-        [HttpPost]
-        public async Task<IActionResult> CreateEvent([FromBody] EventDto dto, [FromQuery] int userId)
+        [HttpPost("create")]
+        [Authorize(Roles = "HR,HR Manager")]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        public async Task<IActionResult> CreateEvent([FromBody] EventDto dto, CancellationToken cancellationToken = default)
         {
-            var id = await _service.CreateEvent(dto, userId);
-            return Ok(new { EventId = id, Message = "Event created successfully" });
+            if (dto == null)
+                return BadRequest("Invalid event data");
+
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+                return Unauthorized("Invalid user information in token");
+
+            var id = await _service.CreateEvent(dto, userId, cancellationToken);
+            return StatusCode(StatusCodes.Status201Created, new { EventId = id, Message = "Event created successfully" });
         }
 
-        [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateEvent(int id, [FromBody] EventDto dto, [FromQuery] int userId)
+        [HttpPut("update/{id}")]
+        [Authorize(Roles = "HR,HR Manager")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        public async Task<IActionResult> UpdateEvent(int id, [FromBody] EventDto dto, CancellationToken cancellationToken = default)
         {
-            await _service.UpdateEvent(id, dto, userId);
+            if (dto == null)
+                return BadRequest("Invalid event data");
+
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+                return Unauthorized("Invalid user information in token");
+
+            await _service.UpdateEvent(id, dto, userId, cancellationToken);
             return Ok("Event updated successfully");
         }
 
-        [HttpGet("{id}")]
-        public async Task<IActionResult> GetEventById(int id)
+        [HttpGet("get/{id}")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> GetEventById(int id, CancellationToken cancellationToken = default)
         {
-            var ev = await _service.GetEventById(id);
+            var ev = await _service.GetEventById(id, cancellationToken);
             return ev == null ? NotFound("Event not found") : Ok(ev);
         }
 
-        [HttpGet]
-        public async Task<IActionResult> GetAllEvents()
+        [HttpGet("get-all")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetAllEvents(CancellationToken cancellationToken = default)
         {
-            var events = await _service.GetAllEvents();
+            var events = await _service.GetAllEvents(cancellationToken);
             return Ok(events);
         }
 
-        [HttpDelete("{id}")]
-        public async Task<IActionResult> DeleteEvent(int id, [FromQuery] int userId)
+        [HttpDelete("delete/{id}")]
+        [Authorize(Roles = "HR,HR Manager")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        public async Task<IActionResult> DeleteEvent(int id, CancellationToken cancellationToken = default)
         {
-            await _service.DeleteEvent(id, userId);
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+                return Unauthorized("Invalid user information in token");
+
+            await _service.DeleteEvent(id, userId, cancellationToken);
             return Ok("Event deleted successfully");
         }
     }

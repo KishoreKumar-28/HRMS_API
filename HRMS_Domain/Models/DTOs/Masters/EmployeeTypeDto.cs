@@ -2,7 +2,7 @@
 {
     public class EmployeeTypeDto
     {
-        public short EmpTypeId { get; set; }
+        public int EmpTypeId { get; set; }
 
         public string EmpTypeName { get; set; } = null!;
 

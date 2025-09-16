@@ -213,7 +213,13 @@ public partial class User
 
     public virtual ICollection<MenuTransaction> MenuTransactionEditedByNavigations { get; set; } = new List<MenuTransaction>();
 
-    public virtual ICollection<PassportDatum> PassportData { get; set; } = new List<PassportDatum>();
+    public virtual ICollection<PassportDatum> PassportDatumCreatedByNavigations { get; set; } = new List<PassportDatum>();
+
+    public virtual ICollection<PassportDatum> PassportDatumEditedByNavigations { get; set; } = new List<PassportDatum>();
+
+    public virtual ICollection<PassportDatum> PassportDatumUsers { get; set; } = new List<PassportDatum>();
+
+    public virtual ICollection<PasswordResetToken> PasswordResetTokens { get; set; } = new List<PasswordResetToken>();
 
     public virtual ICollection<PersonalDatum> PersonalDatumCreatedByNavigations { get; set; } = new List<PersonalDatum>();
 

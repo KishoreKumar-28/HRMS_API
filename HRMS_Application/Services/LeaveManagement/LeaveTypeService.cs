@@ -30,7 +30,7 @@ namespace HRMS_Application.Services.LeaveManagement
             {
                 LeaveTypeId = createdEntity.LeaveTypeId,
                 LeaveTypeName = createdEntity.LeaveTypeName,
-                LeaveLimit = createdEntity.LeaveLimit,
+                //LeaveLimit = createdEntity.LeaveLimit,
                 IsActive = createdEntity.IsActive,
                 CreatedBy = createdEntity.CreatedBy,
                 EditedBy = createdEntity.EditedBy,
@@ -74,7 +74,7 @@ namespace HRMS_Application.Services.LeaveManagement
             {
                 LeaveTypeId = updatedEntity.LeaveTypeId,
                 LeaveTypeName = updatedEntity.LeaveTypeName,
-                LeaveLimit = updatedEntity.LeaveLimit,
+                //LeaveLimit = updatedEntity.LeaveLimit,
                 IsActive = updatedEntity.IsActive,
                 CreatedBy = updatedEntity.CreatedBy,
                 EditedBy = updatedEntity.EditedBy,

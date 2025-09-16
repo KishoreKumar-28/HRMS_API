@@ -1,4 +1,5 @@
-﻿using System;
+﻿using HRMS_Domain.Enums.EventType;
+using System;
 using System.Collections.Generic;
 
 namespace HRMS_Domain.Models.Entity;
@@ -17,7 +18,7 @@ public partial class Event
 
     public string? Description { get; set; }
 
-    public string? EventType { get; set; }
+    public EventType EventType { get; set; }
 
     public string? Location { get; set; }
 
@@ -32,6 +33,14 @@ public partial class Event
     public int? EditedBy { get; set; }
 
     public DateTime? EditedAt { get; set; }
+
+    public bool? IsActive { get; set; }
+
+    public decimal? Latitude { get; set; }
+
+    public decimal? Longitude { get; set; }
+
+    public int? RadiusMeters { get; set; }
 
     public virtual Branch? Branch { get; set; }
 
