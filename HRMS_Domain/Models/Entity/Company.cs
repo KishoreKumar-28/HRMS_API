@@ -37,6 +37,8 @@ public partial class Company
 
     public virtual ICollection<Holiday> Holidays { get; set; } = new List<Holiday>();
 
+    public virtual ICollection<PasswordResetToken> PasswordResetTokens { get; set; } = new List<PasswordResetToken>();
+
     public virtual ICollection<Role> Roles { get; set; } = new List<Role>();
 
     public virtual ICollection<Team> Teams { get; set; } = new List<Team>();

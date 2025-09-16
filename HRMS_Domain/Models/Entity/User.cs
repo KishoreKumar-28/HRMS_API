@@ -199,7 +199,11 @@ public partial class User
 
     public virtual ICollection<Language> LanguageEditedByNavigations { get; set; } = new List<Language>();
 
-    public virtual ICollection<MaritalDatum> MaritalData { get; set; } = new List<MaritalDatum>();
+    public virtual ICollection<MaritalDatum> MaritalDatumCreatedByNavigations { get; set; } = new List<MaritalDatum>();
+
+    public virtual ICollection<MaritalDatum> MaritalDatumEditedByNavigations { get; set; } = new List<MaritalDatum>();
+
+    public virtual ICollection<MaritalDatum> MaritalDatumUsers { get; set; } = new List<MaritalDatum>();
 
     public virtual ICollection<MedicalDatum> MedicalData { get; set; } = new List<MedicalDatum>();
 
