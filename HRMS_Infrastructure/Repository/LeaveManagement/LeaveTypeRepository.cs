@@ -18,14 +18,13 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
         public async Task<LeaveType> CreateLeaveTypeAsync(LeaveTypeDto leaveTypeDto)
         {
-            using var transaction = await _context.Database.BeginTransactionAsync();
+            await using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
                 var leaveType = new LeaveType
                 {
                     LeaveTypeName = leaveTypeDto.LeaveTypeName?.Trim()
                           ?? throw new ArgumentException("Leave type name is required"),
-                    LeaveLimit = leaveTypeDto.LeaveLimit,
                     IsActive = leaveTypeDto.IsActive,
                     CreatedBy = leaveTypeDto.CreatedBy,
                     CreatedAt = DateTime.UtcNow,
@@ -69,7 +68,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
         public async Task<bool> DeleteLeaveTypeAsync(int leaveTypeId)
         {
-            using var transaction = await _context.Database.BeginTransactionAsync();
+            await using var transaction = await _context.Database.BeginTransactionAsync();
 
             try
             {
@@ -119,9 +118,8 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             return await _context.LeaveTypes
                         .Select(lt => new LeaveTypeDto
                         {
-                            LeaveTypeId = lt.LeaveTypeId,
+                        //    LeaveTypeId = lt.LeaveTypeId,
                             LeaveTypeName = lt.LeaveTypeName,
-                            LeaveLimit = lt.LeaveLimit,
                             IsActive = lt.IsActive,
                             CreatedBy = lt.CreatedBy,
                             EditedBy = lt.EditedBy,
@@ -138,9 +136,8 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                                    .Where(lt => !leaveTypeId.HasValue || lt.LeaveTypeId == leaveTypeId.Value)
                                    .Select(lt => new LeaveTypeDto
                                    {
-                                       LeaveTypeId = lt.LeaveTypeId,
+                         //              LeaveTypeId = lt.LeaveTypeId,
                                        LeaveTypeName = lt.LeaveTypeName,
-                                       LeaveLimit = lt.LeaveLimit,
                                        IsActive = lt.IsActive,
                                        CreatedBy = lt.CreatedBy,
                                        EditedBy = lt.EditedBy,
@@ -177,7 +174,6 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
                 // Apply updates
                 leaveType.LeaveTypeName = leaveTypeDto.LeaveTypeName.Trim();
-                leaveType.LeaveLimit = leaveTypeDto.LeaveLimit;
                 leaveType.IsActive = leaveTypeDto.IsActive;
                 leaveType.ReasonId = reason.AuditId;
                 leaveType.EditedBy = leaveTypeDto.EditedBy;

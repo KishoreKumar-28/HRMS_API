@@ -76,7 +76,7 @@ namespace HRMS_API.Extensions
     {
         public static IServiceCollection AddApplicationServices(this IServiceCollection services)
         {
-           
+
             services.AddScoped<IUserManagement, UserManagementRepo>();
             services.AddScoped<IUserManagementService, UserManagementService>();
             services.AddScoped<IAuthService, AuthService>();
@@ -148,6 +148,10 @@ namespace HRMS_API.Extensions
             services.AddScoped<IAssignShiftRepo, AssignShiftRepository>();
             services.AddScoped<IAttendanceDeviceRepository, AttendanceDeviceRepository>();
             services.AddScoped<IAttendanceDeviceService, AttendanceDeviceService>();
+            services.AddScoped<ILeavePolicyRepository, LeavePolicyRepository>();
+            services.AddScoped<ILeavePolicyService, LeavePolicyService>();
+            services.AddScoped<ILeaveEntitlementRepository, LeaveEntitlementRepository>();
+            services.AddScoped<ILeaveEntitlementService, LeaveEntitlementService>();
             return services;
         }
 

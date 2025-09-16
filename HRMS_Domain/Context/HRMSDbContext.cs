@@ -143,12 +143,17 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<User> Users { get; set; }
 
     public virtual DbSet<WeekSchedule> WeekSchedules { get; set; }
-
+    public virtual DbSet<AuditLog> AuditLogs { get; set; }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder
-            .HasPostgresExtension("pgcrypto")
-            .HasPostgresExtension("uuid-ossp");
+        modelBuilder.Entity<AuditLog>(entity =>
+        {
+
+            entity.ToTable("AuditLog");
+            entity.HasKey(e => e.AuditId);
+
+        });
+        modelBuilder.HasPostgresExtension("uuid-ossp");
 
         modelBuilder.Entity<AchievementType>(entity =>
         {
@@ -1283,9 +1288,9 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasKey(e => e.MasterId).HasName("MasterMeta_pkey");
 
-            entity.Property(e => e.MasterId).UseIdentityAlwaysColumn();
-            entity.Property(e => e.ColumnId).HasMaxLength(50);
+            entity.Property(e => e.MasterId).UseIdentityAlwaysColumn();            
             entity.Property(e => e.ColumnName).HasMaxLength(50);
+            entity.Property(e => e.ColumnId).HasMaxLength(50);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.EndpointName).HasMaxLength(50);
             entity.Property(e => e.IsActive).HasDefaultValue(true);

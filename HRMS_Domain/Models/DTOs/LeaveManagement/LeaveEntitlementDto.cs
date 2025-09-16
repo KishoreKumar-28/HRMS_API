@@ -1,0 +1,29 @@
+﻿namespace HRMS_Domain.Models.DTOs.LeaveManagement
+{
+    public class LeaveEntitlementDto
+    {
+        public long LeaveEntitlementId { get; set; }
+
+        public int EmpId { get; set; }
+
+        public int LeaveTypeId { get; set; }
+
+        public int EmpTypeId { get; set; }
+
+        public short Year { get; set; }
+
+        public short TotalAllocated { get; set; }
+
+        public short TotalUsed { get; set; }
+
+        public int CreatedBy { get; set; }
+
+        public int? EditedBy { get; set; }
+
+        public DateTime CreatedAt { get; set; }
+
+        public DateTime? UpdatedAt { get; set; }
+
+        public long? ReasonId { get; set; }
+    }
+}
