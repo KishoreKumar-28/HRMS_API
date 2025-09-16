@@ -30,8 +30,11 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <summary>
         /// Gets a specific leave entitlement by ID or Employee Id or/and EmployeeTypeId or/and LeaveTypeId.
         /// </summary>
-        /// <param name="id">Employee type ID.</param>
-        /// <returns>HTTP 200 with EmployeeTypesDto if found, otherwise HTTP 404.</returns>
+        /// <param name="id">Leave entitlement ID.</param>
+        /// <param name="empId">Employee ID.</param>
+        /// <param name="empTypeId">Employee type ID.</param>
+        /// <param name="leaveTypeId">Leave Type ID.</param>
+        /// <returns>HTTP 200 with LeaveEntitlementDto list if found, otherwise HTTP 404.</returns>
         [HttpGet("{id}")]
         public async Task<IActionResult> GetLeaveEntitlement(int id, [FromQuery] int? empId,
     [FromQuery] int? empTypeId,
@@ -45,10 +48,10 @@ namespace HRMS_API.Controllers.LeaveManagement
         }
 
         /// <summary>
-        /// Creates a new employee type.
+        /// Creates a new leave entitlement.
         /// </summary>
-        /// <param name="leaveEntitlementDto">Employee type data.</param>
-        /// <returns>HTTP 201 with created EmployeeTypesDto, or HTTP 400/500 on error.</returns>
+        /// <param name="leaveEntitlementDto">Leave entitlement data.</param>
+        /// <returns>HTTP 201 with created LeaveEntitlementDto, or HTTP 400/500 on error.</returns>
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] LeaveEntitlementDto leaveEntitlementDto)
         {
@@ -65,9 +68,9 @@ namespace HRMS_API.Controllers.LeaveManagement
         }
 
         /// <summary>
-        /// Updates an existing employee type.
+        /// Updates an existing leave entitlement.
         /// </summary>
-        /// <param name="leaveEntitlementDto">Updated employee type data.</param>
+        /// <param name="leaveEntitlementDto">Updated leave entitlement data.</param>
         /// <returns>HTTP 204 on success, HTTP 400/404 on error.</returns>
         [HttpPut]
         public async Task<IActionResult> Update([FromBody] LeaveEntitlementDto leaveEntitlementDto)
@@ -87,9 +90,9 @@ namespace HRMS_API.Controllers.LeaveManagement
         }
 
         /// <summary>
-        /// Deletes a employee type by ID.
+        /// Deletes a leave entitlement by ID.
         /// </summary>
-        /// <param name="id">Employee type ID.</param>
+        /// <param name="id">Leave Entitlement ID.</param>
         /// <returns>HTTP 204 on success, HTTP 404 if not found.</returns>
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
