@@ -7,6 +7,7 @@ pool:
 variables:
   buildConfiguration: 'Release'
   dotnetVersion: '9.0.x'
+  deployPath: 'C:\inetpub\wwwroot\HRMS\API'   # IIS deployment path
 
 stages:
 - stage: Build
@@ -39,7 +40,7 @@ stages:
           !**/HRMS_UnitTests/*.csproj
         arguments: '--configuration $(buildConfiguration)'
 
-    # Optional – only runs tests except HRMS_UnitTests
+    # Optional — run tests except HRMS_UnitTests
     - task: DotNetCoreCLI@2
       displayName: 'Run Tests (excluding HRMS_UnitTests)'
       inputs:
@@ -99,7 +100,7 @@ stages:
                 Write-Host "Deploying WebApp to Windows VM"
                 
                 $zipFilePath = "$(Pipeline.Workspace)\drop\s.zip"
-                $extractPath = "C:\inetpub\wwwroot\HRMS\API"
+                $extractPath = "$(deployPath)"
 
                 if (!(Test-Path $zipFilePath)) {
                   Write-Host "ERROR: ZIP file not found!"
@@ -135,7 +136,7 @@ stages:
                   Remove-Item -Force $innerZip
                 }
 
-                Write-Host "Final extracted files in $extractPath:"
+                Write-Host "Final extracted files in ${extractPath}:"
                 Get-ChildItem -Path $extractPath -Recurse
 
                 IISReset /Restart
