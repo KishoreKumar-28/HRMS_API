@@ -17,5 +17,13 @@ public partial class PasswordResetToken
 
     public DateTime CreatedAt { get; set; }
 
+    public Guid CompanyId { get; set; }
+
+    public short? BranchId { get; set; }
+
+    public virtual Branch? Branch { get; set; }
+
+    public virtual Company Company { get; set; } = null!;
+
     public virtual User User { get; set; } = null!;
 }

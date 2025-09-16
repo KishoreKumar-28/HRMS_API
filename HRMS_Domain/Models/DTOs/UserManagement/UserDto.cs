@@ -75,6 +75,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int? ProbationMonths { get; set; }
 
         public DateOnly? JoiningDate { get; set; }
+        public int? EmpTypeId { get; set; }
     }
 
     public class UserInDto
@@ -123,6 +124,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int? ProbationMonths { get; set; }
 
         public DateOnly? JoiningDate { get; set; }
+        public int? EmpTypeId { get; set; }
     }
 
     public partial class PersonalDatumInDto

@@ -57,6 +57,8 @@ public partial class User
 
     public Guid CompanyId { get; set; }
 
+    public int? EmpTypeId { get; set; }
+
     public virtual ICollection<AchievementType> AchievementTypeCreatedByNavigations { get; set; } = new List<AchievementType>();
 
     public virtual ICollection<AchievementType> AchievementTypeEditedByNavigations { get; set; } = new List<AchievementType>();
@@ -199,9 +201,17 @@ public partial class User
 
     public virtual ICollection<Language> LanguageEditedByNavigations { get; set; } = new List<Language>();
 
-    public virtual ICollection<MaritalDatum> MaritalData { get; set; } = new List<MaritalDatum>();
+    public virtual ICollection<MaritalDatum> MaritalDatumCreatedByNavigations { get; set; } = new List<MaritalDatum>();
 
-    public virtual ICollection<MedicalDatum> MedicalData { get; set; } = new List<MedicalDatum>();
+    public virtual ICollection<MaritalDatum> MaritalDatumEditedByNavigations { get; set; } = new List<MaritalDatum>();
+
+    public virtual ICollection<MaritalDatum> MaritalDatumUsers { get; set; } = new List<MaritalDatum>();
+
+    public virtual ICollection<MedicalDatum> MedicalDatumCreatedByNavigations { get; set; } = new List<MedicalDatum>();
+
+    public virtual ICollection<MedicalDatum> MedicalDatumEditedByNavigations { get; set; } = new List<MedicalDatum>();
+
+    public virtual ICollection<MedicalDatum> MedicalDatumUsers { get; set; } = new List<MedicalDatum>();
 
     public virtual ICollection<Membership> Memberships { get; set; } = new List<Membership>();
 
