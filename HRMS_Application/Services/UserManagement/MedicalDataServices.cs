@@ -1,40 +1,160 @@
 ﻿using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Logging;
+using HRMS_Domain.Utilities.Validation;
+using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement;
+using System.Text.Json;
 
 namespace HRMS_Application.Services.UserManagement
 {
     public class MedicalDataServices : IMedicalDataService
     {
         private readonly IMedicalData _medicalData;
+        private readonly IAuditRepository _audit;
 
-        public MedicalDataServices(IMedicalData medicalData)
+        public MedicalDataServices(IMedicalData medicalData, IAuditRepository audit)
         {
             _medicalData = medicalData;
+            _audit = audit;
         }
 
-        public async Task<IEnumerable<MedicalDataDto>> GetMedicalDataListAsync(
-            int? userId = null,
-            int? medicalId = null,
-            bool? isActive = null,
-            CancellationToken ct = default)
+        public async Task<IEnumerable<MedicalDataDto>> GetMedicalDataListAsync(int? userId = null, int? medicalId = null, bool? isActive = null, CancellationToken ct = default)
         {
-            return await _medicalData.GetMedicalDataListAsync(userId, medicalId, isActive, ct);
+            var entities = await _medicalData.GetListAsync(userId, medicalId, isActive, ct);
+
+            return entities.Select(m => new MedicalDataDto
+            {
+                MedicalId = m.MedicalId,
+                UserId = m.UserId,
+                BloodGroup = m.BloodGroup,
+                EyePowerRight = m.EyePowerRight,
+                EyePowerLeft = m.EyePowerLeft,
+                Height = m.Height,
+                Weight = m.Weight,
+                Hospitalization = m.Hospitalization,
+                History = m.History,
+                IsActive = m.IsActive,
+                CreatedBy = m.CreatedBy,
+                EditedBy = m.EditedBy,
+                CreatedAt = m.CreatedAt,
+                EditedAt = m.EditedAt,
+                ReasonId = m.ReasonId
+            });
         }
 
-        public async Task<bool> CreateMedicalDataAsync(MedicalDatumInDto dto, CancellationToken ct = default)
+        public async Task<bool> CreateMedicalDataAsync(MedicalDatumInDto dto, int userId, CancellationToken ct = default)
         {
-            return await _medicalData.CreateMedicalDataAsync(dto, ct);
+            Guard.NotNull(dto, nameof(dto));
+            Guard.Positive(userId, nameof(userId));
+
+            var entity = new MedicalDatum
+            {
+                UserId = userId,
+                BloodGroup = dto.BloodGroup,
+                EyePowerRight = dto.EyePowerRight,
+                EyePowerLeft = dto.EyePowerLeft,
+                Height = dto.Height,
+                Weight = dto.Weight,
+                Hospitalization = dto.Hospitalization,
+                History = dto.History,
+                CreatedBy = userId,
+                CreatedAt = DateTime.UtcNow,
+                IsActive = true
+            };
+
+            await _medicalData.AddAsync(entity, ct);
+
+            var auditId = await _audit.AddAsync(
+                TableConstants.MedicalData,
+                entity.MedicalId.ToString(),
+                null,
+                JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true }),
+                "Created new medical data",
+                userId,
+                ct);
+
+            entity.ReasonId = auditId;
+            await _medicalData.UpdateAsync(entity, ct);
+
+            AppLogger.Info($"MedicalDataServices.CreateMedicalDataAsync | User={userId}");
+
+            return true;
         }
 
-        public async Task<bool> UpdateMedicalDataAsync(MedicalDatumInDto dto, CancellationToken ct = default)
+        public async Task<bool> UpdateMedicalDataAsync(MedicalDatumInDto dto, int userId, CancellationToken ct = default)
         {
-            return await _medicalData.UpdateMedicalDataAsync(dto, ct);
+            Guard.NotNull(dto, nameof(dto));
+            Guard.Positive(dto.MedicalId, nameof(dto.MedicalId));
+            Guard.Positive(userId, nameof(userId));
+
+            var entity = await _medicalData.GetByIdAsync(dto.MedicalId, ct)
+                         ?? throw new KeyNotFoundException($"Medical record with ID {dto.MedicalId} not found.");
+
+            var oldValue = JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true });
+
+            entity.BloodGroup = dto.BloodGroup;
+            entity.EyePowerRight = dto.EyePowerRight;
+            entity.EyePowerLeft = dto.EyePowerLeft;
+            entity.Height = dto.Height;
+            entity.Weight = dto.Weight;
+            entity.Hospitalization = dto.Hospitalization;
+            entity.History = dto.History;
+            entity.EditedBy = userId;
+            entity.EditedAt = DateTime.UtcNow;
+
+            await _medicalData.UpdateAsync(entity, ct);
+
+            var auditId = await _audit.AddAsync(
+                TableConstants.MedicalData,
+                entity.MedicalId.ToString(),
+                oldValue,
+                JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true }),
+                "Updated medical data",
+                userId,
+                ct);
+
+            entity.ReasonId = auditId;
+            await _medicalData.UpdateAsync(entity, ct);
+
+            AppLogger.Info($"MedicalDataServices.UpdateMedicalDataAsync | Id={dto.MedicalId}");
+
+            return true;
         }
 
-        public async Task<bool> DeleteMedicalDataAsync(int medicalId, int deletedBy, string reasonText, CancellationToken ct = default)
+        public async Task<bool> DeleteMedicalDataAsync(int medicalId, int deletedBy, CancellationToken ct = default)
         {
-            return await _medicalData.DeleteMedicalDataAsync(medicalId, deletedBy, reasonText, ct);
+            Guard.Positive(medicalId, nameof(medicalId));
+            Guard.Positive(deletedBy, nameof(deletedBy));
+
+            var entity = await _medicalData.GetByIdAsync(medicalId, ct)
+                         ?? throw new KeyNotFoundException($"Medical record with ID {medicalId} not found.");
+
+            var oldValue = JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true });
+
+            entity.IsActive = false;
+            entity.EditedBy = deletedBy;
+            entity.EditedAt = DateTime.UtcNow;
+
+            await _medicalData.UpdateAsync(entity, ct);
+
+            var auditId = await _audit.AddAsync(
+                TableConstants.MedicalData,
+                entity.MedicalId.ToString(),
+                oldValue,
+                JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true }),
+                "Soft deleted medical data",
+                deletedBy,
+                ct);
+
+            entity.ReasonId = auditId;
+            await _medicalData.UpdateAsync(entity, ct);
+
+            AppLogger.Warn($"MedicalDataServices.DeleteMedicalDataAsync | Id={medicalId} User={deletedBy}");
+
+            return true;
         }
     }
 }

@@ -72,11 +72,16 @@ namespace HRMS_API.Controllers
         /// <param name="req">The refresh request containing the refresh token.</param>  
         /// <param name="ct">The cancellation token to cancel the operation.</param>  
         /// <returns>An <see cref="IActionResult"/> containing the new access and refresh tokens or an error status.</returns>  
-        [HttpPost("refresh")]
-        [AllowAnonymous]
-        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+        [HttpPost("refresh")]
+
+        [AllowAnonymous]
+
+        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
+
+        [ProducesResponseType(StatusCodes.Status200OK)]
+
+        [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+
         public async Task<IActionResult> Refresh([FromBody] RefreshRequest req, CancellationToken ct)
         {
 
@@ -130,7 +135,8 @@ namespace HRMS_API.Controllers
 
             });
 
-        }
+        }
+
 
         /// <summary>  
         /// Logs out the current user by revoking the refresh token and deleting the associated cookie.  

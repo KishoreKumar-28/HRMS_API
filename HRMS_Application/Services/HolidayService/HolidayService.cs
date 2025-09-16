@@ -21,12 +21,12 @@ namespace HRMS_Application.Services.HolidayService
             _audit = audit;
         }
 
-        public async Task AddHoliday(HolidaysDto dto, int userId, CancellationToken ct = default)
+        public async Task AddHoliday(HolidaysDto dto, int userId, Guid companyId, CancellationToken ct = default)
         {
             Guard.NotNull(dto, nameof(dto));
             Guard.Positive(userId, nameof(userId));
 
-            var existing = await _repo.GetByCompanyAsync(dto.CompanyId, dto.BranchId, dto.Date, ct);
+            var existing = await _repo.GetByCompanyAsync(companyId, dto.BranchId, dto.Date, ct);
             if (existing.Any())
                 throw new InvalidOperationException($"Holiday already exists on {dto.Date:dd-MMM-yyyy}");
 
@@ -36,7 +36,7 @@ namespace HRMS_Application.Services.HolidayService
                 HolidayType = dto.HolidayType,
                 HolidayName = dto.HolidayName,
                 Date = dto.Date,
-                CompanyId = dto.CompanyId,
+                CompanyId = companyId,
                 BranchId = dto.BranchId,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow,
@@ -60,7 +60,7 @@ namespace HRMS_Application.Services.HolidayService
             AppLogger.Info($"HolidayService.AddHoliday | User={userId} Date={dto.Date}");
         }
 
-        public async Task UpdateHoliday(HolidaysDto dto, int userId, CancellationToken ct = default)
+        public async Task UpdateHoliday(HolidaysDto dto, int userId, Guid companyId, CancellationToken ct = default)
         {
             Guard.NotNull(dto, nameof(dto));
             Guard.Positive((int)dto.HolidayId, nameof(dto.HolidayId));
@@ -74,7 +74,7 @@ namespace HRMS_Application.Services.HolidayService
             holiday.HolidayType = dto.HolidayType;
             holiday.HolidayName = dto.HolidayName;
             holiday.Date = dto.Date;
-            holiday.CompanyId = dto.CompanyId;
+            holiday.CompanyId = companyId;
             holiday.BranchId = dto.BranchId;
             holiday.EditedBy = userId;
             holiday.EditedAt = DateTime.UtcNow;
@@ -100,6 +100,7 @@ namespace HRMS_Application.Services.HolidayService
         {
             var entities = await _repo.GetAllAsync(holidayTypeFilter, year, ct);
 
+           
             return entities.Select(h => new HolidaysGetDto
             {
                 HolidayId = h.HolidayId,
@@ -110,11 +111,13 @@ namespace HRMS_Application.Services.HolidayService
                 CompanyId = h.CompanyId,
                 BranchId = h.BranchId,
                 CreatedAt = h.CreatedAt,
-                EditedAt = h.EditedAt
+                EditedAt = h.EditedAt,
+                CreatedByName = h.CreatedByNavigation.UserName,
+                EditedByName = h.EditedByNavigation.UserName,
             });
         }
 
-        public async Task DeleteHolidays(short holidayId, int userId, CancellationToken ct = default)
+        public async Task DeleteHolidays(short holidayId, int userId, Guid companyId, CancellationToken ct = default)
         {
             Guard.Positive(holidayId, nameof(holidayId));
 

@@ -1,10 +1,16 @@
 ﻿using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Logging;
+using HRMS_Domain.Utilities.Validation;
+using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace HRMS_Application.Services.UserManagement
@@ -12,26 +18,133 @@ namespace HRMS_Application.Services.UserManagement
     public class MaritalDataServices:IMaritalDataService
     {
         private readonly IMaritalData _maritalData;
-        public MaritalDataServices(IMaritalData maritalData)
+        private readonly IAuditRepository _audit;
+
+        public MaritalDataServices(IMaritalData maritalData, IAuditRepository audit)
         {
             _maritalData = maritalData;
+            _audit = audit;
         }
 
-        public async Task<IEnumerable<MaritalDataDto>> GetMaritalDataListAsync(int? userId = null, int? maritalInfoId = null, bool? IsActive = null, CancellationToken ct = default)
+        public async Task<IEnumerable<MaritalDataDto>> GetMaritalDataListAsync(int? userId = null, int? maritalInfoId = null, bool? isActive = null, CancellationToken ct = default)
         {
-            return await _maritalData.GetMaritalDataListAsync(userId, maritalInfoId, IsActive,ct);
+            var entities = await _maritalData.GetListAsync(userId, maritalInfoId, isActive, ct);
+
+            return entities.Select(m => new MaritalDataDto
+            {
+                MaritalInfoId = m.MaritalInfoId,
+                UserId = m.UserId,
+                MaritalStatus = m.MaritalStatus,
+                WeddingDate = m.WeddingDate,
+                CreatedBy = m.CreatedBy,
+                EditedBy = m.EditedBy,
+                CreatedAt = m.CreatedAt.Value,
+                EditedAt = m.EditedAt,
+                ReasonId = m.ReasonId,
+                IsActive = m.IsActive
+            });
         }
-        public async Task<bool> CreateMaritalDataAsync(MaritalDatumInDto dto, CancellationToken ct = default)
+
+        public async Task<bool> CreateMaritalDataAsync(MaritalDatumInDto dto, int userId, CancellationToken ct = default)
         {
-            return await _maritalData.CreateMaritalDataAsync(dto, ct);
+            Guard.NotNull(dto, nameof(dto));
+            Guard.Positive(userId, nameof(userId));            
+
+            var entity = new MaritalDatum
+            {
+                UserId = userId,
+                MaritalStatus = dto.MaritalStatus,
+                WeddingDate = dto.WeddingDate,
+                CreatedBy = userId,
+                CreatedAt = DateTime.UtcNow,
+                IsActive = true
+            };
+
+            await _maritalData.AddAsync(entity, ct);
+
+            var auditId = await _audit.AddAsync(
+                TableConstants.MaritalData,
+                entity.MaritalInfoId.ToString(),
+                null,
+                JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true }),
+                "Created new marital data",
+                userId,
+                ct);
+
+            entity.ReasonId = auditId;
+            await _maritalData.UpdateAsync(entity, ct);
+
+            AppLogger.Info($"MaritalDataServices.CreateMaritalDataAsync | User={userId}");
+
+            return true;
         }
-        public async Task<bool> UpdateMaritalDataAsync(MaritalDatumInDto dto, CancellationToken ct = default)
+
+        public async Task<bool> UpdateMaritalDataAsync(MaritalDatumInDto dto, int userId, CancellationToken ct = default)
         {
-            return await _maritalData.UpdateMaritalDataAsync(dto, ct);
+            Guard.NotNull(dto, nameof(dto));
+            Guard.Positive(dto.MaritalInfoId, nameof(dto.MaritalInfoId));
+            Guard.Positive(userId, nameof(userId));
+
+            var entity = await _maritalData.GetByIdAsync(dto.MaritalInfoId, ct)
+                         ?? throw new KeyNotFoundException($"Marital record with ID {dto.MaritalInfoId} not found.");
+
+            var oldValue = JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true });
+
+            entity.MaritalStatus = dto.MaritalStatus;
+            entity.WeddingDate = dto.WeddingDate;
+            entity.EditedBy = userId;
+            entity.EditedAt = DateTime.UtcNow;
+
+            await _maritalData.UpdateAsync(entity, ct);
+
+            var auditId = await _audit.AddAsync(
+                TableConstants.MaritalData,
+                entity.MaritalInfoId.ToString(),
+                oldValue,
+                JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true }),
+                "Updated marital data",
+                userId,
+                ct);
+
+            entity.ReasonId = auditId;
+            await _maritalData.UpdateAsync(entity, ct);
+
+            AppLogger.Info($"MaritalDataServices.UpdateMaritalDataAsync | Id={dto.MaritalInfoId}");
+
+            return true;
         }
-        public async Task<bool> DeleteMaritalDataAsync(int maritalInfoId, int deletedBy, string reasonText, CancellationToken ct = default)
+
+        public async Task<bool> DeleteMaritalDataAsync(int maritalInfoId, int deletedBy, CancellationToken ct = default)
         {
-            return await _maritalData.DeleteMaritalDataAsync(maritalInfoId, deletedBy, reasonText, ct); 
+            Guard.Positive(maritalInfoId, nameof(maritalInfoId));
+            Guard.Positive(deletedBy, nameof(deletedBy));
+
+            var entity = await _maritalData.GetByIdAsync(maritalInfoId, ct)
+                         ?? throw new KeyNotFoundException($"Marital record with ID {maritalInfoId} not found.");
+
+            var oldValue = JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true });
+
+            entity.IsActive = false;
+            entity.EditedAt = DateTime.UtcNow;
+            entity.EditedBy = deletedBy;
+
+            await _maritalData.UpdateAsync(entity, ct);
+
+            var auditId = await _audit.AddAsync(
+                TableConstants.MaritalData,
+                entity.MaritalInfoId.ToString(),
+                oldValue,
+                JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true }),
+                "Soft deleted marital data",
+                deletedBy,
+                ct);
+
+            entity.ReasonId = auditId;
+            await _maritalData.UpdateAsync(entity, ct);
+
+            AppLogger.Warn($"MaritalDataServices.DeleteMaritalDataAsync | Id={maritalInfoId} User={deletedBy}");
+
+            return true;
         }
     }
 }
