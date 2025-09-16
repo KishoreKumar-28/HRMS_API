@@ -148,6 +148,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IAssignShiftRepo, AssignShiftRepository>();
             services.AddScoped<IAttendanceDeviceRepository, AttendanceDeviceRepository>();
             services.AddScoped<IAttendanceDeviceService, AttendanceDeviceService>();
+            services.AddScoped<ILeaveEntitlementRepository, LeaveEntitlementRepository>();
+            services.AddScoped<ILeaveEntitlementService, LeaveEntitlementService>();
             return services;
         }
 
