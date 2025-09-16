@@ -1,4 +1,5 @@
 ﻿using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.Entity;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,15 +10,10 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
 {
     public interface IEmployeeQualificationData
     {
-        Task<IEnumerable<EmployeeQualificationDto>> GetEmployeeQualificationsAsync(
-            int? userId = null,
-            bool? isActive = null,
-            CancellationToken ct = default);
-
-        Task<bool> CreateEmployeeQualificationAsync(EmployeeQualificationInDto dto, int userId, CancellationToken ct = default);
-
-        Task<bool> UpdateEmployeeQualificationAsync(EmployeeQualificationUpdateDto dto, int userId, CancellationToken ct = default);
-
-        Task<bool> DeleteEmployeeQualificationAsync(int qualificationId, int deletedBy, string reasonText, CancellationToken ct = default);
+        Task<IEnumerable<EmployeeQualification>> GetAsync(int? userId = null, bool? isActive = null, CancellationToken ct = default);
+        Task<EmployeeQualification?> GetByIdAsync(int qualificationId, CancellationToken ct = default);
+        Task AddAsync(EmployeeQualification entity, CancellationToken ct = default);
+        Task UpdateAsync(EmployeeQualification entity, CancellationToken ct = default);
+        Task DeleteAsync(EmployeeQualification entity, CancellationToken ct = default); // <-- Delete method
     }
 }

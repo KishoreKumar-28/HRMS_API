@@ -2,6 +2,8 @@
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Masters;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Logging;
+using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.Masters;
 using Microsoft.EntityFrameworkCore;
@@ -25,20 +27,44 @@ namespace HRMS_Application.Services.Masters
             _auditRepository = auditRepository;
         }
 
-        public async Task<IEnumerable<Role>> GetRolesAsync(short? id, string? name, Guid companyId, CancellationToken ct = default)
+        public async Task<IEnumerable<RoleDto>> GetRolesAsync(short? id, string? name, Guid companyId, CancellationToken ct = default)
         {
+            AppLogger.Debug($"[Service] Fetching Roles. Id={id}, Name={name}, CompanyId={companyId}");
+
             var roles = await _masterRepository.GetRolesAsync(id, name, companyId, ct);
-            return roles;
+
+            var roleDtos = roles.Select(r => new RoleDto
+            {
+                RoleId = r.RoleId,
+                RoleName = r.RoleName,
+                IsActive = r.IsActive,
+                CreatedBy = r.CreatedBy,
+                EditedBy = r.EditedBy,
+                CreatedAt = r.CreatedAt,
+                EditedAt = r.EditedAt,
+                ReasonId = r.ReasonId,
+                CompanyId = r.CompanyId
+            });
+
+            AppLogger.Debug($"[Service] Retrieved {roleDtos.Count()} role(s) for CompanyId={companyId}");
+
+            return roleDtos;
         }
+
 
         public async Task AddRoleAsync(string roleName, int userId, Guid companyId, CancellationToken ct = default)
         {
-            if (string.IsNullOrWhiteSpace(roleName))
-                throw new ArgumentException("RoleName cannot be null or empty", nameof(roleName));
+            Guard.NotNull(roleName, nameof(roleName));
+            Guard.Positive(userId, nameof(userId));
+
+            AppLogger.Info($"[Service] Creating Role='{roleName}' for CompanyId={companyId}, By={userId}");
 
             var existingRoles = await _masterRepository.GetRolesAsync(null, roleName, companyId, ct);
             if (existingRoles.Any(r => r.RoleName.Equals(roleName, StringComparison.OrdinalIgnoreCase)))
+            {
+                AppLogger.Warn($"[Service] Duplicate Role creation attempt. Role='{roleName}', CompanyId={companyId}");
                 throw new InvalidOperationException($"Role '{roleName}' already exists for this company.");
+            }
 
             var role = new Role
             {
@@ -56,27 +82,36 @@ namespace HRMS_Application.Services.Masters
                 role.RoleId.ToString(),
                 null,
                 JsonSerializer.Serialize(role),
-               reasonText: "Role Created",
+                "Role Created",
                 userId,
                 ct);
 
             role.ReasonId = auditId;
             await _masterRepository.UpdateRoleAsync(role, ct);
-        }
 
+            AppLogger.Info($"[Service] Role created successfully. RoleId={role.RoleId}, CompanyId={companyId}");
+        }
 
         public async Task<bool> UpdateRoleAsync(short id, string roleName, int userId, Guid companyId, CancellationToken ct = default)
         {
-            if (string.IsNullOrWhiteSpace(roleName))
-                throw new ArgumentException("RoleName cannot be null or empty", nameof(roleName));
+            Guard.Positive(id, nameof(id));
+            Guard.NotNull(roleName, nameof(roleName));
+
+            AppLogger.Info($"[Service] Updating Role Id={id}, NewName='{roleName}', CompanyId={companyId}, By={userId}");
 
             var existingRoles = await _masterRepository.GetRolesAsync(null, roleName, companyId, ct);
             if (existingRoles.Any(r => r.RoleId != id && r.RoleName.Equals(roleName, StringComparison.OrdinalIgnoreCase)))
+            {
+                AppLogger.Warn($"[Service] Duplicate Role update attempt. Role='{roleName}', CompanyId={companyId}");
                 throw new InvalidOperationException($"Role '{roleName}' already exists for this company.");
+            }
 
             var role = await _masterRepository.GetRoleByIdAsync(id, ct);
-            if (role == null || role.CompanyId != companyId) // 🔑 make sure company matches
+            if (role == null || role.CompanyId != companyId)
+            {
+                AppLogger.Error($"[Service] Role not found for update. Id={id}, CompanyId={companyId}");
                 throw new InvalidOperationException($"Role with Id {id} not found for update in this company.");
+            }
 
             var oldValueJson = JsonSerializer.Serialize(role);
 
@@ -100,18 +135,23 @@ namespace HRMS_Application.Services.Masters
             role.ReasonId = auditId;
             await _masterRepository.UpdateRoleAsync(role, ct);
 
+            AppLogger.Info($"[Service] Role updated successfully. RoleId={id}, CompanyId={companyId}");
+
             return true;
         }
 
-
         public async Task<bool> DeleteRoleAsync(short id, int userId, CancellationToken ct = default)
         {
-            if (id <= 0)
-                throw new ArgumentException("Id must be greater than 0.", nameof(id));
+            Guard.Positive(id, nameof(id));
+
+            AppLogger.Info($"[Service] Deleting (soft) Role Id={id}, By={userId}");
 
             var role = await _masterRepository.GetRoleByIdAsync(id, ct);
             if (role == null)
+            {
+                AppLogger.Error($"[Service] Role not found for deletion. Id={id}");
                 throw new InvalidOperationException($"Role with Id {id} not found for deletion.");
+            }
 
             var oldValueJson = JsonSerializer.Serialize(role);
 
@@ -135,13 +175,21 @@ namespace HRMS_Application.Services.Masters
             role.ReasonId = auditId;
             await _masterRepository.UpdateRoleAsync(role, ct);
 
+            AppLogger.Info($"[Service] Role soft deleted successfully. RoleId={id}");
+
             return true;
         }
 
 
         public async Task<IEnumerable<Country>> GetCountriesAsync(short? id, string? name, CancellationToken ct = default)
         {
-            return await _masterRepository.GetCountriesAsync(id, name, ct);
+            AppLogger.Debug($"[Service] Fetching Countries. Id={id}, Name={name}");
+
+            var countries = await _masterRepository.GetCountriesAsync(id, name, ct);
+
+            AppLogger.Debug($"[Service] Retrieved {countries.Count()} country(ies)");
+
+            return countries;
         }
 
         public async Task AddCountryAsync(string countryName, int userId, CancellationToken ct = default)
@@ -149,9 +197,14 @@ namespace HRMS_Application.Services.Masters
             if (string.IsNullOrWhiteSpace(countryName))
                 throw new ArgumentException("CountryName cannot be null or empty", nameof(countryName));
 
+            AppLogger.Info($"[Service] Creating Country='{countryName}', By={userId}");
+
             var existingCountries = await _masterRepository.GetCountriesAsync(null, countryName, ct);
             if (existingCountries.Any(c => c.CountryName.Equals(countryName, StringComparison.OrdinalIgnoreCase)))
+            {
+                AppLogger.Warn($"[Service] Duplicate Country creation attempt. Country='{countryName}'");
                 throw new InvalidOperationException($"Country '{countryName}' already exists.");
+            }
 
             var country = new Country
             {
@@ -174,6 +227,8 @@ namespace HRMS_Application.Services.Masters
 
             country.ReasonId = auditId;
             await _masterRepository.UpdateCountryAsync(country, ct);
+
+            AppLogger.Info($"[Service] Country created successfully. CountryId={country.CountryId}, Name='{country.CountryName}'");
         }
 
         public async Task<bool> UpdateCountryAsync(short id, string countryName, int userId, CancellationToken ct = default)
@@ -181,13 +236,21 @@ namespace HRMS_Application.Services.Masters
             if (string.IsNullOrWhiteSpace(countryName))
                 throw new ArgumentException("CountryName cannot be null or empty", nameof(countryName));
 
+            AppLogger.Info($"[Service] Updating Country Id={id}, NewName='{countryName}', By={userId}");
+
             var existingCountries = await _masterRepository.GetCountriesAsync(null, countryName, ct);
             if (existingCountries.Any(c => c.CountryId != id && c.CountryName.Equals(countryName, StringComparison.OrdinalIgnoreCase)))
+            {
+                AppLogger.Warn($"[Service] Duplicate Country update attempt. Country='{countryName}'");
                 throw new InvalidOperationException($"Country '{countryName}' already exists.");
+            }
 
             var country = await _masterRepository.GetCountryByIdAsync(id, ct);
             if (country == null)
+            {
+                AppLogger.Error($"[Service] Country not found for update. Id={id}");
                 throw new InvalidOperationException($"Country with Id {id} not found for update.");
+            }
 
             var oldValueJson = JsonSerializer.Serialize(country);
 
@@ -211,6 +274,8 @@ namespace HRMS_Application.Services.Masters
             country.ReasonId = auditId;
             await _masterRepository.UpdateCountryAsync(country, ct);
 
+            AppLogger.Info($"[Service] Country updated successfully. CountryId={id}, NewName='{countryName}'");
+
             return true;
         }
 
@@ -219,9 +284,14 @@ namespace HRMS_Application.Services.Masters
             if (id <= 0)
                 throw new ArgumentException("Id must be greater than 0.", nameof(id));
 
+            AppLogger.Info($"[Service] Deleting (soft) Country Id={id}, By={userId}");
+
             var country = await _masterRepository.GetCountryByIdAsync(id, ct);
             if (country == null)
+            {
+                AppLogger.Error($"[Service] Country not found for deletion. Id={id}");
                 throw new InvalidOperationException($"Country with Id {id} not found for deletion.");
+            }
 
             var oldValueJson = JsonSerializer.Serialize(country);
 
@@ -245,22 +315,36 @@ namespace HRMS_Application.Services.Masters
             country.ReasonId = auditId;
             await _masterRepository.UpdateCountryAsync(country, ct);
 
+            AppLogger.Info($"[Service] Country soft deleted successfully. CountryId={id}");
+
             return true;
         }
 
+
         public async Task<IEnumerable<State>> GetStatesAsync(short? id, string? name, CancellationToken ct = default)
         {
-            return await _masterRepository.GetStatesAsync(id, name, ct);
+            AppLogger.Debug($"[Service] Fetching States. Id={id}, Name={name}");
+
+            var states = await _masterRepository.GetStatesAsync(id, name, ct);
+
+            AppLogger.Debug($"[Service] Retrieved {states.Count()} state(s)");
+
+            return states;
         }
 
         public async Task AddStateAsync(string stateName, int userId, CancellationToken ct = default)
         {
-            if (string.IsNullOrWhiteSpace(stateName))
-                throw new ArgumentException("StateName cannot be null or empty", nameof(stateName));
+            Guard.NotNull(stateName, nameof(stateName));
+            Guard.Positive(userId, nameof(userId));
+
+            AppLogger.Info($"[Service] Creating State='{stateName}', By={userId}");
 
             var existingStates = await _masterRepository.GetStatesAsync(null, stateName, ct);
             if (existingStates.Any(s => s.StateName.Equals(stateName, StringComparison.OrdinalIgnoreCase)))
+            {
+                AppLogger.Warn($"[Service] Duplicate State creation attempt. State='{stateName}'");
                 throw new InvalidOperationException($"State '{stateName}' already exists.");
+            }
 
             var state = new State
             {
@@ -272,36 +356,43 @@ namespace HRMS_Application.Services.Masters
 
             state = await _masterRepository.AddStateAsync(state, ct);
 
-            // Audit logging
             var auditId = await _auditRepository.AddAsync(
                 nameof(State),
                 state.StateId.ToString(),
                 null,
                 JsonSerializer.Serialize(state),
-                "State Created",
+                reasonText: "State Created",
                 userId,
                 ct);
 
             state.ReasonId = auditId;
             await _masterRepository.UpdateStateAsync(state, ct);
 
-           
+            AppLogger.Info($"[Service] State created successfully. StateId={state.StateId}, Name='{state.StateName}'");
         }
 
         public async Task<bool> UpdateStateAsync(short id, string stateName, int userId, CancellationToken ct = default)
         {
-            if (string.IsNullOrWhiteSpace(stateName))
-                throw new ArgumentException("StateName cannot be null or empty", nameof(stateName));
+            Guard.Positive(id, nameof(id));
+            Guard.NotNull(stateName, nameof(stateName));
 
-            var state = await _masterRepository.GetStateByIdAsync(id, ct);
-            if (state == null)
-                throw new InvalidOperationException($"State with Id {id} not found for update.");
+            AppLogger.Info($"[Service] Updating State Id={id}, NewName='{stateName}', By={userId}");
 
             var existingStates = await _masterRepository.GetStatesAsync(null, stateName, ct);
             if (existingStates.Any(s => s.StateId != id && s.StateName.Equals(stateName, StringComparison.OrdinalIgnoreCase)))
+            {
+                AppLogger.Warn($"[Service] Duplicate State update attempt. State='{stateName}'");
                 throw new InvalidOperationException($"State '{stateName}' already exists.");
+            }
 
-            var oldValue = JsonSerializer.Serialize(state);
+            var state = await _masterRepository.GetStateByIdAsync(id, ct);
+            if (state == null)
+            {
+                AppLogger.Error($"[Service] State not found for update. Id={id}");
+                throw new InvalidOperationException($"State with Id {id} not found for update.");
+            }
+
+            var oldValueJson = JsonSerializer.Serialize(state);
 
             state.StateName = stateName;
             state.EditedBy = userId;
@@ -309,11 +400,13 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.UpdateStateAsync(state, ct);
 
+            var newValueJson = JsonSerializer.Serialize(state);
+
             var auditId = await _auditRepository.AddAsync(
                 nameof(State),
                 state.StateId.ToString(),
-                oldValue,
-                JsonSerializer.Serialize(state),
+                oldValueJson,
+                newValueJson,
                 "State Updated",
                 userId,
                 ct);
@@ -321,28 +414,39 @@ namespace HRMS_Application.Services.Masters
             state.ReasonId = auditId;
             await _masterRepository.UpdateStateAsync(state, ct);
 
+            AppLogger.Info($"[Service] State updated successfully. StateId={id}, NewName='{stateName}'");
+
             return true;
         }
 
         public async Task<bool> DeleteStateAsync(short id, int userId, CancellationToken ct = default)
         {
+            Guard.Positive(id, nameof(id));
+
+            AppLogger.Info($"[Service] Deleting (soft) State Id={id}, By={userId}");
+
             var state = await _masterRepository.GetStateByIdAsync(id, ct);
             if (state == null)
+            {
+                AppLogger.Error($"[Service] State not found for deletion. Id={id}");
                 throw new InvalidOperationException($"State with Id {id} not found for deletion.");
+            }
 
-            var oldValue = JsonSerializer.Serialize(state);
+            var oldValueJson = JsonSerializer.Serialize(state);
 
             state.IsActive = false;
             state.EditedBy = userId;
             state.EditedAt = DateTime.UtcNow;
 
-            await _masterRepository.DeleteStateAsync(state, ct);
+            await _masterRepository.UpdateStateAsync(state, ct);
+
+            var newValueJson = JsonSerializer.Serialize(state);
 
             var auditId = await _auditRepository.AddAsync(
                 nameof(State),
                 state.StateId.ToString(),
-                oldValue,
-                JsonSerializer.Serialize(state),
+                oldValueJson,
+                newValueJson,
                 "State marked as inactive (soft delete)",
                 userId,
                 ct);
@@ -350,22 +454,36 @@ namespace HRMS_Application.Services.Masters
             state.ReasonId = auditId;
             await _masterRepository.UpdateStateAsync(state, ct);
 
+            AppLogger.Info($"[Service] State soft deleted successfully. StateId={id}");
+
             return true;
         }
 
+
         public async Task<IEnumerable<City>> GetCitiesAsync(short? id, string? name, CancellationToken ct = default)
         {
-            return await _masterRepository.GetCitiesAsync(id, name, ct);
+            AppLogger.Debug($"[Service] Fetching Cities. Id={id}, Name={name}");
+
+            var cities = await _masterRepository.GetCitiesAsync(id, name, ct);
+
+            AppLogger.Debug($"[Service] Retrieved {cities.Count()} city(s)");
+
+            return cities;
         }
 
         public async Task AddCityAsync(string cityName, int userId, CancellationToken ct = default)
         {
-            if (string.IsNullOrWhiteSpace(cityName))
-                throw new ArgumentException("CityName cannot be null or empty", nameof(cityName));
+            Guard.NotNull(cityName, nameof(cityName));
+            Guard.Positive(userId, nameof(userId));
+
+            AppLogger.Info($"[Service] Creating City='{cityName}', By={userId}");
 
             var existingCities = await _masterRepository.GetCitiesAsync(null, cityName, ct);
             if (existingCities.Any(c => c.CityName.Equals(cityName, StringComparison.OrdinalIgnoreCase)))
+            {
+                AppLogger.Warn($"[Service] Duplicate City creation attempt. City='{cityName}'");
                 throw new InvalidOperationException($"City '{cityName}' already exists.");
+            }
 
             var city = new City
             {
@@ -388,19 +506,30 @@ namespace HRMS_Application.Services.Masters
 
             city.ReasonId = auditId;
             await _masterRepository.UpdateCityAsync(city, ct);
+
+            AppLogger.Info($"[Service] City created successfully. CityId={city.CityId}");
         }
 
         public async Task<bool> UpdateCityAsync(short id, string cityName, int userId, CancellationToken ct = default)
         {
-            if (string.IsNullOrWhiteSpace(cityName))
-                throw new ArgumentException("CityName cannot be null or empty", nameof(cityName));
+            Guard.Positive(id, nameof(id));
+            Guard.NotNull(cityName, nameof(cityName));
+
+            AppLogger.Info($"[Service] Updating City Id={id}, NewName='{cityName}', By={userId}");
 
             var existingCities = await _masterRepository.GetCitiesAsync(null, cityName, ct);
             if (existingCities.Any(c => c.CityId != id && c.CityName.Equals(cityName, StringComparison.OrdinalIgnoreCase)))
+            {
+                AppLogger.Warn($"[Service] Duplicate City update attempt. City='{cityName}'");
                 throw new InvalidOperationException($"City '{cityName}' already exists.");
+            }
 
             var city = await _masterRepository.GetCityByIdAsync(id, ct);
-            if (city == null) return false;
+            if (city == null)
+            {
+                AppLogger.Error($"[Service] City not found for update. Id={id}");
+                throw new InvalidOperationException($"City with Id {id} not found for update.");
+            }
 
             var oldValueJson = JsonSerializer.Serialize(city);
 
@@ -410,11 +539,13 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.UpdateCityAsync(city, ct);
 
+            var newValueJson = JsonSerializer.Serialize(city);
+
             var auditId = await _auditRepository.AddAsync(
                 nameof(City),
                 city.CityId.ToString(),
                 oldValueJson,
-                JsonSerializer.Serialize(city),
+                newValueJson,
                 "City Updated",
                 userId,
                 ct);
@@ -422,16 +553,23 @@ namespace HRMS_Application.Services.Masters
             city.ReasonId = auditId;
             await _masterRepository.UpdateCityAsync(city, ct);
 
+            AppLogger.Info($"[Service] City updated successfully. CityId={id}");
+
             return true;
         }
 
         public async Task<bool> DeleteCityAsync(short id, int userId, CancellationToken ct = default)
         {
-            if (id <= 0)
-                throw new ArgumentException("Id must be greater than 0", nameof(id));
+            Guard.Positive(id, nameof(id));
+
+            AppLogger.Info($"[Service] Deleting (soft) City Id={id}, By={userId}");
 
             var city = await _masterRepository.GetCityByIdAsync(id, ct);
-            if (city == null) return false;
+            if (city == null)
+            {
+                AppLogger.Error($"[Service] City not found for deletion. Id={id}");
+                throw new InvalidOperationException($"City with Id {id} not found for deletion.");
+            }
 
             var oldValueJson = JsonSerializer.Serialize(city);
 
@@ -439,13 +577,15 @@ namespace HRMS_Application.Services.Masters
             city.EditedBy = userId;
             city.EditedAt = DateTime.UtcNow;
 
-            await _masterRepository.DeleteCityAsync(city, ct);
+            await _masterRepository.UpdateCityAsync(city, ct);
+
+            var newValueJson = JsonSerializer.Serialize(city);
 
             var auditId = await _auditRepository.AddAsync(
                 nameof(City),
                 city.CityId.ToString(),
                 oldValueJson,
-                JsonSerializer.Serialize(city),
+                newValueJson,
                 "City marked as inactive (soft delete)",
                 userId,
                 ct);
@@ -453,24 +593,36 @@ namespace HRMS_Application.Services.Masters
             city.ReasonId = auditId;
             await _masterRepository.UpdateCityAsync(city, ct);
 
+            AppLogger.Info($"[Service] City soft deleted successfully. CityId={id}");
+
             return true;
         }
+
         public async Task<IEnumerable<Department>> GetDepartmentsAsync(Guid companyId, short? id, string? name, CancellationToken ct = default)
         {
-            var query = await _masterRepository.GetDepartmentsAsync(id, name, ct);
-            return query.Where(d => d.CompanyId == companyId);
+            AppLogger.Debug($"[Service] Fetching Departments. CompanyId={companyId}, Id={id}, Name={name}");
+
+            var departments = await _masterRepository.GetDepartmentsAsync(id, name, ct);
+            var filtered = departments.Where(d => d.CompanyId == companyId);
+
+            AppLogger.Debug($"[Service] Retrieved {filtered.Count()} department(s) for CompanyId={companyId}");
+
+            return filtered;
         }
 
         public async Task AddDepartmentAsync(Guid companyId, string departmentName, int userId, CancellationToken ct = default)
         {
-            if (string.IsNullOrWhiteSpace(departmentName))
-                throw new ArgumentException("DepartmentName cannot be null or empty", nameof(departmentName));
+            Guard.NotNull(departmentName, nameof(departmentName));
+            Guard.Positive(userId, nameof(userId));
+
+            AppLogger.Info($"[Service] Creating Department='{departmentName}', CompanyId={companyId}, By={userId}");
 
             var existingDepartments = await _masterRepository.GetDepartmentsAsync(null, departmentName, ct);
             if (existingDepartments.Any(d =>
                 d.CompanyId == companyId &&
                 d.DepartmentName.Equals(departmentName, StringComparison.OrdinalIgnoreCase)))
             {
+                AppLogger.Warn($"[Service] Duplicate Department creation attempt. Department='{departmentName}', CompanyId={companyId}");
                 throw new InvalidOperationException($"Department '{departmentName}' already exists for this company.");
             }
 
@@ -496,15 +648,23 @@ namespace HRMS_Application.Services.Masters
 
             department.ReasonId = auditId;
             await _masterRepository.UpdateDepartmentAsync(department, ct);
+
+            AppLogger.Info($"[Service] Department created successfully. DepartmentId={department.DepartmentId}, CompanyId={companyId}");
         }
 
         public async Task<bool> UpdateDepartmentAsync(Guid companyId, short id, string departmentName, int userId, CancellationToken ct = default)
         {
-            if (string.IsNullOrWhiteSpace(departmentName))
-                throw new ArgumentException("DepartmentName cannot be null or empty", nameof(departmentName));
+            Guard.Positive(id, nameof(id));
+            Guard.NotNull(departmentName, nameof(departmentName));
+
+            AppLogger.Info($"[Service] Updating Department Id={id}, NewName='{departmentName}', CompanyId={companyId}, By={userId}");
 
             var department = await _masterRepository.GetDepartmentByIdAsync(id, ct);
-            if (department == null || department.CompanyId != companyId) return false;
+            if (department == null || department.CompanyId != companyId)
+            {
+                AppLogger.Error($"[Service] Department not found or mismatch for update. Id={id}, CompanyId={companyId}");
+                throw new InvalidOperationException($"Department with Id {id} not found for this company.");
+            }
 
             var existingDepartments = await _masterRepository.GetDepartmentsAsync(null, departmentName, ct);
             if (existingDepartments.Any(d =>
@@ -512,6 +672,7 @@ namespace HRMS_Application.Services.Masters
                 d.DepartmentId != id &&
                 d.DepartmentName.Equals(departmentName, StringComparison.OrdinalIgnoreCase)))
             {
+                AppLogger.Warn($"[Service] Duplicate Department update attempt. Department='{departmentName}', CompanyId={companyId}");
                 throw new InvalidOperationException($"Department '{departmentName}' already exists for this company.");
             }
 
@@ -523,11 +684,13 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.UpdateDepartmentAsync(department, ct);
 
+            var newValueJson = JsonSerializer.Serialize(department);
+
             var auditId = await _auditRepository.AddAsync(
                 nameof(Department),
                 department.DepartmentId.ToString(),
                 oldValueJson,
-                JsonSerializer.Serialize(department),
+                newValueJson,
                 "Department Updated",
                 userId,
                 ct);
@@ -535,16 +698,23 @@ namespace HRMS_Application.Services.Masters
             department.ReasonId = auditId;
             await _masterRepository.UpdateDepartmentAsync(department, ct);
 
+            AppLogger.Info($"[Service] Department updated successfully. DepartmentId={id}, CompanyId={companyId}");
+
             return true;
         }
 
         public async Task<bool> DeleteDepartmentAsync(Guid companyId, short id, int userId, CancellationToken ct = default)
         {
-            if (id <= 0)
-                throw new ArgumentException("Id must be greater than 0", nameof(id));
+            Guard.Positive(id, nameof(id));
+
+            AppLogger.Info($"[Service] Deleting (soft) Department Id={id}, CompanyId={companyId}, By={userId}");
 
             var department = await _masterRepository.GetDepartmentByIdAsync(id, ct);
-            if (department == null || department.CompanyId != companyId) return false;
+            if (department == null || department.CompanyId != companyId)
+            {
+                AppLogger.Error($"[Service] Department not found or mismatch for deletion. Id={id}, CompanyId={companyId}");
+                throw new InvalidOperationException($"Department with Id {id} not found for this company.");
+            }
 
             var oldValueJson = JsonSerializer.Serialize(department);
 
@@ -552,13 +722,15 @@ namespace HRMS_Application.Services.Masters
             department.EditedBy = userId;
             department.EditedAt = DateTime.UtcNow;
 
-            await _masterRepository.DeleteDepartmentAsync(department, ct);
+            await _masterRepository.UpdateDepartmentAsync(department, ct);
+
+            var newValueJson = JsonSerializer.Serialize(department);
 
             var auditId = await _auditRepository.AddAsync(
                 nameof(Department),
                 department.DepartmentId.ToString(),
                 oldValueJson,
-                JsonSerializer.Serialize(department),
+                newValueJson,
                 "Department marked as inactive (soft delete)",
                 userId,
                 ct);
@@ -566,25 +738,37 @@ namespace HRMS_Application.Services.Masters
             department.ReasonId = auditId;
             await _masterRepository.UpdateDepartmentAsync(department, ct);
 
+            AppLogger.Info($"[Service] Department soft deleted successfully. DepartmentId={id}, CompanyId={companyId}");
+
             return true;
         }
 
+        // ------------------ DESIGNATION ------------------
+
         public async Task<IEnumerable<Designation>> GetDesignationsAsync(Guid companyId, short? id, string? name, CancellationToken ct = default)
         {
-            var query = await _masterRepository.GetDesignationsAsync(id, name, ct);
-            return query.Where(d => d.CompanyId == companyId && d.IsActive);
+            AppLogger.Debug($"[Service] Fetching Designations. CompanyId={companyId}, Id={id}, Name={name}");
+
+            var designations = await _masterRepository.GetDesignationsAsync(id, name, ct);
+            var filtered = designations.Where(d => d.CompanyId == companyId && d.IsActive);
+
+            AppLogger.Debug($"[Service] Retrieved {filtered.Count()} designation(s) for CompanyId={companyId}");
+
+            return filtered;
         }
 
         public async Task AddDesignationAsync(Guid companyId, string designationName, int userId, CancellationToken ct = default)
         {
-            if (string.IsNullOrWhiteSpace(designationName))
-                throw new ArgumentException("DesignationName cannot be null or empty.", nameof(designationName));
+            Guard.NotNull(designationName, nameof(designationName));
+            Guard.Positive(userId, nameof(userId));
 
-            var existingDesignations = await _masterRepository.GetDesignationsAsync(null, designationName, ct);
-            if (existingDesignations.Any(d =>
-                d.CompanyId == companyId &&
-                d.DesignationName.Equals(designationName, StringComparison.OrdinalIgnoreCase)))
+            AppLogger.Info($"[Service] Creating Designation='{designationName}', CompanyId={companyId}, By={userId}");
+
+            var existing = await _masterRepository.GetDesignationsAsync(null, designationName, ct);
+            if (existing.Any(d => d.CompanyId == companyId &&
+                                  d.DesignationName.Equals(designationName, StringComparison.OrdinalIgnoreCase)))
             {
+                AppLogger.Warn($"[Service] Duplicate Designation creation attempt. Name='{designationName}', CompanyId={companyId}");
                 throw new InvalidOperationException($"Designation '{designationName}' already exists for this company.");
             }
 
@@ -602,32 +786,38 @@ namespace HRMS_Application.Services.Masters
             var auditId = await _auditRepository.AddAsync(
                 nameof(Designation),
                 designation.DesignationId.ToString(),
-                oldValue: null,
-                newValue: JsonSerializer.Serialize(designation),
-                reasonText: "Designation Created",
+                null,
+                JsonSerializer.Serialize(designation),
+                "Designation Created",
                 userId,
-                ct
-            );
+                ct);
 
             designation.ReasonId = auditId;
             await _masterRepository.UpdateDesignationAsync(designation, ct);
+
+            AppLogger.Info($"[Service] Designation created successfully. Id={designation.DesignationId}, CompanyId={companyId}");
         }
 
         public async Task<bool> UpdateDesignationAsync(Guid companyId, short id, string designationName, int userId, CancellationToken ct = default)
         {
-            if (string.IsNullOrWhiteSpace(designationName))
-                throw new ArgumentException("DesignationName cannot be null or empty.", nameof(designationName));
+            Guard.Positive(id, nameof(id));
+            Guard.NotNull(designationName, nameof(designationName));
+
+            AppLogger.Info($"[Service] Updating Designation Id={id}, NewName='{designationName}', CompanyId={companyId}, By={userId}");
 
             var designation = await _masterRepository.GetDesignationByIdAsync(id, ct);
             if (designation == null || designation.CompanyId != companyId)
-                return false;
-
-            var existingDesignations = await _masterRepository.GetDesignationsAsync(null, designationName, ct);
-            if (existingDesignations.Any(d =>
-                d.CompanyId == companyId &&
-                d.DesignationId != id &&
-                d.DesignationName.Equals(designationName, StringComparison.OrdinalIgnoreCase)))
             {
+                AppLogger.Error($"[Service] Designation not found or mismatch for update. Id={id}, CompanyId={companyId}");
+                throw new InvalidOperationException($"Designation with Id {id} not found for this company.");
+            }
+
+            var existing = await _masterRepository.GetDesignationsAsync(null, designationName, ct);
+            if (existing.Any(d => d.CompanyId == companyId &&
+                                  d.DesignationId != id &&
+                                  d.DesignationName.Equals(designationName, StringComparison.OrdinalIgnoreCase)))
+            {
+                AppLogger.Warn($"[Service] Duplicate Designation update attempt. Name='{designationName}', CompanyId={companyId}");
                 throw new InvalidOperationException($"Designation '{designationName}' already exists for this company.");
             }
 
@@ -639,30 +829,37 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.UpdateDesignationAsync(designation, ct);
 
+            var newValueJson = JsonSerializer.Serialize(designation);
+
             var auditId = await _auditRepository.AddAsync(
                 nameof(Designation),
                 designation.DesignationId.ToString(),
                 oldValueJson,
-                JsonSerializer.Serialize(designation),
+                newValueJson,
                 "Designation Updated",
                 userId,
-                ct
-            );
+                ct);
 
             designation.ReasonId = auditId;
             await _masterRepository.UpdateDesignationAsync(designation, ct);
+
+            AppLogger.Info($"[Service] Designation updated successfully. Id={id}, CompanyId={companyId}");
 
             return true;
         }
 
         public async Task<bool> DeleteDesignationAsync(Guid companyId, short id, int userId, CancellationToken ct = default)
         {
-            if (id <= 0)
-                throw new ArgumentException("Id must be greater than 0.", nameof(id));
+            Guard.Positive(id, nameof(id));
+
+            AppLogger.Info($"[Service] Deleting (soft) Designation Id={id}, CompanyId={companyId}, By={userId}");
 
             var designation = await _masterRepository.GetDesignationByIdAsync(id, ct);
             if (designation == null || designation.CompanyId != companyId)
-                return false;
+            {
+                AppLogger.Error($"[Service] Designation not found or mismatch for deletion. Id={id}, CompanyId={companyId}");
+                throw new InvalidOperationException($"Designation with Id {id} not found for this company.");
+            }
 
             var oldValueJson = JsonSerializer.Serialize(designation);
 
@@ -670,38 +867,54 @@ namespace HRMS_Application.Services.Masters
             designation.EditedBy = userId;
             designation.EditedAt = DateTime.UtcNow;
 
-            await _masterRepository.DeleteDesignationAsync(designation, ct);
+            await _masterRepository.UpdateDesignationAsync(designation, ct);
+
+            var newValueJson = JsonSerializer.Serialize(designation);
 
             var auditId = await _auditRepository.AddAsync(
                 nameof(Designation),
                 designation.DesignationId.ToString(),
                 oldValueJson,
-                JsonSerializer.Serialize(designation),
+                newValueJson,
                 "Designation marked as inactive (soft delete)",
                 userId,
-                ct
-            );
+                ct);
 
             designation.ReasonId = auditId;
             await _masterRepository.UpdateDesignationAsync(designation, ct);
+
+            AppLogger.Info($"[Service] Designation soft deleted successfully. Id={id}, CompanyId={companyId}");
 
             return true;
         }
 
 
+        // ------------------ LANGUAGE ------------------
+
         public async Task<IEnumerable<Language>> GetLanguagesAsync(short? id, string? name, CancellationToken ct = default)
         {
-            return await _masterRepository.GetLanguagesAsync(id, name, ct);
+            AppLogger.Debug($"[Service] Fetching Languages. Id={id}, Name={name}");
+
+            var languages = await _masterRepository.GetLanguagesAsync(id, name, ct);
+
+            AppLogger.Debug($"[Service] Retrieved {languages.Count()} language(s)");
+
+            return languages;
         }
 
         public async Task AddLanguageAsync(string languageName, int userId, CancellationToken ct = default)
         {
-            if (string.IsNullOrWhiteSpace(languageName))
-                throw new ArgumentException("LanguageName cannot be null or empty.", nameof(languageName));
+            Guard.NotNull(languageName, nameof(languageName));
+            Guard.Positive(userId, nameof(userId));
 
-            var existingLanguages = await _masterRepository.GetLanguagesAsync(null, languageName, ct);
-            if (existingLanguages.Any(l => l.LanguageName.Equals(languageName, StringComparison.OrdinalIgnoreCase)))
+            AppLogger.Info($"[Service] Creating Language='{languageName}', By={userId}");
+
+            var existing = await _masterRepository.GetLanguagesAsync(null, languageName, ct);
+            if (existing.Any(l => l.LanguageName.Equals(languageName, StringComparison.OrdinalIgnoreCase)))
+            {
+                AppLogger.Warn($"[Service] Duplicate Language creation attempt. Name='{languageName}'");
                 throw new InvalidOperationException($"Language '{languageName}' already exists.");
+            }
 
             var language = new Language
             {
@@ -713,32 +926,41 @@ namespace HRMS_Application.Services.Masters
 
             language = await _masterRepository.AddLanguageAsync(language, ct);
 
-            // Audit log
             var auditId = await _auditRepository.AddAsync(
                 nameof(Language),
                 language.LanguageId.ToString(),
-                oldValue: null,
-                newValue: JsonSerializer.Serialize(language),
-                reasonText: "Language Created",
+                null,
+                JsonSerializer.Serialize(language),
+                "Language Created",
                 userId,
-                ct
-            );
+                ct);
 
             language.ReasonId = auditId;
             await _masterRepository.UpdateLanguageAsync(language, ct);
+
+            AppLogger.Info($"[Service] Language created successfully. Id={language.LanguageId}, Name='{languageName}'");
         }
 
         public async Task<bool> UpdateLanguageAsync(short id, string languageName, int userId, CancellationToken ct = default)
         {
-            if (string.IsNullOrWhiteSpace(languageName))
-                throw new ArgumentException("LanguageName cannot be null or empty.", nameof(languageName));
+            Guard.Positive(id, nameof(id));
+            Guard.NotNull(languageName, nameof(languageName));
 
-            var existingLanguages = await _masterRepository.GetLanguagesAsync(null, languageName, ct);
-            if (existingLanguages.Any(l => l.LanguageId != id && l.LanguageName.Equals(languageName, StringComparison.OrdinalIgnoreCase)))
+            AppLogger.Info($"[Service] Updating Language Id={id}, NewName='{languageName}', By={userId}");
+
+            var existing = await _masterRepository.GetLanguagesAsync(null, languageName, ct);
+            if (existing.Any(l => l.LanguageId != id && l.LanguageName.Equals(languageName, StringComparison.OrdinalIgnoreCase)))
+            {
+                AppLogger.Warn($"[Service] Duplicate Language update attempt. Name='{languageName}'");
                 throw new InvalidOperationException($"Language '{languageName}' already exists.");
+            }
 
             var language = await _masterRepository.GetLanguageByIdAsync(id, ct);
-            if (language == null) return false;
+            if (language == null)
+            {
+                AppLogger.Error($"[Service] Language not found for update. Id={id}");
+                throw new InvalidOperationException($"Language with Id {id} not found.");
+            }
 
             var oldValueJson = JsonSerializer.Serialize(language);
 
@@ -748,30 +970,37 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.UpdateLanguageAsync(language, ct);
 
-            // Audit log
+            var newValueJson = JsonSerializer.Serialize(language);
+
             var auditId = await _auditRepository.AddAsync(
                 nameof(Language),
                 language.LanguageId.ToString(),
                 oldValueJson,
-                JsonSerializer.Serialize(language),
+                newValueJson,
                 "Language Updated",
                 userId,
-                ct
-            );
+                ct);
 
             language.ReasonId = auditId;
             await _masterRepository.UpdateLanguageAsync(language, ct);
+
+            AppLogger.Info($"[Service] Language updated successfully. Id={id}, NewName='{languageName}'");
 
             return true;
         }
 
         public async Task<bool> DeleteLanguageAsync(short id, int userId, CancellationToken ct = default)
         {
-            if (id <= 0)
-                throw new ArgumentException("Id must be greater than 0.", nameof(id));
+            Guard.Positive(id, nameof(id));
+
+            AppLogger.Info($"[Service] Deleting (soft) Language Id={id}, By={userId}");
 
             var language = await _masterRepository.GetLanguageByIdAsync(id, ct);
-            if (language == null) return false;
+            if (language == null)
+            {
+                AppLogger.Error($"[Service] Language not found for deletion. Id={id}");
+                throw new InvalidOperationException($"Language with Id {id} not found.");
+            }
 
             var oldValueJson = JsonSerializer.Serialize(language);
 
@@ -779,38 +1008,54 @@ namespace HRMS_Application.Services.Masters
             language.EditedBy = userId;
             language.EditedAt = DateTime.UtcNow;
 
-            await _masterRepository.DeleteLanguageAsync(language, ct);
+            await _masterRepository.UpdateLanguageAsync(language, ct);
 
-            // Audit log
+            var newValueJson = JsonSerializer.Serialize(language);
+
             var auditId = await _auditRepository.AddAsync(
                 nameof(Language),
                 language.LanguageId.ToString(),
                 oldValueJson,
-                JsonSerializer.Serialize(language),
+                newValueJson,
                 "Language marked as inactive (soft delete)",
                 userId,
-                ct
-            );
+                ct);
 
             language.ReasonId = auditId;
             await _masterRepository.UpdateLanguageAsync(language, ct);
 
+            AppLogger.Info($"[Service] Language soft deleted successfully. Id={id}");
+
             return true;
         }
 
+
         public async Task<IEnumerable<Team>> GetTeamsAsync(Guid companyId, short? id, string? name, CancellationToken ct = default)
         {
-            return await _masterRepository.GetTeamsAsync( id, name, ct);
+            AppLogger.Info($"[Service] Fetching Teams for CompanyId={companyId}, Id={id}, Name={name}");
+
+            var teams = await _masterRepository.GetTeamsAsync(id, name, ct);
+
+            AppLogger.Info($"[Service] Retrieved {teams.Count()} Teams for CompanyId={companyId}");
+            return teams;
         }
 
         public async Task AddTeamAsync(Guid companyId, string teamName, int userId, CancellationToken ct = default)
         {
-            if (string.IsNullOrWhiteSpace(teamName))
-                throw new ArgumentException("TeamName cannot be null or empty.", nameof(teamName));
+            AppLogger.Info($"[Service] Request received to add Team. CompanyId={companyId}, TeamName={teamName}, UserId={userId}");
 
-            var existingTeams = await _masterRepository.GetTeamsAsync( null, teamName, ct);
+            if (string.IsNullOrWhiteSpace(teamName))
+            {
+                AppLogger.Warn("[Service] TeamName cannot be null or empty.");
+                throw new ArgumentException("TeamName cannot be null or empty.", nameof(teamName));
+            }
+
+            var existingTeams = await _masterRepository.GetTeamsAsync(null, teamName, ct);
             if (existingTeams.Any(t => t.TeamName.Equals(teamName, StringComparison.OrdinalIgnoreCase)))
+            {
+                AppLogger.Warn($"[Service] Duplicate Team creation attempt. TeamName={teamName}, CompanyId={companyId}");
                 throw new InvalidOperationException($"Team '{teamName}' already exists.");
+            }
 
             var team = new Team
             {
@@ -822,8 +1067,8 @@ namespace HRMS_Application.Services.Masters
             };
 
             team = await _masterRepository.AddTeamAsync(team, ct);
+            AppLogger.Info($"[Service] Team created successfully. Id={team.TeamId}, Name={team.TeamName}");
 
-            // Audit log
             var auditId = await _auditRepository.AddAsync(
                 nameof(Team),
                 team.TeamId.ToString(),
@@ -836,20 +1081,33 @@ namespace HRMS_Application.Services.Masters
 
             team.ReasonId = auditId;
             await _masterRepository.UpdateTeamAsync(team, ct);
+
+            AppLogger.Info($"[Service] Audit log created for Team creation. AuditId={auditId}, TeamId={team.TeamId}");
         }
 
         public async Task<bool> UpdateTeamAsync(Guid companyId, short id, string teamName, int userId, CancellationToken ct = default)
         {
+            AppLogger.Info($"[Service] Request received to update Team. CompanyId={companyId}, Id={id}, NewName={teamName}, UserId={userId}");
+
             if (string.IsNullOrWhiteSpace(teamName))
+            {
+                AppLogger.Warn("[Service] TeamName cannot be null or empty.");
                 throw new ArgumentException("TeamName cannot be null or empty.", nameof(teamName));
+            }
 
             var existingTeams = await _masterRepository.GetTeamsAsync(null, teamName, ct);
-            if (existingTeams.Any(t => t.TeamId != id &&
-                                       t.TeamName.Equals(teamName, StringComparison.OrdinalIgnoreCase)))
+            if (existingTeams.Any(t => t.TeamId != id && t.TeamName.Equals(teamName, StringComparison.OrdinalIgnoreCase)))
+            {
+                AppLogger.Warn($"[Service] Duplicate Team update attempt. TeamName={teamName}, CompanyId={companyId}");
                 throw new InvalidOperationException($"Team '{teamName}' already exists.");
+            }
 
             var team = await _masterRepository.GetTeamByIdAsync(id, ct);
-            if (team == null) return false;
+            if (team == null)
+            {
+                AppLogger.Warn($"[Service] Team not found. Id={id}, CompanyId={companyId}");
+                return false;
+            }
 
             var oldValueJson = JsonSerializer.Serialize(team);
 
@@ -859,7 +1117,6 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.UpdateTeamAsync(team, ct);
 
-            // Audit log
             var auditId = await _auditRepository.AddAsync(
                 nameof(Team),
                 team.TeamId.ToString(),
@@ -873,16 +1130,26 @@ namespace HRMS_Application.Services.Masters
             team.ReasonId = auditId;
             await _masterRepository.UpdateTeamAsync(team, ct);
 
+            AppLogger.Info($"[Service] Team updated successfully. Id={team.TeamId}, Name={team.TeamName}, AuditId={auditId}");
             return true;
         }
 
         public async Task<bool> DeleteTeamAsync(Guid companyId, short id, int userId, CancellationToken ct = default)
         {
-            if (id <= 0)
-                throw new ArgumentException("Id must be greater than 0.", nameof(id));
+            AppLogger.Info($"[Service] Request received to soft delete Team. CompanyId={companyId}, Id={id}, UserId={userId}");
 
-            var team = await _masterRepository.GetTeamByIdAsync( id,ct);
-            if (team == null) return false;
+            if (id <= 0)
+            {
+                AppLogger.Warn($"[Service] Invalid TeamId provided for deletion. Id={id}");
+                throw new ArgumentException("Id must be greater than 0.", nameof(id));
+            }
+
+            var team = await _masterRepository.GetTeamByIdAsync(id, ct);
+            if (team == null)
+            {
+                AppLogger.Warn($"[Service] Team not found for deletion. Id={id}, CompanyId={companyId}");
+                return false;
+            }
 
             var oldValueJson = JsonSerializer.Serialize(team);
 
@@ -892,7 +1159,6 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.DeleteTeamAsync(team, ct);
 
-            // Audit log
             var auditId = await _auditRepository.AddAsync(
                 nameof(Team),
                 team.TeamId.ToString(),
@@ -906,14 +1172,18 @@ namespace HRMS_Application.Services.Masters
             team.ReasonId = auditId;
             await _masterRepository.UpdateTeamAsync(team, ct);
 
+            AppLogger.Info($"[Service] Team soft deleted successfully. Id={team.TeamId}, AuditId={auditId}");
             return true;
         }
 
 
 
 
+
         public async Task<IEnumerable<ShiftDto>> GetShiftsAsync(int? shiftId = null, bool? isActive = null, CancellationToken ct = default)
         {
+            AppLogger.Info($"[Service] Fetching Shifts. ShiftId={shiftId}, IsActive={isActive}");
+
             var query = from s in _context.Shifts
                         join createdByUser in _context.Users on s.CreatedBy equals createdByUser.UserId into createdByGroup
                         from createdByUser in createdByGroup.DefaultIfEmpty()
@@ -945,11 +1215,15 @@ namespace HRMS_Application.Services.Masters
                             ReasonId = s.ReasonId
                         };
 
-            return await query.ToListAsync(ct);
+            var shifts = await query.ToListAsync(ct);
+            AppLogger.Info($"[Service] Retrieved {shifts.Count} Shifts.");
+            return shifts;
         }
 
         public async Task<bool> CreateShiftAsync(ShiftInDto dto, int userId, CancellationToken ct = default)
         {
+            AppLogger.Info($"[Service] Creating Shift. Code={dto.ShiftCode}, Name={dto.ShiftName}, UserId={userId}");
+
             var entity = new Shift
             {
                 ShiftCode = dto.ShiftCode,
@@ -970,10 +1244,8 @@ namespace HRMS_Application.Services.Masters
 
             using var transaction = await _context.Database.BeginTransactionAsync(ct);
 
-            // Save shift
             await _masterRepository.AddShiftAsync(entity, ct);
 
-            // Audit log
             var auditId = await _auditRepository.AddAsync(
                 nameof(Shift),
                 entity.ShiftId.ToString(),
@@ -988,13 +1260,20 @@ namespace HRMS_Application.Services.Masters
             await _masterRepository.UpdateShiftAsync(entity, ct);
 
             await transaction.CommitAsync(ct);
+            AppLogger.Info($"[Service] Shift created successfully. Id={entity.ShiftId}, AuditId={auditId}");
             return true;
         }
 
         public async Task<bool> UpdateShiftAsync(ShiftUpdateDto dto, int userId, CancellationToken ct = default)
         {
+            AppLogger.Info($"[Service] Updating Shift. Id={dto.ShiftId}, UserId={userId}");
+
             var entity = await _masterRepository.GetShiftByIdAsync(dto.ShiftId, ct);
-            if (entity == null) throw new KeyNotFoundException($"Shift record {dto.ShiftId} not found.");
+            if (entity == null)
+            {
+                AppLogger.Warn($"[Service] Shift not found. Id={dto.ShiftId}");
+                throw new KeyNotFoundException($"Shift record {dto.ShiftId} not found.");
+            }
 
             var oldSnapshot = JsonSerializer.Serialize(entity);
 
@@ -1030,13 +1309,20 @@ namespace HRMS_Application.Services.Masters
             await _masterRepository.UpdateShiftAsync(entity, ct);
 
             await transaction.CommitAsync(ct);
+            AppLogger.Info($"[Service] Shift updated successfully. Id={entity.ShiftId}, AuditId={auditId}");
             return true;
         }
 
         public async Task<bool> DeleteShiftAsync(int shiftId, int deletedBy, string reasonText, CancellationToken ct = default)
         {
+            AppLogger.Info($"[Service] Soft deleting Shift. Id={shiftId}, DeletedBy={deletedBy}");
+
             var entity = await _masterRepository.GetShiftByIdAsync(shiftId, ct);
-            if (entity == null) throw new KeyNotFoundException($"Shift record {shiftId} not found.");
+            if (entity == null)
+            {
+                AppLogger.Warn($"[Service] Shift not found for deletion. Id={shiftId}");
+                throw new KeyNotFoundException($"Shift record {shiftId} not found.");
+            }
 
             var oldSnapshot = JsonSerializer.Serialize(entity);
 
@@ -1062,23 +1348,34 @@ namespace HRMS_Application.Services.Masters
             await _masterRepository.UpdateShiftAsync(entity, ct);
 
             await transaction.CommitAsync(ct);
+            AppLogger.Info($"[Service] Shift soft deleted successfully. Id={entity.ShiftId}, AuditId={auditId}");
             return true;
         }
 
         public async Task<IEnumerable<AchievementType>> GetAchievementTypesAsync(int? id = null, string? typeName = null, CancellationToken ct = default)
         {
-            return await _masterRepository.GetAchievementTypesAsync(id, typeName, ct);
+            AppLogger.Info($"[Service] Fetching AchievementTypes. Id={id}, Name={typeName}");
+            var result = await _masterRepository.GetAchievementTypesAsync(id, typeName, ct);
+            AppLogger.Info($"[Service] Retrieved {result.Count()} AchievementTypes.");
+            return result;
         }
 
         public async Task AddAchievementTypeAsync(string typeName, int userId, CancellationToken ct = default)
         {
-            if (string.IsNullOrWhiteSpace(typeName))
-                throw new ArgumentException("TypeName cannot be null or empty.", nameof(typeName));
+            AppLogger.Info($"[Service] Creating AchievementType. Name={typeName}, UserId={userId}");
 
-            // Check duplicates
+            if (string.IsNullOrWhiteSpace(typeName))
+            {
+                AppLogger.Warn("[Service] TypeName cannot be null or empty.");
+                throw new ArgumentException("TypeName cannot be null or empty.", nameof(typeName));
+            }
+
             var existingTypes = await _masterRepository.GetAchievementTypesAsync(null, typeName, ct);
             if (existingTypes.Any(a => a.TypeName.Equals(typeName, StringComparison.OrdinalIgnoreCase)))
+            {
+                AppLogger.Warn($"[Service] Duplicate AchievementType creation attempt. Name={typeName}");
                 throw new InvalidOperationException($"Achievement type '{typeName}' already exists.");
+            }
 
             var entity = new AchievementType
             {
@@ -1106,21 +1403,32 @@ namespace HRMS_Application.Services.Masters
             await _masterRepository.UpdateAsync(entity, ct);
 
             await transaction.CommitAsync(ct);
+            AppLogger.Info($"[Service] AchievementType created successfully. Id={entity.AchievementTypeId}, AuditId={auditId}");
         }
 
         public async Task<bool> UpdateAchievementTypeAsync(int id, string typeName, int userId, CancellationToken ct = default)
         {
+            AppLogger.Info($"[Service] Updating AchievementType. Id={id}, NewName={typeName}, UserId={userId}");
+
             if (string.IsNullOrWhiteSpace(typeName))
+            {
+                AppLogger.Warn("[Service] TypeName cannot be null or empty.");
                 throw new ArgumentException("TypeName cannot be null or empty.", nameof(typeName));
+            }
 
             var entity = await _masterRepository.GetByIdAsync(id, ct);
             if (entity == null)
+            {
+                AppLogger.Warn($"[Service] AchievementType not found. Id={id}");
                 throw new KeyNotFoundException($"Achievement Type with Id {id} not found.");
+            }
 
-            // Check duplicates
             var existingTypes = await _masterRepository.GetAchievementTypesAsync(null, typeName, ct);
             if (existingTypes.Any(a => a.AchievementTypeId != id && a.TypeName.Equals(typeName, StringComparison.OrdinalIgnoreCase)))
+            {
+                AppLogger.Warn($"[Service] Duplicate AchievementType update attempt. Name={typeName}, Id={id}");
                 throw new InvalidOperationException($"Achievement type '{typeName}' already exists.");
+            }
 
             var oldValueJson = JsonSerializer.Serialize(entity);
 
@@ -1146,14 +1454,20 @@ namespace HRMS_Application.Services.Masters
             await _masterRepository.UpdateAsync(entity, ct);
 
             await transaction.CommitAsync(ct);
+            AppLogger.Info($"[Service] AchievementType updated successfully. Id={entity.AchievementTypeId}, AuditId={auditId}");
             return true;
         }
 
         public async Task<bool> DeleteAchievementTypeAsync(int id, int userId, CancellationToken ct = default)
         {
+            AppLogger.Info($"[Service] Soft deleting AchievementType. Id={id}, UserId={userId}");
+
             var entity = await _masterRepository.GetByIdAsync(id, ct);
             if (entity == null)
+            {
+                AppLogger.Warn($"[Service] AchievementType not found for deletion. Id={id}");
                 throw new KeyNotFoundException($"Achievement Type with Id {id} not found.");
+            }
 
             var oldValueJson = JsonSerializer.Serialize(entity);
 
@@ -1179,63 +1493,57 @@ namespace HRMS_Application.Services.Masters
             await _masterRepository.UpdateAsync(entity, ct);
 
             await transaction.CommitAsync(ct);
+            AppLogger.Info($"[Service] AchievementType soft deleted successfully. Id={entity.AchievementTypeId}, AuditId={auditId}");
             return true;
         }
+
         public async Task<IEnumerable<GetMenuDto>> GetMenusAsync(int? id = null, CancellationToken ct = default)
         {
+            AppLogger.Info($"Fetching menus. Id filter = {id}");
+
             var menus = await _masterRepository.GetMenusAsync(id, ct);
 
             if (id.HasValue)
             {
                 var target = menus.FirstOrDefault(m => m.MenuId == id.Value);
-                if (target == null) return Enumerable.Empty<GetMenuDto>();
+                if (target == null)
+                {
+                    AppLogger.Warn($"Menu with Id {id} not found.");
+                    return Enumerable.Empty<GetMenuDto>();
+                }
+
+                AppLogger.Info($"Menu with Id {id} retrieved successfully.");
                 return new List<GetMenuDto> { BuildMenuDto(target) };
             }
 
+            AppLogger.Info("Fetching root menus with children.");
             return menus
                 .Where(m => m.MenuParentId == null)
                 .Select(BuildMenuDto)
                 .ToList();
         }
-
-        private GetMenuDto BuildMenuDto(Menu menu)
-        {
-            var children = menu.InverseMenuParent?
-                .Where(c => c.IsActive)
-                .Select(BuildMenuDto)
-                .ToList();
-
-            return new GetMenuDto
-            {
-                MenuId = menu.MenuId,
-                MenuName = menu.MenuName,
-                Path = menu.Path,
-                MenuParentId = menu.MenuParentId,
-                Children = children?.Any() == true ? children : null
-            };
-        }
-
+        private GetMenuDto BuildMenuDto(Menu menu) { var children = menu.InverseMenuParent?.Where(c => c.IsActive).Select(BuildMenuDto).ToList(); return new GetMenuDto { MenuId = menu.MenuId, MenuName = menu.MenuName, Path = menu.Path, MenuParentId = menu.MenuParentId, Children = children?.Any() == true ? children : null }; }
         public async Task AddMenuAsync(MenuDto menuDto, int userId, CancellationToken ct = default)
         {
+            AppLogger.Debug($"Attempting to add menu: {JsonSerializer.Serialize(menuDto)}");
+
             if (string.IsNullOrWhiteSpace(menuDto.MenuName))
                 throw new ArgumentException("MenuName cannot be null or empty.", nameof(menuDto.MenuName));
 
-            // Duplicate check: only check within the same parent
             var existingMenus = await _masterRepository.GetMenusAsync(null, ct);
             if (existingMenus.Any(m =>
                 m.MenuName.Equals(menuDto.MenuName, StringComparison.OrdinalIgnoreCase) &&
                 m.MenuParentId == menuDto.ParentId))
             {
-                throw new InvalidOperationException(
-                    $"A menu with name '{menuDto.MenuName}' already exists under the same parent."
-                );
+                AppLogger.Warn($"Duplicate menu '{menuDto.MenuName}' detected under ParentId {menuDto.ParentId}");
+                throw new InvalidOperationException($"A menu with name '{menuDto.MenuName}' already exists under the same parent.");
             }
 
             var entity = new Menu
             {
                 MenuName = menuDto.MenuName,
                 Path = menuDto.Path,
-                MenuParentId = menuDto.ParentId, // Parent can have multiple children
+                MenuParentId = menuDto.ParentId,
                 IsActive = true,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow
@@ -1244,7 +1552,6 @@ namespace HRMS_Application.Services.Masters
             using var transaction = await _context.Database.BeginTransactionAsync(ct);
             await _masterRepository.AddAsync(entity, ct);
 
-           
             var auditDto = new
             {
                 entity.MenuId,
@@ -1266,28 +1573,35 @@ namespace HRMS_Application.Services.Masters
                 ct
             );
 
-            // Link ReasonId to menu and save
             entity.ReasonId = auditId;
             await _masterRepository.UpdateAsync(entity, ct);
 
             await transaction.CommitAsync(ct);
-        }
 
+            AppLogger.Info($"Menu '{entity.MenuName}' created successfully with Id {entity.MenuId}");
+        }
 
         public async Task<bool> UpdateMenuAsync(int id, MenuDto menuDto, int userId, CancellationToken ct = default)
         {
+            AppLogger.Debug($"Updating menu {id} with data: {JsonSerializer.Serialize(menuDto)}");
+
             if (string.IsNullOrWhiteSpace(menuDto.MenuName))
                 throw new ArgumentException("MenuName cannot be null or empty.", nameof(menuDto.MenuName));
 
             var entity = await _masterRepository.GetByMenuIdAsync(id, ct);
             if (entity == null)
+            {
+                AppLogger.Warn($"Menu with Id {id} not found for update.");
                 throw new KeyNotFoundException($"Menu with Id {id} not found.");
+            }
+
             var existingMenus = await _masterRepository.GetMenusAsync(null, ct);
             if (existingMenus.Any(m =>
                 m.MenuId != id &&
                 m.MenuName.Equals(menuDto.MenuName, StringComparison.OrdinalIgnoreCase) &&
                 m.MenuParentId == menuDto.ParentId))
             {
+                AppLogger.Warn($"Duplicate menu '{menuDto.MenuName}' detected under ParentId {menuDto.ParentId}");
                 throw new InvalidOperationException($"Menu '{menuDto.MenuName}' already exists under the same parent.");
             }
 
@@ -1316,14 +1630,21 @@ namespace HRMS_Application.Services.Masters
             await _masterRepository.UpdateAsync(entity, ct);
 
             await transaction.CommitAsync(ct);
+
+            AppLogger.Info($"Menu {id} updated successfully.");
             return true;
         }
 
         public async Task<bool> DeleteMenuAsync(int id, int userId, CancellationToken ct = default)
         {
+            AppLogger.Debug($"Deleting menu {id} by user {userId}");
+
             var menu = await _masterRepository.GetByMenuIdAsync(id, ct);
             if (menu == null)
+            {
+                AppLogger.Warn($"Menu with Id {id} not found for delete.");
                 return false;
+            }
 
             var oldValueJson = JsonSerializer.Serialize(menu);
 
@@ -1346,11 +1667,13 @@ namespace HRMS_Application.Services.Masters
             menu.ReasonId = auditId;
             await _masterRepository.UpdateAsync(menu, ct);
 
+            AppLogger.Info($"Menu {id} soft deleted by user {userId}");
             return true;
         }
 
         public async Task<IEnumerable<MenuTransactionDtos>> GetMenuTransactionsAsync(long? id = null, short? roleId = null, CancellationToken ct = default)
         {
+            AppLogger.Info($"Fetching MenuTransactions. Id={id}, RoleId={roleId}");
             var entities = await _masterRepository.GetAsync(id, roleId, ct);
 
             return entities.Select(mt => new MenuTransactionDtos
@@ -1364,6 +1687,8 @@ namespace HRMS_Application.Services.Masters
 
         public async Task AddMenuTransactionAsync(MenuTransactionDto dto, int userId, CancellationToken ct = default)
         {
+            AppLogger.Debug($"Adding MenuTransaction: {JsonSerializer.Serialize(dto)}");
+
             if (dto == null)
                 throw new ArgumentException("MenuTransaction data cannot be null", nameof(dto));
             if (dto.RoleId == null || dto.RoleId <= 0)
@@ -1371,11 +1696,13 @@ namespace HRMS_Application.Services.Masters
             if (dto.Menus == null || !dto.Menus.Any())
                 throw new ArgumentException("At least one menu entry must be provided.", nameof(dto.Menus));
 
-            // Duplicate check
             var existing = await _masterRepository.GetAsync(null, dto.RoleId, ct);
             var newJson = JsonSerializer.Serialize(dto.Menus);
             if (existing.Any(mt => mt.MenuId == newJson && mt.IsActive))
+            {
+                AppLogger.Warn($"Duplicate MenuTransaction detected for RoleId {dto.RoleId}");
                 throw new InvalidOperationException("An identical MenuTransaction already exists for this role.");
+            }
 
             var entity = new MenuTransaction
             {
@@ -1386,10 +1713,8 @@ namespace HRMS_Application.Services.Masters
                 CreatedAt = DateTime.UtcNow
             };
 
-            // Save entity
             await _masterRepository.AddAsync(entity, ct);
 
-            // Audit log
             var auditId = await _auditRepository.AddAsync(
                 nameof(MenuTransaction),
                 entity.MenuTransactionId.ToString(),
@@ -1402,10 +1727,14 @@ namespace HRMS_Application.Services.Masters
 
             entity.ReasonId = auditId;
             await _masterRepository.UpdateAsync(entity, ct);
+
+            AppLogger.Info($"MenuTransaction created successfully for RoleId {dto.RoleId}");
         }
 
         public async Task<bool> UpdateMenuTransactionAsync(long id, MenuTransactionDto dto, int userId, CancellationToken ct = default)
         {
+            AppLogger.Debug($"Updating MenuTransaction {id} with data {JsonSerializer.Serialize(dto)}");
+
             if (id <= 0) throw new ArgumentException("Id must be greater than 0.", nameof(id));
             if (dto == null) throw new ArgumentException("MenuTransaction data cannot be null", nameof(dto));
             if (dto.RoleId == null || dto.RoleId <= 0) throw new ArgumentException("RoleId must be provided.", nameof(dto.RoleId));
@@ -1414,7 +1743,11 @@ namespace HRMS_Application.Services.Masters
             var entities = await _masterRepository.GetAsync(null, dto.RoleId, ct);
             var entity = entities.FirstOrDefault(mt => mt.MenuTransactionId == id && mt.IsActive);
 
-            if (entity == null) throw new InvalidOperationException($"MenuTransaction with Id {id} not found.");
+            if (entity == null)
+            {
+                AppLogger.Warn($"MenuTransaction {id} not found for update.");
+                throw new InvalidOperationException($"MenuTransaction with Id {id} not found.");
+            }
 
             var oldValue = entity.MenuId;
             var newValue = JsonSerializer.Serialize(dto.Menus);
@@ -1426,7 +1759,6 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.UpdateAsync(entity, ct);
 
-            // Audit
             var auditId = await _auditRepository.AddAsync(
                 nameof(MenuTransaction),
                 entity.MenuTransactionId.ToString(),
@@ -1440,17 +1772,24 @@ namespace HRMS_Application.Services.Masters
             entity.ReasonId = auditId;
             await _masterRepository.UpdateAsync(entity, ct);
 
+            AppLogger.Info($"MenuTransaction {id} updated successfully.");
             return true;
         }
 
         public async Task<bool> DeleteMenuTransactionAsync(long id, int userId, CancellationToken ct = default)
         {
+            AppLogger.Debug($"Deleting MenuTransaction {id} by user {userId}");
+
             if (id <= 0) throw new ArgumentException("Id must be greater than 0.", nameof(id));
 
             var entities = await _masterRepository.GetAsync(id, null, ct);
             var entity = entities.FirstOrDefault(mt => mt.IsActive);
 
-            if (entity == null) throw new InvalidOperationException($"MenuTransaction with Id {id} not found.");
+            if (entity == null)
+            {
+                AppLogger.Warn($"MenuTransaction {id} not found for delete.");
+                throw new InvalidOperationException($"MenuTransaction with Id {id} not found.");
+            }
 
             var oldValue = entity.MenuId;
             entity.IsActive = false;
@@ -1472,16 +1811,24 @@ namespace HRMS_Application.Services.Masters
             entity.ReasonId = auditId;
             await _masterRepository.UpdateAsync(entity, ct);
 
+            AppLogger.Info($"MenuTransaction {id} soft deleted successfully.");
             return true;
         }
+
         public async Task<IEnumerable<MasterMetaDto>> GetMasterMetaAsync(short? id = null, string? name = null, CancellationToken ct = default)
         {
+            AppLogger.Info($"Fetching MasterMeta. Id={id}, Name={name}");
+
             var entities = await _masterRepository.GetMasterMetaAsync(id, name, ct);
+
+            AppLogger.Debug($"Fetched {entities.Count()} MasterMeta records.");
+
             return entities.Select(m => new MasterMetaDto
             {
                 MasterId = m.MasterId,
                 MasterName = m.MasterName,
                 ColumnName = m.ColumnName,
+                ColumnId = m.ColumnId,
                 EndpointName = m.EndpointName,
                 IsActive = m.IsActive
             });
@@ -1489,18 +1836,23 @@ namespace HRMS_Application.Services.Masters
 
         public async Task AddMasterMetaAsync(MasterMetaInDto dto, int userId, CancellationToken ct = default)
         {
+            AppLogger.Debug($"Attempting to add MasterMeta: {JsonSerializer.Serialize(dto)}");
+
             if (string.IsNullOrWhiteSpace(dto.MasterName))
                 throw new ArgumentException("MasterName cannot be null or empty.", nameof(dto.MasterName));
 
-            // Duplicate check
             var existing = await _masterRepository.GetMasterMetaAsync(null, dto.MasterName, ct);
             if (existing.Any(m => m.MasterName.Equals(dto.MasterName, StringComparison.OrdinalIgnoreCase)))
+            {
+                AppLogger.Warn($"Duplicate MasterMeta detected: '{dto.MasterName}'");
                 throw new InvalidOperationException($"MasterMeta '{dto.MasterName}' already exists.");
+            }
 
             var entity = new MasterMetum
             {
                 MasterName = dto.MasterName,
                 ColumnName = dto.ColumnName,
+                ColumnId = dto.ColumnId,
                 EndpointName = dto.EndpointName,
                 IsActive = true,
                 CreatedBy = userId,
@@ -1525,26 +1877,36 @@ namespace HRMS_Application.Services.Masters
             await _masterRepository.UpdateAsync(entity, ct);
 
             await transaction.CommitAsync(ct);
+
+            AppLogger.Info($"MasterMeta '{dto.MasterName}' created successfully with Id {entity.MasterId}");
         }
 
         public async Task<bool> UpdateMasterMetaAsync(short id, MasterMetaInDto dto, int userId, CancellationToken ct = default)
         {
+            AppLogger.Debug($"Updating MasterMeta {id} with data: {JsonSerializer.Serialize(dto)}");
+
             if (string.IsNullOrWhiteSpace(dto.MasterName))
                 throw new ArgumentException("MasterName cannot be null or empty.", nameof(dto.MasterName));
 
             var entity = await _masterRepository.GetByMasterIdAsync(id, ct);
             if (entity == null)
+            {
+                AppLogger.Warn($"MasterMeta with Id {id} not found for update.");
                 throw new KeyNotFoundException($"MasterMeta with Id {id} not found.");
+            }
 
-            // Duplicate check
             var existing = await _masterRepository.GetMasterMetaAsync(null, dto.MasterName, ct);
             if (existing.Any(m => m.MasterId != id && m.MasterName.Equals(dto.MasterName, StringComparison.OrdinalIgnoreCase)))
+            {
+                AppLogger.Warn($"Duplicate MasterMeta detected: '{dto.MasterName}'");
                 throw new InvalidOperationException($"MasterMeta '{dto.MasterName}' already exists.");
+            }
 
             var oldValueJson = JsonSerializer.Serialize(entity);
 
             entity.MasterName = dto.MasterName;
             entity.ColumnName = dto.ColumnName;
+            entity.ColumnId = dto.ColumnId;
             entity.EndpointName = dto.EndpointName;
             entity.EditedBy = userId;
             entity.EditedAt = DateTime.UtcNow;
@@ -1567,14 +1929,21 @@ namespace HRMS_Application.Services.Masters
             await _masterRepository.UpdateAsync(entity, ct);
 
             await transaction.CommitAsync(ct);
+
+            AppLogger.Info($"MasterMeta {id} updated successfully.");
             return true;
         }
 
         public async Task<bool> DeleteMasterMetaAsync(short id, int userId, CancellationToken ct = default)
         {
+            AppLogger.Debug($"Deleting MasterMeta {id} by user {userId}");
+
             var entity = await _masterRepository.GetByMasterIdAsync(id, ct);
             if (entity == null)
+            {
+                AppLogger.Warn($"MasterMeta with Id {id} not found for delete.");
                 return false;
+            }
 
             var oldValueJson = JsonSerializer.Serialize(entity);
 
@@ -1597,24 +1966,37 @@ namespace HRMS_Application.Services.Masters
             entity.ReasonId = auditId;
             await _masterRepository.UpdateAsync(entity, ct);
 
+            AppLogger.Info($"MasterMeta {id} soft deleted successfully.");
             return true;
         }
-
-
         public async Task<IEnumerable<ShiftType>> GetShiftTypesAsync(int? id = null, string? name = null, CancellationToken ct = default)
         {
-            return await _masterRepository.GetShiftTypesAsync(id, name, ct);
+            AppLogger.Info($"Fetching ShiftTypes. Id={id}, Name={name}");
+
+            var shiftTypes = await _masterRepository.GetShiftTypesAsync(id, name, ct);
+
+            if (!shiftTypes.Any())
+                AppLogger.Warn("No ShiftTypes found for the provided criteria.");
+
+            AppLogger.Debug($"Fetched {shiftTypes.Count()} ShiftType records.");
+
+            return shiftTypes;
         }
 
         public async Task AddShiftTypeAsync(string shiftTypeName, int userId, CancellationToken ct = default)
         {
             shiftTypeName = shiftTypeName?.Trim() ?? string.Empty;
+            AppLogger.Debug($"Attempting to add ShiftType: '{shiftTypeName}'");
+
             if (string.IsNullOrWhiteSpace(shiftTypeName))
                 throw new ArgumentException("ShiftTypeName cannot be null or empty", nameof(shiftTypeName));
 
             var existing = await _masterRepository.GetShiftTypesAsync(null, shiftTypeName, ct);
             if (existing.Any(s => s.ShiftTypeName.Equals(shiftTypeName, StringComparison.OrdinalIgnoreCase)))
+            {
+                AppLogger.Warn($"Duplicate ShiftType detected: '{shiftTypeName}'");
                 throw new InvalidOperationException($"ShiftType '{shiftTypeName}' already exists.");
+            }
 
             var entity = new ShiftType
             {
@@ -1641,21 +2023,31 @@ namespace HRMS_Application.Services.Masters
             await _masterRepository.UpdateAsync(entity, ct);
 
             await transaction.CommitAsync(ct);
+
+            AppLogger.Info($"ShiftType '{shiftTypeName}' created successfully with Id {entity.ShiftTypeId}");
         }
 
         public async Task<bool> UpdateShiftTypeAsync(int id, string shiftTypeName, int userId, CancellationToken ct = default)
         {
             shiftTypeName = shiftTypeName?.Trim() ?? string.Empty;
+            AppLogger.Debug($"Updating ShiftType {id} with name '{shiftTypeName}'");
+
             if (string.IsNullOrWhiteSpace(shiftTypeName))
                 throw new ArgumentException("ShiftTypeName cannot be null or empty", nameof(shiftTypeName));
 
             var entity = await _masterRepository.GetByshiftIdAsync(id, ct);
             if (entity == null)
+            {
+                AppLogger.Warn($"ShiftType with Id {id} not found for update.");
                 throw new KeyNotFoundException($"ShiftType with Id {id} not found.");
+            }
 
             var existing = await _masterRepository.GetShiftTypesAsync(null, shiftTypeName, ct);
             if (existing.Any(s => s.ShiftTypeId != id && s.ShiftTypeName.Equals(shiftTypeName, StringComparison.OrdinalIgnoreCase)))
+            {
+                AppLogger.Warn($"Duplicate ShiftType detected: '{shiftTypeName}'");
                 throw new InvalidOperationException($"ShiftType '{shiftTypeName}' already exists.");
+            }
 
             var oldValueJson = JsonSerializer.Serialize(entity);
 
@@ -1680,14 +2072,21 @@ namespace HRMS_Application.Services.Masters
             await _masterRepository.UpdateAsync(entity, ct);
 
             await transaction.CommitAsync(ct);
+
+            AppLogger.Info($"ShiftType {id} updated successfully.");
             return true;
         }
 
         public async Task<bool> DeleteShiftTypeAsync(int id, int userId, CancellationToken ct = default)
         {
+            AppLogger.Debug($"Deleting ShiftType {id} by user {userId}");
+
             var entity = await _masterRepository.GetByshiftIdAsync(id, ct);
             if (entity == null)
+            {
+                AppLogger.Warn($"ShiftType with Id {id} not found for delete.");
                 return false;
+            }
 
             var oldValueJson = JsonSerializer.Serialize(entity);
 
@@ -1710,8 +2109,10 @@ namespace HRMS_Application.Services.Masters
             entity.ReasonId = auditId;
             await _masterRepository.UpdateAsync(entity, ct);
 
+            AppLogger.Info($"ShiftType {id} soft deleted successfully.");
             return true;
         }
+
 
 
     }

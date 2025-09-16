@@ -1281,6 +1281,7 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.MasterId).UseIdentityAlwaysColumn();
             entity.Property(e => e.ColumnName).HasMaxLength(50);
+            entity.Property(e => e.ColumnId).HasMaxLength(50);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.EndpointName).HasMaxLength(50);
             entity.Property(e => e.IsActive).HasDefaultValue(true);

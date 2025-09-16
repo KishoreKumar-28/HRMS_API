@@ -9,15 +9,9 @@ namespace HRMS_Application.Interfaces.UserManagement
 {
     public interface IEmployeeQualificationService
     {
-        Task<IEnumerable<EmployeeQualificationDto>> GetEmployeeQualificationsAsync(
-            int? userId = null,
-            bool? isActive = null,
-            CancellationToken ct = default);
-
-        Task<bool> CreateEmployeeQualificationAsync(EmployeeQualificationInDto dto, int userIdFromToken, CancellationToken ct = default);
-
-        Task<bool> UpdateEmployeeQualificationAsync(EmployeeQualificationUpdateDto dto, int userIdFromToken, CancellationToken ct = default);
-
+        Task<IEnumerable<EmployeeQualificationDto>> GetEmployeeQualificationsAsync(int? userId = null, bool? isActive = null, CancellationToken ct = default);
+        Task<bool> CreateEmployeeQualificationAsync(EmployeeQualificationInDto dto, int userId, CancellationToken ct = default);
+        Task<bool> UpdateEmployeeQualificationAsync(EmployeeQualificationUpdateDto dto, int userId, CancellationToken ct = default);
         Task<bool> DeleteEmployeeQualificationAsync(int qualificationId, int deletedBy, string reasonText, CancellationToken ct = default);
     }
 }
