@@ -13,6 +13,7 @@ public partial class HRMSDbContext : DbContext
     }
 
     public virtual DbSet<AuditLog> AuditLogs { get; set; }
+
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<AssignShift> AssignShifts { get; set; }
@@ -149,7 +150,6 @@ public partial class HRMSDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-
         modelBuilder.Entity<AuditLog>(entity =>
         {
             entity.ToTable("AuditLog");
@@ -1361,7 +1361,17 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.Notes).HasMaxLength(500);
             entity.Property(e => e.SubCategory).HasMaxLength(100);
 
-            entity.HasOne(d => d.User).WithMany(p => p.Memberships)
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.MembershipCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_membership_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.MembershipEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_membership_editedby");
+
+            entity.HasOne(d => d.User).WithMany(p => p.MembershipUsers)
                 .HasForeignKey(d => d.UserId)
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_membership_user");
