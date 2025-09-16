@@ -115,7 +115,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             }
         }
 
-        public async Task<IEnumerable<LeaveEntitlementDto>> GetLeaveEntitlementAsync(int id, int? empId = null, int? empTypeId = null, int? leaveTypeId = null)
+        public async Task<IEnumerable<LeaveEntitlementDto>> GetLeaveEntitlementAsync(long id, int? empId = null, int? empTypeId = null, int? leaveTypeId = null)
         {
             var query = _context.LeaveEntitlements
             .AsQueryable();

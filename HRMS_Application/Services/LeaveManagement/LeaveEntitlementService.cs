@@ -43,7 +43,7 @@ namespace HRMS_Application.Services.LeaveManagement
             return await _repository.DeleteLeaveEntitlementAsync(leaveEntitlementId, deletedBy);
         }
 
-        public async Task<IEnumerable<LeaveEntitlementDto>> GetLeaveEntitlementAsync(int id, int? empId = null, int? empTypeId = null, int? leaveTypeId = null)
+        public async Task<IEnumerable<LeaveEntitlementDto>> GetLeaveEntitlementAsync(long id, int? empId = null, int? empTypeId = null, int? leaveTypeId = null)
         {
             return await _repository.GetLeaveEntitlementAsync(id, empId, empTypeId, leaveTypeId);
         }

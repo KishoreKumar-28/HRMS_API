@@ -6,7 +6,7 @@ namespace HRMS_Infrastructure.Interfaces.LeaveManagement
     public interface ILeaveEntitlementRepository
     {
         Task<IEnumerable<LeaveEntitlementDto>> GetLeaveEntitlementAsync(
-            int id,
+            long id,
             int? empId = null,
             int? empTypeId = null,
             int? leaveTypeId = null);
