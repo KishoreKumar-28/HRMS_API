@@ -18,7 +18,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
         public async Task<EmployeeType> CreateEmployeeTypeAsync(EmployeeTypeDto employeeTypeDto)
         {
-            using var transaction = await _context.Database.BeginTransactionAsync();
+            await using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
                 var empType = new EmployeeType
@@ -69,7 +69,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
         public async Task<bool> DeleteEmployeeTypeAsync(int employeeTypeId, int deletedBy)
         {
-            using var transaction = await _context.Database.BeginTransactionAsync();
+            await using var transaction = await _context.Database.BeginTransactionAsync();
 
             try
             {
