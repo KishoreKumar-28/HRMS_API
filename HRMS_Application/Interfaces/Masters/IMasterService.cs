@@ -10,7 +10,7 @@ namespace HRMS_Application.Interfaces.Masters
     public interface IMasterService
     {
 
-        Task<IEnumerable<Role>> GetRolesAsync(short? id, string? name, Guid companyId, CancellationToken ct = default);
+        Task<IEnumerable<RoleDto>> GetRolesAsync(short? id, string? name, Guid companyId, CancellationToken ct = default);
         Task AddRoleAsync(string roleName, int userId, Guid companyId, CancellationToken ct = default);
         Task<bool> UpdateRoleAsync(short id, string roleName, int userId, Guid companyId, CancellationToken ct = default);
         Task<bool> DeleteRoleAsync(short id, int userId, CancellationToken ct = default);

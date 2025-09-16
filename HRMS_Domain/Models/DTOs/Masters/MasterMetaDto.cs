@@ -11,6 +11,7 @@ namespace HRMS_Domain.Models.DTOs.Masters
         public short MasterId { get; set; }
         public string MasterName { get; set; } = null!;
         public string ColumnName { get; set; } = null!;
+        public string ColumnId { get; set; } = null!;
         public string EndpointName { get; set; } = null!;
         public bool IsActive { get; set; }
     }
@@ -18,6 +19,7 @@ namespace HRMS_Domain.Models.DTOs.Masters
     {
         public string MasterName { get; set; } = null!;
         public string? ColumnName { get; set; }
+        public string? ColumnId{ get; set; }
         public string? EndpointName { get; set; }
     }
 
