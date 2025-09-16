@@ -1,5 +1,5 @@
 ﻿using HRMS_Application.Interfaces.LeaveManagement;
-using HRMS_Domain.Models;
+using HRMS_Domain.Models.Request;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Mvc;
 

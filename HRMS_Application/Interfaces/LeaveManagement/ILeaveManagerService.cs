@@ -1,5 +1,5 @@
-﻿using HRMS_Domain.Models;
-using HRMS_Domain.Models.DTOs.LeaveManagement;
+﻿using HRMS_Domain.Models.DTOs.LeaveManagement;
+using HRMS_Domain.Models.Request;
 
 namespace HRMS_Application.Interfaces.LeaveManagement
 {

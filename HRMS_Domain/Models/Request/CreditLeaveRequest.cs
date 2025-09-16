@@ -1,4 +1,4 @@
-﻿namespace HRMS_Domain.Models
+﻿namespace HRMS_Domain.Models.Request
 {
     public class CreditLeaveRequest
     {
