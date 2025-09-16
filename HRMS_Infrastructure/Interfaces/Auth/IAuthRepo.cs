@@ -15,6 +15,9 @@ namespace HRMS_Infrastructure.Interfaces.Auth
         Task<AuthToken> AddReplacementTokenAsync(AuthToken entity, CancellationToken ct = default);
         Task<AuthToken?> RevokeRefreshTokenAsync(long currentId, CancellationToken ct = default);
         Task UpdatePasswordAsync(int userId, string hashedPassword, CancellationToken ct = default);
+        Task<PasswordResetToken> StorePasswordResetTokenAsync(int userId, Guid companyId, short? branchId, string token, DateTime expiresAt, CancellationToken ct = default);
+        Task<PasswordResetToken?> GetValidPasswordResetTokenAsync(string token, CancellationToken ct = default);
+        Task MarkPasswordResetTokenUsedAsync(long id, CancellationToken ct = default);
 
         string HashRawToken(string raw);
         IPAddress? ParseIp(string? ip);
