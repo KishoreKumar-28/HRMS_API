@@ -27,16 +27,30 @@ namespace HRMS_Application.Services.Masters
             _auditRepository = auditRepository;
         }
 
-        public async Task<IEnumerable<Role>> GetRolesAsync(short? id, string? name, Guid companyId, CancellationToken ct = default)
+        public async Task<IEnumerable<RoleDto>> GetRolesAsync(short? id, string? name, Guid companyId, CancellationToken ct = default)
         {
             AppLogger.Debug($"[Service] Fetching Roles. Id={id}, Name={name}, CompanyId={companyId}");
 
             var roles = await _masterRepository.GetRolesAsync(id, name, companyId, ct);
 
-            AppLogger.Debug($"[Service] Retrieved {roles.Count()} role(s) for CompanyId={companyId}");
+            var roleDtos = roles.Select(r => new RoleDto
+            {
+                RoleId = r.RoleId,
+                RoleName = r.RoleName,
+                IsActive = r.IsActive,
+                CreatedBy = r.CreatedBy,
+                EditedBy = r.EditedBy,
+                CreatedAt = r.CreatedAt,
+                EditedAt = r.EditedAt,
+                ReasonId = r.ReasonId,
+                CompanyId = r.CompanyId
+            });
 
-            return roles;
+            AppLogger.Debug($"[Service] Retrieved {roleDtos.Count()} role(s) for CompanyId={companyId}");
+
+            return roleDtos;
         }
+
 
         public async Task AddRoleAsync(string roleName, int userId, Guid companyId, CancellationToken ct = default)
         {
@@ -1814,6 +1828,7 @@ namespace HRMS_Application.Services.Masters
                 MasterId = m.MasterId,
                 MasterName = m.MasterName,
                 ColumnName = m.ColumnName,
+                ColumnId = m.ColumnId,
                 EndpointName = m.EndpointName,
                 IsActive = m.IsActive
             });
@@ -1837,6 +1852,7 @@ namespace HRMS_Application.Services.Masters
             {
                 MasterName = dto.MasterName,
                 ColumnName = dto.ColumnName,
+                ColumnId = dto.ColumnId,
                 EndpointName = dto.EndpointName,
                 IsActive = true,
                 CreatedBy = userId,
@@ -1890,6 +1906,7 @@ namespace HRMS_Application.Services.Masters
 
             entity.MasterName = dto.MasterName;
             entity.ColumnName = dto.ColumnName;
+            entity.ColumnId = dto.ColumnId;
             entity.EndpointName = dto.EndpointName;
             entity.EditedBy = userId;
             entity.EditedAt = DateTime.UtcNow;

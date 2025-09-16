@@ -25,7 +25,10 @@ namespace HRMS_API.Controllers.Masters
         }
         [Authorize]
         [HttpGet("Roles")]
-        public async Task<ActionResult<IEnumerable<Role>>> GetRoles([FromQuery] short? id, [FromQuery] string? name, CancellationToken ct)
+        public async Task<ActionResult<IEnumerable<RoleDto>>> GetRoles(
+    [FromQuery] short? id,
+    [FromQuery] string? name,
+    CancellationToken ct)
         {
             AppLogger.Info($"Fetching Roles. Id={id}, Name={name}");
 
@@ -37,13 +40,18 @@ namespace HRMS_API.Controllers.Masters
             }
 
             var roles = await _masterService.GetRolesAsync(id, name, companyId, ct);
+
             if (!roles.Any())
+            {
                 AppLogger.Warn("No roles found for the given criteria.");
-            else
-                AppLogger.Debug($"Fetched {roles.Count()} role records.");
+                return Ok(new List<RoleDto>()); // Return empty list instead of null
+            }
+
+            AppLogger.Debug($"Fetched {roles.Count()} role record(s).");
 
             return Ok(roles);
         }
+
 
         [Authorize]
         [HttpPost("Roles")]
@@ -1329,7 +1337,7 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> AddMasterMeta([FromQuery] string masterName, [FromQuery] string? columnName, [FromQuery] string? endpointName, CancellationToken ct)
+        public async Task<IActionResult> AddMasterMeta([FromQuery] string masterName, [FromQuery] string? columnName, [FromQuery] string? endpointName, string? columnId, CancellationToken ct)
         {
             if (string.IsNullOrEmpty(masterName))
             {
@@ -1357,7 +1365,7 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> UpdateMasterMeta([FromQuery] short id, [FromQuery] string masterName, [FromQuery] string? columnName, [FromQuery] string? endpointName, CancellationToken ct)
+        public async Task<IActionResult> UpdateMasterMeta([FromQuery] short id, [FromQuery] string masterName, [FromQuery] string? columnName, [FromQuery] string? endpointName, string? columnId, CancellationToken ct)
         {
             if (string.IsNullOrWhiteSpace(masterName))
             {
