@@ -1,37 +1,203 @@
 ﻿using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Validation;
+using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement;
+using System.Text.Json;
 
 namespace HRMS_Application.Services.UserManagement
 {
     public class PassportDataServices : IPassportDataService
     {
-        private readonly IPassportData _passportData;
+        private readonly CurrentUserAccessor _currentUser;
+        private readonly IPassportData _passportDataRepo;
+        private readonly IAuditRepository _auditRepository;
 
-        public PassportDataServices(IPassportData passportData)
+        public PassportDataServices(
+            IPassportData passportDataRepo,
+            IAuditRepository auditRepository,
+            CurrentUserAccessor currentUser)
         {
-            _passportData = passportData;
+            _passportDataRepo = passportDataRepo;
+            _auditRepository = auditRepository;
+            _currentUser = currentUser;
         }
+
+        #region Validation
+        private static void ValidatePassportInputDto(PassportDatumInDto dto)
+        {
+            if (dto == null)
+                throw new ArgumentNullException(nameof(dto), "Invalid passport data.");
+
+            if (dto.UserId <= 0)
+                throw new ArgumentException("UserId must be greater than zero.", nameof(dto.UserId));
+        }
+        #endregion
 
         public async Task<IEnumerable<PassportDataDto>> GetPassportDataListAsync(
-            int? userId = null, int? passportId = null, bool? isActive = null, CancellationToken ct = default)
+            int? userId,
+            int? passportId,
+            bool? isActive,
+            CancellationToken ct)
         {
-            return await _passportData.GetPassportDataListAsync(userId, passportId, isActive, ct);
+            var passports = await _passportDataRepo.GetPassportDataListAsync(userId, passportId, isActive, ct);
+
+            var tasks = passports.Select(async p =>
+            {
+                string? reasonName = null;
+                if (p.ReasonId.HasValue)
+                {
+                    reasonName = await _auditRepository.GetAuditLogInfo(p.ReasonId.Value, ct);
+                }
+
+                return new PassportDataDto
+                {
+                    PassportId = p.PassportId,
+                    UserId = p.UserId,
+                    HasPassport = p.HasPassport,
+                    PassportNumber = p.PassportNumber,
+                    Name = p.Name,
+                    PlaceOfIssue = p.PlaceOfIssue,
+                    IssuedOn = p.IssuedOn,
+                    ValidityExpired = p.ValidityExpired,
+                    Ecnrstatus = p.Ecnrstatus,
+                    IsActive = p.IsActive,
+
+                    CreatedBy = p.CreatedBy,
+                    //CreatedByName = p.CreatedByNavigation?.UserName,
+
+                    EditedBy = p.EditedBy,
+                    //EditedByName = p.EditedByNavigation?.UserName,
+
+                    CreatedAt = p.CreatedAt,
+                    EditedAt = p.EditedAt,
+
+                    ReasonId = p.ReasonId,
+                    ReasonName = reasonName
+                };
+            });
+
+            return await Task.WhenAll(tasks);
         }
 
-        public async Task<bool> CreatePassportDataAsync(PassportDatumInDto dto, CancellationToken ct = default)
+        public async Task<bool> CreatePassportDataAsync(PassportDatumInDto dto, CancellationToken ct)
         {
-            return await _passportData.CreatePassportDataAsync(dto, ct);
+            ValidatePassportInputDto(dto);
+            dto.CreatedBy = Guard.GetContextUserId(_currentUser);
+
+            if (dto.CreatedBy == null || dto.CreatedBy <= 0)
+                throw new ArgumentException("CreatedBy is required.");
+
+            var entity = new PassportDatum
+            {
+                UserId = dto.UserId,
+                HasPassport = dto.HasPassport,
+                PassportNumber = dto.PassportNumber,
+                Name = dto.Name,
+                PlaceOfIssue = dto.PlaceOfIssue,
+                IssuedOn = dto.IssuedOn,
+                ValidityExpired = dto.ValidityExpired,
+                Ecnrstatus = dto.Ecnrstatus,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = dto.CreatedBy.Value,
+                IsActive = dto.IsActive
+            };
+
+            var passportId = await _passportDataRepo.AddAsync(entity, ct);
+
+            var auditId = await _auditRepository.AddAsync(
+                nameof(PassportDatum),
+                passportId.ToString(),
+                null,
+                JsonSerializer.Serialize(entity),
+                "Created new passport data",
+                dto.CreatedBy.Value,
+                ct);
+
+            entity.ReasonId = auditId;
+            await _passportDataRepo.UpdateAsync(entity, ct);
+
+            return true;
         }
 
-        public async Task<bool> UpdatePassportDataAsync(PassportDatumInDto dto, CancellationToken ct = default)
+        public async Task<bool> UpdatePassportDataAsync(PassportDatumInDto dto, CancellationToken ct)
         {
-            return await _passportData.UpdatePassportDataAsync(dto, ct);
+            ValidatePassportInputDto(dto);
+
+            if (dto.PassportId <= 0)
+                throw new ArgumentException("PassportId is required.", nameof(dto.PassportId));
+
+            dto.EditedBy = Guard.GetContextUserId(_currentUser);
+            if (dto.EditedBy is null or <= 0)
+                throw new ArgumentException("EditedBy is required.", nameof(dto.EditedBy));
+
+            var entity = await _passportDataRepo.GetByIdAsync(dto.PassportId, ct);
+            if (entity == null)
+                throw new KeyNotFoundException($"Passport record with ID {dto.PassportId} not found.");
+
+            var oldSnapshot = JsonSerializer.Serialize(entity);
+
+            entity.HasPassport = dto.HasPassport;
+            entity.PassportNumber = dto.PassportNumber;
+            entity.Name = dto.Name;
+            entity.PlaceOfIssue = dto.PlaceOfIssue;
+            entity.IssuedOn = dto.IssuedOn;
+            entity.ValidityExpired = dto.ValidityExpired;
+            entity.Ecnrstatus = dto.Ecnrstatus;
+            entity.IsActive = dto.IsActive;
+            entity.EditedBy = dto.EditedBy;
+            entity.EditedAt = DateTime.UtcNow;
+
+            await _passportDataRepo.UpdateAsync(entity, ct);
+
+            var auditId = await _auditRepository.AddAsync(
+                nameof(PassportDatum),
+                entity.PassportId.ToString(),
+                oldSnapshot,
+                JsonSerializer.Serialize(entity),
+                dto.ReasonToEdit ?? "Updated passport data",
+                dto.EditedBy.Value,
+                ct);
+
+            entity.ReasonId = auditId;
+            await _passportDataRepo.UpdateAsync(entity, ct);
+
+            return true;
         }
 
-        public async Task<bool> DeletePassportDataAsync(int passportId, int deletedBy, string reasonText, CancellationToken ct = default)
+        public async Task<bool> DeletePassportDataAsync(int passportId, int deletedBy, string reasonText, CancellationToken ct)
         {
-            return await _passportData.DeletePassportDataAsync(passportId, deletedBy, reasonText, ct);
+            if (deletedBy <= 0)
+                throw new ArgumentException("DeletedBy is required.");
+
+            var entity = await _passportDataRepo.GetByIdAsync(passportId, ct);
+            if (entity == null)
+                throw new KeyNotFoundException($"Passport record with ID {passportId} not found.");
+
+            var oldSnapshot = JsonSerializer.Serialize(entity);
+
+            // Soft delete
+            entity.IsActive = false;
+            entity.EditedBy = deletedBy;
+            entity.EditedAt = DateTime.UtcNow;
+
+            await _passportDataRepo.UpdateAsync(entity, ct);
+
+            var auditId = await _auditRepository.AddAsync(
+                nameof(PassportDatum),
+                entity.PassportId.ToString(),
+                oldSnapshot,
+                JsonSerializer.Serialize(entity),
+                string.IsNullOrWhiteSpace(reasonText) ? "Soft deleted passport data" : reasonText,
+                deletedBy,
+                ct);
+
+            entity.ReasonId = auditId;
+            await _passportDataRepo.UpdateAsync(entity, ct);
+
+            return true;
         }
     }
 }

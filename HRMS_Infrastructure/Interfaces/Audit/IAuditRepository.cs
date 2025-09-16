@@ -1,4 +1,5 @@
-﻿using System;
+﻿using HRMS_Domain.Models.Entity;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -21,5 +22,6 @@ namespace HRMS_Infrastructure.Interfaces.Audit
             CancellationToken ct = default);
 
         Task<string> GetAuditLogInfo(long auditId, CancellationToken ct = default);
+        Task<IEnumerable<AuditLog>> GetAuditLogs(IEnumerable<long> ids, CancellationToken ct);
     }
 }

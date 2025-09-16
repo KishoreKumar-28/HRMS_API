@@ -2,18 +2,29 @@
 using HRMS_Domain.Models.DTOs.Auth;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
+using HRMS_Domain.Models.DTOs.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace HRMS_API.Controllers
 {
+    /// <summary>
+    /// Controller responsible for handling authentication-related operations such as login, logout, token refresh, and password management.
+    /// </summary>
     [ApiController]
     [Route("api/auth")]
+    [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)] 
     public sealed class AuthController : ControllerBase
     {
         private readonly IAuthService _auth;
         private readonly CurrentUserAccessor _me;
+        /// <summary>
+        /// Initializes a new instance of the <see cref="AuthController"/> class.
+        /// </summary>
+        /// <param name="auth">The authentication service to handle authentication logic.</param>
+        /// <param name="me">The current user accessor to retrieve user-specific information.</param>
 
         public AuthController(IAuthService auth, CurrentUserAccessor me)
         {
@@ -21,25 +32,27 @@ namespace HRMS_API.Controllers
             _me = me;
         }
 
+        /// <summary>  
+        /// Authenticates a user based on the provided login request and returns an authentication response.  
+        /// </summary>  
+        /// <param name="request">The login request containing user credentials.</param>  
+        /// <param name="ct">The cancellation token to cancel the operation.</param>  
+        /// <returns>An <see cref="IActionResult"/> containing the authentication response or an error status.</returns>  
         [HttpPost("login")]
         [AllowAnonymous]
+        [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
         [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
         public async Task<IActionResult> Login([FromBody] LoginRequest request, CancellationToken ct)
         {
-            if (request is null)
+            if (!ModelState.IsValid)
             {
-                AppLogger.Warn("AuthController.Login | Request body is null");
-                return BadRequest("Invalid login request.");
+                AppLogger.Warn("Login request failed validation.");
+                return BadRequest(ModelState);
             }
 
-            if (string.IsNullOrWhiteSpace(request.UserNameOrEmailOrEmpCode) || string.IsNullOrWhiteSpace(request.Password))
-            {
-                AppLogger.Warn("AuthController.Login | Missing username/email or password");
-                return BadRequest("Username/email and password are required.");
-            }
-
-            AppLogger.Info($"AuthController.Login | User={request.UserNameOrEmailOrEmpCode}");
+            AppLogger.Info($"AuthController.Login | UserOrEmail={request.UserNameOrEmailOrEmpCode}");
             var resp = await _auth.LoginAsync(request, ct);
 
             Response.Cookies.Append("hrms_refresh", resp.RefreshToken, new CookieOptions
@@ -47,109 +60,143 @@ namespace HRMS_API.Controllers
                 HttpOnly = true,
                 Secure = true,
                 SameSite = SameSiteMode.Strict,
-                Expires = DateTimeOffset.UtcNow.AddDays(7)
+                Expires = resp.RefreshExpiresAt
             });
 
             return Ok(resp);
         }
 
-        [HttpPost("refresh")]
-        [AllowAnonymous]
+        /// <summary>  
+        /// Refreshes the authentication tokens using the provided refresh token or the one stored in cookies.  
+        /// </summary>  
+        /// <param name="req">The refresh request containing the refresh token.</param>  
+        /// <param name="ct">The cancellation token to cancel the operation.</param>  
+        /// <returns>An <see cref="IActionResult"/> containing the new access and refresh tokens or an error status.</returns>  
+        [HttpPost("refresh")]
+        [AllowAnonymous]
+        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
         public async Task<IActionResult> Refresh([FromBody] RefreshRequest req, CancellationToken ct)
         {
+
             var fromCookie = Request.Cookies.TryGetValue("hrms_refresh", out var cookieVal) ? cookieVal : null;
+
             var raw = string.IsNullOrWhiteSpace(req?.refreshToken) ? fromCookie : req!.refreshToken;
 
-            if (string.IsNullOrWhiteSpace(raw))
-            {
-                AppLogger.Warn("AuthController.Refresh | Missing refresh token");
-                return BadRequest("Refresh token is required.");
-            }
+
+
+            AppLogger.Info("AuthController.Refresh called.");
+
+
 
             var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
+
             var ua = Request.Headers.UserAgent.ToString();
 
-            AppLogger.Info("AuthController.Refresh | Generating new access & refresh token");
+
+
             var (access, accessExp, refresh, refreshExp) = await _auth.RefreshAsync(raw, ip, ua, ct);
 
+
+
             Response.Cookies.Append("hrms_refresh", refresh, new CookieOptions
+
             {
+
                 HttpOnly = true,
+
                 Secure = true,
+
                 SameSite = SameSiteMode.Strict,
+
                 Expires = refreshExp
+
             });
+
+
 
             return Ok(new
-            {
-                accessToken = access,
-                accessTokenExpiresAt = accessExp,
-                refreshToken = refresh,
-                refreshTokenExpiresAt = refreshExp
-            });
-        }
 
+            {
+
+                accessToken = access,
+
+                accessTokenExpiresAt = accessExp,
+
+                refreshToken = refresh,
+
+                refreshTokenExpiresAt = refreshExp
+
+            });
+
+        }
+
+        /// <summary>  
+        /// Logs out the current user by revoking the refresh token and deleting the associated cookie.  
+        /// </summary>  
+        /// <param name="req">The revoke request containing the refresh token to be invalidated.</param>  
+        /// <param name="ct">The cancellation token to cancel the operation.</param>  
+        /// <returns>An <see cref="IActionResult"/> indicating the result of the logout operation.</returns>  
         [Authorize]
         [HttpPost("logout")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
         public async Task<IActionResult> Logout([FromBody] RevokeRequest req, CancellationToken ct)
         {
+            AppLogger.Info($"AuthController.Logout | User={_me.UserId}");
+
             var raw = string.IsNullOrWhiteSpace(req?.refreshToken)
                 ? (Request.Cookies.TryGetValue("hrms_refresh", out var t) ? t : null)
                 : req!.refreshToken;
 
-            if (string.IsNullOrWhiteSpace(raw))
-            {
-                AppLogger.Warn("AuthController.Logout | No refresh token provided");
-                return BadRequest("Refresh token is required.");
-            }
-
-            AppLogger.Info($"AuthController.Logout | User={_me.UserId}");
             await _auth.LogoutAsync(raw, ct);
             Response.Cookies.Delete("hrms_refresh");
             return NoContent();
         }
 
+        /// <summary>  
+        /// Changes the password for the currently logged-in user.  
+        /// </summary>  
+        /// <param name="req">The request containing the current and new passwords.</param>  
+        /// <param name="ct">The cancellation token to cancel the operation.</param>  
+        /// <returns>An <see cref="IActionResult"/> indicating the result of the password change operation.</returns>  
         [Authorize]
         [HttpPost("change-password")]
+        [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
         public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest req, CancellationToken ct)
         {
-            if (req is null)
-            {
-                AppLogger.Warn("AuthController.ChangePassword | Request body is null");
-                return BadRequest("Invalid change password request.");
-            }
-
-            if (string.IsNullOrWhiteSpace(req.CurrentPassword) || string.IsNullOrWhiteSpace(req.NewPassword))
-            {
-                AppLogger.Warn("AuthController.ChangePassword | Missing current/new password");
-                return BadRequest("Both current and new passwords are required.");
-            }
-
             if (_me.UserId is null)
             {
-                AppLogger.Warn("AuthController.ChangePassword | Unauthorized - no UserId in token");
+                AppLogger.Warn("ChangePassword attempted without login.");
                 return Unauthorized("User not logged in.");
+            }
+
+            if (string.IsNullOrWhiteSpace(req.NewPassword) || string.IsNullOrWhiteSpace(req.CurrentPassword))
+            {
+                AppLogger.Warn("ChangePassword validation failed: missing fields.");
+                return BadRequest("Current and new password are required.");
             }
 
             AppLogger.Info($"AuthController.ChangePassword | User={_me.UserId}");
             await _auth.ChangePasswordAsync(int.Parse(_me.UserId), req.CurrentPassword, req.NewPassword, ct);
+
             return NoContent();
         }
 
+        /// <summary>  
+        /// Retrieves information about the currently logged-in user.  
+        /// </summary>  
+        /// <returns>An <see cref="IActionResult"/> containing the user's ID, username, and roles.</returns>  
         [Authorize]
         [HttpGet("me")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
         public IActionResult Me()
         {
-            if (_me.UserId is null)
-            {
-                AppLogger.Warn("AuthController.Me | Unauthorized - no UserId in token");
-                return Unauthorized("User not logged in.");
-            }
-
-            AppLogger.Info($"AuthController.Me | User={_me.UserId}");
+            AppLogger.Debug($"AuthController.Me | User={_me.UserId}");
             return Ok(new
             {
                 userId = _me.UserId,

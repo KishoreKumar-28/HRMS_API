@@ -10,14 +10,24 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace HRMS_API.Controllers.Attendance
 {
+    /// <summary>  
+    /// Controller for managing attendance locations.  
+    /// Provides endpoints for retrieving, creating, updating, activating, and deleting attendance locations.  
+    /// </summary> 
     [ApiController]
     [Authorize(Roles = "Super Admin,HR Manager")]
     [Route("api/attendance/locations")]
     [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
+
     public sealed class AttendanceLocationsController : ControllerBase
     {
         private readonly IAttendanceLocationService _svc;
         private readonly CurrentUserAccessor _me;
+        /// <summary>  
+        /// Initializes a new instance of the <see cref="AttendanceLocationsController"/> class.  
+        /// </summary>  
+        /// <param name="svc">The service for managing attendance locations.</param>  
+        /// <param name="me">The accessor for the current user.</param>  
 
         public AttendanceLocationsController(IAttendanceLocationService svc, CurrentUserAccessor me)
         {
@@ -25,6 +35,14 @@ namespace HRMS_API.Controllers.Attendance
             _me = me;
         }
 
+        /// <summary>  
+        /// Retrieves a specific attendance location by ID or lists all attendance locations based on the provided filters.  
+        /// </summary>  
+        /// <param name="id">The ID of the attendance location to retrieve. If null, all locations are listed.</param>  
+        /// <param name="isActive">Filter to include only active or inactive locations. If null, no filter is applied.</param>  
+        /// <param name="q">A query string to filter locations by name or other criteria. If null or empty, no filter is applied.</param>  
+        /// <param name="ct">The cancellation token to cancel the operation.</param>  
+        /// <returns>An <see cref="IActionResult"/> containing the requested location or a list of locations.</returns>  
         [AllowAnonymous]
         [HttpGet]
         [EnableRateLimiting(PolicyNames.SlidingPerIp)]
@@ -46,6 +64,12 @@ namespace HRMS_API.Controllers.Attendance
             return Ok(await _svc.ListAsync(isActive, string.IsNullOrWhiteSpace(q) ? null : q.Trim(), ct));
         }
 
+        /// <summary>  
+        /// Creates a new attendance location.  
+        /// </summary>  
+        /// <param name="dto">The data transfer object containing the details of the location to create.</param>  
+        /// <param name="ct">The cancellation token to cancel the operation.</param>  
+        /// <returns>An <see cref="IActionResult"/> indicating the result of the operation.</returns>  
         [HttpPost]
         [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
         public async Task<IActionResult> Create([FromBody] LocationCreateDto dto, CancellationToken ct)
@@ -60,6 +84,14 @@ namespace HRMS_API.Controllers.Attendance
             return Ok(result);
         }
 
+        /// <summary>  
+        /// Updates an existing attendance location.  
+        /// </summary>  
+        /// <param name="id">The ID of the attendance location to update. Must be greater than zero.</param>  
+        /// <param name="dto">The data transfer object containing the updated details of the location.</param>  
+        /// <param name="reason">The reason for the update, provided in the "X-Reason" header. Must be at least 3 characters long.</param>  
+        /// <param name="ct">The cancellation token to cancel the operation.</param>  
+        /// <returns>An <see cref="IActionResult"/> indicating the result of the operation.</returns>  
         [HttpPut("{id:int}")]
         [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
         public async Task<IActionResult> Update(int id, [FromBody] LocationUpdateDto dto, [FromHeader(Name = "X-Reason")] string? reason, CancellationToken ct)
@@ -74,6 +106,14 @@ namespace HRMS_API.Controllers.Attendance
             return Ok(await _svc.UpdateAsync(id, dto, uid, r, ct));
         }
 
+        /// <summary>  
+        /// Activates or deactivates an attendance location.  
+        /// </summary>  
+        /// <param name="id">The ID of the attendance location to activate or deactivate. Must be greater than zero.</param>  
+        /// <param name="active">A boolean indicating whether to activate (true) or deactivate (false) the location.</param>  
+        /// <param name="reason">The reason for the activation or deactivation, provided in the "X-Reason" header. Must be at least 3 characters long.</param>  
+        /// <param name="ct">The cancellation token to cancel the operation.</param>  
+        /// <returns>An <see cref="IActionResult"/> indicating the result of the operation.</returns>  
         [HttpPost("{id:int}/activate")]
         [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         public async Task<IActionResult> Activate(int id, [FromQuery] bool active, [FromHeader(Name = "X-Reason")] string? reason, CancellationToken ct)
@@ -88,6 +128,13 @@ namespace HRMS_API.Controllers.Attendance
             return NoContent();
         }
 
+        /// <summary>  
+        /// Deletes an attendance location by its ID.  
+        /// </summary>  
+        /// <param name="id">The ID of the attendance location to delete. Must be greater than zero.</param>  
+        /// <param name="reason">The reason for the deletion, provided in the "X-Reason" header. Must be at least 3 characters long.</param>  
+        /// <param name="ct">The cancellation token to cancel the operation.</param>  
+        /// <returns>An <see cref="IActionResult"/> indicating the result of the operation.</returns>  
         [HttpDelete("{id:int}")]
         [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         public async Task<IActionResult> Delete(int id, [FromHeader(Name = "X-Reason")] string? reason, CancellationToken ct)
