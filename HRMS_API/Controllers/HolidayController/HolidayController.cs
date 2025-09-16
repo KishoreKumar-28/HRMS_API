@@ -34,7 +34,12 @@ namespace HRMS_API.Controllers.HolidayController
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            await _service.AddHoliday(dto, userId, cancellationToken);
+            var companyId = _user.CompanyId();
+            if(companyId == Guid.Empty)
+            {
+                return BadRequest("companyId not found.");
+            }
+            await _service.AddHoliday(dto, userId, companyId, cancellationToken);
             return StatusCode(StatusCodes.Status201Created);
         }
 
@@ -55,7 +60,12 @@ namespace HRMS_API.Controllers.HolidayController
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            await _service.UpdateHoliday(dto, userId, cancellationToken);
+            var companyId = _user.CompanyId();
+            if (companyId == Guid.Empty)
+            {
+                return BadRequest("companyId not found.");
+            }
+            await _service.UpdateHoliday(dto, userId, companyId, cancellationToken);
             return Ok();
         }
 
@@ -92,7 +102,12 @@ namespace HRMS_API.Controllers.HolidayController
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            await _service.DeleteHolidays(holidayId, userId, cancellationToken);
+            var companyId = _user.CompanyId();
+            if (companyId == Guid.Empty)
+            {
+                return BadRequest("companyId not found.");
+            }
+            await _service.DeleteHolidays(holidayId, userId, companyId, cancellationToken);
             return NoContent();
         }
     }

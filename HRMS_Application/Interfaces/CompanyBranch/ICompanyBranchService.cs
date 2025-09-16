@@ -13,6 +13,6 @@ namespace HRMS_Application.Interfaces.CompanyBranch
         Task<IEnumerable<BranchGetDto>> GetBranches(Guid? companyId = null, short? branchId = null, CancellationToken cancellationToken = default);
         Task AddBranch(Guid companyId, string branchName, int userId, CancellationToken cancellationToken = default);
         Task UpdateBranch(short branchId, Guid companyId, string branchName, int userId, CancellationToken cancellationToken = default);
-        Task DeleteBranch(short branchId, int userId, CancellationToken cancellationToken = default);
+        Task DeleteBranch(short branchId, int userId, Guid companyId, CancellationToken cancellationToken = default);
     }
 }

@@ -138,7 +138,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                        .ToListAsync();
         }
 
-        public async Task<IEnumerable<LeavePolicyDto>> GetLeavePolicyAsync(int? empTypeId, int? leaveTypeId)
+        public async Task<IEnumerable<LeavePolicyDto>> GetLeavePolicyAsync(int? empTypeId = null, int? leaveTypeId = null)
         {
             return await _context.LeavePolicies.Where(lp =>
                         (!empTypeId.HasValue || lp.EmpTypeId == empTypeId) &&
