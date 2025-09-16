@@ -14,5 +14,15 @@ namespace HRMS_Domain.Models.DTOs.Auth
     public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
     public sealed record RevokeRequest(string? refreshToken);
     public sealed record RefreshRequest(string? refreshToken);
+    public sealed class ForgotPasswordRequest
+    {
+        public string UserNameOrEmailOrEmpCode { get; set; } = null!;
+    }
+
+    public sealed class ResetPasswordRequest
+    {
+        public string Token { get; set; } = null!;
+        public string NewPassword { get; set; } = null!;
+    }
 
 }

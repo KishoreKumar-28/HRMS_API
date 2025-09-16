@@ -1,4 +1,5 @@
 ﻿using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.Entity;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,9 +10,9 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
 {
     public interface IMaritalData
     {
-        Task<IEnumerable<MaritalDataDto>> GetMaritalDataListAsync(int? userId = null, int? maritalInfoId = null, bool? IsActive = null, CancellationToken ct = default);
-        Task<bool> CreateMaritalDataAsync(MaritalDatumInDto dto,CancellationToken ct = default);
-        Task<bool> UpdateMaritalDataAsync(MaritalDatumInDto dto,CancellationToken ct = default);
-        Task<bool> DeleteMaritalDataAsync(int maritalInfoId, int deletedBy, string reasonText, CancellationToken ct = default);
+        Task<IEnumerable<MaritalDatum>> GetListAsync(int? userId = null, int? maritalInfoId = null, bool? isActive = null, CancellationToken ct = default);
+        Task<MaritalDatum?> GetByIdAsync(int maritalInfoId, CancellationToken ct = default);
+        Task AddAsync(MaritalDatum entity, CancellationToken ct = default);
+        Task UpdateAsync(MaritalDatum entity, CancellationToken ct = default);
     }
 }

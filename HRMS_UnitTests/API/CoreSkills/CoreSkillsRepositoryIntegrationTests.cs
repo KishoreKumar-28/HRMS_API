@@ -1,15 +1,15 @@
-﻿//using FluentAssertions;
-//using HRMS_Domain.Context;
-//using HRMS_Domain.Models.DTOs.CoreSkills;
-//using HRMS_Infrastructure.Repository.CoreSkillsRepository;
-//using Microsoft.EntityFrameworkCore;
-//using Microsoft.Extensions.Configuration;
-//using System;
-//using System.Collections.Generic;
-//using System.Linq;
-//using System.Text;
-//using System.Text.Json;
-//using System.Threading.Tasks;
+﻿/*using FluentAssertions;
+using HRMS_Domain.Context;
+using HRMS_Domain.Models.DTOs.CoreSkills;
+using HRMS_Infrastructure.Repository.CoreSkillsRepository;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Text.Json;
+using System.Threading.Tasks;
 
 //namespace HRMS_UnitTests.API.CoreSkills
 //{
@@ -213,5 +213,6 @@
 //            }
 //        }
 
-//    }
-//}
+    }
+}
+*/

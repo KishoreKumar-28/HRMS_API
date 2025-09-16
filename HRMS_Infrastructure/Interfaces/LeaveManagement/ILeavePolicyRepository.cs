@@ -6,7 +6,7 @@ namespace HRMS_Infrastructure.Interfaces.LeaveManagement
     public interface ILeavePolicyRepository
     {
         Task<IEnumerable<LeavePolicyDto>> GetAllLeavePolicyAsync();
-        Task<IEnumerable<LeavePolicyDto>> GetLeavePolicyAsync(int? empTypeId, int? leaveTypeId);
+        Task<IEnumerable<LeavePolicyDto>> GetLeavePolicyAsync(int? empTypeId = null, int? leaveTypeId = null);
         Task<LeavePolicyDto> GetLeavePolicyByIdAsync(int leavePolicyId);
         Task<LeavePolicy> CreateLeavePolicyAsync(LeavePolicyDto leavePolicyDto);
         Task<LeavePolicy> UpdateLeavePolicyAsync(LeavePolicyDto leavePolicyDto);

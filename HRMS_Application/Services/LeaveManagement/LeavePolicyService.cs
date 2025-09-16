@@ -50,7 +50,7 @@ namespace HRMS_Application.Services.LeaveManagement
             return await _repository.GetAllLeavePolicyAsync();
         }
 
-        public async Task<IEnumerable<LeavePolicyDto>> GetLeavePolicyAsync(int? empTypeId, int? leaveTypeId)
+        public async Task<IEnumerable<LeavePolicyDto>> GetLeavePolicyAsync(int? empTypeId = null, int? leaveTypeId = null)
         {
             return await _repository.GetLeavePolicyAsync(empTypeId, leaveTypeId);
         }

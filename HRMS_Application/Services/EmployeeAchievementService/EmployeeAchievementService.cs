@@ -1,11 +1,14 @@
 ﻿using HRMS_Application.Interfaces.EmployeeAchievementService;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.EmployeeAchievement;
 using HRMS_Domain.Models.Entity;
+using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.EmploymentAchievementRepository;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace HRMS_Application.Services.EmployeeAchievementService
@@ -13,10 +16,12 @@ namespace HRMS_Application.Services.EmployeeAchievementService
     public class EmployeeAchievementService : IEmployeeAchievementService
     {
         private readonly IEmployeeAchievementRepository _repository;
+        private readonly IAuditRepository _audit;
 
-        public EmployeeAchievementService(IEmployeeAchievementRepository repository)
+        public EmployeeAchievementService(IEmployeeAchievementRepository repository, IAuditRepository audit)
         {
             _repository = repository;
+            _audit = audit;
         }
 
         public async Task AddEmployeeAchievement(EmployeeAchievementDto dto, int userId, CancellationToken cancellationToken = default)
@@ -25,7 +30,25 @@ namespace HRMS_Application.Services.EmployeeAchievementService
             {
                 throw new ArgumentNullException(nameof(dto), "EmployeeAchievementDto cannot be null");
             }
-            await _repository.AddEmployeeAchievement(dto, userId, cancellationToken);
+
+            var employeeAchievement = new EmployeeAchievement
+            {
+                AchievementApplicable = dto.AchievementApplicable,
+                Achievement = dto.Achievement,
+                AchievementTypeId = dto.AchievementTypeId,
+                Notes = dto.Notes,                
+                CreatedBy = userId,
+                CreatedAt = DateTime.UtcNow,
+                UserId = userId,
+                IsActive = true
+            };
+
+
+            var newValueJson = JsonSerializer.Serialize(employeeAchievement);
+
+            var auditLog = await _audit.AddAsync(TableConstants.EmployeeAchievement, employeeAchievement.AchievementId.ToString(), null, newValueJson, "New EmployeeAchievement Added", userId);
+
+            await _repository.AddEmployeeAchievement(employeeAchievement, userId, cancellationToken);
         }
 
         public async Task<IEnumerable<EmployeeArchievementGetDto>> GetEmployeeAchievements(int userId, int? achievementId = null, CancellationToken cancellationToken = default)
@@ -39,7 +62,26 @@ namespace HRMS_Application.Services.EmployeeAchievementService
             {
                 throw new ArgumentNullException(nameof(dto), "EmployeeAchievementDto cannot be null");
             }
-            await _repository.UpdateEmployeeAchievement(dto, userId, cancellationToken);
+
+            var existingAchievement = await _repository.GetEmployeeAchievementById(dto.AchievementId.Value, cancellationToken);
+            if (existingAchievement == null)
+                throw new Exception("Existing Achievement not found");
+
+            var oldValueJson = JsonSerializer.Serialize(existingAchievement);
+
+            existingAchievement.AchievementApplicable = dto.AchievementApplicable;
+            existingAchievement.Achievement = dto.Achievement;
+            existingAchievement.AchievementTypeId = dto.AchievementTypeId;
+            existingAchievement.Notes = dto.Notes;            
+            existingAchievement.EditedBy = userId;
+            existingAchievement.EditedAt = DateTime.UtcNow;
+
+            var newValueJson = JsonSerializer.Serialize(existingAchievement);
+
+            var auditLog = await _audit.AddAsync(TableConstants.EmployeeAchievement, existingAchievement.AchievementId.ToString(), oldValueJson, newValueJson, "Employee Achievement Updated", userId);
+            existingAchievement.ReasonId = auditLog;
+
+            await _repository.UpdateEmployeeAchievement(existingAchievement, userId, cancellationToken);
         }
 
         public async Task DeleteEmployeeAchievement(int achievementId, int userId, CancellationToken cancellationToken = default)
@@ -48,7 +90,22 @@ namespace HRMS_Application.Services.EmployeeAchievementService
             {
                 throw new ArgumentOutOfRangeException(nameof(achievementId), "AchievementId must be greater than zero");
             }
-            await _repository.DeleteEmployeeAchievement(achievementId, userId, cancellationToken);
+
+            var existingAchievement = await _repository.GetEmployeeAchievementById(achievementId, cancellationToken);
+            if (existingAchievement == null)
+                throw new Exception("Existing Achievement not found");
+
+            var oldValueJson = JsonSerializer.Serialize(existingAchievement);
+
+            existingAchievement.IsActive = false;
+            existingAchievement.EditedBy = userId;
+            existingAchievement.EditedAt = DateTime.UtcNow;
+            
+            var newValueJson = JsonSerializer.Serialize(existingAchievement);
+
+            var auditLog = await _audit.AddAsync(TableConstants.EmployeeAchievement, existingAchievement.AchievementId.ToString(), oldValueJson, newValueJson, "Employee Achievement Deleted", userId);
+
+            await _repository.DeleteEmployeeAchievement(existingAchievement, userId, cancellationToken);
         }
 
         // HR use
@@ -62,8 +119,58 @@ namespace HRMS_Application.Services.EmployeeAchievementService
             {
                 throw new ArgumentOutOfRangeException(nameof(statusId), "StatusId must be greater than zero");
             }
+
+            var achievement = await _repository.GetEmployeeAchievementById(achievementId);
+
+            if (achievement == null)
+                throw new KeyNotFoundException("achievement not found.");
+
+            var newStatus = await _repository.GetStatusById(statusId, cancellationToken)
+                ?? throw new ArgumentException($"Status ID '{statusId}' not found in the database.");
+
+
+            var pendingStatus = await _repository.GetStatusByAction("Pending", cancellationToken);
+            var approvedStatus = await _repository.GetStatusByAction("Approved", cancellationToken);
+            var rejectedStatus = await _repository.GetStatusByAction("Rejected", cancellationToken);
+
+
+            if (pendingStatus == null || approvedStatus == null || rejectedStatus == null)
+            {
+                throw new Exception("Required statuses (Pending/Approved/Rejected) are not properly configured in the database.");
+            }
+
+            if (achievement.StatusId == pendingStatus.StatusId &&
+               (newStatus.StatusId == approvedStatus.StatusId || newStatus.StatusId == rejectedStatus.StatusId))
+            {
+
+            }
+            else if (achievement.StatusId == rejectedStatus.StatusId && newStatus.StatusId == approvedStatus.StatusId)
+            {
+
+            }
+            else if (achievement.StatusId == newStatus.StatusId)
+            {
+                throw new InvalidOperationException("The course is already in the requested status.");
+            }
+            else
+            {
+                throw new InvalidOperationException(
+                    $"Invalid status transition from {achievement.StatusId} to {newStatus.StatusId}.");
+            }
+
+            var oldValue = JsonSerializer.Serialize(achievement);
+
+            achievement.StatusId = newStatus.StatusId;
+            achievement.EditedBy = userId;
+            achievement.EditedAt = DateTime.UtcNow;
+
+            var newValue = JsonSerializer.Serialize(achievement);
+
+            var auditLog = await _audit.AddAsync(TableConstants.CertificationCourse, achievement.AchievementId.ToString(), oldValue, newValue, $"{newStatus.StatusAction} Employee Achievement", userId);
+
             await _repository.UpdateEmployeeAchievement(achievementId, statusId, userId, cancellationToken);
         }
+
 
         // HR use
         public async Task<IEnumerable<EmployeeAchievement>> GetEmployeeAchievementsByStatus(int? achievementId, int statusId, int userId, CancellationToken cancellationToken = default)
