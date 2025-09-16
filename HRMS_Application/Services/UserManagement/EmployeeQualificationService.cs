@@ -100,7 +100,7 @@ namespace HRMS_Application.Services.UserManagement
                 nameof(EmployeeQualification),
                 entity.QualificationId.ToString(),
                 oldValue: null,
-                newValue: JsonSerializer.Serialize(auditData),
+                newValue: auditData,
                 reasonText: "Created new employee qualification",
                 userId,
                 ct
@@ -119,7 +119,7 @@ namespace HRMS_Application.Services.UserManagement
             var entity = await _repo.GetByIdAsync(dto.QualificationId, ct)
                          ?? throw new KeyNotFoundException($"Qualification {dto.QualificationId} not found.");
 
-            var oldSnapshot = JsonSerializer.Serialize(entity);
+            var oldSnapshot = entity;
 
             entity.Qualification = dto.Qualification;
             entity.Specialization = dto.Specialization;
@@ -138,7 +138,7 @@ namespace HRMS_Application.Services.UserManagement
             var reasonId = await _auditRepository.AddAsync(nameof(EmployeeQualification),
                 entity.QualificationId.ToString(),
                 oldValue: null,
-                newValue: JsonSerializer.Serialize(entity),
+                newValue: entity,
                 reasonText: "Created new employee other course",
                 userId,
                 ct);
@@ -154,7 +154,7 @@ namespace HRMS_Application.Services.UserManagement
             var entity = await _repo.GetByIdAsync(qualificationId, ct)
                          ?? throw new KeyNotFoundException($"Qualification {qualificationId} not found.");
 
-            var oldSnapshot = JsonSerializer.Serialize(entity);
+            var oldSnapshot = entity;
 
             entity.IsActive = false;
             entity.EditedBy = deletedBy;
@@ -167,7 +167,7 @@ namespace HRMS_Application.Services.UserManagement
             var reasonId = await _auditRepository.AddAsync(nameof(EmployeeOtherCourse),
                 entity.QualificationId.ToString(),
                 oldValue: oldSnapshot,
-                newValue: JsonSerializer.Serialize(entity),
+                newValue: entity,
                 reasonText: reasonText ?? "Soft deleted employee other course",
                 deletedBy,
                 ct);

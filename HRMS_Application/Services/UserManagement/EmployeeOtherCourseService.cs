@@ -113,7 +113,7 @@ namespace HRMS_Application.Services.UserManagement
                 nameof(EmployeeOtherCourse),
                 entity.CourseId.ToString(),
                 oldValue: null,
-                newValue: JsonSerializer.Serialize(auditData),
+                newValue: auditData,
                 reasonText: "Created new employee other course",
                 userId,
                 ct);
@@ -135,7 +135,7 @@ namespace HRMS_Application.Services.UserManagement
             var entity = await _employeeOtherCourseRepo.GetByIdAsync(dto.CourseId, ct)
                 ?? throw new KeyNotFoundException($"Course {dto.CourseId} not found.");
 
-            var oldSnapshot = JsonSerializer.Serialize(entity);
+            var oldSnapshot = entity;
 
             entity.Qualification = dto.Qualification;
             entity.Institute = dto.Institute;
@@ -152,7 +152,7 @@ namespace HRMS_Application.Services.UserManagement
                 nameof(EmployeeOtherCourse),
                 entity.CourseId.ToString(),
                 oldValue: oldSnapshot,
-                newValue: JsonSerializer.Serialize(entity),
+                newValue: entity,
                 reasonText: "Updated employee other course",
                 userId,
                 ct);
@@ -173,7 +173,7 @@ namespace HRMS_Application.Services.UserManagement
             var entity = await _employeeOtherCourseRepo.GetByIdAsync(courseId, ct)
                 ?? throw new KeyNotFoundException($"Course {courseId} not found.");
 
-            var oldSnapshot = JsonSerializer.Serialize(entity);
+            var oldSnapshot = entity;
 
             entity.IsActive = false;
             entity.EditedBy = deletedBy;
@@ -186,7 +186,7 @@ namespace HRMS_Application.Services.UserManagement
                 nameof(EmployeeOtherCourse),
                 entity.CourseId.ToString(),
                 oldValue: oldSnapshot,
-                newValue: JsonSerializer.Serialize(entity),
+                newValue: entity,
                 reasonText: reasonText ?? "Soft deleted employee other course",
                 deletedBy,
                 ct);

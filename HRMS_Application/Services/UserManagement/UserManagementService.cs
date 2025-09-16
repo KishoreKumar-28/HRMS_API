@@ -184,7 +184,7 @@ namespace HRMS_Application.Services.UserManagement
             };
 
             var userId = await _userManagement.AddAsync(user, ct);
-            var auditId=await _auditRepository.AddAsync(nameof(User), userId.ToString(),null, JsonSerializer.Serialize(user), "Created new user", dto.CreatedBy.Value, ct);
+            var auditId=await _auditRepository.AddAsync(nameof(User), userId.ToString(),null, user, "Created new user", dto.CreatedBy.Value, ct);
             user.ReasonId=auditId;
             await _userManagement.UpdateAsync(user, ct);
             return true;
@@ -212,7 +212,7 @@ namespace HRMS_Application.Services.UserManagement
             if (string.IsNullOrWhiteSpace(normalizedEmail))
                 throw new ArgumentException("Email is required.", nameof(dto.Email));
 
-            var oldUserSnapshot = JsonSerializer.Serialize(user);
+            var oldUserSnapshot = user;
             user.UserName = normalizedUserName;
             user.Email = normalizedEmail;
             user.EmployeeCode = normalizedEmployeeCode;
@@ -243,7 +243,7 @@ namespace HRMS_Application.Services.UserManagement
             await _userManagement.UpdateAsync(user, ct);
 
             var auditId = await _auditRepository.AddAsync(nameof(User), user.UserId.ToString(),
-            oldUserSnapshot, JsonSerializer.Serialize(user), dto.ReasonToEdit ?? "Updated user", dto.EditedBy.Value, ct);
+            oldUserSnapshot, user, dto.ReasonToEdit ?? "Updated user", dto.EditedBy.Value, ct);
             user.ReasonId = auditId;
             await _userManagement.UpdateAsync(user, ct);
             return true;
@@ -255,7 +255,7 @@ namespace HRMS_Application.Services.UserManagement
                 throw new ArgumentException("DeletedBy is required.");
             var user = await _userManagement.GetByIdAsync(userId, ct);
             if (user == null) throw new KeyNotFoundException("User not found.");
-            var oldUserSnapshot = JsonSerializer.Serialize(user);
+            var oldUserSnapshot = user;
             user.IsActive = false;
             user.EditedBy = deletedBy;
             user.EditedAt = DateTime.UtcNow;
@@ -263,7 +263,7 @@ namespace HRMS_Application.Services.UserManagement
             await _userManagement.UpdateAsync(user, ct);
 
             var auditId = await _auditRepository.AddAsync(nameof(User), user.UserId.ToString(),
-            oldUserSnapshot, JsonSerializer.Serialize(user), reasonText ?? "Soft deleted user",deletedBy, ct);
+            oldUserSnapshot, user, reasonText ?? "Soft deleted user",deletedBy, ct);
             user.ReasonId = auditId;
             await _userManagement.UpdateAsync(user, ct);
 

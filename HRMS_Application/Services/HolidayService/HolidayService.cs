@@ -49,7 +49,7 @@ namespace HRMS_Application.Services.HolidayService
                 TableConstants.Holiday,
                 holiday.HolidayId.ToString(),
                 null,
-                JsonSerializer.Serialize(holiday, new JsonSerializerOptions { WriteIndented = true }),
+                entity,
                 "New Holiday Added",
                 userId,
                 ct);
@@ -68,7 +68,7 @@ namespace HRMS_Application.Services.HolidayService
             var holiday = await _repo.GetByIdAsync((short)dto.HolidayId, ct)
                           ?? throw new KeyNotFoundException($"Holiday with ID {dto.HolidayId} not found.");
 
-            var oldValue = JsonSerializer.Serialize(holiday, new JsonSerializerOptions { WriteIndented = true });
+            var oldValue = entity;
 
             holiday.Year = dto.Year;
             holiday.HolidayType = dto.HolidayType;
@@ -85,7 +85,7 @@ namespace HRMS_Application.Services.HolidayService
                 TableConstants.Holiday,
                 holiday.HolidayId.ToString(),
                 oldValue,
-                JsonSerializer.Serialize(holiday, new JsonSerializerOptions { WriteIndented = true }),
+                entity,
                 "Holiday Updated",
                 userId,
                 ct);
@@ -121,7 +121,7 @@ namespace HRMS_Application.Services.HolidayService
             var holiday = await _repo.GetByIdAsync(holidayId, ct)
                           ?? throw new KeyNotFoundException($"Holiday with ID {holidayId} not found.");
 
-            var oldValue = JsonSerializer.Serialize(holiday, new JsonSerializerOptions { WriteIndented = true });
+            var oldValue = entity;
 
             holiday.IsActive = false;
             holiday.EditedBy = userId;
@@ -133,7 +133,7 @@ namespace HRMS_Application.Services.HolidayService
                 TableConstants.Holiday,
                 holiday.HolidayId.ToString(),
                 oldValue,
-                JsonSerializer.Serialize(holiday, new JsonSerializerOptions { WriteIndented = true }),
+                entity,
                 "Holiday Deleted",
                 userId,
                 ct);
