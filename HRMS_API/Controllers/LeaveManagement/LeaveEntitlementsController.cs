@@ -1,0 +1,108 @@
+﻿using HRMS_Application.Interfaces.LeaveManagement;
+using HRMS_Domain.Models.DTOs.LeaveManagement;
+using HRMS_Domain.Utilities.JWT;
+using Microsoft.AspNetCore.Mvc;
+
+namespace HRMS_API.Controllers.LeaveManagement
+{
+    /// <summary>
+    /// Controller for managing Leave Entitlements.
+    /// Provides endpoints to create, read, update, and delete leave entitlements.
+    /// </summary>
+    [Route("api/[controller]")]
+    [ApiController]
+    public class LeaveEntitlementsController : ControllerBase
+    {
+        private readonly ILeaveEntitlementService _service;
+        private readonly CurrentUserAccessor _user;
+
+        /// <summary>
+        /// Initializes a new instance of the LeaveEntitlementsController class.
+        /// </summary>
+        /// <param name="service">Service for leave entitlements business logic.</param>
+        /// <param name="user">API User</param>
+        public LeaveEntitlementsController(ILeaveEntitlementService service, CurrentUserAccessor user)
+        {
+            _service = service;
+            _user = user;
+        }
+
+        /// <summary>
+        /// Gets a specific leave entitlement by ID or Employee Id or/and EmployeeTypeId or/and LeaveTypeId.
+        /// </summary>
+        /// <param name="id">Employee type ID.</param>
+        /// <returns>HTTP 200 with EmployeeTypesDto if found, otherwise HTTP 404.</returns>
+        [HttpGet("{id}")]
+        public async Task<IActionResult> GetLeaveEntitlement(int id, [FromQuery] int? empId,
+    [FromQuery] int? empTypeId,
+    [FromQuery] int? leaveTypeId)
+        {
+            var leaveEntitlements = await _service.GetLeaveEntitlementAsync(id, empId, empTypeId, leaveTypeId);
+            if (leaveEntitlements == null)
+                return NotFound();
+
+            return Ok(leaveEntitlements);
+        }
+
+        /// <summary>
+        /// Creates a new employee type.
+        /// </summary>
+        /// <param name="leaveEntitlementDto">Employee type data.</param>
+        /// <returns>HTTP 201 with created EmployeeTypesDto, or HTTP 400/500 on error.</returns>
+        [HttpPost]
+        public async Task<IActionResult> Create([FromBody] LeaveEntitlementDto leaveEntitlementDto)
+        {
+            if (leaveEntitlementDto == null)
+                return BadRequest();
+
+            leaveEntitlementDto.CreatedBy = _user.UserIdInt();
+
+            var createdDto = await _service.CreateLeaveEntitlementAsync(leaveEntitlementDto);
+            if (createdDto == null)
+                return StatusCode(500, "A problem happened while handling your request.");
+
+            return CreatedAtAction(nameof(GetLeaveEntitlement), new { id = createdDto.LeaveEntitlementId }, createdDto);
+        }
+
+        /// <summary>
+        /// Updates an existing employee type.
+        /// </summary>
+        /// <param name="leaveEntitlementDto">Updated employee type data.</param>
+        /// <returns>HTTP 204 on success, HTTP 400/404 on error.</returns>
+        [HttpPut]
+        public async Task<IActionResult> Update([FromBody] LeaveEntitlementDto leaveEntitlementDto)
+        {
+            if (leaveEntitlementDto == null)
+                return BadRequest();
+
+            var leaveEntitlement = await _service.GetLeaveEntitlementAsync(leaveEntitlementDto.LeaveEntitlementId);
+            if (leaveEntitlement == null)
+                return NotFound();
+
+            leaveEntitlementDto.EditedBy = _user.UserIdInt();
+
+            var result = await _service.UpdateLeaveEntitlementAsync(leaveEntitlementDto);
+
+            return Ok(result);
+        }
+
+        /// <summary>
+        /// Deletes a employee type by ID.
+        /// </summary>
+        /// <param name="id">Employee type ID.</param>
+        /// <returns>HTTP 204 on success, HTTP 404 if not found.</returns>
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var leaveEntitlement = await _service.GetLeaveEntitlementAsync(id);
+            if (leaveEntitlement == null)
+                return NotFound();
+
+            var userId = _user.UserIdInt();
+
+            await _service.DeleteLeaveEntitlementAsync(id, userId);
+
+            return NoContent();
+        }
+    }
+}
