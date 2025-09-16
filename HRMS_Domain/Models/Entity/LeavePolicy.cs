@@ -1,0 +1,33 @@
+﻿using System;
+using System.Collections.Generic;
+
+namespace HRMS_Domain.Models.Entity;
+
+public partial class LeavePolicy
+{
+    public long LeavePolicyId { get; set; }
+
+    public int EmpTypeId { get; set; }
+
+    public int LeaveTypeId { get; set; }
+
+    public short YearlyLeaveLimit { get; set; }
+
+    public bool IsCarryForward { get; set; }
+
+    public short MaxCarryForwardInMonths { get; set; }
+
+    public bool IsMonthlyCredit { get; set; }
+
+    public short MonthlyCredit { get; set; }
+
+    public int CreatedBy { get; set; }
+
+    public int? EditedBy { get; set; }
+
+    public DateTime CreatedAt { get; set; }
+
+    public DateTime? UpdatedAt { get; set; }
+
+    public long? ReasonId { get; set; }
+}

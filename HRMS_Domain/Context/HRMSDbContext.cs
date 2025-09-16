@@ -94,6 +94,10 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<LanguageDatum> LanguageData { get; set; }
 
+    public virtual DbSet<LeaveEntitlement> LeaveEntitlements { get; set; }
+
+    public virtual DbSet<LeavePolicy> LeavePolicies { get; set; }
+
     public virtual DbSet<LeaveTransaction> LeaveTransactions { get; set; }
 
     public virtual DbSet<LeaveType> LeaveTypes { get; set; }
@@ -111,6 +115,8 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<MenuTransaction> MenuTransactions { get; set; }
 
     public virtual DbSet<PassportDatum> PassportData { get; set; }
+
+    public virtual DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
 
     public virtual DbSet<PersonalDatum> PersonalData { get; set; }
 
@@ -135,22 +141,14 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<Team> Teams { get; set; }
 
     public virtual DbSet<User> Users { get; set; }
-    public virtual DbSet<AuditLog> AuditLogs { get; set; }
-    public virtual DbSet<WeekSchedule> WeekSchedules { get; set; }
 
+    public virtual DbSet<WeekSchedule> WeekSchedules { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<AuditLog>(entity =>
-
-        {
-
-            entity.ToTable("AuditLog"); 
-            entity.HasKey(e => e.AuditId);
-
-        });
-
-        modelBuilder.HasPostgresExtension("uuid-ossp");
+        modelBuilder
+            .HasPostgresExtension("pgcrypto")
+            .HasPostgresExtension("uuid-ossp");
 
         modelBuilder.Entity<AchievementType>(entity =>
         {
@@ -1050,14 +1048,12 @@ public partial class HRMSDbContext : DbContext
             entity.HasKey(e => e.EventId).HasName("Events_pkey");
 
             entity.Property(e => e.EventId).ValueGeneratedNever();
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
-            entity.Property(e => e.EndTime).HasColumnType("timestamp without time zone");
             entity.Property(e => e.EventType).HasMaxLength(100);
+            entity.Property(e => e.Latitude).HasPrecision(9, 6);
             entity.Property(e => e.Location).HasMaxLength(255);
-            entity.Property(e => e.StartTime).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.Longitude).HasPrecision(9, 6);
             entity.Property(e => e.Title).HasMaxLength(200);
 
             entity.HasOne(d => d.Branch).WithMany(p => p.Events)
@@ -1106,9 +1102,7 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasKey(e => e.PostId).HasName("EventPosts_pkey");
 
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
 
             entity.HasOne(d => d.Branch).WithMany(p => p.EventPosts)
@@ -1213,18 +1207,40 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_langdata_user");
         });
 
+        modelBuilder.Entity<LeaveEntitlement>(entity =>
+        {
+            entity.HasKey(e => e.LeaveEntitlementId).HasName("LeaveEntitlement_pkey");
+
+            entity.ToTable("LeaveEntitlement");
+
+            entity.Property(e => e.LeaveEntitlementId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+        });
+
+        modelBuilder.Entity<LeavePolicy>(entity =>
+        {
+            entity.HasKey(e => e.LeavePolicyId).HasName("LeavePolicy_pkey");
+
+            entity.ToTable("LeavePolicy");
+
+            entity.Property(e => e.LeavePolicyId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsCarryForward).HasDefaultValue(false);
+            entity.Property(e => e.IsMonthlyCredit).HasDefaultValue(false);
+            entity.Property(e => e.MaxCarryForwardInMonths).HasDefaultValue((short)0);
+            entity.Property(e => e.MonthlyCredit).HasDefaultValue((short)0);
+        });
+
         modelBuilder.Entity<LeaveTransaction>(entity =>
         {
             entity.HasKey(e => e.LeaveTransactionId).HasName("LeaveTransactions_pkey");
 
             entity.Property(e => e.LeaveTransactionId).UseIdentityAlwaysColumn();
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.IsApproved).HasDefaultValue(false);
             entity.Property(e => e.LeaveReason).HasMaxLength(200);
-            entity.Property(e => e.UpdatedAt).HasColumnType("timestamp without time zone");
         });
 
         modelBuilder.Entity<LeaveType>(entity =>
@@ -1248,7 +1264,17 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.MaritalStatus).HasMaxLength(20);
 
-            entity.HasOne(d => d.User).WithMany(p => p.MaritalData)
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.MaritalDatumCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_marital_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.MaritalDatumEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_marital_editedby");
+
+            entity.HasOne(d => d.User).WithMany(p => p.MaritalDatumUsers)
                 .HasForeignKey(d => d.UserId)
                 .HasConstraintName("fk_marital_user");
         });
@@ -1258,6 +1284,7 @@ public partial class HRMSDbContext : DbContext
             entity.HasKey(e => e.MasterId).HasName("MasterMeta_pkey");
 
             entity.Property(e => e.MasterId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.ColumnId).HasMaxLength(50);
             entity.Property(e => e.ColumnName).HasMaxLength(50);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.EndpointName).HasMaxLength(50);
@@ -1378,9 +1405,43 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.PassportNumber).HasMaxLength(20);
             entity.Property(e => e.PlaceOfIssue).HasMaxLength(50);
 
-            entity.HasOne(d => d.User).WithMany(p => p.PassportData)
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.PassportDatumCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_passport_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.PassportDatumEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_passport_editedby");
+
+            entity.HasOne(d => d.User).WithMany(p => p.PassportDatumUsers)
                 .HasForeignKey(d => d.UserId)
                 .HasConstraintName("fk_passport_user");
+        });
+
+        modelBuilder.Entity<PasswordResetToken>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PasswordResetTokens_pkey");
+
+            entity.Property(e => e.CompanyId).HasDefaultValueSql("gen_random_uuid()");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsUsed).HasDefaultValue(false);
+            entity.Property(e => e.Token).HasMaxLength(200);
+
+            entity.HasOne(d => d.Branch).WithMany(p => p.PasswordResetTokens)
+                .HasForeignKey(d => d.BranchId)
+                .HasConstraintName("FK_PasswordResetTokens_Branch");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.PasswordResetTokens)
+                .HasForeignKey(d => d.CompanyId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_PasswordResetTokens_Company");
+
+            entity.HasOne(d => d.User).WithMany(p => p.PasswordResetTokens)
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("PasswordResetTokens_UserId_fkey");
         });
 
         modelBuilder.Entity<PersonalDatum>(entity =>

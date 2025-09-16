@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Text.Json.Serialization;
 
 namespace HRMS_Domain.Models.Entity;
 
@@ -34,14 +33,13 @@ public partial class EmployeeAchievement
 
     public bool? IsActive { get; set; }
 
-    [JsonIgnore]
     public virtual AchievementType AchievementType { get; set; } = null!;
-    [JsonIgnore]
+
     public virtual User CreatedByNavigation { get; set; } = null!;
-    [JsonIgnore]
+
     public virtual User? EditedByNavigation { get; set; }
-    [JsonIgnore]
+
     public virtual Status Status { get; set; } = null!;
-    [JsonIgnore]
+
     public virtual User User { get; set; } = null!;
 }

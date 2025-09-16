@@ -9,7 +9,7 @@ public partial class LeaveTransaction
 
     public int UserId { get; set; }
 
-    public short LeaveTypeId { get; set; }
+    public int LeaveTypeId { get; set; }
 
     public DateOnly FromDate { get; set; }
 

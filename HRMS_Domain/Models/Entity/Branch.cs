@@ -39,5 +39,7 @@ public partial class Branch
 
     public virtual ICollection<Holiday> Holidays { get; set; } = new List<Holiday>();
 
+    public virtual ICollection<PasswordResetToken> PasswordResetTokens { get; set; } = new List<PasswordResetToken>();
+
     public virtual ICollection<User> Users { get; set; } = new List<User>();
 }
