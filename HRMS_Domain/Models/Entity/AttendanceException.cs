@@ -31,6 +31,12 @@ public partial class AttendanceException
 
     public DateTime CreatedAt { get; set; }
 
+    public int? EditedBy { get; set; }
+
+    public DateTime? EditedAt { get; set; }
+
+    public virtual User? EditedByNavigation { get; set; }
+
     public virtual AttendancePunch? Punch { get; set; }
 
     public virtual User User { get; set; } = null!;

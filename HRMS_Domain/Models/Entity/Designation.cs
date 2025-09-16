@@ -21,9 +21,9 @@ public partial class Designation
 
     public long? ReasonId { get; set; }
 
-    public Guid? CompanyId { get; set; }
+    public Guid CompanyId { get; set; }
 
-    public virtual Company? Company { get; set; }
+    public virtual Company Company { get; set; } = null!;
 
     public virtual User CreatedByNavigation { get; set; } = null!;
 

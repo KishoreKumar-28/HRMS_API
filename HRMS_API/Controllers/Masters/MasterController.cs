@@ -30,9 +30,14 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<IEnumerable<Role>>> GetRoles([FromQuery] short? id, [FromQuery] string? name, CancellationToken ct)
         {
-            var roles = await _masterService.GetRolesAsync(id, name, ct);
+            var companyIdClaim = User.FindFirst("companyid")?.Value;
+            if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
+                return Unauthorized("Invalid or missing Company ID in token.");
+
+            var roles = await _masterService.GetRolesAsync(id, name, companyId, ct);
             return Ok(roles);
         }
+
 
         [Authorize]
         [HttpPost("Roles")]
@@ -49,17 +54,16 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            await _masterService.AddRoleAsync(roleName, userId, ct);
+            var companyIdClaim = User.FindFirst("companyid")?.Value;
+            if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
+                return Unauthorized("Invalid or missing Company ID in token.");
+
+            await _masterService.AddRoleAsync(roleName, userId, companyId, ct);
             return StatusCode(StatusCodes.Status201Created);
         }
 
         [Authorize]
         [HttpPut("Roles")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateRole([FromQuery] short id, [FromQuery] string roleName, CancellationToken ct)
         {
             if (string.IsNullOrWhiteSpace(roleName))
@@ -68,11 +72,16 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            var result = await _masterService.UpdateRoleAsync(id, roleName, userId, ct);
+            var companyIdClaim = User.FindFirst("companyid")?.Value;
+            if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
+                return Unauthorized("Invalid or missing Company ID in token.");
+
+            var result = await _masterService.UpdateRoleAsync(id, roleName, userId, companyId, ct);
             if (!result) return NotFound();
 
             return Ok();
         }
+
 
         [Authorize]
         [HttpDelete("Roles")]
@@ -343,23 +352,20 @@ namespace HRMS_API.Controllers.Masters
         }
 
         [HttpGet("departments")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<IEnumerable<Department>>> GetDepartments(
-                [FromQuery] short? id,
-                [FromQuery] string? name,
-                CancellationToken ct)
+     [FromQuery] short? id,
+     [FromQuery] string? name,
+     CancellationToken ct)
         {
-            var departments = await _masterService.GetDepartmentsAsync(id, name, ct);
+            var companyIdClaim = User.FindFirst("companyid")?.Value;
+            if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
+                return Unauthorized("Invalid or missing Company ID in token.");
+
+            var departments = await _masterService.GetDepartmentsAsync(companyId, id, name, ct);
             return Ok(departments);
         }
 
         [HttpPost("departments")]
-        [ProducesResponseType(StatusCodes.Status201Created)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> AddDepartment([FromQuery] string departmentName, CancellationToken ct)
         {
             if (string.IsNullOrEmpty(departmentName))
@@ -368,16 +374,15 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            await _masterService.AddDepartmentAsync(departmentName, userId, ct);
+            var companyIdClaim = User.FindFirst("companyid")?.Value;
+            if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
+                return Unauthorized("Invalid or missing Company ID in token.");
+
+            await _masterService.AddDepartmentAsync(companyId, departmentName, userId, ct);
             return StatusCode(StatusCodes.Status201Created);
         }
 
         [HttpPut("departments")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateDepartment(
             [FromQuery] short id,
             [FromQuery] string departmentName,
@@ -389,7 +394,11 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            var result = await _masterService.UpdateDepartmentAsync(id, departmentName, userId, ct);
+            var companyIdClaim = User.FindFirst("companyid")?.Value;
+            if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
+                return Unauthorized("Invalid or missing Company ID in token.");
+
+            var result = await _masterService.UpdateDepartmentAsync(companyId, id, departmentName, userId, ct);
             if (!result)
                 return NotFound();
 
@@ -397,10 +406,6 @@ namespace HRMS_API.Controllers.Masters
         }
 
         [HttpDelete("departments")]
-        [ProducesResponseType(StatusCodes.Status204NoContent)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> DeleteDepartment([FromQuery] short id, CancellationToken ct)
         {
             if (id <= 0)
@@ -409,90 +414,96 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            var deleted = await _masterService.DeleteDepartmentAsync(id, userId, ct);
+            var companyIdClaim = User.FindFirst("companyid")?.Value;
+            if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
+                return Unauthorized("Invalid or missing Company ID in token.");
+
+            var deleted = await _masterService.DeleteDepartmentAsync(companyId, id, userId, ct);
             if (!deleted)
                 return NotFound();
 
             return NoContent();
         }
-           [Authorize]
-       
-            [HttpGet("designations")]
-            [ProducesResponseType(StatusCodes.Status200OK)]
-            [ProducesResponseType(StatusCodes.Status400BadRequest)]
-            [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-            public async Task<ActionResult<IEnumerable<Designation>>> GetDesignations(
-                [FromQuery] short? id,
-                [FromQuery] string? name,
-                CancellationToken ct)
-            {
-                var designations = await _masterService.GetDesignationsAsync(id, name, ct);
-                return Ok(designations);
-            }
 
-            [HttpPost("designations")]
-            [ProducesResponseType(StatusCodes.Status201Created)]
-            [ProducesResponseType(StatusCodes.Status400BadRequest)]
-            [ProducesResponseType(StatusCodes.Status409Conflict)]
-            [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-            public async Task<IActionResult> AddDesignation(
-                [FromQuery] string designationName,
-                CancellationToken ct)
-            {
-                if (string.IsNullOrEmpty(designationName))
-                    return BadRequest("DesignationName should not be null or empty.");
+        [Authorize]
+        [HttpGet("designations")]
+        public async Task<ActionResult<IEnumerable<Designation>>> GetDesignations(
+ [FromQuery] short? id,
+ [FromQuery] string? name,
+ CancellationToken ct)
+        {
+            var companyIdClaim = User.FindFirst("companyid")?.Value;
+            if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
+                return Unauthorized("Invalid or missing Company ID in token.");
 
-                if (!int.TryParse(_user.UserId, out int userId))
-                    return Unauthorized("Invalid or missing User ID in token.");
+            var designations = await _masterService.GetDesignationsAsync(companyId, id, name, ct);
+            return Ok(designations);
+        }
 
-                await _masterService.AddDesignationAsync(designationName, userId, ct);
-                return StatusCode(StatusCodes.Status201Created);
-            }
+        [HttpPost("designations")]
+        public async Task<IActionResult> AddDesignation(
+            [FromQuery] string designationName,
+            CancellationToken ct)
+        {
+            if (string.IsNullOrEmpty(designationName))
+                return BadRequest("DesignationName should not be null or empty.");
 
-            [HttpPut("designations")]
-            [ProducesResponseType(StatusCodes.Status200OK)]
-            [ProducesResponseType(StatusCodes.Status400BadRequest)]
-            [ProducesResponseType(StatusCodes.Status404NotFound)]
-            [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-            public async Task<IActionResult> UpdateDesignation(
-                [FromQuery] short id,
-                [FromQuery] string designationName,
-                CancellationToken ct)
-            {
-                if (string.IsNullOrWhiteSpace(designationName))
-                    return BadRequest("DesignationName should not be null or empty.");
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
 
-                if (!int.TryParse(_user.UserId, out int userId))
-                    return Unauthorized("Invalid or missing User ID in token.");
+            var companyIdClaim = User.FindFirst("companyid")?.Value;
+            if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
+                return Unauthorized("Invalid or missing Company ID in token.");
 
-                var result = await _masterService.UpdateDesignationAsync(id, designationName, userId, ct);
-                if (!result)
-                    return NotFound();
+            await _masterService.AddDesignationAsync(companyId, designationName, userId, ct);
+            return StatusCode(StatusCodes.Status201Created);
+        }
 
-                return Ok();
-            }
+        [HttpPut("designations")]
+        public async Task<IActionResult> UpdateDesignation(
+            [FromQuery] short id,
+            [FromQuery] string designationName,
+            CancellationToken ct)
+        {
+            if (string.IsNullOrWhiteSpace(designationName))
+                return BadRequest("DesignationName should not be null or empty.");
 
-            [HttpDelete("designations")]
-            [ProducesResponseType(StatusCodes.Status204NoContent)]
-            [ProducesResponseType(StatusCodes.Status400BadRequest)]
-            [ProducesResponseType(StatusCodes.Status404NotFound)]
-            [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-            public async Task<IActionResult> DeleteDesignation(
-                [FromQuery] short id,
-                CancellationToken ct)
-            {
-                if (id <= 0)
-                    return BadRequest("Id must be greater than 0.");
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
 
-                if (!int.TryParse(_user.UserId, out int userId))
-                    return Unauthorized("Invalid or missing User ID in token.");
+            var companyIdClaim = User.FindFirst("companyid")?.Value;
+            if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
+                return Unauthorized("Invalid or missing Company ID in token.");
 
-                var deleted = await _masterService.DeleteDesignationAsync(id, userId, ct);
-                if (!deleted)
-                    return NotFound();
+            var result = await _masterService.UpdateDesignationAsync(companyId, id, designationName, userId, ct);
+            if (!result)
+                return NotFound();
 
-                return NoContent();
-            }
+            return Ok();
+        }
+
+        [HttpDelete("designations")]
+        public async Task<IActionResult> DeleteDesignation(
+            [FromQuery] short id,
+            CancellationToken ct)
+        {
+            if (id <= 0)
+                return BadRequest("Id must be greater than 0.");
+
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            var companyIdClaim = User.FindFirst("companyid")?.Value;
+            if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
+                return Unauthorized("Invalid or missing Company ID in token.");
+
+            var deleted = await _masterService.DeleteDesignationAsync(companyId, id, userId, ct);
+            if (!deleted)
+                return NotFound();
+
+            return NoContent();
+        }
+
         [Authorize]
       
 
@@ -572,24 +583,21 @@ namespace HRMS_API.Controllers.Masters
 
                 return NoContent();
             }
-      
+
         [Authorize]
         [HttpGet("teams")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<IEnumerable<Team>>> GetTeams([FromQuery] short? id, [FromQuery] string? name, CancellationToken ct)
         {
-            var teams = await _masterService.GetTeamsAsync(id, name, ct);
+            var companyIdClaim = User.FindFirst("companyid")?.Value;
+            if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
+                return Unauthorized("Invalid or missing Company ID in token.");
+
+            var teams = await _masterService.GetTeamsAsync(companyId, id, name, ct);
             return Ok(teams);
         }
 
         [Authorize]
         [HttpPost("teams")]
-        [ProducesResponseType(StatusCodes.Status201Created)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> AddTeam([FromQuery] string teamName, CancellationToken ct)
         {
             if (string.IsNullOrEmpty(teamName))
@@ -598,17 +606,15 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            await _masterService.AddTeamAsync(teamName, userId, ct);
+            var companyIdClaim = User.FindFirst("companyid")?.Value;
+            if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
+                return Unauthorized("Invalid or missing Company ID in token.");
+            await _masterService.AddTeamAsync(companyId, teamName, userId, ct);
             return StatusCode(StatusCodes.Status201Created);
         }
 
         [Authorize]
         [HttpPut("teams")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateTeam([FromQuery] short id, [FromQuery] string teamName, CancellationToken ct)
         {
             if (string.IsNullOrWhiteSpace(teamName))
@@ -617,7 +623,11 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            var result = await _masterService.UpdateTeamAsync(id, teamName, userId, ct);
+            var companyIdClaim = User.FindFirst("companyid")?.Value;
+            if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
+                return Unauthorized("Invalid or missing Company ID in token.");
+
+            var result = await _masterService.UpdateTeamAsync(companyId, id, teamName, userId, ct);
             if (!result)
                 return NotFound();
 
@@ -626,11 +636,6 @@ namespace HRMS_API.Controllers.Masters
 
         [Authorize]
         [HttpDelete("teams")]
-        [ProducesResponseType(StatusCodes.Status204NoContent)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> DeleteTeam([FromQuery] short id, CancellationToken ct)
         {
             if (id <= 0)
@@ -639,7 +644,11 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            var deleted = await _masterService.DeleteTeamAsync(id, userId, ct);
+            var companyIdClaim = User.FindFirst("companyid")?.Value;
+            if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
+                return Unauthorized("Invalid or missing Company ID in token.");
+
+            var deleted = await _masterService.DeleteTeamAsync(companyId, id, userId, ct);
             if (!deleted)
                 return NotFound();
 
@@ -1124,19 +1133,21 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> DeleteShiftType(
-            [FromQuery] int id,
-            CancellationToken ct)
+    [FromQuery] int id,
+    CancellationToken ct)
         {
             if (id <= 0) return BadRequest("Id must be greater than 0.");
 
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            var deleted = await _masterService.DeleteShiftTypeAsync(id, userId, ct);
+            // Service must return Task<bool>
+            bool deleted = await _masterService.DeleteShiftTypeAsync(id, userId, ct);
             if (!deleted) return NotFound();
 
             return NoContent();
         }
+
 
 
     }

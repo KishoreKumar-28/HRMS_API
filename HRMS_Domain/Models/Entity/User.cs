@@ -67,7 +67,9 @@ public partial class User
 
     public virtual ICollection<AssignShift> AssignShiftUsers { get; set; } = new List<AssignShift>();
 
-    public virtual ICollection<AttendanceException> AttendanceExceptions { get; set; } = new List<AttendanceException>();
+    public virtual ICollection<AttendanceException> AttendanceExceptionEditedByNavigations { get; set; } = new List<AttendanceException>();
+
+    public virtual ICollection<AttendanceException> AttendanceExceptionUsers { get; set; } = new List<AttendanceException>();
 
     public virtual ICollection<AttendanceLocation> AttendanceLocationCreatedByNavigations { get; set; } = new List<AttendanceLocation>();
 
@@ -114,6 +116,8 @@ public partial class User
     public virtual User? CreatedByNavigation { get; set; }
 
     public virtual ICollection<DailyAttendance> DailyAttendanceCreatedByNavigations { get; set; } = new List<DailyAttendance>();
+
+    public virtual ICollection<DailyAttendance> DailyAttendanceEditedByNavigations { get; set; } = new List<DailyAttendance>();
 
     public virtual ICollection<DailyAttendance> DailyAttendanceUsers { get; set; } = new List<DailyAttendance>();
 

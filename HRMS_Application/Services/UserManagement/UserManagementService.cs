@@ -151,14 +151,15 @@ namespace HRMS_Application.Services.UserManagement
                 throw new ArgumentException("UserName is required.", nameof(dto.UserName));
             if (string.IsNullOrWhiteSpace(normalizedEmail))
                 throw new ArgumentException("Email is required.", nameof(dto.Email));
- 
+            var hashedPassword = BCrypt.Net.BCrypt.HashPassword(dto.Password);
+
             var user = new User
             {
                 CreatedAt = DateTime.UtcNow,
                 CreatedBy = dto.CreatedBy.Value,
                 UserName = normalizedUserName!,
                 Email = normalizedEmail!,
-                Password = dto.Password,
+                Password = hashedPassword,
                 EmployeeCode = normalizedEmployeeCode,
                 CompanyId=dto.CompanyId,
                 RoleId = dto.RoleId,
@@ -208,7 +209,10 @@ namespace HRMS_Application.Services.UserManagement
             user.UserName = normalizedUserName;
             user.Email = normalizedEmail;
             user.EmployeeCode = normalizedEmployeeCode;
-            user.Password = dto.Password;
+            if (!string.IsNullOrWhiteSpace(dto.Password))
+            {
+                user.Password = BCrypt.Net.BCrypt.HashPassword(dto.Password);
+            }
             user.CompanyId = dto.CompanyId;
             user.RoleId = dto.RoleId;
             user.BranchId = dto.BranchId;

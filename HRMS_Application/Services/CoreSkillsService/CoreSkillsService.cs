@@ -1,77 +1,187 @@
 ﻿using HRMS_Application.Interfaces.CoreSkillsService;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.CoreSkills;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Logging;
+using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.CoreSkillsRepository;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using HRMS_Infrastructure.Interfaces.Audit;
+using System.Text.Json;
 
 namespace HRMS_Application.Services.CoreSkillsService
 {
-    public class CoreSkillsService : ICoreSkillsService
+    public sealed class CoreSkillsService : ICoreSkillsService
     {
-        private readonly ICoreSkillsRepository _repository;
+        private readonly ICoreSkillsRepository _repo;
+        private readonly IAuditRepository _audit;
 
-        public CoreSkillsService(ICoreSkillsRepository repository)
+        public CoreSkillsService(ICoreSkillsRepository repo, IAuditRepository audit)
         {
-            _repository = repository;
+            _repo = repo;
+            _audit = audit;
         }
-
-        public async Task AddCoreSkill(CoreSkillsDto dto, int userId, CancellationToken cancellationToken = default)
+        private static readonly JsonSerializerOptions _jsonOptions = new JsonSerializerOptions
         {
-            if(dto == null)
-                throw new ArgumentNullException(nameof(dto), "CoreSkillsDto cannot be null.");
+            WriteIndented = false,
+            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+        };
 
-            await _repository.AddCoreSkill(dto, userId, cancellationToken);
-        }
-
-        public async Task UpdateCoreSkill(CoreSkillsDto dto, int userId, CancellationToken cancellationToken = default)
+        public async Task AddCoreSkill(CoreSkillsDto dto, int userId, CancellationToken ct = default)
         {
-            if (dto == null)
-                throw new ArgumentNullException(nameof(dto), "CoreSkillsDto cannot be null.");
-            await _repository.UpdateCoreSkill(dto, userId, cancellationToken);
-        }
+            Guard.NotNull(dto, nameof(dto));
+            Guard.Positive(userId, nameof(userId));
 
-        public async Task<IEnumerable<CoreSkillsGetDto>> GetCoreSkills(int userId, int? skillId = null, CancellationToken cancellationToken = default)
-        {
-            return await _repository.GetCoreSkills(userId, skillId, cancellationToken);
-        }
+            // Fetch Pending status dynamically
+            var pendingStatus = await _repo.GetStatusByActionAsync("Pending", ct)
+                                ?? throw new InvalidOperationException("Pending status not configured in the database.");
 
-        public async Task DeleteCoreSkill(int skillId, int userId, CancellationToken cancellationToken = default)
-        {
-            if(skillId <= 0)
+            var entity = new CoreSkill
             {
-                throw new ArgumentNullException(nameof(skillId));
-            }
-            await _repository.DeleteCoreSkill(skillId, userId, cancellationToken);
-            
+                SkillName = dto.SkillName,
+                Notes = dto.Notes,
+                LevelOfProficiency = dto.LevelOfProficiency,
+                CreatedBy = userId,
+                CreatedAt = DateTime.UtcNow,
+                UserId = userId,
+                IsActive = true,
+                StatusId = pendingStatus.StatusId
+            };
+
+            await _repo.AddAsync(entity, ct);
+
+            var auditId = await _audit.AddAsync(
+                TableConstants.CoreSkills,
+                entity.SkillId.ToString(),
+                null,
+                JsonSerializer.Serialize(entity,_jsonOptions),
+                "New Core Skill Added",
+                userId,
+                ct);
+
+            entity.ReasonId = auditId;
+            await _repo.UpdateAsync(entity, ct);
+
+            AppLogger.Info($"CoreSkillsService.AddCoreSkill | User={userId} Skill={dto.SkillName}");
         }
 
-        // HR use
-        public async Task UpdateCoreSkillStatus(int skillId, int statusId, int userId, CancellationToken cancellationToken = default)
+        public async Task UpdateCoreSkill(CoreSkillsDto dto, int userId, CancellationToken ct = default)
         {
-            if (skillId <= 0)
-            {
-                throw new ArgumentNullException(nameof(skillId));
-            }
-            if (statusId <= 0)
-            {
-                throw new ArgumentNullException(nameof(statusId));
-            }
-            await _repository.UpdateCoreSkillStatus(skillId, statusId, userId, cancellationToken);
+            Guard.NotNull(dto, nameof(dto));
+            Guard.Positive((int)dto.SkillId, nameof(dto.SkillId));
+
+            var entity = await _repo.GetByIdAsync((int)dto.SkillId, ct)
+                         ?? throw new KeyNotFoundException("Core Skill not found.");
+
+            if (entity.UserId != userId)
+                throw new UnauthorizedAccessException("You can only update your own skills.");
+
+            var oldValue = JsonSerializer.Serialize(entity, _jsonOptions);
+
+            entity.SkillName = dto.SkillName;
+            entity.Notes = dto.Notes;
+            entity.LevelOfProficiency = dto.LevelOfProficiency;
+            entity.EditedBy = userId;
+            entity.EditedAt = DateTime.UtcNow;
+
+            await _repo.UpdateAsync(entity, ct);
+
+            var auditId = await _audit.AddAsync(
+                TableConstants.CoreSkills,
+                entity.SkillId.ToString(),
+                oldValue,
+                JsonSerializer.Serialize(entity, _jsonOptions),
+                "Core Skill Updated",
+                userId,
+                ct);
+
+            entity.ReasonId = auditId;
+            await _repo.UpdateAsync(entity, ct);
+
+            AppLogger.Info($"CoreSkillsService.UpdateCoreSkill | Id={dto.SkillId} User={userId}");
         }
 
-        // HR use
-        public async Task<IEnumerable<CoreSkill>> GetCoreSkillByStatus(int? skillId, int statusId, int userId, CancellationToken cancellationToken = default)
+        public async Task<IEnumerable<CoreSkillsGetDto>> GetCoreSkills(int userId, int? skillId, CancellationToken ct = default)
         {
-            if (statusId <= 0)
-            {
-                throw new ArgumentException("Invalid status ID.", nameof(statusId));
-            }
+            var entities = await _repo.GetByUserAsync(userId, skillId, ct);
 
-            return await _repository.GetCoreSkillByStatus(skillId, statusId, userId, cancellationToken);
+            return entities.Select(e => new CoreSkillsGetDto
+            {
+                SkillId = e.SkillId,
+                SkillName = e.SkillName,
+                Notes = e.Notes,
+                LevelOfProficiency = e.LevelOfProficiency,
+                CreatedAt = e.CreatedAt,
+                EditedAt = e.EditedAt,
+                IsActive = e.IsActive,
+                StatusId = e.StatusId
+            });
+        }
+
+        public async Task DeleteCoreSkill(int skillId, int userId, CancellationToken ct = default)
+        {
+            var entity = await _repo.GetByIdAsync(skillId, ct)
+                         ?? throw new KeyNotFoundException("Core Skill not found.");
+
+            if (entity.UserId != userId)
+                throw new UnauthorizedAccessException("You can only delete your own skill.");
+
+            var oldValue = JsonSerializer.Serialize(entity, _jsonOptions);
+
+            entity.IsActive = false;
+            entity.EditedBy = userId;
+            entity.EditedAt = DateTime.UtcNow;
+
+            await _repo.UpdateAsync(entity, ct);
+
+            var auditId = await _audit.AddAsync(
+                TableConstants.CoreSkills,
+                entity.SkillId.ToString(),
+                oldValue,
+                JsonSerializer.Serialize(entity, _jsonOptions),
+                "Core Skill Deleted (Soft Delete)",
+                userId,
+                ct);
+
+            entity.ReasonId = auditId;
+            await _repo.UpdateAsync(entity, ct);
+
+            AppLogger.Warn($"CoreSkillsService.DeleteCoreSkill | Id={skillId} User={userId}");
+        }
+
+        public async Task UpdateCoreSkillStatus(int skillId, int statusId, int userId, CancellationToken ct = default)
+        {
+            Guard.Positive(skillId, nameof(skillId));
+            Guard.Positive(statusId, nameof(statusId));
+
+            var entity = await _repo.GetByIdAsync(skillId, ct)
+                         ?? throw new KeyNotFoundException("Core Skill not found.");
+
+            var oldValue = JsonSerializer.Serialize(entity, _jsonOptions);
+
+            entity.StatusId = statusId;
+            entity.EditedBy = userId;
+            entity.EditedAt = DateTime.UtcNow;
+
+            await _repo.UpdateAsync(entity, ct);
+
+            var auditId = await _audit.AddAsync(
+                TableConstants.CoreSkills,
+                entity.SkillId.ToString(),
+                oldValue,
+                JsonSerializer.Serialize(entity, _jsonOptions),
+                $"Core Skill Status Updated to {statusId}",
+                userId,
+                ct);
+
+            entity.ReasonId = auditId;
+            await _repo.UpdateAsync(entity, ct);
+
+            AppLogger.Info($"CoreSkillsService.UpdateCoreSkillStatus | Id={skillId} Status={statusId} User={userId}");
+        }
+
+        public Task<IEnumerable<CoreSkill>> GetCoreSkillByStatus(int? skillId, int statusId, int userId, CancellationToken ct = default)
+        {
+            return _repo.GetByStatusAsync(statusId, skillId, ct);
         }
     }
 }

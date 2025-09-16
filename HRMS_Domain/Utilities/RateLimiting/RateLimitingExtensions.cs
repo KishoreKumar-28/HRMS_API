@@ -63,7 +63,7 @@ namespace HRMS_Domain.Utilities.RateLimiting
                         partitionKey: UserOrIpPartition(httpContext),
                         factory: key => new FixedWindowRateLimiterOptions
                         {
-                            PermitLimit = 100,
+                            PermitLimit = 5,
                             Window = TimeSpan.FromMinutes(1),
                             QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                             QueueLimit = 0

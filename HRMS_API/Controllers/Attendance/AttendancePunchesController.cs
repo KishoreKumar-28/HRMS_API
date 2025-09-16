@@ -9,6 +9,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace HRMS_API.Controllers.Attendance
 {
+    /// <summary>  
+    /// Controller for handling attendance punches such as check-in, check-out, break-in, and break-out.  
+    /// </summary>  
     [ApiController]
     [Authorize]
     [Route("api/attendance/punches")]
@@ -17,11 +20,22 @@ namespace HRMS_API.Controllers.Attendance
         private readonly IAttendancePunchService _svc;
         private readonly CurrentUserAccessor _me;
 
+        /// <summary>  
+        /// Initializes a new instance of the <see cref="AttendancePunchesController"/> class.  
+        /// </summary>  
+        /// <param name="svc">The attendance punch service.</param>  
+        /// <param name="me">The current user accessor.</param>  
         public AttendancePunchesController(IAttendancePunchService svc, CurrentUserAccessor me)
         {
             _svc = svc; _me = me;
         }
 
+        /// <summary>  
+        /// Handles the check-in punch request.  
+        /// </summary>  
+        /// <param name="dto">The punch request data transfer object.</param>  
+        /// <param name="ct">The cancellation token.</param>  
+        /// <returns>An <see cref="IActionResult"/> indicating the result of the operation.</returns>  
         [HttpPost("check-in")]
         public async Task<IActionResult> CheckIn([FromBody] PunchRequestDto dto, CancellationToken ct)
         {
@@ -31,6 +45,12 @@ namespace HRMS_API.Controllers.Attendance
             return Ok(await _svc.CheckInAsync(uid, dto, ct));
         }
 
+        /// <summary>  
+        /// Handles the break-out punch request.  
+        /// </summary>  
+        /// <param name="dto">The punch request data transfer object.</param>  
+        /// <param name="ct">The cancellation token.</param>  
+        /// <returns>An <see cref="IActionResult"/> indicating the result of the operation.</returns>  
         [HttpPost("break-out")]
         public async Task<IActionResult> BreakOut([FromBody] PunchRequestDto dto, CancellationToken ct)
         {
@@ -40,6 +60,12 @@ namespace HRMS_API.Controllers.Attendance
             return Ok(await _svc.BreakOutAsync(uid, dto, ct));
         }
 
+        /// <summary>  
+        /// Handles the break-in punch request.  
+        /// </summary>  
+        /// <param name="dto">The punch request data transfer object.</param>  
+        /// <param name="ct">The cancellation token.</param>  
+        /// <returns>An <see cref="IActionResult"/> indicating the result of the operation.</returns>  
         [HttpPost("break-in")]
         public async Task<IActionResult> BreakIn([FromBody] PunchRequestDto dto, CancellationToken ct)
         {
@@ -49,6 +75,12 @@ namespace HRMS_API.Controllers.Attendance
             return Ok(await _svc.BreakInAsync(uid, dto, ct));
         }
 
+        /// <summary>  
+        /// Handles the check-out punch request.  
+        /// </summary>  
+        /// <param name="dto">The punch request data transfer object.</param>  
+        /// <param name="ct">The cancellation token.</param>  
+        /// <returns>An <see cref="IActionResult"/> indicating the result of the operation.</returns>  
         [HttpPost("check-out")]
         public async Task<IActionResult> CheckOut([FromBody] PunchRequestDto dto, CancellationToken ct)
         {
@@ -58,6 +90,12 @@ namespace HRMS_API.Controllers.Attendance
             return Ok(await _svc.CheckOutAsync(uid, dto, ct));
         }
 
+        /// <summary>  
+        /// Retrieves the timeline of punches for the current user on a specific date.  
+        /// </summary>  
+        /// <param name="date">The date for which the timeline is requested.</param>  
+        /// <param name="ct">The cancellation token.</param>  
+        /// <returns>An <see cref="IActionResult"/> containing the timeline data.</returns>  
         [HttpGet("me/timeline")]
         public async Task<IActionResult> MyTimeline([FromQuery] DateOnly? date, CancellationToken ct)
         {
@@ -68,7 +106,7 @@ namespace HRMS_API.Controllers.Attendance
             return Ok(res);
         }
 
-        // --- helpers ---
+        // --- helpers ---  
         private int RequireUserId()
         {
             if (_me.User == null || string.IsNullOrWhiteSpace(_me.UserId))

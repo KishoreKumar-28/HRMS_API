@@ -18,7 +18,6 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
         Task<List<AttendancePunch>> ListDayPunchesAsync(int userId, DateOnly attendanceDate, CancellationToken ct = default);
         Task<DailyAttendance?> GetDailyAsync(int userId, DateOnly attendanceDate, CancellationToken ct = default);
         Task UpsertDailyAsync(DailyAttendance daily, CancellationToken ct = default);
-        Task ValidateLocationForPunchAsync(int? locationId, decimal? lat, decimal? lon, CancellationToken ct = default);
+        Task<AttendanceLocation?> GetLocationAsync(int locationId, CancellationToken ct = default);
     }
-
 }

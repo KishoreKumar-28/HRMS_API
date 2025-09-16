@@ -1,20 +1,15 @@
-﻿using HRMS_Domain.Models.DTOs.EmployeeBank;
-using HRMS_Domain.Models.Entity;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using HRMS_Domain.Models.Entity;
 
 namespace HRMS_Infrastructure.Interfaces.EmployeeBankInfoRepository
 {
     public interface IEmployeeBankInfoRepository
     {
-        Task AddEmployeeBankInfo(EmployeeBankInfoDto dto, int userId, CancellationToken cancellationToken = default);
-        Task UpdateEmployeeBankInfo(EmployeeBankInfoDto dto, int userId, CancellationToken cancellationToken = default);
-        Task<IEnumerable<EmployeeBankInfoGetDto>> GetEmployeeBankInfos(int userId, int? bankInfoId = null, CancellationToken cancellationToken = default);
-        Task DeleteEmployeeBankInfo(int bankInfoId, int userId, CancellationToken cancellationToken = default);
-        Task UpdateEmployeeBankStatus(int bankInfoId, int statusId, int userId, CancellationToken cancellationToken = default);
-        Task<IEnumerable<EmployeeBankInfo>> GetEmployeeBanksByStatus(int? bankIndoId, int statusId, int userId, CancellationToken cancellationToken = default);
+        Task<EmployeeBankInfo?> GetByIdAsync(int bankInfoId, CancellationToken ct = default);
+        Task<IEnumerable<EmployeeBankInfo>> GetByUserAsync(int userId, int? bankInfoId = null, CancellationToken ct = default);
+        Task<IEnumerable<EmployeeBankInfo>> GetByStatusAsync(int statusId, int? bankInfoId = null, int? userId = null, CancellationToken ct = default);
+        Task AddAsync(EmployeeBankInfo entity, CancellationToken ct = default);
+        Task UpdateAsync(EmployeeBankInfo entity, CancellationToken ct = default);
+
+        Task<Status?> GetStatusByActionAsync(string action, CancellationToken ct = default);
     }
 }
