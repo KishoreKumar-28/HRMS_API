@@ -33,6 +33,8 @@ public partial class Company
 
     public virtual ICollection<EventPost> EventPosts { get; set; } = new List<EventPost>();
 
+    public virtual ICollection<EventType> EventTypes { get; set; } = new List<EventType>();
+
     public virtual ICollection<Event> Events { get; set; } = new List<Event>();
 
     public virtual ICollection<Holiday> Holidays { get; set; } = new List<Holiday>();
