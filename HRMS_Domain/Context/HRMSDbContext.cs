@@ -94,6 +94,10 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<LanguageDatum> LanguageData { get; set; }
 
+    public virtual DbSet<LeaveEntitlement> LeaveEntitlements { get; set; }
+
+    public virtual DbSet<LeavePolicy> LeavePolicies { get; set; }
+
     public virtual DbSet<LeaveTransaction> LeaveTransactions { get; set; }
 
     public virtual DbSet<LeaveType> LeaveTypes { get; set; }
@@ -137,7 +141,6 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<User> Users { get; set; }
     public virtual DbSet<AuditLog> AuditLogs { get; set; }
     public virtual DbSet<WeekSchedule> WeekSchedules { get; set; }
-
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -1050,14 +1053,12 @@ public partial class HRMSDbContext : DbContext
             entity.HasKey(e => e.EventId).HasName("Events_pkey");
 
             entity.Property(e => e.EventId).ValueGeneratedNever();
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
-            entity.Property(e => e.EndTime).HasColumnType("timestamp without time zone");
             entity.Property(e => e.EventType).HasMaxLength(100);
+            entity.Property(e => e.Latitude).HasPrecision(9, 6);
             entity.Property(e => e.Location).HasMaxLength(255);
-            entity.Property(e => e.StartTime).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.Longitude).HasPrecision(9, 6);
             entity.Property(e => e.Title).HasMaxLength(200);
 
             entity.HasOne(d => d.Branch).WithMany(p => p.Events)
@@ -1213,18 +1214,39 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_langdata_user");
         });
 
+        modelBuilder.Entity<LeaveEntitlement>(entity =>
+        {
+            entity.HasKey(e => e.LeaveEntitlementId).HasName("LeaveEntitlement_pkey");
+
+            entity.ToTable("LeaveEntitlement");
+
+            entity.Property(e => e.LeaveEntitlementId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+        });
+
+        modelBuilder.Entity<LeavePolicy>(entity =>
+        {
+            entity.HasKey(e => e.LeavePolicyId).HasName("LeavePolicy_pkey");
+
+            entity.ToTable("LeavePolicy");
+
+            entity.Property(e => e.LeavePolicyId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsCarryForward).HasDefaultValue(false);
+            entity.Property(e => e.IsMonthlyCredit).HasDefaultValue(false);
+            entity.Property(e => e.MaxCarryForwardInMonths).HasDefaultValue((short)0);
+            entity.Property(e => e.MonthlyCredit).HasDefaultValue((short)0);
+        });
+
         modelBuilder.Entity<LeaveTransaction>(entity =>
         {
             entity.HasKey(e => e.LeaveTransactionId).HasName("LeaveTransactions_pkey");
 
             entity.Property(e => e.LeaveTransactionId).UseIdentityAlwaysColumn();
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.IsApproved).HasDefaultValue(false);
             entity.Property(e => e.LeaveReason).HasMaxLength(200);
-            entity.Property(e => e.UpdatedAt).HasColumnType("timestamp without time zone");
         });
 
         modelBuilder.Entity<LeaveType>(entity =>

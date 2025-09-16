@@ -5,7 +5,7 @@ namespace HRMS_Domain.Models.Entity;
 
 public partial class EmployeeType
 {
-    public short EmpTypeId { get; set; }
+    public int EmpTypeId { get; set; }
 
     public string EmpTypeName { get; set; } = null!;
 
