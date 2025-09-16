@@ -2,6 +2,7 @@
 using HRMS_Domain.Models.DTOs.Auth;
 using HRMS_Domain.Models.DTOs.JWT;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.Auth;
@@ -14,12 +15,17 @@ namespace HRMS_Application.Services.Auth
         private readonly IAuthRepo _repo;
         private readonly IJwtService _jwt;
         private readonly JwtOptions _opt;
+        private readonly IEmailSender _emailSender;
+        private readonly PasswordResetOptions _resetOpt;
 
-        public AuthService(IAuthRepo repo, IJwtService jwt, IOptions<JwtOptions> opt)
+
+        public AuthService(IAuthRepo repo, IJwtService jwt, IOptions<JwtOptions> opt, IOptions<PasswordResetOptions> resetOpt, IEmailSender emailSender)
         {
             _repo = repo;
             _jwt = jwt;
             _opt = opt.Value;
+            _resetOpt = resetOpt.Value;
+            _emailSender = emailSender;
         }
 
         public async Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken ct = default)
@@ -177,5 +183,46 @@ namespace HRMS_Application.Services.Auth
 
             AppLogger.Info($"AuthService.ChangePasswordAsync | Completed | User={userId}");
         }
+
+        public async Task ForgotPasswordAsync(string userOrEmail, CancellationToken ct = default)
+        {
+            var user = await _repo.FindByUserOrEmailAsync(userOrEmail, ct)
+                       ?? throw new ArgumentException("User not found");
+
+            var token = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N");
+            var expiresAt = DateTime.UtcNow.AddHours(_resetOpt.ExpiryHours);
+
+            await _repo.StorePasswordResetTokenAsync(user.UserId, user.CompanyId, (short?)user.BranchId, token, expiresAt, ct);
+
+            var resetUrl = $"{_resetOpt.BaseUrl.TrimEnd('/')}{_resetOpt.ResetPath}?token={token}&companyId={user.CompanyId}&branchId={user.BranchId}";
+            var htmlBody = EmailTemplates.BuildPasswordResetEmail(user.UserName, resetUrl, _resetOpt.ExpiryHours);
+
+            await _emailSender.SendEmailAsync(
+                   user.Email,
+                   "Password Reset - HRMS",
+                   htmlBody,
+                   ct);
+
+            AppLogger.Info($"ForgotPassword | Token generated for User={user.UserId} Company={user.CompanyId} Branch={user.BranchId}");
+        }
+
+        public async Task ResetPasswordAsync(string token, string newPassword, CancellationToken ct = default)
+        {
+            var entity = await _repo.GetValidPasswordResetTokenAsync(token, ct)
+                         ?? throw new UnauthorizedAccessException("Invalid or expired reset token");
+
+            var dbUser = await _repo.FindUserByIdAsync(entity.UserId, ct)
+                        ?? throw new UnauthorizedAccessException("User not found or inactive.");
+
+            if (dbUser.CompanyId != entity.CompanyId || dbUser.BranchId != entity.BranchId)
+                throw new UnauthorizedAccessException("Company/Branch mismatch for password reset.");
+
+            var hashed = BCrypt.Net.BCrypt.HashPassword(newPassword);
+            await _repo.UpdatePasswordAsync(entity.UserId, hashed, ct);
+            await _repo.MarkPasswordResetTokenUsedAsync(entity.Id, ct);
+
+            AppLogger.Info($"ResetPassword | Successful for User={entity.UserId}, Company={entity.CompanyId}, Branch={entity.BranchId}");
+        }
+
     }
 }

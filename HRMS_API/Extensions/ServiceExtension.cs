@@ -69,6 +69,9 @@ using HRMS_Infrastructure.Interfaces.FileUploadRepository;
 using HRMS_Infrastructure.Repository.FileUploadRepository;
 using HRMS_Application.Interfaces.FileUploadService;
 using HRMS_Application.Services.FileUploadService;
+using HRMS_Domain.Models.DTOs.Email;
+using HRMS_Domain.Utilities.Email;
+using Microsoft.Extensions.Options;
 
 namespace HRMS_API.Extensions
 {
@@ -148,6 +151,11 @@ namespace HRMS_API.Extensions
             services.AddScoped<IAssignShiftRepo, AssignShiftRepository>();
             services.AddScoped<IAttendanceDeviceRepository, AttendanceDeviceRepository>();
             services.AddScoped<IAttendanceDeviceService, AttendanceDeviceService>();
+            services.AddScoped<IEmailSender>(sp =>
+            {
+                var opt = sp.GetRequiredService<IOptions<SendGridOptions>>().Value;
+                return new EmailSender(opt.ApiKey, opt.FromEmail, opt.FromName);
+            });
             return services;
         }
 

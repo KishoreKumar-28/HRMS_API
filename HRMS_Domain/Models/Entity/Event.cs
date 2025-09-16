@@ -33,6 +33,14 @@ public partial class Event
 
     public DateTime? EditedAt { get; set; }
 
+    public bool? IsActive { get; set; }
+
+    public decimal? Latitude { get; set; }
+
+    public decimal? Longitude { get; set; }
+
+    public int? RadiusMeters { get; set; }
+
     public virtual Branch? Branch { get; set; }
 
     public virtual Company Company { get; set; } = null!;

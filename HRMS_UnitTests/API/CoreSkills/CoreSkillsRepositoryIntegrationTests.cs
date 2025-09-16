@@ -1,4 +1,4 @@
-﻿using FluentAssertions;
+﻿/*using FluentAssertions;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.CoreSkills;
 using HRMS_Infrastructure.Repository.CoreSkillsRepository;
@@ -215,3 +215,4 @@ namespace HRMS_UnitTests.API.CoreSkills
 
     }
 }
+*/

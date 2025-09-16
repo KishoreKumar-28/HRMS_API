@@ -205,5 +205,39 @@ namespace HRMS_API.Controllers
                 roles = _me.Roles
             });
         }
+
+        /// <summary>
+        /// Request a password reset link. Token will be emailed to the registered address.
+        /// </summary>
+        [HttpPost("forgot-password")]
+        [AllowAnonymous]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest req, CancellationToken ct)
+        {
+            if (string.IsNullOrWhiteSpace(req.UserNameOrEmailOrEmpCode))
+                return BadRequest("Username or Email required");
+
+            await _auth.ForgotPasswordAsync(req.UserNameOrEmailOrEmpCode, ct);
+            return Ok(new { message = "Password reset link sent to registered email" });
+        }
+
+        /// <summary>
+        /// Reset password using a valid reset token.
+        /// </summary>
+        [HttpPost("reset-password")]
+        [AllowAnonymous]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest req, CancellationToken ct)
+        {
+            if (string.IsNullOrWhiteSpace(req.Token) || string.IsNullOrWhiteSpace(req.NewPassword))
+                return BadRequest("Token and new password are required");
+
+            await _auth.ResetPasswordAsync(req.Token, req.NewPassword, ct);
+            return NoContent();
+        }
+
+
     }
 }
