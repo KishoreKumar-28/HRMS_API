@@ -1,6 +1,7 @@
 ﻿using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Context;
+using HRMS_Domain.Models;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
 
 namespace HRMS_Application.Services.LeaveManagement
@@ -17,10 +18,10 @@ namespace HRMS_Application.Services.LeaveManagement
             _leaveEntitlementService = leaveEntitlementService;
         }
 
-        public async Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(long employeeId)
+        public async Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest)
         {
             // 1. Fetch employee details using employeeId.
-            var employee = await _userManagementService.GetUserListAsync(userId: (int)employeeId);
+            var employee = await _userManagementService.GetUserListAsync(userId: (int)creditLeaveRequest.EmpId);
             var employeeDetails = employee.FirstOrDefault() ?? throw new Exception("Employee not found");
 
             // 2. Determine leave entitlements based on employee type.
@@ -38,7 +39,7 @@ namespace HRMS_Application.Services.LeaveManagement
                     Year = (short)DateTime.UtcNow.Year,
                     TotalAllocated = policy.YearlyLeaveLimit,
                     TotalUsed = 0,
-                    CreatedBy = 0, // This should be set to the system or admin user ID
+                    CreatedBy = creditLeaveRequest.CreatedBy,
                     CreatedAt = DateTime.UtcNow
                 };
                 await _leaveEntitlementService.CreateLeaveEntitlementAsync(newEntitlementDto);
