@@ -1,7 +1,11 @@
 ﻿using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using Microsoft.AspNetCore.Mvc;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace HRMS_API.Controllers.UserManagement
 {
@@ -19,31 +23,46 @@ namespace HRMS_API.Controllers.UserManagement
         }
 
         [HttpGet("GetAllLanguageData")]
-        public async Task<IActionResult> GetLanguageDataList(CancellationToken ct, int? userId = null, int? languageDataId = null, bool? isActive = null)
+        public async Task<IActionResult> GetLanguageDataList(
+            CancellationToken ct,
+            int? userId = null,
+            int? languageDataId = null,
+            bool? isActive = null)
         {
-            if (userId.HasValue && userId <= 0)
-                return BadRequest("userId must be greater than zero.");
-            if (languageDataId.HasValue && languageDataId <= 0)
-                return BadRequest("languageDataId must be greater than zero.");
+            if (!int.TryParse(_user.UserId, out int loggedInUserId))
+            {
+                AppLogger.Warn("[Controller] Invalid or missing User ID in token.");
+                return Unauthorized("Invalid or missing User ID in token.");
+            }
 
-            var result = await _languageDataService.GetLanguageDataListAsync(userId, languageDataId, isActive, ct);
+            IEnumerable<LanguageDataDto> result;
+
+            // Optionally filter for basic users
+            result = await _languageDataService.GetLanguageDataListAsync(userId, languageDataId, isActive, ct);
+
+            AppLogger.Info($"[Controller] UserId={loggedInUserId} fetched language data. Count={result.Count()}");
             return Ok(result);
         }
 
         [HttpPost("create")]
         public async Task<IActionResult> CreateLanguageDataAsync([FromBody] LanguageDatumInDto dto, CancellationToken ct)
         {
-            if (dto == null) return BadRequest("Invalid language data input.");
-            if (!dto.CreatedBy.HasValue || dto.CreatedBy <= 0)
-                return BadRequest("CreatedBy is required.");
+            if (!int.TryParse(_user.UserId, out int loggedInUserId))
+            {
+                AppLogger.Warn("[Controller] Invalid or missing User ID in token.");
+                return Unauthorized("Invalid or missing User ID in token.");
+            }
+
+            dto.CreatedBy = loggedInUserId;
 
             try
             {
-                var result = await _languageDataService.CreateLanguageDataAsync(dto, ct);
+                var result = await _languageDataService.CreateLanguageDataAsync(dto, loggedInUserId, ct);
                 return result ? Ok("Language data created successfully.") : StatusCode(500, "Language data creation failed.");
             }
             catch (Exception ex)
             {
+                AppLogger.Error($"[Controller] Error creating language data: {ex.Message}");
                 return StatusCode(500, ex.Message);
             }
         }
@@ -51,30 +70,47 @@ namespace HRMS_API.Controllers.UserManagement
         [HttpPut("update")]
         public async Task<IActionResult> UpdateLanguageDataAsync([FromBody] LanguageDatumInDto dto, CancellationToken ct)
         {
-            if (dto == null) return BadRequest("Invalid language data input.");
-            if (!dto.EditedBy.HasValue || dto.EditedBy <= 0)
-                return BadRequest("EditedBy is required.");
+            if (!int.TryParse(_user.UserId, out int loggedInUserId))
+            {
+                AppLogger.Warn("[Controller] Invalid or missing User ID in token.");
+                return Unauthorized("Invalid or missing User ID in token.");
+            }
+
+            dto.EditedBy = loggedInUserId;
 
             try
             {
-                var result = await _languageDataService.UpdateLanguageDataAsync(dto, ct);
+                var result = await _languageDataService.UpdateLanguageDataAsync(dto, loggedInUserId, ct);
                 return result ? Ok("Language data updated successfully.") : StatusCode(500, "Language data update failed.");
             }
             catch (Exception ex)
             {
+                AppLogger.Error($"[Controller] Error updating language data: {ex.Message}");
                 return StatusCode(500, ex.Message);
             }
         }
 
         [HttpDelete("delete/{languageDataId}")]
-        public async Task<IActionResult> DeleteLanguageData(int languageDataId, [FromQuery] int deletedBy, [FromQuery] string reason, CancellationToken ct)
+        public async Task<IActionResult> DeleteLanguageData(
+            int languageDataId,
+            [FromQuery] string reason,
+            CancellationToken ct)
         {
-            if (languageDataId <= 0 || deletedBy <= 0)
-                return BadRequest("Invalid languageDataId or deletedBy.");
+            if (!int.TryParse(_user.UserId, out int loggedInUserId))
+            {
+                AppLogger.Warn("[Controller] Invalid or missing User ID in token.");
+                return Unauthorized("Invalid or missing User ID in token.");
+            }
+
+            if (languageDataId <= 0)
+            {
+                AppLogger.Warn("[Controller] Invalid languageDataId received.");
+                return BadRequest("Invalid languageDataId.");
+            }
 
             try
             {
-                var result = await _languageDataService.DeleteLanguageDataAsync(languageDataId, deletedBy, reason, ct);
+                var result = await _languageDataService.DeleteLanguageDataAsync(languageDataId, loggedInUserId, reason, ct);
                 return result ? Ok("Language data deleted successfully.") : StatusCode(500, "Failed to delete language data.");
             }
             catch (KeyNotFoundException ex)
@@ -83,6 +119,7 @@ namespace HRMS_API.Controllers.UserManagement
             }
             catch (Exception ex)
             {
+                AppLogger.Error($"[Controller] Error deleting language data: {ex.Message}");
                 return StatusCode(500, ex.Message);
             }
         }

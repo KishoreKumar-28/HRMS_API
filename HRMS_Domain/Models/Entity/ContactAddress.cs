@@ -50,4 +50,5 @@ public partial class ContactAddress
     public bool? IsActive { get; set; }
 
     public virtual User User { get; set; } = null!;
+
 }

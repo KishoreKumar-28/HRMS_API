@@ -10,10 +10,13 @@ namespace HRMS_Application.Interfaces.UserManagement
             bool? isActive = null,
             CancellationToken ct = default);
 
-        Task<bool> CreateDrivingDataAsync(DrivingDatumInDto dto, CancellationToken ct = default);
+        // Create new driving data
+        Task<bool> CreateDrivingDataAsync(DrivingDatumInDto dto, int loggedInUserId, CancellationToken ct = default);
 
-        Task<bool> UpdateDrivingDataAsync(DrivingDatumInDto dto, CancellationToken ct = default);
+        // Update existing driving data
+        Task<bool> UpdateDrivingDataAsync(DrivingDatumInDto dto, int loggedInUserId, CancellationToken ct = default);
 
-        Task<bool> DeleteDrivingDataAsync(int dlId, int deletedBy, string reasonText, CancellationToken ct = default);
+        // Soft delete driving data
+        Task<bool> DeleteDrivingDataAsync(int dlId, int loggedInUserId, string reasonText, CancellationToken ct = default);
     }
 }

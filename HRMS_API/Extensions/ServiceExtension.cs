@@ -92,13 +92,13 @@ namespace HRMS_API.Extensions
             services.AddScoped<IMaritalData, MaritalDataRepo>();
             services.AddScoped<IMaritalDataService, MaritalDataServices>();
             services.AddScoped<IDrivingData, DrivingDataRepo>();
-            services.AddScoped<IDrivingDataService, DrivingDataServices>();
+            services.AddScoped<IDrivingDataService, DrivingDataService>();
             services.AddScoped<IMedicalData, MedicalDataRepo>();
             services.AddScoped<IMedicalDataService, MedicalDataServices>();
             services.AddScoped<IPassportData, PassportDataRepo>();
             services.AddScoped<IPassportDataService, PassportDataServices>();
             services.AddScoped<ILanguageData, LanguageDataRepo>();
-            services.AddScoped<ILanguageDataService, LanguageDataServices>();
+            services.AddScoped<ILanguageDataService, LanguageDataService>();
             services.AddScoped<ICertificationCourseRepository, CertificationCourseRepository>();
             services.AddScoped<ICertificationCourseService, CertificationCourseService>();
             services.AddScoped<IEmployeeReferenceRepository, EmployeeReferenceRepository>();

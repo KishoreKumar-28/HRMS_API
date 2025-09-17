@@ -1,37 +1,141 @@
 ﻿using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Logging;
+using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement;
-
+using System.Text.Json;
 namespace HRMS_Application.Services.UserManagement
 {
-    public class LanguageDataServices : ILanguageDataService
+    public class LanguageDataService : ILanguageDataService
     {
-        private readonly ILanguageData _languageData;
+        private readonly ILanguageData _languageDataRepo;
+        private readonly IAuditRepository _auditRepository;
 
-        public LanguageDataServices(ILanguageData languageData)
+        public LanguageDataService(ILanguageData languageDataRepo, IAuditRepository auditRepository)
         {
-            _languageData = languageData;
+            _languageDataRepo = languageDataRepo;
+            _auditRepository = auditRepository;
         }
 
         public async Task<IEnumerable<LanguageDataDto>> GetLanguageDataListAsync(
             int? userId = null, int? languageDataId = null, bool? isActive = null, CancellationToken ct = default)
         {
-            return await _languageData.GetLanguageDataListAsync(userId, languageDataId, isActive, ct);
+            AppLogger.Debug($"[Service] Fetching LanguageData. UserId={userId}, LanguageDataId={languageDataId}, IsActive={isActive}");
+            var data = await _languageDataRepo.GetLanguageDataListAsync(userId, languageDataId, isActive, ct);
+            AppLogger.Debug($"[Service] Retrieved {data.Count()} language records.");
+            return data;
         }
 
-        public async Task<bool> CreateLanguageDataAsync(LanguageDatumInDto dto, CancellationToken ct = default)
+        public async Task<bool> CreateLanguageDataAsync(LanguageDatumInDto dto, int loggedInUserId, CancellationToken ct = default)
         {
-            return await _languageData.CreateLanguageDataAsync(dto, ct);
+            if (dto == null) throw new ArgumentNullException(nameof(dto));
+
+            AppLogger.Info($"[Service] Creating language data for UserId={dto.UserId} by UserId={loggedInUserId}");
+
+            var entity = new LanguageDatum
+            {
+                UserId = loggedInUserId,
+                LanguageId = dto.LanguageId,
+                Read = dto.Read,
+                Write = dto.Write,
+                Speak = dto.Speak,
+                IsActive = dto.IsActive,
+                CreatedBy = loggedInUserId,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            await _languageDataRepo.SaveAsync(entity, ct);
+
+            var auditId = await _auditRepository.AddAsync(
+                nameof(LanguageDatum),
+                entity.LanguageDataId.ToString(),
+                null,
+                JsonSerializer.Serialize(entity),
+                "Created new Language Data",
+                loggedInUserId,
+                ct
+            );
+
+            entity.ReasonId = auditId;
+            await _languageDataRepo.UpdateAsync(entity, ct);
+
+            AppLogger.Info($"[Service] LanguageData created successfully. LanguageDataId={entity.LanguageDataId}");
+            return true;
         }
 
-        public async Task<bool> UpdateLanguageDataAsync(LanguageDatumInDto dto, CancellationToken ct = default)
+        public async Task<bool> UpdateLanguageDataAsync(LanguageDatumInDto dto, int loggedInUserId, CancellationToken ct = default)
         {
-            return await _languageData.UpdateLanguageDataAsync(dto, ct);
+            if (dto == null) throw new ArgumentNullException(nameof(dto));
+            if (dto.LanguageDataId <= 0) throw new ArgumentException("LanguageDataId is required.", nameof(dto.LanguageDataId));
+
+            AppLogger.Info($"[Service] Updating LanguageData LanguageDataId={dto.LanguageDataId} by UserId={loggedInUserId}");
+
+            var entity = await _languageDataRepo.GetByIdAsync(dto.LanguageDataId, ct);
+            if (entity == null) throw new KeyNotFoundException($"Language record {dto.LanguageDataId} not found.");
+
+            var oldSnapshot = JsonSerializer.Serialize(entity);
+
+            entity.LanguageId = dto.LanguageId;
+            entity.Read = dto.Read;
+            entity.Write = dto.Write;
+            entity.Speak = dto.Speak;
+            entity.IsActive = dto.IsActive;
+            entity.EditedBy = loggedInUserId;
+            entity.EditedAt = DateTime.UtcNow;
+
+            await _languageDataRepo.UpdateAsync(entity, ct);
+
+            var newSnapshot = JsonSerializer.Serialize(entity);
+            var auditId = await _auditRepository.AddAsync(
+                nameof(LanguageDatum),
+                entity.LanguageDataId.ToString(),
+                oldSnapshot,
+                newSnapshot,
+                dto.ReasonToEdit ?? "Updated language data",
+                loggedInUserId,
+                ct
+            );
+
+            entity.ReasonId = auditId;
+            await _languageDataRepo.UpdateAsync(entity, ct);
+
+            AppLogger.Info($"[Service] LanguageData updated successfully. LanguageDataId={entity.LanguageDataId}");
+            return true;
         }
 
-        public async Task<bool> DeleteLanguageDataAsync(int languageDataId, int deletedBy, string reasonText, CancellationToken ct = default)
+        public async Task<bool> DeleteLanguageDataAsync(int languageDataId, int loggedInUserId, string reasonText, CancellationToken ct = default)
         {
-            return await _languageData.DeleteLanguageDataAsync(languageDataId, deletedBy, reasonText, ct);
+            AppLogger.Info($"[Service] Soft deleting LanguageData LanguageDataId={languageDataId} by UserId={loggedInUserId}");
+
+            var entity = await _languageDataRepo.GetByIdAsync(languageDataId, ct);
+            if (entity == null) throw new KeyNotFoundException($"Language record {languageDataId} not found.");
+
+            var oldSnapshot = JsonSerializer.Serialize(entity);
+
+            entity.IsActive = false;
+            entity.EditedBy = loggedInUserId;
+            entity.EditedAt = DateTime.UtcNow;
+
+            await _languageDataRepo.UpdateAsync(entity, ct);
+
+            var newSnapshot = JsonSerializer.Serialize(entity);
+            var auditId = await _auditRepository.AddAsync(
+                nameof(LanguageDatum),
+                entity.LanguageDataId.ToString(),
+                oldSnapshot,
+                newSnapshot,
+                string.IsNullOrWhiteSpace(reasonText) ? "Soft deleted language data" : reasonText,
+                loggedInUserId,
+                ct
+            );
+
+            entity.ReasonId = auditId;
+            await _languageDataRepo.UpdateAsync(entity, ct);
+
+            AppLogger.Info($"[Service] LanguageData soft deleted successfully. LanguageDataId={languageDataId}");
+            return true;
         }
     }
 }
+

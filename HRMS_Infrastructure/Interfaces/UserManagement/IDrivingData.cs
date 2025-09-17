@@ -1,4 +1,5 @@
 ﻿using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.Entity;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,17 +10,24 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
 {
     public interface IDrivingData
     {
+        // Get list of driving data
         Task<IEnumerable<DrivingDataDto>> GetDrivingDataListAsync(
             int? userId = null,
             int? dlId = null,
             bool? isActive = null,
             CancellationToken ct = default);
 
-        Task<bool> CreateDrivingDataAsync(DrivingDatumInDto dto, CancellationToken ct = default);
+        // Get single driving data by ID
+        Task<DrivingDatum?> GetByIdAsync(int dlId, CancellationToken ct = default);
 
-        Task<bool> UpdateDrivingDataAsync(DrivingDatumInDto dto, CancellationToken ct = default);
+        // Save new driving data
+        Task SaveAsync(DrivingDatum entity, CancellationToken ct = default);
 
-        Task<bool> DeleteDrivingDataAsync(int dlId, int deletedBy, string reasonText, CancellationToken ct = default);
+        // Update existing driving data
+        Task UpdateAsync(DrivingDatum entity, CancellationToken ct = default);
+
+        // Soft delete driving data
+        Task DeleteAsync(DrivingDatum entity, CancellationToken ct = default);
     }
 
 }

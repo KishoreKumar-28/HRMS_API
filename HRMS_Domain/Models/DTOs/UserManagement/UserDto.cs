@@ -253,7 +253,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public DateTime? EditedAt { get; set; }
 
         public long? ReasonId { get; set; }
-        public string ReasonName { get; set; }
+        
 
     }
 
@@ -632,6 +632,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public DateTime? EditedAt { get; set; }
 
         public int? CreatedBy { get; set; }
+       
 
         public int? EditedBy { get; set; }
 
