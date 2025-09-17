@@ -110,7 +110,7 @@ namespace HRMS_Application.Services.UserManagement
                 nameof(PreviousEmployment),
                 entity.Id.ToString(),
                 oldValue: null,
-                newValue: JsonSerializer.Serialize(entity, jsonOptions),
+                newValue: entity,
                 reasonText: "Created new previous employment",
                 userId,
                 ct);
@@ -126,7 +126,7 @@ namespace HRMS_Application.Services.UserManagement
             var entity = await _repo.GetByIdAsync(dto.Id, ct)
                          ?? throw new KeyNotFoundException($"Previous employment record {dto.Id} not found.");
 
-            var oldSnapshot = JsonSerializer.Serialize(entity);
+            var oldSnapshot = entity;
 
             entity.CompanyName = dto.CompanyName;
             entity.FromDate = dto.FromDate;
@@ -146,7 +146,7 @@ namespace HRMS_Application.Services.UserManagement
                 nameof(PreviousEmployment),
                 entity.Id.ToString(),
                 oldSnapshot,
-                JsonSerializer.Serialize(entity),
+                entity,
                 reasonText:"Updated previous employment",
                 userId,
                 ct);
@@ -162,7 +162,7 @@ namespace HRMS_Application.Services.UserManagement
             var entity = await _repo.GetByIdAsync(id, ct)
                          ?? throw new KeyNotFoundException($"Previous employment record {id} not found.");
 
-            var oldSnapshot = JsonSerializer.Serialize(entity);
+            var oldSnapshot = entity;
 
             entity.IsActive = false;
             entity.EditedBy = deletedBy;
@@ -174,7 +174,7 @@ namespace HRMS_Application.Services.UserManagement
                 nameof(PreviousEmployment),
                 entity.Id.ToString(),
                 oldSnapshot,
-                JsonSerializer.Serialize(entity),
+                entity,
                 reasonText ?? "Soft deleted previous employment",
                 deletedBy,
                 ct);

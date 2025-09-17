@@ -131,7 +131,7 @@ namespace HRMS_Application.Services.UserManagement
             var entity = await _repo.GetByIdAsync(dto.FamilyId, ct);
             if (entity == null) throw new KeyNotFoundException($"Family record {dto.FamilyId} not found.");
 
-            var oldSnapshot = JsonSerializer.Serialize(entity);
+            var oldSnapshot = entity;
 
             entity.MemberName = dto.MemberName;
             entity.Relationship = dto.Relationship;
@@ -152,7 +152,7 @@ namespace HRMS_Application.Services.UserManagement
                 nameof(EmployeeFamily),
                 entity.FamilyId.ToString(),
                 oldSnapshot,
-                JsonSerializer.Serialize(entity),
+                entity,
                reasonText: "Updated employee family record",
                 userId,
                 ct
@@ -169,7 +169,7 @@ namespace HRMS_Application.Services.UserManagement
             var entity = await _repo.GetByIdAsync(familyId, ct);
             if (entity == null) throw new KeyNotFoundException($"Family record {familyId} not found.");
 
-            var oldSnapshot = JsonSerializer.Serialize(entity);
+            var oldSnapshot = entity;
 
             entity.IsActive = false;
             entity.EditedBy = deletedBy;
@@ -182,7 +182,7 @@ namespace HRMS_Application.Services.UserManagement
                 nameof(EmployeeFamily),
                 entity.FamilyId.ToString(),
                 oldSnapshot,
-                JsonSerializer.Serialize(entity),
+                entity,
                 reasonText ?? "Soft deleted employee family record",
                 deletedBy,
                 ct

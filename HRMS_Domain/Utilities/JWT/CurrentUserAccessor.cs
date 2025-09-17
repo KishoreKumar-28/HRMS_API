@@ -1,6 +1,7 @@
 ﻿using HRMS_Domain.Models.DTOs.JWT;
 using Microsoft.AspNetCore.Http;
 using System.Globalization;
+using System.Net;
 using System.Security.Claims;
 
 namespace HRMS_Domain.Utilities.JWT
@@ -63,5 +64,7 @@ namespace HRMS_Domain.Utilities.JWT
 
         public string? CompanyName => User?.FindFirst(JwtClaims.CompanyName)?.Value;
         public string? BranchName => User?.FindFirst(JwtClaims.BranchName)?.Value;
+        public IPAddress? IpAddress => _http.HttpContext?.Connection?.RemoteIpAddress;
+        public string UserAgent => _http.HttpContext?.Request?.Headers["User-Agent"].ToString() ?? "unknown";
     }
 }
