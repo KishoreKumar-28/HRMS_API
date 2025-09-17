@@ -37,8 +37,8 @@ namespace HRMS_Infrastructure.Repository.CertificationCourseRepository
 
             _context.CertificationCourses.Add(course);
             await _context.SaveChangesAsync(cancellationToken);
-                                   
-                      
+
+
             await transaction.CommitAsync(cancellationToken);
         }
 
@@ -54,8 +54,8 @@ namespace HRMS_Infrastructure.Repository.CertificationCourseRepository
             var status = await _context.Statuses.FirstOrDefaultAsync(s => s.StatusAction == "Pending" && s.IsActive == true, cancellationToken);
 
             course.StatusId = status.StatusId;
-           
-            await _context.SaveChangesAsync(cancellationToken);                       
+
+            await _context.SaveChangesAsync(cancellationToken);
 
             await transaction.CommitAsync(cancellationToken);
         }
@@ -126,7 +126,7 @@ namespace HRMS_Infrastructure.Repository.CertificationCourseRepository
 
             _context.CertificationCourses.Update(course);
             await _context.SaveChangesAsync(cancellationToken);
-           
+
             await transaction.CommitAsync(cancellationToken);
         }
 
@@ -134,14 +134,14 @@ namespace HRMS_Infrastructure.Repository.CertificationCourseRepository
         public async Task UpdateCertificationCourseStatus(int courseId, int statusId, int userId, CancellationToken cancellationToken = default)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
-          
+
             await _context.SaveChangesAsync(cancellationToken);
 
             await transaction.CommitAsync(cancellationToken);
         }
 
         // HR use
-        public async Task<IEnumerable<CertificationCourse>>GetCertificationCoursesByStatus(int? courseId, int statusId, int userId, CancellationToken cancellationToken = default)
+        public async Task<IEnumerable<CertificationCourse>> GetCertificationCoursesByStatus(int? courseId, int statusId, int userId, CancellationToken cancellationToken = default)
         {
             var status = await _context.Statuses
                 .FirstOrDefaultAsync(s => s.StatusId == statusId && s.IsActive == true, cancellationToken);

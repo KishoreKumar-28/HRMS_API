@@ -3,6 +3,8 @@ using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using HRMS_Domain.Utilities.Pagination;
+using HRMS_Domain.Utilities.Logging;
 
 namespace HRMS_API.Controllers.UserManagement
 {
@@ -21,34 +23,40 @@ namespace HRMS_API.Controllers.UserManagement
 
         [HttpGet("GetAllEmployeeQualifications")]
         public async Task<IActionResult> GetEmployeeQualificationList(
-            CancellationToken ct,
-            int? userId = null,
-            bool? isActive = null)
+     CancellationToken ct,
+     int? userId = null,
+     bool? isActive = null,
+     int pageNo = 1,
+     int pageSize = 10)
         {
             if (userId.HasValue && userId <= 0)
                 return BadRequest("userId must be greater than zero.");
 
+            if (pageNo <= 0)
+                return BadRequest("pageNo must be greater than zero.");
+
+            if (pageSize <= 0)
+                return BadRequest("pageSize must be greater than zero.");
+
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            IEnumerable<EmployeeQualificationDto> result;
+            PagedResult<EmployeeQualificationDto> result;
 
             if (_user.Roles.Contains("Basic User"))
             {
                 // Basic users only see their own qualifications
                 result = await _employeeQualificationService.GetEmployeeQualificationsAsync(
-                    loggedInUserId,
-                    isActive,
-                    ct);
+                    loggedInUserId, isActive, pageNo, pageSize, ct);
             }
             else
             {
-                // Admin/HR/Manager can see by filter
+                // Admin/HR/Manager can filter
                 result = await _employeeQualificationService.GetEmployeeQualificationsAsync(
-                    userId,
-                    isActive,
-                    ct);
+                    userId, isActive, pageNo, pageSize, ct);
             }
+
+            AppLogger.Info($"[Controller] UserId={loggedInUserId} fetched employee qualifications. Count={result.Items.Count()}");
 
             return Ok(result);
         }
