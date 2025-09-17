@@ -1,5 +1,6 @@
 ﻿using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Pagination;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -14,5 +15,15 @@ namespace HRMS_Application.Interfaces.UserManagement
         Task<bool> CreateUserAsync(UserInDto dto, CancellationToken ct = default);
         Task<bool> UpdateUserAsync(UserInDto dto, CancellationToken ct = default);
         Task<bool> DeleteUserAsync(int userId, int deletedBy, string reasonText, CancellationToken ct = default);
+        Task<PagedResult<UserDto>> GetUserListPagedAsync(
+    string? searchText,
+    int pageNo = 1,
+    int pageSize = 10,
+    CancellationToken ct = default);
+        Task<IEnumerable<UserDto>> GetReportListAsync(
+    Guid companyId,
+    int? branchId,
+    int? departmentId,
+    CancellationToken ct);
     }
 }

@@ -1,4 +1,5 @@
 ﻿using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.Entity;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -7,16 +8,12 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
 {
     public interface IMembership
     {
-        Task<IEnumerable<MembershipDto>> GetMembershipListAsync(
-            int? userId = null,
-            int? membershipId = null,
-            bool? isActive = null,
-            CancellationToken ct = default);
+        Task<IEnumerable<Membership>> GetListAsync(
+            int? userId = null, int? membershipId = null, bool? isActive = null, CancellationToken ct = default);
 
-        Task<bool> CreateMembershipAsync(MembershipInDto dto, CancellationToken ct = default);
+        Task<Membership?> GetByIdAsync(int membershipId, CancellationToken ct = default);
+        Task AddAsync(Membership entity, CancellationToken ct = default);
 
-        Task<bool> UpdateMembershipAsync(MembershipInDto dto, CancellationToken ct = default);
-
-        Task<bool> DeleteMembershipAsync(int membershipId, int deletedBy, string reasonText, CancellationToken ct = default);
+        Task UpdateAsync(Membership entity, CancellationToken ct = default);
     }
 }

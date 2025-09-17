@@ -5,6 +5,8 @@ using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using System.Text.Json;
+using HRMS_Domain.Utilities.Pagination;
+
 namespace HRMS_Application.Services.UserManagement
 {
     public class LanguageDataService : ILanguageDataService
@@ -18,13 +20,48 @@ namespace HRMS_Application.Services.UserManagement
             _auditRepository = auditRepository;
         }
 
-        public async Task<IEnumerable<LanguageDataDto>> GetLanguageDataListAsync(
-            int? userId = null, int? languageDataId = null, bool? isActive = null, CancellationToken ct = default)
+        public async Task<PagedResult<LanguageDataDto>> GetLanguageDataListAsync(
+    int? userId = null,
+    int? languageDataId = null,
+    bool? isActive = null,
+    int pageNo = 1,
+    int pageSize = 10,
+    CancellationToken ct = default)
         {
-            AppLogger.Debug($"[Service] Fetching LanguageData. UserId={userId}, LanguageDataId={languageDataId}, IsActive={isActive}");
-            var data = await _languageDataRepo.GetLanguageDataListAsync(userId, languageDataId, isActive, ct);
-            AppLogger.Debug($"[Service] Retrieved {data.Count()} language records.");
-            return data;
+            AppLogger.Debug($"[Service] Fetching LanguageData. UserId={userId}, " +
+                            $"LanguageDataId={languageDataId}, IsActive={isActive}, " +
+                            $"PageNo={pageNo}, PageSize={pageSize}");
+
+            var (data, totalCount) = await _languageDataRepo.GetLanguageDataListAsync(
+                userId, languageDataId, isActive, pageNo, pageSize, ct);
+
+            var result = data.Select(l => new LanguageDataDto
+            {
+                LanguageDataId = l.LanguageDataId,
+                UserId = l.UserId,
+                LanguageId = l.LanguageId,
+                Read = l.Read,
+                Write = l.Write,
+                Speak = l.Speak,
+                IsActive = l.IsActive,
+                CreatedBy = l.CreatedBy,
+                CreatedByName = l.CreatedByNavigation?.UserName,
+                EditedBy = l.EditedBy,
+                EditedByName = l.EditedByNavigation?.UserName,
+                CreatedAt = l.CreatedAt,
+                EditedAt = l.EditedAt,
+                ReasonId = l.ReasonId
+            });
+
+            AppLogger.Debug($"[Service] Retrieved {result.Count()} language records. TotalCount={totalCount}");
+
+            return new PagedResult<LanguageDataDto>
+            {
+                Items = result,
+                TotalCount = totalCount,
+                PageNo = pageNo,
+                PageSize = pageSize
+            };
         }
 
         public async Task<bool> CreateLanguageDataAsync(LanguageDatumInDto dto, int loggedInUserId, CancellationToken ct = default)

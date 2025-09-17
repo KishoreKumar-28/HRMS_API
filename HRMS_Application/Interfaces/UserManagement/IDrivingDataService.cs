@@ -1,4 +1,5 @@
 ﻿using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Utilities.Pagination;
 using static HRMS_Application.Services.UserManagement.DrivingDataService;
 
 namespace HRMS_Application.Interfaces.UserManagement

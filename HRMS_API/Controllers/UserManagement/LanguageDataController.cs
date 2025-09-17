@@ -24,10 +24,11 @@ namespace HRMS_API.Controllers.UserManagement
 
         [HttpGet("GetAllLanguageData")]
         public async Task<IActionResult> GetLanguageDataList(
-            CancellationToken ct,
-            int? userId = null,
-            int? languageDataId = null,
-            bool? isActive = null)
+      CancellationToken ct,
+      int? languageDataId = null,
+      bool? isActive = null,
+      int pageNo = 1,
+      int pageSize = 10)
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
             {
@@ -35,14 +36,15 @@ namespace HRMS_API.Controllers.UserManagement
                 return Unauthorized("Invalid or missing User ID in token.");
             }
 
-            IEnumerable<LanguageDataDto> result;
+            var result = await _languageDataService.GetLanguageDataListAsync(
+                loggedInUserId, languageDataId, isActive, pageNo, pageSize, ct);
 
-            // Optionally filter for basic users
-            result = await _languageDataService.GetLanguageDataListAsync(userId, languageDataId, isActive, ct);
+            AppLogger.Info($"[Controller] UserId={loggedInUserId} fetched language data. " +
+                           $"Count={result.Items.Count()} TotalCount={result.TotalCount}");
 
-            AppLogger.Info($"[Controller] UserId={loggedInUserId} fetched language data. Count={result.Count()}");
             return Ok(result);
         }
+
 
         [HttpPost("create")]
         public async Task<IActionResult> CreateLanguageDataAsync([FromBody] LanguageDatumInDto dto, CancellationToken ct)

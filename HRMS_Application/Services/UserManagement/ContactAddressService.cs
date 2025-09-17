@@ -5,6 +5,7 @@ using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using Microsoft.EntityFrameworkCore;
+using HRMS_Domain.Utilities.Pagination;
 using System.Text.Json;
 
 namespace HRMS_Application.Services.UserManagement;
@@ -20,15 +21,19 @@ public class ContactAddressService : IContactAddressService
         _auditRepository = auditRepository;
     }
 
-    public async Task<IEnumerable<ContactAddressDto>> GetContactAddressListAsync(
-     int? userId = null,
-     int? addressId = null,
-     bool? isActive = null,
-     CancellationToken ct = default)
+    public async Task<PagedResult<ContactAddressDto>> GetContactAddressListAsync(
+    int? userId = null,
+    int? addressId = null,
+    bool? isActive = null,
+    int pageNo = 1,
+    int pageSize = 10,
+    CancellationToken ct = default)
     {
-        AppLogger.Debug($"[Service] Fetching ContactAddresses. UserId={userId}, AddressId={addressId}, IsActive={isActive}");
+        AppLogger.Debug($"[Service] Fetching ContactAddresses. UserId={userId}, AddressId={addressId}, " +
+                        $"IsActive={isActive}, PageNo={pageNo}, PageSize={pageSize}");
 
-        var addresses = await _contactAddressRepo.GetContactAddressListAsync(userId, addressId, isActive, ct);
+        var (addresses, totalCount) = await _contactAddressRepo.GetContactAddressListAsync(
+            userId, addressId, isActive, pageNo, pageSize, ct);
 
         var result = addresses.Select(a => new ContactAddressDto
         {
@@ -44,9 +49,17 @@ public class ContactAddressService : IContactAddressService
             IsActive = a.IsActive
         });
 
-        AppLogger.Debug($"[Service] Retrieved {result.Count()} contact addresses.");
-        return result;
+        AppLogger.Debug($"[Service] Retrieved {result.Count()} contact addresses. TotalCount={totalCount}");
+
+        return new PagedResult<ContactAddressDto>
+        {
+            Items = result,
+            TotalCount = totalCount,
+            PageNo = pageNo,
+            PageSize = pageSize
+        };
     }
+
 
 
     public async Task<bool> CreateContactAddressAsync(ContactAddressInDto dto, int loggedInUserId, CancellationToken ct = default)

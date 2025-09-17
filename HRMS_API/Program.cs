@@ -11,6 +11,8 @@ using Microsoft.OpenApi.Models;
 using HRMS_Domain.Models.DTOs.Attendance;
 using System.Reflection;
 using HRMS_Application.Services.BackgroundService;
+using HRMS_Domain.Models.DTOs.Auth;
+using HRMS_Domain.Models.DTOs.Email;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
@@ -23,6 +25,8 @@ builder.Services.AddGlobalExceptionHandling();
 builder.Services.AddHrmsRateLimiting();
 builder.Services.AddHostedService<LogSyncService>();
 builder.Services.Configure<AttendanceRulesOptions>(builder.Configuration.GetSection("AttendanceRules"));
+builder.Services.Configure<PasswordResetOptions>(builder.Configuration.GetSection("PasswordReset"));
+builder.Services.Configure<SendGridOptions>(builder.Configuration.GetSection("SendGrid"));
 
 
 builder.Services.AddMasterRepository();

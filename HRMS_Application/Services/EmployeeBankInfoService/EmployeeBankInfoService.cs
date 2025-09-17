@@ -52,7 +52,7 @@ namespace HRMS_Application.Services.EmployeeBankInfoService
                 TableConstants.EmployeeBankInfo,
                 entity.BankInfoId.ToString(),
                 null,
-                JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true }),
+                entity,
                 "New Employee Bank Info Added",
                 userId,
                 ct);
@@ -74,7 +74,7 @@ namespace HRMS_Application.Services.EmployeeBankInfoService
             if (entity.UserId != userId)
                 throw new UnauthorizedAccessException("You can only update your own Bank Info.");
 
-            var oldValue = JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true });
+            var oldValue = entity;
 
             entity.EffectiveDate = dto.EffectiveDate;
             entity.PaymentTransaction = dto.PaymentTransaction;
@@ -93,7 +93,7 @@ namespace HRMS_Application.Services.EmployeeBankInfoService
                 TableConstants.EmployeeBankInfo,
                 entity.BankInfoId.ToString(),
                 oldValue,
-                JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true }),
+                entity,
                 "Employee Bank Info Updated",
                 userId,
                 ct);
@@ -125,7 +125,7 @@ namespace HRMS_Application.Services.EmployeeBankInfoService
             if (entity.UserId != userId)
                 throw new UnauthorizedAccessException("You can only delete your own Bank Info.");
 
-            var oldValue = JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true });
+            var oldValue = entity;
 
             entity.IsActive = false;
             entity.EditedBy = userId;
@@ -137,7 +137,7 @@ namespace HRMS_Application.Services.EmployeeBankInfoService
                 TableConstants.EmployeeBankInfo,
                 entity.BankInfoId.ToString(),
                 oldValue,
-                JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true }),
+                entity,
                 "Employee Bank Info Deleted",
                 userId,
                 ct);
@@ -156,7 +156,7 @@ namespace HRMS_Application.Services.EmployeeBankInfoService
             var entity = await _repo.GetByIdAsync(bankInfoId, ct)
                          ?? throw new KeyNotFoundException("Bank info not found.");
 
-            var oldValue = JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true });
+            var oldValue = entity;
 
             entity.StatusId = statusId;
             entity.EditedBy = userId;
@@ -168,7 +168,7 @@ namespace HRMS_Application.Services.EmployeeBankInfoService
                 TableConstants.EmployeeBankInfo,
                 entity.BankInfoId.ToString(),
                 oldValue,
-                JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true }),
+                entity,
                 $"Employee Bank Info Status Updated to {statusId}",
                 userId,
                 ct);

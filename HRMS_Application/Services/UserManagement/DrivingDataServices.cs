@@ -2,6 +2,7 @@
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Logging;
+using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using System.Text.Json;
@@ -64,14 +65,7 @@ namespace HRMS_Application.Services.UserManagement
                 PageSize = pageSize
             };
         }
-        public class PagedResult<T>
-        {
-            public IEnumerable<T> Items { get; set; }
-            public int TotalCount { get; set; }
-            public int PageNo { get; set; }
-            public int PageSize { get; set; }
-        }
-
+        
 
         public async Task<bool> CreateDrivingDataAsync(DrivingDatumInDto dto, int loggedInUserId, CancellationToken ct = default)
         {

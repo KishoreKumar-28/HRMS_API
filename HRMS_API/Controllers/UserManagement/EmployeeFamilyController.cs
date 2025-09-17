@@ -1,6 +1,7 @@
 ﻿using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Pagination;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -21,23 +22,33 @@ namespace HRMS_API.Controllers.UserManagement
 
         [HttpGet("GetAllEmployeeFamilies")]
         public async Task<IActionResult> GetEmployeeFamilyList(
-            CancellationToken ct,
-            int? userId = null,
-            bool? isActive = null)
+     CancellationToken ct,
+     int? userId = null,
+     bool? isActive = null,
+     int pageNo = 1,
+     int pageSize = 10)
         {
             if (userId.HasValue && userId <= 0)
                 return BadRequest("userId must be greater than zero.");
 
+            if (pageNo <= 0)
+                return BadRequest("pageNo must be greater than zero.");
+
+            if (pageSize <= 0)
+                return BadRequest("pageSize must be greater than zero.");
+
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            IEnumerable<EmployeeFamilyDto> result;
+            PagedResult<EmployeeFamilyDto> result;
 
             if (_user.Roles.Contains("Basic User"))
             {
                 result = await _employeeFamilyService.GetEmployeeFamiliesAsync(
                     loggedInUserId,
                     isActive,
+                    pageNo,
+                    pageSize,
                     ct);
             }
             else
@@ -45,6 +56,8 @@ namespace HRMS_API.Controllers.UserManagement
                 result = await _employeeFamilyService.GetEmployeeFamiliesAsync(
                     userId,
                     isActive,
+                    pageNo,
+                    pageSize,
                     ct);
             }
 

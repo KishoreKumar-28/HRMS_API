@@ -11,10 +11,12 @@ public class ContactAddressRepo : IContactAddress
     private readonly HRMSDbContext _dbContext;
     public ContactAddressRepo(HRMSDbContext dbContext) => _dbContext = dbContext;
 
-    public async Task<IEnumerable<ContactAddress>> GetContactAddressListAsync(
+    public async Task<(IEnumerable<ContactAddress> ContactAddresses, int TotalCount)> GetContactAddressListAsync(
      int? userId = null,
      int? addressId = null,
      bool? isActive = null,
+     int pageNo = 1,
+     int pageSize = 10,
      CancellationToken ct = default)
     {
         var query = _dbContext.ContactAddresses
@@ -23,17 +25,24 @@ public class ContactAddressRepo : IContactAddress
             .AsQueryable();
 
         if (userId.HasValue)
-            query = query.Where(ca => ca.UserId == userId);
+            query = query.Where(ca => ca.UserId == userId.Value);
 
         if (addressId.HasValue)
-            query = query.Where(ca => ca.AddressId == addressId);
+            query = query.Where(ca => ca.AddressId == addressId.Value);
 
         if (isActive.HasValue)
-            query = query.Where(ca => ca.IsActive == isActive);
+            query = query.Where(ca => ca.IsActive == isActive.Value);
 
-        return await query.ToListAsync(ct);
+        var totalCount = await query.CountAsync(ct);
+
+        var addresses = await query
+            .OrderBy(ca => ca.AddressId) // order by PK or any column you prefer
+            .Skip((pageNo - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(ct);
+
+        return (addresses, totalCount);
     }
-
 
 
     public async Task<ContactAddress?> GetByIdAsync(int addressId, CancellationToken ct = default)

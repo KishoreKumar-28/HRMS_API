@@ -8,7 +8,14 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
 {
     public interface IPreviousEmployment
     {
-        Task<IEnumerable<PreviousEmployment>> GetAsync(int? userId, int? roleId, int? designationId, bool? isActive, CancellationToken ct);
+        Task<(IEnumerable<PreviousEmployment> PreviousEmployments, int TotalCount)> GetAsync(
+      int? userId = null,
+      int? roleId = null,
+      int? designationId = null,
+      bool? isActive = null,
+      int pageNo = 1,
+      int pageSize = 10,
+      CancellationToken ct = default);
         Task AddAsync(PreviousEmployment entity, CancellationToken ct);
         Task UpdateAsync(PreviousEmployment entity, CancellationToken ct);
         Task<PreviousEmployment?> GetByIdAsync(int id, CancellationToken ct);

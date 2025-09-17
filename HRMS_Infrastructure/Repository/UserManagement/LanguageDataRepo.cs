@@ -19,37 +19,39 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             _dbContext = dbContext;
         }
 
-        public async Task<IEnumerable<LanguageDataDto>> GetLanguageDataListAsync(
-            int? userId = null, int? languageDataId = null, bool? isActive = null, CancellationToken ct = default)
+        public async Task<(IEnumerable<LanguageDatum> LanguageData, int TotalCount)> GetLanguageDataListAsync(
+     int? userId = null,
+     int? languageDataId = null,
+     bool? isActive = null,
+     int pageNo = 1,
+     int pageSize = 10,
+     CancellationToken ct = default)
         {
-            var query = from l in _dbContext.LanguageData
-                        join createdByUser in _dbContext.Users on l.CreatedBy equals createdByUser.UserId into createdByGroup
-                        from createdByUser in createdByGroup.DefaultIfEmpty()
-                        join editedByUser in _dbContext.Users on l.EditedBy equals editedByUser.UserId into editedByGroup
-                        from editedByUser in editedByGroup.DefaultIfEmpty()
-                        where (!userId.HasValue || l.UserId == userId)
-                           && (!languageDataId.HasValue || l.LanguageDataId == languageDataId)
-                           && (!isActive.HasValue || l.IsActive == isActive)
-                        select new LanguageDataDto
-                        {
-                            LanguageDataId = l.LanguageDataId,
-                            UserId = l.UserId,
-                            LanguageId = l.LanguageId,
-                            Read = l.Read,
-                            Write = l.Write,
-                            Speak = l.Speak,
-                            IsActive = l.IsActive,
-                            CreatedBy = l.CreatedBy,
-                            CreatedByName = createdByUser.UserName,
-                            EditedBy = l.EditedBy,
-                            EditedByName = editedByUser.UserName,
-                            CreatedAt = l.CreatedAt,
-                            EditedAt = l.EditedAt,
-                            ReasonId = l.ReasonId
-                        };
+            var query = _dbContext.LanguageData
+                .Include(l => l.CreatedByNavigation)
+                .Include(l => l.EditedByNavigation)
+                .AsQueryable();
 
-            return await query.ToListAsync(ct);
+            if (userId.HasValue)
+                query = query.Where(l => l.UserId == userId.Value);
+
+            if (languageDataId.HasValue)
+                query = query.Where(l => l.LanguageDataId == languageDataId.Value);
+
+            if (isActive.HasValue)
+                query = query.Where(l => l.IsActive == isActive.Value);
+
+            var totalCount = await query.CountAsync(ct);
+
+            var data = await query
+                .OrderBy(l => l.LanguageDataId) // can adjust ordering if needed
+                .Skip((pageNo - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(ct);
+
+            return (data, totalCount);
         }
+
 
         public async Task<LanguageDatum?> GetByIdAsync(int languageDataId, CancellationToken ct = default)
         {

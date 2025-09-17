@@ -18,12 +18,13 @@ namespace HRMS_API.Controllers.UserManagement
             _contactAddressService = contactAddressService;
             _user = user;
         }
-
         [HttpGet("GetAllContactAddresses")]
         public async Task<IActionResult> GetContactAddressList(
             CancellationToken ct,
             int? addressId = null,
-            bool? isActive = null)
+            bool? isActive = null,
+            int pageNo = 1,
+            int pageSize = 10)
         {
             AppLogger.Debug("[Controller] Entering GetAllContactAddresses");
 
@@ -33,17 +34,17 @@ namespace HRMS_API.Controllers.UserManagement
                 return Unauthorized("Invalid or missing User ID in token.");
             }
 
-            IEnumerable<ContactAddressDto> result;
+            var result = await _contactAddressService.GetContactAddressListAsync(
+                loggedInUserId, addressId, isActive, pageNo, pageSize, ct);
 
-            if (_user.Roles.Contains("Basic User"))
-                result = await _contactAddressService.GetContactAddressListAsync(loggedInUserId, addressId, isActive, ct);
-            else
-                result = await _contactAddressService.GetContactAddressListAsync(null, addressId, isActive, ct);
-
-            AppLogger.Info($"[Controller] UserId={loggedInUserId} fetched contact addresses. Count={result.Count()}");
+            AppLogger.Info($"[Controller] UserId={loggedInUserId} fetched contact addresses. " +
+                           $"Count={result.Items.Count()} TotalCount={result.TotalCount}");
             AppLogger.Debug("[Controller] Exiting GetAllContactAddresses");
+
             return Ok(result);
         }
+
+
 
         [HttpPost("create")]
         public async Task<IActionResult> CreateContactAddressAsync([FromBody] ContactAddressInDto dto, CancellationToken ct)

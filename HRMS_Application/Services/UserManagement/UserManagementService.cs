@@ -1,11 +1,14 @@
 ﻿using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Pagination;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.Auth;
 using HRMS_Infrastructure.Interfaces.UserManagement;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.Design;
@@ -184,7 +187,7 @@ namespace HRMS_Application.Services.UserManagement
             };
 
             var userId = await _userManagement.AddAsync(user, ct);
-            var auditId=await _auditRepository.AddAsync(nameof(User), userId.ToString(),null, JsonSerializer.Serialize(user), "Created new user", dto.CreatedBy.Value, ct);
+            var auditId=await _auditRepository.AddAsync(nameof(User), userId.ToString(),null, user, "Created new user", dto.CreatedBy.Value, ct);
             user.ReasonId=auditId;
             await _userManagement.UpdateAsync(user, ct);
             return true;
@@ -212,7 +215,7 @@ namespace HRMS_Application.Services.UserManagement
             if (string.IsNullOrWhiteSpace(normalizedEmail))
                 throw new ArgumentException("Email is required.", nameof(dto.Email));
 
-            var oldUserSnapshot = JsonSerializer.Serialize(user);
+            var oldUserSnapshot = user;
             user.UserName = normalizedUserName;
             user.Email = normalizedEmail;
             user.EmployeeCode = normalizedEmployeeCode;
@@ -243,7 +246,7 @@ namespace HRMS_Application.Services.UserManagement
             await _userManagement.UpdateAsync(user, ct);
 
             var auditId = await _auditRepository.AddAsync(nameof(User), user.UserId.ToString(),
-            oldUserSnapshot, JsonSerializer.Serialize(user), dto.ReasonToEdit ?? "Updated user", dto.EditedBy.Value, ct);
+            oldUserSnapshot, user, dto.ReasonToEdit ?? "Updated user", dto.EditedBy.Value, ct);
             user.ReasonId = auditId;
             await _userManagement.UpdateAsync(user, ct);
             return true;
@@ -255,7 +258,7 @@ namespace HRMS_Application.Services.UserManagement
                 throw new ArgumentException("DeletedBy is required.");
             var user = await _userManagement.GetByIdAsync(userId, ct);
             if (user == null) throw new KeyNotFoundException("User not found.");
-            var oldUserSnapshot = JsonSerializer.Serialize(user);
+            var oldUserSnapshot = user;
             user.IsActive = false;
             user.EditedBy = deletedBy;
             user.EditedAt = DateTime.UtcNow;
@@ -263,11 +266,212 @@ namespace HRMS_Application.Services.UserManagement
             await _userManagement.UpdateAsync(user, ct);
 
             var auditId = await _auditRepository.AddAsync(nameof(User), user.UserId.ToString(),
-            oldUserSnapshot, JsonSerializer.Serialize(user), reasonText ?? "Soft deleted user",deletedBy, ct);
+            oldUserSnapshot, user, reasonText ?? "Soft deleted user",deletedBy, ct);
             user.ReasonId = auditId;
             await _userManagement.UpdateAsync(user, ct);
 
             return true;
         }
+
+        public async Task<PagedResult<UserDto>> GetUserListPagedAsync(
+    string? searchText,
+    int pageNo = 1,
+    int pageSize = 10,
+    CancellationToken ct = default)
+        {
+            var userslist = await _userManagement.GetUserListAsync(
+        companyId: null,
+        branchId: null,
+        userId: null,
+        userName: null,
+        departmentId: null,
+        teamId: null,
+        reportingToId: null,
+        isActive: null,
+        ct: ct);
+
+            var query = userslist.AsQueryable();
+
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                searchText = searchText.ToLower();
+
+                query = query.Where(u =>
+                    //(u.Company != null && u.Company.CompanyId.ToLower().Contains(searchText)) ||
+                    (u.Role != null && u.Role.RoleName.ToLower().Contains(searchText)) ||
+                    (u.Branch != null && u.Branch.BranchName.ToLower().Contains(searchText)) ||
+                    (u.Department != null && u.Department.DepartmentName.ToLower().Contains(searchText)) ||
+                    (u.Team != null && u.Team.TeamName.ToLower().Contains(searchText)) ||
+                    (u.Shift != null && u.Shift.ShiftName.ToLower().Contains(searchText)) ||
+                    u.UserName.ToLower().Contains(searchText) ||
+                    u.Email.ToLower().Contains(searchText) ||
+                    u.EmployeeCode.ToLower().Contains(searchText)
+                );
+            }
+
+
+            var totalCount = query.Count();
+
+
+            var users = query
+    .Skip((pageNo - 1) * pageSize)
+    .Take(pageSize)
+    .ToList();
+
+
+            var reasonIds = users.Where(u => u.ReasonId.HasValue)
+                .Select(u => u.ReasonId!.Value)
+                .Distinct()
+                .ToList();
+
+            var reasons = reasonIds.Any()
+                ? await _auditRepository.GetAuditLogs(reasonIds, ct)
+                : new List<AuditLog>();
+
+            var reasonDict = reasons
+                .DistinctBy(r => r.AuditId)
+                .ToDictionary(r => r.AuditId, r => r.AuditInfo);
+
+           
+            var result = users.Select(u => new UserDto
+            {
+                UserId = u.UserId,
+                UserName = u.UserName,
+                Email = u.Email,
+                EmployeeCode = u.EmployeeCode,
+                RoleId = u.RoleId,
+                RoleName = u.Role?.RoleName,
+                BranchId = u.BranchId,
+                BranchName = u.Branch?.BranchName,
+                DepartmentId = u.DepartmentId,
+                DepartmentName = u.Department?.DepartmentName,
+                TeamId = u.TeamId,
+                TeamName = u.Team?.TeamName,
+                ShiftId = u.ShiftId,
+                ShiftName = u.Shift?.ShiftName,
+                CreatedBy = u.CreatedBy,
+                CreatedByName = u.CreatedByNavigation?.UserName,
+                EditedBy = u.EditedBy,
+                EditedByName = u.EditedByNavigation?.UserName,
+                CreatedAt = u.CreatedAt,
+                EditedAt = u.EditedAt,
+                ReasonId = u.ReasonId,
+                ReasonName = u.ReasonId.HasValue && reasonDict.TryGetValue(u.ReasonId.Value, out var reasonName) ? reasonName : null,
+                IsActive = u.IsActive
+            });
+
+            return new PagedResult<UserDto>
+            {
+                Items = result,
+                TotalCount = totalCount,
+                PageNo = pageNo,
+                PageSize = pageSize
+            };
+        }
+
+        public async Task<IEnumerable<UserDto>> GetReportListAsync(
+    Guid companyId,                  
+    int? branchId,                   
+    int? departmentId,               
+    CancellationToken ct)
+        {
+            if (companyId == Guid.Empty)
+                throw new ArgumentException("CompanyId is required.", nameof(companyId));
+
+            // fetch users with companyId + optional filters
+            var users = await _userManagement.GetUserListAsync(
+                companyId: companyId,
+                branchId: branchId,
+                userId: null,
+                userName: null,
+                departmentId: departmentId,
+                teamId: null,
+                reportingToId: null,
+                isActive: null,
+                ct: ct);
+
+  
+            users = users.Where(u =>
+         !string.IsNullOrWhiteSpace(u.Role?.RoleName) &&
+         !u.Role.RoleName.Contains("user", StringComparison.OrdinalIgnoreCase));
+
+            var reasonIds = users
+                .Where(u => u.ReasonId.HasValue)
+                .Select(u => u.ReasonId!.Value)
+                .Distinct()
+                .ToList();
+
+            var reasons = reasonIds.Any()
+                ? await _auditRepository.GetAuditLogs(reasonIds, ct)
+                : new List<AuditLog>();
+
+            var reasonDict = reasons
+                .DistinctBy(r => r.AuditId)
+                .ToDictionary(r => r.AuditId, r => r.AuditInfo);
+
+            // map to DTO
+            var result = users.Select(u => new UserDto
+            {
+                UserId = u.UserId,
+                UserName = u.UserName,
+                Email = u.Email,
+                EmployeeCode = u.EmployeeCode,
+
+                RoleId = u.RoleId,
+                RoleName = u.Role?.RoleName,
+
+                BranchId = u.BranchId,
+                BranchName = u.Branch?.BranchName,
+
+                DepartmentId = u.DepartmentId,
+                DepartmentName = u.Department?.DepartmentName,
+
+                TeamId = u.TeamId,
+                TeamName = u.Team?.TeamName,
+
+                DesignationId = u.DesignationId,
+                Designation = u.Designation?.DesignationName,
+
+                ReportingTo = u.ReportingTo,
+                ReportingToName = u.ReportingToNavigation?.UserName,
+
+                WeekScheduleId = u.WeekScheduleId,
+                WeekScheduleName = u.WeekSchedule?.ScheduleName,
+                StartDay = u.WeekSchedule?.StartDay,
+                EndDay = u.WeekSchedule?.EndDay,
+
+                ShiftId = u.ShiftId,
+                ShiftName = u.Shift?.ShiftName,
+                StartTime = u.Shift?.StartTime,
+                EndTime = u.Shift?.EndTime,
+
+                CreatedBy = u.CreatedBy,
+                CreatedByName = u.CreatedByNavigation?.UserName,
+
+                EditedBy = u.EditedBy,
+                EditedByName = u.EditedByNavigation?.UserName,
+
+                CreatedAt = u.CreatedAt,
+                EditedAt = u.EditedAt,
+
+                ReasonId = u.ReasonId,
+                ReasonName = u.ReasonId.HasValue && reasonDict.TryGetValue(u.ReasonId.Value, out var reasonName)
+                    ? reasonName
+                    : null,
+
+                IsActive = u.IsActive,
+                IsProbation = u.IsProbation,
+                IsConfirmed = u.IsConfirmed,
+                ConfirmedDate = u.ConfirmedDate,
+                RelievedDate = u.RelievedDate,
+                JoiningDate = u.JoiningDate,
+                ProbationMonths = u.ProbationMonths
+            });
+
+            return result;
+        }
+
+
     }
 }

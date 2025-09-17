@@ -1,13 +1,15 @@
 ﻿using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
-
+using HRMS_Domain.Utilities.Pagination;
 public interface ILanguageData
 {
-    Task<IEnumerable<LanguageDataDto>> GetLanguageDataListAsync(
-             int? userId = null,
-             int? languageDataId = null,
-             bool? isActive = null,
-             CancellationToken ct = default);
+    Task<(IEnumerable<LanguageDatum> LanguageData, int TotalCount)> GetLanguageDataListAsync(
+      int? userId = null,
+      int? languageDataId = null,
+      bool? isActive = null,
+      int pageNo = 1,
+      int pageSize = 10,
+      CancellationToken ct = default);
 
     Task<LanguageDatum?> GetByIdAsync(int languageDataId, CancellationToken ct = default);
 

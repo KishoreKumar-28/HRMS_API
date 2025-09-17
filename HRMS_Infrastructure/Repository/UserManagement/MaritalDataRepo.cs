@@ -16,224 +16,30 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             _hRMSDbContext = hRMSDbContext;
         }
 
-        public async Task<IEnumerable<MaritalDataDto>> GetMaritalDataListAsync(int? userId = null, int? maritalInfoId = null, bool? IsActive = null, CancellationToken ct = default)
+        public async Task<IEnumerable<MaritalDatum>> GetListAsync(int? userId = null, int? maritalInfoId = null, bool? isActive = null, CancellationToken ct = default)
         {
-            var query = from m in _hRMSDbContext.MaritalData
-                        join CreatedByUser in _hRMSDbContext.Users on m.CreatedBy equals CreatedByUser.UserId into CreatedByGroup
-                        from CreatedByUser in CreatedByGroup.DefaultIfEmpty()
-
-                        join editedByUser in _hRMSDbContext.Users on m.EditedBy equals editedByUser.UserId into editedByGroup
-                        from editedByUser in editedByGroup.DefaultIfEmpty()
-
-                        join reason in _hRMSDbContext.AuditLogs on m.ReasonId equals reason.AuditId into reasonGroup
-                        from reason in reasonGroup.DefaultIfEmpty()
-
-                        where (!userId.HasValue || m.UserId == userId)
-                           && (!maritalInfoId.HasValue || m.MaritalInfoId == maritalInfoId)
-                           &&(!IsActive.HasValue || m.IsActive==IsActive)
-                        select new MaritalDataDto
-                        {
-                            MaritalInfoId = m.MaritalInfoId,
-                            UserId = m.UserId,
-                            MaritalStatus = m.MaritalStatus,
-                            WeddingDate = m.WeddingDate,
-                            CreatedBy = m.CreatedBy,
-                            CreatedByName = CreatedByUser.UserName,
-                            EditedBy = m.EditedBy,
-                            EditedByName = editedByUser.UserName,
-                            CreatedAt = (DateTime)m.CreatedAt,
-                            EditedAt = m.EditedAt,
-                            ReasonId = m.ReasonId,
-                            ReasonName = reason.AuditInfo,
-                            IsActive=m.IsActive
-                        };
+            var query = _hRMSDbContext.MaritalData.AsQueryable();
+            if (userId.HasValue) query = query.Where(m => m.UserId == userId.Value);
+            if (maritalInfoId.HasValue) query = query.Where(m => m.MaritalInfoId == maritalInfoId.Value);
+            if (isActive.HasValue) query = query.Where(m => m.IsActive == isActive.Value);
 
             return await query.ToListAsync(ct);
         }
 
-        public async Task<bool> CreateMaritalDataAsync(MaritalDatumInDto dto, CancellationToken ct = default)
+        public async Task<MaritalDatum?> GetByIdAsync(int maritalInfoId, CancellationToken ct = default)
+            => await _hRMSDbContext.MaritalData.FirstOrDefaultAsync(m => m.MaritalInfoId == maritalInfoId, ct);
+
+        public async Task AddAsync(MaritalDatum entity, CancellationToken ct = default)
         {
-            if (dto == null)
-                throw new ArgumentNullException(nameof(dto));
-
-            if (!dto.CreatedBy.HasValue || dto.CreatedBy <= 0)
-                throw new ArgumentException("CreatedBy is required for creating marital data.", nameof(dto.CreatedBy));
-
-            await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
-
-                // Step 1: Create entity
-                var entity = new MaritalDatum
-                {
-                    UserId = dto.UserId,
-                    MaritalStatus = dto.MaritalStatus,
-                    WeddingDate = dto.WeddingDate,
-                    CreatedBy = dto.CreatedBy,
-                    CreatedAt = DateTime.UtcNow,
-                    IsActive = dto.IsActive
-                };
-
-                _hRMSDbContext.MaritalData.Add(entity);
-                await _hRMSDbContext.SaveChangesAsync(ct); // generates MaritalInfoId
-
-                // Step 2: Create reason
-                var reason = new AuditLog
-                {
-                    TableName = nameof(MaritalDatum),
-                    RecordId = entity.MaritalInfoId.ToString(),
-                    OldValue = null,
-                    NewValue = JsonSerializer.Serialize(new
-                    {
-                        entity.UserId,
-                        entity.MaritalStatus,
-                        entity.WeddingDate,
-                        entity.IsActive
-                    }),
-                    AuditInfo = "Created new marital data",
-                    EditBy = dto.CreatedBy,
-                    EditedAt = DateTime.UtcNow
-                };
-
-                _hRMSDbContext.AuditLogs.Add(reason);
-
-                // Step 3: Save reason + link ReasonId
-                await _hRMSDbContext.SaveChangesAsync(ct);
-
-                entity.ReasonId = reason.AuditId;
-                await _hRMSDbContext.SaveChangesAsync(ct);
-
-                await transaction.CommitAsync(ct);
-                return true;
-           
+            _hRMSDbContext.MaritalData.Add(entity);
+            await _hRMSDbContext.SaveChangesAsync(ct);
         }
 
-
-        public async Task<bool> UpdateMaritalDataAsync(MaritalDatumInDto dto, CancellationToken ct = default)
+        public async Task UpdateAsync(MaritalDatum entity, CancellationToken ct = default)
         {
-            if (dto == null)
-                throw new ArgumentNullException(nameof(dto));
-
-            if (dto.MaritalInfoId <= 0)
-                throw new ArgumentException("MaritalInfoId is required for updating marital data.", nameof(dto.MaritalInfoId));
-
-            if (!dto.EditedBy.HasValue || dto.EditedBy <= 0)
-                throw new ArgumentException("EditedBy is required for updating marital data.", nameof(dto.EditedBy));
-
-            var entity = await _hRMSDbContext.MaritalData.FindAsync(new object[] { dto.MaritalInfoId }, ct);
-            if (entity == null)
-                throw new KeyNotFoundException($"Marital record with ID {dto.MaritalInfoId} not found.");
-
-            var oldSnapshot = JsonSerializer.Serialize(new
-            {
-                entity.MaritalInfoId,
-                entity.UserId,
-                entity.MaritalStatus,
-                entity.WeddingDate,
-                entity.IsActive
-            });
-
-            // Apply updates
-            entity.UserId = dto.UserId;
-            entity.MaritalStatus = dto.MaritalStatus;
-            entity.WeddingDate = dto.WeddingDate;
-            entity.EditedBy = dto.EditedBy;
-            entity.EditedAt = DateTime.UtcNow;
-
-            var newSnapshot = JsonSerializer.Serialize(new
-            {
-                entity.MaritalInfoId,
-                entity.UserId,
-                entity.MaritalStatus,
-                entity.WeddingDate,
-                entity.IsActive
-            });
-
-            await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
-
-          
-                // Add reason log in the same unit of work
-                var reason = new AuditLog
-                {
-                    TableName = nameof(MaritalDatum),
-                    RecordId = entity.MaritalInfoId.ToString(),
-                    OldValue = oldSnapshot,
-                    NewValue = newSnapshot,
-                    AuditInfo = dto.ReasonToEdit ?? "Updated marital data",
-                    EditBy = dto.EditedBy,
-                    EditedAt = DateTime.UtcNow
-                };
-
-                _hRMSDbContext.AuditLogs.Add(reason);
-
-                // Save entity update + reason in one go
-                await _hRMSDbContext.SaveChangesAsync(ct);
-
-                // Link back ReasonId
-                entity.ReasonId = reason.AuditId;
-                await _hRMSDbContext.SaveChangesAsync(ct);
-
-                await transaction.CommitAsync(ct);
-                return true;
-           
+            _hRMSDbContext.MaritalData.Update(entity);
+            await _hRMSDbContext.SaveChangesAsync(ct);
         }
-
-
-        public async Task<bool> DeleteMaritalDataAsync(int maritalInfoId, int deletedBy, string reasonText, CancellationToken ct = default)
-        {
-            var entity = await _hRMSDbContext.MaritalData.FindAsync(new object[] { maritalInfoId }, ct);
-            if (entity == null)
-                throw new KeyNotFoundException($"Marital data with ID {maritalInfoId} not found.");
-
-            var oldSnapshot = JsonSerializer.Serialize(new
-            {
-                entity.MaritalInfoId,
-                entity.UserId,
-                entity.MaritalStatus,
-                entity.WeddingDate,
-                entity.IsActive
-            });
-
-            // Soft delete
-            entity.IsActive = false;
-            entity.EditedAt = DateTime.UtcNow;
-            entity.EditedBy = deletedBy;
-
-            var newSnapshot = JsonSerializer.Serialize(new
-            {
-                entity.MaritalInfoId,
-                entity.UserId,
-                entity.MaritalStatus,
-                entity.WeddingDate,
-                entity.IsActive
-            });
-
-            await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(ct);
-
-                // Reason log
-                var reason = new AuditLog
-                {
-                    TableName = nameof(MaritalDatum),
-                    RecordId = entity.MaritalInfoId.ToString(),
-                    OldValue = oldSnapshot,
-                    NewValue = newSnapshot,
-                    AuditInfo = string.IsNullOrWhiteSpace(reasonText) ? "Soft deleted marital data." : reasonText,
-                    EditBy = deletedBy,
-                    EditedAt = DateTime.UtcNow
-                };
-
-                _hRMSDbContext.AuditLogs.Add(reason);
-
-                // Save both entity update + reason together
-                await _hRMSDbContext.SaveChangesAsync(ct);
-
-                // Link reason back to entity
-                entity.ReasonId = reason.AuditId;
-                await _hRMSDbContext.SaveChangesAsync(ct);
-
-                await transaction.CommitAsync(ct);
-                return true;
-           
-        }
-
 
     }
 }

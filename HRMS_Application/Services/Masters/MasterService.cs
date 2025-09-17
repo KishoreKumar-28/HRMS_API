@@ -82,7 +82,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(Role),
                 role.RoleId.ToString(),
                 null,
-                JsonSerializer.Serialize(role),
+                role,
                 "Role Created",
                 userId,
                 ct);
@@ -114,7 +114,7 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException($"Role with Id {id} not found for update in this company.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(role);
+            var oldValueJson = role;
 
             role.RoleName = roleName;
             role.EditedBy = userId;
@@ -122,7 +122,7 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.UpdateRoleAsync(role, ct);
 
-            var newValueJson = JsonSerializer.Serialize(role);
+            var newValueJson = role;
 
             var auditId = await _auditRepository.AddAsync(
                 nameof(Role),
@@ -154,7 +154,7 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException($"Role with Id {id} not found for deletion.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(role);
+            var oldValueJson = role;
 
             role.IsActive = false;
             role.EditedBy = userId;
@@ -162,7 +162,7 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.UpdateRoleAsync(role, ct);
 
-            var newValueJson = JsonSerializer.Serialize(role);
+            var newValueJson = role;
 
             var auditId = await _auditRepository.AddAsync(
                 nameof(Role),
@@ -221,7 +221,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(Country),
                 country.CountryId.ToString(),
                 null,
-                JsonSerializer.Serialize(country),
+                country,
                 "Country Created",
                 userId,
                 ct);
@@ -253,7 +253,7 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException($"Country with Id {id} not found for update.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(country);
+            var oldValueJson = country;
 
             country.CountryName = countryName;
             country.EditedBy = userId;
@@ -261,7 +261,7 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.UpdateCountryAsync(country, ct);
 
-            var newValueJson = JsonSerializer.Serialize(country);
+            var newValueJson = country;
 
             var auditId = await _auditRepository.AddAsync(
                 nameof(Country),
@@ -294,7 +294,7 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException($"Country with Id {id} not found for deletion.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(country);
+            var oldValueJson = country;
 
             country.IsActive = false;
             country.EditedBy = userId;
@@ -302,7 +302,7 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.UpdateCountryAsync(country, ct);
 
-            var newValueJson = JsonSerializer.Serialize(country);
+            var newValueJson = country;
 
             var auditId = await _auditRepository.AddAsync(
                 nameof(Country),
@@ -361,7 +361,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(State),
                 state.StateId.ToString(),
                 null,
-                JsonSerializer.Serialize(state),
+                state,
                 reasonText: "State Created",
                 userId,
                 ct);
@@ -393,7 +393,7 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException($"State with Id {id} not found for update.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(state);
+            var oldValueJson = state;
 
             state.StateName = stateName;
             state.EditedBy = userId;
@@ -401,7 +401,7 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.UpdateStateAsync(state, ct);
 
-            var newValueJson = JsonSerializer.Serialize(state);
+            var newValueJson = state;
 
             var auditId = await _auditRepository.AddAsync(
                 nameof(State),
@@ -433,7 +433,7 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException($"State with Id {id} not found for deletion.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(state);
+            var oldValueJson = state;
 
             state.IsActive = false;
             state.EditedBy = userId;
@@ -441,7 +441,7 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.UpdateStateAsync(state, ct);
 
-            var newValueJson = JsonSerializer.Serialize(state);
+            var newValueJson = state;
 
             var auditId = await _auditRepository.AddAsync(
                 nameof(State),
@@ -500,7 +500,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(City),
                 city.CityId.ToString(),
                 null,
-                JsonSerializer.Serialize(city),
+                city,
                 "City Created",
                 userId,
                 ct);
@@ -532,7 +532,7 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException($"City with Id {id} not found for update.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(city);
+            var oldValueJson = city;
 
             city.CityName = cityName;
             city.EditedBy = userId;
@@ -540,7 +540,7 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.UpdateCityAsync(city, ct);
 
-            var newValueJson = JsonSerializer.Serialize(city);
+            var newValueJson = city;
 
             var auditId = await _auditRepository.AddAsync(
                 nameof(City),
@@ -572,7 +572,7 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException($"City with Id {id} not found for deletion.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(city);
+            var oldValueJson = city;
 
             city.IsActive = false;
             city.EditedBy = userId;
@@ -580,7 +580,7 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.UpdateCityAsync(city, ct);
 
-            var newValueJson = JsonSerializer.Serialize(city);
+            var newValueJson = city;
 
             var auditId = await _auditRepository.AddAsync(
                 nameof(City),
@@ -642,7 +642,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(Department),
                 department.DepartmentId.ToString(),
                 null,
-                JsonSerializer.Serialize(department),
+                department,
                 "Department Created",
                 userId,
                 ct);
@@ -677,7 +677,7 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException($"Department '{departmentName}' already exists for this company.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(department);
+            var oldValueJson = department;
 
             department.DepartmentName = departmentName;
             department.EditedBy = userId;
@@ -685,7 +685,7 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.UpdateDepartmentAsync(department, ct);
 
-            var newValueJson = JsonSerializer.Serialize(department);
+            var newValueJson = department;
 
             var auditId = await _auditRepository.AddAsync(
                 nameof(Department),
@@ -717,7 +717,7 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException($"Department with Id {id} not found for this company.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(department);
+            var oldValueJson = department;
 
             department.IsActive = false;
             department.EditedBy = userId;
@@ -725,7 +725,7 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.UpdateDepartmentAsync(department, ct);
 
-            var newValueJson = JsonSerializer.Serialize(department);
+            var newValueJson = department;
 
             var auditId = await _auditRepository.AddAsync(
                 nameof(Department),
@@ -788,7 +788,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(Designation),
                 designation.DesignationId.ToString(),
                 null,
-                JsonSerializer.Serialize(designation),
+                designation,
                 "Designation Created",
                 userId,
                 ct);
@@ -822,7 +822,7 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException($"Designation '{designationName}' already exists for this company.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(designation);
+            var oldValueJson = designation;
 
             designation.DesignationName = designationName;
             designation.EditedBy = userId;
@@ -830,7 +830,7 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.UpdateDesignationAsync(designation, ct);
 
-            var newValueJson = JsonSerializer.Serialize(designation);
+            var newValueJson = designation;
 
             var auditId = await _auditRepository.AddAsync(
                 nameof(Designation),
@@ -862,7 +862,7 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException($"Designation with Id {id} not found for this company.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(designation);
+            var oldValueJson = designation;
 
             designation.IsActive = false;
             designation.EditedBy = userId;
@@ -870,7 +870,7 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.UpdateDesignationAsync(designation, ct);
 
-            var newValueJson = JsonSerializer.Serialize(designation);
+            var newValueJson = designation;
 
             var auditId = await _auditRepository.AddAsync(
                 nameof(Designation),
@@ -931,7 +931,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(Language),
                 language.LanguageId.ToString(),
                 null,
-                JsonSerializer.Serialize(language),
+                language,
                 "Language Created",
                 userId,
                 ct);
@@ -963,7 +963,7 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException($"Language with Id {id} not found.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(language);
+            var oldValueJson = language;
 
             language.LanguageName = languageName;
             language.EditedBy = userId;
@@ -971,7 +971,7 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.UpdateLanguageAsync(language, ct);
 
-            var newValueJson = JsonSerializer.Serialize(language);
+            var newValueJson = language;
 
             var auditId = await _auditRepository.AddAsync(
                 nameof(Language),
@@ -1003,7 +1003,7 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException($"Language with Id {id} not found.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(language);
+            var oldValueJson = language;
 
             language.IsActive = false;
             language.EditedBy = userId;
@@ -1011,7 +1011,7 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.UpdateLanguageAsync(language, ct);
 
-            var newValueJson = JsonSerializer.Serialize(language);
+            var newValueJson = language;
 
             var auditId = await _auditRepository.AddAsync(
                 nameof(Language),
@@ -1074,7 +1074,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(Team),
                 team.TeamId.ToString(),
                 oldValue: null,
-                newValue: JsonSerializer.Serialize(team),
+                newValue: team,
                 reasonText: "Team Created",
                 userId,
                 ct
@@ -1110,7 +1110,7 @@ namespace HRMS_Application.Services.Masters
                 return false;
             }
 
-            var oldValueJson = JsonSerializer.Serialize(team);
+            var oldValueJson = team;
 
             team.TeamName = teamName;
             team.EditedBy = userId;
@@ -1122,7 +1122,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(Team),
                 team.TeamId.ToString(),
                 oldValueJson,
-                JsonSerializer.Serialize(team),
+                team,
                 "Team Updated",
                 userId,
                 ct
@@ -1152,7 +1152,7 @@ namespace HRMS_Application.Services.Masters
                 return false;
             }
 
-            var oldValueJson = JsonSerializer.Serialize(team);
+            var oldValueJson = team;
 
             team.IsActive = false;
             team.EditedBy = userId;
@@ -1164,7 +1164,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(Team),
                 team.TeamId.ToString(),
                 oldValueJson,
-                JsonSerializer.Serialize(team),
+                team,
                 "Team marked as inactive (soft delete)",
                 userId,
                 ct
@@ -1270,7 +1270,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(Shift),
                 savedShift.ShiftId.ToString(),
                 oldValue: null,
-                newValue: JsonSerializer.Serialize(savedShift),
+                newValue: entity,
                 reasonText: "Created new shift record",
                 userId,
                 ct
@@ -1297,7 +1297,7 @@ namespace HRMS_Application.Services.Masters
                 throw new KeyNotFoundException($"Shift record {dto.ShiftId} not found.");
             }
 
-            var oldSnapshot = JsonSerializer.Serialize(entity);
+            var oldSnapshot = entity;
 
             // Update entity
             entity.ShiftCode = dto.ShiftCode;
@@ -1324,7 +1324,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(Shift),
                 entity.ShiftId.ToString(),
                 oldSnapshot,
-                JsonSerializer.Serialize(entity),
+                entity,
                 dto.ReasonToEdit ?? "Updated shift record",
                 userId,
                 ct
@@ -1352,7 +1352,7 @@ namespace HRMS_Application.Services.Masters
                 throw new KeyNotFoundException($"Shift record {shiftId} not found.");
             }
 
-            var oldSnapshot = JsonSerializer.Serialize(entity);
+            var oldSnapshot = entity;
 
             // Soft delete
             entity.IsActive = false;
@@ -1369,8 +1369,8 @@ namespace HRMS_Application.Services.Masters
                 nameof(Shift),
                 entity.ShiftId.ToString(),
                 oldSnapshot,
-                JsonSerializer.Serialize(entity),
-                string.IsNullOrWhiteSpace(reasonText) ? "Soft deleted shift record" : reasonText,
+                entity,
+                reasonText ?? "Soft deleted shift record",
                 deletedBy,
                 ct
             );
@@ -1427,7 +1427,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(AchievementType),
                 entity.AchievementTypeId.ToString(),
                 oldValue: null,
-                newValue: JsonSerializer.Serialize(entity),
+                newValue: entity,
                 reasonText: "Achievement Type Created",
                 userId,
                 ct
@@ -1467,7 +1467,7 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException($"Achievement type '{typeName}' already exists.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(entity);
+            var oldValueJson = entity;
 
             entity.TypeName = typeName;
             entity.EditedBy = userId;
@@ -1481,7 +1481,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(AchievementType),
                 entity.AchievementTypeId.ToString(),
                 oldValueJson,
-                JsonSerializer.Serialize(entity),
+                entity,
                 "Achievement Type Updated",
                 userId,
                 ct
@@ -1506,7 +1506,7 @@ namespace HRMS_Application.Services.Masters
                 throw new KeyNotFoundException($"Achievement Type with Id {id} not found.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(entity);
+            var oldValueJson = entity;
 
             entity.IsActive = false;
             entity.EditedBy = userId;
@@ -1520,7 +1520,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(AchievementType),
                 entity.AchievementTypeId.ToString(),
                 oldValueJson,
-                JsonSerializer.Serialize(entity),
+                entity,
                 "Achievement Type marked as inactive (soft delete)",
                 userId,
                 ct
@@ -1656,7 +1656,7 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException($"Menu '{menuDto.MenuName}' already exists under the same parent.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(entity);
+            var oldValueJson = entity;
 
             // Apply updates
             entity.MenuName = menuDto.MenuName;
@@ -1675,7 +1675,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(Menu),
                 entity.MenuId.ToString(),
                 oldValueJson,
-                JsonSerializer.Serialize(entity),
+                entity,
                 "Menu Updated",
                 userId,
                 ct
@@ -1858,7 +1858,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(MenuTransaction),
                 entity.MenuTransactionId.ToString(),
                 oldValue,
-                JsonSerializer.Serialize(entity),
+                entity,
                 reasonText: "Menu Transaction marked inactive (soft delete)",
                 userId,
                 ct
@@ -1924,7 +1924,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(MasterMetum),
                 entity.MasterId.ToString(),
                 oldValue: null,
-                newValue: JsonSerializer.Serialize(entity),
+                newValue: entity,
                 reasonText: "MasterMeta Created",
                 userId,
                 ct
@@ -1960,7 +1960,7 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException($"MasterMeta '{dto.MasterName}' already exists.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(entity);
+            var oldValueJson = entity;
 
             entity.MasterName = dto.MasterName;
             entity.ColumnName = dto.ColumnName;
@@ -1978,7 +1978,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(MasterMetum),
                 entity.MasterId.ToString(),
                 oldValueJson,
-                JsonSerializer.Serialize(entity),
+                entity,
                 "MasterMeta Updated",
                 userId,
                 ct
@@ -2004,7 +2004,7 @@ namespace HRMS_Application.Services.Masters
                 return false;
             }
 
-            var oldValueJson = JsonSerializer.Serialize(entity);
+            var oldValueJson = entity;
 
             entity.IsActive = false;
             entity.EditedBy = userId;
@@ -2016,7 +2016,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(MasterMetum),
                 entity.MasterId.ToString(),
                 oldValueJson,
-                JsonSerializer.Serialize(entity),
+                entity,
                 "MasterMeta marked as inactive (soft delete)",
                 userId,
                 ct
@@ -2075,7 +2075,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(ShiftType),
                 entity.ShiftTypeId.ToString(),
                 oldValue: null,
-                newValue: JsonSerializer.Serialize(entity),
+                newValue: entity,
                 reasonText: "ShiftType Created",
                 userId,
                 ct
@@ -2112,7 +2112,7 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException($"ShiftType '{shiftTypeName}' already exists.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(entity);
+            var oldValueJson = entity;
 
             entity.ShiftTypeName = shiftTypeName;
             entity.EditedBy = userId;
@@ -2128,7 +2128,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(ShiftType),
                 entity.ShiftTypeId.ToString(),
                 oldValueJson,
-                JsonSerializer.Serialize(entity),
+                entity,
                 "ShiftType Updated",
                 userId,
                 ct
@@ -2155,7 +2155,7 @@ namespace HRMS_Application.Services.Masters
                 return false;
             }
 
-            var oldValueJson = JsonSerializer.Serialize(entity);
+            var oldValueJson = entity;
 
             entity.IsActive = false;
             entity.EditedBy = userId;
@@ -2167,7 +2167,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(ShiftType),
                 entity.ShiftTypeId.ToString(),
                 oldValueJson,
-                JsonSerializer.Serialize(entity),
+                entity,
                 "ShiftType marked as inactive (soft delete)",
                 userId,
                 ct
