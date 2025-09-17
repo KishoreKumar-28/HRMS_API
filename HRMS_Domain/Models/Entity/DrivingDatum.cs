@@ -39,5 +39,9 @@ public partial class DrivingDatum
 
     public long? ReasonId { get; set; }
 
+    public virtual User? CreatedByNavigation { get; set; }
+
+    public virtual User? EditedByNavigation { get; set; }
+
     public virtual User User { get; set; } = null!;
 }

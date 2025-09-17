@@ -21,17 +21,21 @@ public partial class Company
 
     public long? ReasonId { get; set; }
 
+    public virtual ICollection<AttendancePolicy> AttendancePolicies { get; set; } = new List<AttendancePolicy>();
+
     public virtual ICollection<BranchAddress> BranchAddresses { get; set; } = new List<BranchAddress>();
 
     public virtual ICollection<Branch> Branches { get; set; } = new List<Branch>();
+
+    public virtual User? CreatedByNavigation { get; set; }
 
     public virtual ICollection<Department> Departments { get; set; } = new List<Department>();
 
     public virtual ICollection<Designation> Designations { get; set; } = new List<Designation>();
 
-    public virtual ICollection<EventAttendee> EventAttendees { get; set; } = new List<EventAttendee>();
+    public virtual User? EditedByNavigation { get; set; }
 
-    public virtual ICollection<EventPost> EventPosts { get; set; } = new List<EventPost>();
+    public virtual ICollection<EventFeedback> EventFeedbacks { get; set; } = new List<EventFeedback>();
 
     public virtual ICollection<EventType> EventTypes { get; set; } = new List<EventType>();
 

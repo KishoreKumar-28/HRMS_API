@@ -29,6 +29,10 @@ public partial class LanguageDatum
 
     public long? ReasonId { get; set; }
 
+    public virtual User? CreatedByNavigation { get; set; }
+
+    public virtual User? EditedByNavigation { get; set; }
+
     public virtual Language Language { get; set; } = null!;
 
     public virtual User User { get; set; } = null!;

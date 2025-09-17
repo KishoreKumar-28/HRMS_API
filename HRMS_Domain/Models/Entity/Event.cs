@@ -41,13 +41,15 @@ public partial class Event
 
     public int? RadiusMeters { get; set; }
 
+    public string? Content { get; set; }
+
+    public string? MediaUrl { get; set; }
+
     public virtual Branch? Branch { get; set; }
 
     public virtual Company Company { get; set; } = null!;
 
-    public virtual ICollection<EventAttendee> EventAttendees { get; set; } = new List<EventAttendee>();
-
-    public virtual ICollection<EventPost> EventPosts { get; set; } = new List<EventPost>();
+    public virtual ICollection<EventFeedback> EventFeedbacks { get; set; } = new List<EventFeedback>();
 
     public virtual User? User { get; set; }
 }
