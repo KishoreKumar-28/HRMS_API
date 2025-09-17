@@ -161,6 +161,10 @@ namespace HRMS_API.Extensions
             services.AddScoped<ILeaveEntitlementRepository, LeaveEntitlementRepository>();
             services.AddScoped<ILeaveEntitlementService, LeaveEntitlementService>();
             services.AddScoped<ILeaveManagerService, LeaveManagerService>();
+            services.AddScoped<IAttendancePolicyService, AttendancePolicyService>();
+            services.AddScoped<IAttendancePolicyRepository, AttendancePolicyRepository>();
+            services.AddScoped<IEmployeeAttendancePolicyService, EmployeeAttendancePolicyService>();
+            services.AddScoped<IEmployeeAttendancePolicyRepository, EmployeeAttendancePolicyRepository>();
             return services;
         }
 
