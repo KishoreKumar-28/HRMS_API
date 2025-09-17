@@ -19,17 +19,59 @@ namespace HRMS_Application.Services.UserManagement
             _auditRepository = auditRepository;
         }
 
-        public async Task<IEnumerable<DrivingDataDto>> GetDrivingDataListAsync(
-            int? userId = null,
-            int? dlId = null,
-            bool? isActive = null,
-            CancellationToken ct = default)
+        public async Task<PagedResult<DrivingDataDto>> GetDrivingDataListAsync(
+    int? userId = null,
+    int? dlId = null,
+    bool? isActive = null,
+    int pageNo = 1,
+    int pageSize = 10,
+    CancellationToken ct = default)
         {
-            AppLogger.Debug($"[Service] Fetching DrivingData. UserId={userId}, DlId={dlId}, IsActive={isActive}");
-            var data = await _drivingDataRepo.GetDrivingDataListAsync(userId, dlId, isActive, ct);
-            AppLogger.Debug($"[Service] Retrieved {data.Count()} driving records.");
-            return data;
+            AppLogger.Debug($"[Service] Fetching DrivingData. UserId={userId}, DlId={dlId}, IsActive={isActive}, PageNo={pageNo}, PageSize={pageSize}");
+
+            var (data, totalCount) = await _drivingDataRepo.GetDrivingDataListAsync(userId, dlId, isActive, pageNo, pageSize, ct);
+
+            var result = data.Select(d => new DrivingDataDto
+            {
+                Dlid = d.Dlid,
+                UserId = d.UserId,
+                HasLicense = d.HasLicense,
+                TwoWheeler = d.TwoWheeler,
+                FourWheeler = d.FourWheeler,
+                National = d.National,
+                International = d.International,
+                LicenseNo = d.LicenseNo,
+                PlaceOfIssue = d.PlaceOfIssue,
+                ValidMonth = d.ValidMonth,
+                ValidYear = d.ValidYear,
+                IsActive = d.IsActive,
+                CreatedBy = d.CreatedBy,
+                CreatedByName = d.CreatedByNavigation?.UserName,
+                EditedBy = d.EditedBy,
+                EditedByName = d.EditedByNavigation?.UserName,
+                CreatedAt = d.CreatedAt,
+                EditedAt = d.EditedAt,
+                ReasonId = d.ReasonId
+            });
+
+            AppLogger.Debug($"[Service] Retrieved {result.Count()} driving records. TotalCount={totalCount}");
+
+            return new PagedResult<DrivingDataDto>
+            {
+                Items = result,
+                TotalCount = totalCount,
+                PageNo = pageNo,
+                PageSize = pageSize
+            };
         }
+        public class PagedResult<T>
+        {
+            public IEnumerable<T> Items { get; set; }
+            public int TotalCount { get; set; }
+            public int PageNo { get; set; }
+            public int PageSize { get; set; }
+        }
+
 
         public async Task<bool> CreateDrivingDataAsync(DrivingDatumInDto dto, int loggedInUserId, CancellationToken ct = default)
         {

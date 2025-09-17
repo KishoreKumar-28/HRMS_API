@@ -24,9 +24,11 @@ namespace HRMS_API.Controllers.UserManagement
 
         [HttpGet("GetAllDrivingData")]
         public async Task<IActionResult> GetDrivingDataList(
-            CancellationToken ct,
-            int? dlId = null,
-            bool? isActive = null)
+     CancellationToken ct,
+     int? dlId = null,
+     bool? isActive = null,
+     int pageNo = 1,
+     int pageSize = 10)
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
             {
@@ -34,14 +36,21 @@ namespace HRMS_API.Controllers.UserManagement
                 return Unauthorized("Invalid or missing User ID in token.");
             }
 
-            IEnumerable<DrivingDataDto> result;
+            var result = await _drivingDataService.GetDrivingDataListAsync(
+                userId: loggedInUserId,
+                dlId: dlId,
+                isActive: isActive,
+                pageNo: pageNo,
+                pageSize: pageSize,
+                ct: ct);
 
-            // Optionally, you can filter for basic users
-            result = await _drivingDataService.GetDrivingDataListAsync(loggedInUserId, dlId, isActive, ct);
+            AppLogger.Info($"[Controller] UserId={loggedInUserId} fetched driving data. " +
+                           $"Count={result.Items.Count()} / Total={result.TotalCount}, " +
+                           $"PageNo={pageNo}, PageSize={pageSize}");
 
-            AppLogger.Info($"[Controller] UserId={loggedInUserId} fetched driving data. Count={result.Count()}");
             return Ok(result);
         }
+
 
         [HttpPost("create")]
         public async Task<IActionResult> CreateDrivingDataAsync([FromBody] DrivingDatumInDto dto, CancellationToken ct)

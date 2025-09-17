@@ -19,6 +19,8 @@ public partial class LeaveEntitlement
 
     public short TotalUsed { get; set; }
 
+    public bool IsActive { get; set; }
+
     public int CreatedBy { get; set; }
 
     public int? EditedBy { get; set; }

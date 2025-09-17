@@ -49,6 +49,9 @@ public partial class ContactAddress
 
     public bool? IsActive { get; set; }
 
-    public virtual User User { get; set; } = null!;
+    public virtual User? CreatedByNavigation { get; set; }
 
+    public virtual User? EditedByNavigation { get; set; }
+
+    public virtual User User { get; set; } = null!;
 }

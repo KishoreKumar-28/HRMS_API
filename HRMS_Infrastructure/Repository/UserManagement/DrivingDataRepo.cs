@@ -16,44 +16,37 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             _dbContext = dbContext;
         }
 
-        public async Task<IEnumerable<DrivingDataDto>> GetDrivingDataListAsync(
+        public async Task<(IEnumerable<DrivingDatum> DrivingData, int TotalCount)> GetDrivingDataListAsync(
      int? userId = null,
      int? dlId = null,
      bool? isActive = null,
+     int pageNo = 1,
+     int pageSize = 10,
      CancellationToken ct = default)
         {
-            var query = from d in _dbContext.DrivingData
-                        join createdByUser in _dbContext.Users on d.CreatedBy equals createdByUser.UserId into createdByGroup
-                        from createdByUser in createdByGroup.DefaultIfEmpty()
-                        join editedByUser in _dbContext.Users on d.EditedBy equals editedByUser.UserId into editedByGroup
-                        from editedByUser in editedByGroup.DefaultIfEmpty()
-                        where (!userId.HasValue || d.UserId == userId)
-                           && (!dlId.HasValue || d.Dlid == dlId)
-                           && (!isActive.HasValue || d.IsActive == isActive)
-                        select new DrivingDataDto
-                        {
-                            Dlid = d.Dlid,
-                            UserId = d.UserId,
-                            HasLicense = d.HasLicense,
-                            TwoWheeler = d.TwoWheeler,
-                            FourWheeler = d.FourWheeler,
-                            National = d.National,
-                            International = d.International,
-                            LicenseNo = d.LicenseNo,
-                            PlaceOfIssue = d.PlaceOfIssue,
-                            ValidMonth = d.ValidMonth,
-                            ValidYear = d.ValidYear,
-                            IsActive = d.IsActive,
-                            CreatedBy = d.CreatedBy,
-                            CreatedByName = createdByUser.UserName,
-                            EditedBy = d.EditedBy,
-                            EditedByName = editedByUser.UserName,
-                            CreatedAt = d.CreatedAt,
-                            EditedAt = d.EditedAt,
-                            ReasonId = d.ReasonId
-                        };
+            var query = _dbContext.DrivingData
+                .Include(d => d.CreatedByNavigation)
+                .Include(d => d.EditedByNavigation)
+                .AsQueryable();
 
-            return await query.ToListAsync(ct);
+            if (userId.HasValue)
+                query = query.Where(d => d.UserId == userId.Value);
+
+            if (dlId.HasValue)
+                query = query.Where(d => d.Dlid == dlId.Value);
+
+            if (isActive.HasValue)
+                query = query.Where(d => d.IsActive == isActive.Value);
+
+            var totalCount = await query.CountAsync(ct);
+
+            var data = await query
+                .OrderBy(d => d.Dlid) // you can change ordering as needed
+                .Skip((pageNo - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(ct);
+
+            return (data, totalCount);
         }
 
 

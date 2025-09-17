@@ -57,6 +57,8 @@ public partial class User
 
     public Guid CompanyId { get; set; }
 
+    public int? EmpTypeId { get; set; }
+
     public virtual ICollection<AchievementType> AchievementTypeCreatedByNavigations { get; set; } = new List<AchievementType>();
 
     public virtual ICollection<AchievementType> AchievementTypeEditedByNavigations { get; set; } = new List<AchievementType>();
@@ -101,7 +103,15 @@ public partial class User
 
     public virtual Company Company { get; set; } = null!;
 
-    public virtual ICollection<ContactAddress> ContactAddresses { get; set; } = new List<ContactAddress>();
+    public virtual ICollection<Company> CompanyCreatedByNavigations { get; set; } = new List<Company>();
+
+    public virtual ICollection<Company> CompanyEditedByNavigations { get; set; } = new List<Company>();
+
+    public virtual ICollection<ContactAddress> ContactAddressCreatedByNavigations { get; set; } = new List<ContactAddress>();
+
+    public virtual ICollection<ContactAddress> ContactAddressEditedByNavigations { get; set; } = new List<ContactAddress>();
+
+    public virtual ICollection<ContactAddress> ContactAddressUsers { get; set; } = new List<ContactAddress>();
 
     public virtual ICollection<CoreSkill> CoreSkillCreatedByNavigations { get; set; } = new List<CoreSkill>();
 
@@ -139,7 +149,11 @@ public partial class User
 
     public virtual ICollection<DeviceUserMap> DeviceUserMaps { get; set; } = new List<DeviceUserMap>();
 
-    public virtual ICollection<DrivingDatum> DrivingData { get; set; } = new List<DrivingDatum>();
+    public virtual ICollection<DrivingDatum> DrivingDatumCreatedByNavigations { get; set; } = new List<DrivingDatum>();
+
+    public virtual ICollection<DrivingDatum> DrivingDatumEditedByNavigations { get; set; } = new List<DrivingDatum>();
+
+    public virtual ICollection<DrivingDatum> DrivingDatumUsers { get; set; } = new List<DrivingDatum>();
 
     public virtual User? EditedByNavigation { get; set; }
 
@@ -195,15 +209,31 @@ public partial class User
 
     public virtual ICollection<Language> LanguageCreatedByNavigations { get; set; } = new List<Language>();
 
-    public virtual ICollection<LanguageDatum> LanguageData { get; set; } = new List<LanguageDatum>();
+    public virtual ICollection<LanguageDatum> LanguageDatumCreatedByNavigations { get; set; } = new List<LanguageDatum>();
+
+    public virtual ICollection<LanguageDatum> LanguageDatumEditedByNavigations { get; set; } = new List<LanguageDatum>();
+
+    public virtual ICollection<LanguageDatum> LanguageDatumUsers { get; set; } = new List<LanguageDatum>();
 
     public virtual ICollection<Language> LanguageEditedByNavigations { get; set; } = new List<Language>();
 
-    public virtual ICollection<MaritalDatum> MaritalData { get; set; } = new List<MaritalDatum>();
+    public virtual ICollection<MaritalDatum> MaritalDatumCreatedByNavigations { get; set; } = new List<MaritalDatum>();
 
-    public virtual ICollection<MedicalDatum> MedicalData { get; set; } = new List<MedicalDatum>();
+    public virtual ICollection<MaritalDatum> MaritalDatumEditedByNavigations { get; set; } = new List<MaritalDatum>();
 
-    public virtual ICollection<Membership> Memberships { get; set; } = new List<Membership>();
+    public virtual ICollection<MaritalDatum> MaritalDatumUsers { get; set; } = new List<MaritalDatum>();
+
+    public virtual ICollection<MedicalDatum> MedicalDatumCreatedByNavigations { get; set; } = new List<MedicalDatum>();
+
+    public virtual ICollection<MedicalDatum> MedicalDatumEditedByNavigations { get; set; } = new List<MedicalDatum>();
+
+    public virtual ICollection<MedicalDatum> MedicalDatumUsers { get; set; } = new List<MedicalDatum>();
+
+    public virtual ICollection<Membership> MembershipCreatedByNavigations { get; set; } = new List<Membership>();
+
+    public virtual ICollection<Membership> MembershipEditedByNavigations { get; set; } = new List<Membership>();
+
+    public virtual ICollection<Membership> MembershipUsers { get; set; } = new List<Membership>();
 
     public virtual ICollection<Menu> MenuCreatedByNavigations { get; set; } = new List<Menu>();
 

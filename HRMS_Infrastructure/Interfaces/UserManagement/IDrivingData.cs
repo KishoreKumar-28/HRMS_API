@@ -11,13 +11,15 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
     public interface IDrivingData
     {
         // Get list of driving data
-        Task<IEnumerable<DrivingDataDto>> GetDrivingDataListAsync(
-            int? userId = null,
-            int? dlId = null,
-            bool? isActive = null,
-            CancellationToken ct = default);
+        Task<(IEnumerable<DrivingDatum> DrivingData, int TotalCount)> GetDrivingDataListAsync(
+     int? userId = null,
+     int? dlId = null,
+     bool? isActive = null,
+     int pageNo = 1,
+     int pageSize = 10,
+     CancellationToken ct = default);
 
-        // Get single driving data by ID
+        
         Task<DrivingDatum?> GetByIdAsync(int dlId, CancellationToken ct = default);
 
         // Save new driving data

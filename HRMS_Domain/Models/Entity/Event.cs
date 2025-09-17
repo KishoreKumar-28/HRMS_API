@@ -41,6 +41,10 @@ public partial class Event
 
     public int? RadiusMeters { get; set; }
 
+    public string? Content { get; set; }
+
+    public string? MediaUrl { get; set; }
+
     public virtual Branch? Branch { get; set; }
 
     public virtual Company Company { get; set; } = null!;
