@@ -1,5 +1,6 @@
 ﻿using HRMS_Domain.Models.DTOs.Company;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Pagination;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -10,7 +11,8 @@ namespace HRMS_Application.Interfaces.ICompanyService
 {
     public interface ICompanyService
     {
-        Task<IEnumerable<CompanyGetDto>> GetCompanies(Guid? id = null);
+        Task<PagedResult<CompanyGetDto>> GetCompanies(Guid? id = null, int pageNo = 1, int pageSize = 10);
+
         Task AddCompany(string companyName, int userId);
         Task UpdateCompany(Guid companyId, string companyName, int userId);
         Task DeleteCompany(Guid companyId, int userId);

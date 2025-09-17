@@ -29,7 +29,19 @@ namespace HRMS_API.Controllers.CompanyBranchAddressController
             {
                 return BadRequest("Invalid branch address data.");
             }
-            await _service.AddBranchAddress(dto, _user.UserIdInt());
+
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
+
+            var companyId = _user.CompanyId();
+            if(companyId == Guid.Empty)
+            {
+                return BadRequest("companyId not found");
+            }
+            await _service.AddBranchAddress(dto, userId, companyId);
             return StatusCode(StatusCodes.Status201Created);
         }
 
@@ -44,8 +56,19 @@ namespace HRMS_API.Controllers.CompanyBranchAddressController
             {
                 return BadRequest("Invalid branch address data.");
             }
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
 
-            await _service.UpdateBranchAddress(dto, _user.UserIdInt());
+            var companyId = _user.CompanyId();
+            if (companyId == Guid.Empty)
+            {
+                return BadRequest("companyId not found");
+            }
+
+            await _service.UpdateBranchAddress(dto, userId, companyId);
             return Ok();
         }
 
@@ -54,7 +77,7 @@ namespace HRMS_API.Controllers.CompanyBranchAddressController
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Get([FromQuery] short? branchId, [FromQuery] short? branchAddressId)
+        public async Task<IActionResult> Get([FromQuery] short? branchId, [FromQuery] short? branchAddressId, int pageNo = 1, int pageSize = 10, CancellationToken cancellationToken = default)
         {
             if (branchId.HasValue && branchId <= 0)
             {
@@ -66,9 +89,9 @@ namespace HRMS_API.Controllers.CompanyBranchAddressController
                 return BadRequest("Invalid Id.");
             }
 
-            var branchAddress = await _service.GetBranchAddresses(branchId);
+            var branchAddress = await _service.GetBranchAddresses(branchId, branchAddressId, pageNo, pageSize);
 
-            if(branchAddress == null || !branchAddress.Any())
+            if(branchAddress == null)
             {
                 return NotFound("No branch Address found.");
             }
@@ -87,7 +110,18 @@ namespace HRMS_API.Controllers.CompanyBranchAddressController
             {
                 return BadRequest("invalid branchAddressId");
             }
-            await _service.DeleteBranchAddress(branchAddressId, _user.UserIdInt());
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
+
+            var companyId = _user.CompanyId();
+            if (companyId == Guid.Empty)
+            {
+                return BadRequest("companyId not found");
+            }
+            await _service.DeleteBranchAddress(branchAddressId, userId, companyId);
             return NoContent();
         }
 

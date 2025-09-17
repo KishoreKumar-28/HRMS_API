@@ -23,10 +23,10 @@ namespace HRMS_API.Controllers.CompanyBranchController
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Get([FromQuery] Guid? companyId, [FromQuery] short? branchId, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> Get([FromQuery] Guid? companyId, [FromQuery] short? branchId, int pageNo = 1, int pageSize = 10, CancellationToken cancellationToken = default)
         {           
-            var branches = await _service.GetBranches(companyId, branchId);
-            if (branches == null || !branches.Any())
+            var branches = await _service.GetBranches(companyId, branchId, pageNo, pageSize);
+            if (branches == null)
             {
                 return NotFound("No branch found.");
             }
@@ -38,13 +38,24 @@ namespace HRMS_API.Controllers.CompanyBranchController
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Add([FromQuery] Guid companyId, [FromQuery] string branchName, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> Add([FromQuery] string branchName, CancellationToken cancellationToken = default)
         {
-            if (companyId == Guid.Empty || String.IsNullOrEmpty(branchName))
+            if (String.IsNullOrEmpty(branchName))
             {
                 return BadRequest("Invalid branch data.");
             }
-            await _service.AddBranch(companyId, branchName, _user.UserIdInt());
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
+
+            var companyId = _user.CompanyId();
+            if (companyId == Guid.Empty)
+            {
+                return BadRequest("companyId not found");
+            }
+            await _service.AddBranch(companyId, branchName, userId);
             return StatusCode(StatusCodes.Status201Created);
         }
 
@@ -53,14 +64,25 @@ namespace HRMS_API.Controllers.CompanyBranchController
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Update([FromQuery] short branchId, [FromQuery] Guid companyId, [FromQuery] string branchName, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> Update([FromQuery] short branchId, [FromQuery] string branchName, CancellationToken cancellationToken = default)
         {
-            if (branchId <= 0 || companyId == Guid.Empty || String.IsNullOrEmpty(branchName))
+            if (branchId <= 0 || String.IsNullOrEmpty(branchName))
             {
                 return BadRequest("Invalid branch data.");
             }
-            await _service.UpdateBranch(branchId, companyId, branchName, _user.UserIdInt());
-            return StatusCode(StatusCodes.Status201Created);
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
+
+            var companyId = _user.CompanyId();
+            if (companyId == Guid.Empty)
+            {
+                return BadRequest("companyId not found");
+            }
+            await _service.UpdateBranch(branchId, companyId, branchName, userId);
+            return Ok();
         }
 
         [HttpDelete]
@@ -74,7 +96,18 @@ namespace HRMS_API.Controllers.CompanyBranchController
             {
                 return BadRequest("Invalid branchId.");
             }
-            await _service.DeleteBranch(branchId, _user.UserIdInt());
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
+
+            var companyId = _user.CompanyId();
+            if (companyId == Guid.Empty)
+            {
+                return BadRequest("companyId not found");
+            }
+            await _service.DeleteBranch(branchId, userId, companyId);
             return NoContent();
         }
     }

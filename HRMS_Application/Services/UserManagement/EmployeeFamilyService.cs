@@ -2,6 +2,8 @@
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Pagination;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using Microsoft.EntityFrameworkCore;
@@ -24,44 +26,52 @@ namespace HRMS_Application.Services.UserManagement
             _context = context;
         }
 
-        public async Task<IEnumerable<EmployeeFamilyDto>> GetEmployeeFamiliesAsync(
-             int? userId = null,
-             bool? isActive = null,
-             CancellationToken ct = default)
+        public async Task<PagedResult<EmployeeFamilyDto>> GetEmployeeFamiliesAsync(
+      int? userId = null,
+      bool? isActive = null,
+      int pageNo = 1,
+      int pageSize = 10,
+      CancellationToken ct = default)
         {
-            var query = from f in _context.EmployeeFamilies
-                        join createdByUser in _context.Users on f.CreatedBy equals createdByUser.UserId into createdByGroup
-                        from createdByUser in createdByGroup.DefaultIfEmpty()
-                        join editedByUser in _context.Users on f.EditedBy equals editedByUser.UserId into editedByGroup
-                        from editedByUser in editedByGroup.DefaultIfEmpty()
-                        where (!userId.HasValue || f.UserId == userId)
-                           && (!isActive.HasValue || f.IsActive == isActive)
-                        select new EmployeeFamilyDto
-                        {
-                            FamilyId = f.FamilyId,
-                            UserId = f.UserId,
-                            MemberName = f.MemberName,
-                            Relationship = f.Relationship,
-                            DateOfBirth = f.DateOfBirth,
-                            Occupation = f.Occupation,
-                            IncomePerAnnum = f.IncomePerAnnum,
-                            NomineeForPf = f.NomineeForPf,
-                            PfsharePercentage = f.PfsharePercentage,
-                            NomineeForGratuity = f.NomineeForGratuity,
-                            GratuitySharePercentage = f.GratuitySharePercentage,
-                            StatusId = f.StatusId,
-                            IsActive = f.IsActive,
-                            CreatedBy = f.CreatedBy,
-                            CreatedByName = createdByUser.UserName,
-                            EditedBy = f.EditedBy,
-                            EditedByName = editedByUser.UserName,
-                            CreatedAt = f.CreatedAt,
-                            EditedAt = f.EditedAt,
-                            ReasonId = f.ReasonId
-                        };
+            AppLogger.Debug($"[Service] Fetching EmployeeFamilies. UserId={userId}, IsActive={isActive}, PageNo={pageNo}, PageSize={pageSize}");
 
-            return await query.ToListAsync(ct);
+            var (entities, totalCount) = await _repo.GetAsync(userId, isActive, pageNo, pageSize, ct);
+
+            var result = entities.Select(f => new EmployeeFamilyDto
+            {
+                FamilyId = f.FamilyId,
+                UserId = f.UserId,
+                MemberName = f.MemberName,
+                Relationship = f.Relationship,
+                DateOfBirth = f.DateOfBirth,
+                Occupation = f.Occupation,
+                IncomePerAnnum = f.IncomePerAnnum,
+                NomineeForPf = f.NomineeForPf,
+                PfsharePercentage = f.PfsharePercentage,
+                NomineeForGratuity = f.NomineeForGratuity,
+                GratuitySharePercentage = f.GratuitySharePercentage,
+                StatusId = f.StatusId,
+                IsActive = f.IsActive,
+                CreatedBy = f.CreatedBy,
+                CreatedByName = f.CreatedByNavigation?.UserName,
+                EditedBy = f.EditedBy,
+                EditedByName = f.EditedByNavigation?.UserName,
+                CreatedAt = f.CreatedAt,
+                EditedAt = f.EditedAt,
+                ReasonId = f.ReasonId
+            });
+
+            AppLogger.Debug($"[Service] Retrieved {result.Count()} employee families. TotalCount={totalCount}");
+
+            return new PagedResult<EmployeeFamilyDto>
+            {
+                Items = result,
+                TotalCount = totalCount,
+                PageNo = pageNo,
+                PageSize = pageSize
+            };
         }
+
 
         public async Task<bool> CreateEmployeeFamilyAsync(EmployeeFamilyInDto dto, int userId, CancellationToken ct = default)
         {
@@ -131,7 +141,7 @@ namespace HRMS_Application.Services.UserManagement
             var entity = await _repo.GetByIdAsync(dto.FamilyId, ct);
             if (entity == null) throw new KeyNotFoundException($"Family record {dto.FamilyId} not found.");
 
-            var oldSnapshot = JsonSerializer.Serialize(entity);
+            var oldSnapshot = entity;
 
             entity.MemberName = dto.MemberName;
             entity.Relationship = dto.Relationship;
@@ -152,7 +162,7 @@ namespace HRMS_Application.Services.UserManagement
                 nameof(EmployeeFamily),
                 entity.FamilyId.ToString(),
                 oldSnapshot,
-                JsonSerializer.Serialize(entity),
+                entity,
                reasonText: "Updated employee family record",
                 userId,
                 ct
@@ -169,7 +179,7 @@ namespace HRMS_Application.Services.UserManagement
             var entity = await _repo.GetByIdAsync(familyId, ct);
             if (entity == null) throw new KeyNotFoundException($"Family record {familyId} not found.");
 
-            var oldSnapshot = JsonSerializer.Serialize(entity);
+            var oldSnapshot = entity;
 
             entity.IsActive = false;
             entity.EditedBy = deletedBy;
@@ -182,7 +192,7 @@ namespace HRMS_Application.Services.UserManagement
                 nameof(EmployeeFamily),
                 entity.FamilyId.ToString(),
                 oldSnapshot,
-                JsonSerializer.Serialize(entity),
+                entity,
                 reasonText ?? "Soft deleted employee family record",
                 deletedBy,
                 ct

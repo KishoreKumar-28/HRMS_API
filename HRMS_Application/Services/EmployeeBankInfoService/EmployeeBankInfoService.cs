@@ -7,6 +7,7 @@ using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.EmployeeBankInfoRepository;
 using HRMS_Infrastructure.Interfaces.Audit;
 using System.Text.Json;
+using HRMS_Domain.Utilities.Pagination;
 
 namespace HRMS_Application.Services.EmployeeBankInfoService
 {
@@ -52,7 +53,7 @@ namespace HRMS_Application.Services.EmployeeBankInfoService
                 TableConstants.EmployeeBankInfo,
                 entity.BankInfoId.ToString(),
                 null,
-                JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true }),
+                entity,
                 "New Employee Bank Info Added",
                 userId,
                 ct);
@@ -74,7 +75,7 @@ namespace HRMS_Application.Services.EmployeeBankInfoService
             if (entity.UserId != userId)
                 throw new UnauthorizedAccessException("You can only update your own Bank Info.");
 
-            var oldValue = JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true });
+            var oldValue = entity;
 
             entity.EffectiveDate = dto.EffectiveDate;
             entity.PaymentTransaction = dto.PaymentTransaction;
@@ -93,7 +94,7 @@ namespace HRMS_Application.Services.EmployeeBankInfoService
                 TableConstants.EmployeeBankInfo,
                 entity.BankInfoId.ToString(),
                 oldValue,
-                JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true }),
+                entity,
                 "Employee Bank Info Updated",
                 userId,
                 ct);
@@ -104,15 +105,44 @@ namespace HRMS_Application.Services.EmployeeBankInfoService
             AppLogger.Info($"EmployeeBankInfoService.UpdateEmployeeBankInfo | Id={dto.BankInfoId} User={userId}");
         }
 
-        public Task<IEnumerable<EmployeeBankInfo>> GetEmployeeBanksByStatus(int? bankInfoId, int statusId, int userId, CancellationToken ct = default)
+        public async Task<IEnumerable<EmployeeBankInfo>> GetEmployeeBanksByStatus(int? bankInfoId, int statusId, int userId, CancellationToken ct = default)
         {
             Guard.Positive(statusId, nameof(statusId));
-            return _repo.GetByStatusAsync(statusId, bankInfoId, userId, ct);
+            return await _repo.GetByStatusAsync(statusId, bankInfoId, userId, ct);
         }
 
-        public Task<IEnumerable<EmployeeBankInfo>> GetEmployeeBankInfos(int userId, int? bankInfoId, CancellationToken ct = default)
+        public async Task<PagedResult<EmployeeBankInfoGetDto>>GetEmployeeBankInfosAsync(int userId, int? bankInfoId, int pageNumber = 1, int pageSize = 10, CancellationToken ct = default)
         {
-            return _repo.GetByUserAsync(userId, bankInfoId, ct);
+            var (entities, totalCount) = await _repo.GetByUserAsync(userId, bankInfoId, pageNumber, pageSize, ct);
+
+            var dtos = entities.Select(b => new EmployeeBankInfoGetDto
+            {
+                BankInfoId = b.BankInfoId,
+                UserId = b.UserId,
+                EffectiveDate = b.EffectiveDate,
+                PaymentTransaction = b.PaymentTransaction,
+                Ifsccode = b.Ifsccode,
+                BranchName = b.BranchName,
+                BankAccountName = b.BankAccountName,
+                BankAccountNo = b.BankAccountNo,
+                AccountName = b.AccountName,
+                AttachmentFilePath = b.AttachmentFilePath,
+                StatusId = b.StatusId,
+                StatusName = b.Status.StatusAction,
+                CreatedAt = b.CreatedAt,
+                EditedAt = b.EditedAt,
+                CreatedByUserName = b.CreatedByNavigation.UserName,
+                EditedByUserName = b.EditedByNavigation?.UserName
+            }).ToList();
+
+            return new PagedResult<EmployeeBankInfoGetDto>
+            {
+                Items = dtos,
+                TotalCount = totalCount,
+                PageNo = pageNumber,
+                PageSize = pageSize
+            };
+
         }
 
         public async Task DeleteEmployeeBankInfo(int bankInfoId, int userId, CancellationToken ct = default)
@@ -125,7 +155,7 @@ namespace HRMS_Application.Services.EmployeeBankInfoService
             if (entity.UserId != userId)
                 throw new UnauthorizedAccessException("You can only delete your own Bank Info.");
 
-            var oldValue = JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true });
+            var oldValue = entity;
 
             entity.IsActive = false;
             entity.EditedBy = userId;
@@ -137,7 +167,7 @@ namespace HRMS_Application.Services.EmployeeBankInfoService
                 TableConstants.EmployeeBankInfo,
                 entity.BankInfoId.ToString(),
                 oldValue,
-                JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true }),
+                entity,
                 "Employee Bank Info Deleted",
                 userId,
                 ct);
@@ -156,7 +186,7 @@ namespace HRMS_Application.Services.EmployeeBankInfoService
             var entity = await _repo.GetByIdAsync(bankInfoId, ct)
                          ?? throw new KeyNotFoundException("Bank info not found.");
 
-            var oldValue = JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true });
+            var oldValue = entity;
 
             entity.StatusId = statusId;
             entity.EditedBy = userId;
@@ -168,7 +198,7 @@ namespace HRMS_Application.Services.EmployeeBankInfoService
                 TableConstants.EmployeeBankInfo,
                 entity.BankInfoId.ToString(),
                 oldValue,
-                JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true }),
+                entity,
                 $"Employee Bank Info Status Updated to {statusId}",
                 userId,
                 ct);

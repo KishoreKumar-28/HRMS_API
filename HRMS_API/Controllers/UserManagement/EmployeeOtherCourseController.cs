@@ -3,6 +3,8 @@ using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using HRMS_Domain.Utilities.Pagination;
+using HRMS_Domain.Utilities.Logging;
 
 namespace HRMS_API.Controllers.UserManagement
 {
@@ -18,40 +20,44 @@ namespace HRMS_API.Controllers.UserManagement
             _employeeOtherCourseService = employeeOtherCourseService;
             _user = user;
         }
-
         [HttpGet("GetAllEmployeeOtherCourses")]
         public async Task<IActionResult> GetEmployeeOtherCourseList(
-      CancellationToken ct,
-      int? userId = null,
-      bool? isActive = null)
+            CancellationToken ct,
+            int? userId = null,
+            bool? isActive = null,
+            int pageNo = 1,
+            int pageSize = 10)
         {
             if (userId.HasValue && userId <= 0)
                 return BadRequest("userId must be greater than zero.");
 
+            if (pageNo <= 0)
+                return BadRequest("pageNo must be greater than zero.");
+
+            if (pageSize <= 0)
+                return BadRequest("pageSize must be greater than zero.");
+
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            IEnumerable<EmployeeOtherCourseDto> result;
+            PagedResult<EmployeeOtherCourseDto> result;
 
             if (_user.Roles.Contains("Basic User"))
             {
-               
                 result = await _employeeOtherCourseService.GetEmployeeOtherCoursesAsync(
-                    loggedInUserId, 
-                    isActive,
-                    ct);
+                    loggedInUserId, isActive, pageNo, pageSize, ct);
             }
             else
             {
-               
                 result = await _employeeOtherCourseService.GetEmployeeOtherCoursesAsync(
-                    userId,
-                    isActive,
-                    ct);
+                    userId, isActive, pageNo, pageSize, ct);
             }
+
+            AppLogger.Info($"[Controller] UserId={loggedInUserId} fetched employee other courses. Count={result.Items.Count()}");
 
             return Ok(result);
         }
+
 
         [HttpPost("create")]
         public async Task<IActionResult> CreateEmployeeOtherCourseAsync([FromBody] EmployeeOtherCourseInDto dto, CancellationToken ct)

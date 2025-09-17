@@ -22,7 +22,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeAchievementRepository
             _context = context;
         }
 
-        public async Task AddEmployeeAchievement(EmployeeAchievementDto dto, int userId, CancellationToken cancellationToken = default)
+        public async Task AddEmployeeAchievement(EmployeeAchievement achievement, int userId, CancellationToken cancellationToken = default)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
 
@@ -32,184 +32,87 @@ namespace HRMS_Infrastructure.Repository.EmployeeAchievementRepository
                 throw new Exception("Active status not found in the database.");
             }
 
-            var employeeAchievement = new EmployeeAchievement
-            {
-                AchievementApplicable = dto.AchievementApplicable,
-                Achievement = dto.Achievement,
-                AchievementTypeId = dto.AchievementTypeId,
-                Notes = dto.Notes,
-                StatusId = status.StatusId,
-                CreatedBy = userId,
-                CreatedAt = DateTime.UtcNow,
-                UserId = userId,
-                IsActive = true                
-            };
 
-            _context.EmployeeAchievements.Add(employeeAchievement);
+            achievement.StatusId = status.StatusId;
+
+            _context.EmployeeAchievements.Add(achievement);
             await _context.SaveChangesAsync(cancellationToken);
 
-            var newValueJson = JsonSerializer.Serialize(employeeAchievement);
-
-            var reason = new AuditLog
-            {
-                TableName = TableConstants.EmployeeAchievement,
-                RecordId = employeeAchievement.AchievementId.ToString(),
-                OldValue = null,
-                NewValue = newValueJson,
-                AuditInfo = "New Employee Achievement Added",
-                EditBy = userId,
-                EditedAt = DateTime.UtcNow
-            };
-
-            _context.AuditLogs.Add(reason);
-            await _context.SaveChangesAsync(cancellationToken);
-
-            employeeAchievement.ReasonId = reason.AuditId;
-            _context.EmployeeAchievements.Update(employeeAchievement);
-            await _context.SaveChangesAsync(cancellationToken);
 
             await transaction.CommitAsync(cancellationToken);
         }
 
-        public async Task UpdateEmployeeAchievement(EmployeeAchievementDto dto, int userId, CancellationToken cancellationToken = default)
+        public async Task<EmployeeAchievement> GetEmployeeAchievementById(int achievementId, CancellationToken cancellationToken = default)
+        {
+            return await _context.EmployeeAchievements
+                .FirstOrDefaultAsync(e => e.AchievementId == achievementId && e.IsActive == true, cancellationToken);
+        }
+
+        public async Task<Status?> GetStatusById(int statusId, CancellationToken cancellationToken)
+        {
+            return await _context.Statuses.FirstOrDefaultAsync(s => s.StatusId == statusId, cancellationToken);
+        }
+
+        public async Task<Status?> GetStatusByAction(string action, CancellationToken cancellationToken)
+        {
+            return await _context.Statuses.FirstOrDefaultAsync(s => s.StatusAction == action, cancellationToken);
+        }
+
+        public async Task UpdateEmployeeAchievement(EmployeeAchievement achievement, int userId, CancellationToken cancellationToken = default)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
 
-            var existingAchievement = await _context.EmployeeAchievements
-                .FirstOrDefaultAsync(e => e.AchievementId == dto.AchievementId && e.IsActive == true, cancellationToken);
-
+            
             var status = await _context.Statuses.FirstOrDefaultAsync(s => s.StatusAction == "Pending" && s.IsActive == true, cancellationToken);
 
-            if (existingAchievement == null)
+            if (status == null)
             {
-                throw new Exception("Existing Achievement not found");
+                throw new Exception("Active status not found in the database.");
             }
 
-            if (existingAchievement.UserId != userId)
-            {
-                throw new UnauthorizedAccessException("You can only update your own Existing Achievement.");
-            }
+            achievement.StatusId = status.StatusId;
 
-            var oldValueJson = JsonSerializer.Serialize(existingAchievement);
-
-            existingAchievement.AchievementApplicable = dto.AchievementApplicable;
-            existingAchievement.Achievement = dto.Achievement;
-            existingAchievement.AchievementTypeId = dto.AchievementTypeId;
-            existingAchievement.Notes = dto.Notes;
-            existingAchievement.StatusId = status.StatusId;
-            existingAchievement.EditedBy = userId;
-            existingAchievement.EditedAt = DateTime.UtcNow;
-
-            _context.EmployeeAchievements.Update(existingAchievement);
-            await _context.SaveChangesAsync(cancellationToken);
-
-            var newValueJson = JsonSerializer.Serialize(existingAchievement);
-
-            var reason = new AuditLog
-            {
-                TableName = TableConstants.EmployeeAchievement,
-                RecordId = existingAchievement.AchievementId.ToString(),
-                OldValue = oldValueJson,
-                NewValue = newValueJson,
-                AuditInfo = "Employee Achievement Updated",
-                EditBy = userId,
-                EditedAt = DateTime.UtcNow
-            };
-
-            _context.AuditLogs.Add(reason);
-            await _context.SaveChangesAsync(cancellationToken);
-
-            existingAchievement.ReasonId = reason.AuditId;
-            _context.EmployeeAchievements.Update(existingAchievement);
+            _context.EmployeeAchievements.Update(achievement);
             await _context.SaveChangesAsync(cancellationToken);
 
             await transaction.CommitAsync(cancellationToken);
         }
 
-        public async Task <IEnumerable<EmployeeArchievementGetDto>> GetEmployeeAchievements(int userId, int? achievementId = null, CancellationToken cancellationToken = default)
+        public async Task<(IEnumerable<EmployeeAchievement> Items, int TotalCount)> GetEmployeeAchievements(int userId, int? achievementId, int pageNumber, int pageSize, CancellationToken cancellationToken = default)
         {
-            var query = from achievement in _context.EmployeeAchievements
-                        join createdBy in _context.Users on achievement.CreatedBy equals createdBy.UserId
-                        join user in _context.Users on achievement.UserId equals user.UserId
-                        join status in _context.Statuses on achievement.StatusId equals status.StatusId
-                        join achievementType in _context.AchievementTypes on achievement.AchievementTypeId equals achievementType.AchievementTypeId
-                        join editedBy in _context.Users on achievement.EditedBy equals editedBy.UserId into editedByGroup
-                        from editedBy in editedByGroup.DefaultIfEmpty()
-                       
-                       
+            var query = _context.EmployeeAchievements.Include(e => e.CreatedByNavigation).Include(e => e.EditedByNavigation).Include(e => e.Status).Include(e => e.AchievementType)
+            .Where(a => a.IsActive == true && a.UserId == userId);
 
-                        where achievement.IsActive == true && achievement.UserId == userId
-                        select new EmployeeArchievementGetDto
-                        {
-                            AchievementId = achievement.AchievementId,
-                            AchievementApplicable = achievement.AchievementApplicable,
-                            Achievement = achievement.Achievement,
-                            AchievementTypeId = achievement.AchievementTypeId,
-                            AchievementTypeName = achievementType.TypeName,
-                            Notes = achievement.Notes,
-                            CreatedAt = achievement.CreatedAt,
-                            EditedAt = achievement.EditedAt,
-                            IsActive = achievement.IsActive,
-                            StatusId = achievement.StatusId,
-                            StatusName = status.StatusAction,
-                            CreatedByName = createdBy.UserName,
-                            EditedByName = editedBy != null ? editedBy.UserName : null,
-                            UserName = user.UserName,
-                            
-                        };
+            if (achievementId.HasValue && achievementId.Value > 0)
+                query = query.Where(a => a.AchievementId == achievementId.Value);
 
             if (achievementId.HasValue && achievementId.Value > 0)
             {
                 query = query.Where(a => a.AchievementId == achievementId.Value);
             }
 
-            return await query.ToListAsync(cancellationToken);
+            var totalCount = await query.CountAsync(cancellationToken);
+
+            var items = await query
+                .OrderByDescending(a => a.CreatedAt)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(cancellationToken);
+
+            return (items, totalCount);
         }
 
-        public async Task DeleteEmployeeAchievement(int achievementId, int userId, CancellationToken cancellationToken = default)
+        public async Task DeleteEmployeeAchievement(EmployeeAchievement achievement, int userId, CancellationToken cancellationToken = default)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
 
-            var existingAchievement = await _context.EmployeeAchievements
-                .FirstOrDefaultAsync(e => e.AchievementId == achievementId && e.IsActive == true, cancellationToken);
+            if (achievement == null)
+                throw new ArgumentNullException(nameof(achievement));
 
-            if (existingAchievement == null)
-            {
-                throw new Exception("Existing Achievement not found");
-            }
-
-            if (existingAchievement.UserId != userId)
-            {
-                throw new UnauthorizedAccessException("You can only delete your own Existing Achievement.");
-            }
-
-            var oldValueJson = JsonSerializer.Serialize(existingAchievement);
-
-            existingAchievement.IsActive = false;
-            existingAchievement.EditedBy = userId;
-            existingAchievement.EditedAt = DateTime.UtcNow;
-
+            _context.EmployeeAchievements.Update(achievement);
             await _context.SaveChangesAsync(cancellationToken);
 
-            var newValueJson = JsonSerializer.Serialize(existingAchievement);
 
-            var reason = new AuditLog
-            {
-                TableName = TableConstants.EmployeeAchievement,
-                RecordId = existingAchievement.AchievementId.ToString(),
-                OldValue = oldValueJson,
-                NewValue = newValueJson,
-                AuditInfo = "Employee Achievement Deleted",
-                EditBy = userId,
-                EditedAt = DateTime.UtcNow
-            };
-
-            _context.AuditLogs.Add(reason);
-            await _context.SaveChangesAsync(cancellationToken);
-
-            existingAchievement.ReasonId = reason.AuditId;
-            _context.EmployeeAchievements.Update(existingAchievement);
-            await _context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
 
@@ -218,75 +121,11 @@ namespace HRMS_Infrastructure.Repository.EmployeeAchievementRepository
         {
             await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
 
-            var employeeAchievement = await _context.EmployeeAchievements
-                .FirstOrDefaultAsync(e => e.AchievementId == achievementId && e.IsActive == true, cancellationToken);
-
-            if (employeeAchievement == null)
+            if(achievementId <= 0 || statusId <= 0)
             {
-                throw new Exception("Employee Achievement not found");
+                throw new ArgumentNullException(nameof(achievementId));
             }
 
-            var newStatus = await _context.Statuses
-               .FirstOrDefaultAsync(x => x.StatusId == statusId, cancellationToken);
-
-            if (newStatus == null)
-            {
-                throw new ArgumentException($"Status ID '{statusId}' not found in the database.");
-            }
-
-            var pendingStatus = await _context.Statuses.FirstOrDefaultAsync(x => x.StatusAction == "Pending", cancellationToken);
-            var approvedStatus = await _context.Statuses.FirstOrDefaultAsync(x => x.StatusAction == "Approved", cancellationToken);
-            var rejectedStatus = await _context.Statuses.FirstOrDefaultAsync(x => x.StatusAction == "Rejected", cancellationToken);
-
-            if (pendingStatus == null || approvedStatus == null || rejectedStatus == null)
-            {
-                throw new Exception("Required statuses (Pending/Approved/Rejected) are not properly configured in the database.");
-            }
-
-            if(employeeAchievement.StatusId == pendingStatus.StatusId &&
-                (newStatus.StatusId == approvedStatus.StatusId || newStatus.StatusId == rejectedStatus.StatusId))
-            {
-
-            }
-            else if (employeeAchievement.StatusId == rejectedStatus.StatusId && newStatus.StatusId == approvedStatus.StatusId)
-            {
-                // reject → approve                
-            }
-            else if (employeeAchievement.StatusId == newStatus.StatusId)
-            {
-                throw new InvalidOperationException("The Employee Achievement is already in the requested status.");
-            }
-            else
-            {
-                throw new InvalidOperationException(
-                    $"Invalid status transition from {employeeAchievement.StatusId} to {newStatus.StatusId}.");
-            }
-
-            var oldValue = JsonSerializer.Serialize(employeeAchievement);
-
-            employeeAchievement.StatusId = newStatus.StatusId;
-            employeeAchievement.EditedBy = userId;
-            employeeAchievement.EditedAt = DateTime.UtcNow;
-
-            await _context.SaveChangesAsync(cancellationToken);
-
-            var newValue = JsonSerializer.Serialize(employeeAchievement);
-
-            var reason = new AuditLog
-            {
-                TableName = TableConstants.EmployeeAchievement,
-                RecordId = employeeAchievement.AchievementId.ToString(),
-                OldValue = oldValue,
-                NewValue = newValue,
-                AuditInfo = $"{newStatus.StatusAction} Employee Achievement",
-                EditBy = userId,
-                EditedAt = DateTime.UtcNow
-            };
-            _context.AuditLogs.Add(reason);
-            await _context.SaveChangesAsync(cancellationToken);
-
-            employeeAchievement.ReasonId = reason.AuditId;
-            _context.EmployeeAchievements.Update(employeeAchievement);
             await _context.SaveChangesAsync(cancellationToken);
 
             await transaction.CommitAsync(cancellationToken);

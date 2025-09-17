@@ -17,13 +17,35 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             _context = hRMSDbContext;
         }
 
-        public async Task<IEnumerable<EmployeeQualification>> GetAsync(int? userId = null, bool? isActive = null, CancellationToken ct = default)
+        public async Task<(IEnumerable<EmployeeQualification> Qualifications, int TotalCount)> GetAsync(
+     int? userId = null,
+     bool? isActive = null,
+     int pageNo = 1,
+     int pageSize = 10,
+     CancellationToken ct = default)
         {
-            var query = _context.EmployeeQualifications.AsQueryable();
-            if (userId.HasValue) query = query.Where(x => x.UserId == userId);
-            if (isActive.HasValue) query = query.Where(x => x.IsActive == isActive);
-            return await query.ToListAsync(ct);
+            var query = _context.EmployeeQualifications
+                .Include(q => q.CreatedByNavigation)
+                .Include(q => q.EditedByNavigation)
+                .AsQueryable();
+
+            if (userId.HasValue)
+                query = query.Where(x => x.UserId == userId.Value);
+
+            if (isActive.HasValue)
+                query = query.Where(x => x.IsActive == isActive.Value);
+
+            var totalCount = await query.CountAsync(ct);
+
+            var data = await query
+                .OrderByDescending(q => q.CreatedAt)
+                .Skip((pageNo - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(ct);
+
+            return (data, totalCount);
         }
+
 
         public async Task<EmployeeQualification?> GetByIdAsync(int qualificationId, CancellationToken ct = default)
         {

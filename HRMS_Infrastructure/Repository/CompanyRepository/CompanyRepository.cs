@@ -4,6 +4,7 @@ using HRMS_Domain.Models.DTOs.Company;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.ICompanyrepository;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -12,6 +13,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using static Microsoft.EntityFrameworkCore.DbLoggerCategory.Database;
 
 namespace HRMS_Infrastructure.Repository.CompanyRepo
 {
@@ -24,136 +26,72 @@ namespace HRMS_Infrastructure.Repository.CompanyRepo
             _context = context;
         }
 
-        public async Task AddCompany(string companyName, int userId)
+        public async Task AddCompany(Company company, int userId)
         {
-            bool companyExists = await _context.Companies
-                .AnyAsync(c => c.Name.ToLower() == companyName.ToLower());
+            await using var transaction = await _context.Database.BeginTransactionAsync();
 
-            if (companyExists)
+            if(company == null)
             {
-                throw new InvalidOperationException($"The company '{companyName}' already exists.");
+                throw new ArgumentNullException(nameof(company));
             }
-
-            var company = new Company
-            {
-                Name = companyName,                
-                CreatedBy = userId,
-                CreatedAt = DateTime.UtcNow                
-            };
 
             _context.Companies.Add(company);
             await _context.SaveChangesAsync();
 
-            var newValueJson =
-                JsonSerializer.Serialize(company);
+            await transaction.CommitAsync();
+        }
 
-            var reason = new AuditLog
-            {
-                TableName = TableConstants.Company,
-                RecordId = company.CompanyId.ToString(),
-                OldValue = null,
-                NewValue = newValueJson,
-                AuditInfo = "Added new Company",
-                EditBy = userId,
-                EditedAt = DateTime.UtcNow
-            };
+        public async Task<bool> CompanyExists(string companyName, CancellationToken cancellationToken = default)
+        {
+            return await _context.Companies
+                .AnyAsync(c => c.Name.ToLower() == companyName.ToLower() && c.IsActive == true, cancellationToken);
+        }
 
+        public async Task<Company?> GetCompanyById(Guid companyId, CancellationToken cancellationToken = default)
+        {
+            return await _context.Companies.FindAsync(new object[] { companyId }, cancellationToken);
+        }
 
-            _context.AuditLogs.Add(reason);
-            await _context.SaveChangesAsync();
+        public async Task UpdateCompany(Company company, int userId)
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync();
 
-            company.ReasonId = reason.AuditId;
             _context.Companies.Update(company);
             await _context.SaveChangesAsync();
+          
+            await transaction.CommitAsync();
         }
 
-        public async Task UpdateCompany(Guid companyId, string companyName, int userId)
-        {
-            var company = await _context.Companies.FindAsync(companyId);
-            if (company == null || String.IsNullOrEmpty(companyName)) throw new KeyNotFoundException("Company not found");
-
-            var oldValue = JsonSerializer.Serialize(company);
-
-            company.Name = companyName;            
-            company.EditedBy = userId;
-            company.EditedAt = DateTime.UtcNow;
-
-            await _context.SaveChangesAsync();
-
-            var newValue = JsonSerializer.Serialize(company);
-
-            var reason = new AuditLog
-            {
-                TableName = TableConstants.Company,
-                RecordId = company.CompanyId.ToString(),
-                OldValue = oldValue,
-                NewValue = newValue,
-                AuditInfo = "Updated company details",
-                EditBy = userId,
-                EditedAt = DateTime.UtcNow
-            };
-
-            _context.AuditLogs.Add(reason);
-            await _context.SaveChangesAsync();
-        }
-
-        public async Task<IEnumerable<CompanyGetDto>> GetCompanies(Guid? id = null)
-        {
-            var query = from company in _context.Companies
-                        join createdBy in _context.Users on company.CreatedBy equals createdBy.UserId
-                        join editedBy in _context.Users on company.EditedBy equals editedBy.UserId into editedByGroup
-                        from editedBy in editedByGroup.DefaultIfEmpty()
-                        where company.IsActive == true
-                        select new CompanyGetDto
-                        {
-                            CompanyId = company.CompanyId,
-                            Name = company.Name,
-                            IsActive = company.IsActive,
-                            CreatedAt = company.CreatedAt,
-                            EditedAt = company.EditedAt,
-                            CreatedByName = createdBy.UserName,
-                            EditedByName = editedBy != null ? editedBy.UserName : null
-                        };
+        public async Task<(IEnumerable<Company> Companies, int TotalCount)> GetCompanies(Guid? id = null, int pageNo = 1, int pageSize = 10)
+        {           
+            var query = _context.Companies
+                        .Include(c => c.CreatedByNavigation)
+                        .Include(c => c.EditedByNavigation)
+                        .Where(c => c.IsActive == true);
 
             if (id.HasValue && id != Guid.Empty)
             {
                 query = query.Where(c => c.CompanyId == id.Value);
             }
 
-            return await query.ToListAsync();
+            var totalCount = await query.CountAsync();
+
+            var companies = await query
+            .OrderBy(c => c.Name)
+            .Skip((pageNo - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
+
+            return (companies, totalCount);
         }
 
-        public async Task DeleteCompany(Guid companyId, int userId)
+        public async Task DeleteCompany(Company company, int userId)
         {
-            var company = await _context.Companies.FindAsync(companyId);
-            if (company == null) throw new KeyNotFoundException("Company not found");
-
-            var oldValue = JsonSerializer.Serialize(company);
-
-            company.IsActive = false;
-            company.EditedBy = userId;
-            company.EditedAt = DateTime.UtcNow;
-
-            _context.Companies.Update(company);
-            await _context.SaveChangesAsync();
-
-            var newValue = JsonSerializer.Serialize(company);
-
-            var reason = new AuditLog
+            if (company == null)
             {
-                TableName = TableConstants.Company,
-                RecordId = company.CompanyId.ToString(),
-                OldValue = oldValue,
-                NewValue = newValue,
-                AuditInfo = "Company marked as inactive (soft delete)",
-                EditedAt = DateTime.UtcNow,
-                EditBy = userId
-            };
+                throw new ArgumentNullException(nameof(company));
+            }
 
-            _context.AuditLogs.Add(reason);
-            await _context.SaveChangesAsync();
-
-            company.ReasonId = reason.AuditId;
             _context.Companies.Update(company);
             await _context.SaveChangesAsync();
         }

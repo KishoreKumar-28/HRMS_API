@@ -37,50 +37,63 @@ namespace HRMS_Application.Services.UserManagement
         #endregion
 
         public async Task<IEnumerable<PassportDataDto>> GetPassportDataListAsync(
-            int? userId,
-            int? passportId,
-            bool? isActive,
-            CancellationToken ct)
+    int? userId,
+    int? passportId,
+    bool? isActive,
+    CancellationToken ct)
         {
+         
             var passports = await _passportDataRepo.GetPassportDataListAsync(userId, passportId, isActive, ct);
 
-            var tasks = passports.Select(async p =>
+          
+            var reasonIds = passports
+                .Where(p => p.ReasonId.HasValue)
+                .Select(p => p.ReasonId!.Value)
+                .Distinct()
+                .ToList();
+
+
+            var reasons = reasonIds.Any()
+                ? await _auditRepository.GetAuditLogs(reasonIds, ct)
+                : new List<AuditLog>();
+
+      
+            var reasonDict = reasons
+                .DistinctBy(r => r.AuditId)
+                .ToDictionary(r => r.AuditId, r => r.AuditInfo);
+
+        
+            var result = passports.Select(p => new PassportDataDto
             {
-                string? reasonName = null;
-                if (p.ReasonId.HasValue)
-                {
-                    reasonName = await _auditRepository.GetAuditLogInfo(p.ReasonId.Value, ct);
-                }
+                PassportId = p.PassportId,
+                UserId = p.UserId,
+                HasPassport = p.HasPassport,
+                PassportNumber = p.PassportNumber,
+                Name = p.Name,
+                PlaceOfIssue = p.PlaceOfIssue,
+                IssuedOn = p.IssuedOn,
+                ValidityExpired = p.ValidityExpired,
+                Ecnrstatus = p.Ecnrstatus,
+                IsActive = p.IsActive,
 
-                return new PassportDataDto
-                {
-                    PassportId = p.PassportId,
-                    UserId = p.UserId,
-                    HasPassport = p.HasPassport,
-                    PassportNumber = p.PassportNumber,
-                    Name = p.Name,
-                    PlaceOfIssue = p.PlaceOfIssue,
-                    IssuedOn = p.IssuedOn,
-                    ValidityExpired = p.ValidityExpired,
-                    Ecnrstatus = p.Ecnrstatus,
-                    IsActive = p.IsActive,
+                CreatedBy = p.CreatedBy,
+                CreatedByName = p.CreatedByNavigation?.UserName,
 
-                    CreatedBy = p.CreatedBy,
-                    //CreatedByName = p.CreatedByNavigation?.UserName,
+                EditedBy = p.EditedBy,
+                EditedByName = p.EditedByNavigation?.UserName,
 
-                    EditedBy = p.EditedBy,
-                    //EditedByName = p.EditedByNavigation?.UserName,
+                CreatedAt = p.CreatedAt,
+                EditedAt = p.EditedAt,
 
-                    CreatedAt = p.CreatedAt,
-                    EditedAt = p.EditedAt,
-
-                    ReasonId = p.ReasonId,
-                    ReasonName = reasonName
-                };
+                ReasonId = p.ReasonId,
+                ReasonName = p.ReasonId.HasValue && reasonDict.TryGetValue(p.ReasonId.Value, out var reasonName)
+                    ? reasonName
+                    : null
             });
 
-            return await Task.WhenAll(tasks);
+            return result;
         }
+
 
         public async Task<bool> CreatePassportDataAsync(PassportDatumInDto dto, CancellationToken ct)
         {
@@ -111,7 +124,7 @@ namespace HRMS_Application.Services.UserManagement
                 nameof(PassportDatum),
                 passportId.ToString(),
                 null,
-                JsonSerializer.Serialize(entity),
+                entity,
                 "Created new passport data",
                 dto.CreatedBy.Value,
                 ct);
@@ -137,7 +150,7 @@ namespace HRMS_Application.Services.UserManagement
             if (entity == null)
                 throw new KeyNotFoundException($"Passport record with ID {dto.PassportId} not found.");
 
-            var oldSnapshot = JsonSerializer.Serialize(entity);
+            var oldSnapshot = entity;
 
             entity.HasPassport = dto.HasPassport;
             entity.PassportNumber = dto.PassportNumber;
@@ -156,7 +169,7 @@ namespace HRMS_Application.Services.UserManagement
                 nameof(PassportDatum),
                 entity.PassportId.ToString(),
                 oldSnapshot,
-                JsonSerializer.Serialize(entity),
+                entity,
                 dto.ReasonToEdit ?? "Updated passport data",
                 dto.EditedBy.Value,
                 ct);
@@ -176,7 +189,7 @@ namespace HRMS_Application.Services.UserManagement
             if (entity == null)
                 throw new KeyNotFoundException($"Passport record with ID {passportId} not found.");
 
-            var oldSnapshot = JsonSerializer.Serialize(entity);
+            var oldSnapshot = entity;
 
             // Soft delete
             entity.IsActive = false;
@@ -189,7 +202,7 @@ namespace HRMS_Application.Services.UserManagement
                 nameof(PassportDatum),
                 entity.PassportId.ToString(),
                 oldSnapshot,
-                JsonSerializer.Serialize(entity),
+                entity,
                 string.IsNullOrWhiteSpace(reasonText) ? "Soft deleted passport data" : reasonText,
                 deletedBy,
                 ct);

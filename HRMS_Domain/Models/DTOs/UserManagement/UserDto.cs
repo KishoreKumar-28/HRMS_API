@@ -75,6 +75,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int? ProbationMonths { get; set; }
 
         public DateOnly? JoiningDate { get; set; }
+        public int? EmpTypeId { get; set; }
     }
 
     public class UserInDto
@@ -123,6 +124,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int? ProbationMonths { get; set; }
 
         public DateOnly? JoiningDate { get; set; }
+        public int? EmpTypeId { get; set; }
     }
 
     public partial class PersonalDatumInDto
@@ -209,13 +211,8 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
     public class MaritalDatumInDto
     {
         public int MaritalInfoId { get; set; }  
-        public int UserId { get; set; }
         public string MaritalStatus { get; set; }
         public DateTime? WeddingDate { get; set; }
-        public int? CreatedBy { get; set; }  
-        public int? EditedBy { get; set; } 
-        public string? ReasonToEdit { get; set; }
-        public bool? IsActive { get; set; }
     }
 
     public partial class DrivingDataDto
@@ -253,7 +250,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public DateTime? EditedAt { get; set; }
 
         public long? ReasonId { get; set; }
-        public string ReasonName { get; set; }
+        
 
     }
 
@@ -328,8 +325,6 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
     {
         public int MedicalId { get; set; }
 
-        public int UserId { get; set; }
-
         public string? BloodGroup { get; set; }
 
         public string? EyePowerRight { get; set; }
@@ -342,13 +337,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public string? Hospitalization { get; set; }
 
-        public bool? IsActive { get; set; }
-
-        public string? History { get; set; }
-
-        public int? CreatedBy { get; set; }
-        public int? EditedBy { get; set; }
-        public string ReasonToEdit { get; set; } = string.Empty;
+        public string? History { get; set; }     
     }
 
     public partial class PassportDataDto
@@ -632,6 +621,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public DateTime? EditedAt { get; set; }
 
         public int? CreatedBy { get; set; }
+       
 
         public int? EditedBy { get; set; }
 

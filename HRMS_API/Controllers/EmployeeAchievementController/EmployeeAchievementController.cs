@@ -22,7 +22,7 @@ namespace HRMS_API.Controllers.EmployeeAchievementController
         }
 
         [HttpPost()]
-        [Authorize(Roles = "BasicUser")]
+        [Authorize]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -44,7 +44,7 @@ namespace HRMS_API.Controllers.EmployeeAchievementController
         }
 
         [HttpPut]
-        [Authorize(Roles = "BasicUser")]
+        [Authorize]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -65,24 +65,24 @@ namespace HRMS_API.Controllers.EmployeeAchievementController
         }
 
         [HttpGet]
-        [Authorize(Roles = "BasicUser")]
+        [Authorize]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Get([FromQuery] int? achievementId = null, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> Get([FromQuery] int? achievementId = null, int pageNumber = 1, int page = 10, CancellationToken cancellationToken = default)
         {
             var userId = _user.UserIdInt();
             if (userId <= 0)
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            var result = await _service.GetEmployeeAchievements(userId, achievementId, cancellationToken);
+            var result = await _service.GetEmployeeAchievements(userId, achievementId, pageNumber, page, cancellationToken);
             return Ok(result);
         }
 
         [HttpDelete]
-        [Authorize(Roles = "BasicUser")]
+        [Authorize]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]

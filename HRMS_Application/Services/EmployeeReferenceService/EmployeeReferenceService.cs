@@ -7,6 +7,7 @@ using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.EmployeeReferenceRepository;
 using HRMS_Infrastructure.Interfaces.Audit;
 using System.Text.Json;
+using HRMS_Domain.Utilities.Pagination;
 
 namespace HRMS_Application.Services.EmployeeReferenceService
 {
@@ -14,12 +15,6 @@ namespace HRMS_Application.Services.EmployeeReferenceService
     {
         private readonly IEmployeeReferenceRepository _repo;
         private readonly IAuditRepository _audit;
-
-        private static readonly JsonSerializerOptions _jsonOptions = new()
-        {
-            WriteIndented = false,
-            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
-        };
 
         public EmployeeReferenceService(IEmployeeReferenceRepository repo, IAuditRepository audit)
         {
@@ -55,7 +50,7 @@ namespace HRMS_Application.Services.EmployeeReferenceService
                 TableConstants.EmployeeReference,
                 entity.ReferenceId.ToString(),
                 null,
-                JsonSerializer.Serialize(entity, _jsonOptions),
+                entity,
                 "New Employee Reference Added",
                 userId,
                 ct);
@@ -77,7 +72,7 @@ namespace HRMS_Application.Services.EmployeeReferenceService
             if (entity.UserId != userId)
                 throw new UnauthorizedAccessException("You can only update your own references.");
 
-            var oldValue = JsonSerializer.Serialize(entity, _jsonOptions);
+            var oldValue = entity;
 
             entity.ReferrerName = dto.ReferrerName;
             entity.CompanyCollegeName = dto.CompanyCollegeName;
@@ -93,7 +88,7 @@ namespace HRMS_Application.Services.EmployeeReferenceService
                 TableConstants.EmployeeReference,
                 entity.ReferenceId.ToString(),
                 oldValue,
-                JsonSerializer.Serialize(entity, _jsonOptions),
+                entity,
                 "Employee Reference Updated",
                 userId,
                 ct);
@@ -114,7 +109,7 @@ namespace HRMS_Application.Services.EmployeeReferenceService
             if (entity.UserId != userId)
                 throw new UnauthorizedAccessException("You can only delete your own references.");
 
-            var oldValue = JsonSerializer.Serialize(entity, _jsonOptions);
+            var oldValue = entity;
 
             entity.IsActive = false;
             entity.EditedBy = userId;
@@ -126,7 +121,7 @@ namespace HRMS_Application.Services.EmployeeReferenceService
                 TableConstants.EmployeeReference,
                 entity.ReferenceId.ToString(),
                 oldValue,
-                JsonSerializer.Serialize(entity, _jsonOptions),
+                entity,
                 "Employee Reference Deleted (Soft Delete)",
                 userId,
                 ct);
@@ -145,7 +140,7 @@ namespace HRMS_Application.Services.EmployeeReferenceService
             var entity = await _repo.GetByIdAsync(referenceId, ct)
                          ?? throw new KeyNotFoundException("Employee reference not found.");
 
-            var oldValue = JsonSerializer.Serialize(entity, _jsonOptions);
+            var oldValue = entity;
 
             entity.StatusId = statusId;
             entity.EditedBy = userId;
@@ -157,7 +152,7 @@ namespace HRMS_Application.Services.EmployeeReferenceService
                 TableConstants.EmployeeReference,
                 entity.ReferenceId.ToString(),
                 oldValue,
-                JsonSerializer.Serialize(entity, _jsonOptions),
+                entity,
                 $"Employee Reference Status Updated to {statusId}",
                 userId,
                 ct);
@@ -168,11 +163,16 @@ namespace HRMS_Application.Services.EmployeeReferenceService
             AppLogger.Info($"EmployeeReferenceService.UpdateStatus | Id={referenceId} Status={statusId} User={userId}");
         }
 
-        public async Task<IEnumerable<EmployeeReferenceGetDto>> GetEmployeeReferences(int userId, int? referenceId, CancellationToken ct = default)
+        public async Task<PagedResult<EmployeeReferenceGetDto>> GetEmployeeReferences(
+        int userId,
+        int? referenceId,
+        int pageNumber,
+        int pageSize,
+        CancellationToken ct = default)
         {
-            var entities = await _repo.GetByUserAsync(userId, referenceId, ct);
+            var (entities, totalCount) = await _repo.GetByUserAsync(userId, referenceId, pageNumber, pageSize, ct);
 
-            return entities.Select(e => new EmployeeReferenceGetDto
+            var dtos = entities.Select(e => new EmployeeReferenceGetDto
             {
                 ReferenceId = e.ReferenceId,
                 ReferrerName = e.ReferrerName,
@@ -181,10 +181,21 @@ namespace HRMS_Application.Services.EmployeeReferenceService
                 Address = e.Address,
                 PhoneNo = e.PhoneNo,
                 StatusId = e.StatusId,
+                UserName = e.User.UserName,
+                CreatedByName = e.CreatedByNavigation.UserName,
+                EditedByName = e.EditedByNavigation?.UserName,
                 IsActive = e.IsActive,
                 CreatedAt = e.CreatedAt,
                 EditedAt = e.EditedAt
             });
+
+            return new PagedResult<EmployeeReferenceGetDto>
+            {
+                Items = dtos.ToList(),
+                TotalCount = totalCount,
+                PageNo = pageNumber,
+                PageSize = pageSize
+            };
         }
 
         public Task<IEnumerable<EmployeeReference>> GetEmployeeReferenceByStatus(int? referenceId, int statusId, int userId, CancellationToken ct = default)

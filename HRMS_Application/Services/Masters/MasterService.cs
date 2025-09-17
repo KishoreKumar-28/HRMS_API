@@ -11,6 +11,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Threading.Tasks;
+using System.Transactions;
 using static HRMS_Infrastructure.Repository.Masters.MasterRepo;
 
 namespace HRMS_Application.Services.Masters
@@ -18,12 +19,12 @@ namespace HRMS_Application.Services.Masters
     public class MasterService : IMasterService
     {
         private readonly IMasterRepo _masterRepository;
-        private readonly HRMSDbContext _context;
+      
         private readonly IAuditRepository _auditRepository;
         public MasterService(IMasterRepo roleRepository, HRMSDbContext context, IAuditRepository auditRepository )
         {
             _masterRepository = roleRepository;
-            _context = context;
+         
             _auditRepository = auditRepository;
         }
 
@@ -81,7 +82,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(Role),
                 role.RoleId.ToString(),
                 null,
-                JsonSerializer.Serialize(role),
+                role,
                 "Role Created",
                 userId,
                 ct);
@@ -113,7 +114,7 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException($"Role with Id {id} not found for update in this company.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(role);
+            var oldValueJson = role;
 
             role.RoleName = roleName;
             role.EditedBy = userId;
@@ -121,7 +122,7 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.UpdateRoleAsync(role, ct);
 
-            var newValueJson = JsonSerializer.Serialize(role);
+            var newValueJson = role;
 
             var auditId = await _auditRepository.AddAsync(
                 nameof(Role),
@@ -153,7 +154,7 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException($"Role with Id {id} not found for deletion.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(role);
+            var oldValueJson = role;
 
             role.IsActive = false;
             role.EditedBy = userId;
@@ -161,7 +162,7 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.UpdateRoleAsync(role, ct);
 
-            var newValueJson = JsonSerializer.Serialize(role);
+            var newValueJson = role;
 
             var auditId = await _auditRepository.AddAsync(
                 nameof(Role),
@@ -220,7 +221,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(Country),
                 country.CountryId.ToString(),
                 null,
-                JsonSerializer.Serialize(country),
+                country,
                 "Country Created",
                 userId,
                 ct);
@@ -252,7 +253,7 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException($"Country with Id {id} not found for update.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(country);
+            var oldValueJson = country;
 
             country.CountryName = countryName;
             country.EditedBy = userId;
@@ -260,7 +261,7 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.UpdateCountryAsync(country, ct);
 
-            var newValueJson = JsonSerializer.Serialize(country);
+            var newValueJson = country;
 
             var auditId = await _auditRepository.AddAsync(
                 nameof(Country),
@@ -293,7 +294,7 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException($"Country with Id {id} not found for deletion.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(country);
+            var oldValueJson = country;
 
             country.IsActive = false;
             country.EditedBy = userId;
@@ -301,7 +302,7 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.UpdateCountryAsync(country, ct);
 
-            var newValueJson = JsonSerializer.Serialize(country);
+            var newValueJson = country;
 
             var auditId = await _auditRepository.AddAsync(
                 nameof(Country),
@@ -360,7 +361,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(State),
                 state.StateId.ToString(),
                 null,
-                JsonSerializer.Serialize(state),
+                state,
                 reasonText: "State Created",
                 userId,
                 ct);
@@ -392,7 +393,7 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException($"State with Id {id} not found for update.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(state);
+            var oldValueJson = state;
 
             state.StateName = stateName;
             state.EditedBy = userId;
@@ -400,7 +401,7 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.UpdateStateAsync(state, ct);
 
-            var newValueJson = JsonSerializer.Serialize(state);
+            var newValueJson = state;
 
             var auditId = await _auditRepository.AddAsync(
                 nameof(State),
@@ -432,7 +433,7 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException($"State with Id {id} not found for deletion.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(state);
+            var oldValueJson = state;
 
             state.IsActive = false;
             state.EditedBy = userId;
@@ -440,7 +441,7 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.UpdateStateAsync(state, ct);
 
-            var newValueJson = JsonSerializer.Serialize(state);
+            var newValueJson = state;
 
             var auditId = await _auditRepository.AddAsync(
                 nameof(State),
@@ -499,7 +500,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(City),
                 city.CityId.ToString(),
                 null,
-                JsonSerializer.Serialize(city),
+                city,
                 "City Created",
                 userId,
                 ct);
@@ -531,7 +532,7 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException($"City with Id {id} not found for update.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(city);
+            var oldValueJson = city;
 
             city.CityName = cityName;
             city.EditedBy = userId;
@@ -539,7 +540,7 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.UpdateCityAsync(city, ct);
 
-            var newValueJson = JsonSerializer.Serialize(city);
+            var newValueJson = city;
 
             var auditId = await _auditRepository.AddAsync(
                 nameof(City),
@@ -571,7 +572,7 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException($"City with Id {id} not found for deletion.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(city);
+            var oldValueJson = city;
 
             city.IsActive = false;
             city.EditedBy = userId;
@@ -579,7 +580,7 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.UpdateCityAsync(city, ct);
 
-            var newValueJson = JsonSerializer.Serialize(city);
+            var newValueJson = city;
 
             var auditId = await _auditRepository.AddAsync(
                 nameof(City),
@@ -641,7 +642,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(Department),
                 department.DepartmentId.ToString(),
                 null,
-                JsonSerializer.Serialize(department),
+                department,
                 "Department Created",
                 userId,
                 ct);
@@ -676,7 +677,7 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException($"Department '{departmentName}' already exists for this company.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(department);
+            var oldValueJson = department;
 
             department.DepartmentName = departmentName;
             department.EditedBy = userId;
@@ -684,7 +685,7 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.UpdateDepartmentAsync(department, ct);
 
-            var newValueJson = JsonSerializer.Serialize(department);
+            var newValueJson = department;
 
             var auditId = await _auditRepository.AddAsync(
                 nameof(Department),
@@ -716,7 +717,7 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException($"Department with Id {id} not found for this company.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(department);
+            var oldValueJson = department;
 
             department.IsActive = false;
             department.EditedBy = userId;
@@ -724,7 +725,7 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.UpdateDepartmentAsync(department, ct);
 
-            var newValueJson = JsonSerializer.Serialize(department);
+            var newValueJson = department;
 
             var auditId = await _auditRepository.AddAsync(
                 nameof(Department),
@@ -787,7 +788,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(Designation),
                 designation.DesignationId.ToString(),
                 null,
-                JsonSerializer.Serialize(designation),
+                designation,
                 "Designation Created",
                 userId,
                 ct);
@@ -821,7 +822,7 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException($"Designation '{designationName}' already exists for this company.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(designation);
+            var oldValueJson = designation;
 
             designation.DesignationName = designationName;
             designation.EditedBy = userId;
@@ -829,7 +830,7 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.UpdateDesignationAsync(designation, ct);
 
-            var newValueJson = JsonSerializer.Serialize(designation);
+            var newValueJson = designation;
 
             var auditId = await _auditRepository.AddAsync(
                 nameof(Designation),
@@ -861,7 +862,7 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException($"Designation with Id {id} not found for this company.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(designation);
+            var oldValueJson = designation;
 
             designation.IsActive = false;
             designation.EditedBy = userId;
@@ -869,7 +870,7 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.UpdateDesignationAsync(designation, ct);
 
-            var newValueJson = JsonSerializer.Serialize(designation);
+            var newValueJson = designation;
 
             var auditId = await _auditRepository.AddAsync(
                 nameof(Designation),
@@ -930,7 +931,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(Language),
                 language.LanguageId.ToString(),
                 null,
-                JsonSerializer.Serialize(language),
+                language,
                 "Language Created",
                 userId,
                 ct);
@@ -962,7 +963,7 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException($"Language with Id {id} not found.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(language);
+            var oldValueJson = language;
 
             language.LanguageName = languageName;
             language.EditedBy = userId;
@@ -970,7 +971,7 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.UpdateLanguageAsync(language, ct);
 
-            var newValueJson = JsonSerializer.Serialize(language);
+            var newValueJson = language;
 
             var auditId = await _auditRepository.AddAsync(
                 nameof(Language),
@@ -1002,7 +1003,7 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException($"Language with Id {id} not found.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(language);
+            var oldValueJson = language;
 
             language.IsActive = false;
             language.EditedBy = userId;
@@ -1010,7 +1011,7 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.UpdateLanguageAsync(language, ct);
 
-            var newValueJson = JsonSerializer.Serialize(language);
+            var newValueJson = language;
 
             var auditId = await _auditRepository.AddAsync(
                 nameof(Language),
@@ -1073,7 +1074,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(Team),
                 team.TeamId.ToString(),
                 oldValue: null,
-                newValue: JsonSerializer.Serialize(team),
+                newValue: team,
                 reasonText: "Team Created",
                 userId,
                 ct
@@ -1109,7 +1110,7 @@ namespace HRMS_Application.Services.Masters
                 return false;
             }
 
-            var oldValueJson = JsonSerializer.Serialize(team);
+            var oldValueJson = team;
 
             team.TeamName = teamName;
             team.EditedBy = userId;
@@ -1121,7 +1122,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(Team),
                 team.TeamId.ToString(),
                 oldValueJson,
-                JsonSerializer.Serialize(team),
+                team,
                 "Team Updated",
                 userId,
                 ct
@@ -1151,7 +1152,7 @@ namespace HRMS_Application.Services.Masters
                 return false;
             }
 
-            var oldValueJson = JsonSerializer.Serialize(team);
+            var oldValueJson = team;
 
             team.IsActive = false;
             team.EditedBy = userId;
@@ -1163,7 +1164,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(Team),
                 team.TeamId.ToString(),
                 oldValueJson,
-                JsonSerializer.Serialize(team),
+                team,
                 "Team marked as inactive (soft delete)",
                 userId,
                 ct
@@ -1180,44 +1181,60 @@ namespace HRMS_Application.Services.Masters
 
 
 
-        public async Task<IEnumerable<ShiftDto>> GetShiftsAsync(int? shiftId = null, bool? isActive = null, CancellationToken ct = default)
+        public async Task<IEnumerable<ShiftDto>> GetShiftsAsync(
+    int? shiftId = null,
+    bool? isActive = null,
+    CancellationToken ct = default)
         {
             AppLogger.Info($"[Service] Fetching Shifts. ShiftId={shiftId}, IsActive={isActive}");
 
-            var query = from s in _context.Shifts
-                        join createdByUser in _context.Users on s.CreatedBy equals createdByUser.UserId into createdByGroup
-                        from createdByUser in createdByGroup.DefaultIfEmpty()
-                        join editedByUser in _context.Users on s.EditedBy equals editedByUser.UserId into editedByGroup
-                        from editedByUser in editedByGroup.DefaultIfEmpty()
-                        where (!shiftId.HasValue || s.ShiftId == shiftId)
-                              && (!isActive.HasValue || s.IsActive == isActive)
-                        select new ShiftDto
-                        {
-                            ShiftId = s.ShiftId,
-                            ShiftCode = s.ShiftCode,
-                            ShiftName = s.ShiftName,
-                            StartTime = s.StartTime,
-                            ShiftTypeId = s.ShiftTypeId,
-                            EndTime = s.EndTime,
-                            CrossMidnight = s.CrossMidnight,
-                            BreakMinutes = s.BreakMinutes,
-                            GraceInMinutes = s.GraceInMinutes,
-                            GraceOutMinutes = s.GraceOutMinutes,
-                            MinHours = s.MinHours,
-                            MaxHours = s.MaxHours,
-                            IsActive = s.IsActive,
-                            CreatedBy = s.CreatedBy,
-                            CreatedByName = createdByUser.UserName,
-                            EditedBy = s.EditedBy,
-                            EditedByName = editedByUser.UserName,
-                            CreatedAt = s.CreatedAt,
-                            EditedAt = s.EditedAt,
-                            ReasonId = s.ReasonId
-                        };
+            var shifts = await _masterRepository.GetShiftsAsync(shiftId, isActive, ct);
 
-            var shifts = await query.ToListAsync(ct);
-            AppLogger.Info($"[Service] Retrieved {shifts.Count} Shifts.");
-            return shifts;
+            var reasonIds = shifts
+                .Where(s => s.ReasonId.HasValue)
+                .Select(s => s.ReasonId!.Value)
+                .Distinct()
+                .ToList();
+
+            var reasons = reasonIds.Any()
+                ? await _auditRepository.GetAuditLogs(reasonIds, ct)
+                : new List<AuditLog>();
+
+            var reasonDict = reasons
+                .DistinctBy(r => r.AuditId)
+                .ToDictionary(r => r.AuditId, r => r.AuditInfo);
+
+            var result = shifts.Select(s => new ShiftDto
+            {
+                ShiftId = s.ShiftId,
+                ShiftCode = s.ShiftCode,
+                ShiftName = s.ShiftName,
+                StartTime = s.StartTime,
+                EndTime = s.EndTime,
+                ShiftTypeId = s.ShiftTypeId,
+                CrossMidnight = s.CrossMidnight,
+                BreakMinutes = s.BreakMinutes,
+                GraceInMinutes = s.GraceInMinutes,
+                GraceOutMinutes = s.GraceOutMinutes,
+                MinHours = s.MinHours,
+                MaxHours = s.MaxHours,
+                IsActive = s.IsActive,
+
+                CreatedBy = s.CreatedBy,
+                CreatedByName = s.CreatedByNavigation?.UserName,
+
+                EditedBy = s.EditedBy,
+                EditedByName = s.EditedByNavigation?.UserName,
+
+                CreatedAt = s.CreatedAt,
+                EditedAt = s.EditedAt,
+
+                ReasonId = s.ReasonId,
+                
+            });
+
+            AppLogger.Info($"[Service] Retrieved {result.Count()} Shifts.");
+            return result;
         }
 
         public async Task<bool> CreateShiftAsync(ShiftInDto dto, int userId, CancellationToken ct = default)
@@ -1242,25 +1259,30 @@ namespace HRMS_Application.Services.Masters
                 CreatedAt = DateTime.UtcNow
             };
 
-            using var transaction = await _context.Database.BeginTransactionAsync(ct);
+            // Transaction scope instead of DbContext
+            using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
 
-            await _masterRepository.AddShiftAsync(entity, ct);
+            // Save entity
+            var savedShift = await _masterRepository.AddShiftAsync(entity, ct);
 
+            // Create audit entry
             var auditId = await _auditRepository.AddAsync(
                 nameof(Shift),
-                entity.ShiftId.ToString(),
+                savedShift.ShiftId.ToString(),
                 oldValue: null,
-                newValue: JsonSerializer.Serialize(entity),
+                newValue: entity,
                 reasonText: "Created new shift record",
                 userId,
                 ct
             );
 
-            entity.ReasonId = auditId;
-            await _masterRepository.UpdateShiftAsync(entity, ct);
+            // Update ReasonId and save again
+            savedShift.ReasonId = auditId;
+            await _masterRepository.UpdateShiftAsync(savedShift, ct);
 
-            await transaction.CommitAsync(ct);
-            AppLogger.Info($"[Service] Shift created successfully. Id={entity.ShiftId}, AuditId={auditId}");
+            scope.Complete();
+
+            AppLogger.Info($"[Service] Shift created successfully. Id={savedShift.ShiftId}, AuditId={auditId}");
             return true;
         }
 
@@ -1275,8 +1297,9 @@ namespace HRMS_Application.Services.Masters
                 throw new KeyNotFoundException($"Shift record {dto.ShiftId} not found.");
             }
 
-            var oldSnapshot = JsonSerializer.Serialize(entity);
+            var oldSnapshot = entity;
 
+            // Update entity
             entity.ShiftCode = dto.ShiftCode;
             entity.ShiftTypeId = dto.ShiftTypeId;
             entity.ShiftName = dto.ShiftName;
@@ -1291,27 +1314,32 @@ namespace HRMS_Application.Services.Masters
             entity.EditedBy = userId;
             entity.EditedAt = DateTime.UtcNow;
 
-            using var transaction = await _context.Database.BeginTransactionAsync(ct);
+            using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
 
+            // Save updated entity
             await _masterRepository.UpdateShiftAsync(entity, ct);
 
+            // Add audit log
             var auditId = await _auditRepository.AddAsync(
                 nameof(Shift),
                 entity.ShiftId.ToString(),
                 oldSnapshot,
-                JsonSerializer.Serialize(entity),
+                entity,
                 dto.ReasonToEdit ?? "Updated shift record",
                 userId,
                 ct
             );
 
+            // Save audit reference
             entity.ReasonId = auditId;
             await _masterRepository.UpdateShiftAsync(entity, ct);
 
-            await transaction.CommitAsync(ct);
+            scope.Complete();
+
             AppLogger.Info($"[Service] Shift updated successfully. Id={entity.ShiftId}, AuditId={auditId}");
             return true;
         }
+
 
         public async Task<bool> DeleteShiftAsync(int shiftId, int deletedBy, string reasonText, CancellationToken ct = default)
         {
@@ -1324,33 +1352,39 @@ namespace HRMS_Application.Services.Masters
                 throw new KeyNotFoundException($"Shift record {shiftId} not found.");
             }
 
-            var oldSnapshot = JsonSerializer.Serialize(entity);
+            var oldSnapshot = entity;
 
+            // Soft delete
             entity.IsActive = false;
             entity.EditedBy = deletedBy;
             entity.EditedAt = DateTime.UtcNow;
 
-            using var transaction = await _context.Database.BeginTransactionAsync(ct);
+            using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
 
+            // First soft delete
             await _masterRepository.DeleteShiftAsync(entity, ct);
 
+            // Add audit log
             var auditId = await _auditRepository.AddAsync(
                 nameof(Shift),
                 entity.ShiftId.ToString(),
                 oldSnapshot,
-                JsonSerializer.Serialize(entity),
+                entity,
                 reasonText ?? "Soft deleted shift record",
                 deletedBy,
                 ct
             );
 
+            // Save audit reference
             entity.ReasonId = auditId;
             await _masterRepository.UpdateShiftAsync(entity, ct);
 
-            await transaction.CommitAsync(ct);
+            scope.Complete();
+
             AppLogger.Info($"[Service] Shift soft deleted successfully. Id={entity.ShiftId}, AuditId={auditId}");
             return true;
         }
+
 
         public async Task<IEnumerable<AchievementType>> GetAchievementTypesAsync(int? id = null, string? typeName = null, CancellationToken ct = default)
         {
@@ -1385,7 +1419,7 @@ namespace HRMS_Application.Services.Masters
                 CreatedAt = DateTime.UtcNow
             };
 
-            using var transaction = await _context.Database.BeginTransactionAsync(ct);
+            using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
 
             await _masterRepository.AddAsync(entity, ct);
 
@@ -1393,7 +1427,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(AchievementType),
                 entity.AchievementTypeId.ToString(),
                 oldValue: null,
-                newValue: JsonSerializer.Serialize(entity),
+                newValue: entity,
                 reasonText: "Achievement Type Created",
                 userId,
                 ct
@@ -1402,9 +1436,11 @@ namespace HRMS_Application.Services.Masters
             entity.ReasonId = auditId;
             await _masterRepository.UpdateAsync(entity, ct);
 
-            await transaction.CommitAsync(ct);
+            scope.Complete();
+
             AppLogger.Info($"[Service] AchievementType created successfully. Id={entity.AchievementTypeId}, AuditId={auditId}");
         }
+
 
         public async Task<bool> UpdateAchievementTypeAsync(int id, string typeName, int userId, CancellationToken ct = default)
         {
@@ -1424,19 +1460,20 @@ namespace HRMS_Application.Services.Masters
             }
 
             var existingTypes = await _masterRepository.GetAchievementTypesAsync(null, typeName, ct);
-            if (existingTypes.Any(a => a.AchievementTypeId != id && a.TypeName.Equals(typeName, StringComparison.OrdinalIgnoreCase)))
+            if (existingTypes.Any(a => a.AchievementTypeId != id &&
+                                       a.TypeName.Equals(typeName, StringComparison.OrdinalIgnoreCase)))
             {
                 AppLogger.Warn($"[Service] Duplicate AchievementType update attempt. Name={typeName}, Id={id}");
                 throw new InvalidOperationException($"Achievement type '{typeName}' already exists.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(entity);
+            var oldValueJson = entity;
 
             entity.TypeName = typeName;
             entity.EditedBy = userId;
             entity.EditedAt = DateTime.UtcNow;
 
-            using var transaction = await _context.Database.BeginTransactionAsync(ct);
+            using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
 
             await _masterRepository.UpdateAsync(entity, ct);
 
@@ -1444,7 +1481,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(AchievementType),
                 entity.AchievementTypeId.ToString(),
                 oldValueJson,
-                JsonSerializer.Serialize(entity),
+                entity,
                 "Achievement Type Updated",
                 userId,
                 ct
@@ -1453,11 +1490,11 @@ namespace HRMS_Application.Services.Masters
             entity.ReasonId = auditId;
             await _masterRepository.UpdateAsync(entity, ct);
 
-            await transaction.CommitAsync(ct);
+            scope.Complete();
+
             AppLogger.Info($"[Service] AchievementType updated successfully. Id={entity.AchievementTypeId}, AuditId={auditId}");
             return true;
         }
-
         public async Task<bool> DeleteAchievementTypeAsync(int id, int userId, CancellationToken ct = default)
         {
             AppLogger.Info($"[Service] Soft deleting AchievementType. Id={id}, UserId={userId}");
@@ -1469,13 +1506,13 @@ namespace HRMS_Application.Services.Masters
                 throw new KeyNotFoundException($"Achievement Type with Id {id} not found.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(entity);
+            var oldValueJson = entity;
 
             entity.IsActive = false;
             entity.EditedBy = userId;
             entity.EditedAt = DateTime.UtcNow;
 
-            using var transaction = await _context.Database.BeginTransactionAsync(ct);
+            using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
 
             await _masterRepository.DeleteAsync(entity, ct);
 
@@ -1483,7 +1520,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(AchievementType),
                 entity.AchievementTypeId.ToString(),
                 oldValueJson,
-                JsonSerializer.Serialize(entity),
+                entity,
                 "Achievement Type marked as inactive (soft delete)",
                 userId,
                 ct
@@ -1492,7 +1529,8 @@ namespace HRMS_Application.Services.Masters
             entity.ReasonId = auditId;
             await _masterRepository.UpdateAsync(entity, ct);
 
-            await transaction.CommitAsync(ct);
+            scope.Complete();
+
             AppLogger.Info($"[Service] AchievementType soft deleted successfully. Id={entity.AchievementTypeId}, AuditId={auditId}");
             return true;
         }
@@ -1525,17 +1563,21 @@ namespace HRMS_Application.Services.Masters
         private GetMenuDto BuildMenuDto(Menu menu) { var children = menu.InverseMenuParent?.Where(c => c.IsActive).Select(BuildMenuDto).ToList(); return new GetMenuDto { MenuId = menu.MenuId, MenuName = menu.MenuName, Path = menu.Path, MenuParentId = menu.MenuParentId, Children = children?.Any() == true ? children : null }; }
         public async Task AddMenuAsync(MenuDto menuDto, int userId, CancellationToken ct = default)
         {
-            AppLogger.Debug($"Attempting to add menu: {JsonSerializer.Serialize(menuDto)}");
+            AppLogger.Debug($"[Service] Attempting to add menu: {JsonSerializer.Serialize(menuDto)}");
 
             if (string.IsNullOrWhiteSpace(menuDto.MenuName))
+            {
+                AppLogger.Warn("[Service] MenuName cannot be null or empty.");
                 throw new ArgumentException("MenuName cannot be null or empty.", nameof(menuDto.MenuName));
+            }
 
+            // Check for duplicates
             var existingMenus = await _masterRepository.GetMenusAsync(null, ct);
             if (existingMenus.Any(m =>
                 m.MenuName.Equals(menuDto.MenuName, StringComparison.OrdinalIgnoreCase) &&
                 m.MenuParentId == menuDto.ParentId))
             {
-                AppLogger.Warn($"Duplicate menu '{menuDto.MenuName}' detected under ParentId {menuDto.ParentId}");
+                AppLogger.Warn($"[Service] Duplicate menu '{menuDto.MenuName}' detected under ParentId {menuDto.ParentId}");
                 throw new InvalidOperationException($"A menu with name '{menuDto.MenuName}' already exists under the same parent.");
             }
 
@@ -1549,9 +1591,13 @@ namespace HRMS_Application.Services.Masters
                 CreatedAt = DateTime.UtcNow
             };
 
-            using var transaction = await _context.Database.BeginTransactionAsync(ct);
+            // Use TransactionScope instead of _context transaction
+            using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
+
+            // Add menu
             await _masterRepository.AddAsync(entity, ct);
 
+            // Prepare audit
             var auditDto = new
             {
                 entity.MenuId,
@@ -1576,51 +1622,60 @@ namespace HRMS_Application.Services.Masters
             entity.ReasonId = auditId;
             await _masterRepository.UpdateAsync(entity, ct);
 
-            await transaction.CommitAsync(ct);
+            scope.Complete();
 
-            AppLogger.Info($"Menu '{entity.MenuName}' created successfully with Id {entity.MenuId}");
+            AppLogger.Info($"[Service] Menu '{entity.MenuName}' created successfully with Id {entity.MenuId}, AuditId={auditId}");
         }
 
         public async Task<bool> UpdateMenuAsync(int id, MenuDto menuDto, int userId, CancellationToken ct = default)
         {
-            AppLogger.Debug($"Updating menu {id} with data: {JsonSerializer.Serialize(menuDto)}");
+            AppLogger.Debug($"[Service] Updating menu {id} with data: {JsonSerializer.Serialize(menuDto)}");
 
             if (string.IsNullOrWhiteSpace(menuDto.MenuName))
+            {
+                AppLogger.Warn("[Service] MenuName cannot be null or empty.");
                 throw new ArgumentException("MenuName cannot be null or empty.", nameof(menuDto.MenuName));
+            }
 
+            // Fetch existing menu
             var entity = await _masterRepository.GetByMenuIdAsync(id, ct);
             if (entity == null)
             {
-                AppLogger.Warn($"Menu with Id {id} not found for update.");
+                AppLogger.Warn($"[Service] Menu with Id {id} not found for update.");
                 throw new KeyNotFoundException($"Menu with Id {id} not found.");
             }
 
+            // Check for duplicates
             var existingMenus = await _masterRepository.GetMenusAsync(null, ct);
             if (existingMenus.Any(m =>
                 m.MenuId != id &&
                 m.MenuName.Equals(menuDto.MenuName, StringComparison.OrdinalIgnoreCase) &&
                 m.MenuParentId == menuDto.ParentId))
             {
-                AppLogger.Warn($"Duplicate menu '{menuDto.MenuName}' detected under ParentId {menuDto.ParentId}");
+                AppLogger.Warn($"[Service] Duplicate menu '{menuDto.MenuName}' detected under ParentId {menuDto.ParentId}");
                 throw new InvalidOperationException($"Menu '{menuDto.MenuName}' already exists under the same parent.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(entity);
+            var oldValueJson = entity;
 
+            // Apply updates
             entity.MenuName = menuDto.MenuName;
             entity.Path = menuDto.Path;
             entity.MenuParentId = menuDto.ParentId;
             entity.EditedBy = userId;
             entity.UpdatedAt = DateTime.UtcNow;
 
-            using var transaction = await _context.Database.BeginTransactionAsync(ct);
+            // Use TransactionScope instead of _context
+            using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
+
             await _masterRepository.UpdateAsync(entity, ct);
 
+            // Audit the changes
             var auditId = await _auditRepository.AddAsync(
                 nameof(Menu),
                 entity.MenuId.ToString(),
                 oldValueJson,
-                JsonSerializer.Serialize(entity),
+                entity,
                 "Menu Updated",
                 userId,
                 ct
@@ -1629,11 +1684,12 @@ namespace HRMS_Application.Services.Masters
             entity.ReasonId = auditId;
             await _masterRepository.UpdateAsync(entity, ct);
 
-            await transaction.CommitAsync(ct);
+            scope.Complete();
 
-            AppLogger.Info($"Menu {id} updated successfully.");
+            AppLogger.Info($"[Service] Menu {id} updated successfully. AuditId={auditId}");
             return true;
         }
+
 
         public async Task<bool> DeleteMenuAsync(int id, int userId, CancellationToken ct = default)
         {
@@ -1802,7 +1858,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(MenuTransaction),
                 entity.MenuTransactionId.ToString(),
                 oldValue,
-                JsonSerializer.Serialize(entity),
+                entity,
                 reasonText: "Menu Transaction marked inactive (soft delete)",
                 userId,
                 ct
@@ -1836,7 +1892,7 @@ namespace HRMS_Application.Services.Masters
 
         public async Task AddMasterMetaAsync(MasterMetaInDto dto, int userId, CancellationToken ct = default)
         {
-            AppLogger.Debug($"Attempting to add MasterMeta: {JsonSerializer.Serialize(dto)}");
+            AppLogger.Debug($"[Service] Attempting to add MasterMeta: {JsonSerializer.Serialize(dto)}");
 
             if (string.IsNullOrWhiteSpace(dto.MasterName))
                 throw new ArgumentException("MasterName cannot be null or empty.", nameof(dto.MasterName));
@@ -1844,7 +1900,7 @@ namespace HRMS_Application.Services.Masters
             var existing = await _masterRepository.GetMasterMetaAsync(null, dto.MasterName, ct);
             if (existing.Any(m => m.MasterName.Equals(dto.MasterName, StringComparison.OrdinalIgnoreCase)))
             {
-                AppLogger.Warn($"Duplicate MasterMeta detected: '{dto.MasterName}'");
+                AppLogger.Warn($"[Service] Duplicate MasterMeta detected: '{dto.MasterName}'");
                 throw new InvalidOperationException($"MasterMeta '{dto.MasterName}' already exists.");
             }
 
@@ -1859,7 +1915,8 @@ namespace HRMS_Application.Services.Masters
                 CreatedAt = DateTime.UtcNow
             };
 
-            using var transaction = await _context.Database.BeginTransactionAsync(ct);
+            // Use TransactionScope instead of DbContext transaction
+            using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
 
             await _masterRepository.AddAsync(entity, ct);
 
@@ -1867,7 +1924,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(MasterMetum),
                 entity.MasterId.ToString(),
                 oldValue: null,
-                newValue: JsonSerializer.Serialize(entity),
+                newValue: entity,
                 reasonText: "MasterMeta Created",
                 userId,
                 ct
@@ -1876,14 +1933,15 @@ namespace HRMS_Application.Services.Masters
             entity.ReasonId = auditId;
             await _masterRepository.UpdateAsync(entity, ct);
 
-            await transaction.CommitAsync(ct);
+            scope.Complete();
 
-            AppLogger.Info($"MasterMeta '{dto.MasterName}' created successfully with Id {entity.MasterId}");
+            AppLogger.Info($"[Service] MasterMeta '{dto.MasterName}' created successfully with Id {entity.MasterId}, AuditId={auditId}");
         }
+
 
         public async Task<bool> UpdateMasterMetaAsync(short id, MasterMetaInDto dto, int userId, CancellationToken ct = default)
         {
-            AppLogger.Debug($"Updating MasterMeta {id} with data: {JsonSerializer.Serialize(dto)}");
+            AppLogger.Debug($"[Service] Updating MasterMeta {id} with data: {JsonSerializer.Serialize(dto)}");
 
             if (string.IsNullOrWhiteSpace(dto.MasterName))
                 throw new ArgumentException("MasterName cannot be null or empty.", nameof(dto.MasterName));
@@ -1891,18 +1949,18 @@ namespace HRMS_Application.Services.Masters
             var entity = await _masterRepository.GetByMasterIdAsync(id, ct);
             if (entity == null)
             {
-                AppLogger.Warn($"MasterMeta with Id {id} not found for update.");
+                AppLogger.Warn($"[Service] MasterMeta with Id {id} not found for update.");
                 throw new KeyNotFoundException($"MasterMeta with Id {id} not found.");
             }
 
             var existing = await _masterRepository.GetMasterMetaAsync(null, dto.MasterName, ct);
             if (existing.Any(m => m.MasterId != id && m.MasterName.Equals(dto.MasterName, StringComparison.OrdinalIgnoreCase)))
             {
-                AppLogger.Warn($"Duplicate MasterMeta detected: '{dto.MasterName}'");
+                AppLogger.Warn($"[Service] Duplicate MasterMeta detected: '{dto.MasterName}'");
                 throw new InvalidOperationException($"MasterMeta '{dto.MasterName}' already exists.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(entity);
+            var oldValueJson = entity;
 
             entity.MasterName = dto.MasterName;
             entity.ColumnName = dto.ColumnName;
@@ -1911,7 +1969,8 @@ namespace HRMS_Application.Services.Masters
             entity.EditedBy = userId;
             entity.EditedAt = DateTime.UtcNow;
 
-            using var transaction = await _context.Database.BeginTransactionAsync(ct);
+            // Use TransactionScope instead of DbContext transaction
+            using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
 
             await _masterRepository.UpdateAsync(entity, ct);
 
@@ -1919,7 +1978,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(MasterMetum),
                 entity.MasterId.ToString(),
                 oldValueJson,
-                JsonSerializer.Serialize(entity),
+                entity,
                 "MasterMeta Updated",
                 userId,
                 ct
@@ -1928,9 +1987,9 @@ namespace HRMS_Application.Services.Masters
             entity.ReasonId = auditId;
             await _masterRepository.UpdateAsync(entity, ct);
 
-            await transaction.CommitAsync(ct);
+            scope.Complete();
 
-            AppLogger.Info($"MasterMeta {id} updated successfully.");
+            AppLogger.Info($"[Service] MasterMeta {id} updated successfully with AuditId={auditId}.");
             return true;
         }
 
@@ -1945,7 +2004,7 @@ namespace HRMS_Application.Services.Masters
                 return false;
             }
 
-            var oldValueJson = JsonSerializer.Serialize(entity);
+            var oldValueJson = entity;
 
             entity.IsActive = false;
             entity.EditedBy = userId;
@@ -1957,7 +2016,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(MasterMetum),
                 entity.MasterId.ToString(),
                 oldValueJson,
-                JsonSerializer.Serialize(entity),
+                entity,
                 "MasterMeta marked as inactive (soft delete)",
                 userId,
                 ct
@@ -1986,7 +2045,7 @@ namespace HRMS_Application.Services.Masters
         public async Task AddShiftTypeAsync(string shiftTypeName, int userId, CancellationToken ct = default)
         {
             shiftTypeName = shiftTypeName?.Trim() ?? string.Empty;
-            AppLogger.Debug($"Attempting to add ShiftType: '{shiftTypeName}'");
+            AppLogger.Debug($"[Service] Attempting to add ShiftType: '{shiftTypeName}'");
 
             if (string.IsNullOrWhiteSpace(shiftTypeName))
                 throw new ArgumentException("ShiftTypeName cannot be null or empty", nameof(shiftTypeName));
@@ -1994,7 +2053,7 @@ namespace HRMS_Application.Services.Masters
             var existing = await _masterRepository.GetShiftTypesAsync(null, shiftTypeName, ct);
             if (existing.Any(s => s.ShiftTypeName.Equals(shiftTypeName, StringComparison.OrdinalIgnoreCase)))
             {
-                AppLogger.Warn($"Duplicate ShiftType detected: '{shiftTypeName}'");
+                AppLogger.Warn($"[Service] Duplicate ShiftType detected: '{shiftTypeName}'");
                 throw new InvalidOperationException($"ShiftType '{shiftTypeName}' already exists.");
             }
 
@@ -2006,14 +2065,17 @@ namespace HRMS_Application.Services.Masters
                 CreatedAt = DateTime.UtcNow
             };
 
-            using var transaction = await _context.Database.BeginTransactionAsync(ct);
+            using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
+
+            // Add shift type
             await _masterRepository.AddAsync(entity, ct);
 
+            // Add audit
             var auditId = await _auditRepository.AddAsync(
                 nameof(ShiftType),
                 entity.ShiftTypeId.ToString(),
                 oldValue: null,
-                newValue: JsonSerializer.Serialize(entity),
+                newValue: entity,
                 reasonText: "ShiftType Created",
                 userId,
                 ct
@@ -2022,15 +2084,16 @@ namespace HRMS_Application.Services.Masters
             entity.ReasonId = auditId;
             await _masterRepository.UpdateAsync(entity, ct);
 
-            await transaction.CommitAsync(ct);
+            scope.Complete();
 
-            AppLogger.Info($"ShiftType '{shiftTypeName}' created successfully with Id {entity.ShiftTypeId}");
+            AppLogger.Info($"[Service] ShiftType '{shiftTypeName}' created successfully with Id {entity.ShiftTypeId}, AuditId={auditId}");
         }
+
 
         public async Task<bool> UpdateShiftTypeAsync(int id, string shiftTypeName, int userId, CancellationToken ct = default)
         {
             shiftTypeName = shiftTypeName?.Trim() ?? string.Empty;
-            AppLogger.Debug($"Updating ShiftType {id} with name '{shiftTypeName}'");
+            AppLogger.Debug($"[Service] Updating ShiftType {id} with name '{shiftTypeName}'");
 
             if (string.IsNullOrWhiteSpace(shiftTypeName))
                 throw new ArgumentException("ShiftTypeName cannot be null or empty", nameof(shiftTypeName));
@@ -2038,31 +2101,34 @@ namespace HRMS_Application.Services.Masters
             var entity = await _masterRepository.GetByshiftIdAsync(id, ct);
             if (entity == null)
             {
-                AppLogger.Warn($"ShiftType with Id {id} not found for update.");
+                AppLogger.Warn($"[Service] ShiftType with Id {id} not found for update.");
                 throw new KeyNotFoundException($"ShiftType with Id {id} not found.");
             }
 
             var existing = await _masterRepository.GetShiftTypesAsync(null, shiftTypeName, ct);
             if (existing.Any(s => s.ShiftTypeId != id && s.ShiftTypeName.Equals(shiftTypeName, StringComparison.OrdinalIgnoreCase)))
             {
-                AppLogger.Warn($"Duplicate ShiftType detected: '{shiftTypeName}'");
+                AppLogger.Warn($"[Service] Duplicate ShiftType detected: '{shiftTypeName}'");
                 throw new InvalidOperationException($"ShiftType '{shiftTypeName}' already exists.");
             }
 
-            var oldValueJson = JsonSerializer.Serialize(entity);
+            var oldValueJson = entity;
 
             entity.ShiftTypeName = shiftTypeName;
             entity.EditedBy = userId;
             entity.EditedAt = DateTime.UtcNow;
 
-            using var transaction = await _context.Database.BeginTransactionAsync(ct);
+            using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
+
+            // Update shift type
             await _masterRepository.UpdateAsync(entity, ct);
 
+            // Add audit log
             var auditId = await _auditRepository.AddAsync(
                 nameof(ShiftType),
                 entity.ShiftTypeId.ToString(),
                 oldValueJson,
-                JsonSerializer.Serialize(entity),
+                entity,
                 "ShiftType Updated",
                 userId,
                 ct
@@ -2071,11 +2137,12 @@ namespace HRMS_Application.Services.Masters
             entity.ReasonId = auditId;
             await _masterRepository.UpdateAsync(entity, ct);
 
-            await transaction.CommitAsync(ct);
+            scope.Complete();
 
-            AppLogger.Info($"ShiftType {id} updated successfully.");
+            AppLogger.Info($"[Service] ShiftType {id} updated successfully with AuditId={auditId}");
             return true;
         }
+
 
         public async Task<bool> DeleteShiftTypeAsync(int id, int userId, CancellationToken ct = default)
         {
@@ -2088,7 +2155,7 @@ namespace HRMS_Application.Services.Masters
                 return false;
             }
 
-            var oldValueJson = JsonSerializer.Serialize(entity);
+            var oldValueJson = entity;
 
             entity.IsActive = false;
             entity.EditedBy = userId;
@@ -2100,7 +2167,7 @@ namespace HRMS_Application.Services.Masters
                 nameof(ShiftType),
                 entity.ShiftTypeId.ToString(),
                 oldValueJson,
-                JsonSerializer.Serialize(entity),
+                entity,
                 "ShiftType marked as inactive (soft delete)",
                 userId,
                 ct

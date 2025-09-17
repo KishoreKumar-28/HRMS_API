@@ -10,10 +10,12 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
 {
     public interface IEmployeeOtherCourseData
     {
-        Task<IEnumerable<EmployeeOtherCourse>> GetEmployeeOtherCoursesAsync(
-         int? userId = null,
-         bool? isActive = null,
-         CancellationToken ct = default);
+        Task<(IEnumerable<EmployeeOtherCourse> Courses, int TotalCount)> GetEmployeeOtherCoursesAsync(
+   int? userId = null,
+   bool? isActive = null,
+   int pageNo = 1,
+   int pageSize = 10,
+   CancellationToken ct = default);
 
         Task<EmployeeOtherCourse?> GetByIdAsync(int courseId, CancellationToken ct = default);
 

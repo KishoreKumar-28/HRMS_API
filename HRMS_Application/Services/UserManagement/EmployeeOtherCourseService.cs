@@ -3,6 +3,8 @@ using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.Audit;
+using HRMS_Domain.Utilities.Pagination;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -26,40 +28,47 @@ namespace HRMS_Application.Services.UserManagement
             _context = context;
         }
 
-        public async Task<IEnumerable<EmployeeOtherCourseDto>> GetEmployeeOtherCoursesAsync(
-        int? userId = null,
-        bool? isActive = null,
-        CancellationToken ct = default)
+        public async Task<PagedResult<EmployeeOtherCourseDto>> GetEmployeeOtherCoursesAsync(
+    int? userId = null,
+    bool? isActive = null,
+    int pageNo = 1,
+    int pageSize = 10,
+    CancellationToken ct = default)
         {
-            var entities = await _employeeOtherCourseRepo.GetEmployeeOtherCoursesAsync(userId, isActive, ct);
+            AppLogger.Debug($"[Service] Fetching EmployeeOtherCourses. UserId={userId}, IsActive={isActive}, PageNo={pageNo}, PageSize={pageSize}");
 
-            // map to DTO with user names
-            var result = from c in entities
-                         join createdByUser in _context.Users on c.CreatedBy equals createdByUser.UserId into createdByGroup
-                         from createdByUser in createdByGroup.DefaultIfEmpty()
-                         join editedByUser in _context.Users on c.EditedBy equals editedByUser.UserId into editedByGroup
-                         from editedByUser in editedByGroup.DefaultIfEmpty()
-                         select new EmployeeOtherCourseDto
-                         {
-                             CourseId = c.CourseId,
-                             UserId = c.UserId,
-                             Qualification = c.Qualification,
-                             Institute = c.Institute,
-                             YearOfPassing = c.YearOfPassing,
-                             CourseAppraisal = c.CourseAppraisal,
-                             StatusId = c.StatusId,
-                             IsActive = c.IsActive,
-                             CreatedBy = c.CreatedBy,
-                             CreatedByName = createdByUser?.UserName,
-                             EditedBy = c.EditedBy,
-                             EditedByName = editedByUser?.UserName,
-                             CreatedAt = c.CreatedAt,
-                             EditedAt = c.EditedAt,
-                             ReasonId = c.ReasonId,
-                             IsOtherCourse = c.IsOtherCourse
-                         };
+            var (entities, totalCount) = await _employeeOtherCourseRepo.GetEmployeeOtherCoursesAsync(
+                userId, isActive, pageNo, pageSize, ct);
 
-            return result.ToList();
+            var result = entities.Select(c => new EmployeeOtherCourseDto
+            {
+                CourseId = c.CourseId,
+                UserId = c.UserId,
+                Qualification = c.Qualification,
+                Institute = c.Institute,
+                YearOfPassing = c.YearOfPassing,
+                CourseAppraisal = c.CourseAppraisal,
+                StatusId = c.StatusId,
+                IsActive = c.IsActive,
+                CreatedBy = c.CreatedBy,
+                CreatedByName = c.CreatedByNavigation?.UserName,
+                EditedBy = c.EditedBy,
+                EditedByName = c.EditedByNavigation?.UserName,
+                CreatedAt = c.CreatedAt,
+                EditedAt = c.EditedAt,
+                ReasonId = c.ReasonId,
+                IsOtherCourse = c.IsOtherCourse
+            });
+
+            AppLogger.Debug($"[Service] Retrieved {result.Count()} employee other courses. TotalCount={totalCount}");
+
+            return new PagedResult<EmployeeOtherCourseDto>
+            {
+                Items = result,
+                TotalCount = totalCount,
+                PageNo = pageNo,
+                PageSize = pageSize
+            };
         }
 
         public async Task<bool> CreateEmployeeOtherCourseAsync(
@@ -113,7 +122,7 @@ namespace HRMS_Application.Services.UserManagement
                 nameof(EmployeeOtherCourse),
                 entity.CourseId.ToString(),
                 oldValue: null,
-                newValue: JsonSerializer.Serialize(auditData),
+                newValue: auditData,
                 reasonText: "Created new employee other course",
                 userId,
                 ct);
@@ -135,7 +144,7 @@ namespace HRMS_Application.Services.UserManagement
             var entity = await _employeeOtherCourseRepo.GetByIdAsync(dto.CourseId, ct)
                 ?? throw new KeyNotFoundException($"Course {dto.CourseId} not found.");
 
-            var oldSnapshot = JsonSerializer.Serialize(entity);
+            var oldSnapshot = entity;
 
             entity.Qualification = dto.Qualification;
             entity.Institute = dto.Institute;
@@ -152,7 +161,7 @@ namespace HRMS_Application.Services.UserManagement
                 nameof(EmployeeOtherCourse),
                 entity.CourseId.ToString(),
                 oldValue: oldSnapshot,
-                newValue: JsonSerializer.Serialize(entity),
+                newValue: entity,
                 reasonText: "Updated employee other course",
                 userId,
                 ct);
@@ -173,7 +182,7 @@ namespace HRMS_Application.Services.UserManagement
             var entity = await _employeeOtherCourseRepo.GetByIdAsync(courseId, ct)
                 ?? throw new KeyNotFoundException($"Course {courseId} not found.");
 
-            var oldSnapshot = JsonSerializer.Serialize(entity);
+            var oldSnapshot = entity;
 
             entity.IsActive = false;
             entity.EditedBy = deletedBy;
@@ -186,7 +195,7 @@ namespace HRMS_Application.Services.UserManagement
                 nameof(EmployeeOtherCourse),
                 entity.CourseId.ToString(),
                 oldValue: oldSnapshot,
-                newValue: JsonSerializer.Serialize(entity),
+                newValue: entity,
                 reasonText: reasonText ?? "Soft deleted employee other course",
                 deletedBy,
                 ct);

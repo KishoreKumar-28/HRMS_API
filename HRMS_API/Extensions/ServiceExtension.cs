@@ -73,6 +73,17 @@ using HRMS_Infrastructure.Repository.LeaveManagement;
 using HRMS_Infrastructure.Repository.Masters;
 using HRMS_Infrastructure.Repository.UserManagement;
 using Microsoft.Extensions.DependencyInjection;
+using HRMS_Infrastructure.Interfaces.EmployeeBankInfoRepository;
+using HRMS_Infrastructure.Repository.EmployeeBankInfoRepository;
+using HRMS_Application.Interfaces.EmployeeBankInfoService;
+using HRMS_Application.Services.EmployeeBankInfoService;
+using HRMS_Infrastructure.Interfaces.FileUploadRepository;
+using HRMS_Infrastructure.Repository.FileUploadRepository;
+using HRMS_Application.Interfaces.FileUploadService;
+using HRMS_Application.Services.FileUploadService;
+using HRMS_Domain.Models.DTOs.Email;
+using HRMS_Domain.Utilities.Email;
+using Microsoft.Extensions.Options;
 
 namespace HRMS_API.Extensions
 {
@@ -96,13 +107,13 @@ namespace HRMS_API.Extensions
             services.AddScoped<IMaritalData, MaritalDataRepo>();
             services.AddScoped<IMaritalDataService, MaritalDataServices>();
             services.AddScoped<IDrivingData, DrivingDataRepo>();
-            services.AddScoped<IDrivingDataService, DrivingDataServices>();
+            services.AddScoped<IDrivingDataService, DrivingDataService>();
             services.AddScoped<IMedicalData, MedicalDataRepo>();
             services.AddScoped<IMedicalDataService, MedicalDataServices>();
             services.AddScoped<IPassportData, PassportDataRepo>();
             services.AddScoped<IPassportDataService, PassportDataServices>();
             services.AddScoped<ILanguageData, LanguageDataRepo>();
-            services.AddScoped<ILanguageDataService, LanguageDataServices>();
+            services.AddScoped<ILanguageDataService, LanguageDataService>();
             services.AddScoped<ICertificationCourseRepository, CertificationCourseRepository>();
             services.AddScoped<ICertificationCourseService, CertificationCourseService>();
             services.AddScoped<IEmployeeReferenceRepository, EmployeeReferenceRepository>();
@@ -152,6 +163,11 @@ namespace HRMS_API.Extensions
             services.AddScoped<IAssignShiftRepo, AssignShiftRepository>();
             services.AddScoped<IAttendanceDeviceRepository, AttendanceDeviceRepository>();
             services.AddScoped<IAttendanceDeviceService, AttendanceDeviceService>();
+            services.AddScoped<IEmailSender>(sp =>
+            {
+                var opt = sp.GetRequiredService<IOptions<SendGridOptions>>().Value;
+                return new EmailSender(opt.ApiKey, opt.FromEmail, opt.FromName);
+            });
             services.AddScoped<ILeavePolicyRepository, LeavePolicyRepository>();
             services.AddScoped<ILeavePolicyService, LeavePolicyService>();
             services.AddScoped<ILeaveEntitlementRepository, LeaveEntitlementRepository>();
@@ -163,6 +179,11 @@ namespace HRMS_API.Extensions
             services.AddScoped<IFeedbackRepo, EventFeedbackRepository>();
             services.AddScoped<IFeedbackService, EventFeedbackService>();
 
+            services.AddScoped<ILeaveManagerService, LeaveManagerService>();
+            services.AddScoped<IAttendancePolicyService, AttendancePolicyService>();
+            services.AddScoped<IAttendancePolicyRepository, AttendancePolicyRepository>();
+            services.AddScoped<IEmployeeAttendancePolicyService, EmployeeAttendancePolicyService>();
+            services.AddScoped<IEmployeeAttendancePolicyRepository, EmployeeAttendancePolicyRepository>();
             return services;
         }
 

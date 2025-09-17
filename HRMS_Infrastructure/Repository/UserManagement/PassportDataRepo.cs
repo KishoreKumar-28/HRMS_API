@@ -34,8 +34,8 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
             return await query
                 .Include(p => p.User) 
-                .Include(p => p.CreatedBy)
-                .Include(p => p.EditedBy)
+                .Include(p => p.CreatedByNavigation)
+                .Include(p => p.EditedByNavigation)
                 .ToListAsync(ct);
         }
 
