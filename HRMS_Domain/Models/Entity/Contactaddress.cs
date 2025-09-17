@@ -48,6 +48,7 @@ public partial class ContactAddress
     public long? ReasonId { get; set; }
 
     public bool? IsActive { get; set; }
+
     public virtual User? CreatedByNavigation { get; set; }
 
     public virtual User? EditedByNavigation { get; set; }
