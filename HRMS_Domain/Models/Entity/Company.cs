@@ -35,9 +35,7 @@ public partial class Company
 
     public virtual User? EditedByNavigation { get; set; }
 
-    public virtual ICollection<EventAttendee> EventAttendees { get; set; } = new List<EventAttendee>();
-
-    public virtual ICollection<EventPost> EventPosts { get; set; } = new List<EventPost>();
+    public virtual ICollection<EventFeedback> EventFeedbacks { get; set; } = new List<EventFeedback>();
 
     public virtual ICollection<EventType> EventTypes { get; set; } = new List<EventType>();
 

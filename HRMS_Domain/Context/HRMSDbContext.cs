@@ -80,9 +80,9 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<Event> Events { get; set; }
 
-    public virtual DbSet<EventAttendee> EventAttendees { get; set; }
+    public virtual DbSet<EventAuditLog> EventAuditLogs { get; set; }
 
-    public virtual DbSet<EventPost> EventPosts { get; set; }
+    public virtual DbSet<EventFeedback> EventFeedbacks { get; set; }
 
     public virtual DbSet<EventType> EventTypes { get; set; }
 
@@ -113,6 +113,10 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<Menu> Menus { get; set; }
 
     public virtual DbSet<MenuTransaction> MenuTransactions { get; set; }
+
+    public virtual DbSet<Mrfmaster> Mrfmasters { get; set; }
+
+    public virtual DbSet<MrfstatusHistory> MrfstatusHistories { get; set; }
 
     public virtual DbSet<PassportDatum> PassportData { get; set; }
 
@@ -272,11 +276,8 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.BreakTime)
                 .HasPrecision(4, 2)
                 .HasDefaultValueSql("1.00");
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.EarlyGoingAllowedMinutes).HasDefaultValue((short)30);
-            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.GracePeriodMinutes).HasDefaultValue((short)15);
             entity.Property(e => e.HalfDayThresholdHours)
                 .HasPrecision(4, 2)
@@ -910,10 +911,7 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasIndex(e => new { e.UserId, e.EffectiveFrom }, "EmployeeAttendancePolicies_UserId_EffectiveFrom_key").IsUnique();
 
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
-            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
 
             entity.HasOne(d => d.Policy).WithMany(p => p.EmployeeAttendancePolicies)
@@ -1150,55 +1148,41 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_events_userid");
         });
 
-        modelBuilder.Entity<EventAttendee>(entity =>
+        modelBuilder.Entity<EventAuditLog>(entity =>
         {
-            entity.HasKey(e => e.AttendeeId).HasName("EventAttendees_pkey");
+            entity.HasKey(e => e.AuditId).HasName("EventAuditLog_pkey");
 
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
-            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
-            entity.Property(e => e.Status).HasMaxLength(20);
+            entity.ToTable("EventAuditLog");
 
-            entity.HasOne(d => d.Branch).WithMany(p => p.EventAttendees)
-                .HasForeignKey(d => d.BranchId)
-                .HasConstraintName("fk_eventattendees_branch");
-
-            entity.HasOne(d => d.Company).WithMany(p => p.EventAttendees)
-                .HasForeignKey(d => d.CompanyId)
-                .HasConstraintName("fk_eventattendees_company");
-
-            entity.HasOne(d => d.Event).WithMany(p => p.EventAttendees)
-                .HasForeignKey(d => d.EventId)
-                .HasConstraintName("fk_eventattendees_event");
-
-            entity.HasOne(d => d.User).WithMany(p => p.EventAttendees)
-                .HasForeignKey(d => d.UserId)
-                .HasConstraintName("fk_eventattendees_user");
+            entity.Property(e => e.Action).HasMaxLength(20);
+            entity.Property(e => e.Changes).HasColumnType("jsonb");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.EntityType).HasMaxLength(50);
         });
 
-        modelBuilder.Entity<EventPost>(entity =>
+        modelBuilder.Entity<EventFeedback>(entity =>
         {
-            entity.HasKey(e => e.PostId).HasName("EventPosts_pkey");
+            entity.HasKey(e => e.FeedbackId).HasName("EventFeedbacks_pkey");
 
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.Comments).HasMaxLength(500);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
 
-            entity.HasOne(d => d.Branch).WithMany(p => p.EventPosts)
+            entity.HasOne(d => d.Branch).WithMany(p => p.EventFeedbacks)
                 .HasForeignKey(d => d.BranchId)
-                .HasConstraintName("fk_posts_branch");
+                .HasConstraintName("fk_feedbacks_branch");
 
-            entity.HasOne(d => d.Company).WithMany(p => p.EventPosts)
+            entity.HasOne(d => d.Company).WithMany(p => p.EventFeedbacks)
                 .HasForeignKey(d => d.CompanyId)
-                .HasConstraintName("fk_posts_company");
+                .HasConstraintName("fk_feedbacks_company");
 
-            entity.HasOne(d => d.Event).WithMany(p => p.EventPosts)
+            entity.HasOne(d => d.Event).WithMany(p => p.EventFeedbacks)
                 .HasForeignKey(d => d.EventId)
-                .HasConstraintName("fk_posts_event");
+                .HasConstraintName("fk_feedbacks_event");
 
-            entity.HasOne(d => d.User).WithMany(p => p.EventPosts)
+            entity.HasOne(d => d.User).WithMany(p => p.EventFeedbacks)
                 .HasForeignKey(d => d.UserId)
-                .HasConstraintName("fk_posts_user");
+                .HasConstraintName("fk_feedbacks_user");
         });
 
         modelBuilder.Entity<EventType>(entity =>
@@ -1510,6 +1494,70 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.RoleId)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_menutr_role");
+        });
+
+        modelBuilder.Entity<Mrfmaster>(entity =>
+        {
+            entity.HasKey(e => e.Mrfid).HasName("MRFMaster_pkey");
+
+            entity.ToTable("MRFMaster");
+
+            entity.Property(e => e.Mrfid)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("MRFId");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.PositionName).HasMaxLength(200);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.MrfmasterCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("MRFMaster_CreatedBy_fkey");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.MrfmasterEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .HasConstraintName("MRFMaster_EditedBy_fkey");
+
+            entity.HasOne(d => d.RequestedByNavigation).WithMany(p => p.MrfmasterRequestedByNavigations)
+                .HasForeignKey(d => d.RequestedBy)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("MRFMaster_RequestedBy_fkey");
+        });
+
+        modelBuilder.Entity<MrfstatusHistory>(entity =>
+        {
+            entity.HasKey(e => e.HistoryId).HasName("MRFStatusHistory_pkey");
+
+            entity.ToTable("MRFStatusHistory");
+
+            entity.Property(e => e.HistoryId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.ActionDate).HasDefaultValueSql("now()");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Mrfid).HasColumnName("MRFId");
+
+            entity.HasOne(d => d.ApprovedByNavigation).WithMany(p => p.MrfstatusHistoryApprovedByNavigations)
+                .HasForeignKey(d => d.ApprovedBy)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("MRFStatusHistory_ApprovedBy_fkey");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.MrfstatusHistoryCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("MRFStatusHistory_CreatedBy_fkey");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.MrfstatusHistoryEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .HasConstraintName("MRFStatusHistory_EditedBy_fkey");
+
+            entity.HasOne(d => d.Mrf).WithMany(p => p.MrfstatusHistories)
+                .HasForeignKey(d => d.Mrfid)
+                .HasConstraintName("MRFStatusHistory_MRFId_fkey");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.MrfstatusHistories)
+                .HasForeignKey(d => d.StatusId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("MRFStatusHistory_StatusId_fkey");
         });
 
         modelBuilder.Entity<PassportDatum>(entity =>
