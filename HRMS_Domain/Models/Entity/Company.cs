@@ -21,6 +21,8 @@ public partial class Company
 
     public long? ReasonId { get; set; }
 
+    public virtual ICollection<AttendancePolicy> AttendancePolicies { get; set; } = new List<AttendancePolicy>();
+
     public virtual ICollection<BranchAddress> BranchAddresses { get; set; } = new List<BranchAddress>();
 
     public virtual ICollection<Branch> Branches { get; set; } = new List<Branch>();

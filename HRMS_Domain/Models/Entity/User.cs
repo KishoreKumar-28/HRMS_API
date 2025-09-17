@@ -91,11 +91,19 @@ public partial class User
 
     public virtual Branch? Branch { get; set; }
 
+    public virtual ICollection<BranchAddress> BranchAddressCreatedByNavigations { get; set; } = new List<BranchAddress>();
+
+    public virtual ICollection<BranchAddress> BranchAddressEditedByNavigations { get; set; } = new List<BranchAddress>();
+
     public virtual ICollection<Branch> BranchCreatedByNavigations { get; set; } = new List<Branch>();
 
     public virtual ICollection<Branch> BranchEditedByNavigations { get; set; } = new List<Branch>();
 
-    public virtual ICollection<CertificationCourse> CertificationCourses { get; set; } = new List<CertificationCourse>();
+    public virtual ICollection<CertificationCourse> CertificationCourseCreatedByNavigations { get; set; } = new List<CertificationCourse>();
+
+    public virtual ICollection<CertificationCourse> CertificationCourseEditedByNavigations { get; set; } = new List<CertificationCourse>();
+
+    public virtual ICollection<CertificationCourse> CertificationCourseUsers { get; set; } = new List<CertificationCourse>();
 
     public virtual ICollection<City> CityCreatedByNavigations { get; set; } = new List<City>();
 
@@ -107,7 +115,11 @@ public partial class User
 
     public virtual ICollection<Company> CompanyEditedByNavigations { get; set; } = new List<Company>();
 
-    public virtual ICollection<ContactAddress> ContactAddresses { get; set; } = new List<ContactAddress>();
+    public virtual ICollection<ContactAddress> ContactAddressCreatedByNavigations { get; set; } = new List<ContactAddress>();
+
+    public virtual ICollection<ContactAddress> ContactAddressEditedByNavigations { get; set; } = new List<ContactAddress>();
+
+    public virtual ICollection<ContactAddress> ContactAddressUsers { get; set; } = new List<ContactAddress>();
 
     public virtual ICollection<CoreSkill> CoreSkillCreatedByNavigations { get; set; } = new List<CoreSkill>();
 
@@ -145,7 +157,11 @@ public partial class User
 
     public virtual ICollection<DeviceUserMap> DeviceUserMaps { get; set; } = new List<DeviceUserMap>();
 
-    public virtual ICollection<DrivingDatum> DrivingData { get; set; } = new List<DrivingDatum>();
+    public virtual ICollection<DrivingDatum> DrivingDatumCreatedByNavigations { get; set; } = new List<DrivingDatum>();
+
+    public virtual ICollection<DrivingDatum> DrivingDatumEditedByNavigations { get; set; } = new List<DrivingDatum>();
+
+    public virtual ICollection<DrivingDatum> DrivingDatumUsers { get; set; } = new List<DrivingDatum>();
 
     public virtual User? EditedByNavigation { get; set; }
 
@@ -154,6 +170,8 @@ public partial class User
     public virtual ICollection<EmployeeAchievement> EmployeeAchievementEditedByNavigations { get; set; } = new List<EmployeeAchievement>();
 
     public virtual ICollection<EmployeeAchievement> EmployeeAchievementUsers { get; set; } = new List<EmployeeAchievement>();
+
+    public virtual ICollection<EmployeeAttendancePolicy> EmployeeAttendancePolicies { get; set; } = new List<EmployeeAttendancePolicy>();
 
     public virtual ICollection<EmployeeBankInfo> EmployeeBankInfoCreatedByNavigations { get; set; } = new List<EmployeeBankInfo>();
 
@@ -201,7 +219,11 @@ public partial class User
 
     public virtual ICollection<Language> LanguageCreatedByNavigations { get; set; } = new List<Language>();
 
-    public virtual ICollection<LanguageDatum> LanguageData { get; set; } = new List<LanguageDatum>();
+    public virtual ICollection<LanguageDatum> LanguageDatumCreatedByNavigations { get; set; } = new List<LanguageDatum>();
+
+    public virtual ICollection<LanguageDatum> LanguageDatumEditedByNavigations { get; set; } = new List<LanguageDatum>();
+
+    public virtual ICollection<LanguageDatum> LanguageDatumUsers { get; set; } = new List<LanguageDatum>();
 
     public virtual ICollection<Language> LanguageEditedByNavigations { get; set; } = new List<Language>();
 

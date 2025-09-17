@@ -19,5 +19,5 @@ public partial class AuditLog
 
     public int? EditBy { get; set; }
 
-    public DateTime? EditedAt { get; set; }
+    public DateTime EditedAt { get; set; }
 }
