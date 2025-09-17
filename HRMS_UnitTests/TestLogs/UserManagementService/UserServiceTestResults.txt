@@ -579,3 +579,43 @@ Timestamp   : 2025-09-13 11:52:10
 Input Data  : {"UserId":0,"UserName":"UserSvc_1316","Email":"usersvc_02d08321df4a46ec8d3f54f55655df8f@test.com","Password":"pwd123","EmployeeCode":"EMP1444","CompanyId":"b875bb95-e2c6-4415-bdd0-da6d8b659193","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":7,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null}
 --------------------------------------------------
 
+--------------------------------------------------
+Test Method : UpdateUserAsync_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-17 09:56:35
+Input Data  : {"UserId":26,"UserName":"UpdatedUser_2888fe7d-6fe0-4475-bc2c-46f04cbfec60","Email":"updated_d711b15c-9aaf-4042-b5d8-622a8502de61@test.com","Password":"newpwd123","EmployeeCode":"EMP1931","CompanyId":"b875bb95-e2c6-4415-bdd0-da6d8b659193","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":null,"EditedBy":7,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null,"EmpTypeId":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteUserAsync_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-17 09:56:35
+Input Data  : {"userId":27,"deletedBy":6,"reasonText":"Test delete"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Negative_ShouldReturn404
+Status      : PASS
+Http Code   : 404
+Timestamp   : 2025-09-17 09:56:38
+Input Data  : {"userName":"NoSuchSvcUser9999"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateUserAsync_ShouldStoreInDevDb
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-17 09:56:39
+Input Data  : {"UserId":0,"UserName":"UserSvc_6007","Email":"usersvc_056b94d74d7f494ba88a38dec294ded8@test.com","Password":"pwd123","EmployeeCode":"EMP8657","CompanyId":"b875bb95-e2c6-4415-bdd0-da6d8b659193","RoleId":4,"BranchId":1,"DepartmentId":1,"TeamId":1,"DesignationId":1,"ReportingTo":7,"WeekScheduleId":1,"ShiftId":2,"IsActive":true,"CreatedBy":7,"EditedBy":null,"ReasonToEdit":null,"IsProbation":false,"IsConfirmed":false,"ConfirmedDate":null,"RelievedDate":null,"ProbationMonths":null,"JoiningDate":null,"EmpTypeId":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetUserListAsync_Positive_ShouldReturn200
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-17 09:56:40
+Input Data  : {"userName":"Muralitharan"}
+--------------------------------------------------
+

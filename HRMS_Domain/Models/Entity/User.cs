@@ -103,7 +103,15 @@ public partial class User
 
     public virtual Company Company { get; set; } = null!;
 
-    public virtual ICollection<ContactAddress> ContactAddresses { get; set; } = new List<ContactAddress>();
+    public virtual ICollection<Company> CompanyCreatedByNavigations { get; set; } = new List<Company>();
+
+    public virtual ICollection<Company> CompanyEditedByNavigations { get; set; } = new List<Company>();
+
+    public virtual ICollection<ContactAddress> ContactAddressCreatedByNavigations { get; set; } = new List<ContactAddress>();
+
+    public virtual ICollection<ContactAddress> ContactAddressEditedByNavigations { get; set; } = new List<ContactAddress>();
+
+    public virtual ICollection<ContactAddress> ContactAddressUsers { get; set; } = new List<ContactAddress>();
 
     public virtual ICollection<CoreSkill> CoreSkillCreatedByNavigations { get; set; } = new List<CoreSkill>();
 
@@ -141,7 +149,11 @@ public partial class User
 
     public virtual ICollection<DeviceUserMap> DeviceUserMaps { get; set; } = new List<DeviceUserMap>();
 
-    public virtual ICollection<DrivingDatum> DrivingData { get; set; } = new List<DrivingDatum>();
+    public virtual ICollection<DrivingDatum> DrivingDatumCreatedByNavigations { get; set; } = new List<DrivingDatum>();
+
+    public virtual ICollection<DrivingDatum> DrivingDatumEditedByNavigations { get; set; } = new List<DrivingDatum>();
+
+    public virtual ICollection<DrivingDatum> DrivingDatumUsers { get; set; } = new List<DrivingDatum>();
 
     public virtual User? EditedByNavigation { get; set; }
 
@@ -197,7 +209,11 @@ public partial class User
 
     public virtual ICollection<Language> LanguageCreatedByNavigations { get; set; } = new List<Language>();
 
-    public virtual ICollection<LanguageDatum> LanguageData { get; set; } = new List<LanguageDatum>();
+    public virtual ICollection<LanguageDatum> LanguageDatumCreatedByNavigations { get; set; } = new List<LanguageDatum>();
+
+    public virtual ICollection<LanguageDatum> LanguageDatumEditedByNavigations { get; set; } = new List<LanguageDatum>();
+
+    public virtual ICollection<LanguageDatum> LanguageDatumUsers { get; set; } = new List<LanguageDatum>();
 
     public virtual ICollection<Language> LanguageEditedByNavigations { get; set; } = new List<Language>();
 
