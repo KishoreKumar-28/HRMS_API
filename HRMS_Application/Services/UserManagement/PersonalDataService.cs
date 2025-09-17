@@ -1,38 +1,223 @@
 ﻿using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Validation;
+using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace HRMS_Application.Services.UserManagement
 {
-  
     public class PersonalDataService : IPersonalDataService
     {
-        private readonly IPersonalData _personalData;
-        public PersonalDataService(IPersonalData personalData)
+        private readonly CurrentUserAccessor _currentUser;
+        private readonly IPersonalData _personalDataRepo;
+        private readonly IAuditRepository _auditRepository;
+
+        public PersonalDataService(
+            IPersonalData personalDataRepo,
+            IAuditRepository auditRepository,
+            CurrentUserAccessor currentUser)
         {
-            _personalData = personalData;
+            _personalDataRepo = personalDataRepo;
+            _auditRepository = auditRepository;
+            _currentUser = currentUser;
         }
 
-        public async Task<IEnumerable<PersonalDataDto>> GetPersonalDataListAsync(int? userId = null, int? personalId = null, bool? IsActive = null, CancellationToken ct = default)
+        #region Validation
+        private static void ValidatePersonalInputDto(PersonalDatumInDto dto)
         {
-            return await _personalData.GetPersonalDataListAsync(userId, personalId, IsActive,ct);
+            if (dto == null)
+                throw new ArgumentNullException(nameof(dto), "Invalid personal data.");
+
+            if (dto.UserId <= 0)
+                throw new ArgumentException("UserId must be greater than zero.", nameof(dto.UserId));
         }
-        public async Task<bool> CreatePersonalDataAsync(PersonalDatumInDto dto, CancellationToken ct = default)
+        #endregion
+
+        public async Task<IEnumerable<PersonalDataDto>> GetPersonalDataListAsync(
+            int? userId,
+            int? personalId,
+            bool? isActive,
+            CancellationToken ct)
         {
-            return await _personalData.CreatePersonalDataAsync(dto,ct);
+            var personals = await _personalDataRepo.GetPersonalDataListAsync(userId, personalId, isActive, ct);
+
+            var reasonIds = personals
+                .Where(p => p.ReasonId.HasValue)
+                .Select(p => p.ReasonId!.Value)
+                .Distinct()
+                .ToList();
+
+            var reasons = reasonIds.Any()
+                ? await _auditRepository.GetAuditLogs(reasonIds, ct)
+                : new List<AuditLog>();
+
+            var reasonDict = reasons
+                .DistinctBy(r => r.AuditId)
+                .ToDictionary(r => r.AuditId, r => r.AuditInfo);
+
+            var result = personals.Select(p => new PersonalDataDto
+            {
+                PersonalId = p.PersonalId,
+                UserId = p.UserId,
+                Name = p.Name,
+                ShortName = p.ShortName,
+                DOB = p.Dob,
+                OfficialEmail = p.OfficialEmail,
+                PersonalEmail = p.PersonalEmail,
+                CountryOfBirth = p.CountryOfBirth,
+                DomicileState = p.DomicileState,
+                PlaceOfBirth = p.PlaceOfBirth,
+                HighQualification = p.HighQualification,
+                IsSpeciallyAbled = p.IsSpeciallyAbled,
+                Religion = p.Religion,
+                IsActive = p.IsActive,
+
+                CreatedBy = p.CreatedBy,
+                CreatedByName = p.CreatedByNavigation?.UserName,
+
+                EditedBy = p.EditedBy,
+                EditedByName = p.EditedByNavigation?.UserName,
+
+                CreatedAt = (DateTime)p.CreatedAt,
+                EditedAt = p.EditedAt,
+
+                ReasonId = p.ReasonId,
+                ReasonName = p.ReasonId.HasValue && reasonDict.TryGetValue(p.ReasonId.Value, out var reasonName)
+                    ? reasonName
+                    : null
+            });
+
+            return result;
         }
-        public async Task<bool> UpdatePersonalDataAsync(PersonalDatumInDto dto, CancellationToken ct = default)
+
+        public async Task<bool> CreatePersonalDataAsync(PersonalDatumInDto dto, CancellationToken ct)
         {
-            return await _personalData.UpdatePersonalDataAsync(dto, ct);
+            ValidatePersonalInputDto(dto);
+            dto.CreatedBy = Guard.GetContextUserId(_currentUser);
+
+            if (dto.CreatedBy == null || dto.CreatedBy <= 0)
+                throw new ArgumentException("CreatedBy is required.");
+
+            var entity = new PersonalDatum
+            {
+                UserId = dto.UserId,
+                Name = dto.Name,
+                ShortName = dto.ShortName,
+                Dob = dto.Dob.HasValue
+            ? DateTime.SpecifyKind(dto.Dob.Value, DateTimeKind.Utc)
+            : (DateTime?)null,
+                OfficialEmail = dto.OfficialEmail,
+                PersonalEmail = dto.PersonalEmail,
+                CountryOfBirth = dto.CountryOfBirth,
+                DomicileState = dto.DomicileState,
+                PlaceOfBirth = dto.PlaceOfBirth,
+                HighQualification = dto.HighQualification,
+                IsSpeciallyAbled = dto.IsSpeciallyAbled,
+                Religion = dto.Religion,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = dto.CreatedBy.Value,
+                IsActive = dto.IsActive
+            };
+
+            var personalId = await _personalDataRepo.AddAsync(entity, ct);
+
+            var auditId = await _auditRepository.AddAsync(
+                nameof(PersonalDatum),
+                personalId.ToString(),
+                null,
+                entity,
+                "Created new personal data",
+                dto.CreatedBy.Value,
+                ct);
+
+            entity.ReasonId = auditId;
+            await _personalDataRepo.UpdateAsync(entity, ct);
+
+            return true;
         }
-        public async Task<bool> DeletePersonalDataAsync(int personalId, int deletedBy, string reasonText, CancellationToken ct = default)
+
+        public async Task<bool> UpdatePersonalDataAsync(PersonalDatumInDto dto, CancellationToken ct)
         {
-            return await _personalData.DeletePersonalDataAsync(personalId, deletedBy, reasonText, ct);
+            ValidatePersonalInputDto(dto);
+
+            if (dto.PersonalId <= 0)
+                throw new ArgumentException("PersonalId is required.", nameof(dto.PersonalId));
+
+            dto.EditedBy = Guard.GetContextUserId(_currentUser);
+            if (dto.EditedBy is null or <= 0)
+                throw new ArgumentException("EditedBy is required.", nameof(dto.EditedBy));
+
+            var entity = await _personalDataRepo.GetByIdAsync(dto.PersonalId, ct);
+            if (entity == null)
+                throw new KeyNotFoundException($"Personal record with ID {dto.PersonalId} not found.");
+
+            var oldSnapshot = entity;
+
+            entity.Name = dto.Name;
+            entity.ShortName = dto.ShortName;
+            entity.Dob = dto.Dob;
+            entity.OfficialEmail = dto.OfficialEmail;
+            entity.PersonalEmail = dto.PersonalEmail;
+            entity.CountryOfBirth = dto.CountryOfBirth;
+            entity.DomicileState = dto.DomicileState;
+            entity.PlaceOfBirth = dto.PlaceOfBirth;
+            entity.HighQualification = dto.HighQualification;
+            entity.IsSpeciallyAbled = dto.IsSpeciallyAbled;
+            entity.Religion = dto.Religion;
+            entity.IsActive = dto.IsActive;
+            entity.EditedBy = dto.EditedBy;
+            entity.EditedAt = DateTime.UtcNow;
+
+            await _personalDataRepo.UpdateAsync(entity, ct);
+
+            var auditId = await _auditRepository.AddAsync(
+                nameof(PersonalDatum),
+                entity.PersonalId.ToString(),
+                oldSnapshot,
+                entity,
+                dto.ReasonToEdit ?? "Updated personal data",
+                dto.EditedBy.Value,
+                ct);
+
+            entity.ReasonId = auditId;
+            await _personalDataRepo.UpdateAsync(entity, ct);
+
+            return true;
+        }
+
+        public async Task<bool> DeletePersonalDataAsync(int personalId, int deletedBy, string reasonText, CancellationToken ct)
+        {
+            if (deletedBy <= 0)
+                throw new ArgumentException("DeletedBy is required.");
+
+            var entity = await _personalDataRepo.GetByIdAsync(personalId, ct);
+            if (entity == null)
+                throw new KeyNotFoundException($"Personal record with ID {personalId} not found.");
+
+            var oldSnapshot = entity;
+
+            // Soft delete
+            entity.IsActive = false;
+            entity.EditedBy = deletedBy;
+            entity.EditedAt = DateTime.UtcNow;
+
+            await _personalDataRepo.UpdateAsync(entity, ct);
+
+            var auditId = await _auditRepository.AddAsync(
+                nameof(PersonalDatum),
+                entity.PersonalId.ToString(),
+                oldSnapshot,
+                entity,
+                string.IsNullOrWhiteSpace(reasonText) ? "Soft deleted personal data" : reasonText,
+                deletedBy,
+                ct);
+
+            entity.ReasonId = auditId;
+            await _personalDataRepo.UpdateAsync(entity, ct);
+
+            return true;
         }
     }
 }

@@ -12,8 +12,6 @@ public partial class HRMSDbContext : DbContext
     {
     }
 
-    public virtual DbSet<AuditLog> AuditLogs { get; set; }
-
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<AssignShift> AssignShifts { get; set; }
@@ -30,13 +28,7 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<AttendanceStatusMaster> AttendanceStatusMasters { get; set; }
 
-    public virtual DbSet<AuditLog202509> AuditLog202509s { get; set; }
-
-    public virtual DbSet<AuditLog202510> AuditLog202510s { get; set; }
-
-    public virtual DbSet<AuditLog202511> AuditLog202511s { get; set; }
-
-    public virtual DbSet<AuditLog202512> AuditLog202512s { get; set; }
+    public virtual DbSet<AuditLog> AuditLogs { get; set; }
 
     public virtual DbSet<AuthToken> AuthTokens { get; set; }
 
@@ -154,12 +146,6 @@ public partial class HRMSDbContext : DbContext
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
 
-        modelBuilder.Entity<AuditLog>(entity =>
-        {
-            entity.ToTable("AuditLog");
-            entity.HasKey(e => e.AuditId);
-        });
-      
         modelBuilder.Entity<AchievementType>(entity =>
         {
             entity.HasKey(e => e.AchievementTypeId).HasName("AchievementTypes_pkey");
@@ -380,58 +366,13 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull);
         });
 
-        modelBuilder.Entity<AuditLog202509>(entity =>
+        modelBuilder.Entity<AuditLog>(entity =>
         {
-            entity.HasKey(e => new { e.AuditId, e.EditedAt }).HasName("AuditLog_2025_09_pkey");
+            entity.HasKey(e => e.AuditId).HasName("AuditLog_pkey");
 
-            entity.ToTable("AuditLog_2025_09");
+            entity.ToTable("AuditLog");
 
-            entity.Property(e => e.AuditId)
-                .ValueGeneratedOnAdd()
-                .UseIdentityAlwaysColumn()
-                .HasIdentityOptions(null, 0L, 0L, 0L, null, 0L);
-            entity.Property(e => e.EditedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.TableName).HasMaxLength(150);
-        });
-
-        modelBuilder.Entity<AuditLog202510>(entity =>
-        {
-            entity.HasKey(e => new { e.AuditId, e.EditedAt }).HasName("AuditLog_2025_10_pkey");
-
-            entity.ToTable("AuditLog_2025_10");
-
-            entity.Property(e => e.AuditId)
-                .ValueGeneratedOnAdd()
-                .UseIdentityAlwaysColumn()
-                .HasIdentityOptions(null, 0L, 0L, 0L, null, 0L);
-            entity.Property(e => e.EditedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.TableName).HasMaxLength(150);
-        });
-
-        modelBuilder.Entity<AuditLog202511>(entity =>
-        {
-            entity.HasKey(e => new { e.AuditId, e.EditedAt }).HasName("AuditLog_2025_11_pkey");
-
-            entity.ToTable("AuditLog_2025_11");
-
-            entity.Property(e => e.AuditId)
-                .ValueGeneratedOnAdd()
-                .UseIdentityAlwaysColumn()
-                .HasIdentityOptions(null, 0L, 0L, 0L, null, 0L);
-            entity.Property(e => e.EditedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.TableName).HasMaxLength(150);
-        });
-
-        modelBuilder.Entity<AuditLog202512>(entity =>
-        {
-            entity.HasKey(e => new { e.AuditId, e.EditedAt }).HasName("AuditLog_2025_12_pkey");
-
-            entity.ToTable("AuditLog_2025_12");
-
-            entity.Property(e => e.AuditId)
-                .ValueGeneratedOnAdd()
-                .UseIdentityAlwaysColumn()
-                .HasIdentityOptions(null, 0L, 0L, 0L, null, 0L);
+            entity.Property(e => e.AuditId).UseIdentityAlwaysColumn();
             entity.Property(e => e.EditedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.TableName).HasMaxLength(150);
         });
