@@ -103,6 +103,10 @@ public partial class User
 
     public virtual Company Company { get; set; } = null!;
 
+    public virtual ICollection<Company> CompanyCreatedByNavigations { get; set; } = new List<Company>();
+
+    public virtual ICollection<Company> CompanyEditedByNavigations { get; set; } = new List<Company>();
+
     public virtual ICollection<ContactAddress> ContactAddresses { get; set; } = new List<ContactAddress>();
 
     public virtual ICollection<CoreSkill> CoreSkillCreatedByNavigations { get; set; } = new List<CoreSkill>();

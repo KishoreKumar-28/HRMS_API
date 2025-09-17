@@ -105,7 +105,20 @@ namespace HRMS_Application.Services.CompanyService
 
         public async Task<IEnumerable<CompanyGetDto>> GetCompanies(Guid? id = null)
         {
-            return await _repository.GetCompanies(id);
+            var companies = await _repository.GetCompanies(id);
+
+            var result = companies.Select(c => new CompanyGetDto
+            {
+                CompanyId = c.CompanyId,
+                Name = c.Name,
+                IsActive = c.IsActive,
+                CreatedAt = c.CreatedAt,
+                EditedAt = c.EditedAt,
+                CreatedByName = c.CreatedByNavigation.UserName,
+                EditedByName = c.EditedByNavigation?.UserName
+            });
+
+            return result;
         }
 
 

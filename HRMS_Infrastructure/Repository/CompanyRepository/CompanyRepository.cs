@@ -44,7 +44,7 @@ namespace HRMS_Infrastructure.Repository.CompanyRepo
         public async Task<bool> CompanyExists(string companyName, CancellationToken cancellationToken = default)
         {
             return await _context.Companies
-                .AnyAsync(c => c.Name.ToLower() == companyName.ToLower(), cancellationToken);
+                .AnyAsync(c => c.Name.ToLower() == companyName.ToLower() && c.IsActive == true, cancellationToken);
         }
 
         public async Task<Company?> GetCompanyById(Guid companyId, CancellationToken cancellationToken = default)
@@ -62,23 +62,28 @@ namespace HRMS_Infrastructure.Repository.CompanyRepo
             await transaction.CommitAsync();
         }
 
-        public async Task<IEnumerable<CompanyGetDto>> GetCompanies(Guid? id = null)
+        public async Task<IEnumerable<Company>> GetCompanies(Guid? id = null)
         {
-            var query = from company in _context.Companies
-                        join createdBy in _context.Users on company.CreatedBy equals createdBy.UserId
-                        join editedBy in _context.Users on company.EditedBy equals editedBy.UserId into editedByGroup
-                        from editedBy in editedByGroup.DefaultIfEmpty()
-                        where company.IsActive == true
-                        select new CompanyGetDto
-                        {
-                            CompanyId = company.CompanyId,
-                            Name = company.Name,
-                            IsActive = company.IsActive,
-                            CreatedAt = company.CreatedAt,
-                            EditedAt = company.EditedAt,
-                            CreatedByName = createdBy.UserName,
-                            EditedByName = editedBy != null ? editedBy.UserName : null
-                        };
+            //var query = from company in _context.Companies
+            //            join createdBy in _context.Users on company.CreatedBy equals createdBy.UserId
+            //            join editedBy in _context.Users on company.EditedBy equals editedBy.UserId into editedByGroup
+            //            from editedBy in editedByGroup.DefaultIfEmpty()
+            //            where company.IsActive == true
+            //            select new CompanyGetDto
+            //            {
+            //                CompanyId = company.CompanyId,
+            //                Name = company.Name,
+            //                IsActive = company.IsActive,
+            //                CreatedAt = company.CreatedAt,
+            //                EditedAt = company.EditedAt,
+            //                CreatedByName = createdBy.UserName,
+            //                EditedByName = editedBy != null ? editedBy.UserName : null
+            //            };
+
+            var query = _context.Companies
+                        .Include(c => c.CreatedByNavigation)
+                        .Include(c => c.EditedByNavigation)
+                        .Where(c => c.IsActive == true);
 
             if (id.HasValue && id != Guid.Empty)
             {
