@@ -13,7 +13,7 @@ namespace HRMS_Infrastructure.Interfaces.EmploymentAchievementRepository
         Task AddEmployeeAchievement(EmployeeAchievement achievement, int userId, CancellationToken cancellationToken = default);
         Task<EmployeeAchievement> GetEmployeeAchievementById(int achievementId, CancellationToken cancellationToken = default);
         Task UpdateEmployeeAchievement(EmployeeAchievement achievement, int userId, CancellationToken cancellationToken = default);
-        Task<IEnumerable<EmployeeArchievementGetDto>> GetEmployeeAchievements(int userId, int? achievementId = null, CancellationToken cancellationToken = default);
+        Task<(IEnumerable<EmployeeAchievement> Items, int TotalCount)> GetEmployeeAchievements(int userId, int? achievementId, int pageNumber, int pageSize, CancellationToken cancellationToken = default);
         Task DeleteEmployeeAchievement(EmployeeAchievement achievement, int userId, CancellationToken cancellationToken = default);
 
         Task<Status?> GetStatusById(int statusId, CancellationToken cancellationToken);

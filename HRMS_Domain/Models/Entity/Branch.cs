@@ -23,6 +23,8 @@ public partial class Branch
 
     public long? ReasonId { get; set; }
 
+    public virtual ICollection<AttendancePolicy> AttendancePolicies { get; set; } = new List<AttendancePolicy>();
+
     public virtual ICollection<BranchAddress> BranchAddresses { get; set; } = new List<BranchAddress>();
 
     public virtual Company Company { get; set; } = null!;
@@ -31,9 +33,7 @@ public partial class Branch
 
     public virtual User? EditedByNavigation { get; set; }
 
-    public virtual ICollection<EventAttendee> EventAttendees { get; set; } = new List<EventAttendee>();
-
-    public virtual ICollection<EventPost> EventPosts { get; set; } = new List<EventPost>();
+    public virtual ICollection<EventFeedback> EventFeedbacks { get; set; } = new List<EventFeedback>();
 
     public virtual ICollection<Event> Events { get; set; } = new List<Event>();
 

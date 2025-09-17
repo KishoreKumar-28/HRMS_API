@@ -14,7 +14,12 @@ namespace HRMS_Infrastructure.Interfaces.CertificationCourse
 
         Task UpdateCertificationCourse(HRMS_Domain.Models.Entity.CertificationCourse course, int userId, CancellationToken cancellationToken = default);
         Task DeleteCertificationCourse(HRMS_Domain.Models.Entity.CertificationCourse course, int userId, CancellationToken cancellationToken = default);
-        Task<IEnumerable<CertificationCourseGetDto>> GetCertificationCourses(int userId, int? courseId = null, CancellationToken cancellationToken = default);
+        Task<(IEnumerable<HRMS_Domain.Models.Entity.CertificationCourse> Courses, int TotalCount)> GetCertificationCourses(
+   int userId,
+   int? courseId = null,
+   int pageNo = 1,
+   int pageSize = 10,
+   CancellationToken cancellationToken = default);
         Task<HRMS_Domain.Models.Entity.CertificationCourse> GetCertificationCourseById(int courseId);
         Task<Status?> GetStatusById(int statusId, CancellationToken cancellationToken);
         Task<Status?> GetStatusByAction(string action, CancellationToken cancellationToken);

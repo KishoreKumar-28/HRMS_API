@@ -74,42 +74,35 @@ namespace HRMS_Infrastructure.Repository.CertificationCourseRepository
         {
             return await _context.Statuses.FirstOrDefaultAsync(s => s.StatusAction == action, cancellationToken);
         }
-        public async Task<IEnumerable<CertificationCourseGetDto>> GetCertificationCourses(int userId, int? courseId = null, CancellationToken cancellationToken = default)
-        {
-            var query = from course in _context.CertificationCourses
-                        join createdBy in _context.Users on course.CreatedBy equals createdBy.UserId
-                        join user in _context.Users on course.UserId equals user.UserId
-                        join status in _context.Statuses on course.StatusId equals status.StatusId
-                        join editedBy in _context.Users on course.EditedBy equals editedBy.UserId into editedByGroup
-                        from editedBy in editedByGroup.DefaultIfEmpty()
 
-                        where course.IsActive == true && course.UserId == userId
-                        select new CertificationCourseGetDto
-                        {
-                            CourseId = course.CourseId,
-                            CertificationCourseName = course.CertificationCourseName,
-                            IsCertification = course.IsCertification,
-                            Institute = course.Institute,
-                            InstituteName = course.InstituteName,
-                            ValidUpto = course.ValidUpto,
-                            YearOfPassing = course.YearOfPassing,
-                            CourseAppraisal = course.CourseAppraisal,
-                            StatusId = course.StatusId,
-                            StatusName = status.StatusAction,
-                            CreatedAt = course.CreatedAt,
-                            EditedAt = course.EditedAt,
-                            IsActive = course.IsActive,
-                            CreatedByName = createdBy.UserName,
-                            EditedByName = editedBy != null ? editedBy.UserName : null,
-                            UserName = user.UserName
-                        };
+        public async Task<(IEnumerable<HRMS_Domain.Models.Entity.CertificationCourse> Courses, int TotalCount)> GetCertificationCourses(
+    int userId,
+    int? courseId = null,
+    int pageNo = 1,
+    int pageSize = 10,
+    CancellationToken cancellationToken = default)
+        {
+            var query = _context.CertificationCourses
+                .Include(c => c.CreatedByNavigation)  
+                .Include(c => c.EditedByNavigation)   
+                .Include(c => c.User)                 
+                .Include(c => c.StatusNavigation)               
+                .Where(c => c.IsActive == true && c.UserId == userId);
 
             if (courseId.HasValue && courseId.Value > 0)
             {
                 query = query.Where(c => c.CourseId == courseId.Value);
             }
 
-            return await query.ToListAsync(cancellationToken);
+            var totalCount = await query.CountAsync(cancellationToken);
+
+            var courses = await query
+                .OrderBy(c => c.CourseId)
+                .Skip((pageNo - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(cancellationToken);
+
+            return (courses, totalCount);
         }
 
         public async Task DeleteCertificationCourse(CertificationCourse course, int userId, CancellationToken cancellationToken = default)

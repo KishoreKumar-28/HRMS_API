@@ -2,6 +2,7 @@
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Company;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.CompanyBranchRepository;
 using System;
@@ -81,9 +82,31 @@ namespace HRMS_Application.Services.CompanyBranch
             await _repository.DeleteBranch(branch, userId, companyId);
         }
 
-        public async Task<IEnumerable<BranchGetDto>> GetBranches(Guid? companyId = null, short? branchId = null, CancellationToken cancellationToken = default)
+        public async Task<PagedResult<BranchGetDto>> GetBranches(Guid? companyId = null, short? branchId = null, int pageNo = 1, int pageSize = 10, CancellationToken cancellationToken = default)
         {
-            return await _repository.GetBranches(companyId, branchId);
+            var (branches, totalCount) = await _repository.GetBranches(companyId, branchId, pageNo, pageSize, cancellationToken);
+
+            var result = branches.Select(b => new BranchGetDto
+            {
+                BranchId = b.BranchId,
+                BranchName = b.BranchName,
+                CompanyId = b.CompanyId,
+                CompanyName = b.Company?.Name,
+                CreatedAt = b.CreatedAt ?? DateTime.MinValue,
+                EditedAt = b.EditedAt,
+                IsActive = b.IsActive,
+                CreatedByName = b.CreatedByNavigation?.UserName,
+                EditedByName = b.EditedByNavigation?.UserName
+            });
+
+            return new PagedResult<BranchGetDto>
+            {
+                Items = result,
+                TotalCount = totalCount,
+                PageNo = pageNo,
+                PageSize = pageSize
+            };
+
         }
 
         public async Task UpdateBranch(short branchId, Guid companyId, string branchName, int userId, CancellationToken cancellationToken = default)
