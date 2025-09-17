@@ -28,7 +28,6 @@ using HRMS_Application.Services.EmployeeAchievementService;
 using HRMS_Application.Services.EmployeeBankInfoService;
 using HRMS_Application.Services.EmployeeBankInfoService;
 using HRMS_Application.Services.EmployeeReferenceService;
-using HRMS_Application.Services.Event;
 using HRMS_Application.Services.Events;
 using HRMS_Application.Services.FileUploadService;
 using HRMS_Application.Services.HolidayService;
@@ -54,7 +53,6 @@ using HRMS_Infrastructure.Interfaces.ICompanyrepository;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
 using HRMS_Infrastructure.Interfaces.Masters;
 using HRMS_Infrastructure.Interfaces.UserManagement;
-using HRMS_Infrastructure.Repositories;
 using HRMS_Infrastructure.Repository.AssignShiftRepository;
 using HRMS_Infrastructure.Repository.Attendance;
 using HRMS_Infrastructure.Repository.Audit;
@@ -158,11 +156,12 @@ namespace HRMS_API.Extensions
             services.AddScoped<ILeavePolicyService, LeavePolicyService>();
             services.AddScoped<ILeaveEntitlementRepository, LeaveEntitlementRepository>();
             services.AddScoped<ILeaveEntitlementService, LeaveEntitlementService>();
-           
             services.AddScoped<IEventService, EventService>();
             services.AddScoped<IEventRepo, EventRepository>();
-            services.AddScoped<IEventPostRepo, EventPostRepository>();
-            services.AddScoped<IEventPostService, EventPostService>();
+            services.AddScoped<IEventTypeRepo, EventTypeRepository>();
+            services.AddScoped<IEventTypeService, EventTypeService>();
+            services.AddScoped<IFeedbackRepo, EventFeedbackRepository>();
+            services.AddScoped<IFeedbackService, EventFeedbackService>();
 
             return services;
         }

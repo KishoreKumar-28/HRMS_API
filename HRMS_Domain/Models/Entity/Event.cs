@@ -1,5 +1,4 @@
-﻿using HRMS_Domain.Enums.EventType;
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace HRMS_Domain.Models.Entity;
@@ -18,7 +17,7 @@ public partial class Event
 
     public string? Description { get; set; }
 
-    public EventType EventType { get; set; }
+    public string? EventType { get; set; }
 
     public string? Location { get; set; }
 
@@ -42,13 +41,15 @@ public partial class Event
 
     public int? RadiusMeters { get; set; }
 
+    public string? Content { get; set; }
+
+    public string? MediaUrl { get; set; }
+
     public virtual Branch? Branch { get; set; }
 
     public virtual Company Company { get; set; } = null!;
 
-    public virtual ICollection<EventAttendee> EventAttendees { get; set; } = new List<EventAttendee>();
-
-    public virtual ICollection<EventPost> EventPosts { get; set; } = new List<EventPost>();
+    public virtual ICollection<EventFeedback> EventFeedbacks { get; set; } = new List<EventFeedback>();
 
     public virtual User? User { get; set; }
 }

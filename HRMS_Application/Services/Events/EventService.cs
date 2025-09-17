@@ -2,24 +2,25 @@
 using HRMS_Domain.Models.DTOs.Events;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Validation;
+using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.Event;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
+using System.Text.Json;
 
 namespace HRMS_Application.Services.Events
 {
     public class EventService : IEventService
     {
         private readonly IEventRepo _repo;
+        private readonly IEventAuditLogRepo _auditRepo;
         private readonly CurrentUserAccessor _currentUser;
+        private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
 
-        public EventService(IEventRepo repo, CurrentUserAccessor currentUser)
+        public EventService(IEventRepo repo, IEventAuditLogRepo auditRepo, CurrentUserAccessor currentUser)
         {
             _repo = repo;
+            _auditRepo = auditRepo;
             _currentUser = currentUser;
         }
 
@@ -37,14 +38,16 @@ namespace HRMS_Application.Services.Events
                 radiusMeters: dto.RadiusMeters ?? 0
             );
 
-            var entity = new HRMS_Domain.Models.Entity.Event
+            var entity = new Event
             {
                 CompanyId = dto.CompanyId,
                 BranchId = dto.BranchId,
-                UserId = userId, // ✅ comes from token
+                UserId = userId,
                 Title = dto.Title,
                 Description = dto.Description,
                 EventType = dto.EventType,
+                Content = dto.Content,
+                MediaUrl = dto.MediaUrl,
                 Location = dto.Location,
                 Latitude = dto.Latitude,
                 Longitude = dto.Longitude,
@@ -57,6 +60,20 @@ namespace HRMS_Application.Services.Events
             };
 
             await _repo.AddEvent(entity, cancellationToken);
+
+            await _auditRepo.AddAsync(new EventAuditLog
+            {
+                EntityType = "Event",
+                EntityId = entity.EventId,
+                Action = "CREATE",
+                Changes = JsonSerializer.Serialize(dto, JsonOpts),
+                UserId = userId,
+                CompanyId = entity.CompanyId,
+                BranchId = (short)entity.BranchId
+            }, cancellationToken);
+
+            AppLogger.Info($"[Service] Event {entity.EventId} created by User={userId}");
+
             return entity.EventId;
         }
 
@@ -76,9 +93,13 @@ namespace HRMS_Application.Services.Events
                 radiusMeters: dto.RadiusMeters ?? 0
             );
 
+            var oldData = JsonSerializer.Serialize(existing, JsonOpts);
+
             existing.Title = dto.Title;
             existing.Description = dto.Description;
             existing.EventType = dto.EventType;
+            existing.Content = dto.Content;
+            existing.MediaUrl = dto.MediaUrl;
             existing.Location = dto.Location;
             existing.Latitude = dto.Latitude;
             existing.Longitude = dto.Longitude;
@@ -89,6 +110,19 @@ namespace HRMS_Application.Services.Events
             existing.EditedAt = DateTime.UtcNow;
 
             await _repo.UpdateEvent(existing, cancellationToken);
+
+            await _auditRepo.AddAsync(new EventAuditLog
+            {
+                EntityType = "Event",
+                EntityId = existing.EventId,
+                Action = "UPDATE",
+                Changes = JsonSerializer.Serialize(new { Old = oldData, New = dto }, JsonOpts),
+                UserId = userId,
+                CompanyId = existing.CompanyId,
+                BranchId = (short)existing.BranchId
+            }, cancellationToken);
+
+            AppLogger.Info($"[Service] Event {eventId} updated by User={userId}");
         }
 
         public async Task DeleteEvent(int eventId, int userId, CancellationToken cancellationToken = default)
@@ -97,11 +131,26 @@ namespace HRMS_Application.Services.Events
             if (existing == null)
                 throw new KeyNotFoundException("Event not found");
 
+            var oldData = JsonSerializer.Serialize(existing, JsonOpts);
+
             existing.IsActive = false;
             existing.EditedBy = userId;
             existing.EditedAt = DateTime.UtcNow;
 
             await _repo.UpdateEvent(existing, cancellationToken);
+
+            await _auditRepo.AddAsync(new EventAuditLog
+            {
+                EntityType = "Event",
+                EntityId = existing.EventId,
+                Action = "DELETE",
+                Changes = JsonSerializer.Serialize(new { Old = oldData }, JsonOpts),
+                UserId = userId,
+                CompanyId = existing.CompanyId,
+                BranchId = (short)existing.BranchId
+            }, cancellationToken);
+
+            AppLogger.Info($"[Service] Event {eventId} deleted by User={userId}");
         }
 
         public async Task<EventDto?> GetEventById(int eventId, CancellationToken cancellationToken = default)
@@ -109,13 +158,18 @@ namespace HRMS_Application.Services.Events
             var entity = await _repo.GetEventById(eventId, cancellationToken);
             if (entity == null) return null;
 
+            AppLogger.Info($"[Service] Event {eventId} retrieved");
+
             return new EventDto
             {
+                EventId = entity.EventId,
                 CompanyId = entity.CompanyId,
                 BranchId = (short)entity.BranchId,
                 Title = entity.Title,
                 Description = entity.Description,
                 EventType = entity.EventType,
+                MediaUrl = entity.MediaUrl,
+                Content = entity.Content,
                 Location = entity.Location,
                 Latitude = entity.Latitude,
                 Longitude = entity.Longitude,
@@ -130,13 +184,18 @@ namespace HRMS_Application.Services.Events
         {
             var entities = await _repo.GetAllEvents(cancellationToken);
 
+            AppLogger.Info($"[Service] All events retrieved (Count={entities.Count()})");
+
             return entities.Select(entity => new EventDto
             {
+                EventId = entity.EventId,
                 CompanyId = entity.CompanyId,
                 BranchId = (short)entity.BranchId,
                 Title = entity.Title,
                 Description = entity.Description,
                 EventType = entity.EventType,
+                MediaUrl = entity.MediaUrl,
+                Content = entity.Content,
                 Location = entity.Location,
                 Latitude = entity.Latitude,
                 Longitude = entity.Longitude,

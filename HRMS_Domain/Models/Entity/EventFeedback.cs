@@ -3,9 +3,9 @@ using System.Collections.Generic;
 
 namespace HRMS_Domain.Models.Entity;
 
-public partial class EventAttendee
+public partial class EventFeedback
 {
-    public int AttendeeId { get; set; }
+    public int FeedbackId { get; set; }
 
     public int EventId { get; set; }
 
@@ -15,15 +15,17 @@ public partial class EventAttendee
 
     public short BranchId { get; set; }
 
-    public string? Status { get; set; }
+    public string? Comments { get; set; }
 
-    public DateTime? CreatedAt { get; set; }
+    public DateTime CreatedAt { get; set; }
 
-    public int? CreatedBy { get; set; }
+    public DateTime? EditedAt { get; set; }
+
+    public int CreatedBy { get; set; }
 
     public int? EditedBy { get; set; }
 
-    public DateTime? EditedAt { get; set; }
+    public bool IsActive { get; set; }
 
     public virtual Branch Branch { get; set; } = null!;
 
