@@ -2,17 +2,20 @@
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using HRMS_Domain.Utilities.Pagination;
 
 namespace HRMS_Application.Interfaces.UserManagement
 {
     public interface IPreviousEmploymentService
     {
-        Task<IEnumerable<PreviousEmploymentDto>> GetPreviousEmploymentsAsync(
-            int? userId = null,
-            int? roleId = null,
-            int? designationId = null,
-            bool? isActive = null,
-            CancellationToken ct = default);
+        Task<PagedResult<PreviousEmploymentDto>> GetPreviousEmploymentsAsync(
+       int? userId = null,
+       int? roleId = null,
+       int? designationId = null,
+       bool? isActive = null,
+       int pageNo = 1,
+       int pageSize = 10,
+       CancellationToken ct = default);
 
         Task<bool> CreatePreviousEmploymentAsync(PreviousEmploymentInDto dto, int userIdFromToken, CancellationToken ct = default);
 

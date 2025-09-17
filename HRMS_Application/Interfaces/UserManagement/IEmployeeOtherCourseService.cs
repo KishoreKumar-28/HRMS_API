@@ -4,15 +4,19 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using HRMS_Domain.Utilities.Pagination;
+using HRMS_Domain.Utilities.Logging;
 
 namespace HRMS_Application.Interfaces.UserManagement
 {
     public interface IEmployeeOtherCourseService
     {
-        Task<IEnumerable<EmployeeOtherCourseDto>> GetEmployeeOtherCoursesAsync(
-        int? userId = null,
-        bool? isActive = null,
-        CancellationToken ct = default);
+        Task<PagedResult<EmployeeOtherCourseDto>> GetEmployeeOtherCoursesAsync(
+     int? userId = null,
+     bool? isActive = null,
+     int pageNo = 1,
+     int pageSize = 10,
+     CancellationToken ct = default);
 
         Task<bool> CreateEmployeeOtherCourseAsync(
             EmployeeOtherCourseInDto dto,
