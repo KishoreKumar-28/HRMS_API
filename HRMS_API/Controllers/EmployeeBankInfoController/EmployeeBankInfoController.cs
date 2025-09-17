@@ -66,14 +66,14 @@ namespace HRMS_API.Controllers.EmployeeBankInfoController
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Get([FromQuery] int? bankInfoId = null, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> Get([FromQuery] int? bankInfoId = null, int pageNumber = 1, int pageSize = 10,  CancellationToken cancellationToken = default)
         {
             var userId = _user.UserIdInt();
             if (userId <= 0)
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            var result = await _service.GetEmployeeBankInfos(userId, bankInfoId, cancellationToken);
+            var result = await _service.GetEmployeeBankInfosAsync(userId, bankInfoId, pageNumber, pageSize, cancellationToken);
             return Ok(result);
         }
 

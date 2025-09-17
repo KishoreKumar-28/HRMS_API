@@ -8,6 +8,8 @@ using Microsoft.EntityFrameworkCore;
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Threading;
+using HRMS_Domain.Utilities.Pagination;
+using HRMS_Domain.Utilities.Logging;
 using System.Threading.Tasks;
 
 namespace HRMS_Application.Services.UserManagement
@@ -24,11 +26,18 @@ namespace HRMS_Application.Services.UserManagement
             _auditRepository = auditRepository;
         }
 
-        public async Task<IEnumerable<EmployeeQualificationDto>> GetEmployeeQualificationsAsync(int? userId = null, bool? isActive = null, CancellationToken ct = default)
+        public async Task<PagedResult<EmployeeQualificationDto>> GetEmployeeQualificationsAsync(
+    int? userId = null,
+    bool? isActive = null,
+    int pageNo = 1,
+    int pageSize = 10,
+    CancellationToken ct = default)
         {
-            var entities = await _repo.GetAsync(userId, isActive, ct);
+            AppLogger.Debug($"[Service] Fetching EmployeeQualifications. UserId={userId}, IsActive={isActive}, PageNo={pageNo}, PageSize={pageSize}");
 
-            return entities.Select(q => new EmployeeQualificationDto
+            var (entities, totalCount) = await _repo.GetAsync(userId, isActive, pageNo, pageSize, ct);
+
+            var result = entities.Select(q => new EmployeeQualificationDto
             {
                 QualificationId = q.QualificationId,
                 UserId = q.UserId,
@@ -43,11 +52,23 @@ namespace HRMS_Application.Services.UserManagement
                 CourseAppraisal = q.CourseAppraisal,
                 IsActive = q.IsActive,
                 CreatedBy = q.CreatedBy,
+                CreatedByName = q.CreatedByNavigation?.UserName,
                 EditedBy = q.EditedBy,
+                EditedByName = q.EditedByNavigation?.UserName,
                 CreatedAt = q.CreatedAt,
                 EditedAt = q.EditedAt,
                 ReasonId = q.ReasonId
             });
+
+            AppLogger.Debug($"[Service] Retrieved {result.Count()} employee qualifications. TotalCount={totalCount}");
+
+            return new PagedResult<EmployeeQualificationDto>
+            {
+                Items = result,
+                TotalCount = totalCount,
+                PageNo = pageNo,
+                PageSize = pageSize
+            };
         }
 
         public async Task<bool> CreateEmployeeQualificationAsync(EmployeeQualificationInDto dto, int userId, CancellationToken ct = default)

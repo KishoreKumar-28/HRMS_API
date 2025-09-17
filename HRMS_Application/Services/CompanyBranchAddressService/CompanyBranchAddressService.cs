@@ -2,6 +2,7 @@
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Companies;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.CompanyBranchAddressRepository;
 using System;
@@ -121,9 +122,33 @@ namespace HRMS_Application.Services.CompanyBranchAddressService
             await _repository.UpdateBranchAddress(existingBranchAddress, userId, companyId);
         }
 
-        public async Task<IEnumerable<BranchAddress>> GetBranchAddresses(short? branchId = null, short? branchAddressId = null)
+        public async Task<PagedResult<CompanyBranchAddressGetDto>> GetBranchAddresses(short? branchId = null, short? branchAddressId = null, int pageNo = 1, int pageSize = 10, CancellationToken cancellationToken = default)
         {
-            return await _repository.GetBranchAddresses(branchId, branchAddressId);
+            var (branchAddresses, totalCount) = await _repository.GetBranchAddress(
+            branchId, branchAddressId, pageNo, pageSize, cancellationToken);
+
+            var result = branchAddresses.Select(ba => new CompanyBranchAddressGetDto
+            {
+                BranchAddressId = ba.BranchAddressId,
+                FlatNo = ba.FlatNo,
+                BlockName = ba.BlockName,
+                Address = ba.Address,
+                City = ba.City?.CityName,
+                State = ba.State?.StateName,
+                Country = ba.Country?.CountryName,
+                Pincode = ba.Pincode.ToString(),
+                CreatedByName = ba.CreatedByNavigation?.UserName,
+                EditedByName = ba.EditedByNavigation?.UserName,
+            });
+
+            return new PagedResult<CompanyBranchAddressGetDto>
+            {
+                Items = result,
+                TotalCount = totalCount,
+                PageNo = pageNo,
+                PageSize = pageSize
+            };
+
         }
 
         public async Task DeleteBranchAddress(short branchAddressId, int userId, Guid companyId)

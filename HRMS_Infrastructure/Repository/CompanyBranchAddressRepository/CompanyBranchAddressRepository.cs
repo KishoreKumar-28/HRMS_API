@@ -49,9 +49,12 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchAddressRepository
             await transaction.CommitAsync();
         }
 
-        public async Task<IEnumerable<BranchAddress>> GetBranchAddresses(short? branchId = null, short? branchAddressId = null)
+        public async Task<(IEnumerable<BranchAddress> BranchAddresses, int TotalCount)> GetBranchAddress(short? branchId = null, short? branchAddressId = null, int pageNo = 1, int pageSize = 10, CancellationToken cancellationToken = default)
         {
-            IQueryable<BranchAddress> query = _context.BranchAddresses.Where(ba => ba.IsActive == true);
+            var query = _context.BranchAddresses.Include(b => b.City)
+                .Include(b => b.Company)
+                .Include(b => b.CreatedByNavigation).Include(b => b.EditedByNavigation)
+                .Include(b => b.Country).Include(b => b.State).Include(b => b.Branch).Where(b => b.IsActive == true);
 
             if (branchId.HasValue)
             {
@@ -63,7 +66,15 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchAddressRepository
                 query = query.Where(ba => ba.BranchAddressId == branchAddressId.Value);
             }
 
-            return await query.ToListAsync();
+            var totalCount = await query.CountAsync(cancellationToken);
+
+            var branchAddresses = await query
+                .OrderBy(ba => ba.BranchAddressId)
+                .Skip((pageNo - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(cancellationToken);
+
+            return (branchAddresses, totalCount);
         }
 
         public async Task<BranchAddress?> GetBranchAddressByBranchId(int branchId)

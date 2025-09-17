@@ -15,6 +15,34 @@ namespace HRMS_Infrastructure.Repository.UserManagement
         {
             _context = hRMSDbContext;
         }
+        public async Task<(IEnumerable<EmployeeFamily> EmployeeFamilies, int TotalCount)> GetAsync(
+    int? userId = null,
+    bool? isActive = null,
+    int pageNo = 1,
+    int pageSize = 10,
+    CancellationToken ct = default)
+        {
+            var query = _context.EmployeeFamilies
+                .Include(f => f.CreatedByNavigation)
+                .Include(f => f.EditedByNavigation)
+                .AsQueryable();
+
+            if (userId.HasValue)
+                query = query.Where(f => f.UserId == userId.Value);
+
+            if (isActive.HasValue)
+                query = query.Where(f => f.IsActive == isActive.Value);
+
+            var totalCount = await query.CountAsync(ct);
+
+            var data = await query
+                .OrderByDescending(f => f.CreatedAt) // optional ordering
+                .Skip((pageNo - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(ct);
+
+            return (data, totalCount);
+        }
 
         public async Task<EmployeeFamily> AddAsync(EmployeeFamily entity, CancellationToken ct = default)
         {

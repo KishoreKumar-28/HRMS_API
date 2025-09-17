@@ -2,6 +2,7 @@
 using HRMS_Domain.Models.DTOs;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Pagination;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HRMS_API.Controllers.UserManagement
@@ -26,7 +27,9 @@ namespace HRMS_API.Controllers.UserManagement
       int? userId = null,
       int? roleId = null,
       int? designationId = null,
-      bool? isActive = null)
+      bool? isActive = null,
+      int pageNo = 1,
+      int pageSize = 10)
         {
             if (userId.HasValue && userId <= 0)
                 return BadRequest("userId must be greater than zero.");
@@ -38,31 +41,22 @@ namespace HRMS_API.Controllers.UserManagement
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            IEnumerable<PreviousEmploymentDto> result;
+            PagedResult<PreviousEmploymentDto> result;
 
             if (_user.Roles.Contains("Basic User"))
             {
-               
                 result = await _previousEmploymentService.GetPreviousEmploymentsAsync(
-                    loggedInUserId, 
-                    roleId,
-                    designationId,
-                    isActive,
-                    ct);
+                    loggedInUserId, roleId, designationId, isActive, pageNo, pageSize, ct);
             }
             else
             {
-                
                 result = await _previousEmploymentService.GetPreviousEmploymentsAsync(
-                    userId,
-                    roleId,
-                    designationId,
-                    isActive,
-                    ct);
+                    userId, roleId, designationId, isActive, pageNo, pageSize, ct);
             }
 
             return Ok(result);
         }
+
 
 
         [HttpPost("create")]
