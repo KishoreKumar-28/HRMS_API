@@ -1,5 +1,6 @@
 ﻿using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Pagination;
 
 namespace HRMS_Application.Interfaces.UserManagement
 {
@@ -17,6 +18,13 @@ namespace HRMS_Application.Interfaces.UserManagement
 
         Task<bool> DeletePassportDataAsync(int passportId, int deletedBy, string reasonText, CancellationToken ct);
 
-
+        Task<PagedResult<PassportDataDto>> GetPassportDataListPagedAsync(
+    string? searchText,
+    int? userId,
+    int? passportId,
+    bool? isActive,
+    int? pageNo = null,
+    int? pageSize = null,
+    CancellationToken ct = default);
     }
 }

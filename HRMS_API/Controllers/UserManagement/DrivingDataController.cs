@@ -9,20 +9,41 @@ using System.Threading.Tasks;
 
 namespace HRMS_API.Controllers.UserManagement
 {
-    [Route("api/[controller]")]
+    /// <summary>
+    /// API endpoints for managing driving data records.
+    /// </summary>
+    /// <remarks>
+    /// Endpoints require authentication and return standard HTTP status codes:
+    /// 200 for success, 400 for bad requests, 401 for unauthorized, 404 for not found, and 500 for internal errors.
+    /// </remarks>
+    [Route("api/driving-data")]
     [ApiController]
     public class DrivingDataController : ControllerBase
     {
         private readonly IDrivingDataService _drivingDataService;
         private readonly CurrentUserAccessor _user;
-
+        /// <summary>
+        /// Initializes a new instance of the DrivingDataController.
+        /// </summary>
+        /// <param name="drivingDataService">Service for driving data operations.</param>
+        /// <param name="user">Accessor for current user information.</param>
         public DrivingDataController(IDrivingDataService drivingDataService, CurrentUserAccessor user)
         {
             _drivingDataService = drivingDataService;
             _user = user;
         }
-
-        [HttpGet("GetAllDrivingData")]
+        /// <summary>
+        /// Gets a paged list of driving data with optional filters (dlId, isActive).
+        /// </summary>
+        /// <param name="ct">Cancellation token.</param>
+        /// <param name="dlId">Optional driving license ID filter.</param>
+        /// <param name="isActive">Optional active status filter.</param>
+        /// <param name="pageNo">Page number (default 1).</param>
+        /// <param name="pageSize">Page size (default 10).</param>
+        /// <returns>
+        /// 200 OK with paged driving data list, 401 Unauthorized if user is invalid.
+        /// </returns>
+        [HttpGet("get-all-driving-data")]
         public async Task<IActionResult> GetDrivingDataList(
      CancellationToken ct,
      int? dlId = null,
@@ -55,8 +76,14 @@ namespace HRMS_API.Controllers.UserManagement
             return Ok(result);
         }
 
-
-
+        /// <summary>
+        /// Creates a new driving data record for the current user.
+        /// </summary>
+        /// <param name="dto">Driving data transfer object.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>
+        /// 200 OK on success, 401 Unauthorized if user is invalid, 500 InternalServerError on failure.
+        /// </returns>
         [HttpPost("create")]
         public async Task<IActionResult> CreateDrivingDataAsync([FromBody] DrivingDatumInDto dto, CancellationToken ct)
         {
@@ -80,7 +107,14 @@ namespace HRMS_API.Controllers.UserManagement
                 return StatusCode(500, ex.Message);
             }
         }
-
+        /// <summary>
+        /// Updates an existing driving data record for the current user.
+        /// </summary>
+        /// <param name="dto">Driving data transfer object with updated information.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>
+        /// 200 OK on success, 401 Unauthorized if user is invalid, 500 InternalServerError on failure.
+        /// </returns>
         [HttpPut("update")]
         public async Task<IActionResult> UpdateDrivingDataAsync([FromBody] DrivingDatumInDto dto, CancellationToken ct)
         {
@@ -103,7 +137,15 @@ namespace HRMS_API.Controllers.UserManagement
                 return StatusCode(500, ex.Message);
             }
         }
-
+        /// <summary>
+        /// Deletes (soft delete) a driving data record by ID for the current user.
+        /// </summary>
+        /// <param name="dlId">ID of the driving data record to delete. Must be greater than zero.</param>
+        /// <param name="reason">Reason for deletion.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>
+        /// 200 OK on success, 400 BadRequest if dlId is invalid, 401 Unauthorized if user is invalid, 404 NotFound if record not found, 500 InternalServerError on failure.
+        /// </returns>
         [HttpDelete("delete/{dlId}")]
         public async Task<IActionResult> DeleteDrivingData(int dlId, [FromQuery] string reason, CancellationToken ct)
         {

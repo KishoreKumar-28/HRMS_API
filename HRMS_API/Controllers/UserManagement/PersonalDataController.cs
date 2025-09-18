@@ -6,22 +6,39 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace HRMS_API.Controllers.UserManagement
 {
+    /// <summary>
+    /// API endpoints for managing personal data records.
+    /// </summary>
+    /// <remarks>
+    /// All endpoints require authentication and return standard HTTP status codes:
+    /// 200 for success, 201 for creation, 400 for bad requests, 404 for not found, and 500 for internal errors.
+    /// </remarks>
     [Authorize]
-    [Route("api/[controller]")]
+    [Route("api/personal-data")]
     [ApiController]
     public class PersonalDataController : ControllerBase
     {
         private readonly IPersonalDataService _personalDataService;
-
+        /// <summary>
+        /// Initializes a new instance of the PersonalDataController.
+        /// </summary>
+        /// <param name="personalDataService">Service for personal data operations.</param>
         public PersonalDataController(IPersonalDataService personalDataService)
         {
             _personalDataService = personalDataService;
         }
 
         /// <summary>
-        /// Get personal data list by optional filters (userId, personalId, isActive).
+        /// Gets a list of personal data with optional filters (userId, personalId, isActive).
         /// </summary>
-        [HttpGet]
+        /// <param name="ct">Cancellation token.</param>
+        /// <param name="userId">Optional user ID filter.</param>
+        /// <param name="personalId">Optional personal data ID filter.</param>
+        /// <param name="isActive">Optional active status filter.</param>
+        /// <returns>
+        /// 200 OK with personal data list, 404 NotFound if no data matches criteria.
+        /// </returns>
+        [HttpGet("get-personal-data-list")]
         public async Task<IActionResult> GetPersonalDataListAsync(
             CancellationToken ct,
             int? userId = null,
@@ -35,8 +52,13 @@ namespace HRMS_API.Controllers.UserManagement
         }
 
         /// <summary>
-        /// Create a new personal data record.
+        /// Creates a new personal data record.
         /// </summary>
+        /// <param name="dto">Personal data transfer object.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>
+        /// 201 Created on success, 500 InternalServerError on failure.
+        /// </returns>
         [HttpPost("create")]
         public async Task<IActionResult> CreatePersonalData([FromBody] PersonalDatumInDto dto, CancellationToken ct)
         {
@@ -47,8 +69,13 @@ namespace HRMS_API.Controllers.UserManagement
         }
 
         /// <summary>
-        /// Update an existing personal data record.
+        /// Updates an existing personal data record.
         /// </summary>
+        /// <param name="dto">Personal data transfer object with updated information.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>
+        /// 200 OK on success, 500 InternalServerError on failure.
+        /// </returns>
         [HttpPut("update")]
         public async Task<IActionResult> UpdatePersonalData([FromBody] PersonalDatumInDto dto, CancellationToken ct)
         {
@@ -59,8 +86,15 @@ namespace HRMS_API.Controllers.UserManagement
         }
 
         /// <summary>
-        /// Soft delete a personal data record by ID.
+        /// Deletes (soft delete) a personal data record by ID.
         /// </summary>
+        /// <param name="personalId">ID of the personal data record to delete.</param>
+        /// <param name="deletedBy">ID of the user performing the deletion.</param>
+        /// <param name="reason">Reason for deletion.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>
+        /// 200 OK on success, 500 InternalServerError on failure.
+        /// </returns>
         [HttpDelete("delete/{personalId}")]
         public async Task<IActionResult> DeletePersonalData(
             int personalId,

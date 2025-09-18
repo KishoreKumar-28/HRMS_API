@@ -9,21 +9,45 @@ using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
 namespace HRMS_API.Controllers.UserManagement
 {
+    /// <summary>
+    /// API endpoints for managing users, including creation, update, deletion, and retrieval.
+    /// </summary>
+    /// <remarks>
+    /// All endpoints require authentication and return standard HTTP status codes:
+    /// 200 for success, 201 for creation, 400 for bad requests, 404 for not found, and 500 for internal errors.
+    /// </remarks>
     [Authorize]
-    [Route("api/[controller]")]
+    [Route("api/user-management")]
     [ApiController]
     public class UserManagementController : ControllerBase
     {
         private readonly IUserManagementService _userManagementService;
-       
 
+        /// <summary>
+        /// Initializes a new instance of the UserManagementController.
+        /// </summary>
+        /// <param name="userManagementService">Service for user management operations.</param>
         public UserManagementController(IUserManagementService userManagementService)
         {
             _userManagementService = userManagementService;
           
         }
-
-        [HttpGet]
+        /// <summary>
+        /// Retrieves a list of users filtered by optional parameters.
+        /// </summary>
+        /// <param name="ct">Cancellation token.</param>
+        /// <param name="companyId">Optional company ID filter.</param>
+        /// <param name="branchId">Optional branch ID filter.</param>
+        /// <param name="userId">Optional user ID filter.</param>
+        /// <param name="userName">Optional user name filter.</param>
+        /// <param name="departmentId">Optional department ID filter.</param>
+        /// <param name="teamId">Optional team ID filter.</param>
+        /// <param name="reportingToId">Optional reporting-to user ID filter.</param>
+        /// <param name="IsActive">Optional active status filter.</param>
+        /// <returns>
+        /// 200 OK with user list, 404 NotFound if no users match criteria.
+        /// </returns>
+        [HttpGet("get-user-list")]
         public async Task<IActionResult> GetUserListAsync(CancellationToken ct,Guid? companyId=null, int? branchId = null, int? userId = null, string? userName = null, int? departmentId = null, int? teamId = null, int? reportingToId = null, bool? IsActive = null)
         {
             var result = await _userManagementService.GetUserListAsync(companyId,branchId, userId, userName, departmentId, teamId, reportingToId, IsActive, ct);
@@ -31,7 +55,14 @@ namespace HRMS_API.Controllers.UserManagement
                 return NotFound("No users found matching criteria.");
             return Ok(result);
         }
-
+        /// <summary>
+        /// Creates a new user.
+        /// </summary>
+        /// <param name="dto">User data transfer object.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>
+        /// 201 Created on success, 500 InternalServerError on failure.
+        /// </returns>
         [HttpPost("create")]
         public async Task<IActionResult> CreateUser([FromBody] UserInDto dto, CancellationToken ct)
         {
@@ -40,6 +71,14 @@ namespace HRMS_API.Controllers.UserManagement
              ? StatusCode(StatusCodes.Status201Created, "User created successfully.")
              : StatusCode(StatusCodes.Status500InternalServerError, "User creation failed.");
         }
+        /// <summary>
+        /// Updates an existing user.
+        /// </summary>
+        /// <param name="dto">User data transfer object with updated information.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>
+        /// 200 OK on success, 500 InternalServerError on failure.
+        /// </returns>
 
         [HttpPut("update")]
         public async Task<IActionResult> UpdateUser([FromBody] UserInDto dto, CancellationToken ct)
@@ -50,7 +89,16 @@ namespace HRMS_API.Controllers.UserManagement
             : StatusCode(StatusCodes.Status500InternalServerError, "User update failed.");
 
         }
-
+        /// <summary>
+        /// Deletes (soft delete) a user by ID.
+        /// </summary>
+        /// <param name="userId">ID of the user to delete.</param>
+        /// <param name="deletedBy">ID of the user performing the deletion.</param>
+        /// <param name="reason">Reason for deletion.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>
+        /// 200 OK on success, 500 InternalServerError on failure.
+        /// </returns>
         [HttpDelete("delete/{userId}")]
         public async Task<IActionResult> DeleteUser(int userId, [FromQuery] int deletedBy, [FromQuery] string reason, CancellationToken ct)
         {
@@ -60,12 +108,22 @@ namespace HRMS_API.Controllers.UserManagement
             : StatusCode(StatusCodes.Status500InternalServerError, "Failed to delete user.");
 
         }
+        /// <summary>
+        /// Gets a paged list of users with optional search text.
+        /// </summary>
+        /// <param name="ct">Cancellation token.</param>
+        /// <param name="searchText">Optional search text to filter users.</param>
+        /// <param name="pageNo">Page number (default 1).</param>
+        /// <param name="pageSize">Page size (default 10).</param>
+        /// <returns>
+        /// 200 OK with paged user list, 404 NotFound if no users match criteria.
+        /// </returns>
         [HttpGet("paged")]
         public async Task<IActionResult> GetUserListPaged(
     CancellationToken ct,
     string? searchText = null,
-    int pageNo = 1,
-    int pageSize = 10)
+    int? pageNo = null,
+            int? pageSize = null)
         {
             var result = await _userManagementService.GetUserListPagedAsync(searchText, pageNo, pageSize, ct);
 
@@ -74,7 +132,17 @@ namespace HRMS_API.Controllers.UserManagement
 
             return Ok(result);
         }
-        [HttpGet("reportingto")]
+        /// <summary>
+        /// Gets a list of reporting-to users filtered by company, branch, and department.
+        /// </summary>
+        /// <param name="companyId">Company ID (required).</param>
+        /// <param name="branchId">Optional branch ID filter.</param>
+        /// <param name="departmentId">Optional department ID filter.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>
+        /// 200 OK with reporting-to user list, 400 BadRequest if companyId is empty, 404 NotFound if no users match criteria.
+        /// </returns>
+        [HttpGet("get-reporting-to")]
         public async Task<IActionResult> GetReportListAsync(
     [FromQuery] Guid companyId,
     [FromQuery] int? branchId,
