@@ -46,7 +46,7 @@ namespace HRMS_Application.Services.LeaveManagement
             }
 
             // 4. Return the leave entitlement details
-            var employeeEntitlement = await _leaveEntitlementService.GetLeaveEntitlementAsync(id: employeeDetails.UserId);
+            var employeeEntitlement = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId: employeeDetails.UserId);
             return [.. employeeEntitlement];
 
             // TODO: 5. Notify the employee about their updated leave entitlements
