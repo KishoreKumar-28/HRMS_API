@@ -28,19 +28,34 @@ namespace HRMS_API.Controllers.LeaveManagement
         }
 
         /// <summary>
-        /// Gets a specific leave entitlement by ID or Employee Id or/and EmployeeTypeId or/and LeaveTypeId.
+        /// Gets a specific leave entitlement by ID.
         /// </summary>
         /// <param name="id">Leave entitlement ID.</param>
+        /// <returns>HTTP 200 with LeaveEntitlementDto if found, otherwise HTTP 404.</returns>
+        [HttpGet("{id}")]
+        public async Task<IActionResult> GetLeaveEntitlementById(int id)
+        {
+            var leaveEntitlement = await _service.GetLeaveEntitlementByIdAsync(id);
+            if (leaveEntitlement == null)
+                return NotFound();
+
+            return Ok(leaveEntitlement);
+        }
+
+
+        /// <summary>
+        /// Gets a specific leave entitlement by ID or Employee Id or/and EmployeeTypeId or/and LeaveTypeId.
+        /// </summary>
         /// <param name="empId">Employee ID.</param>
         /// <param name="empTypeId">Employee type ID.</param>
         /// <param name="leaveTypeId">Leave Type ID.</param>
         /// <returns>HTTP 200 with LeaveEntitlementDto list if found, otherwise HTTP 404.</returns>
-        [HttpGet("{id}")]
-        public async Task<IActionResult> GetLeaveEntitlement(int id, [FromQuery] int? empId,
-    [FromQuery] int? empTypeId,
-    [FromQuery] int? leaveTypeId)
+        [HttpGet("filter")]
+        public async Task<IActionResult> GetLeaveEntitlement([FromQuery] int empId,
+                                                            [FromQuery] int? empTypeId,
+                                                            [FromQuery] int? leaveTypeId)
         {
-            var leaveEntitlements = await _service.GetLeaveEntitlementAsync(id, empId, empTypeId, leaveTypeId);
+            var leaveEntitlements = await _service.GetLeaveEntitlementAsync(empId, empTypeId, leaveTypeId);
             if (leaveEntitlements == null)
                 return NotFound();
 
@@ -64,21 +79,22 @@ namespace HRMS_API.Controllers.LeaveManagement
             if (createdDto == null)
                 return StatusCode(500, "A problem happened while handling your request.");
 
-            return CreatedAtAction(nameof(GetLeaveEntitlement), new { id = createdDto.LeaveEntitlementId }, createdDto);
+            return CreatedAtAction(nameof(GetLeaveEntitlementById), new { id = createdDto.LeaveEntitlementId }, createdDto);
         }
 
         /// <summary>
         /// Updates an existing leave entitlement.
         /// </summary>
+        /// <param name="empId">Employee ID leave entitlement data.</param>
         /// <param name="leaveEntitlementDto">Updated leave entitlement data.</param>
         /// <returns>HTTP 204 on success, HTTP 400/404 on error.</returns>
-        [HttpPut]
-        public async Task<IActionResult> Update([FromBody] LeaveEntitlementDto leaveEntitlementDto)
+        [HttpPut("{empId}")]
+        public async Task<IActionResult> Update(int empId, [FromBody] LeaveEntitlementDto leaveEntitlementDto)
         {
             if (leaveEntitlementDto == null)
                 return BadRequest();
 
-            var leaveEntitlement = await _service.GetLeaveEntitlementAsync(leaveEntitlementDto.LeaveEntitlementId);
+            var leaveEntitlement = await _service.GetLeaveEntitlementAsync(empId);
             if (leaveEntitlement == null)
                 return NotFound();
 
@@ -95,9 +111,10 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <param name="id">Leave Entitlement ID.</param>
         /// <returns>HTTP 204 on success, HTTP 404 if not found.</returns>
         [HttpDelete("{id}")]
-        public async Task<IActionResult> Delete(int id)
+        public async Task<IActionResult> Delete(long id)
         {
-            var leaveEntitlement = await _service.GetLeaveEntitlementAsync(id);
+            // Should I delete by empId too?
+            var leaveEntitlement = await _service.GetLeaveEntitlementByIdAsync(id);
             if (leaveEntitlement == null)
                 return NotFound();
 
