@@ -1,34 +1,44 @@
 ﻿using HRMS_Application.Interfaces.LeaveManagement;
+using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
-using HRMS_Domain.Models.Entity;
+using HRMS_Infrastructure.Interfaces.LeaveManagement;
 
 namespace HRMS_Application.Services.LeaveManagement
 {
     public class LeaveTransactionService : ILeaveTransactionService
     {
-        public Task<LeaveTransaction> CreateLeaveTransactionAsync(LeaveTransactionDto leaveTransactionDto)
+        private readonly ILeaveTransactionRepository _repository;
+        private readonly HRMSDbContext _context;
+
+        public LeaveTransactionService(ILeaveTransactionRepository repository, HRMSDbContext context)
         {
-            throw new NotImplementedException();
+            _repository = repository;
+            _context = context;
+        }
+        public async Task<LeaveTransactionDto> CreateLeaveTransactionAsync(LeaveTransactionDto leaveTransactionDto)
+        {
+            return await _repository.CreateLeaveTransactionAsync(leaveTransactionDto);
         }
 
-        public Task<bool> DeleteLeaveTransactionAsync(long leaveTransactionId, int deletedBy)
+        public async Task<bool> DeleteLeaveTransactionAsync(long leaveTransactionId, int deletedBy)
         {
-            throw new NotImplementedException();
+            return await _repository.DeleteLeaveTransactionAsync(leaveTransactionId, deletedBy);
         }
 
-        public Task<IEnumerable<LeaveTransactionDto>> GetAllLeaveTransactionAsync(long empId, bool? isApproved = null)
+        public async Task<IEnumerable<LeaveTransactionDto>> GetAllLeaveTransactionAsync(long empId, bool? isApproved = null)
         {
-            throw new NotImplementedException();
+            return await _repository.GetAllLeaveTransactionAsync(empId, isApproved);
         }
 
-        public Task<LeaveTransactionDto> GetLeaveTransactionByIdAsync(long id)
+        public async Task<LeaveTransactionDto> GetLeaveTransactionByIdAsync(long id)
         {
-            throw new NotImplementedException();
+
+            return await _repository.GetLeaveTransactionByIdAsync(id);
         }
 
-        public Task<LeaveTransaction> UpdateLeaveTransactionAsync(LeaveTransactionDto leaveTransactionDto)
+        public async Task<LeaveTransactionDto> UpdateLeaveTransactionAsync(LeaveTransactionDto leaveTransactionDto)
         {
-            throw new NotImplementedException();
+            return await _repository.UpdateLeaveTransactionAsync(leaveTransactionDto);
         }
     }
 }
