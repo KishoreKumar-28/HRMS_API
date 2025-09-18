@@ -1,7 +1,9 @@
 ﻿using HRMS_Application.Interfaces.EmployeeAchievementService;
 using HRMS_Domain.Constants;
+using HRMS_Domain.Models.DTOs.CertificationCourse;
 using HRMS_Domain.Models.DTOs.EmployeeAchievement;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.EmploymentAchievementRepository;
 using System;
@@ -51,9 +53,37 @@ namespace HRMS_Application.Services.EmployeeAchievementService
             await _repository.AddEmployeeAchievement(employeeAchievement, userId, cancellationToken);
         }
 
-        public async Task<IEnumerable<EmployeeArchievementGetDto>> GetEmployeeAchievements(int userId, int? achievementId = null, CancellationToken cancellationToken = default)
+        public async Task<PagedResult<EmployeeArchievementGetDto>> GetEmployeeAchievements(int userId, int? achievementId, int pageNumber, int pageSize, CancellationToken cancellationToken = default)
         {
-            return await _repository.GetEmployeeAchievements(userId, achievementId, cancellationToken);
+            var (achievements, totalCount) = await _repository.GetEmployeeAchievements(
+            userId, achievementId, pageNumber, pageSize, cancellationToken);
+
+            var result = achievements.Select(a => new EmployeeArchievementGetDto
+            {
+                AchievementId = a.AchievementId,
+                AchievementApplicable = a.AchievementApplicable,
+                Achievement = a.Achievement,
+                AchievementTypeId = a.AchievementTypeId,
+                AchievementTypeName = a.AchievementType.TypeName,
+                Notes = a.Notes,
+                CreatedAt = a.CreatedAt,
+                EditedAt = a.EditedAt,
+                IsAchievement = a.IsAchievement,
+                IsActive = a.IsActive,
+                StatusId = a.StatusId,
+                StatusName = a.Status.StatusAction,
+                CreatedByName = a.CreatedByNavigation.UserName,
+                EditedByName = a.EditedByNavigation?.UserName,
+                UserName = a.User.UserName,
+            });
+
+            return new PagedResult<EmployeeArchievementGetDto>
+            {
+                Items = result,
+                TotalCount = totalCount,
+                PageNo = pageNumber,
+                PageSize = pageSize
+            };
         }
 
         public async Task UpdateEmployeeAchievement(EmployeeAchievementDto dto, int userId, CancellationToken cancellationToken = default)

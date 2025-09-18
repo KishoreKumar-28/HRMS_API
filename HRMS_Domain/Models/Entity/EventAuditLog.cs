@@ -19,7 +19,7 @@ public partial class EventAuditLog
 
     public Guid CompanyId { get; set; }
 
-    public int BranchId { get; set; }
+    public short BranchId { get; set; }
 
     public DateTime CreatedAt { get; set; }
 }
