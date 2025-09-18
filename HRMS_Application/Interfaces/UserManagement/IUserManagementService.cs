@@ -17,8 +17,8 @@ namespace HRMS_Application.Interfaces.UserManagement
         Task<bool> DeleteUserAsync(int userId, int deletedBy, string reasonText, CancellationToken ct = default);
         Task<PagedResult<UserDto>> GetUserListPagedAsync(
     string? searchText,
-    int pageNo = 1,
-    int pageSize = 10,
+       int? pageNo = null,
+    int? pageSize = null,
     CancellationToken ct = default);
         Task<IEnumerable<UserDto>> GetReportListAsync(
     Guid companyId,

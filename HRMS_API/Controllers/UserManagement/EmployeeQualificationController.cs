@@ -8,7 +8,14 @@ using HRMS_Domain.Utilities.Logging;
 
 namespace HRMS_API.Controllers.UserManagement
 {
-    [Route("api/[controller]")]
+    /// <summary>
+    /// API endpoints for managing employee qualification records.
+    /// </summary>
+    /// <remarks>
+    /// Endpoints require authentication and return standard HTTP status codes:
+    /// 200 for success, 400 for bad requests, 401 for unauthorized, 404 for not found, and 500 for internal errors.
+    /// </remarks>
+    [Route("api/employee-qualification")]
     [ApiController]
     public class EmployeeQualificationController : ControllerBase
     {
@@ -21,7 +28,7 @@ namespace HRMS_API.Controllers.UserManagement
             _user = user;
         }
 
-        [HttpGet("GetAllEmployeeQualifications")]
+        [HttpGet("get-all-employee-qualifications")]
         public async Task<IActionResult> GetEmployeeQualificationList(
      CancellationToken ct,
      int? userId = null,

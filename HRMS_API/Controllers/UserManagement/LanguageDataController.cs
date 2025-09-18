@@ -8,21 +8,42 @@ using System.Threading;
 using System.Threading.Tasks;
 
 namespace HRMS_API.Controllers.UserManagement
-{
-    [Route("api/[controller]")]
+{  
+   /// <summary>
+   /// API endpoints for managing language data records.
+   /// </summary>
+   /// <remarks>
+   /// Endpoints require authentication and return standard HTTP status codes:
+   /// 200 for success, 400 for bad requests, 401 for unauthorized, 404 for not found, and 500 for internal errors.
+   /// </remarks>
+    [Route("api/language-data")]
     [ApiController]
     public class LanguageDataController : ControllerBase
     {
         private readonly ILanguageDataService _languageDataService;
         private readonly CurrentUserAccessor _user;
-
+        /// <summary>
+        /// Initializes a new instance of the LanguageDataController.
+        /// </summary>
+        /// <param name="languageDataService">Service for language data operations.</param>
+        /// <param name="user">Accessor for current user information.</param>
         public LanguageDataController(ILanguageDataService languageDataService, CurrentUserAccessor user)
         {
             _languageDataService = languageDataService;
             _user = user;
         }
-
-        [HttpGet("GetAllLanguageData")]
+        /// <summary>
+        /// Gets a paged list of language data with optional filters (languageDataId, isActive).
+        /// </summary>
+        /// <param name="ct">Cancellation token.</param>
+        /// <param name="languageDataId">Optional language data ID filter.</param>
+        /// <param name="isActive">Optional active status filter.</param>
+        /// <param name="pageNo">Page number (default 1).</param>
+        /// <param name="pageSize">Page size (default 10).</param>
+        /// <returns>
+        /// 200 OK with paged language data list, 401 Unauthorized if user is invalid.
+        /// </returns>
+        [HttpGet("get-all-language-data")]
         public async Task<IActionResult> GetLanguageDataList(
       CancellationToken ct,
       int? languageDataId = null,
@@ -45,7 +66,14 @@ namespace HRMS_API.Controllers.UserManagement
             return Ok(result);
         }
 
-
+        /// <summary>
+        /// Creates a new language data record for the current user.
+        /// </summary>
+        /// <param name="dto">Language data transfer object.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>
+        /// 200 OK on success, 401 Unauthorized if user is invalid, 500 InternalServerError on failure.
+        /// </returns>
         [HttpPost("create")]
         public async Task<IActionResult> CreateLanguageDataAsync([FromBody] LanguageDatumInDto dto, CancellationToken ct)
         {
@@ -68,7 +96,14 @@ namespace HRMS_API.Controllers.UserManagement
                 return StatusCode(500, ex.Message);
             }
         }
-
+        /// <summary>
+        /// Updates an existing language data record for the current user.
+        /// </summary>
+        /// <param name="dto">Language data transfer object with updated information.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>
+        /// 200 OK on success, 401 Unauthorized if user is invalid, 500 InternalServerError on failure.
+        /// </returns>
         [HttpPut("update")]
         public async Task<IActionResult> UpdateLanguageDataAsync([FromBody] LanguageDatumInDto dto, CancellationToken ct)
         {
@@ -91,7 +126,15 @@ namespace HRMS_API.Controllers.UserManagement
                 return StatusCode(500, ex.Message);
             }
         }
-
+        /// <summary>
+        /// Deletes (soft delete) a language data record by ID for the current user.
+        /// </summary>
+        /// <param name="languageDataId">ID of the language data record to delete. Must be greater than zero.</param>
+        /// <param name="reason">Reason for deletion.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>
+        /// 200 OK on success, 400 BadRequest if languageDataId is invalid, 401 Unauthorized if user is invalid, 404 NotFound if record not found, 500 InternalServerError on failure.
+        /// </returns>
         [HttpDelete("delete/{languageDataId}")]
         public async Task<IActionResult> DeleteLanguageData(
             int languageDataId,

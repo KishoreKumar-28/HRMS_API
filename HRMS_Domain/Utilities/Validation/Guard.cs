@@ -34,10 +34,7 @@ namespace HRMS_Domain.Utilities.Validation
         {
             if (value <= 0) throw new ArgumentException($"{param} must be greater than zero.");
         }
-        public static void Positive(long value, string param)
-        {
-            if (value <= 0) throw new ArgumentException($"{param} must be greater than zero.");
-        }
+       
 
         public static void Reason(string? reason, int min = 3, int max = 4000)
         {
@@ -96,7 +93,7 @@ namespace HRMS_Domain.Utilities.Validation
 
             return Convert.ToInt32(currentUser.UserId);
         }
-       
+
     }
     
 }
