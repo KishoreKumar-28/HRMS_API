@@ -45,11 +45,13 @@ namespace HRMS_API.Controllers.UserManagement
         /// </returns>
         [HttpGet("get-all-language-data")]
         public async Task<IActionResult> GetLanguageDataList(
-      CancellationToken ct,
-      int? languageDataId = null,
-      bool? isActive = null,
-      int pageNo = 1,
-      int pageSize = 10)
+    CancellationToken ct,
+    int? languageDataId = null,
+    bool? isActive = null,
+    int? userId = null,
+    string? searchText = null,     
+    int pageNo = 1,
+    int pageSize = 10)
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
             {
@@ -58,7 +60,14 @@ namespace HRMS_API.Controllers.UserManagement
             }
 
             var result = await _languageDataService.GetLanguageDataListAsync(
-                loggedInUserId, languageDataId, isActive, pageNo, pageSize, ct);
+                loggedInUserId,
+                userId,
+                languageDataId,
+                isActive,
+                searchText,   
+                pageNo,
+                pageSize,
+                ct);
 
             AppLogger.Info($"[Controller] UserId={loggedInUserId} fetched language data. " +
                            $"Count={result.Items.Count()} TotalCount={result.TotalCount}");

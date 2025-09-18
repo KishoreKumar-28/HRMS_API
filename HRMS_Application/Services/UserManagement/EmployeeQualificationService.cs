@@ -27,16 +27,53 @@ namespace HRMS_Application.Services.UserManagement
         }
 
         public async Task<PagedResult<EmployeeQualificationDto>> GetEmployeeQualificationsAsync(
+    int loggedInUserId,
     int? userId = null,
+    int? qualificationId = null,
     bool? isActive = null,
+    string? searchText = null,
     int pageNo = 1,
     int pageSize = 10,
     CancellationToken ct = default)
         {
-            AppLogger.Debug($"[Service] Fetching EmployeeQualifications. UserId={userId}, IsActive={isActive}, PageNo={pageNo}, PageSize={pageSize}");
-
+            AppLogger.Debug($"[Service] Fetching EmployeeQualifications. LoggedInUserId={loggedInUserId}, " +
+                            $"UserId={userId}, QualificationId={qualificationId}, IsActive={isActive}, " +
+                            $"SearchText={searchText}, PageNo={pageNo}, PageSize={pageSize}");
             var (entities, totalCount) = await _repo.GetAsync(userId, isActive, pageNo, pageSize, ct);
 
+            if (userId.HasValue)
+            {
+                entities = entities.Where(q => q.UserId == userId.Value).ToList();
+                totalCount = entities.Count();
+            }
+            else
+            {
+                entities = entities.Where(q => q.UserId == loggedInUserId || q.UserId != 0).ToList();
+                totalCount = entities.Count();
+            }
+
+            // Filter by qualificationId if provided
+            if (qualificationId.HasValue)
+            {
+                entities = entities.Where(q => q.QualificationId == qualificationId.Value).ToList();
+                totalCount = entities.Count();
+            }
+
+            // Search filter
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                string lowerSearch = searchText.Trim().ToLower();
+                entities = entities.Where(q =>
+                    (q.Qualification != null && q.Qualification.ToLower().Contains(lowerSearch)) ||
+                    (q.Specialization != null && q.Specialization.ToLower().Contains(lowerSearch)) ||
+                    (q.University != null && q.University.ToLower().Contains(lowerSearch)) ||
+                    (q.Institute != null && q.Institute.ToLower().Contains(lowerSearch)) ||
+                    (q.CreatedByNavigation?.UserName != null && q.CreatedByNavigation.UserName.ToLower().Contains(lowerSearch)) ||
+                    (q.EditedByNavigation?.UserName != null && q.EditedByNavigation.UserName.ToLower().Contains(lowerSearch))
+                ).ToList();
+
+                totalCount = entities.Count();
+            }
             var result = entities.Select(q => new EmployeeQualificationDto
             {
                 QualificationId = q.QualificationId,
@@ -71,16 +108,20 @@ namespace HRMS_Application.Services.UserManagement
             };
         }
 
-        public async Task<bool> CreateEmployeeQualificationAsync(EmployeeQualificationInDto dto, int userId, CancellationToken ct = default)
+
+        public async Task<bool> CreateEmployeeQualificationAsync(EmployeeQualificationInDto dto, int loggedInUserId, CancellationToken ct = default)
         {
-          
+            if (dto == null) throw new ArgumentNullException(nameof(dto));
+           
+            // Resolve the target userId (either from dto or fallback to loggedInUserId)
+            var targetUserId = dto.UserId ?? loggedInUserId;
 
             var status = await _context.Statuses.FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct)
                          ?? throw new Exception("Pending status not found.");
 
             var entity = new EmployeeQualification
             {
-                UserId = userId,
+                UserId = targetUserId,
                 Qualification = dto.Qualification,
                 Specialization = dto.Specialization,
                 University = dto.University,
@@ -91,14 +132,12 @@ namespace HRMS_Application.Services.UserManagement
                 CourseAppraisal = dto.CourseAppraisal,
                 StatusId = status.StatusId,
                 IsActive = true,
-                CreatedBy = userId,
+                CreatedBy = loggedInUserId,
                 CreatedAt = DateTime.UtcNow
             };
 
-           
             await _repo.AddAsync(entity, ct);
 
-           
             var auditData = new
             {
                 entity.QualificationId,
@@ -123,11 +162,10 @@ namespace HRMS_Application.Services.UserManagement
                 oldValue: null,
                 newValue: auditData,
                 reasonText: "Created new employee qualification",
-                userId,
+                loggedInUserId,
                 ct
             );
 
-           
             entity.ReasonId = reasonId;
             await _repo.UpdateAsync(entity, ct);
 

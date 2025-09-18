@@ -42,22 +42,23 @@ namespace HRMS_API.Controllers.UserManagement
         /// </returns>
         [HttpGet("get-all-contact-addresses")]
         public async Task<IActionResult> GetContactAddressList(
-            CancellationToken ct,
-            int? addressId = null,
-            bool? isActive = null,
-            int pageNo = 1,
-            int pageSize = 10)
+    CancellationToken ct,
+    int? addressId = null,
+    bool? isActive = null,
+    int? userId = null,
+    string? searchText = null,   
+    int pageNo = 1,
+    int pageSize = 10)
         {
             AppLogger.Debug("[Controller] Entering GetAllContactAddresses");
 
-            if (!int.TryParse(_user.UserId, out int loggedInUserId))
+            var loggedInUserId = _user.UserIdInt();
+            if (userId <= 0)
             {
-                AppLogger.Warn("[Controller] Invalid or missing User ID in token.");
-                return Unauthorized("Invalid or missing User ID in token.");
+                return Unauthorized("Invalid user information in token.");
             }
-
             var result = await _contactAddressService.GetContactAddressListAsync(
-                loggedInUserId, addressId, isActive, pageNo, pageSize, ct);
+                loggedInUserId, userId, addressId, isActive, searchText, pageNo, pageSize, ct);
 
             AppLogger.Info($"[Controller] UserId={loggedInUserId} fetched contact addresses. " +
                            $"Count={result.Items.Count()} TotalCount={result.TotalCount}");
@@ -74,6 +75,7 @@ namespace HRMS_API.Controllers.UserManagement
         /// <returns>
         /// 200 OK on success, 401 Unauthorized if user is invalid, 500 InternalServerError on failure.
         /// </returns>
+
 
         [HttpPost("create")]
         public async Task<IActionResult> CreateContactAddressAsync([FromBody] ContactAddressInDto dto, CancellationToken ct)

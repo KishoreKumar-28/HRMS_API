@@ -48,6 +48,8 @@ namespace HRMS_API.Controllers.UserManagement
      CancellationToken ct,
      int? dlId = null,
      bool? isActive = null,
+     int? userId = null,
+     string? searchText = null,  
      int pageNo = 1,
      int pageSize = 10)
         {
@@ -58,12 +60,14 @@ namespace HRMS_API.Controllers.UserManagement
             }
 
             var result = await _drivingDataService.GetDrivingDataListAsync(
-                userId: loggedInUserId,
-                dlId: dlId,
-                isActive: isActive,
-                pageNo: pageNo,
-                pageSize: pageSize,
-                ct: ct);
+                loggedInUserId,          
+                userId,
+                dlId,
+                isActive,
+                searchText,               
+                pageNo,
+                pageSize,
+                ct);
 
             AppLogger.Info($"[Controller] UserId={loggedInUserId} fetched driving data. " +
                            $"Count={result.Items.Count()} / Total={result.TotalCount}, " +
