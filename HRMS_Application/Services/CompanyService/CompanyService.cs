@@ -2,6 +2,7 @@
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Company;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.ICompanyrepository;
 using System;
@@ -103,9 +104,28 @@ namespace HRMS_Application.Services.CompanyService
             await _repository.UpdateCompany(company, userId);
         }
 
-        public async Task<IEnumerable<CompanyGetDto>> GetCompanies(Guid? id = null)
+        public async Task<PagedResult<CompanyGetDto>> GetCompanies(Guid? id = null, int pageNo = 1, int pageSize = 10)
         {
-            return await _repository.GetCompanies(id);
+            var (companies, totalCount) = await _repository.GetCompanies(id, pageNo, pageSize);
+
+            var result = companies.Select(c => new CompanyGetDto
+            {
+                CompanyId = c.CompanyId,
+                Name = c.Name,
+                IsActive = c.IsActive,
+                CreatedAt = c.CreatedAt,
+                EditedAt = c.EditedAt,
+                CreatedByName = c.CreatedByNavigation.UserName,
+                EditedByName = c.EditedByNavigation?.UserName
+            });
+
+            return new PagedResult<CompanyGetDto>
+            {
+                Items = result,
+                TotalCount = totalCount,
+                PageNo = pageNo,
+                PageSize = pageSize
+            };
         }
 
 

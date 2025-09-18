@@ -35,5 +35,7 @@ public partial class Status
 
     public virtual ICollection<EmployeeReference> EmployeeReferences { get; set; } = new List<EmployeeReference>();
 
+    public virtual ICollection<MrfstatusHistory> MrfstatusHistories { get; set; } = new List<MrfstatusHistory>();
+
     public virtual ICollection<PreviousEmployment> PreviousEmployments { get; set; } = new List<PreviousEmployment>();
 }

@@ -45,5 +45,9 @@ public partial class BranchAddress
 
     public virtual Country? Country { get; set; }
 
+    public virtual User? CreatedByNavigation { get; set; }
+
+    public virtual User? EditedByNavigation { get; set; }
+
     public virtual State? State { get; set; }
 }

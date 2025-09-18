@@ -78,44 +78,28 @@ namespace HRMS_Infrastructure.Repository.EmployeeAchievementRepository
             await transaction.CommitAsync(cancellationToken);
         }
 
-        public async Task <IEnumerable<EmployeeArchievementGetDto>> GetEmployeeAchievements(int userId, int? achievementId = null, CancellationToken cancellationToken = default)
+        public async Task<(IEnumerable<EmployeeAchievement> Items, int TotalCount)> GetEmployeeAchievements(int userId, int? achievementId, int pageNumber, int pageSize, CancellationToken cancellationToken = default)
         {
-            var query = from achievement in _context.EmployeeAchievements
-                        join createdBy in _context.Users on achievement.CreatedBy equals createdBy.UserId
-                        join user in _context.Users on achievement.UserId equals user.UserId
-                        join status in _context.Statuses on achievement.StatusId equals status.StatusId
-                        join achievementType in _context.AchievementTypes on achievement.AchievementTypeId equals achievementType.AchievementTypeId
-                        join editedBy in _context.Users on achievement.EditedBy equals editedBy.UserId into editedByGroup
-                        from editedBy in editedByGroup.DefaultIfEmpty()
-                       
-                       
+            var query = _context.EmployeeAchievements.Include(e => e.CreatedByNavigation).Include(e => e.EditedByNavigation).Include(e => e.Status).Include(e => e.AchievementType)
+            .Where(a => a.IsActive == true && a.UserId == userId);
 
-                        where achievement.IsActive == true && achievement.UserId == userId
-                        select new EmployeeArchievementGetDto
-                        {
-                            AchievementId = achievement.AchievementId,
-                            AchievementApplicable = achievement.AchievementApplicable,
-                            Achievement = achievement.Achievement,
-                            AchievementTypeId = achievement.AchievementTypeId,
-                            AchievementTypeName = achievementType.TypeName,
-                            Notes = achievement.Notes,
-                            CreatedAt = achievement.CreatedAt,
-                            EditedAt = achievement.EditedAt,
-                            IsActive = achievement.IsActive,
-                            StatusId = achievement.StatusId,
-                            StatusName = status.StatusAction,
-                            CreatedByName = createdBy.UserName,
-                            EditedByName = editedBy != null ? editedBy.UserName : null,
-                            UserName = user.UserName,
-                            
-                        };
+            if (achievementId.HasValue && achievementId.Value > 0)
+                query = query.Where(a => a.AchievementId == achievementId.Value);
 
             if (achievementId.HasValue && achievementId.Value > 0)
             {
                 query = query.Where(a => a.AchievementId == achievementId.Value);
             }
 
-            return await query.ToListAsync(cancellationToken);
+            var totalCount = await query.CountAsync(cancellationToken);
+
+            var items = await query
+                .OrderByDescending(a => a.CreatedAt)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(cancellationToken);
+
+            return (items, totalCount);
         }
 
         public async Task DeleteEmployeeAchievement(EmployeeAchievement achievement, int userId, CancellationToken cancellationToken = default)

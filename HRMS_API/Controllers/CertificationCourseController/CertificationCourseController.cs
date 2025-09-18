@@ -77,7 +77,7 @@ namespace HRMS_API.Controllers.CertificationCourseController
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Get([FromQuery] int? courseId, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> Get([FromQuery] int? courseId, int pageNo = 1, int pageSize = 10, CancellationToken cancellationToken = default)
         {            
             var userId = _user.UserIdInt();
 
@@ -86,7 +86,7 @@ namespace HRMS_API.Controllers.CertificationCourseController
                 return Unauthorized("Invalid user information in token.");
             }
 
-            var certificate = await _service.GetCertificationCourses(userId, courseId);
+            var certificate = await _service.GetCertificationCourses(userId, courseId, pageNo, pageSize);
             return Ok(certificate);
         }
 

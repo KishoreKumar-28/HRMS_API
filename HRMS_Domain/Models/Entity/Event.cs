@@ -49,9 +49,7 @@ public partial class Event
 
     public virtual Company Company { get; set; } = null!;
 
-    public virtual ICollection<EventAttendee> EventAttendees { get; set; } = new List<EventAttendee>();
-
-    public virtual ICollection<EventPost> EventPosts { get; set; } = new List<EventPost>();
+    public virtual ICollection<EventFeedback> EventFeedbacks { get; set; } = new List<EventFeedback>();
 
     public virtual User? User { get; set; }
 }

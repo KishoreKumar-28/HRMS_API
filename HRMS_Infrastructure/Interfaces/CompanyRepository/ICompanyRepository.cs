@@ -10,7 +10,7 @@ namespace HRMS_Infrastructure.Interfaces.ICompanyrepository
 {
     public interface ICompanyRepository
     {
-        Task<IEnumerable<CompanyGetDto>> GetCompanies(Guid? id = null);
+        Task<(IEnumerable<Company> Companies, int TotalCount)> GetCompanies(Guid? id = null, int pageNo = 1, int pageSize = 10);
         Task AddCompany(Company company, int userId);
         Task<Company?> GetCompanyById(Guid companyId, CancellationToken cancellationToken = default);
         Task<bool> CompanyExists(string companyName, CancellationToken cancellationToken = default);

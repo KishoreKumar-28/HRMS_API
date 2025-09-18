@@ -2,6 +2,7 @@
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.CertificationCourse;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.CertificationCourse;
 using System;
@@ -84,9 +85,44 @@ namespace HRMS_Application.Services.CertificationCourse
             await _repo.UpdateCertificationCourse(course, userId, cancellationToken);
         }
 
-        public async Task<IEnumerable<CertificationCourseGetDto>> GetCertificationCourses(int userId, int? courseId = null, CancellationToken cancellationToken = default)
+        public async Task<PagedResult<CertificationCourseGetDto>> GetCertificationCourses(
+    int userId,
+    int? courseId = null,
+    int pageNo = 1,
+    int pageSize = 10,
+    CancellationToken cancellationToken = default)
         {
-            return await _repo.GetCertificationCourses(userId, courseId, cancellationToken);
+            var (courses, totalCount) = await _repo.GetCertificationCourses(
+                userId, courseId, pageNo, pageSize, cancellationToken);
+
+            var result = courses.Select(course => new CertificationCourseGetDto
+            {
+                CourseId = course.CourseId,
+                CertificationCourseName = course.CertificationCourseName,
+                IsCertification = course.IsCertification,
+                Institute = course.Institute,
+                InstituteName = course.InstituteName,
+                ValidUpto = course.ValidUpto,
+                YearOfPassing = course.YearOfPassing,
+                CourseAppraisal = course.CourseAppraisal,
+                StatusId = course.StatusId,
+                StatusName = course.StatusNavigation?.StatusAction,
+                CreatedAt = course.CreatedAt,
+                EditedAt = course.EditedAt,
+                IsActive = course.IsActive,
+                CreatedByName = course.CreatedByNavigation?.UserName,
+                EditedByName = course.EditedByNavigation?.UserName,
+                UserName = course.User?.UserName
+            });
+
+            return new PagedResult<CertificationCourseGetDto>
+            {
+                Items = result,
+                TotalCount = totalCount,
+                PageNo = pageNo,
+                PageSize = pageSize
+            };
+
         }
 
         public async Task DeleteCertificationCourse(int courseId, int userId, CancellationToken cancellationToken = default)
