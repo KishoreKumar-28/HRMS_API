@@ -178,6 +178,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IEventTypeService, EventTypeService>();
             services.AddScoped<IFeedbackRepo, EventFeedbackRepository>();
             services.AddScoped<IFeedbackService, EventFeedbackService>();
+            services.AddScoped<IEventAuditLogRepo, EventAuditLogRepository>();
+
 
             services.AddScoped<ILeaveManagerService, LeaveManagerService>();
             services.AddScoped<IAttendancePolicyService, AttendancePolicyService>();
