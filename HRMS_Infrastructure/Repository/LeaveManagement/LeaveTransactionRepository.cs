@@ -25,7 +25,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             {
                 var leaveTransaction = new LeaveTransaction
                 {
-                    UserId = leaveTransactionDto.EmpId,
+                    EmpId = leaveTransactionDto.EmpId,
                     LeaveTypeId = leaveTransactionDto.LeaveTypeId,
                     FromDate = leaveTransactionDto.FromDate,
                     ToDate = leaveTransactionDto.ToDate,
@@ -124,7 +124,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
         public async Task<IEnumerable<LeaveTransactionDto>> GetAllLeaveTransactionAsync(int empId)
         {
             return await _context.LeaveTransactions
-                .Where(t => t.UserId == empId)
+                .Where(t => t.EmpId == empId)
                 .Select(t => new LeaveTransactionDto
                 {
                     LeaveTransactionId = t.LeaveTransactionId,
