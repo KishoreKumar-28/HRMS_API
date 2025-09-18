@@ -81,7 +81,9 @@ public partial class User
 
     public virtual ICollection<AttendancePunch> AttendancePunchUsers { get; set; } = new List<AttendancePunch>();
 
-    public virtual ICollection<AttendanceRegularization> AttendanceRegularizations { get; set; } = new List<AttendanceRegularization>();
+    public virtual ICollection<AttendanceRegularization> AttendanceRegularizationReviewerUsers { get; set; } = new List<AttendanceRegularization>();
+
+    public virtual ICollection<AttendanceRegularization> AttendanceRegularizationUsers { get; set; } = new List<AttendanceRegularization>();
 
     public virtual ICollection<AttendanceStatusMaster> AttendanceStatusMasterCreatedByNavigations { get; set; } = new List<AttendanceStatusMaster>();
 

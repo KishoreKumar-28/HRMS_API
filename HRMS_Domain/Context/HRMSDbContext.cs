@@ -377,23 +377,39 @@ public partial class HRMSDbContext : DbContext
 
             entity.ToTable("AttendanceRegularization");
 
-            entity.Property(e => e.ApprovalStatus)
-                .HasMaxLength(20)
-                .HasDefaultValueSql("'PENDING'::character varying");
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.HasIndex(e => e.AttendanceId, "IX_Reg_Attendance");
+
+            entity.HasIndex(e => e.ReviewerUserId, "IX_Reg_Reviewer");
+
+            entity.HasIndex(e => e.UserId, "IX_Reg_User");
+
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.ReviewedAt).HasColumnType("timestamp without time zone");
+
+            entity.HasOne(d => d.Attendance).WithMany(p => p.AttendanceRegularizations)
+                .HasForeignKey(d => d.AttendanceId)
+                .HasConstraintName("FK_Reg_Attendance");
 
             entity.HasOne(d => d.RegularizationType).WithMany(p => p.AttendanceRegularizations)
                 .HasForeignKey(d => d.RegularizationTypeId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_Reg_Type");
 
-            entity.HasOne(d => d.RequestedStatus).WithMany(p => p.AttendanceRegularizations)
-                .HasForeignKey(d => d.RequestedStatusId)
+            entity.HasOne(d => d.ReviewerUser).WithMany(p => p.AttendanceRegularizationReviewerUsers)
+                .HasForeignKey(d => d.ReviewerUserId)
                 .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("FK_Reg_Reviewer");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.AttendanceRegularizations)
+                .HasForeignKey(d => d.StatusId)
+                .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_Reg_Status");
 
-            entity.HasOne(d => d.User).WithMany(p => p.AttendanceRegularizations)
+            entity.HasOne(d => d.User).WithMany(p => p.AttendanceRegularizationUsers)
                 .HasForeignKey(d => d.UserId)
                 .HasConstraintName("FK_Reg_User");
         });
