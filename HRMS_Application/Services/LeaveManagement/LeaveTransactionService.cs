@@ -17,7 +17,27 @@ namespace HRMS_Application.Services.LeaveManagement
         }
         public async Task<LeaveTransactionDto> CreateLeaveTransactionAsync(LeaveTransactionDto leaveTransactionDto)
         {
-            return await _repository.CreateLeaveTransactionAsync(leaveTransactionDto);
+            var createdEntity = await _repository.CreateLeaveTransactionAsync(leaveTransactionDto);
+
+            return new LeaveTransactionDto
+            {
+                LeaveTransactionId = createdEntity.LeaveTransactionId,
+                EmpId = createdEntity.EmpId,
+                LeaveTypeId = createdEntity.LeaveTypeId,
+                FromDate = createdEntity.FromDate,
+                ToDate = createdEntity.ToDate,
+                NumberOfDays = createdEntity.NumberOfDays,
+                LeaveReason = createdEntity.LeaveReason,
+                LeaveDetail = createdEntity.LeaveDetail,
+                IsApproved = createdEntity.IsApproved,
+                ApprovedBy = createdEntity.ApprovedBy,
+                IsActive = createdEntity.IsActive,
+                CreatedBy = createdEntity.CreatedBy,
+                EditedBy = createdEntity.EditedBy,
+                CreatedAt = createdEntity.CreatedAt,
+                UpdatedAt = createdEntity.UpdatedAt,
+                ReasonId = createdEntity.ReasonId
+            };
         }
 
         public async Task<bool> DeleteLeaveTransactionAsync(long leaveTransactionId, int deletedBy)
@@ -32,13 +52,32 @@ namespace HRMS_Application.Services.LeaveManagement
 
         public async Task<LeaveTransactionDto> GetLeaveTransactionByIdAsync(long id)
         {
-
             return await _repository.GetLeaveTransactionByIdAsync(id);
         }
 
         public async Task<LeaveTransactionDto> UpdateLeaveTransactionAsync(LeaveTransactionDto leaveTransactionDto)
         {
-            return await _repository.UpdateLeaveTransactionAsync(leaveTransactionDto);
+            var updatedEntity = await _repository.UpdateLeaveTransactionAsync(leaveTransactionDto);
+
+            return new LeaveTransactionDto
+            {
+                LeaveTransactionId = updatedEntity.LeaveTransactionId,
+                EmpId = updatedEntity.EmpId,
+                LeaveTypeId = updatedEntity.LeaveTypeId,
+                FromDate = updatedEntity.FromDate,
+                ToDate = updatedEntity.ToDate,
+                NumberOfDays = updatedEntity.NumberOfDays,
+                LeaveReason = updatedEntity.LeaveReason,
+                LeaveDetail = updatedEntity.LeaveDetail,
+                IsApproved = updatedEntity.IsApproved,
+                ApprovedBy = updatedEntity.ApprovedBy,
+                IsActive = updatedEntity.IsActive,
+                CreatedBy = updatedEntity.CreatedBy,
+                EditedBy = updatedEntity.EditedBy,
+                CreatedAt = updatedEntity.CreatedAt,
+                UpdatedAt = updatedEntity.UpdatedAt,
+                ReasonId = updatedEntity.ReasonId
+            };
         }
     }
 }
