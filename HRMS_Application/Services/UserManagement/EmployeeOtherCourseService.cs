@@ -42,11 +42,11 @@ namespace HRMS_Application.Services.UserManagement
                             $"UserId={userId}, EmployeeOtherCourseId={employeeOtherCourseId}, IsActive={isActive}, " +
                             $"SearchText={searchText}, PageNo={pageNo}, PageSize={pageSize}");
 
-            // Fetch data from repository
+           
             var (entities, totalCount) = await _employeeOtherCourseRepo.GetEmployeeOtherCoursesAsync(
                 userId, isActive, pageNo, pageSize, ct);
 
-            // Filter by userId if provided or loggedInUserId matches CreatedBy
+           
             if (userId.HasValue)
             {
                 entities = entities.Where(c => c.UserId == userId.Value).ToList();
@@ -58,14 +58,14 @@ namespace HRMS_Application.Services.UserManagement
                 totalCount = entities.Count();
             }
 
-            // Filter by employeeOtherCourseId if provided
+           
             if (employeeOtherCourseId.HasValue)
             {
                 entities = entities.Where(c => c.CourseId == employeeOtherCourseId.Value).ToList();
                 totalCount = entities.Count();
             }
 
-            // Search filter
+          
             if (!string.IsNullOrWhiteSpace(searchText))
             {
                 string lowerSearch = searchText.Trim().ToLower();
@@ -79,7 +79,7 @@ namespace HRMS_Application.Services.UserManagement
                 totalCount = entities.Count();
             }
 
-            // Map to DTO
+            
             var result = entities.Select(c => new EmployeeOtherCourseDto
             {
                 CourseId = c.CourseId,
@@ -161,7 +161,7 @@ namespace HRMS_Application.Services.UserManagement
                 entity.IsOtherCourse
             };
 
-            // 5️⃣ Save audit log
+           
             var reasonId = await _auditRepository.AddAsync(
                 nameof(EmployeeOtherCourse),
                 entity.CourseId.ToString(),
@@ -171,11 +171,11 @@ namespace HRMS_Application.Services.UserManagement
                 userId,
                 ct);
 
-            // 6️⃣ Update entity with ReasonId
+           
             entity.ReasonId = reasonId;
             await _employeeOtherCourseRepo.UpdateAsync(entity, ct);
 
-            // 7️⃣ Commit transaction
+           
             await transaction.CommitAsync(ct);
             return true;
         }
