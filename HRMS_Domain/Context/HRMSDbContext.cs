@@ -383,12 +383,8 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasIndex(e => e.UserId, "IX_Reg_User");
 
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
-            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.ReviewedAt).HasColumnType("timestamp without time zone");
 
             entity.HasOne(d => d.Attendance).WithMany(p => p.AttendanceRegularizations)
                 .HasForeignKey(d => d.AttendanceId)

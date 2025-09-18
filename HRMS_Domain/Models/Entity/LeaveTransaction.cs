@@ -7,7 +7,7 @@ public partial class LeaveTransaction
 {
     public long LeaveTransactionId { get; set; }
 
-    public int UserId { get; set; }
+    public int EmpId { get; set; }
 
     public int LeaveTypeId { get; set; }
 
