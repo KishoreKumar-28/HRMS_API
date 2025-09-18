@@ -2,9 +2,7 @@
 using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
-using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens.Experimental;
 using System.Text.Json;
 
 namespace HRMS_Infrastructure.Repository.LeaveManagement
@@ -121,14 +119,21 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             }
         }
 
-        public async Task<IEnumerable<LeaveTransactionDto>> GetAllLeaveTransactionAsync(int empId)
+        public async Task<IEnumerable<LeaveTransactionDto>> GetAllLeaveTransactionAsync(long empId, bool? isApproved = null)
         {
-            return await _context.LeaveTransactions
-                .Where(t => t.EmpId == empId)
+            var query = _context.LeaveTransactions.AsQueryable().AsNoTracking();
+            query = query.Where(t => t.EmpId == empId);
+
+            if (isApproved.HasValue)
+            {
+                query = query.Where(t => t.IsApproved == isApproved.Value);
+            }
+
+            return await query
                 .Select(t => new LeaveTransactionDto
                 {
                     LeaveTransactionId = t.LeaveTransactionId,
-                    EmpId = t.UserId,
+                    EmpId = t.EmpId,
                     LeaveTypeId = t.LeaveTypeId,
                     FromDate = t.FromDate,
                     ToDate = t.ToDate,
@@ -147,19 +152,15 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 .ToListAsync();
         }
 
-        public Task<IEnumerable<LeaveTransactionDto>> GetAllLeaveTransactionAsync(long empId)
-        {
-            throw new NotImplementedException();
-        }
-
         public async Task<LeaveTransactionDto> GetLeaveTransactionByIdAsync(long id)
         {
             return await _context.LeaveTransactions
+                .AsNoTracking()
                 .Where(t => t.LeaveTransactionId == id)
                 .Select(t => new LeaveTransactionDto
                 {
                     LeaveTransactionId = t.LeaveTransactionId,
-                    EmpId = t.UserId,
+                    EmpId = t.EmpId,
                     LeaveTypeId = t.LeaveTypeId,
                     FromDate = t.FromDate,
                     ToDate = t.ToDate,
@@ -176,28 +177,6 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     ReasonId = t.ReasonId
                 })
                 .FirstOrDefaultAsync() ?? new();
-        }
-
-        public async Task<LeaveTransactionDto> GetLeaveTransactionByStatusAsync(bool isApproved, long? empId = null, long? leaveTypeId = null)
-        {
-            var query = _context.LeaveTransactions.Where(t => t.IsApproved == isApproved);
-
-            if (empId.HasValue)
-                query = query.Where(t => t.UserId == empId.Value);
-
-            if (leaveTypeId.HasValue)
-                query = query.Where(t => t.LeaveTypeId == leaveTypeId.Value);
-
-            return await query
-                .Select(t => new LeaveTransactionDto
-                {
-                    LeaveTransactionId = t.LeaveTransactionId,
-                    LeaveTypeId = t.LeaveTypeId,
-                    LeaveReason = t.LeaveReason,
-                    LeaveDetail = t.LeaveDetail,
-                    // Map other fields as needed
-                })
-                .FirstOrDefaultAsync();
         }
 
         public async Task<LeaveTransaction> UpdateLeaveTransactionAsync(LeaveTransactionDto leaveTransactionDto)
