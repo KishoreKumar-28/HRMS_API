@@ -5,13 +5,15 @@ namespace HRMS_Application.Interfaces.UserManagement
 {
     public interface IContactAddressService
     {
-        Task<PagedResult<ContactAddressDto>> GetContactAddressListAsync(
-    int? userId = null,
-    int? addressId = null,
-    bool? isActive = null,
-    int pageNo = 1,
-    int pageSize = 10,
-    CancellationToken ct = default);
+     Task<PagedResult<ContactAddressDto>> GetContactAddressListAsync(
+     int loggedInUserId,
+     int? userId = null,
+     int? addressId = null,
+     bool? isActive = null,
+     string? searchText = null,
+     int pageNo = 1,
+     int pageSize = 10,
+     CancellationToken ct = default);
 
         Task<bool> CreateContactAddressAsync(
             ContactAddressInDto dto,
