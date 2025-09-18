@@ -5,7 +5,12 @@ namespace HRMS_Infrastructure.Interfaces.EmployeeReferenceRepository
     public interface IEmployeeReferenceRepository
     {
         Task<EmployeeReference?> GetByIdAsync(int referenceId, CancellationToken ct = default);
-        Task<IEnumerable<EmployeeReference>> GetByUserAsync(int userId, int? referenceId = null, CancellationToken ct = default);
+        Task<(IEnumerable<EmployeeReference> Items, int TotalCount)> GetByUserAsync(
+        int userId,
+        int? referenceId = null,
+        int pageNumber = 1,
+        int pageSize = 10,
+        CancellationToken ct = default);
         Task<IEnumerable<EmployeeReference>> GetByStatusAsync(int statusId, int? referenceId = null, int? userId = null, CancellationToken ct = default);
         Task AddAsync(EmployeeReference entity, CancellationToken ct = default);
         Task UpdateAsync(EmployeeReference entity, CancellationToken ct = default);

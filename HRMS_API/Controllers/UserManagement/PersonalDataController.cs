@@ -1,94 +1,77 @@
 ﻿using HRMS_Application.Interfaces.UserManagement;
-using HRMS_Application.Services.UserManagement;
 using HRMS_Domain.Models.DTOs.UserManagement;
-using HRMS_Domain.Models.Entity;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HRMS_API.Controllers.UserManagement
 {
+    [Authorize]
     [Route("api/[controller]")]
     [ApiController]
     public class PersonalDataController : ControllerBase
     {
         private readonly IPersonalDataService _personalDataService;
+
         public PersonalDataController(IPersonalDataService personalDataService)
         {
             _personalDataService = personalDataService;
         }
 
-        [HttpGet("GetAllPersonalData")]
-        public async Task<IActionResult> GetPersonalDataList(CancellationToken ct,int? userId = null, int? personalId = null,bool ? IsActive = null)
+        /// <summary>
+        /// Get personal data list by optional filters (userId, personalId, isActive).
+        /// </summary>
+        [HttpGet]
+        public async Task<IActionResult> GetPersonalDataListAsync(
+            CancellationToken ct,
+            int? userId = null,
+            int? personalId = null,
+            bool? isActive = null)
         {
-            if (userId <= 0)
-            {
-                return BadRequest("userId must be greater than zero.");
-            }
-            if (personalId <= 0)
-            {
-                return BadRequest("personalId must be greater than zero.");
-            }
-
-            var result = await _personalDataService.GetPersonalDataListAsync(userId, personalId, IsActive, ct);
-
+            var result = await _personalDataService.GetPersonalDataListAsync(userId, personalId, isActive, ct);
+            if (result == null || !result.Any())
+                return NotFound("No personal data found matching criteria.");
             return Ok(result);
         }
 
+        /// <summary>
+        /// Create a new personal data record.
+        /// </summary>
         [HttpPost("create")]
-        public async Task<IActionResult> CreatePersonalDataAsync(PersonalDatumInDto dto,CancellationToken ct)
+        public async Task<IActionResult> CreatePersonalData([FromBody] PersonalDatumInDto dto, CancellationToken ct)
         {
-            if (dto == null) return BadRequest("Invalid personal data input.");
-            if (!dto.CreatedBy.HasValue || dto.CreatedBy <= 0)
-                return BadRequest("CreatedBy is required for creating the personal data.");
-
-
-            try
-            {
-                var result = await _personalDataService.CreatePersonalDataAsync(dto,ct);
-                return result ? Ok("User personal data created successfully.") : StatusCode(500, "personal data creation failed.");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, ex.Message);
-            }
+            var result = await _personalDataService.CreatePersonalDataAsync(dto, ct);
+            return result
+                ? StatusCode(StatusCodes.Status201Created, "Personal data created successfully.")
+                : StatusCode(StatusCodes.Status500InternalServerError, "Personal data creation failed.");
         }
+
+        /// <summary>
+        /// Update an existing personal data record.
+        /// </summary>
         [HttpPut("update")]
-        public async Task<IActionResult> UpdatePersonalDataAsync(PersonalDatumInDto dto,CancellationToken ct)
+        public async Task<IActionResult> UpdatePersonalData([FromBody] PersonalDatumInDto dto, CancellationToken ct)
         {
-            if (dto == null) return BadRequest("Invalid personal data input.");
-            if (!dto.EditedBy.HasValue || dto.EditedBy <= 0)
-                return BadRequest("EditedBy is required for updating the personal data.");
-
-
-            try
-            {
-                var result = await _personalDataService.UpdatePersonalDataAsync(dto, ct);
-                return result ? Ok("User personal data updated successfully.") : StatusCode(500, "personal data updation failed.");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, ex.Message);
-            }
+            var result = await _personalDataService.UpdatePersonalDataAsync(dto, ct);
+            return result
+                ? Ok("Personal data updated successfully.")
+                : StatusCode(StatusCodes.Status500InternalServerError, "Personal data update failed.");
         }
 
+        /// <summary>
+        /// Soft delete a personal data record by ID.
+        /// </summary>
         [HttpDelete("delete/{personalId}")]
-        public async Task<IActionResult> DeletePersonalData(int personalId, [FromQuery] int deletedBy, [FromQuery] string reason, CancellationToken ct)
+        public async Task<IActionResult> DeletePersonalData(
+            int personalId,
+            [FromQuery] int deletedBy,
+            [FromQuery] string reason,
+            CancellationToken ct)
         {
-            if (personalId <= 0 || deletedBy <= 0) return BadRequest("Invalid personal ID or deletedBy.");
-
-            try
-            {
-                var result = await _personalDataService.DeletePersonalDataAsync(personalId, deletedBy, reason, ct);
-                return result ? Ok("Personal data deleted successfully.") : StatusCode(500, "Failed to delete personal data.");
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(ex.Message);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, ex.Message);
-            }
+            var result = await _personalDataService.DeletePersonalDataAsync(personalId, deletedBy, reason, ct);
+            return result
+                ? Ok("Personal data deleted successfully.")
+                : StatusCode(StatusCodes.Status500InternalServerError, "Failed to delete personal data.");
         }
     }
 }

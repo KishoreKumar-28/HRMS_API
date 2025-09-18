@@ -1,7 +1,11 @@
 ﻿using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using Microsoft.AspNetCore.Mvc;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace HRMS_API.Controllers.UserManagement
 {
@@ -19,31 +23,55 @@ namespace HRMS_API.Controllers.UserManagement
         }
 
         [HttpGet("GetAllDrivingData")]
-        public async Task<IActionResult> GetDrivingDataList(CancellationToken ct, int? userId = null, int? dlId = null, bool? isActive = null)
+        public async Task<IActionResult> GetDrivingDataList(
+     CancellationToken ct,
+     int? dlId = null,
+     bool? isActive = null,
+     int pageNo = 1,
+     int pageSize = 10)
         {
-            if (userId.HasValue && userId <= 0)
-                return BadRequest("userId must be greater than zero.");
-            if (dlId.HasValue && dlId <= 0)
-                return BadRequest("dlId must be greater than zero.");
+            if (!int.TryParse(_user.UserId, out int loggedInUserId))
+            {
+                AppLogger.Warn("[Controller] Invalid or missing User ID in token.");
+                return Unauthorized("Invalid or missing User ID in token.");
+            }
 
-            var result = await _drivingDataService.GetDrivingDataListAsync(userId, dlId, isActive, ct);
+            var result = await _drivingDataService.GetDrivingDataListAsync(
+                userId: loggedInUserId,
+                dlId: dlId,
+                isActive: isActive,
+                pageNo: pageNo,
+                pageSize: pageSize,
+                ct: ct);
+
+            AppLogger.Info($"[Controller] UserId={loggedInUserId} fetched driving data. " +
+                           $"Count={result.Items.Count()} / Total={result.TotalCount}, " +
+                           $"PageNo={pageNo}, PageSize={pageSize}");
+
             return Ok(result);
         }
+
 
         [HttpPost("create")]
         public async Task<IActionResult> CreateDrivingDataAsync([FromBody] DrivingDatumInDto dto, CancellationToken ct)
         {
-            if (dto == null) return BadRequest("Invalid driving data input.");
-            if (!dto.CreatedBy.HasValue || dto.CreatedBy <= 0)
-                return BadRequest("CreatedBy is required.");
+            if (!int.TryParse(_user.UserId, out int loggedInUserId))
+            {
+                AppLogger.Warn("[Controller] Invalid or missing User ID in token.");
+                return Unauthorized("Invalid or missing User ID in token.");
+            }
+
+            dto.CreatedBy = loggedInUserId;
+            dto.UserId = loggedInUserId;
 
             try
             {
-                var result = await _drivingDataService.CreateDrivingDataAsync(dto, ct);
+                var result = await _drivingDataService.CreateDrivingDataAsync(dto, loggedInUserId, ct);
                 return result ? Ok("Driving data created successfully.") : StatusCode(500, "Driving data creation failed.");
             }
             catch (Exception ex)
             {
+                AppLogger.Error($"[Controller] Error creating driving data: {ex.Message}");
                 return StatusCode(500, ex.Message);
             }
         }
@@ -51,30 +79,44 @@ namespace HRMS_API.Controllers.UserManagement
         [HttpPut("update")]
         public async Task<IActionResult> UpdateDrivingDataAsync([FromBody] DrivingDatumInDto dto, CancellationToken ct)
         {
-            if (dto == null) return BadRequest("Invalid driving data input.");
-            if (!dto.EditedBy.HasValue || dto.EditedBy <= 0)
-                return BadRequest("EditedBy is required.");
+            if (!int.TryParse(_user.UserId, out int loggedInUserId))
+            {
+                AppLogger.Warn("[Controller] Invalid or missing User ID in token.");
+                return Unauthorized("Invalid or missing User ID in token.");
+            }
+
+            dto.EditedBy = loggedInUserId;
 
             try
             {
-                var result = await _drivingDataService.UpdateDrivingDataAsync(dto, ct);
+                var result = await _drivingDataService.UpdateDrivingDataAsync(dto, loggedInUserId, ct);
                 return result ? Ok("Driving data updated successfully.") : StatusCode(500, "Driving data update failed.");
             }
             catch (Exception ex)
             {
+                AppLogger.Error($"[Controller] Error updating driving data: {ex.Message}");
                 return StatusCode(500, ex.Message);
             }
         }
 
         [HttpDelete("delete/{dlId}")]
-        public async Task<IActionResult> DeleteDrivingData(int dlId, [FromQuery] int deletedBy, [FromQuery] string reason, CancellationToken ct)
+        public async Task<IActionResult> DeleteDrivingData(int dlId, [FromQuery] string reason, CancellationToken ct)
         {
-            if (dlId <= 0 || deletedBy <= 0)
-                return BadRequest("Invalid driving licence id or deletedBy.");
+            if (!int.TryParse(_user.UserId, out int loggedInUserId))
+            {
+                AppLogger.Warn("[Controller] Invalid or missing User ID in token.");
+                return Unauthorized("Invalid or missing User ID in token.");
+            }
+
+            if (dlId <= 0)
+            {
+                AppLogger.Warn("[Controller] Invalid dlId received.");
+                return BadRequest("Invalid driving license id.");
+            }
 
             try
             {
-                var result = await _drivingDataService.DeleteDrivingDataAsync(dlId, deletedBy, reason, ct);
+                var result = await _drivingDataService.DeleteDrivingDataAsync(dlId, loggedInUserId, reason, ct);
                 return result ? Ok("Driving data deleted successfully.") : StatusCode(500, "Failed to delete driving data.");
             }
             catch (KeyNotFoundException ex)
@@ -83,6 +125,7 @@ namespace HRMS_API.Controllers.UserManagement
             }
             catch (Exception ex)
             {
+                AppLogger.Error($"[Controller] Error deleting driving data: {ex.Message}");
                 return StatusCode(500, ex.Message);
             }
         }

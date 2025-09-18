@@ -21,15 +21,43 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             _context = hRMSDbContext;
         }
 
-        public async Task<IEnumerable<PreviousEmployment>> GetAsync(int? userId, int? roleId, int? designationId, bool? isActive, CancellationToken ct)
+        public async Task<(IEnumerable<PreviousEmployment> PreviousEmployments, int TotalCount)> GetAsync(
+     int? userId = null,
+     int? roleId = null,
+     int? designationId = null,
+     bool? isActive = null,
+     int pageNo = 1,
+     int pageSize = 10,
+     CancellationToken ct = default)
         {
-            return await _context.PreviousEmployments
-                .Where(p =>
-                    (!userId.HasValue || p.UserId == userId) &&
-                    (!roleId.HasValue || p.RoleId == roleId) &&
-                    (!designationId.HasValue || p.DesignationId == designationId) &&
-                    (!isActive.HasValue || p.IsActive == isActive))
+            var query = _context.PreviousEmployments
+                .Include(p => p.CreatedByNavigation)
+                .Include(p => p.EditedByNavigation)
+                .Include(p => p.Role)
+                .Include(p => p.Designation)
+                .AsQueryable();
+
+            if (userId.HasValue)
+                query = query.Where(p => p.UserId == userId.Value);
+
+            if (roleId.HasValue)
+                query = query.Where(p => p.RoleId == roleId.Value);
+
+            if (designationId.HasValue)
+                query = query.Where(p => p.DesignationId == designationId.Value);
+
+            if (isActive.HasValue)
+                query = query.Where(p => p.IsActive == isActive.Value);
+
+            var totalCount = await query.CountAsync(ct);
+
+            var data = await query
+                .OrderByDescending(p => p.CreatedAt) // optional ordering
+                .Skip((pageNo - 1) * pageSize)
+                .Take(pageSize)
                 .ToListAsync(ct);
+
+            return (data, totalCount);
         }
 
         public async Task<PreviousEmployment?> GetByIdAsync(int id, CancellationToken ct)

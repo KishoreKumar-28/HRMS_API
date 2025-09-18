@@ -10,10 +10,19 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
 {
     public interface IPersonalData
     {
-        Task<IEnumerable<PersonalDataDto>> GetPersonalDataListAsync(int? userId = null, int? personalId = null, bool? IsActive = null, CancellationToken ct = default);
-        Task<bool> CreatePersonalDataAsync(PersonalDatumInDto dto, CancellationToken ct = default);
-        Task<bool> UpdatePersonalDataAsync(PersonalDatumInDto dto, CancellationToken ct = default);
-        Task<bool> DeletePersonalDataAsync(int personalId, int deletedBy, string reasonText, CancellationToken ct = default);
+        Task<IEnumerable<PersonalDatum>> GetPersonalDataListAsync(
+              int? userId = null,
+              int? personalId = null,
+              bool? isActive = null,
+              CancellationToken ct = default);
+
+        Task<PersonalDatum?> GetByIdAsync(int personalId, CancellationToken ct = default);
+
+        Task<bool> ExistsAsync(string officialEmail, int userId, CancellationToken ct = default);
+
+        Task<int> AddAsync(PersonalDatum entity, CancellationToken ct = default);
+
+        Task UpdateAsync(PersonalDatum entity, CancellationToken ct = default);
 
 
     }

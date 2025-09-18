@@ -5,7 +5,7 @@ namespace HRMS_Infrastructure.Interfaces.EmployeeBankInfoRepository
     public interface IEmployeeBankInfoRepository
     {
         Task<EmployeeBankInfo?> GetByIdAsync(int bankInfoId, CancellationToken ct = default);
-        Task<IEnumerable<EmployeeBankInfo>> GetByUserAsync(int userId, int? bankInfoId = null, CancellationToken ct = default);
+        Task<(IEnumerable<EmployeeBankInfo> Items, int TotalCount)> GetByUserAsync(int userId, int? bankInfoId, int pageNumber, int pageSize, CancellationToken ct = default);
         Task<IEnumerable<EmployeeBankInfo>> GetByStatusAsync(int statusId, int? bankInfoId = null, int? userId = null, CancellationToken ct = default);
         Task AddAsync(EmployeeBankInfo entity, CancellationToken ct = default);
         Task UpdateAsync(EmployeeBankInfo entity, CancellationToken ct = default);

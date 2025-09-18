@@ -21,21 +21,35 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             _hRMSDbContext = hRMSDbContext;
         }
 
-        public async Task<IEnumerable<EmployeeOtherCourse>> GetEmployeeOtherCoursesAsync(
-         int? userId = null,
-         bool? isActive = null,
-         CancellationToken ct = default)
+        public async Task<(IEnumerable<EmployeeOtherCourse> Courses, int TotalCount)> GetEmployeeOtherCoursesAsync(
+    int? userId = null,
+    bool? isActive = null,
+    int pageNo = 1,
+    int pageSize = 10,
+    CancellationToken ct = default)
         {
-            var query = _hRMSDbContext.EmployeeOtherCourses.AsQueryable();
+            var query = _hRMSDbContext.EmployeeOtherCourses
+                .Include(c => c.CreatedByNavigation)
+                .Include(c => c.EditedByNavigation)
+                .AsQueryable();
 
             if (userId.HasValue)
-                query = query.Where(c => c.UserId == userId);
+                query = query.Where(c => c.UserId == userId.Value);
 
             if (isActive.HasValue)
-                query = query.Where(c => c.IsActive == isActive);
+                query = query.Where(c => c.IsActive == isActive.Value);
 
-            return await query.ToListAsync(ct);
+            var totalCount = await query.CountAsync(ct);
+
+            var data = await query
+                .OrderByDescending(c => c.CreatedAt)
+                .Skip((pageNo - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(ct);
+
+            return (data, totalCount);
         }
+
 
         public async Task<EmployeeOtherCourse?> GetByIdAsync(int courseId, CancellationToken ct = default)
         {

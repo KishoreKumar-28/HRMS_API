@@ -1,0 +1,56 @@
+﻿using HRMS_Domain.Context;
+using HRMS_Domain.Models.DTOs.Events;
+using HRMS_Infrastructure.Interfaces.Event;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace HRMS_Infrastructure.Repository.Event
+{
+    public class EventRepository: IEventRepo
+    {
+
+        private readonly HRMSDbContext _context;
+
+        public EventRepository(HRMSDbContext context)
+        {
+            _context = context;
+        }
+
+        public async Task AddEvent(HRMS_Domain.Models.Entity.Event entity, CancellationToken cancellationToken = default)
+        {
+            await _context.Events.AddAsync(entity, cancellationToken);
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+
+        public async Task UpdateEvent(HRMS_Domain.Models.Entity.Event entity, CancellationToken cancellationToken = default)
+        {
+            _context.Events.Update(entity);
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+
+        public async Task<HRMS_Domain.Models.Entity.Event?> GetEventById(int eventId, CancellationToken cancellationToken = default)
+        {
+            return await _context.Events
+                .FirstOrDefaultAsync(e => e.EventId == eventId, cancellationToken);
+        }
+
+        public async Task<IEnumerable<HRMS_Domain.Models.Entity.Event>> GetAllEvents(CancellationToken cancellationToken = default)
+        {
+            return await _context.Events.ToListAsync(cancellationToken);
+        }
+
+        public async Task DeleteEvent(int eventId, CancellationToken cancellationToken = default)
+        {
+            var entity = await _context.Events.FirstOrDefaultAsync(e => e.EventId == eventId, cancellationToken);
+            if (entity != null)
+            {
+                _context.Events.Remove(entity);
+                await _context.SaveChangesAsync(cancellationToken);
+            }
+        }
+    }
+}

@@ -7,6 +7,7 @@ using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.EmployeeReferenceRepository;
 using HRMS_Infrastructure.Interfaces.Audit;
 using System.Text.Json;
+using HRMS_Domain.Utilities.Pagination;
 
 namespace HRMS_Application.Services.EmployeeReferenceService
 {
@@ -162,11 +163,16 @@ namespace HRMS_Application.Services.EmployeeReferenceService
             AppLogger.Info($"EmployeeReferenceService.UpdateStatus | Id={referenceId} Status={statusId} User={userId}");
         }
 
-        public async Task<IEnumerable<EmployeeReferenceGetDto>> GetEmployeeReferences(int userId, int? referenceId, CancellationToken ct = default)
+        public async Task<PagedResult<EmployeeReferenceGetDto>> GetEmployeeReferences(
+        int userId,
+        int? referenceId,
+        int pageNumber,
+        int pageSize,
+        CancellationToken ct = default)
         {
-            var entities = await _repo.GetByUserAsync(userId, referenceId, ct);
+            var (entities, totalCount) = await _repo.GetByUserAsync(userId, referenceId, pageNumber, pageSize, ct);
 
-            return entities.Select(e => new EmployeeReferenceGetDto
+            var dtos = entities.Select(e => new EmployeeReferenceGetDto
             {
                 ReferenceId = e.ReferenceId,
                 ReferrerName = e.ReferrerName,
@@ -175,10 +181,21 @@ namespace HRMS_Application.Services.EmployeeReferenceService
                 Address = e.Address,
                 PhoneNo = e.PhoneNo,
                 StatusId = e.StatusId,
+                UserName = e.User.UserName,
+                CreatedByName = e.CreatedByNavigation.UserName,
+                EditedByName = e.EditedByNavigation?.UserName,
                 IsActive = e.IsActive,
                 CreatedAt = e.CreatedAt,
                 EditedAt = e.EditedAt
             });
+
+            return new PagedResult<EmployeeReferenceGetDto>
+            {
+                Items = dtos.ToList(),
+                TotalCount = totalCount,
+                PageNo = pageNumber,
+                PageSize = pageSize
+            };
         }
 
         public Task<IEnumerable<EmployeeReference>> GetEmployeeReferenceByStatus(int? referenceId, int statusId, int userId, CancellationToken ct = default)

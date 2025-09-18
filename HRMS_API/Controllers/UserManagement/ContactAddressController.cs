@@ -1,6 +1,7 @@
 ﻿using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HRMS_API.Controllers.UserManagement
@@ -17,74 +18,109 @@ namespace HRMS_API.Controllers.UserManagement
             _contactAddressService = contactAddressService;
             _user = user;
         }
-
         [HttpGet("GetAllContactAddresses")]
-        public async Task<IActionResult> GetContactAddressList(CancellationToken ct, int? userId = null, int? addressId = null, bool? isActive = null)
+        public async Task<IActionResult> GetContactAddressList(
+            CancellationToken ct,
+            int? addressId = null,
+            bool? isActive = null,
+            int pageNo = 1,
+            int pageSize = 10)
         {
-            if (userId.HasValue && userId <= 0)
-                return BadRequest("userId must be greater than zero.");
-            if (addressId.HasValue && addressId <= 0)
-                return BadRequest("addressId must be greater than zero.");
+            AppLogger.Debug("[Controller] Entering GetAllContactAddresses");
 
-            var result = await _contactAddressService.GetContactAddressListAsync(userId, addressId, isActive, ct);
+            if (!int.TryParse(_user.UserId, out int loggedInUserId))
+            {
+                AppLogger.Warn("[Controller] Invalid or missing User ID in token.");
+                return Unauthorized("Invalid or missing User ID in token.");
+            }
+
+            var result = await _contactAddressService.GetContactAddressListAsync(
+                loggedInUserId, addressId, isActive, pageNo, pageSize, ct);
+
+            AppLogger.Info($"[Controller] UserId={loggedInUserId} fetched contact addresses. " +
+                           $"Count={result.Items.Count()} TotalCount={result.TotalCount}");
+            AppLogger.Debug("[Controller] Exiting GetAllContactAddresses");
+
             return Ok(result);
         }
+
+
 
         [HttpPost("create")]
         public async Task<IActionResult> CreateContactAddressAsync([FromBody] ContactAddressInDto dto, CancellationToken ct)
         {
-            if (dto == null) return BadRequest("Invalid contact address input.");
-            if (!dto.CreatedBy.HasValue || dto.CreatedBy <= 0)
-                return BadRequest("CreatedBy is required.");
+            AppLogger.Debug("[Controller] Entering CreateContactAddressAsync");
 
-            try
+            if (!int.TryParse(_user.UserId, out int loggedInUserId))
             {
-                var result = await _contactAddressService.CreateContactAddressAsync(dto, ct);
-                return result ? Ok("Contact address created successfully.") : StatusCode(500, "Contact address creation failed.");
+                AppLogger.Warn("[Controller] Invalid or missing User ID in token.");
+                return Unauthorized("Invalid or missing User ID in token.");
             }
-            catch (Exception ex)
-            {
-                return StatusCode(500, ex.Message);
-            }
+
+            dto.CreatedBy = loggedInUserId;
+            dto.UserId = loggedInUserId;
+
+            var result = await _contactAddressService.CreateContactAddressAsync(dto,loggedInUserId, ct);
+
+            if (result)
+                AppLogger.Info($"[Controller] Contact address created successfully. UserId={loggedInUserId}");
+            else
+                AppLogger.Error("[Controller] Failed to create contact address.");
+
+            AppLogger.Debug("[Controller] Exiting CreateContactAddressAsync");
+            return result ? Ok("Contact address created successfully.") : StatusCode(500, "Contact address creation failed.");
         }
 
         [HttpPut("update")]
         public async Task<IActionResult> UpdateContactAddressAsync([FromBody] ContactAddressInDto dto, CancellationToken ct)
         {
-            if (dto == null) return BadRequest("Invalid contact address input.");
-            if (!dto.EditedBy.HasValue || dto.EditedBy <= 0)
-                return BadRequest("EditedBy is required.");
+            AppLogger.Debug("[Controller] Entering UpdateContactAddressAsync");
 
-            try
+            if (!int.TryParse(_user.UserId, out int loggedInUserId))
             {
-                var result = await _contactAddressService.UpdateContactAddressAsync(dto, ct);
-                return result ? Ok("Contact address updated successfully.") : StatusCode(500, "Contact address update failed.");
+                AppLogger.Warn("[Controller] Invalid or missing User ID in token.");
+                return Unauthorized("Invalid or missing User ID in token.");
             }
-            catch (Exception ex)
-            {
-                return StatusCode(500, ex.Message);
-            }
+
+            dto.EditedBy = loggedInUserId;
+
+            var result = await _contactAddressService.UpdateContactAddressAsync(dto, loggedInUserId, ct);
+
+            if (result)
+                AppLogger.Info($"[Controller] Contact address updated successfully. AddressId={dto.AddressId}, UserId={loggedInUserId}");
+            else
+                AppLogger.Error($"[Controller] Failed to update contact address. AddressId={dto.AddressId}");
+
+            AppLogger.Debug("[Controller] Exiting UpdateContactAddressAsync");
+            return result ? Ok("Contact address updated successfully.") : StatusCode(500, "Contact address update failed.");
         }
 
         [HttpDelete("delete/{addressId}")]
-        public async Task<IActionResult> DeleteContactAddress(int addressId, [FromQuery] int deletedBy, [FromQuery] string reason, CancellationToken ct)
+        public async Task<IActionResult> DeleteContactAddress(int addressId, [FromQuery] string reason, CancellationToken ct)
         {
-            if (addressId <= 0 || deletedBy <= 0)
-                return BadRequest("Invalid addressId or deletedBy.");
+            AppLogger.Debug("[Controller] Entering DeleteContactAddress");
 
-            try
+            if (!int.TryParse(_user.UserId, out int loggedInUserId))
             {
-                var result = await _contactAddressService.DeleteContactAddressAsync(addressId, deletedBy, reason, ct);
-                return result ? Ok("Contact address deleted successfully.") : StatusCode(500, "Failed to delete contact address.");
+                AppLogger.Warn("[Controller] Invalid or missing User ID in token.");
+                return Unauthorized("Invalid or missing User ID in token.");
             }
-            catch (KeyNotFoundException ex)
+
+            if (addressId <= 0)
             {
-                return NotFound(ex.Message);
+                AppLogger.Warn("[Controller] Invalid addressId received.");
+                return BadRequest("Invalid addressId.");
             }
-            catch (Exception ex)
-            {
-                return StatusCode(500, ex.Message);
-            }
+
+            var result = await _contactAddressService.DeleteContactAddressAsync(addressId, loggedInUserId, ct);
+
+            if (result)
+                AppLogger.Info($"[Controller] Contact address soft deleted successfully. AddressId={addressId}, UserId={loggedInUserId}");
+            else
+                AppLogger.Error($"[Controller] Failed to delete contact address. AddressId={addressId}");
+
+            AppLogger.Debug("[Controller] Exiting DeleteContactAddress");
+            return result ? Ok("Contact address deleted successfully.") : StatusCode(500, "Failed to delete contact address.");
         }
     }
 }

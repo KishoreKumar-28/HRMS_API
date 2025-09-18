@@ -49,26 +49,12 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchRepository
             await transaction.CommitAsync(cancellationToken);
         }
 
-        public async Task<IEnumerable<BranchGetDto>> GetBranches(Guid? companyId = null, short ? branchId = null, CancellationToken cancellationToken = default)
+        public async Task<(IEnumerable<Branch> Branches, int TotalCount)> GetBranches(Guid? companyId = null, short? branchId = null, int pageNo = 1, int pageSize = 10, CancellationToken cancellationToken = default)
         {
-            var query = from branch in _context.Branches
-                        join company in _context.Companies on branch.CompanyId equals company.CompanyId
-                        join createdBy in _context.Users on branch.CreatedBy equals createdBy.UserId
-                        join editedByUser in _context.Users on branch.EditedBy equals editedByUser.UserId into editedGroup
-                        from editedBy in editedGroup.DefaultIfEmpty()
-                        where branch.IsActive == true
-                        select new BranchGetDto
-                        {
-                            BranchId = branch.BranchId,
-                            BranchName = branch.BranchName,
-                            CompanyId = branch.CompanyId,
-                            CompanyName = company.Name,
-                            CreatedAt = branch.CreatedAt ?? DateTime.MinValue,
-                            EditedAt = branch.EditedAt,
-                            IsActive = branch.IsActive,
-                            CreatedByName = createdBy.UserName,
-                            EditedByName = editedBy != null ? editedBy.UserName : null
-                        };
+            var query = _context.Branches.Include(b => b.Company)
+                .Include(b => b.CreatedByNavigation)
+                .Include(b => b.EditedByNavigation)
+                .Where(b => b.IsActive == true);
 
             if (companyId.HasValue)
             {
@@ -80,7 +66,15 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchRepository
                 query = query.Where(b => b.BranchId == branchId.Value);
             }
 
-            return await query.ToListAsync();
+            var totalCount = await query.CountAsync();
+
+            var branches = await query
+                .OrderBy(b => b.BranchName)
+                .Skip((pageNo - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            return (branches, totalCount);
         }
 
         public async Task<bool> BranchExists(string branchName, CancellationToken cancellationToken = default)

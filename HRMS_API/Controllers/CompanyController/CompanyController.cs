@@ -28,16 +28,16 @@ namespace HRMS_API.Controllers.CompanyController
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Get([FromQuery] Guid? id)
-        {           
-            var companies = await _service.GetCompanies(id);
+        public async Task<IActionResult> Get([FromQuery] Guid? id, int pageNo = 1, int pageSize = 10)
+        {
+            var pagedCompanies = await _service.GetCompanies(id, pageNo, pageSize);
 
-            if (companies == null || !companies.Any())
+            if(pagedCompanies == null)
             {
                 return NotFound("No company found.");
             }
 
-            return Ok(companies);
+            return Ok(pagedCompanies);            
         }
 
         [HttpPost]
