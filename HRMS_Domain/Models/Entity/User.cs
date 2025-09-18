@@ -91,11 +91,19 @@ public partial class User
 
     public virtual Branch? Branch { get; set; }
 
+    public virtual ICollection<BranchAddress> BranchAddressCreatedByNavigations { get; set; } = new List<BranchAddress>();
+
+    public virtual ICollection<BranchAddress> BranchAddressEditedByNavigations { get; set; } = new List<BranchAddress>();
+
     public virtual ICollection<Branch> BranchCreatedByNavigations { get; set; } = new List<Branch>();
 
     public virtual ICollection<Branch> BranchEditedByNavigations { get; set; } = new List<Branch>();
 
-    public virtual ICollection<CertificationCourse> CertificationCourses { get; set; } = new List<CertificationCourse>();
+    public virtual ICollection<CertificationCourse> CertificationCourseCreatedByNavigations { get; set; } = new List<CertificationCourse>();
+
+    public virtual ICollection<CertificationCourse> CertificationCourseEditedByNavigations { get; set; } = new List<CertificationCourse>();
+
+    public virtual ICollection<CertificationCourse> CertificationCourseUsers { get; set; } = new List<CertificationCourse>();
 
     public virtual ICollection<City> CityCreatedByNavigations { get; set; } = new List<City>();
 
@@ -163,6 +171,8 @@ public partial class User
 
     public virtual ICollection<EmployeeAchievement> EmployeeAchievementUsers { get; set; } = new List<EmployeeAchievement>();
 
+    public virtual ICollection<EmployeeAttendancePolicy> EmployeeAttendancePolicies { get; set; } = new List<EmployeeAttendancePolicy>();
+
     public virtual ICollection<EmployeeBankInfo> EmployeeBankInfoCreatedByNavigations { get; set; } = new List<EmployeeBankInfo>();
 
     public virtual ICollection<EmployeeBankInfo> EmployeeBankInfoEditedByNavigations { get; set; } = new List<EmployeeBankInfo>();
@@ -191,9 +201,7 @@ public partial class User
 
     public virtual ICollection<EmployeeReference> EmployeeReferenceUsers { get; set; } = new List<EmployeeReference>();
 
-    public virtual ICollection<EventAttendee> EventAttendees { get; set; } = new List<EventAttendee>();
-
-    public virtual ICollection<EventPost> EventPosts { get; set; } = new List<EventPost>();
+    public virtual ICollection<EventFeedback> EventFeedbacks { get; set; } = new List<EventFeedback>();
 
     public virtual ICollection<Event> Events { get; set; } = new List<Event>();
 
@@ -242,6 +250,18 @@ public partial class User
     public virtual ICollection<MenuTransaction> MenuTransactionCreatedByNavigations { get; set; } = new List<MenuTransaction>();
 
     public virtual ICollection<MenuTransaction> MenuTransactionEditedByNavigations { get; set; } = new List<MenuTransaction>();
+
+    public virtual ICollection<Mrfmaster> MrfmasterCreatedByNavigations { get; set; } = new List<Mrfmaster>();
+
+    public virtual ICollection<Mrfmaster> MrfmasterEditedByNavigations { get; set; } = new List<Mrfmaster>();
+
+    public virtual ICollection<Mrfmaster> MrfmasterRequestedByNavigations { get; set; } = new List<Mrfmaster>();
+
+    public virtual ICollection<MrfstatusHistory> MrfstatusHistoryApprovedByNavigations { get; set; } = new List<MrfstatusHistory>();
+
+    public virtual ICollection<MrfstatusHistory> MrfstatusHistoryCreatedByNavigations { get; set; } = new List<MrfstatusHistory>();
+
+    public virtual ICollection<MrfstatusHistory> MrfstatusHistoryEditedByNavigations { get; set; } = new List<MrfstatusHistory>();
 
     public virtual ICollection<PassportDatum> PassportDatumCreatedByNavigations { get; set; } = new List<PassportDatum>();
 

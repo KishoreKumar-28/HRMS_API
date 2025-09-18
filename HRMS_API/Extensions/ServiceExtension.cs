@@ -72,6 +72,10 @@ using HRMS_Application.Services.FileUploadService;
 using HRMS_Domain.Models.DTOs.Email;
 using HRMS_Domain.Utilities.Email;
 using Microsoft.Extensions.Options;
+using HRMS_Infrastructure.Interfaces.TalentAcquisition;
+using HRMS_Infrastructure.Repository.MRF;
+using HRMS_Application.Interfaces.TalentAcquisition;
+using HRMS_Application.Services.MRF;
 
 namespace HRMS_API.Extensions
 {
@@ -161,6 +165,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<ILeaveEntitlementRepository, LeaveEntitlementRepository>();
             services.AddScoped<ILeaveEntitlementService, LeaveEntitlementService>();
             services.AddScoped<ILeaveManagerService, LeaveManagerService>();
+            services.AddScoped<IMRFRepo, MrfMasterRepository>();
+            services.AddScoped<IMRFService, MRFService>();
             return services;
         }
 

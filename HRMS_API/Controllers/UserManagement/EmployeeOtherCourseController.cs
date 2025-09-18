@@ -22,11 +22,13 @@ namespace HRMS_API.Controllers.UserManagement
         }
         [HttpGet("GetAllEmployeeOtherCourses")]
         public async Task<IActionResult> GetEmployeeOtherCourseList(
-            CancellationToken ct,
-            int? userId = null,
-            bool? isActive = null,
-            int pageNo = 1,
-            int pageSize = 10)
+     CancellationToken ct,
+     int? employeeOtherCourseId = null,  
+     int? userId = null,
+     bool? isActive = null,
+     string? searchText = null,         
+     int pageNo = 1,
+     int pageSize = 10)
         {
             if (userId.HasValue && userId <= 0)
                 return BadRequest("userId must be greater than zero.");
@@ -42,15 +44,30 @@ namespace HRMS_API.Controllers.UserManagement
 
             PagedResult<EmployeeOtherCourseDto> result;
 
+           
             if (_user.Roles.Contains("Basic User"))
             {
                 result = await _employeeOtherCourseService.GetEmployeeOtherCoursesAsync(
-                    loggedInUserId, isActive, pageNo, pageSize, ct);
+                    loggedInUserId,
+                    loggedInUserId,
+                    employeeOtherCourseId,
+                    isActive,
+                    searchText,
+                    pageNo,
+                    pageSize,
+                    ct);
             }
             else
             {
                 result = await _employeeOtherCourseService.GetEmployeeOtherCoursesAsync(
-                    userId, isActive, pageNo, pageSize, ct);
+                    loggedInUserId,
+                    userId,
+                    employeeOtherCourseId,
+                    isActive,
+                    searchText,
+                    pageNo,
+                    pageSize,
+                    ct);
             }
 
             AppLogger.Info($"[Controller] UserId={loggedInUserId} fetched employee other courses. Count={result.Items.Count()}");

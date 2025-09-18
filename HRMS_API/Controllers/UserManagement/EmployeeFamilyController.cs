@@ -22,11 +22,13 @@ namespace HRMS_API.Controllers.UserManagement
 
         [HttpGet("GetAllEmployeeFamilies")]
         public async Task<IActionResult> GetEmployeeFamilyList(
-     CancellationToken ct,
-     int? userId = null,
-     bool? isActive = null,
-     int pageNo = 1,
-     int pageSize = 10)
+      CancellationToken ct,
+      int? employeeFamilyId = null,   // new param
+      int? userId = null,
+      bool? isActive = null,
+      string? searchText = null,      // new param
+      int pageNo = 1,
+      int pageSize = 10)
         {
             if (userId.HasValue && userId <= 0)
                 return BadRequest("userId must be greater than zero.");
@@ -42,11 +44,15 @@ namespace HRMS_API.Controllers.UserManagement
 
             PagedResult<EmployeeFamilyDto> result;
 
+            // If basic user, only show their own created records
             if (_user.Roles.Contains("Basic User"))
             {
                 result = await _employeeFamilyService.GetEmployeeFamiliesAsync(
                     loggedInUserId,
+                    loggedInUserId,
+                    employeeFamilyId,
                     isActive,
+                    searchText,
                     pageNo,
                     pageSize,
                     ct);
@@ -54,8 +60,11 @@ namespace HRMS_API.Controllers.UserManagement
             else
             {
                 result = await _employeeFamilyService.GetEmployeeFamiliesAsync(
+                    loggedInUserId,
                     userId,
+                    employeeFamilyId,
                     isActive,
+                    searchText,
                     pageNo,
                     pageSize,
                     ct);

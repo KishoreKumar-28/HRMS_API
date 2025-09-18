@@ -3,6 +3,7 @@ using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using Microsoft.EntityFrameworkCore;
+using SendGrid.Helpers.Mail;
 
 namespace HRMS_Infrastructure.Repository.UserManagement;
 
@@ -36,14 +37,18 @@ public class ContactAddressRepo : IContactAddress
         var totalCount = await query.CountAsync(ct);
 
         var addresses = await query
-            .OrderBy(ca => ca.AddressId) // order by PK or any column you prefer
+            .OrderBy(ca => ca.AddressId) 
             .Skip((pageNo - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync(ct);
 
         return (addresses, totalCount);
     }
-
+    public async Task<bool> IsActiveUserExists(int userId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Users
+            .AnyAsync(u => u.UserId == userId && u.IsActive == true, cancellationToken);
+    }
 
     public async Task<ContactAddress?> GetByIdAsync(int addressId, CancellationToken ct = default)
     {

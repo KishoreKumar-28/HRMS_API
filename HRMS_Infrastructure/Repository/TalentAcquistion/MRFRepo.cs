@@ -1,0 +1,61 @@
+﻿using HRMS_Domain.Context;
+using HRMS_Domain.Models.Entity;
+using HRMS_Infrastructure.Interfaces.TalentAcquisition;
+using Microsoft.EntityFrameworkCore;
+
+namespace HRMS_Infrastructure.Repository.MRF
+{
+    public class MrfMasterRepository : IMRFRepo
+    {
+        private readonly HRMSDbContext _context;
+
+        public MrfMasterRepository(HRMSDbContext context)
+        {
+            _context = context;
+        }
+
+        public async Task<(IEnumerable<Mrfmaster>, int)> GetMrfMastersAsync(
+            int? mrfId, bool? isActive, int pageNo, int pageSize, CancellationToken ct)
+        {
+            var query = _context.Mrfmasters
+                .Include(m => m.CreatedByNavigation)
+                .Include(m => m.EditedByNavigation)
+                .Include(m => m.RequestedByNavigation)
+                .Where(m => !isActive.HasValue || m.IsActive == isActive)
+                .AsQueryable();
+
+            if (mrfId.HasValue && mrfId > 0)
+                query = query.Where(m => m.Mrfid == mrfId);
+
+            var totalCount = await query.CountAsync(ct);
+
+            var items = await query
+                .OrderByDescending(m => m.CreatedAt)
+                .Skip((pageNo - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(ct);
+
+            return (items, totalCount);
+        }
+
+        public async Task<Mrfmaster?> GetByIdAsync(int mrfId, CancellationToken ct)
+        {
+            return await _context.Mrfmasters
+                .Include(m => m.CreatedByNavigation)
+                .Include(m => m.EditedByNavigation)
+                .FirstOrDefaultAsync(m => m.Mrfid == mrfId, ct);
+        }
+
+        public async Task SaveAsync(Mrfmaster entity, CancellationToken ct)
+        {
+            _context.Mrfmasters.Add(entity);
+            await _context.SaveChangesAsync(ct);
+        }
+
+        public async Task UpdateAsync(Mrfmaster entity, CancellationToken ct)
+        {
+            _context.Mrfmasters.Update(entity);
+            await _context.SaveChangesAsync(ct);
+        }
+    }
+}
