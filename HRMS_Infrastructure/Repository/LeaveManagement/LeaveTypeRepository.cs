@@ -181,7 +181,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
                 _context.LeaveTypes.Update(leaveType);
                 _context.AuditLogs.Add(reason);
-                
+
                 await _context.SaveChangesAsync();
 
                 // Update Reason with the generated ReasonId
