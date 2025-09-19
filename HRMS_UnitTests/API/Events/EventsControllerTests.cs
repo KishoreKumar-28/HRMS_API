@@ -368,7 +368,7 @@ namespace HRMS_UnitTests.Controllers
 
             // With this line:
             _repoMock.Setup(r => r.AddAsync(It.IsAny<EventType>(), default)).Returns(Task.FromResult<short>(10));
-            var result = await _service.CreateEventType(dto, 4);
+            var result = await _service.CreateEventType(dto, 4,default);
 
             result.Should().Be(10);
             _dbContext.EventAuditLogs.First().Action.Should().Be("CREATE");
@@ -383,7 +383,7 @@ namespace HRMS_UnitTests.Controllers
             _repoMock.Setup(r => r.GetByIdAsync(1, default)).ReturnsAsync(existing);
             _repoMock.Setup(r => r.UpdateAsync(existing, default)).Returns(Task.CompletedTask);
 
-            await _service.UpdateEventType(1, dto, 4);
+            await _service.UpdateEventType(1, dto, 4,default);
 
             existing.EventName.Should().Be("Updated");
             _dbContext.EventAuditLogs.First().Action.Should().Be("UPDATE");
@@ -397,7 +397,7 @@ namespace HRMS_UnitTests.Controllers
             _repoMock.Setup(r => r.GetByIdAsync(1, default)).ReturnsAsync(existing);
             _repoMock.Setup(r => r.DeleteAsync(existing, default)).Returns(Task.CompletedTask);
 
-            await _service.DeleteEventType(1, 4);
+            await _service.DeleteEventType(1, 4,default);
 
             _dbContext.EventAuditLogs.First().Action.Should().Be("DELETE");
         }
@@ -408,7 +408,7 @@ namespace HRMS_UnitTests.Controllers
             var existing = new EventType { EventTypeId = 1, CompanyId = Guid.NewGuid(), EventName = "Workshop" };
             _repoMock.Setup(r => r.GetByIdAsync(1, default)).ReturnsAsync(existing);
 
-            var dto = await _service.GetEventTypeById(1);
+            var dto = await _service.GetEventTypeById(1,default);
 
             dto!.EventName.Should().Be("Workshop");
         }

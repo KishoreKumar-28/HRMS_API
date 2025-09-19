@@ -1,0 +1,81 @@
+--------------------------------------------------
+Test Method : GetMedicalDataListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-19 14:54:04
+Input Data  : {"userId":6}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateMedicalDataAsync_ShouldStoreInDevDb
+Status      : PASS
+Code        : 201
+Timestamp   : 2025-09-19 14:54:06
+Input Data  : {"MedicalId":0,"BloodGroup":"O\u002B","EyePowerRight":"-1.25","EyePowerLeft":"-0.75","Height":175.5,"Weight":70.2,"Hospitalization":"Yes","History":"History - Surgery in 2020"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateMedicalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-19 14:54:06
+Input Data  : {"MedicalId":1,"BloodGroup":"AB\u002B","EyePowerRight":"1.74","EyePowerLeft":"1.23","Height":163.0,"Weight":83.0,"Hospitalization":"minor surgery","History":"Updated History"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMedicalDataListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-09-19 14:54:07
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteMedicalDataAsync_ShouldReturn200
+Status      : FAIL
+Code        : 404
+Timestamp   : 2025-09-19 14:54:07
+Input Data  : {"medicalId":7,"deletedBy":2}
+Error       : Medical record with ID 7 not found in Dev DB
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMedicalDataListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-19 14:55:57
+Input Data  : {"userId":6}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteMedicalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-19 14:55:59
+Input Data  : {"medicalId":2,"deletedBy":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateMedicalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-19 14:55:59
+Input Data  : {"MedicalId":1,"BloodGroup":"AB\u002B","EyePowerRight":"1.74","EyePowerLeft":"1.23","Height":163.0,"Weight":83.0,"Hospitalization":"minor surgery","History":"Updated History"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMedicalDataListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-09-19 14:55:59
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateMedicalDataAsync_ShouldStoreInDevDb
+Status      : PASS
+Code        : 201
+Timestamp   : 2025-09-19 14:56:00
+Input Data  : {"MedicalId":0,"BloodGroup":"O\u002B","EyePowerRight":"-1.45","EyePowerLeft":"-0.95","Height":175.5,"Weight":70.2,"Hospitalization":"Yes","History":"History - Surgery in 2024"}
+--------------------------------------------------
+
