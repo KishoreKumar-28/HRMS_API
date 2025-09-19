@@ -13,6 +13,13 @@ namespace HRMS_Infrastructure.Repository.MRF
         {
             _context = context;
         }
+        public async Task<User?> GetCeoUserAsync(CancellationToken ct = default)
+        {
+            return await _context.Users
+                .Include(u => u.Role)
+                .Where(u => u.IsActive == true && u.Role.RoleName == "CEO")
+                .FirstOrDefaultAsync(ct);
+        }
 
         public async Task<(IEnumerable<Mrfmaster>, int)> GetMrfMastersAsync(
             int? mrfId, bool? isActive, int pageNo, int pageSize, CancellationToken ct)
@@ -45,7 +52,11 @@ namespace HRMS_Infrastructure.Repository.MRF
                 .Include(m => m.EditedByNavigation)
                 .FirstOrDefaultAsync(m => m.Mrfid == mrfId, ct);
         }
-
+        public async Task SaveAsync(MrfstatusHistory entity, CancellationToken ct)
+        {
+            _context.MrfstatusHistories.Add(entity);
+            await _context.SaveChangesAsync(ct);
+        }
         public async Task SaveAsync(Mrfmaster entity, CancellationToken ct)
         {
             _context.Mrfmasters.Add(entity);

@@ -1,7 +1,9 @@
-﻿using HRMS_Application.Interfaces.TalentAcquisition;
+﻿
+
+using HRMS_Application.Interfaces.TalentAcquisition;
 using HRMS_Domain.Models.DTOs.TalentAcquisition;
 using HRMS_Domain.Utilities.JWT;
-using HRMS_Domain.Utilities.Logging;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HRMS_API.Controllers.MRF
@@ -59,5 +61,26 @@ namespace HRMS_API.Controllers.MRF
             var result = await _service.DeleteMrfMasterAsync(mrfId, loggedInUserId, ct);
             return result ? Ok("MRF deleted successfully.") : StatusCode(500, "Failed to delete MRF.");
         }
+    
+        [HttpPost("approve/{mrfId}")]
+        public async Task<IActionResult> ApproveMrf(int mrfId, CancellationToken ct)
+        {
+            if (!int.TryParse(_user.UserId, out int loggedInUserId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            await _service.UpdateMrfStatusAsync(mrfId, true, loggedInUserId, ct);
+            return Ok(new { Message = "MRF approved successfully." });
+        }
+
+        [HttpPost("reject/{mrfId}")]
+        public async Task<IActionResult> RejectMrf(int mrfId, CancellationToken ct)
+        {
+            if (!int.TryParse(_user.UserId, out int loggedInUserId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            await _service.UpdateMrfStatusAsync(mrfId, false, loggedInUserId, ct);
+            return Ok(new { Message = "MRF rejected successfully." });
+        }
+
     }
 }
