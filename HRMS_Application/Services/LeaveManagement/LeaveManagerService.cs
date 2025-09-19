@@ -18,6 +18,62 @@ namespace HRMS_Application.Services.LeaveManagement
             _leaveEntitlementService = leaveEntitlementService;
         }
 
+        public async Task<bool> ApplyLeave(ApplyLeaveRequest applyLeaveRequest)
+        {
+            var fromDateTime = applyLeaveRequest.FromDate.ToDateTime(TimeOnly.MinValue);
+            var toDateTime = applyLeaveRequest.ToDate.ToDateTime(TimeOnly.MinValue);
+
+            // TODO:
+            // 1. Validate the leave request (dates, leave balance, etc.).
+            //   - Check if the employee exists and is active.
+            //   - Ensure the leave dates do not overlap with existing approved leaves.
+            //   - Verify the employee has sufficient leave balance for the requested leave type.
+            //  - Validate the leave reason and any additional details provided.
+            //  - Check if the leave type is valid and applicable to the employee.
+            var canApply = await CanApplyLeave(applyLeaveRequest.EmpId, applyLeaveRequest.FromDate, applyLeaveRequest.ToDate, applyLeaveRequest.LeaveTypeId);\
+            // TODO: Validate any required attachments or documentation for certain leave types (e.g., medical certificate for sick leave).
+
+            // 2. Create a new leave transaction record.
+            if (!canApply) return false;
+
+            var leaveTransaction = new LeaveTransactionDto
+            {
+                EmpId = applyLeaveRequest.EmpId,
+                LeaveTypeId = applyLeaveRequest.LeaveTypeId,
+                FromDate = applyLeaveRequest.FromDate,
+                ToDate = applyLeaveRequest.ToDate,
+                NumberOfDays = (short)((toDateTime - fromDateTime).Days + 1),
+                LeaveReason = applyLeaveRequest.LeaveReason,
+                LeaveDetail = applyLeaveRequest.LeaveDetail,
+                IsApproved = false, // Initially not approved
+                CreatedBy = applyLeaveRequest.CreatedBy,
+                CreatedAt = DateTime.UtcNow,
+                IsActive = true
+            };
+
+            // 3. Update the employee's leave entitlement (deduct used leave).
+
+            // 4. Notify the employee and their manager about the leave application.
+
+            // 5. Return success or failure status.
+            return canApply;
+        }
+
+        public Task<bool> ApproveLeave(ApplyLeaveRequest applyLeaveRequest)
+        {
+            throw new NotImplementedException();
+        }
+
+        public async Task<bool> CanApplyLeave(int empId, DateOnly startDate, DateOnly endDate, int leaveTypeId)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task<bool> CancelLeave(ApplyLeaveRequest applyLeaveRequest)
+        {
+            throw new NotImplementedException();
+        }
+
         public async Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest)
         {
             // 1. Fetch employee details using employeeId.
@@ -56,6 +112,16 @@ namespace HRMS_Application.Services.LeaveManagement
             return [.. employeeEntitlement];
 
             // TODO: 5. Notify the employee about their updated leave entitlements
+        }
+
+        public Task<List<LeaveTransactionDto>> GetLeaveTransactions(int empId)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task<bool> RejectLeave(ApplyLeaveRequest applyLeaveRequest)
+        {
+            throw new NotImplementedException();
         }
     }
 }
