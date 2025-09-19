@@ -68,7 +68,28 @@ namespace HRMS_Application.Services.LeaveManagement
 
         public async Task<bool> CanApplyLeave(int empId, DateOnly startDate, DateOnly endDate, int leaveTypeId)
         {
-            throw new NotImplementedException();
+            // 1. Check for overlapping leave requests.
+
+            // 2. Verify leave balance.
+
+            // 3. Additional business rules (e.g., maximum consecutive leave days).
+
+            // 4. Return true if the employee can apply for leave, otherwise false.
+            var existingLeaves = await _leaveTransactionService.GetAllLeaveTransactionAsync(empId);
+            // 5. Check for overlapping leave requests
+
+            // Convert DateOnly to DateTime for comparison
+            var startDateTime = startDate.ToDateTime(TimeOnly.MinValue);
+            var endDateTime = endDate.ToDateTime(TimeOnly.MinValue);
+            var hasOverlap = existingLeaves.Any(leave =>
+            {
+                var leaveStart = leave.FromDate.ToDateTime(TimeOnly.MinValue);
+                var leaveEnd = leave.ToDate.ToDateTime(TimeOnly.MinValue);
+                return (startDateTime <= leaveEnd) && (endDateTime >= leaveStart) && leave.IsApproved;
+            });
+            if (hasOverlap) return false;
+            return true;
+
         }
 
         public Task<bool> CancelLeave(ApplyLeaveRequest applyLeaveRequest)
@@ -114,6 +135,20 @@ namespace HRMS_Application.Services.LeaveManagement
             return [.. employeeEntitlement];
 
             // TODO: 5. Notify the employee about their updated leave entitlements
+        }
+
+        public async Task<int> GetLeaveBalance(int empId, int leaveTypeId)
+        {
+            var leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId,leaveTypeId: leaveTypeId);
+
+            // Calculate leave balance
+            var balance = leaveEntitlements.Aggregate(0, (total, next) =>
+            {
+                total += next.TotalAllocated - next.TotalUsed;
+                return total;
+            });
+
+            return balance;
         }
 
         public async Task<List<LeaveTransactionDto>> GetLeaveHistory(int empId)
