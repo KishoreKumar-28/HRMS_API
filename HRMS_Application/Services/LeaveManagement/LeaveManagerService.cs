@@ -70,11 +70,11 @@ namespace HRMS_Application.Services.LeaveManagement
 
             // Leave reason validation
             if (string.IsNullOrWhiteSpace(applyLeaveRequest.LeaveReason) || applyLeaveRequest.LeaveReason.Length < 3)
-                return LeaveValidationResult.Fail("Invalid leave reason.");
+                return LeaveValidationResult.Invalid("Invalid leave reason.");
 
             int numberOfDays = (toDateTime - fromDateTime).Days + 1;
             if (applyLeaveRequest.NumberOfDays != numberOfDays)
-                return LeaveValidationResult.Fail("Number of days is incorrect.");
+                return LeaveValidationResult.Invalid("Number of days is incorrect.");
 
             LeaveValidationResult canApply = await CanApplyLeave(applyLeaveRequest.EmpId, applyLeaveRequest.FromDate, applyLeaveRequest.ToDate, applyLeaveRequest.LeaveTypeId);
 
@@ -105,7 +105,7 @@ namespace HRMS_Application.Services.LeaveManagement
             */
 
             // 4. Return success or failure status.
-            var result = LeaveValidationResult.Success();
+            var result = LeaveValidationResult.Valid();
 
             return result;
         }
@@ -121,17 +121,17 @@ namespace HRMS_Application.Services.LeaveManagement
             IEnumerable<UserDto>? employeeList = await _userManagementService.GetUserListAsync(userId: empId);
             UserDto? employee = employeeList.FirstOrDefault();
             if (employee == null || !(employee.IsActive ?? false))
-                return LeaveValidationResult.Fail("Employee is invalid or inactive.");
+                return LeaveValidationResult.Invalid("Employee is invalid or inactive.");
 
             // 2. Validate the leave request dates.
             if (startDateTime > endDateTime || startDateTime < DateTime.UtcNow.Date)
-                return LeaveValidationResult.Fail("Invalid leave range.");
+                return LeaveValidationResult.Invalid("Invalid leave range.");
 
             // 3. Check if the leave type is valid and applicable to the employee and Check if the leave type has a non-zero yearly limit
             IEnumerable<LeavePolicyDto>? leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(empTypeId: employee.EmpTypeId ?? 0);
             LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveTypeId == leaveTypeId);
             if (leavePolicy == null || leavePolicy.YearlyLeaveLimit <= 0)
-                return LeaveValidationResult.Fail("Leave type not applicable.");
+                return LeaveValidationResult.Invalid("Leave type not applicable.");
 
             // 4. Verify the employee has sufficient leave balance for the requested leave type.
             IEnumerable<LeaveEntitlementDto>? leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId, leaveTypeId: leaveTypeId);
@@ -140,7 +140,7 @@ namespace HRMS_Application.Services.LeaveManagement
             int totalUsed = leaveEntitlement.TotalUsed;
             int availableBalance = totalAllocated - totalUsed;
             if (availableBalance < requestedDays)
-                return LeaveValidationResult.Fail("Insufficient leave balance.");
+                return LeaveValidationResult.Invalid("Insufficient leave balance.");
 
             // 5. Ensure the leave dates do not overlap with existing approved leaves.
             IEnumerable<LeaveTransactionDto>? existingLeaves = await _leaveTransactionService.GetAllLeaveTransactionAsync(empId);
@@ -151,10 +151,10 @@ namespace HRMS_Application.Services.LeaveManagement
                 return (startDateTime <= leaveEnd) && (endDateTime >= leaveStart) && leave.IsApproved;
             });
             if (hasOverlap)
-                return LeaveValidationResult.Fail("Leave dates overlap with existing approved leaves.");
+                return LeaveValidationResult.Invalid("Leave dates overlap with existing approved leaves.");
 
             // All checks passed
-            return LeaveValidationResult.Success();
+            return LeaveValidationResult.Valid();
         }
 
         public async Task<int> GetLeaveBalance(int empId, int leaveTypeId)

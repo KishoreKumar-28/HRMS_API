@@ -10,7 +10,7 @@
             => new()
             { CanApply = true, Success = true };
 
-        public static LeaveValidationResult Fail(string reason)
+        public static LeaveValidationResult Invalid(string reason)
             => new()
             { CanApply = false, Success = false, FailureReason = reason };
     }
