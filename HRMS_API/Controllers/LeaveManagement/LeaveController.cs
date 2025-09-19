@@ -1,4 +1,5 @@
 ﻿using HRMS_Application.Interfaces.LeaveManagement;
+using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Mvc;
@@ -44,7 +45,7 @@ namespace HRMS_API.Controllers.LeaveManagement
                 creditLeaveRequest.CreatedBy = _user.UserIdInt();
             }
 
-            var leaveEntitlements = await _leaveManagerService.CreditEmployeeLeave(creditLeaveRequest);
+            List<LeaveEntitlementDto>? leaveEntitlements = await _leaveManagerService.CreditEmployeeLeave(creditLeaveRequest);
             return Ok(leaveEntitlements);
         }
 
@@ -72,62 +73,60 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <summary>
         /// Approve leave for Employee.
         /// </summary>
+        /// <param name="id">Leave Transaction Id.</param>
         /// <returns>HTTP 200</returns>
-        [HttpPost("approve")]
-        public async Task<IActionResult> ApproveLeave([FromBody] ApplyLeaveRequest applyLeaveRequest)
+        [HttpPost("{id}/approve")]
+        public async Task<IActionResult> ApproveLeave(long id)
         {
-            if (applyLeaveRequest == null)
-            {
-                return BadRequest("ApplyLeaveRequest cannot be null.");
-            }
+            int userId = _user.UserIdInt();
 
-            if (applyLeaveRequest.CreatedBy <= 0)
-            {
-                applyLeaveRequest.CreatedBy = _user.UserIdInt();
-            }
-
-            await _leaveManagerService.ApproveLeave(applyLeaveRequest);
+            await _leaveManagerService.ApproveLeave(id, userId);
             return Ok();
         }
 
         /// <summary>
         /// Reject leave for Employee.
         /// </summary>
+        /// <param name="id">Leave Transaction Id.</param>
         /// <returns>HTTP 200</returns>
-        [HttpPost("reject")]
-        public async Task<IActionResult> RejectLeave([FromBody] ApplyLeaveRequest applyLeaveRequest)
+        [HttpPost("{id}/reject")]
+        public async Task<IActionResult> RejectLeave(long id)
         {
-            if (applyLeaveRequest == null)
-            {
-                return BadRequest("ApplyLeaveRequest cannot be null.");
-            }
+            int userId = _user.UserIdInt();
 
-            if (applyLeaveRequest.CreatedBy <= 0)
-            {
-                applyLeaveRequest.CreatedBy = _user.UserIdInt();
-            }
-
-            await _leaveManagerService.RejectLeave(applyLeaveRequest);
+            await _leaveManagerService.RejectLeave(id, userId);
             return Ok();
         }
 
+        /// <summary>
+        /// Cancel leave for Employee if the leave is not approved.
+        /// </summary>
+        /// <param name="id">Leave Transaction Id.</param>
+        /// <returns>HTTP 200</returns>
+        [HttpPost("{id}/cancel")]
+        public async Task<IActionResult> CancelLeave(long id)
+        {
+            int userId = _user.UserIdInt();
+
+            await _leaveManagerService.CancelLeave(id, userId);
+            return Ok();
+        }
 
         /// <summary>
-        /// Leave History for Employee.
+        /// Leave History of the Employee.
         /// </summary>
         /// <param name="empId">Employee ID.</param>
         /// <returns>HTTP 200</returns>
         [HttpGet("history")]
-        public async Task<IActionResult> GetLeaveHistory([FromQuery]int empId)
+        public async Task<IActionResult> GetLeaveHistory([FromQuery] int empId)
         {
             if (empId <= 0)
             {
                 return BadRequest("Invalid Employee ID.");
             }
 
-            var leaveHistory = await _leaveManagerService.GetLeaveHistory(empId);
+            List<LeaveTransactionDto>? leaveHistory = await _leaveManagerService.GetLeaveHistory(empId);
             return Ok(leaveHistory);
         }
-
     }
 }
