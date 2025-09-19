@@ -32,7 +32,7 @@ namespace HRMS_Application.Services.LeaveManagement
             //   - Verify the employee has sufficient leave balance for the requested leave type.
             //  - Validate the leave reason and any additional details provided.
             //  - Check if the leave type is valid and applicable to the employee.
-            var canApply = await CanApplyLeave(applyLeaveRequest.EmpId, applyLeaveRequest.FromDate, applyLeaveRequest.ToDate, applyLeaveRequest.LeaveTypeId);\
+            var canApply = await CanApplyLeave(applyLeaveRequest.EmpId, applyLeaveRequest.FromDate, applyLeaveRequest.ToDate, applyLeaveRequest.LeaveTypeId);
             // TODO: Validate any required attachments or documentation for certain leave types (e.g., medical certificate for sick leave).
 
             // 2. Create a new leave transaction record.
