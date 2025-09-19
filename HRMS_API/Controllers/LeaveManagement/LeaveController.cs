@@ -29,7 +29,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         }
 
         /// <summary>
-        /// Credits Employee leaves
+        /// Credits Employee leaves.
         /// </summary>
         /// <returns>HTTP 200 with LeaveEntitlements.</returns>
         [HttpPost("credit")]
@@ -71,7 +71,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         }
 
         /// <summary>
-        /// Approve leave for Employee.
+        /// Approve leave of Employee by Manager.
         /// </summary>
         /// <param name="id">Leave Transaction Id.</param>
         /// <returns>HTTP 200</returns>
@@ -85,7 +85,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         }
 
         /// <summary>
-        /// Reject leave for Employee.
+        /// Reject leave of Employee by Manager.
         /// </summary>
         /// <param name="id">Leave Transaction Id.</param>
         /// <returns>HTTP 200</returns>
@@ -113,7 +113,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         }
 
         /// <summary>
-        /// Leave History of the Employee.
+        /// Get Leave History of the Employee.
         /// </summary>
         /// <param name="empId">Employee ID.</param>
         /// <returns>HTTP 200</returns>
