@@ -118,7 +118,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             return await _context.LeaveTypes
                         .Select(lt => new LeaveTypeDto
                         {
-                        //    LeaveTypeId = lt.LeaveTypeId,
+                            LeaveTypeId = lt.LeaveTypeId,
                             LeaveTypeName = lt.LeaveTypeName,
                             IsActive = lt.IsActive,
                             CreatedBy = lt.CreatedBy,
@@ -136,7 +136,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                                    .Where(lt => !leaveTypeId.HasValue || lt.LeaveTypeId == leaveTypeId.Value)
                                    .Select(lt => new LeaveTypeDto
                                    {
-                         //              LeaveTypeId = lt.LeaveTypeId,
+                                       LeaveTypeId = lt.LeaveTypeId,
                                        LeaveTypeName = lt.LeaveTypeName,
                                        IsActive = lt.IsActive,
                                        CreatedBy = lt.CreatedBy,
@@ -145,7 +145,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                                        UpdatedAt = lt.UpdatedAt,
                                        ReasonId = lt.ReasonId
                                    })
-                                   .FirstOrDefaultAsync();
+                                   .FirstOrDefaultAsync() ?? new();
         }
 
         public async Task<LeaveType> UpdateLeaveTypeAsync(LeaveTypeDto leaveTypeDto)
@@ -181,7 +181,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
                 _context.LeaveTypes.Update(leaveType);
                 _context.AuditLogs.Add(reason);
-                
+
                 await _context.SaveChangesAsync();
 
                 // Update Reason with the generated ReasonId
