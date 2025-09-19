@@ -1,0 +1,124 @@
+--------------------------------------------------
+Test Method : GetMaritalDataListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-09-19 15:19:29
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateMaritalDataAsync_ShouldStoreInDevDb
+Status      : PASS
+Code        : 201
+Timestamp   : 2025-09-19 15:19:32
+Input Data  : {"MaritalInfoId":0,"MaritalStatus":"Married","WeddingDate":"2023-09-19T09:49:16.4015769Z"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateMaritalDataAsync_ShouldReturn200
+Status      : FAIL
+Code        : 404
+Timestamp   : 2025-09-19 15:19:32
+Input Data  : {"maritalInfoId":1,"newStatus":"Divorced"}
+Error       : Marital record with ID 1 not found in Dev DB
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMaritalDataListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-19 15:19:37
+Input Data  : {"userId":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteMaritalDataAsync_ShouldReturn200
+Status      : FAIL
+Code        : 404
+Timestamp   : 2025-09-19 15:19:37
+Input Data  : {"maritalInfoId":1,"deletedBy":7}
+Error       : Marital record with ID 1 not found in Dev DB
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMaritalDataListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-09-19 15:20:00
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateMaritalDataAsync_ShouldStoreInDevDb
+Status      : PASS
+Code        : 201
+Timestamp   : 2025-09-19 15:20:01
+Input Data  : {"MaritalInfoId":0,"MaritalStatus":"Married","WeddingDate":"2023-09-19T09:49:16.4015769Z"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateMaritalDataAsync_ShouldReturn200
+Status      : FAIL
+Code        : 404
+Timestamp   : 2025-09-19 15:20:01
+Input Data  : {"maritalInfoId":1,"newStatus":"Divorced"}
+Error       : Marital record with ID 1 not found in Dev DB
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMaritalDataListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-19 15:20:18
+Input Data  : {"userId":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteMaritalDataAsync_ShouldReturn200
+Status      : FAIL
+Code        : 404
+Timestamp   : 2025-09-19 15:20:18
+Input Data  : {"maritalInfoId":1,"deletedBy":7}
+Error       : Marital record with ID 1 not found in Dev DB
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMaritalDataListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-09-19 15:21:45
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMaritalDataListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-19 15:21:45
+Input Data  : {"userId":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateMaritalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-19 15:21:46
+Input Data  : {"MaritalInfoId":5,"MaritalStatus":"Divorced","WeddingDate":"2023-09-19T09:49:16.401576Z"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateMaritalDataAsync_ShouldStoreInDevDb
+Status      : PASS
+Code        : 201
+Timestamp   : 2025-09-19 15:21:47
+Input Data  : {"MaritalInfoId":0,"MaritalStatus":"Married","WeddingDate":"2023-09-19T09:51:33.1269044Z"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteMaritalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-19 15:21:47
+Input Data  : {"maritalInfoId":4,"deletedBy":7}
+--------------------------------------------------
+
