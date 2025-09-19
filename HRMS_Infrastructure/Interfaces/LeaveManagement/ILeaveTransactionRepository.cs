@@ -5,7 +5,7 @@ namespace HRMS_Infrastructure.Interfaces.LeaveManagement
 {
     public interface ILeaveTransactionRepository
     {
-        Task<IEnumerable<LeaveTransactionDto>> GetAllLeaveTransactionAsync(long empId, bool? isApproved = null);
+        Task<IEnumerable<LeaveTransactionDto>> GetLeaveTransactionsByEmployeeIdAsync(long empId);
         Task<LeaveTransactionDto> GetLeaveTransactionByIdAsync(long id);
         Task<LeaveTransaction> CreateLeaveTransactionAsync(LeaveTransactionDto leaveTransactionDto);
         Task<LeaveTransaction> UpdateLeaveTransactionAsync(LeaveTransactionDto leaveTransactionDto);

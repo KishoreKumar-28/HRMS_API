@@ -1,6 +1,7 @@
 ﻿using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Context;
+using HRMS_Domain.Enums;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Request;
@@ -141,12 +142,12 @@ namespace HRMS_Application.Services.LeaveManagement
                 return LeaveValidationResult.Invalid("Insufficient leave balance.");
 
             // 5. Ensure the leave dates do not overlap with existing approved leaves.
-            IEnumerable<LeaveTransactionDto>? existingLeaves = await _leaveTransactionService.GetAllLeaveTransactionAsync(empId);
+            IEnumerable<LeaveTransactionDto>? existingLeaves = await _leaveTransactionService.GetLeaveTransactionsByEmployeeIdAsync(empId);
             bool hasOverlap = existingLeaves.Any(leave =>
             {
                 DateTime leaveStart = leave.FromDate.ToDateTime(TimeOnly.MinValue);
                 DateTime leaveEnd = leave.ToDate.ToDateTime(TimeOnly.MinValue);
-                return (startDateTime <= leaveEnd) && (endDateTime >= leaveStart) && leave.IsApproved;
+                return (startDateTime <= leaveEnd) && (endDateTime >= leaveStart) && leave.LeaveStatus == (int)LeaveStatus.Approved;
             });
             if (hasOverlap)
                 return LeaveValidationResult.Invalid("Leave dates overlap with existing approved leaves.");
@@ -171,9 +172,9 @@ namespace HRMS_Application.Services.LeaveManagement
 
         public async Task<List<LeaveTransactionDto>> GetLeaveHistory(int empId)
         {
-            var leaveHistory = await _leaveTransactionService.GetAllLeaveTransactionAsync(empId);
+            var leaveHistory = await _leaveTransactionService.GetLeaveTransactionsByEmployeeIdAsync(empId);
 
-            return [.. leaveHistory];
+            return leaveHistory.ToList();
         }
 
         public async Task<bool> ApproveLeave(long LeaveTransactionId, int approvedBy)
@@ -184,8 +185,8 @@ namespace HRMS_Application.Services.LeaveManagement
                 return false;
 
             // 2. Update the leave transaction record to mark it as approved.
-            leaveTransaction.IsApproved = true;
-            leaveTransaction.ApprovedBy = approvedBy;
+            leaveTransaction.LeaveStatus = (int)LeaveStatus.Approved;
+            leaveTransaction.StatusChangedBy = approvedBy;
 
             await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
@@ -217,10 +218,10 @@ namespace HRMS_Application.Services.LeaveManagement
                 return false;
 
             // Consider using an enum for status instead of nullable bool
-            if (leaveTransaction.IsApproved == null)
+            if (leaveTransaction.LeaveStatus == (int)LeaveStatus.Pending)
             {
-                leaveTransaction.IsApproved = false;
-                leaveTransaction.EditedBy = rejectedBy;
+                leaveTransaction.LeaveStatus = (int)LeaveStatus.Rejected;
+                leaveTransaction.StatusChangedBy = rejectedBy;
                 await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
                 // TODO: Notify employee

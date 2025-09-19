@@ -30,8 +30,8 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     NumberOfDays = leaveTransactionDto.NumberOfDays,
                     LeaveReason = leaveTransactionDto.LeaveReason,
                     LeaveDetail = leaveTransactionDto.LeaveDetail,
-                    IsApproved = leaveTransactionDto.IsApproved,
-                    ApprovedBy = leaveTransactionDto.ApprovedBy,
+                    LeaveStatus = leaveTransactionDto.LeaveStatus,
+                    StatusChangedBy = leaveTransactionDto.StatusChangedBy,
                     IsActive = leaveTransactionDto.IsActive,
                     CreatedBy = leaveTransactionDto.CreatedBy,
                     CreatedAt = DateTime.UtcNow
@@ -119,15 +119,10 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             }
         }
 
-        public async Task<IEnumerable<LeaveTransactionDto>> GetAllLeaveTransactionAsync(long empId, bool? isApproved = null)
+        public async Task<IEnumerable<LeaveTransactionDto>> GetLeaveTransactionsByEmployeeIdAsync(long empId)
         {
             var query = _context.LeaveTransactions.AsQueryable().AsNoTracking();
             query = query.Where(t => t.EmpId == empId);
-
-            if (isApproved.HasValue)
-            {
-                query = query.Where(t => t.IsApproved == isApproved.Value);
-            }
 
             return await query
                 .Select(t => new LeaveTransactionDto
@@ -140,8 +135,8 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     NumberOfDays = t.NumberOfDays,
                     LeaveReason = t.LeaveReason,
                     LeaveDetail = t.LeaveDetail,
-                    IsApproved = t.IsApproved,
-                    ApprovedBy = t.ApprovedBy,
+                    LeaveStatus = t.LeaveStatus,
+                    StatusChangedBy = t.StatusChangedBy,
                     IsActive = t.IsActive,
                     CreatedBy = t.CreatedBy,
                     EditedBy = t.EditedBy,
@@ -167,8 +162,8 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     NumberOfDays = t.NumberOfDays,
                     LeaveReason = t.LeaveReason,
                     LeaveDetail = t.LeaveDetail,
-                    IsApproved = t.IsApproved,
-                    ApprovedBy = t.ApprovedBy,
+                    LeaveStatus = t.LeaveStatus,
+                    StatusChangedBy = t.StatusChangedBy,
                     IsActive = t.IsActive,
                     CreatedBy = t.CreatedBy,
                     EditedBy = t.EditedBy,
@@ -210,8 +205,8 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 leaveTransaction.NumberOfDays = leaveTransactionDto.NumberOfDays;
                 leaveTransaction.LeaveReason = leaveTransactionDto.LeaveReason;
                 leaveTransaction.LeaveDetail = leaveTransactionDto.LeaveDetail;
-                leaveTransaction.IsApproved = leaveTransactionDto.IsApproved;
-                leaveTransaction.ApprovedBy = leaveTransactionDto.ApprovedBy;
+                leaveTransaction.LeaveStatus = leaveTransactionDto.LeaveStatus;
+                leaveTransaction.StatusChangedBy = leaveTransactionDto.StatusChangedBy;
                 leaveTransaction.IsActive = leaveTransactionDto.IsActive;
                 leaveTransaction.EditedBy = leaveTransactionDto.EditedBy;
                 leaveTransaction.ReasonId = reason.AuditId;

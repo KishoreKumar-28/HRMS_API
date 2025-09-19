@@ -29,8 +29,8 @@ namespace HRMS_Application.Services.LeaveManagement
                 NumberOfDays = createdEntity.NumberOfDays,
                 LeaveReason = createdEntity.LeaveReason,
                 LeaveDetail = createdEntity.LeaveDetail,
-                IsApproved = createdEntity.IsApproved,
-                ApprovedBy = createdEntity.ApprovedBy,
+                LeaveStatus = createdEntity.LeaveStatus,
+                StatusChangedBy = createdEntity.StatusChangedBy,
                 IsActive = createdEntity.IsActive,
                 CreatedBy = createdEntity.CreatedBy,
                 EditedBy = createdEntity.EditedBy,
@@ -45,9 +45,9 @@ namespace HRMS_Application.Services.LeaveManagement
             return await _repository.DeleteLeaveTransactionAsync(leaveTransactionId, deletedBy);
         }
 
-        public async Task<IEnumerable<LeaveTransactionDto>> GetAllLeaveTransactionAsync(long empId, bool? isApproved = null)
+        public async Task<IEnumerable<LeaveTransactionDto>> GetLeaveTransactionsByEmployeeIdAsync(long empId)
         {
-            return await _repository.GetAllLeaveTransactionAsync(empId, isApproved);
+            return await _repository.GetLeaveTransactionsByEmployeeIdAsync(empId);
         }
 
         public async Task<LeaveTransactionDto> GetLeaveTransactionByIdAsync(long id)
@@ -69,8 +69,8 @@ namespace HRMS_Application.Services.LeaveManagement
                 NumberOfDays = updatedEntity.NumberOfDays,
                 LeaveReason = updatedEntity.LeaveReason,
                 LeaveDetail = updatedEntity.LeaveDetail,
-                IsApproved = updatedEntity.IsApproved,
-                ApprovedBy = updatedEntity.ApprovedBy,
+                LeaveStatus = updatedEntity.LeaveStatus,
+                StatusChangedBy = updatedEntity.StatusChangedBy,
                 IsActive = updatedEntity.IsActive,
                 CreatedBy = updatedEntity.CreatedBy,
                 EditedBy = updatedEntity.EditedBy,
