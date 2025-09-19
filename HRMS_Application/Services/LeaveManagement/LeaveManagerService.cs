@@ -21,6 +21,47 @@ namespace HRMS_Application.Services.LeaveManagement
             _leaveTransactionService = leaveTransactionService;
         }
 
+
+        public async Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest)
+        {
+            // 1. Fetch employee details using employeeId.
+            var employee = await _userManagementService.GetUserListAsync(userId: creditLeaveRequest.EmpId);
+            var employeeDetails = employee.FirstOrDefault();
+
+            // Validation: TO DO
+            // 1. Employee Type Not Found
+            // 2. Employee already has leave entitlements for the current year.
+            // 3. Employee is inactive or not eligible for leave crediting.
+            // 4. Employee Type lacks associated leave policies.
+
+            // 2. Determine leave entitlements based on employee type.
+            var leavePolicy = await _leavePolicyService.GetLeavePolicyAsync(empTypeId: employeeDetails.EmpTypeId ?? 0) ?? throw new Exception("Employee Type missing");
+
+            // 3. For Each Leave Policy for the EmployeeType Create or update leave entitlement records in the database.
+            foreach (var policy in leavePolicy)
+            {
+                // Create new entitlement
+                var newEntitlementDto = new LeaveEntitlementDto
+                {
+                    EmpId = employeeDetails.UserId,
+                    EmpTypeId = employeeDetails.EmpTypeId ?? 0,
+                    LeaveTypeId = policy.LeaveTypeId,
+                    Year = (short)DateTime.UtcNow.Year,
+                    TotalAllocated = policy.YearlyLeaveLimit,
+                    TotalUsed = 0,
+                    CreatedBy = creditLeaveRequest.CreatedBy,
+                    CreatedAt = DateTime.UtcNow
+                };
+                await _leaveEntitlementService.CreateLeaveEntitlementAsync(newEntitlementDto);
+            }
+
+            // 4. Return the leave entitlement details
+            var employeeEntitlement = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId: employeeDetails.UserId);
+            return [.. employeeEntitlement];
+
+            // TODO: 5. Notify the employee about their updated leave entitlements
+        }
+
         public async Task<bool> ApplyLeave(ApplyLeaveRequest applyLeaveRequest)
         {
             DateTime fromDateTime = applyLeaveRequest.FromDate.ToDateTime(TimeOnly.MinValue);
@@ -59,11 +100,6 @@ namespace HRMS_Application.Services.LeaveManagement
 
             // 5. Return success or failure status.
             return canApply;
-        }
-
-        public Task<bool> ApproveLeave(ApplyLeaveRequest applyLeaveRequest)
-        {
-            throw new NotImplementedException();
         }
 
         public async Task<bool> CanApplyLeave(int empId, DateOnly startDate, DateOnly endDate, int leaveTypeId)
@@ -118,51 +154,6 @@ namespace HRMS_Application.Services.LeaveManagement
             return true;
         }
 
-        public Task<bool> CancelLeave(ApplyLeaveRequest applyLeaveRequest)
-        {
-            throw new NotImplementedException();
-        }
-
-        public async Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest)
-        {
-            // 1. Fetch employee details using employeeId.
-            var employee = await _userManagementService.GetUserListAsync(userId: creditLeaveRequest.EmpId);
-            var employeeDetails = employee.FirstOrDefault();
-
-            // Validation: TO DO
-            // 1. Employee Type Not Found
-            // 2. Employee already has leave entitlements for the current year.
-            // 3. Employee is inactive or not eligible for leave crediting.
-            // 4. Employee Type lacks associated leave policies.
-
-            // 2. Determine leave entitlements based on employee type.
-            var leavePolicy = await _leavePolicyService.GetLeavePolicyAsync(empTypeId: employeeDetails.EmpTypeId ?? 0) ?? throw new Exception("Employee Type missing");
-
-            // 3. For Each Leave Policy for the EmployeeType Create or update leave entitlement records in the database.
-            foreach (var policy in leavePolicy)
-            {
-                // Create new entitlement
-                var newEntitlementDto = new LeaveEntitlementDto
-                {
-                    EmpId = employeeDetails.UserId,
-                    EmpTypeId = employeeDetails.EmpTypeId ?? 0,
-                    LeaveTypeId = policy.LeaveTypeId,
-                    Year = (short)DateTime.UtcNow.Year,
-                    TotalAllocated = policy.YearlyLeaveLimit,
-                    TotalUsed = 0,
-                    CreatedBy = creditLeaveRequest.CreatedBy,
-                    CreatedAt = DateTime.UtcNow
-                };
-                await _leaveEntitlementService.CreateLeaveEntitlementAsync(newEntitlementDto);
-            }
-
-            // 4. Return the leave entitlement details
-            var employeeEntitlement = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId: employeeDetails.UserId);
-            return [.. employeeEntitlement];
-
-            // TODO: 5. Notify the employee about their updated leave entitlements
-        }
-
         public async Task<int> GetLeaveBalance(int empId, int leaveTypeId)
         {
             IEnumerable<LeaveEntitlementDto>? leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId, leaveTypeId: leaveTypeId);
@@ -184,7 +175,16 @@ namespace HRMS_Application.Services.LeaveManagement
             return [.. leaveHistory];
         }
 
+        public Task<bool> ApproveLeave(ApplyLeaveRequest applyLeaveRequest)
+        {
+            throw new NotImplementedException();
+        }
+
         public Task<bool> RejectLeave(ApplyLeaveRequest applyLeaveRequest)
+        {
+            throw new NotImplementedException();
+        }
+        public Task<bool> CancelLeave(ApplyLeaveRequest applyLeaveRequest)
         {
             throw new NotImplementedException();
         }
