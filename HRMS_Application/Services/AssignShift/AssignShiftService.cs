@@ -2,8 +2,10 @@
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.AssignShift;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.AssignShift;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using System.Text.Json;
 
 namespace HRMS_Application.Services.AssignShift
@@ -11,7 +13,7 @@ namespace HRMS_Application.Services.AssignShift
     public class AssignShiftService : IAssignShiftService
     {
         private readonly IAssignShiftRepo _repo;
-        private readonly HRMSDbContext _context; // for transactions & audit logs
+        private readonly HRMSDbContext _context;
 
         public AssignShiftService(IAssignShiftRepo repository, HRMSDbContext context)
         {
@@ -25,7 +27,12 @@ namespace HRMS_Application.Services.AssignShift
             if (dto.EffectiveTo < dto.EffectiveFrom)
                 throw new ArgumentException("Effective To cannot be earlier than Effective From.");
 
-            await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+            var isInMemory = _context.Database.ProviderName == "Microsoft.EntityFrameworkCore.InMemory";
+            IDbContextTransaction? transaction = null;
+            if (!isInMemory)
+            {
+                transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+            }
 
             var shifts = new List<HRMS_Domain.Models.Entity.AssignShift>();
 
@@ -44,9 +51,10 @@ namespace HRMS_Application.Services.AssignShift
 
                 await _repo.AddAssignShift(shift, cancellationToken);
                 shifts.Add(shift);
+
+                AppLogger.Info($"[Service] ADD AssignShiftId={shift.AssignShiftId}, User={dto.UserId}, ShiftId={dto.ShiftId}, CreatedBy={userId}, Date={date:yyyy-MM-dd}");
             }
 
-            // Audit log
             foreach (var shift in shifts)
             {
                 var newValue = JsonSerializer.Serialize(shift);
@@ -66,11 +74,15 @@ namespace HRMS_Application.Services.AssignShift
 
                 shift.ReasonId = log.AuditId;
                 await _repo.UpdateAssignShift(shift, cancellationToken);
+
+                AppLogger.Info($"[Service] AUDIT LogId={log.AuditId}, AssignShiftId={shift.AssignShiftId}, Action=CREATE");
             }
 
-            await transaction.CommitAsync(cancellationToken);
+            if (transaction != null)
+            {
+                await transaction.CommitAsync(cancellationToken);
+            }
         }
-
         public async Task UpdateAssignShift(UpdateAssignShiftDto dto, int userId, CancellationToken cancellationToken = default)
         {
             var existingShifts = await _repo.GetAssignShifts(cancellationToken);
@@ -109,6 +121,8 @@ namespace HRMS_Application.Services.AssignShift
 
                 shift.ReasonId = log.AuditId;
                 await _repo.UpdateAssignShift(shift, cancellationToken);
+
+                AppLogger.Info($"[Service] UPDATE AssignShiftId={shift.AssignShiftId}, User={dto.UserId}, NewShiftId={dto.ShiftId}, EditedBy={userId}, LogId={log.AuditId}");
             }
         }
 
@@ -119,7 +133,7 @@ namespace HRMS_Application.Services.AssignShift
             if (assignShiftId.HasValue)
                 entities = entities.Where(x => x.AssignShiftId == assignShiftId.Value);
 
-            return entities.Select(a => new AssignShiftDto
+            var result = entities.Select(a => new AssignShiftDto
             {
                 AssignShiftId = a.AssignShiftId,
                 UserId = a.UserId,
@@ -133,6 +147,10 @@ namespace HRMS_Application.Services.AssignShift
                 EffectiveFrom = a.EffectiveFrom,
                 EffectiveTo = a.EffectiveTo
             });
+
+            AppLogger.Info($"[Service] GET AssignShifts Count={result.Count()}, FilterId={assignShiftId}");
+
+            return result;
         }
 
         public async Task DeleteAssignShift(int assignShiftId, int userId, CancellationToken cancellationToken = default)
@@ -163,6 +181,8 @@ namespace HRMS_Application.Services.AssignShift
 
             entity.ReasonId = log.AuditId;
             await _repo.UpdateAssignShift(entity, cancellationToken);
+
+            AppLogger.Info($"[Service] DELETE AssignShiftId={assignShiftId}, User={entity.UserId}, DeletedBy={userId}, LogId={log.AuditId}");
         }
     }
 }

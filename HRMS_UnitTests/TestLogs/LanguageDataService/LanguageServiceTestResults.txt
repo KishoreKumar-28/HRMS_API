@@ -1,0 +1,126 @@
+--------------------------------------------------
+Test Method : GetLanguageDataListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-09-19 17:09:04
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateLanguageDataAsync_ShouldStoreInDevDb
+Status      : FAIL
+Code        : 500
+Timestamp   : 2025-09-19 17:09:06
+Input Data  : {"LanguageDataId":0,"UserId":7,"LanguageId":100,"Read":true,"Write":true,"Speak":false,"CreatedBy":null,"EditedBy":null,"IsActive":true,"ReasonToEdit":""}
+Error       : An error occurred while saving the entity changes. See the inner exception for details.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateLanguageDataAsync_ShouldReturn200
+Status      : FAIL
+Code        : 404
+Timestamp   : 2025-09-19 17:09:25
+Input Data  : {"languageDataId":1,"newLanguageId":101,"newReadFlag":true}
+Error       : Language record with ID 1 not found in Dev DB
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetLanguageDataListAsync_Positive_ShouldReturn200
+Status      : FAIL
+Code        : 500
+Timestamp   : 2025-09-19 17:09:28
+Input Data  : {"userId":7}
+Error       : Expected result.Items not to be empty.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteLanguageDataAsync_ShouldReturn200
+Status      : FAIL
+Code        : 404
+Timestamp   : 2025-09-19 17:09:29
+Input Data  : {"languageDataId":1,"deletedBy":7,"reasonText":"Soft delete via test"}
+Error       : Language record with ID 1 not found in Dev DB
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetLanguageDataListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-09-19 17:11:45
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateLanguageDataAsync_ShouldStoreInDevDb
+Status      : PASS
+Code        : 201
+Timestamp   : 2025-09-19 17:11:46
+Input Data  : {"LanguageDataId":0,"UserId":7,"LanguageId":6,"Read":true,"Write":true,"Speak":false,"CreatedBy":null,"EditedBy":null,"IsActive":true,"ReasonToEdit":""}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateLanguageDataAsync_ShouldReturn200
+Status      : FAIL
+Code        : 404
+Timestamp   : 2025-09-19 17:11:46
+Input Data  : {"languageDataId":1,"newLanguageId":6,"newReadFlag":true}
+Error       : Language record with ID 1 not found in Dev DB
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetLanguageDataListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-19 17:11:59
+Input Data  : {"userId":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteLanguageDataAsync_ShouldReturn200
+Status      : FAIL
+Code        : 404
+Timestamp   : 2025-09-19 17:12:00
+Input Data  : {"languageDataId":1,"deletedBy":7,"reasonText":"Soft delete via test"}
+Error       : Language record with ID 1 not found in Dev DB
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetLanguageDataListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-09-19 17:13:42
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteLanguageDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-19 17:13:42
+Input Data  : {"languageDataId":6,"deletedBy":7,"reasonText":"Soft delete via test"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateLanguageDataAsync_ShouldStoreInDevDb
+Status      : PASS
+Code        : 201
+Timestamp   : 2025-09-19 17:13:42
+Input Data  : {"LanguageDataId":0,"UserId":7,"LanguageId":6,"Read":true,"Write":true,"Speak":false,"CreatedBy":null,"EditedBy":null,"IsActive":true,"ReasonToEdit":""}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateLanguageDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-19 17:13:43
+Input Data  : {"LanguageDataId":6,"UserId":4,"LanguageId":6,"Read":true,"Write":true,"Speak":true,"CreatedBy":null,"EditedBy":null,"IsActive":false,"ReasonToEdit":"Updated via integration test"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetLanguageDataListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-19 17:13:43
+Input Data  : {"userId":7}
+--------------------------------------------------
+

@@ -63,3 +63,83 @@ Timestamp   : 2025-09-17 12:42:37
 Input Data  : {"PassportId":7,"UserId":7,"HasPassport":true,"PassportNumber":"PTY9807HJ","Name":"UPDATED_NAME","PlaceOfIssue":"UPDATED_PLACE","IssuedOn":"2025-09-17T06:46:07.522Z","IsActive":true,"ValidityExpired":"2035-09-17T06:46:07.522Z","Ecnrstatus":true,"CreatedBy":null,"EditedBy":7,"ReasonToEdit":"Running Test through Test project"}
 --------------------------------------------------
 
+--------------------------------------------------
+Test Method : DeletePassportDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-19 11:19:47
+Input Data  : {"passportId":7,"deletedBy":7,"reasonText":"Test delete passport"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetPassportDataListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-09-19 11:19:47
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdatePassportDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-19 11:19:47
+Input Data  : {"PassportId":7,"UserId":7,"HasPassport":true,"PassportNumber":"PTY9807HJ","Name":"UPDATED_NAME","PlaceOfIssue":"UPDATED_PLACE","IssuedOn":"2025-09-17T06:46:07.522Z","IsActive":true,"ValidityExpired":"2035-09-17T06:46:07.522Z","Ecnrstatus":true,"CreatedBy":null,"EditedBy":7,"ReasonToEdit":"Running Test through Test project"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreatePassportDataAsync_ShouldStoreInDevDb
+Status      : PASS
+Code        : 201
+Timestamp   : 2025-09-19 11:19:47
+Input Data  : {"PassportId":0,"UserId":7,"HasPassport":true,"PassportNumber":"P8099","Name":"Murali Passport","PlaceOfIssue":"Chennai","IssuedOn":"2020-09-18T15:21:11.5957821Z","IsActive":true,"ValidityExpired":"2030-09-18T15:21:11.5957919Z","Ecnrstatus":true,"CreatedBy":7,"EditedBy":null,"ReasonToEdit":""}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetPassportDataListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-19 11:19:47
+Input Data  : {"userId":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeletePassportDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-19 11:20:47
+Input Data  : {"passportId":7,"deletedBy":7,"reasonText":"Test delete passport"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetPassportDataListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-09-19 11:20:47
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdatePassportDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-19 11:20:47
+Input Data  : {"PassportId":7,"UserId":7,"HasPassport":true,"PassportNumber":"PTY9807HJ","Name":"UPDATED_NAME","PlaceOfIssue":"UPDATED_PLACE","IssuedOn":"2025-09-17T06:46:07.522Z","IsActive":true,"ValidityExpired":"2035-09-17T06:46:07.522Z","Ecnrstatus":true,"CreatedBy":null,"EditedBy":7,"ReasonToEdit":"Running Test through Test project"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreatePassportDataAsync_ShouldStoreInDevDb
+Status      : PASS
+Code        : 201
+Timestamp   : 2025-09-19 11:20:48
+Input Data  : {"PassportId":0,"UserId":7,"HasPassport":true,"PassportNumber":"P8099","Name":"Murali Passport","PlaceOfIssue":"Chennai","IssuedOn":"2020-09-18T15:21:11.5957821Z","IsActive":true,"ValidityExpired":"2030-09-18T15:21:11.5957919Z","Ecnrstatus":true,"CreatedBy":7,"EditedBy":null,"ReasonToEdit":""}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetPassportDataListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-19 11:20:48
+Input Data  : {"userId":7}
+--------------------------------------------------
+

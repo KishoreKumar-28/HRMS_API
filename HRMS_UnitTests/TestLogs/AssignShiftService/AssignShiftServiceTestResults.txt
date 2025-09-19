@@ -1,0 +1,381 @@
+--------------------------------------------------
+Test Method : DeleteAssignShift_ShouldSoftDeleteAndLog
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-18 17:40:20
+Input Data  : {"assignShiftId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetAssignShifts_ShouldFilterById
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-18 17:40:20
+Input Data  : {"assignShiftId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateAssignShift_ShouldWriteAuditLog
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-18 17:40:21
+Input Data  : {"UserId":10,"ShiftId":200,"EffectiveFrom":"2025-09-18T00:00:00Z","EffectiveTo":"2025-09-18T00:00:00Z"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : AddAssignShift_ShouldCreateAuditLogs
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-18 17:40:21
+Input Data  : {"AssignShiftId":0,"UserId":4,"ShiftId":2,"IsActive":true,"CreatedBy":0,"EditedBy":null,"CreatedAt":"2025-09-18T12:10:21.1346226Z","EditedAt":null,"ReasonId":null,"EffectiveFrom":"2025-09-18T00:00:00Z","EffectiveTo":"2025-09-20T00:00:00Z"}
+Error       : An error was generated for warning 'Microsoft.EntityFrameworkCore.Database.Transaction.TransactionIgnoredWarning': Transactions are not supported by the in-memory store. See https://go.microsoft.com/fwlink/?LinkId=800142 This exception can be suppressed or logged by passing event ID 'InMemoryEventId.TransactionIgnoredWarning' to the 'ConfigureWarnings' method in 'DbContext.OnConfiguring' or 'AddDbContext'.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteAssignShift_ShouldSoftDeleteAndLog
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-18 17:41:33
+Input Data  : {"assignShiftId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetAssignShifts_ShouldFilterById
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-18 17:41:33
+Input Data  : {"assignShiftId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateAssignShift_ShouldWriteAuditLog
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-18 17:41:33
+Input Data  : {"UserId":10,"ShiftId":200,"EffectiveFrom":"2025-09-18T00:00:00Z","EffectiveTo":"2025-09-18T00:00:00Z"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : AddAssignShift_ShouldCreateAuditLogs
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-18 17:41:34
+Input Data  : {"AssignShiftId":0,"UserId":4,"ShiftId":2,"IsActive":true,"CreatedBy":0,"EditedBy":null,"CreatedAt":"2025-09-18T12:11:33.986596Z","EditedAt":null,"ReasonId":null,"EffectiveFrom":"2025-09-18T00:00:00Z","EffectiveTo":"2025-09-20T00:00:00Z"}
+Error       : An error was generated for warning 'Microsoft.EntityFrameworkCore.Database.Transaction.TransactionIgnoredWarning': Transactions are not supported by the in-memory store. See https://go.microsoft.com/fwlink/?LinkId=800142 This exception can be suppressed or logged by passing event ID 'InMemoryEventId.TransactionIgnoredWarning' to the 'ConfigureWarnings' method in 'DbContext.OnConfiguring' or 'AddDbContext'.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : AddAssignShift_ShouldCreateAuditLogs
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-18 17:41:46
+Input Data  : {"AssignShiftId":0,"UserId":4,"ShiftId":2,"IsActive":true,"CreatedBy":0,"EditedBy":null,"CreatedAt":"2025-09-18T12:11:43.7820983Z","EditedAt":null,"ReasonId":null,"EffectiveFrom":"2025-09-18T00:00:00Z","EffectiveTo":"2025-09-20T00:00:00Z"}
+Error       : An error was generated for warning 'Microsoft.EntityFrameworkCore.Database.Transaction.TransactionIgnoredWarning': Transactions are not supported by the in-memory store. See https://go.microsoft.com/fwlink/?LinkId=800142 This exception can be suppressed or logged by passing event ID 'InMemoryEventId.TransactionIgnoredWarning' to the 'ConfigureWarnings' method in 'DbContext.OnConfiguring' or 'AddDbContext'.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteAssignShift_ShouldSoftDeleteAndLog
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-18 18:09:57
+Input Data  : {"assignShiftId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetAssignShifts_ShouldFilterById
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-18 18:09:57
+Input Data  : {"assignShiftId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateAssignShift_ShouldWriteAuditLog
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-18 18:09:57
+Input Data  : {"UserId":10,"ShiftId":200,"EffectiveFrom":"2025-09-18T00:00:00Z","EffectiveTo":"2025-09-18T00:00:00Z"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : AddAssignShift_ShouldCreateAuditLogs
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-18 18:09:57
+Input Data  : {"AssignShiftId":0,"UserId":4,"ShiftId":2,"IsActive":true,"CreatedBy":0,"EditedBy":null,"CreatedAt":"2025-09-18T12:39:57.7879032Z","EditedAt":null,"ReasonId":null,"EffectiveFrom":"2025-09-18T00:00:00Z","EffectiveTo":"2025-09-20T00:00:00Z"}
+Error       : An error was generated for warning 'Microsoft.EntityFrameworkCore.Database.Transaction.TransactionIgnoredWarning': Transactions are not supported by the in-memory store. See https://go.microsoft.com/fwlink/?LinkId=800142 This exception can be suppressed or logged by passing event ID 'InMemoryEventId.TransactionIgnoredWarning' to the 'ConfigureWarnings' method in 'DbContext.OnConfiguring' or 'AddDbContext'.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : AddAssignShift_ShouldCreateAuditLogs
+Status      : FAIL
+Http Code   : 500
+Timestamp   : 2025-09-18 18:10:06
+Input Data  : {"AssignShiftId":0,"UserId":4,"ShiftId":2,"IsActive":true,"CreatedBy":0,"EditedBy":null,"CreatedAt":"2025-09-18T12:40:03.9684773Z","EditedAt":null,"ReasonId":null,"EffectiveFrom":"2025-09-18T00:00:00Z","EffectiveTo":"2025-09-20T00:00:00Z"}
+Error       : An error was generated for warning 'Microsoft.EntityFrameworkCore.Database.Transaction.TransactionIgnoredWarning': Transactions are not supported by the in-memory store. See https://go.microsoft.com/fwlink/?LinkId=800142 This exception can be suppressed or logged by passing event ID 'InMemoryEventId.TransactionIgnoredWarning' to the 'ConfigureWarnings' method in 'DbContext.OnConfiguring' or 'AddDbContext'.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteAssignShift_ShouldSoftDeleteAndLog
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-18 18:10:50
+Input Data  : {"assignShiftId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetAssignShifts_ShouldFilterById
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-18 18:10:50
+Input Data  : {"assignShiftId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateAssignShift_ShouldWriteAuditLog
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-18 18:10:50
+Input Data  : {"UserId":10,"ShiftId":200,"EffectiveFrom":"2025-09-18T00:00:00Z","EffectiveTo":"2025-09-18T00:00:00Z"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteAssignShift_ShouldSoftDeleteAndLog
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-18 18:15:37
+Input Data  : {"assignShiftId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetAssignShifts_ShouldFilterById
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-18 18:15:37
+Input Data  : {"assignShiftId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateAssignShift_ShouldWriteAuditLog
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-18 18:15:37
+Input Data  : {"UserId":10,"ShiftId":200,"EffectiveFrom":"2025-09-18T00:00:00Z","EffectiveTo":"2025-09-18T00:00:00Z"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteAssignShift_ShouldSoftDeleteAndLog
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-18 18:17:32
+Input Data  : {"assignShiftId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetAssignShifts_ShouldFilterById
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-18 18:17:32
+Input Data  : {"assignShiftId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateAssignShift_ShouldWriteAuditLog
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-18 18:17:32
+Input Data  : {"UserId":10,"ShiftId":200,"EffectiveFrom":"2025-09-18T00:00:00Z","EffectiveTo":"2025-09-18T00:00:00Z"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteAssignShift_ShouldSoftDeleteAndLog
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-18 18:20:11
+Input Data  : {"assignShiftId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetAssignShifts_ShouldFilterById
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-18 18:20:11
+Input Data  : {"assignShiftId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateAssignShift_ShouldWriteAuditLog
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-18 18:20:11
+Input Data  : {"UserId":10,"ShiftId":200,"EffectiveFrom":"2025-09-18T00:00:00Z","EffectiveTo":"2025-09-18T00:00:00Z"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteAssignShift_ShouldSoftDeleteAndLog
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-18 18:29:53
+Input Data  : {"assignShiftId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetAssignShifts_ShouldFilterById
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-18 18:29:53
+Input Data  : {"assignShiftId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateAssignShift_ShouldWriteAuditLog
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-18 18:29:54
+Input Data  : {"UserId":10,"ShiftId":200,"EffectiveFrom":"2025-09-18T00:00:00Z","EffectiveTo":"2025-09-18T00:00:00Z"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteAssignShift_ShouldSoftDeleteAndLog
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-18 18:33:17
+Input Data  : {"assignShiftId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetAssignShifts_ShouldFilterById
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-18 18:33:17
+Input Data  : {"assignShiftId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateAssignShift_ShouldWriteAuditLog
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-18 18:33:17
+Input Data  : {"UserId":10,"ShiftId":200,"EffectiveFrom":"2025-09-18T00:00:00Z","EffectiveTo":"2025-09-18T00:00:00Z"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteAssignShift_ShouldSoftDeleteAndLog
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-18 18:34:41
+Input Data  : {"assignShiftId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetAssignShifts_ShouldFilterById
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-18 18:34:41
+Input Data  : {"assignShiftId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateAssignShift_ShouldWriteAuditLog
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-18 18:34:41
+Input Data  : {"UserId":10,"ShiftId":200,"EffectiveFrom":"2025-09-18T00:00:00Z","EffectiveTo":"2025-09-18T00:00:00Z"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteAssignShift_ShouldSoftDeleteAndLog
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-18 18:43:44
+Input Data  : {"assignShiftId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetAssignShifts_ShouldFilterById
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-18 18:43:44
+Input Data  : {"assignShiftId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateAssignShift_ShouldWriteAuditLog
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-18 18:43:44
+Input Data  : {"UserId":10,"ShiftId":200,"EffectiveFrom":"2025-09-18T00:00:00Z","EffectiveTo":"2025-09-18T00:00:00Z"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteAssignShift_ShouldSoftDeleteAndLog
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-18 18:46:09
+Input Data  : {"assignShiftId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetAssignShifts_ShouldFilterById
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-18 18:46:09
+Input Data  : {"assignShiftId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateAssignShift_ShouldWriteAuditLog
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-18 18:46:09
+Input Data  : {"UserId":10,"ShiftId":200,"EffectiveFrom":"2025-09-18T00:00:00Z","EffectiveTo":"2025-09-18T00:00:00Z"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteAssignShift_ShouldSoftDeleteAndLog
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-19 11:19:45
+Input Data  : {"assignShiftId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetAssignShifts_ShouldFilterById
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-19 11:19:45
+Input Data  : {"assignShiftId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateAssignShift_ShouldWriteAuditLog
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-19 11:19:46
+Input Data  : {"UserId":10,"ShiftId":200,"EffectiveFrom":"2025-09-19T00:00:00Z","EffectiveTo":"2025-09-19T00:00:00Z"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteAssignShift_ShouldSoftDeleteAndLog
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-19 11:20:45
+Input Data  : {"assignShiftId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetAssignShifts_ShouldFilterById
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-19 11:20:45
+Input Data  : {"assignShiftId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateAssignShift_ShouldWriteAuditLog
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-19 11:20:45
+Input Data  : {"UserId":10,"ShiftId":200,"EffectiveFrom":"2025-09-19T00:00:00Z","EffectiveTo":"2025-09-19T00:00:00Z"}
+--------------------------------------------------
+

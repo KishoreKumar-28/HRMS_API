@@ -85,7 +85,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             _hRMSDbContext.Users.Update(entity);
             await _hRMSDbContext.SaveChangesAsync(ct);
         }
-        public Task<IQueryable<User>> GetUserListQueryable(string searchText = null,
+        public IQueryable<User> GetUserListQueryable(string searchText = null,
             int? companyId = null,
             int? branchId = null,
             int? userId = null,
@@ -123,7 +123,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 );
             }
 
-            return (Task<IQueryable<User>>)query;
+            return (IQueryable<User>)query;
         }
     }
 }
