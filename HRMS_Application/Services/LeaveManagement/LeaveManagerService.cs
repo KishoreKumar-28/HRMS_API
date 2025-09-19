@@ -84,7 +84,6 @@ namespace HRMS_Application.Services.LeaveManagement
             if (!canApply.CanApply)
                 return canApply;
 
-            /*
             LeaveTransactionDto leaveTransaction = new()
             {
                 EmpId = applyLeaveRequest.EmpId,
@@ -94,15 +93,14 @@ namespace HRMS_Application.Services.LeaveManagement
                 NumberOfDays = (short)((toDateTime - fromDateTime).Days + 1),
                 LeaveReason = applyLeaveRequest.LeaveReason,
                 LeaveDetail = applyLeaveRequest.LeaveDetail,
-                IsApproved = null, // Initially not approved will be Null Reject will be false Approve will be true
+                IsApproved = false, // Initially not approved will be Null Reject will be false Approve will be true
                 CreatedBy = applyLeaveRequest.CreatedBy,
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true
             };
 
             await _leaveTransactionService.CreateLeaveTransactionAsync(leaveTransaction);
-            // 3. Notify the employee and their manager about the leave application.
-            */
+            // TODO: Notify the employee and their manager about the leave application.
 
             // 4. Return success or failure status.
             var result = LeaveValidationResult.Valid();
