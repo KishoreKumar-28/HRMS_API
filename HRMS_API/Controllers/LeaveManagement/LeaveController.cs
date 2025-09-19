@@ -101,7 +101,21 @@ namespace HRMS_API.Controllers.LeaveManagement
         }
 
         /// <summary>
-        /// Cancel leave for Employee if the leave is not approved.
+        /// Withdraw leave for Employee if the leave is not approved.
+        /// </summary>
+        /// <param name="id">Leave Transaction Id.</param>
+        /// <returns>HTTP 200</returns>
+        [HttpPost("{id}/withdraw")]
+        public async Task<IActionResult> WithdrawLeave(long id)
+        {
+            int userId = _user.UserIdInt();
+
+            await _leaveManagerService.WithdrawLeave(id, userId);
+            return Ok();
+        }
+
+        /// <summary>
+        /// Cancel leave for Employee if leave has been approved.
         /// </summary>
         /// <param name="id">Leave Transaction Id.</param>
         /// <returns>HTTP 200</returns>
