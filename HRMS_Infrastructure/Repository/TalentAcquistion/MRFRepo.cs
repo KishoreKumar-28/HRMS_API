@@ -68,5 +68,25 @@ namespace HRMS_Infrastructure.Repository.MRF
             _context.Mrfmasters.Update(entity);
             await _context.SaveChangesAsync(ct);
         }
+        public async Task<IEnumerable<Mrfmaster>> GetApprovedMrfByHrvpAndCeoAsync(CancellationToken ct = default)
+        {
+            var query = _context.Mrfmasters
+                .Include(m => m.RequestedByNavigation)
+                .Include(m => m.CreatedByNavigation)
+                .Include(m => m.EditedByNavigation)
+                .Where(m =>
+                    m.MrfstatusHistories.Any(h => h.Status.StatusAction == "Approved"
+                                                  && h.ApprovedByNavigation.Role.RoleName == "HRVP"
+                                                  && h.IsActive == true) &&
+                    m.MrfstatusHistories.Any(h => h.Status.StatusAction == "Approved"
+                                                  && h.ApprovedByNavigation.Role.RoleName == "CEO"
+                                                  && h.IsActive == true))
+                .AsQueryable();
+
+            return await query.ToListAsync(ct);
+        }
+
+
+
     }
 }

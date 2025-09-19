@@ -88,6 +88,8 @@ using HRMS_Infrastructure.Interfaces.TalentAcquisition;
 using HRMS_Infrastructure.Repository.MRF;
 using HRMS_Application.Interfaces.TalentAcquisition;
 using HRMS_Application.Services.MRF;
+using HRMS_Infrastructure.Repository.TalentAcquisition;
+using HRMS_Application.Services.TalentAcquisition;
 
 namespace HRMS_API.Extensions
 {
@@ -188,6 +190,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<ILeaveManagerService, LeaveManagerService>();
             services.AddScoped<IMRFRepo, MrfMasterRepository>();
             services.AddScoped<IMRFService, MRFService>();
+            services.AddScoped<IHRAllocationService, HRAllocationService>();
+            services.AddScoped<IHRAllocationRepo, HRAllocationRepo>();
             services.AddScoped<IAttendancePolicyService, AttendancePolicyService>();
             services.AddScoped<IAttendancePolicyRepository, AttendancePolicyRepository>();
             services.AddScoped<IEmployeeAttendancePolicyService, EmployeeAttendancePolicyService>();

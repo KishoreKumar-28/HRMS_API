@@ -212,5 +212,27 @@ namespace HRMS_Application.Services.MRF
 
             return true;
         }
+        public async Task<IEnumerable<MrfMasterDto>> GetApprovedMrfByHrvpAndCeoAsync(CancellationToken ct = default)
+        {
+            var items = await _repo.GetApprovedMrfByHrvpAndCeoAsync(ct);
+
+            return items.Select(m => new MrfMasterDto
+            {
+                MrfId = m.Mrfid,
+                ReqDate = m.ReqDate,
+                PositionName = m.PositionName,
+                NoOfPositions = m.NoOfPositions,
+                Justification = m.Justification,
+                RequiredBy = m.RequiredBy,
+                IsBudgeted = m.IsBudgeted,
+                CreatedAt = m.CreatedAt,
+                EditedAt = m.EditedAt,
+                IsActive = m.IsActive,
+                RequestedByName = m.RequestedByNavigation?.UserName,
+                CreatedByName = m.CreatedByNavigation?.UserName,
+                EditedByName = m.EditedByNavigation?.UserName
+            }).ToList();
+        }
+
     }
 }

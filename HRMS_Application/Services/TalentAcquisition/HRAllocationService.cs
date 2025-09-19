@@ -1,0 +1,172 @@
+﻿using HRMS_Application.Interfaces.TalentAcquisition;
+using HRMS_Domain.Models.DTOs.TalentAcquisition;
+using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Pagination;
+using HRMS_Infrastructure.Interfaces.Audit;
+using HRMS_Infrastructure.Interfaces.TalentAcquisition;
+using System.Text.Json;
+
+namespace HRMS_Application.Services.TalentAcquisition
+{
+    public class HRAllocationService : IHRAllocationService
+    {
+        private readonly IHRAllocationRepo _repo;
+        private readonly IAuditRepository _auditRepository;
+
+        public HRAllocationService(IHRAllocationRepo repo, IAuditRepository auditRepository)
+        {
+            _repo = repo;
+            _auditRepository = auditRepository;
+        }
+
+        public async Task<PagedResult<HrallocationDto>> GetAllocationListAsync(
+            int pageNo = 1,
+            int pageSize = 10,
+            int? mrfId = null,
+            int? allocatedTo = null,
+            bool? isActive = null,
+            CancellationToken ct = default)
+        {
+            var (allocations, totalCount) = await _repo.GetAllocationListAsync(
+                mrfId, allocatedTo, isActive, pageNo, pageSize, ct);
+
+            var result = allocations.Select(h => new HrallocationDto
+            {
+                AllocationId = h.AllocationId,
+                Mrfid = h.Mrfid,
+                AllocatedTo = h.AllocatedTo,
+                AllocatedToName = h.AllocatedToNavigation?.UserName ?? string.Empty,
+                CreatedBy = h.CreatedBy,
+                CreatedByName = h.CreatedByNavigation?.UserName ?? string.Empty,
+                EditedBy = h.EditedBy,
+                EditedByName = h.EditedByNavigation?.UserName,
+                CreatedAt = h.CreatedAt,
+                EditedAt = h.EditedAt,
+                IsActive = h.IsActive
+            }).ToList();
+
+            return new PagedResult<HrallocationDto>
+            {
+                Items = result,
+                TotalCount = totalCount,
+                PageNo = pageNo,
+                PageSize = pageSize
+            };
+        }
+
+        public async Task<bool> CreateAllocationAsync(HrallocationInDto dto, int loggedInUserId, CancellationToken ct = default)
+        {
+            var entity = new Hrallocation
+            {
+                Mrfid = dto.Mrfid,
+                AllocatedTo = dto.AllocatedTo,
+                CreatedBy = loggedInUserId,
+                CreatedAt = DateTime.UtcNow,
+                IsActive = dto.IsActive ?? true
+            };
+
+            await _repo.SaveAsync(entity, ct);
+
+            await _auditRepository.AddAsync(
+                nameof(Hrallocation),
+                entity.AllocationId.ToString(),
+                null,
+                entity,
+                "Created HR allocation",
+                loggedInUserId,
+                ct);
+
+            return true;
+        }
+
+        public async Task<bool> UpdateAllocationAsync(HrallocationInDto dto, int loggedInUserId, CancellationToken ct = default)
+        {
+            if (!dto.AllocationId.HasValue) throw new ArgumentException("AllocationId is required for update.");
+
+            var entity = await _repo.GetByIdAsync(dto.AllocationId.Value, ct);
+            if (entity == null) throw new KeyNotFoundException($"AllocationId {dto.AllocationId.Value} not found.");
+
+            var oldSnapshot = JsonSerializer.Serialize(entity);
+
+            entity.Mrfid = dto.Mrfid;
+            entity.AllocatedTo = dto.AllocatedTo;
+            entity.IsActive = dto.IsActive ?? entity.IsActive;
+            entity.EditedBy = loggedInUserId;
+            entity.EditedAt = DateTime.UtcNow;
+
+            await _repo.UpdateAsync(entity, ct);
+
+            var newSnapshot = JsonSerializer.Serialize(entity);
+            await _auditRepository.AddAsync(
+                nameof(Hrallocation),
+                entity.AllocationId.ToString(),
+                oldSnapshot,
+                newSnapshot,
+                "Updated HR allocation",
+                loggedInUserId,
+                ct);
+
+            return true;
+        }
+
+        public async Task<bool> DeleteAllocationAsync(int allocationId, int loggedInUserId, CancellationToken ct = default)
+        {
+            var entity = await _repo.GetByIdAsync(allocationId, ct);
+            if (entity == null) throw new KeyNotFoundException($"AllocationId {allocationId} not found.");
+
+            var oldSnapshot = JsonSerializer.Serialize(entity);
+
+            entity.IsActive = false;
+            entity.EditedBy = loggedInUserId;
+            entity.EditedAt = DateTime.UtcNow;
+
+            await _repo.UpdateAsync(entity, ct);
+
+            var newSnapshot = JsonSerializer.Serialize(entity);
+            await _auditRepository.AddAsync(
+                nameof(Hrallocation),
+                entity.AllocationId.ToString(),
+                oldSnapshot,
+                newSnapshot,
+                "Soft deleted HR allocation",
+                loggedInUserId,
+                ct);
+
+            return true;
+        }
+        public async Task<PagedResult<AllocationWithMrfDto>> GetAllocationsForUserAsync(
+      int loggedUserId, int pageNo, int pageSize, string? searchText = null, CancellationToken ct = default)
+        {
+            var (items, totalCount) = await _repo.GetAllocationsForUserAsync(loggedUserId, pageNo, pageSize, searchText, ct);
+
+            var result = items.Select(a => new AllocationWithMrfDto
+            {
+                AllocationId = a.AllocationId,
+                MrfId = a.Mrfid,
+                AllocatedTo = a.AllocatedTo,
+                CreatedAt = a.CreatedAt,
+                IsActive = a.IsActive,
+
+                // From MRF Master
+                ReqDate = a.Mrf.ReqDate,
+                PositionName = a.Mrf.PositionName,
+                NoOfPositions = a.Mrf.NoOfPositions,
+                Justification = a.Mrf.Justification,
+                RequiredBy = a.Mrf.RequiredBy,
+                IsBudgeted = a.Mrf.IsBudgeted,
+                RequestedByName = a.Mrf.RequestedByNavigation?.UserName,
+                CreatedByName = a.Mrf.CreatedByNavigation?.UserName,
+                EditedByName = a.Mrf.EditedByNavigation?.UserName
+            });
+
+            return new PagedResult<AllocationWithMrfDto>
+            {
+                Items = result,
+                TotalCount = totalCount,
+                PageNo = pageNo,
+                PageSize = pageSize
+            };
+        }
+
+    }
+}

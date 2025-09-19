@@ -81,6 +81,16 @@ namespace HRMS_API.Controllers.MRF
             await _service.UpdateMrfStatusAsync(mrfId, false, loggedInUserId, ct);
             return Ok(new { Message = "MRF rejected successfully." });
         }
+        [HttpGet("approved/hrvp-ceo")]
+        public async Task<IActionResult> GetApprovedByHrvpAndCeo(CancellationToken ct = default)
+        {
+            var result = await _service.GetApprovedMrfByHrvpAndCeoAsync(ct);
+
+            if (!result.Any())
+                return NotFound("No MRFs approved by both HRVP and CEO.");
+
+            return Ok(result);
+        }
 
     }
 }
