@@ -27,21 +27,12 @@ namespace HRMS_API.Controllers
         public async Task<IActionResult> CreateEventType([FromBody] EventTypeDto dto, CancellationToken cancellationToken = default)
         {
             if (dto == null)
-            {
-                AppLogger.Warn($"[Controller] CreateEventType failed: dto was null. User={_user.UserIdInt()}");
                 return BadRequest("Invalid event type data");
-            }
 
             var userId = _user.UserIdInt();
-            if (userId <= 0)
-            {
-                AppLogger.Warn($"[Controller] Unauthorized CreateEventType attempt. Token invalid.");
-                return Unauthorized("Invalid user information in token");
-            }
+            var companyId = _user.CompanyId();
 
-            var id = await _service.CreateEventType(dto, userId, cancellationToken);
-            AppLogger.Info($"[Controller] EventType {id} created by User={userId}");
-
+            var id = await _service.CreateEventType(dto, userId, companyId, cancellationToken);
             return StatusCode(StatusCodes.Status201Created, new { EventTypeId = id, Message = "EventType created successfully" });
         }
 
@@ -49,46 +40,30 @@ namespace HRMS_API.Controllers
         [Authorize(Roles = "HR,HR Manager")]
         public async Task<IActionResult> UpdateEventType(short id, [FromBody] EventTypeDto dto, CancellationToken cancellationToken = default)
         {
-            if (dto == null)
-            {
-                AppLogger.Warn($"[Controller] UpdateEventType failed: dto was null. EventType={id}, User={_user.UserIdInt()}");
-                return BadRequest("Invalid event type data");
-            }
-
             var userId = _user.UserIdInt();
-            if (userId <= 0)
-            {
-                AppLogger.Warn($"[Controller] Unauthorized UpdateEventType attempt for EventType={id}");
-                return Unauthorized("Invalid user information in token");
-            }
+            var companyId = _user.CompanyId();
 
-            await _service.UpdateEventType(id, dto, userId, cancellationToken);
-            AppLogger.Info($"[Controller] EventType {id} updated by User={userId}");
-
+            await _service.UpdateEventType(id, dto, userId, companyId, cancellationToken);
             return Ok("EventType updated successfully");
         }
 
         [HttpGet("get/{id}")]
         public async Task<IActionResult> GetEventTypeById(short id, CancellationToken cancellationToken = default)
         {
-            var eventType = await _service.GetEventTypeById(id, cancellationToken);
+            var companyId = _user.CompanyId();
 
+            var eventType = await _service.GetEventTypeById(id, companyId, cancellationToken);
             if (eventType == null)
-            {
-                AppLogger.Warn($"[Controller] EventType {id} not found");
                 return NotFound("EventType not found");
-            }
 
-            AppLogger.Info($"[Controller] EventType {id} retrieved successfully");
             return Ok(eventType);
         }
 
-        [HttpGet("get-all/{companyId}")]
-        public async Task<IActionResult> GetAllEventTypes(Guid companyId, CancellationToken cancellationToken = default)
+        [HttpGet("get-all")]
+        public async Task<IActionResult> GetAllEventTypes(CancellationToken cancellationToken = default)
         {
+            var companyId = _user.CompanyId();
             var eventTypes = await _service.GetAllEventTypes(companyId, cancellationToken);
-
-            AppLogger.Info($"[Controller] Retrieved {eventTypes.Count()} EventTypes for Company={companyId} by User={_user.UserIdInt()}");
             return Ok(eventTypes);
         }
 
@@ -97,15 +72,9 @@ namespace HRMS_API.Controllers
         public async Task<IActionResult> DeleteEventType(short id, CancellationToken cancellationToken = default)
         {
             var userId = _user.UserIdInt();
-            if (userId <= 0)
-            {
-                AppLogger.Warn($"[Controller] Unauthorized DeleteEventType attempt for EventType={id}");
-                return Unauthorized("Invalid user information in token");
-            }
+            var companyId = _user.CompanyId();
 
-            await _service.DeleteEventType(id, userId, cancellationToken);
-            AppLogger.Info($"[Controller] EventType {id} deleted by User={userId}");
-
+            await _service.DeleteEventType(id, userId, companyId, cancellationToken);
             return Ok("EventType deleted successfully");
         }
     }

@@ -38,10 +38,13 @@ namespace HRMS_Application.Services.Events
                 radiusMeters: dto.RadiusMeters ?? 0
             );
 
+            var companyId = _currentUser.CompanyId();
+            var branchId = _currentUser.BranchId();
+
             var entity = new Event
             {
-                CompanyId = dto.CompanyId,
-                BranchId = dto.BranchId,
+                CompanyId = companyId,
+                BranchId = (short?)branchId,
                 UserId = userId,
                 Title = dto.Title,
                 Description = dto.Description,
@@ -82,6 +85,10 @@ namespace HRMS_Application.Services.Events
             var existing = await _repo.GetEventById(eventId, cancellationToken);
             if (existing == null)
                 throw new KeyNotFoundException("Event not found");
+
+            var currentCompanyId = _currentUser.CompanyId();
+            if (existing.CompanyId != currentCompanyId)
+                throw new UnauthorizedAccessException("You cannot update events outside your company");
 
             if (dto.StartTime >= dto.EndTime)
                 throw new ArgumentException("Start time must be before End time");
@@ -131,6 +138,10 @@ namespace HRMS_Application.Services.Events
             if (existing == null)
                 throw new KeyNotFoundException("Event not found");
 
+            var currentCompanyId = _currentUser.CompanyId();
+            if (existing.CompanyId != currentCompanyId)
+                throw new UnauthorizedAccessException("You cannot delete events outside your company");
+
             var oldData = JsonSerializer.Serialize(existing, JsonOpts);
 
             existing.IsActive = false;
@@ -158,6 +169,10 @@ namespace HRMS_Application.Services.Events
             var entity = await _repo.GetEventById(eventId, cancellationToken);
             if (entity == null) return null;
 
+            var currentCompanyId = _currentUser.CompanyId();
+            if (entity.CompanyId != currentCompanyId)
+                throw new UnauthorizedAccessException("You cannot access events outside your company");
+
             AppLogger.Info($"[Service] Event {eventId} retrieved");
 
             return new EventDto
@@ -182,11 +197,15 @@ namespace HRMS_Application.Services.Events
 
         public async Task<IEnumerable<EventDto>> GetAllEvents(CancellationToken cancellationToken = default)
         {
+            var currentCompanyId = _currentUser.CompanyId();
             var entities = await _repo.GetAllEvents(cancellationToken);
 
-            AppLogger.Info($"[Service] All events retrieved (Count={entities.Count()})");
+            // filter by company
+            var filtered = entities.Where(e => e.CompanyId == currentCompanyId);
 
-            return entities.Select(entity => new EventDto
+            AppLogger.Info($"[Service] Events retrieved for Company={currentCompanyId} (Count={filtered.Count()})");
+
+            return filtered.Select(entity => new EventDto
             {
                 EventId = entity.EventId,
                 CompanyId = entity.CompanyId,

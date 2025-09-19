@@ -20,11 +20,11 @@ namespace HRMS_Application.Services.Events
             _auditRepo = auditRepo;
         }
 
-        public async Task<short> CreateEventType(EventTypeDto dto, int userId, CancellationToken cancellationToken = default)
+        public async Task<short> CreateEventType(EventTypeDto dto, int userId, Guid companyId, CancellationToken cancellationToken = default)
         {
             var entity = new EventType
             {
-                CompanyId = dto.CompanyId,
+                CompanyId = companyId,
                 EventName = dto.EventName,
                 EventAuditLog = dto.EventAuditLog,
                 CreatedAt = DateTime.UtcNow,
@@ -41,18 +41,18 @@ namespace HRMS_Application.Services.Events
                 Action = "CREATE",
                 Changes = JsonSerializer.Serialize(dto, JsonOpts),
                 UserId = userId,
-                CompanyId = dto.CompanyId,
+                CompanyId = companyId,
             }, cancellationToken);
 
-            AppLogger.Info($"[Service] EventType {newId} created by User={userId}");
-
+            AppLogger.Info($"[Service] EventType {newId} created by User={userId}, Company={companyId}");
             return newId;
         }
 
-        public async Task UpdateEventType(short id, EventTypeDto dto, int userId, CancellationToken cancellationToken = default)
+        public async Task UpdateEventType(short id, EventTypeDto dto, int userId, Guid companyId, CancellationToken cancellationToken = default)
         {
             var entity = await _repository.GetByIdAsync(id, cancellationToken);
-            if (entity == null) throw new KeyNotFoundException("EventType not found");
+            if (entity == null || entity.CompanyId != companyId)
+                throw new KeyNotFoundException("EventType not found for this company");
 
             var oldData = JsonSerializer.Serialize(entity, JsonOpts);
 
@@ -70,18 +70,19 @@ namespace HRMS_Application.Services.Events
                 Action = "UPDATE",
                 Changes = JsonSerializer.Serialize(new { Old = oldData, New = dto }, JsonOpts),
                 UserId = userId,
-                CompanyId = entity.CompanyId,
+                CompanyId = companyId,
             }, cancellationToken);
 
-            AppLogger.Info($"[Service] EventType {id} updated by User={userId}");
+            AppLogger.Info($"[Service] EventType {id} updated by User={userId}, Company={companyId}");
         }
 
-        public async Task<EventTypeDto?> GetEventTypeById(short id, CancellationToken cancellationToken = default)
+        public async Task<EventTypeDto?> GetEventTypeById(short id, Guid companyId, CancellationToken cancellationToken = default)
         {
             var entity = await _repository.GetByIdAsync(id, cancellationToken);
-            if (entity == null) return null;
+            if (entity == null || entity.CompanyId != companyId)
+                return null;
 
-            AppLogger.Info($"[Service] EventType {id} retrieved");
+            AppLogger.Info($"[Service] EventType {id} retrieved for Company={companyId}");
 
             return new EventTypeDto
             {
@@ -101,7 +102,7 @@ namespace HRMS_Application.Services.Events
         {
             var entities = await _repository.GetAllAsync(companyId, cancellationToken);
 
-            AppLogger.Info($"[Service] All EventTypes retrieved (Count={entities.Count()})");
+            AppLogger.Info($"[Service] All EventTypes retrieved (Count={entities.Count()}) for Company={companyId}");
 
             return entities.Select(entity => new EventTypeDto
             {
@@ -117,10 +118,11 @@ namespace HRMS_Application.Services.Events
             });
         }
 
-        public async Task DeleteEventType(short id, int userId, CancellationToken cancellationToken = default)
+        public async Task DeleteEventType(short id, int userId, Guid companyId, CancellationToken cancellationToken = default)
         {
             var entity = await _repository.GetByIdAsync(id, cancellationToken);
-            if (entity == null) throw new KeyNotFoundException("EventType not found");
+            if (entity == null || entity.CompanyId != companyId)
+                throw new KeyNotFoundException("EventType not found for this company");
 
             var oldData = JsonSerializer.Serialize(entity, JsonOpts);
 
@@ -133,10 +135,10 @@ namespace HRMS_Application.Services.Events
                 Action = "DELETE",
                 Changes = JsonSerializer.Serialize(new { Old = oldData }, JsonOpts),
                 UserId = userId,
-                CompanyId = entity.CompanyId,
+                CompanyId = companyId,
             }, cancellationToken);
 
-            AppLogger.Info($"[Service] EventType {id} deleted by User={userId}");
+            AppLogger.Info($"[Service] EventType {id} deleted by User={userId}, Company={companyId}");
         }
     }
 }
