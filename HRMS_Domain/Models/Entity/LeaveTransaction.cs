@@ -21,9 +21,9 @@ public partial class LeaveTransaction
 
     public string? LeaveDetail { get; set; }
 
-    public bool IsApproved { get; set; }
+    public int LeaveStatus { get; set; }
 
-    public int? ApprovedBy { get; set; }
+    public int? StatusChangedBy { get; set; }
 
     public bool IsActive { get; set; }
 

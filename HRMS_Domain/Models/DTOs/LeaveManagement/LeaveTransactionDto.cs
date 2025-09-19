@@ -18,9 +18,9 @@
 
         public string? LeaveDetail { get; set; }
 
-        public bool IsApproved { get; set; }
+        public string LeaveStatus { get; set; } = null!;
 
-        public int? ApprovedBy { get; set; }
+        public int? StatusChangedBy { get; set; }
 
         public bool IsActive { get; set; }
 

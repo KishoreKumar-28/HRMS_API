@@ -37,6 +37,8 @@ public partial class Mrfmaster
 
     public virtual User? EditedByNavigation { get; set; }
 
+    public virtual ICollection<Hrallocation> Hrallocations { get; set; } = new List<Hrallocation>();
+
     public virtual ICollection<MrfstatusHistory> MrfstatusHistories { get; set; } = new List<MrfstatusHistory>();
 
     public virtual User RequestedByNavigation { get; set; } = null!;
