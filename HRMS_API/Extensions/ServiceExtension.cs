@@ -68,6 +68,10 @@ using HRMS_Application.Interfaces.UserManagement.CoreSkillsService;
 using HRMS_Application.Interfaces.UserManagement.EmployeeAchievementService;
 using HRMS_Application.Interfaces.UserManagement.EmployeeBankInfoService;
 using HRMS_Application.Interfaces.UserManagement.EmployeeReferenceService;
+using HRMS_Infrastructure.Interfaces.QuarterMasterRepository;
+using HRMS_Infrastructure.Repository.QuarterMasterRepository;
+using HRMS_Application.Interfaces.QuarterMasterService;
+using HRMS_Application.Services.QuarterMasterService;
 
 namespace HRMS_API.Extensions
 {
@@ -157,6 +161,9 @@ namespace HRMS_API.Extensions
             services.AddScoped<ILeaveEntitlementRepository, LeaveEntitlementRepository>();
             services.AddScoped<ILeaveEntitlementService, LeaveEntitlementService>();
             services.AddScoped<ILeaveManagerService, LeaveManagerService>();
+
+            services.AddScoped<IQuarterMasterRepository, QuarterMasterRepository>();
+            services.AddScoped<IQuarterMasterService, QuarterMasterService>();
             return services;
         }
 

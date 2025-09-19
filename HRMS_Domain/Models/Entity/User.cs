@@ -81,7 +81,9 @@ public partial class User
 
     public virtual ICollection<AttendancePunch> AttendancePunchUsers { get; set; } = new List<AttendancePunch>();
 
-    public virtual ICollection<AttendanceRegularization> AttendanceRegularizations { get; set; } = new List<AttendanceRegularization>();
+    public virtual ICollection<AttendanceRegularization> AttendanceRegularizationReviewerUsers { get; set; } = new List<AttendanceRegularization>();
+
+    public virtual ICollection<AttendanceRegularization> AttendanceRegularizationUsers { get; set; } = new List<AttendanceRegularization>();
 
     public virtual ICollection<AttendanceStatusMaster> AttendanceStatusMasterCreatedByNavigations { get; set; } = new List<AttendanceStatusMaster>();
 
@@ -290,6 +292,14 @@ public partial class User
     public virtual ICollection<PunchTypeMaster> PunchTypeMasterCreatedByNavigations { get; set; } = new List<PunchTypeMaster>();
 
     public virtual ICollection<PunchTypeMaster> PunchTypeMasterEditedByNavigations { get; set; } = new List<PunchTypeMaster>();
+
+    public virtual ICollection<QuarterMaster> QuarterMasterCreatedByNavigations { get; set; } = new List<QuarterMaster>();
+
+    public virtual ICollection<QuarterMaster> QuarterMasterEditedByNavigations { get; set; } = new List<QuarterMaster>();
+
+    public virtual ICollection<QuarterlyGoal> QuarterlyGoalCreatedByNavigations { get; set; } = new List<QuarterlyGoal>();
+
+    public virtual ICollection<QuarterlyGoal> QuarterlyGoalEditedByNavigations { get; set; } = new List<QuarterlyGoal>();
 
     public virtual ICollection<RegularizationTypeMaster> RegularizationTypeMasterCreatedByNavigations { get; set; } = new List<RegularizationTypeMaster>();
 

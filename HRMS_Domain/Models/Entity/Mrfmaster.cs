@@ -21,7 +21,7 @@ public partial class Mrfmaster
 
     public bool IsBudgeted { get; set; }
 
-    public int? ReasonId { get; set; }
+    public long? ReasonId { get; set; }
 
     public int CreatedBy { get; set; }
 
