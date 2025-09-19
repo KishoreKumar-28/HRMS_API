@@ -26,6 +26,10 @@ namespace HRMS_Application.Services.LeaveManagement
             DateTime fromDateTime = applyLeaveRequest.FromDate.ToDateTime(TimeOnly.MinValue);
             DateTime toDateTime = applyLeaveRequest.ToDate.ToDateTime(TimeOnly.MinValue);
 
+            // Leave reason validation
+            if (string.IsNullOrWhiteSpace(applyLeaveRequest.LeaveReason) || applyLeaveRequest.LeaveReason.Length < 3)
+                return false;
+
             bool canApply = await CanApplyLeave(applyLeaveRequest.EmpId, applyLeaveRequest.FromDate, applyLeaveRequest.ToDate, applyLeaveRequest.LeaveTypeId);
 
             // TODO: Validate any required attachments or documentation for certain leave types (e.g., medical certificate for sick leave).
