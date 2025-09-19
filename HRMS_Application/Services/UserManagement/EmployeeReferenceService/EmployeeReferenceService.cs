@@ -1,5 +1,4 @@
-﻿using HRMS_Application.Interfaces.EmployeeReferenceService;
-using HRMS_Domain.Constants;
+﻿using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.EmployeeReference;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Logging;
@@ -8,6 +7,7 @@ using HRMS_Infrastructure.Interfaces.Audit;
 using System.Text.Json;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.UserManagement.EmployeeReferenceRepository;
+using HRMS_Application.Interfaces.UserManagement.EmployeeReferenceService;
 
 namespace HRMS_Application.Services.UserManagement.EmployeeReferenceService
 {

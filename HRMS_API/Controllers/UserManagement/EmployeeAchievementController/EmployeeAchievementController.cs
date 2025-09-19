@@ -1,11 +1,11 @@
-﻿using HRMS_Application.Interfaces.EmployeeAchievementService;
+﻿using HRMS_Application.Interfaces.UserManagement.EmployeeAchievementService;
 using HRMS_Domain.Models.DTOs.EmployeeAchievement;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
-namespace HRMS_API.Controllers.EmployeeAchievementController
+namespace HRMS_API.Controllers.UserManagement.EmployeeAchievementController
 {
     [Authorize]
     [Route("api/[controller]")]

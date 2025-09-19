@@ -7,7 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace HRMS_Application.Interfaces.EmployeeAchievementService
+namespace HRMS_Application.Interfaces.UserManagement.EmployeeAchievementService
 {
     public interface IEmployeeAchievementService
     {

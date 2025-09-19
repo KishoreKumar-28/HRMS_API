@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace HRMS_Application.Interfaces.EmployeeReferenceService
+namespace HRMS_Application.Interfaces.UserManagement.EmployeeReferenceService
 {
     public interface IEmployeeReferenceService
     {

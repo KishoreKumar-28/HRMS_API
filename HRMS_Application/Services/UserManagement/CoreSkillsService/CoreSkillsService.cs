@@ -1,5 +1,4 @@
-﻿using HRMS_Application.Interfaces.CoreSkillsService;
-using HRMS_Domain.Constants;
+﻿using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.CoreSkills;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Logging;
@@ -7,6 +6,7 @@ using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Audit;
 using System.Text.Json;
 using HRMS_Infrastructure.Interfaces.UserManagement.CoreSkillsRepository;
+using HRMS_Application.Interfaces.UserManagement.CoreSkillsService;
 
 namespace HRMS_Application.Services.UserManagement.CoreSkillsService
 {

@@ -1,13 +1,8 @@
 ﻿using HRMS_Application.Interfaces.AssignShift;
 using HRMS_Application.Interfaces.Attendance;
 using HRMS_Application.Interfaces.Auth;
-using HRMS_Application.Interfaces.CertificationCourse;
 using HRMS_Application.Interfaces.CompanyBranch;
 using HRMS_Application.Interfaces.CompanyBranchAddressService;
-using HRMS_Application.Interfaces.CoreSkillsService;
-using HRMS_Application.Interfaces.EmployeeAchievementService;
-using HRMS_Application.Interfaces.EmployeeBankInfoService;
-using HRMS_Application.Interfaces.EmployeeReferenceService;
 using HRMS_Application.Interfaces.HolidayService;
 using HRMS_Application.Interfaces.ICompanyService;
 using HRMS_Application.Interfaces.LeaveManagement;
@@ -46,7 +41,6 @@ using HRMS_Infrastructure.Repository.LeaveManagement;
 using HRMS_Infrastructure.Repository.Masters;
 using HRMS_Infrastructure.Repository.UserManagement;
 using Microsoft.Extensions.DependencyInjection;
-using HRMS_Application.Interfaces.EmployeeBankInfoService;
 using HRMS_Infrastructure.Interfaces.FileUploadRepository;
 using HRMS_Infrastructure.Repository.FileUploadRepository;
 using HRMS_Application.Interfaces.FileUploadService;
@@ -69,6 +63,11 @@ using HRMS_Application.Services.UserManagement.CoreSkillsService;
 using HRMS_Application.Services.UserManagement.EmployeeAchievementService;
 using HRMS_Application.Services.UserManagement.EmployeeBankInfoService;
 using HRMS_Application.Services.UserManagement.EmployeeReferenceService;
+using HRMS_Application.Interfaces.UserManagement.CertificationCourse;
+using HRMS_Application.Interfaces.UserManagement.CoreSkillsService;
+using HRMS_Application.Interfaces.UserManagement.EmployeeAchievementService;
+using HRMS_Application.Interfaces.UserManagement.EmployeeBankInfoService;
+using HRMS_Application.Interfaces.UserManagement.EmployeeReferenceService;
 
 namespace HRMS_API.Extensions
 {

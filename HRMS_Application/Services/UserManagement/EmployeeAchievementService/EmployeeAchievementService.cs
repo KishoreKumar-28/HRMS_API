@@ -1,4 +1,4 @@
-﻿using HRMS_Application.Interfaces.EmployeeAchievementService;
+﻿using HRMS_Application.Interfaces.UserManagement.EmployeeAchievementService;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.CertificationCourse;
 using HRMS_Domain.Models.DTOs.EmployeeAchievement;

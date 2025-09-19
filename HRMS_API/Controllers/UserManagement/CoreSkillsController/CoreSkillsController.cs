@@ -1,11 +1,11 @@
-﻿using HRMS_Application.Interfaces.CoreSkillsService;
+﻿using HRMS_Application.Interfaces.UserManagement.CoreSkillsService;
 using HRMS_Domain.Models.DTOs.CoreSkills;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
-namespace HRMS_API.Controllers.CoreSkillsController
+namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
 {
     [Authorize]
     [Route("api/[controller]")]

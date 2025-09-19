@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace HRMS_Application.Interfaces.CoreSkillsService
+namespace HRMS_Application.Interfaces.UserManagement.CoreSkillsService
 {
     public interface ICoreSkillsService
     {

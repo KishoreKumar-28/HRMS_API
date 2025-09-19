@@ -7,7 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace HRMS_Application.Interfaces.EmployeeBankInfoService
+namespace HRMS_Application.Interfaces.UserManagement.EmployeeBankInfoService
 {
     public interface IEmployeeBankInfoService
     {

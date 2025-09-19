@@ -1,4 +1,4 @@
-﻿using HRMS_Application.Interfaces.CertificationCourse;
+﻿using HRMS_Application.Interfaces.UserManagement.CertificationCourse;
 using HRMS_Domain.Models.DTOs.CertificationCourse;
 using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Utilities.JWT;

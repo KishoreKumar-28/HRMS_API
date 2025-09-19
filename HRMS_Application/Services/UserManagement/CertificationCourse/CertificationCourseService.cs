@@ -1,4 +1,4 @@
-﻿using HRMS_Application.Interfaces.CertificationCourse;
+﻿using HRMS_Application.Interfaces.UserManagement.CertificationCourse;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.CertificationCourse;
 using HRMS_Domain.Models.Entity;

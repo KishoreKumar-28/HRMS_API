@@ -1,32 +1,34 @@
-﻿using HRMS_Application.Interfaces.EmployeeBankInfoService;
-using HRMS_Domain.Models.DTOs.EmployeeBank;
+﻿using HRMS_Application.Interfaces.UserManagement.EmployeeReferenceService;
+using HRMS_Domain.Models.DTOs.EmployeeReference;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
-namespace HRMS_API.Controllers.EmployeeBankInfoController
+namespace HRMS_API.Controllers.UserManagement.EmployeeReferenceController
 {
     [Authorize]
     [Route("api/[controller]")]
     [ApiController]
-    public class EmployeeBankInfoController : ControllerBase
+    public class EmployeeReferenceController : ControllerBase
     {
-        private readonly IEmployeeBankInfoService _service;
+        private readonly IEmployeeReferenceService _service;
         private readonly CurrentUserAccessor _user;
 
-        public EmployeeBankInfoController(IEmployeeBankInfoService service, CurrentUserAccessor user)
+        public EmployeeReferenceController(IEmployeeReferenceService service, CurrentUserAccessor user)
         {
             _service = service;
             _user = user;
         }
 
-        [HttpPost()]
+        [HttpPost]
+        [Authorize]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Add([FromBody] EmployeeBankInfoDto dto, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> Add([FromBody] EmployeeReferenceDto dto, CancellationToken cancellationToken)
         {
             if (dto == null)
             {
@@ -37,16 +39,17 @@ namespace HRMS_API.Controllers.EmployeeBankInfoController
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            await _service.AddEmployeeBankInfo(dto, userId, cancellationToken);
+            await _service.AddEmployeeReference(dto, userId, cancellationToken);
             return StatusCode(StatusCodes.Status201Created);
         }
 
-        [HttpPut]        
+        [HttpPut]
+        [Authorize]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Update([FromBody] EmployeeBankInfoDto dto, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> Update([FromBody] EmployeeReferenceDto dto, CancellationToken cancellationToken)
         {
             if (dto == null)
             {
@@ -57,85 +60,94 @@ namespace HRMS_API.Controllers.EmployeeBankInfoController
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            await _service.UpdateEmployeeBankInfo(dto, userId, cancellationToken);
+            await _service.UpdateEmployeeReference(dto, userId, cancellationToken);
             return Ok();
         }
 
         [HttpGet]
+        [Authorize]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Get([FromQuery] int? bankInfoId = null, int pageNumber = 1, int pageSize = 10,  CancellationToken cancellationToken = default)
+        public async Task<IActionResult> Get([FromQuery] int? referenceId = null, int pageNumber = 1, int pageSize = 10, CancellationToken cancellationToken = default)
         {
             var userId = _user.UserIdInt();
             if (userId <= 0)
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            var result = await _service.GetEmployeeBankInfosAsync(userId, bankInfoId, pageNumber, pageSize, cancellationToken);
+            var result = await _service.GetEmployeeReferences(userId, referenceId, pageNumber, pageSize, cancellationToken);
             return Ok(result);
         }
 
-        [HttpDelete]
+        [HttpDelete("{referenceId}")]
+        [Authorize]
+        [Authorize]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Delete([FromQuery] int bankInfoId, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> Delete(int referenceId, CancellationToken cancellationToken = default)
         {
-            if (bankInfoId <= 0)
+            if (referenceId <= 0)
             {
-                return BadRequest("Invalid bankInfoId");
+                throw new ArgumentNullException(nameof(referenceId));
             }
             var userId = _user.UserIdInt();
             if (userId <= 0)
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            await _service.DeleteEmployeeBankInfo(bankInfoId, userId, cancellationToken);
-            return StatusCode(StatusCodes.Status204NoContent);
+            await _service.DeleteEmployeeReference(referenceId, userId, cancellationToken);
+            return NoContent();
         }
 
+        // HR use
         [HttpPatch("status")]
-        [Authorize(Roles = "HR Manager")]
-        [ProducesResponseType(StatusCodes.Status201Created)]
+        [Authorize(Roles = "HR")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> UpdateStatus([FromQuery] int bankInfoId, [FromQuery] int statusId, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> UpdateStatus([FromQuery] int referenceId, [FromQuery] int statusId, CancellationToken cancellationToken = default)
         {
-            if (bankInfoId <= 0)
+            if (referenceId <= 0)
             {
-                return BadRequest("Invalid bankInfoId");
+                throw new ArgumentException("ReferenceId must be greater than zero", nameof(referenceId));
+            }
+            if (statusId <= 0)
+            {
+                throw new ArgumentException("StatusId must be greater than zero", nameof(statusId));
             }
             var userId = _user.UserIdInt();
             if (userId <= 0)
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            await _service.UpdateEmployeeBankStatus(bankInfoId, statusId, userId, cancellationToken);
+            await _service.UpdateEmployeeReferenceStatus(referenceId, statusId, userId, cancellationToken);
             return Ok();
         }
 
-        [Authorize(Roles = "HR Manager")]
+        // HR use
         [HttpGet("by-status")]
-        [ProducesResponseType(StatusCodes.Status201Created)]
+        [Authorize(Roles = "HR")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> GetByStatus([FromQuery] int? bankInfoId, [FromQuery] int statusId, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> GetEmployeeReferenceByStatus([FromQuery] int? referenceId, [FromQuery]int statusId, CancellationToken cancellationToken = default)
         {
             if (statusId <= 0)
             {
-                return BadRequest("Invalid statusId");
+                throw new ArgumentException("StatusId must be greater than zero", nameof(statusId));
             }
             var userId = _user.UserIdInt();
             if (userId <= 0)
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            var result = await _service.GetEmployeeBanksByStatus(bankInfoId, statusId, userId, cancellationToken);
+            var result = await _service.GetEmployeeReferenceByStatus(referenceId, statusId, userId, cancellationToken);
             return Ok(result);
         }
     }
