@@ -45,6 +45,8 @@ public partial class Company
 
     public virtual ICollection<PasswordResetToken> PasswordResetTokens { get; set; } = new List<PasswordResetToken>();
 
+    public virtual ICollection<QuarterMaster> QuarterMasters { get; set; } = new List<QuarterMaster>();
+
     public virtual ICollection<Role> Roles { get; set; } = new List<Role>();
 
     public virtual ICollection<Team> Teams { get; set; } = new List<Team>();

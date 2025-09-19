@@ -122,6 +122,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
 
+    public virtual DbSet<Permission> Permissions { get; set; }
+
     public virtual DbSet<PersonalDatum> PersonalData { get; set; }
 
     public virtual DbSet<PreviousEmployment> PreviousEmployments { get; set; }
@@ -130,9 +132,15 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<PunchTypeMaster> PunchTypeMasters { get; set; }
 
+    public virtual DbSet<QuarterMaster> QuarterMasters { get; set; }
+
+    public virtual DbSet<QuarterlyGoal> QuarterlyGoals { get; set; }
+
     public virtual DbSet<RegularizationTypeMaster> RegularizationTypeMasters { get; set; }
 
     public virtual DbSet<Role> Roles { get; set; }
+
+    public virtual DbSet<RolePermission> RolePermissions { get; set; }
 
     public virtual DbSet<Shift> Shifts { get; set; }
 
@@ -377,23 +385,35 @@ public partial class HRMSDbContext : DbContext
 
             entity.ToTable("AttendanceRegularization");
 
-            entity.Property(e => e.ApprovalStatus)
-                .HasMaxLength(20)
-                .HasDefaultValueSql("'PENDING'::character varying");
+            entity.HasIndex(e => e.AttendanceId, "IX_Reg_Attendance");
+
+            entity.HasIndex(e => e.ReviewerUserId, "IX_Reg_Reviewer");
+
+            entity.HasIndex(e => e.UserId, "IX_Reg_User");
+
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.Attendance).WithMany(p => p.AttendanceRegularizations)
+                .HasForeignKey(d => d.AttendanceId)
+                .HasConstraintName("FK_Reg_Attendance");
 
             entity.HasOne(d => d.RegularizationType).WithMany(p => p.AttendanceRegularizations)
                 .HasForeignKey(d => d.RegularizationTypeId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_Reg_Type");
 
-            entity.HasOne(d => d.RequestedStatus).WithMany(p => p.AttendanceRegularizations)
-                .HasForeignKey(d => d.RequestedStatusId)
+            entity.HasOne(d => d.ReviewerUser).WithMany(p => p.AttendanceRegularizationReviewerUsers)
+                .HasForeignKey(d => d.ReviewerUserId)
                 .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("FK_Reg_Reviewer");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.AttendanceRegularizations)
+                .HasForeignKey(d => d.StatusId)
+                .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_Reg_Status");
 
-            entity.HasOne(d => d.User).WithMany(p => p.AttendanceRegularizations)
+            entity.HasOne(d => d.User).WithMany(p => p.AttendanceRegularizationUsers)
                 .HasForeignKey(d => d.UserId)
                 .HasConstraintName("FK_Reg_User");
         });
@@ -1613,6 +1633,27 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("PasswordResetTokens_UserId_fkey");
         });
 
+        modelBuilder.Entity<Permission>(entity =>
+        {
+            entity.HasKey(e => e.PermissionId).HasName("Permissions_pkey");
+
+            entity.HasIndex(e => e.PermissionName, "Permissions_PermissionName_key").IsUnique();
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.PermissionName).HasMaxLength(200);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.PermissionCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_Permissions_CreatedBy");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.PermissionEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("FK_Permissions_EditedBy");
+        });
+
         modelBuilder.Entity<PersonalDatum>(entity =>
         {
             entity.HasKey(e => e.PersonalId).HasName("PersonalData_pkey");
@@ -1746,6 +1787,59 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull);
         });
 
+        modelBuilder.Entity<QuarterMaster>(entity =>
+        {
+            entity.HasKey(e => e.Qid).HasName("QuarterMaster_pkey");
+
+            entity.ToTable("QuarterMaster");
+
+            entity.Property(e => e.Qid).HasColumnName("QId");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.EndMonth).HasMaxLength(20);
+            entity.Property(e => e.FromMonth).HasMaxLength(20);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Title).HasMaxLength(50);
+
+            entity.HasOne(d => d.Company).WithMany(p => p.QuarterMasters)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("fk_quartermaster_company");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.QuarterMasterCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_quartermaster_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.QuarterMasterEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_quartermaster_editedby");
+        });
+
+        modelBuilder.Entity<QuarterlyGoal>(entity =>
+        {
+            entity.HasKey(e => e.GoalId).HasName("QuarterlyGoals_pkey");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.GoalTitle).HasMaxLength(255);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Qid).HasColumnName("QId");
+            entity.Property(e => e.YearRange).HasMaxLength(20);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.QuarterlyGoalCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_quarterlygoals_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.QuarterlyGoalEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_quarterlygoals_editedby");
+
+            entity.HasOne(d => d.QidNavigation).WithMany(p => p.QuarterlyGoals)
+                .HasForeignKey(d => d.Qid)
+                .HasConstraintName("fk_quarterlygoals_quarter");
+        });
+
         modelBuilder.Entity<RegularizationTypeMaster>(entity =>
         {
             entity.HasKey(e => e.RegularizationTypeId).HasName("RegularizationTypeMaster_pkey");
@@ -1791,6 +1885,34 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.CompanyId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("fk_role_company");
+        });
+
+        modelBuilder.Entity<RolePermission>(entity =>
+        {
+            entity.HasKey(e => e.RolePermissionId).HasName("RolePermissions_pkey");
+
+            entity.HasIndex(e => new { e.RoleId, e.PermissionId }, "RolePermissions_RoleId_PermissionId_key").IsUnique();
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.RolePermissionCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_RolePermissions_CreatedBy");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.RolePermissionEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("FK_RolePermissions_EditedBy");
+
+            entity.HasOne(d => d.Permission).WithMany(p => p.RolePermissions)
+                .HasForeignKey(d => d.PermissionId)
+                .HasConstraintName("FK_RolePermissions_Permission");
+
+            entity.HasOne(d => d.Role).WithMany(p => p.RolePermissions)
+                .HasForeignKey(d => d.RoleId)
+                .HasConstraintName("FK_RolePermissions_Role");
         });
 
         modelBuilder.Entity<Shift>(entity =>
