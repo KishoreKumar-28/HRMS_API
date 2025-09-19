@@ -78,7 +78,7 @@ namespace HRMS_Application.Services.Attendance
         public async Task<AttendanceRegularizationDto> ApplyAsync(AttendanceRegularizationCreateDto dto, int createdBy, CancellationToken ct)
         {
             Guard.NotNull(dto, nameof(dto));
-            Guard.Positive(dto.AttendanceId, nameof(dto.AttendanceId));
+            Guard.Positive((int)dto.AttendanceId, nameof(dto.AttendanceId));
 
             var pendingId = await _repo.GetStatusIdAsync("PENDING", ct);
             var reviewerId = await _repo.GetReviewerForUserAsync(createdBy, ct);
