@@ -3,14 +3,15 @@
     public class LeaveValidationResult
     {
         public bool CanApply { get; set; }
+        public bool Success { get; set; }
         public string? FailureReason { get; set; }
 
-        public static LeaveValidationResult Success()
+        public static LeaveValidationResult Valid()
             => new()
-            { CanApply = true };
+            { CanApply = true, Success = true };
 
         public static LeaveValidationResult Fail(string reason)
             => new()
-            { CanApply = false, FailureReason = reason };
+            { CanApply = false, Success = false, FailureReason = reason };
     }
 }
