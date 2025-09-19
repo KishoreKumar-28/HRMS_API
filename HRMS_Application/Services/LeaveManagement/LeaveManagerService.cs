@@ -72,12 +72,17 @@ namespace HRMS_Application.Services.LeaveManagement
             if (string.IsNullOrWhiteSpace(applyLeaveRequest.LeaveReason) || applyLeaveRequest.LeaveReason.Length < 3)
                 return LeaveValidationResult.Fail("Invalid leave reason.");
 
-            bool canApply = await CanApplyLeave(applyLeaveRequest.EmpId, applyLeaveRequest.FromDate, applyLeaveRequest.ToDate, applyLeaveRequest.LeaveTypeId);
+            int numberOfDays = (toDateTime - fromDateTime).Days + 1;
+            if (applyLeaveRequest.NumberOfDays != numberOfDays)
+                return LeaveValidationResult.Fail("Number of days is incorrect.");
+
+            LeaveValidationResult canApply = await CanApplyLeave(applyLeaveRequest.EmpId, applyLeaveRequest.FromDate, applyLeaveRequest.ToDate, applyLeaveRequest.LeaveTypeId);
 
             // TODO: Validate any required attachments or documentation for certain leave types (e.g., medical certificate for sick leave).
 
             // 2. Create a new leave transaction record.
-            if (!canApply) return LeaveValidationResult.Fail("Leave application is not valid.");
+            if (!canApply.CanApply)
+                return canApply;
 
             /*
             LeaveTransactionDto leaveTransaction = new()
@@ -100,34 +105,33 @@ namespace HRMS_Application.Services.LeaveManagement
             */
 
             // 4. Return success or failure status.
-            return new();
+            var result = LeaveValidationResult.Success();
+
+            return result;
         }
 
-        public async Task<bool> CanApplyLeave(int empId, DateOnly startDate, DateOnly endDate, int leaveTypeId)
+        public async Task<LeaveValidationResult> CanApplyLeave(int empId, DateOnly startDate, DateOnly endDate, int leaveTypeId)
         {
             DateTime startDateTime = startDate.ToDateTime(TimeOnly.MinValue);
             DateTime endDateTime = endDate.ToDateTime(TimeOnly.MinValue);
+
+            int requestedDays = (endDateTime - startDateTime).Days + 1;
 
             // 1. Check if the employee exists and is active.
             IEnumerable<UserDto>? employeeList = await _userManagementService.GetUserListAsync(userId: empId);
             UserDto? employee = employeeList.FirstOrDefault();
             if (employee == null || !(employee.IsActive ?? false))
-                return false;
+                return LeaveValidationResult.Fail("Employee is invalid or inactive.");
 
             // 2. Validate the leave request dates.
-            if (startDateTime > endDateTime)
-                return false;
-            if (startDateTime < DateTime.UtcNow.Date)
-                return false;
+            if (startDateTime > endDateTime || startDateTime < DateTime.UtcNow.Date)
+                return LeaveValidationResult.Fail("Invalid leave range.");
 
             // 3. Check if the leave type is valid and applicable to the employee and Check if the leave type has a non-zero yearly limit
             IEnumerable<LeavePolicyDto>? leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(empTypeId: employee.EmpTypeId ?? 0);
             LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveTypeId == leaveTypeId);
-            if (leavePolicy == null)
-                return false;
-
-            if (leavePolicy.YearlyLeaveLimit <= 0)
-                return false;
+            if (leavePolicy == null || leavePolicy.YearlyLeaveLimit <= 0)
+                return LeaveValidationResult.Fail("Leave type not applicable.");
 
             // 4. Verify the employee has sufficient leave balance for the requested leave type.
             IEnumerable<LeaveEntitlementDto>? leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId, leaveTypeId: leaveTypeId);
@@ -135,9 +139,8 @@ namespace HRMS_Application.Services.LeaveManagement
             int totalAllocated = leaveEntitlement.TotalAllocated;
             int totalUsed = leaveEntitlement.TotalUsed;
             int availableBalance = totalAllocated - totalUsed;
-            int requestedDays = (endDateTime - startDateTime).Days + 1;
             if (availableBalance < requestedDays)
-                return false;
+                return LeaveValidationResult.Fail("Insufficient leave balance.");
 
             // 5. Ensure the leave dates do not overlap with existing approved leaves.
             IEnumerable<LeaveTransactionDto>? existingLeaves = await _leaveTransactionService.GetAllLeaveTransactionAsync(empId);
@@ -148,10 +151,10 @@ namespace HRMS_Application.Services.LeaveManagement
                 return (startDateTime <= leaveEnd) && (endDateTime >= leaveStart) && leave.IsApproved;
             });
             if (hasOverlap)
-                return false;
+                return LeaveValidationResult.Fail("Leave dates overlap with existing approved leaves.");
 
             // All checks passed
-            return true;
+            return LeaveValidationResult.Success();
         }
 
         public async Task<int> GetLeaveBalance(int empId, int leaveTypeId)

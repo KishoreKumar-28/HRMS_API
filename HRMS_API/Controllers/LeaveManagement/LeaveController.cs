@@ -67,12 +67,8 @@ namespace HRMS_API.Controllers.LeaveManagement
             }
 
             var result = await _leaveManagerService.ApplyLeave(applyLeaveRequest);
-            if (!result.CanApply)
-            {
-                return BadRequest(result.FailureReason);
-            }
 
-            return Ok(result);
+            return result.CanApply  ? Ok(result) : BadRequest(result);
         }
 
         /// <summary>
