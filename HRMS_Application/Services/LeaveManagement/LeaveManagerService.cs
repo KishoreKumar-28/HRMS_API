@@ -27,7 +27,7 @@ namespace HRMS_Application.Services.LeaveManagement
             DateTime toDateTime = applyLeaveRequest.ToDate.ToDateTime(TimeOnly.MinValue);
 
             bool canApply = await CanApplyLeave(applyLeaveRequest.EmpId, applyLeaveRequest.FromDate, applyLeaveRequest.ToDate, applyLeaveRequest.LeaveTypeId);
-            
+
             // TODO: Validate any required attachments or documentation for certain leave types (e.g., medical certificate for sick leave).
 
             // 2. Create a new leave transaction record.
@@ -68,7 +68,7 @@ namespace HRMS_Application.Services.LeaveManagement
             DateTime endDateTime = endDate.ToDateTime(TimeOnly.MinValue);
 
             // 1. Check if the employee exists and is active.
-            IEnumerable<HRMS_Domain.Models.DTOs.UserManagement.UserDto>? employeeList = await _userManagementService.GetUserListAsync(userId: empId);
+            IEnumerable<UserDto>? employeeList = await _userManagementService.GetUserListAsync(userId: empId);
             UserDto? employee = employeeList.FirstOrDefault();
             if (employee == null || !(employee.IsActive ?? false))
                 return false;
@@ -98,8 +98,8 @@ namespace HRMS_Application.Services.LeaveManagement
             IEnumerable<LeaveTransactionDto>? existingLeaves = await _leaveTransactionService.GetAllLeaveTransactionAsync(empId);
             bool hasOverlap = existingLeaves.Any(leave =>
             {
-                var leaveStart = leave.FromDate.ToDateTime(TimeOnly.MinValue);
-                var leaveEnd = leave.ToDate.ToDateTime(TimeOnly.MinValue);
+                DateTime leaveStart = leave.FromDate.ToDateTime(TimeOnly.MinValue);
+                DateTime leaveEnd = leave.ToDate.ToDateTime(TimeOnly.MinValue);
                 return (startDateTime <= leaveEnd) && (endDateTime >= leaveStart) && leave.IsApproved;
             });
             if (hasOverlap)
@@ -112,20 +112,6 @@ namespace HRMS_Application.Services.LeaveManagement
 
             // 7. All checks passed
             return true;
-        
-
-            // Business Rules to Implement:
-            var existingLeaves = await _leaveTransactionService.GetAllLeaveTransactionAsync(empId);
-
-            var hasOverlap = existingLeaves.Any(leave =>
-            {
-                var leaveStart = leave.FromDate.ToDateTime(TimeOnly.MinValue);
-                var leaveEnd = leave.ToDate.ToDateTime(TimeOnly.MinValue);
-                return (startDateTime <= leaveEnd) && (endDateTime >= leaveStart) && leave.IsApproved;
-            });
-            if (hasOverlap) return false;
-            return true;
-
         }
 
         public Task<bool> CancelLeave(ApplyLeaveRequest applyLeaveRequest)
@@ -175,10 +161,10 @@ namespace HRMS_Application.Services.LeaveManagement
 
         public async Task<int> GetLeaveBalance(int empId, int leaveTypeId)
         {
-            var leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId,leaveTypeId: leaveTypeId);
+            IEnumerable<LeaveEntitlementDto>? leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId, leaveTypeId: leaveTypeId);
 
             // Calculate leave balance
-            var balance = leaveEntitlements.Aggregate(0, (total, next) =>
+            int balance = leaveEntitlements.Aggregate(0, (total, next) =>
             {
                 total += next.TotalAllocated - next.TotalUsed;
                 return total;
