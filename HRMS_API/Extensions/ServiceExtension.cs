@@ -88,6 +88,10 @@ using HRMS_Infrastructure.Interfaces.TalentAcquisition;
 using HRMS_Infrastructure.Repository.MRF;
 using HRMS_Application.Interfaces.TalentAcquisition;
 using HRMS_Application.Services.MRF;
+using HRMS_Infrastructure.Interfaces.HierarchyChart;
+using HRMS_Infrastructure.Repository.HierarchyChart;
+using HRMS_Application.Interfaces.HierarchyChart;
+using HRMS_Application.Services.HierarchyChart;
 
 namespace HRMS_API.Extensions
 {
@@ -192,6 +196,9 @@ namespace HRMS_API.Extensions
             services.AddScoped<IAttendancePolicyRepository, AttendancePolicyRepository>();
             services.AddScoped<IEmployeeAttendancePolicyService, EmployeeAttendancePolicyService>();
             services.AddScoped<IEmployeeAttendancePolicyRepository, EmployeeAttendancePolicyRepository>();
+
+            services.AddScoped<IUserHierarchy, UserHierarchyRepo>();
+            services.AddScoped<IUserHierarchyService, UserHierarchyService>();
             return services;
         }
 

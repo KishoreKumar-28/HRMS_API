@@ -1,0 +1,46 @@
+﻿using HRMS_Application.Interfaces.HierarchyChart;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+
+namespace HRMS_API.Controllers.HierarchyChart
+{
+    /// <summary>
+    /// API controller for retrieving user hierarchy details.
+    /// This includes the reporting manager (parent) and all direct reports (children).
+    /// </summary>
+    [Route("api/[controller]")]
+    [ApiController]
+    public class UserHierarchyController : ControllerBase
+    {
+        private readonly IUserHierarchyService _userHierarchyService;
+        /// <summary>
+        /// Initializes a new instance of the <see cref="UserHierarchyController"/> class.
+        /// </summary>
+        /// <param name="userHierarchyService">The user hierarchy service used to fetch hierarchy data.</param>
+        public UserHierarchyController(IUserHierarchyService userHierarchyService)
+        {
+            _userHierarchyService = userHierarchyService;
+        }
+
+        /// <summary>
+        /// Retrieves the hierarchy for a user by finding their reporting manager 
+        /// and all direct reports under that manager.
+        /// </summary>
+        /// <param name="userId">The user ID for which to fetch hierarchy.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>
+        /// 200 OK with parent and direct reports hierarchy,
+        /// 404 NotFound if user or hierarchy not found.
+        /// </returns>
+        [HttpGet("get-user-hierarchy")]
+        public async Task<IActionResult> GetUserHierarchyAsync([FromQuery] int userId, CancellationToken ct)
+        {
+            var result = await _userHierarchyService.GetUserHierarchyAsync(userId, ct);
+
+            if (result == null)
+                return NotFound($"No hierarchy found for user {userId}.");
+
+            return Ok(result);
+        }
+    }
+}
