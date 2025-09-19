@@ -4,6 +4,7 @@ using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Request;
+using HRMS_Domain.Models.Result;
 
 namespace HRMS_Application.Services.LeaveManagement
 {
@@ -62,21 +63,22 @@ namespace HRMS_Application.Services.LeaveManagement
             // TODO: 5. Notify the employee about their updated leave entitlements
         }
 
-        public async Task<bool> ApplyLeave(ApplyLeaveRequest applyLeaveRequest)
+        public async Task<LeaveValidationResult> ApplyLeave(ApplyLeaveRequest applyLeaveRequest)
         {
             DateTime fromDateTime = applyLeaveRequest.FromDate.ToDateTime(TimeOnly.MinValue);
             DateTime toDateTime = applyLeaveRequest.ToDate.ToDateTime(TimeOnly.MinValue);
 
             // Leave reason validation
             if (string.IsNullOrWhiteSpace(applyLeaveRequest.LeaveReason) || applyLeaveRequest.LeaveReason.Length < 3)
-                return false;
+                return LeaveValidationResult.Fail("Invalid leave reason.");
 
             bool canApply = await CanApplyLeave(applyLeaveRequest.EmpId, applyLeaveRequest.FromDate, applyLeaveRequest.ToDate, applyLeaveRequest.LeaveTypeId);
 
             // TODO: Validate any required attachments or documentation for certain leave types (e.g., medical certificate for sick leave).
 
             // 2. Create a new leave transaction record.
-            if (!canApply) return false;
+            if (!canApply) return LeaveValidationResult.Fail("Leave application is not valid.");
+
             /*
             LeaveTransactionDto leaveTransaction = new()
             {
@@ -98,7 +100,7 @@ namespace HRMS_Application.Services.LeaveManagement
             */
 
             // 4. Return success or failure status.
-            return canApply;
+            return new();
         }
 
         public async Task<bool> CanApplyLeave(int empId, DateOnly startDate, DateOnly endDate, int leaveTypeId)

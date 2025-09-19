@@ -1,12 +1,13 @@
 ﻿using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Models.Request;
+using HRMS_Domain.Models.Result;
 
 namespace HRMS_Application.Interfaces.LeaveManagement
 {
     public interface ILeaveManagerService
     {
         Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest);
-        Task<bool> ApplyLeave(ApplyLeaveRequest applyLeaveRequest);
+        Task<LeaveValidationResult> ApplyLeave(ApplyLeaveRequest applyLeaveRequest);
         Task<bool> CanApplyLeave(int empId, DateOnly startDate, DateOnly endDate, int leaveTypeId);
         Task<bool> ApproveLeave(long LeaveTransactionId, int approvedBy);
         Task<bool> RejectLeave(long LeaveTransactionId, int rejectedBy);

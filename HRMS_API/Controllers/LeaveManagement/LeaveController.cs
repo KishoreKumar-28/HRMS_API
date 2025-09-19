@@ -66,8 +66,13 @@ namespace HRMS_API.Controllers.LeaveManagement
                 applyLeaveRequest.CreatedBy = _user.UserIdInt();
             }
 
-            await _leaveManagerService.ApplyLeave(applyLeaveRequest);
-            return Ok();
+            var result = await _leaveManagerService.ApplyLeave(applyLeaveRequest);
+            if (!result.CanApply)
+            {
+                return BadRequest(result.FailureReason);
+            }
+
+            return Ok(result);
         }
 
         /// <summary>
