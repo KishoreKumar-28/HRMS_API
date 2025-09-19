@@ -91,10 +91,10 @@ namespace HRMS_Application.Services.LeaveManagement
                 LeaveTypeId = applyLeaveRequest.LeaveTypeId,
                 FromDate = applyLeaveRequest.FromDate,
                 ToDate = applyLeaveRequest.ToDate,
-                NumberOfDays = (short)((toDateTime - fromDateTime).Days + 1),
+                NumberOfDays = (short)numberOfDays,
                 LeaveReason = applyLeaveRequest.LeaveReason,
                 LeaveDetail = applyLeaveRequest.LeaveDetail,
-                IsApproved = false, // Initially not approved will be Null Reject will be false Approve will be true
+                LeaveStatus = (int)LeaveStatus.Pending, // Pending Approval
                 CreatedBy = applyLeaveRequest.CreatedBy,
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true
@@ -184,26 +184,31 @@ namespace HRMS_Application.Services.LeaveManagement
             if (leaveTransaction == null)
                 return false;
 
-            // 2. Update the leave transaction record to mark it as approved.
-            leaveTransaction.LeaveStatus = (int)LeaveStatus.Approved;
-            leaveTransaction.StatusChangedBy = approvedBy;
-
-            await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
-
-            // 3. Deduct the approved leave days from the employee's leave entitlement.
-            var leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(leaveTransaction.EmpId, leaveTransaction.LeaveTypeId);
-            var entitlement = leaveEntitlements.FirstOrDefault(le => le.Year == DateTime.UtcNow.Year && le.LeaveTypeId == leaveTransaction.LeaveTypeId);
-            if (entitlement != null)
+            if (leaveTransaction.LeaveStatus == (int)LeaveStatus.Pending)
             {
-                // Ensure sufficient leave balance
-                if (entitlement.TotalAllocated - entitlement.TotalUsed < leaveTransaction.NumberOfDays)
-                    return false; // Not enough leave
+                // 2. Deduct the approved leave days from the employee's leave entitlement.
+                var leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(leaveTransaction.EmpId, leaveTransaction.LeaveTypeId);
+                var entitlement = leaveEntitlements.FirstOrDefault(le => le.Year == DateTime.UtcNow.Year && le.LeaveTypeId == leaveTransaction.LeaveTypeId);
+                if (entitlement != null)
+                {
+                    // Ensure sufficient leave balance
+                    if (entitlement.TotalAllocated - entitlement.TotalUsed < leaveTransaction.NumberOfDays)
+                        return false; // Not enough leave
 
-                // Update used leave
-                entitlement.TotalAllocated -= leaveTransaction.NumberOfDays;
-                entitlement.TotalUsed += leaveTransaction.NumberOfDays;
-                await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
+                    // Update used leave
+                    entitlement.TotalAllocated -= leaveTransaction.NumberOfDays;
+                    entitlement.TotalUsed += leaveTransaction.NumberOfDays;
+                    await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
 
+                    return true;
+                }
+
+                // 3. Update the leave transaction record to mark it as approved.
+                leaveTransaction.LeaveStatus = (int)LeaveStatus.Approved;
+                leaveTransaction.StatusChangedBy = approvedBy;
+                await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+
+                // TODO: Notify employee
                 return true;
             }
 
@@ -217,7 +222,6 @@ namespace HRMS_Application.Services.LeaveManagement
             if (leaveTransaction == null)
                 return false;
 
-            // Consider using an enum for status instead of nullable bool
             if (leaveTransaction.LeaveStatus == (int)LeaveStatus.Pending)
             {
                 leaveTransaction.LeaveStatus = (int)LeaveStatus.Rejected;
@@ -231,17 +235,39 @@ namespace HRMS_Application.Services.LeaveManagement
             return false;
         }
 
-        public async Task<bool> CancelLeave(long LeaveTransactionId, int canceledBy)
+        public async Task<bool> CancelLeave(long LeaveTransactionId, int cancelledBy)
         {
             // 1. Validate the leave application exists and is pending approval.
             LeaveTransactionDto? leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(LeaveTransactionId);
             if (leaveTransaction == null)
                 return false;
 
-            // 2. If the leave is not approved, delete the leave transaction.
-            if (!leaveTransaction.IsApproved)
+            // 2. If the leave is approved, Cancel the leave transaction.
+            if (leaveTransaction.LeaveStatus == (int)LeaveStatus.Approved)
             {
-                await _leaveTransactionService.DeleteLeaveTransactionAsync(LeaveTransactionId, canceledBy);
+                leaveTransaction.LeaveStatus = (int)LeaveStatus.Cancelled;
+                leaveTransaction.StatusChangedBy = cancelledBy;
+                await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+                return true;
+            }
+
+            // TODO: 3. Notify the employee about the leave cancellation.
+            return false;
+        }
+
+        public async Task<bool> WithdrawLeave(long LeaveTransactionId, int withdrawnBy)
+        {
+            // 1. Validate the leave application exists and is pending approval.
+            LeaveTransactionDto? leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(LeaveTransactionId);
+            if (leaveTransaction == null)
+                return false;
+
+            // 2. If the leave is not approved, withraw the leave transaction.
+            if (leaveTransaction.LeaveStatus == (int)LeaveStatus.Pending)
+            {
+                leaveTransaction.LeaveStatus = (int)LeaveStatus.Withdrawn;
+                leaveTransaction.StatusChangedBy = withdrawnBy;
+                await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
                 return true;
             }
 
