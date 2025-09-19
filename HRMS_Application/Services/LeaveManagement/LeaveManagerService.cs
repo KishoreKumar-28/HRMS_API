@@ -187,9 +187,24 @@ namespace HRMS_Application.Services.LeaveManagement
             await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
             // 3. Deduct the approved leave days from the employee's leave entitlement.
+            var leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(leaveTransaction.EmpId, leaveTransaction.LeaveTypeId);
+            var entitlement = leaveEntitlements.FirstOrDefault(le => le.Year == DateTime.UtcNow.Year && le.LeaveTypeId == leaveTransaction.LeaveTypeId);
+            if (entitlement != null)
+            {
+                // Ensure sufficient leave balance
+                if (entitlement.TotalAllocated - entitlement.TotalUsed < leaveTransaction.NumberOfDays)
+                    return false; // Not enough leave
+
+                // Update used leave
+                entitlement.TotalAllocated -= leaveTransaction.NumberOfDays;
+                entitlement.TotalUsed += leaveTransaction.NumberOfDays;
+                await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
+
+                return true;
+            }
 
             // TODO: 4. Notify the employee about the approval of their leave.
-            return true;
+            return false;
         }
 
         public async Task<bool> RejectLeave(long leaveTransactionId, int rejectedBy)
