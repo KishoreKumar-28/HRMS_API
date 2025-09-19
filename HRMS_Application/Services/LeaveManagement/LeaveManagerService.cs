@@ -200,13 +200,13 @@ namespace HRMS_Application.Services.LeaveManagement
                     entitlement.TotalUsed += leaveTransaction.NumberOfDays;
                     await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
 
+                    // 3. Update the leave transaction record to mark it as approved.
+                    leaveTransaction.LeaveStatus = (int)LeaveStatus.Approved;
+                    leaveTransaction.StatusChangedBy = approvedBy;
+                    await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+
                     return true;
                 }
-
-                // 3. Update the leave transaction record to mark it as approved.
-                leaveTransaction.LeaveStatus = (int)LeaveStatus.Approved;
-                leaveTransaction.StatusChangedBy = approvedBy;
-                await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
                 // TODO: Notify employee
                 return true;
