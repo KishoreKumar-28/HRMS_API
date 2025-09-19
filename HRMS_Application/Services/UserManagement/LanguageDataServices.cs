@@ -21,19 +21,38 @@ namespace HRMS_Application.Services.UserManagement
         }
 
         public async Task<PagedResult<LanguageDataDto>> GetLanguageDataListAsync(
-    int? userId = null,
-    int? languageDataId = null,
-    bool? isActive = null,
-    int pageNo = 1,
-    int pageSize = 10,
-    CancellationToken ct = default)
+      int loggedInUserId,            
+      int? userId = null,
+      int? languageDataId = null,
+      bool? isActive = null,
+      string? searchText = null,    
+      int pageNo = 1,
+      int pageSize = 10,
+      CancellationToken ct = default)
         {
-            AppLogger.Debug($"[Service] Fetching LanguageData. UserId={userId}, " +
-                            $"LanguageDataId={languageDataId}, IsActive={isActive}, " +
-                            $"PageNo={pageNo}, PageSize={pageSize}");
+            AppLogger.Debug($"[Service] Fetching LanguageData. LoggedInUserId={loggedInUserId}, UserId={userId}, LanguageDataId={languageDataId}, IsActive={isActive}, SearchText={searchText}, PageNo={pageNo}, PageSize={pageSize}");
 
-            var (data, totalCount) = await _languageDataRepo.GetLanguageDataListAsync(
-                userId, languageDataId, isActive, pageNo, pageSize, ct);
+            var (data, totalCount) = await _languageDataRepo.GetLanguageDataListAsync(userId, languageDataId, isActive, pageNo, pageSize, ct);
+
+           
+            if (userId.HasValue)
+            {
+                data = data.Where(d => d.UserId == userId.Value).ToList();
+                totalCount = data.Count();
+            }
+
+          
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                string lowerSearch = searchText.Trim().ToLower();
+                data = data.Where(d =>
+                    (d.LanguageId.ToString().ToLower().Contains(lowerSearch)) ||
+                    (d.CreatedByNavigation?.UserName != null && d.CreatedByNavigation.UserName.ToLower().Contains(lowerSearch)) ||
+                    (d.EditedByNavigation?.UserName != null && d.EditedByNavigation.UserName.ToLower().Contains(lowerSearch))
+                ).ToList();
+
+                totalCount = data.Count();
+            }
 
             var result = data.Select(l => new LanguageDataDto
             {
@@ -64,15 +83,19 @@ namespace HRMS_Application.Services.UserManagement
             };
         }
 
+
         public async Task<bool> CreateLanguageDataAsync(LanguageDatumInDto dto, int loggedInUserId, CancellationToken ct = default)
         {
+            var effectiveUserId = dto.UserId > 0
+     ? dto.UserId
+     : loggedInUserId;
             if (dto == null) throw new ArgumentNullException(nameof(dto));
 
             AppLogger.Info($"[Service] Creating language data for UserId={dto.UserId} by UserId={loggedInUserId}");
 
             var entity = new LanguageDatum
             {
-                UserId = loggedInUserId,
+                UserId = effectiveUserId,
                 LanguageId = dto.LanguageId,
                 Read = dto.Read,
                 Write = dto.Write,

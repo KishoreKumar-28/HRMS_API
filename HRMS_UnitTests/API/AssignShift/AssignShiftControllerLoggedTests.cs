@@ -1,49 +1,47 @@
 ﻿using FluentAssertions;
+using HRMS_Application.Services.AssignShift;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.AssignShift;
 using HRMS_Domain.Models.Entity;
-using HRMS_Infrastructure.Repository.AssignShiftRepository;
+using HRMS_Infrastructure.Interfaces.AssignShift;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
+using Moq;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using Xunit;
 
-namespace HRMS_UnitTests.Infrastructure.AssignShift
+namespace HRMS_UnitTests.Application.AssignShift
 {
-    public class AssignShiftRepoIntegrationTests
+    public class AssignShiftServiceTests
     {
+        private readonly Mock<IAssignShiftRepo> _mockRepo;
         private readonly HRMSDbContext _dbContext;
-        private readonly AssignShiftRepository _repo;
+        private readonly AssignShiftService _service;
 
         private static readonly string SolutionRoot =
             Directory.GetParent(AppContext.BaseDirectory)!.Parent!.Parent!.Parent!.FullName;
 
         private static readonly string LogDirectory =
-            Path.Combine(SolutionRoot, "TestLogs", "AssignShift");
+            Path.Combine(SolutionRoot, "TestLogs", "AssignShiftService");
 
         private static readonly string LogFile =
-            Path.Combine(LogDirectory, "AssignShiftRepoTestResults.txt");
+            Path.Combine(LogDirectory, "AssignShiftServiceTestResults.txt");
 
-        public AssignShiftRepoIntegrationTests()
+        public AssignShiftServiceTests()
         {
-            var config = new ConfigurationBuilder()
-                .SetBasePath(Directory.GetCurrentDirectory())
-                .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
-                .Build();
-
-            var connectionString = config.GetConnectionString("DefaultConnection");
+            _mockRepo = new Mock<IAssignShiftRepo>();
 
             var options = new DbContextOptionsBuilder<HRMSDbContext>()
-                .UseNpgsql(connectionString) // or UseSqlServer(connectionString)
+                .UseInMemoryDatabase(Guid.NewGuid().ToString()) // in-memory DB for audit logs
                 .Options;
 
             _dbContext = new HRMSDbContext(options);
-            _repo = new AssignShiftRepository(_dbContext);
+            _service = new AssignShiftService(_mockRepo.Object, _dbContext);
         }
 
         private async Task LogResult(string testName, bool passed, object inputData, int httpStatusCode, string? errorMessage = null)
@@ -61,9 +59,7 @@ namespace HRMS_UnitTests.Infrastructure.AssignShift
             logEntry.AppendLine($"Input Data  : {JsonSerializer.Serialize(inputData)}");
 
             if (!passed && !string.IsNullOrEmpty(errorMessage))
-            {
                 logEntry.AppendLine($"Error       : {errorMessage}");
-            }
 
             logEntry.AppendLine("--------------------------------------------------");
             logEntry.AppendLine();
@@ -71,183 +67,160 @@ namespace HRMS_UnitTests.Infrastructure.AssignShift
             await File.AppendAllTextAsync(LogFile, logEntry.ToString());
         }
 
-        // --------------- CREATE ----------------
+        // ---------------- CREATE ----------------
         [Fact]
-        public async Task AddAssignShift_ShouldAddRecords()
+        public async Task AddAssignShift_ShouldCreateAuditLogs()
         {
+            // Arrange
             var dto = new AssignShiftDto
             {
                 UserId = 4,
                 ShiftId = 2,
                 EffectiveFrom = DateTime.UtcNow.Date,
-                EffectiveTo = DateTime.UtcNow.Date.AddDays(2)
+                EffectiveTo = DateTime.UtcNow.Date.AddDays(1)
             };
-            int userId = 4;
+            int userId = 6;
 
-            try
-            {
-                await _repo.AddAssignShift(dto, userId);
+            _mockRepo.Setup(r => r.AddAssignShift(It.IsAny<HRMS_Domain.Models.Entity.AssignShift>(), It.IsAny<CancellationToken>()))
+                     .Returns(Task.CompletedTask);
 
-                var addedShifts = await _dbContext.AssignShifts
-                    .Where(s => s.UserId == dto.UserId
-                                && s.ShiftId == dto.ShiftId
-                                && s.EffectiveFrom >= dto.EffectiveFrom.Date
-                                && s.EffectiveTo <= dto.EffectiveTo.Date
-                                && s.IsActive)
-                    .ToListAsync();
+            _mockRepo.Setup(r => r.UpdateAssignShift(It.IsAny<HRMS_Domain.Models.Entity.AssignShift>(), It.IsAny<CancellationToken>()))
+                     .Returns(Task.CompletedTask);
 
-                addedShifts.Should().HaveCount(3);
+            // Act
+            await _service.AddAssignShift(dto, userId);
 
-                await LogResult(nameof(AddAssignShift_ShouldAddRecords), true, dto, 201);
-            }
-            catch (Exception ex)
-            {
-                await LogResult(nameof(AddAssignShift_ShouldAddRecords), false, dto, 500, ex.Message);
-                throw;
-            }
+            // Flush context
+            await _dbContext.SaveChangesAsync();
+
+            // Assert
+            var logs = await _dbContext.AuditLogs.ToListAsync();
+
+            logs.Should().NotBeEmpty("audit log should be written when shifts are assigned");
+            logs.Should().OnlyContain(l => l.TableName == "AssignShift");
+            logs.Should().OnlyContain(l => l.AuditInfo == "New Shift Assigned");
+
+            logs.Count.Should().Be((dto.EffectiveTo - dto.EffectiveFrom).Days + 1);
+
+            // Extra: verify repo methods called
+            _mockRepo.Verify(r => r.AddAssignShift(It.IsAny<HRMS_Domain.Models.Entity.AssignShift>(), It.IsAny<CancellationToken>()), Times.Exactly(2));
+            _mockRepo.Verify(r => r.UpdateAssignShift(It.IsAny<HRMS_Domain.Models.Entity.AssignShift>(), It.IsAny<CancellationToken>()), Times.Exactly(2));
         }
 
-        // --------------- UPDATE ----------------
+
+        // ---------------- UPDATE ----------------
         [Fact]
-        public async Task UpdateAssignShift_ShouldModifyExistingRecords()
+        public async Task UpdateAssignShift_ShouldWriteAuditLog()
         {
             var baseDate = DateTime.UtcNow.Date;
-            var userId = 4;
-            short originalShiftId = 2;
-            short newShiftId = 3;
-            var createdBy = 6;
 
-            var shiftsToInsert = new List<HRMS_Domain.Models.Entity.AssignShift>();
-            for (var date = baseDate; date <= baseDate.AddDays(2); date = date.AddDays(1))
+            var existingShifts = new List<HRMS_Domain.Models.Entity.AssignShift>
             {
-                shiftsToInsert.Add(new HRMS_Domain.Models.Entity.AssignShift
+                new  HRMS_Domain.Models.Entity.AssignShift
                 {
-                    UserId = userId,
-                    ShiftId = originalShiftId,
+                    AssignShiftId = 1,
+                    UserId = 10,
+                    ShiftId = 100,
+                    EffectiveFrom = baseDate,
+                    EffectiveTo = baseDate,
                     IsActive = true,
-                    CreatedBy = createdBy,
-                    CreatedAt = DateTime.UtcNow,
-                    EffectiveFrom = date,
-                    EffectiveTo = date
-                });
-            }
-            await _dbContext.AssignShifts.AddRangeAsync(shiftsToInsert);
-            await _dbContext.SaveChangesAsync();
+                    CreatedBy = 1,
+                    CreatedAt = DateTime.UtcNow
+                }
+            };
+
+            _mockRepo.Setup(r => r.GetAssignShifts(It.IsAny<CancellationToken>()))
+                     .ReturnsAsync(existingShifts);
+
+            _mockRepo.Setup(r => r.UpdateAssignShift(It.IsAny<HRMS_Domain.Models.Entity.AssignShift>(), It.IsAny<CancellationToken>()))
+                     .Returns(Task.CompletedTask);
 
             var dto = new UpdateAssignShiftDto
             {
-                UserId = userId,
-                ShiftId = newShiftId,
+                UserId = 10,
+                ShiftId = 200,
                 EffectiveFrom = baseDate,
-                EffectiveTo = baseDate.AddDays(2)
+                EffectiveTo = baseDate
             };
 
             try
             {
-                await _repo.UpdateAssignShift(dto, createdBy);
+                await _service.UpdateAssignShift(dto, 99);
 
-                var updatedShifts = await _dbContext.AssignShifts
-                    .Where(s => s.UserId == userId
-                                && s.IsActive
-                                && s.EffectiveFrom >= dto.EffectiveFrom.Date
-                                && s.EffectiveFrom <= dto.EffectiveTo.Date)
-                    .ToListAsync();
+                var logs = _dbContext.AuditLogs.ToList();
+                logs.Should().ContainSingle();
 
-                updatedShifts.Should().OnlyContain(s => s.ShiftId == newShiftId);
-
-                await LogResult(nameof(UpdateAssignShift_ShouldModifyExistingRecords), true, dto, 200);
+                await LogResult(nameof(UpdateAssignShift_ShouldWriteAuditLog), true, dto, 200);
             }
             catch (Exception ex)
             {
-                await LogResult(nameof(UpdateAssignShift_ShouldModifyExistingRecords), false, dto, 500, ex.Message);
+                await LogResult(nameof(UpdateAssignShift_ShouldWriteAuditLog), false, dto, 500, ex.Message);
                 throw;
             }
         }
 
-        // --------------- GET ----------------
+        // ---------------- GET ----------------
         [Fact]
-        public async Task GetAssignShifts_ShouldReturnActiveShifts()
+        public async Task GetAssignShifts_ShouldFilterById()
         {
-            var userId = 4;
-            short shiftId = 2;
-            var createdBy = 6;
-            var date = DateTime.UtcNow.Date;
+            var shifts = new List<  HRMS_Domain.Models.Entity.AssignShift>
+            {
+                new HRMS_Domain.Models.Entity.AssignShift { AssignShiftId = 1, UserId = 10, ShiftId = 1, IsActive = true, CreatedBy = 1, CreatedAt = DateTime.UtcNow },
+                new HRMS_Domain.Models.Entity.AssignShift { AssignShiftId = 2, UserId = 11, ShiftId = 2, IsActive = true, CreatedBy = 1, CreatedAt = DateTime.UtcNow }
+            };
 
-            var activeShift = new HRMS_Domain.Models.Entity.AssignShift
-            {
-                UserId = userId,
-                ShiftId = shiftId,
-                IsActive = true,
-                CreatedBy = createdBy,
-                CreatedAt = DateTime.UtcNow,
-                EffectiveFrom = date,
-                EffectiveTo = date
-            };
-            var inactiveShift = new HRMS_Domain.Models.Entity.AssignShift
-            {
-                UserId = userId,
-                ShiftId = shiftId,
-                IsActive = false,
-                CreatedBy = createdBy,
-                CreatedAt = DateTime.UtcNow,
-                EffectiveFrom = date.AddDays(-1),
-                EffectiveTo = date.AddDays(-1)
-            };
-            await _dbContext.AssignShifts.AddRangeAsync(activeShift, inactiveShift);
-            await _dbContext.SaveChangesAsync();
+            _mockRepo.Setup(r => r.GetAssignShifts(It.IsAny<CancellationToken>()))
+                     .ReturnsAsync(shifts);
 
             try
             {
-                var shifts = await _repo.GetAssignShifts(null);
+                var result = await _service.GetAssignShifts(1);
 
-                shifts.Should().NotBeEmpty();
-                shifts.Should().OnlyContain(s => s.IsActive);
+                result.Should().ContainSingle(r => r.AssignShiftId == 1);
 
-                await LogResult(nameof(GetAssignShifts_ShouldReturnActiveShifts), true, new { }, 200);
+                await LogResult(nameof(GetAssignShifts_ShouldFilterById), true, new { assignShiftId = 1 }, 200);
             }
             catch (Exception ex)
             {
-                await LogResult(nameof(GetAssignShifts_ShouldReturnActiveShifts), false, new { }, 500, ex.Message);
+                await LogResult(nameof(GetAssignShifts_ShouldFilterById), false, new { assignShiftId = 1 }, 500, ex.Message);
                 throw;
             }
         }
 
-        // --------------- DELETE ----------------
+        // ---------------- DELETE ----------------
         [Fact]
-        public async Task DeleteAssignShift_ShouldSoftDeleteShift()
+        public async Task DeleteAssignShift_ShouldSoftDeleteAndLog()
         {
-            var userId = 4;
-            short shiftId = 2;
-            var createdBy = 6;
-            var deleteBy = 6;
-            var date = DateTime.UtcNow.Date;
-
-            var shiftToDelete = new HRMS_Domain.Models.Entity.AssignShift
+            var shift = new HRMS_Domain.Models.Entity.AssignShift
             {
-                UserId = userId,
-                ShiftId = shiftId,
+                AssignShiftId = 1,
+                UserId = 10,
+                ShiftId = 5,
                 IsActive = true,
-                CreatedBy = createdBy,
-                CreatedAt = DateTime.UtcNow,
-                EffectiveFrom = date,
-                EffectiveTo = date
+                CreatedBy = 1,
+                CreatedAt = DateTime.UtcNow
             };
-            await _dbContext.AssignShifts.AddAsync(shiftToDelete);
-            await _dbContext.SaveChangesAsync();
+
+            _mockRepo.Setup(r => r.GetAssignShiftById(1, It.IsAny<CancellationToken>()))
+                     .ReturnsAsync(shift);
+
+            _mockRepo.Setup(r => r.UpdateAssignShift(It.IsAny<HRMS_Domain.Models.Entity.AssignShift>(), It.IsAny<CancellationToken>()))
+                     .Returns(Task.CompletedTask);
 
             try
             {
-                await _repo.DeleteAssignShift(shiftToDelete.AssignShiftId, deleteBy);
+                await _service.DeleteAssignShift(1, 99);
 
-                var deletedShift = await _dbContext.AssignShifts.FindAsync(shiftToDelete.AssignShiftId);
-                deletedShift.Should().NotBeNull();
-                deletedShift!.IsActive.Should().BeFalse();
+                shift.IsActive.Should().BeFalse();
 
-                await LogResult(nameof(DeleteAssignShift_ShouldSoftDeleteShift), true, new { shiftId = shiftToDelete.AssignShiftId, deletedBy = deleteBy }, 200);
+                var logs = _dbContext.AuditLogs.ToList();
+                logs.Should().ContainSingle();
+
+                await LogResult(nameof(DeleteAssignShift_ShouldSoftDeleteAndLog), true, new { assignShiftId = 1 }, 200);
             }
             catch (Exception ex)
             {
-                await LogResult(nameof(DeleteAssignShift_ShouldSoftDeleteShift), false, new { shiftId = shiftToDelete.AssignShiftId, deletedBy = deleteBy }, 500, ex.Message);
+                await LogResult(nameof(DeleteAssignShift_ShouldSoftDeleteAndLog), false, new { assignShiftId = 1 }, 500, ex.Message);
                 throw;
             }
         }

@@ -25,9 +25,11 @@ namespace HRMS_API.Controllers.UserManagement
         public async Task<IActionResult> GetPreviousEmploymentList(
       CancellationToken ct,
       int? userId = null,
+      int? previousEmploymentId = null,
       int? roleId = null,
       int? designationId = null,
       bool? isActive = null,
+      string? searchText = null,
       int pageNo = 1,
       int pageSize = 10)
         {
@@ -46,12 +48,12 @@ namespace HRMS_API.Controllers.UserManagement
             if (_user.Roles.Contains("Basic User"))
             {
                 result = await _previousEmploymentService.GetPreviousEmploymentsAsync(
-                    loggedInUserId, roleId, designationId, isActive, pageNo, pageSize, ct);
+                    loggedInUserId, loggedInUserId, previousEmploymentId, roleId, designationId, isActive, searchText, pageNo, pageSize, ct);
             }
             else
             {
                 result = await _previousEmploymentService.GetPreviousEmploymentsAsync(
-                    userId, roleId, designationId, isActive, pageNo, pageSize, ct);
+                    loggedInUserId, userId, previousEmploymentId, roleId, designationId, isActive, searchText, pageNo, pageSize, ct);
             }
 
             return Ok(result);

@@ -5,12 +5,14 @@ namespace HRMS_Application.Interfaces.UserManagement
     public interface ILanguageDataService
     {
         Task<PagedResult<LanguageDataDto>> GetLanguageDataListAsync(
-    int? userId = null,
-    int? languageDataId = null,
-    bool? isActive = null,
-    int pageNo = 1,
-    int pageSize = 10,
-    CancellationToken ct = default);
+      int loggedInUserId,
+      int? userId = null,
+      int? languageDataId = null,
+      bool? isActive = null,
+      string? searchText = null,
+      int pageNo = 1,
+      int pageSize = 10,
+      CancellationToken ct = default);
 
         Task<bool> CreateLanguageDataAsync(LanguageDatumInDto dto, int loggedInUserId, CancellationToken ct = default);
 
