@@ -21,16 +21,39 @@ namespace HRMS_Application.Services.UserManagement
         }
 
         public async Task<PagedResult<DrivingDataDto>> GetDrivingDataListAsync(
-    int? userId = null,
-    int? dlId = null,
-    bool? isActive = null,
-    int pageNo = 1,
-    int pageSize = 10,
-    CancellationToken ct = default)
+      int loggedInUserId,          
+      int? userId = null,
+      int? dlId = null,
+      bool? isActive = null,
+      string? searchText = null,    
+      int pageNo = 1,
+      int pageSize = 10,
+      CancellationToken ct = default)
         {
-            AppLogger.Debug($"[Service] Fetching DrivingData. UserId={userId}, DlId={dlId}, IsActive={isActive}, PageNo={pageNo}, PageSize={pageSize}");
+            AppLogger.Debug($"[Service] Fetching DrivingData. LoggedInUserId={loggedInUserId}, UserId={userId}, DlId={dlId}, IsActive={isActive}, SearchText={searchText}, PageNo={pageNo}, PageSize={pageSize}");
 
             var (data, totalCount) = await _drivingDataRepo.GetDrivingDataListAsync(userId, dlId, isActive, pageNo, pageSize, ct);
+
+         
+            if (userId.HasValue)
+            {
+                data = data.Where(d => d.UserId == userId.Value).ToList();
+                totalCount = data.Count();
+            }
+
+            
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                string lowerSearch = searchText.Trim().ToLower();
+                data = data.Where(d =>
+                    (d.LicenseNo != null && d.LicenseNo.ToLower().Contains(lowerSearch)) ||
+                    (d.PlaceOfIssue != null && d.PlaceOfIssue.ToLower().Contains(lowerSearch)) ||
+                    (d.CreatedByNavigation?.UserName != null && d.CreatedByNavigation.UserName.ToLower().Contains(lowerSearch)) ||
+                    (d.EditedByNavigation?.UserName != null && d.EditedByNavigation.UserName.ToLower().Contains(lowerSearch))
+                ).ToList();
+
+                totalCount = data.Count();
+            }
 
             var result = data.Select(d => new DrivingDataDto
             {
@@ -65,17 +88,20 @@ namespace HRMS_Application.Services.UserManagement
                 PageSize = pageSize
             };
         }
-        
-
         public async Task<bool> CreateDrivingDataAsync(DrivingDatumInDto dto, int loggedInUserId, CancellationToken ct = default)
         {
+
+            int effectiveUserId = dto.UserId.HasValue && dto.UserId.Value > 0
+            ? dto.UserId.Value
+            : loggedInUserId;
+           
             if (dto == null) throw new ArgumentNullException(nameof(dto));
 
             AppLogger.Info($"[Service] Creating driving data for UserId={dto.UserId} by UserId={loggedInUserId}");
 
             var entity = new DrivingDatum
             {
-                UserId = dto.UserId,
+                UserId = effectiveUserId,
                 HasLicense = dto.HasLicense,
                 TwoWheeler = dto.TwoWheeler,
                 FourWheeler = dto.FourWheeler,
@@ -121,7 +147,7 @@ namespace HRMS_Application.Services.UserManagement
 
             var oldSnapshot = JsonSerializer.Serialize(entity);
 
-            entity.UserId = dto.UserId;
+          
             entity.HasLicense = dto.HasLicense;
             entity.TwoWheeler = dto.TwoWheeler;
             entity.FourWheeler = dto.FourWheeler;

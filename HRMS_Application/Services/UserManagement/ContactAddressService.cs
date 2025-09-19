@@ -2,10 +2,11 @@
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Logging;
+using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using Microsoft.EntityFrameworkCore;
-using HRMS_Domain.Utilities.Pagination;
+using SendGrid.Helpers.Mail;
 using System.Text.Json;
 
 namespace HRMS_Application.Services.UserManagement;
@@ -22,18 +23,41 @@ public class ContactAddressService : IContactAddressService
     }
 
     public async Task<PagedResult<ContactAddressDto>> GetContactAddressListAsync(
-    int? userId = null,
-    int? addressId = null,
-    bool? isActive = null,
-    int pageNo = 1,
-    int pageSize = 10,
-    CancellationToken ct = default)
+      int loggedInUserId,
+      int? userId = null,
+      int? addressId = null,
+      bool? isActive = null,
+      string? searchText = null,
+      int pageNo = 1,
+      int pageSize = 10,
+      CancellationToken ct = default)
     {
-        AppLogger.Debug($"[Service] Fetching ContactAddresses. UserId={userId}, AddressId={addressId}, " +
-                        $"IsActive={isActive}, PageNo={pageNo}, PageSize={pageSize}");
+        AppLogger.Debug($"[Service] Fetching ContactAddresses. LoggedInUserId={loggedInUserId}, UserId={userId}, " +
+                        $"AddressId={addressId}, IsActive={isActive}, SearchText={searchText}, PageNo={pageNo}, PageSize={pageSize}");
 
         var (addresses, totalCount) = await _contactAddressRepo.GetContactAddressListAsync(
             userId, addressId, isActive, pageNo, pageSize, ct);
+
+      
+        int effectiveUserId = userId.HasValue && userId > 0
+            ? userId.Value
+            : loggedInUserId;
+
+        addresses = addresses.Where(a => a.UserId == effectiveUserId).ToList();
+        totalCount = addresses.Count();
+
+       
+        if (!string.IsNullOrWhiteSpace(searchText))
+        {
+            string lowerSearch = searchText.Trim().ToLower();
+            addresses = addresses.Where(a =>
+                (a.Address != null && a.Address.ToLower().Contains(lowerSearch)) ||
+                (a.CreatedByNavigation?.UserName != null && a.CreatedByNavigation.UserName.ToLower().Contains(lowerSearch)) ||
+                (a.EditedByNavigation?.UserName != null && a.EditedByNavigation.UserName.ToLower().Contains(lowerSearch))
+            ).ToList();
+
+            totalCount = addresses.Count();
+        }
 
         var result = addresses.Select(a => new ContactAddressDto
         {
@@ -60,17 +84,21 @@ public class ContactAddressService : IContactAddressService
         };
     }
 
-
-
+   
     public async Task<bool> CreateContactAddressAsync(ContactAddressInDto dto, int loggedInUserId, CancellationToken ct = default)
     {
-        if (dto == null) throw new ArgumentNullException(nameof(dto));
+        if (dto == null)
+            throw new ArgumentNullException(nameof(dto));
+
+
+        var targetUserId = dto.UserId ?? loggedInUserId;
+
        
-        AppLogger.Info($"[Service] Creating contact address for UserId={dto.UserId} by UserId={loggedInUserId}");
+        AppLogger.Info($"[Service] Creating contact address for UserId={targetUserId} by LoggedInUser={loggedInUserId}");
 
         var entity = new ContactAddress
         {
-            UserId = loggedInUserId,                 
+            UserId = targetUserId,
             Address = dto.Address,
             CountryId = dto.CountryId,
             StateId = dto.StateId,
@@ -85,28 +113,53 @@ public class ContactAddressService : IContactAddressService
             PermanentCityId = dto.PermanentCityId,
             PermanentCityOthers = dto.PermanentCityOthers,
             PermanentPinCode = dto.PermanentPinCode,
-            CreatedBy = loggedInUserId,          
+            CreatedBy = loggedInUserId, 
             CreatedAt = DateTime.UtcNow,
             IsActive = dto.IsActive
         };
 
         await _contactAddressRepo.SaveAsync(entity, ct);
 
+       
+        var auditData = new
+        {
+            entity.AddressId,
+            entity.UserId,
+            entity.Address,
+            entity.CountryId,
+            entity.StateId,
+            entity.CityId,
+            entity.CityOthers,
+            entity.PinCode,
+            entity.MobileNo,
+            entity.IsSameAsPermanent,
+            entity.PermanentAddress,
+            entity.PermanentCountryId,
+            entity.PermanentStateId,
+            entity.PermanentCityId,
+            entity.PermanentCityOthers,
+            entity.PermanentPinCode,
+            entity.CreatedBy,
+            entity.CreatedAt,
+            entity.IsActive
+        };
+
         var auditId = await _auditRepository.AddAsync(
             nameof(ContactAddress),
             entity.AddressId.ToString(),
             null,
-            JsonSerializer.Serialize(entity),
+            auditData,
             "Created new contact address",
-            loggedInUserId,                      
+            loggedInUserId,
             ct);
 
         entity.ReasonId = auditId;
         await _contactAddressRepo.UpdateAsync(entity, ct);
 
-        AppLogger.Info($"[Service] Contact address created successfully. AddressId={entity.AddressId}");
+        AppLogger.Info($"[Service] Contact address created successfully. AddressId={entity.AddressId}, UserId={targetUserId}");
         return true;
     }
+
 
     public async Task<bool> UpdateContactAddressAsync(ContactAddressInDto dto, int loggedInUserId, CancellationToken ct = default)
     {

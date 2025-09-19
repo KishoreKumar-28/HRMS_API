@@ -1,6 +1,8 @@
 ﻿using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Pagination;
+using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,7 +18,8 @@ namespace HRMS_Infrastructure.Repository.UserManagement
     public class UserManagementRepo:IUserManagement
     {
         private readonly HRMSDbContext _hRMSDbContext;
-         public UserManagementRepo(HRMSDbContext hRMSDbContext)
+       
+        public UserManagementRepo(HRMSDbContext hRMSDbContext)
         {
             _hRMSDbContext = hRMSDbContext;
 
@@ -82,6 +85,45 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             _hRMSDbContext.Users.Update(entity);
             await _hRMSDbContext.SaveChangesAsync(ct);
         }
+        public Task<IQueryable<User>> GetUserListQueryable(string searchText = null,
+            int? companyId = null,
+            int? branchId = null,
+            int? userId = null,
+            string? userName = null,
+            int? departmentId = null,
+            int? teamId = null,
+            int? reportingToId = null,
+            bool? isActive = null)
+        {
+            var query = _hRMSDbContext.Users
+                .AsNoTracking()
+                .Include(u => u.Role)
+                .Include(u => u.Branch)
+                .Include(u => u.Department)
+                .Include(u => u.Team)
+                .Include(u => u.Shift)
+                .Include(u => u.CreatedByNavigation)
+                .Include(u => u.EditedByNavigation)
+                .AsQueryable();
+            
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                searchText = searchText.ToLower();
 
+                query = query.Where(u =>
+                    //(u.Company != null && u.Company.CompanyId.ToLower().Contains(searchText)) ||
+                    (u.Role != null && u.Role.RoleName.ToLower().Contains(searchText)) ||
+                    (u.Branch != null && u.Branch.BranchName.ToLower().Contains(searchText)) ||
+                    (u.Department != null && u.Department.DepartmentName.ToLower().Contains(searchText)) ||
+                    (u.Team != null && u.Team.TeamName.ToLower().Contains(searchText)) ||
+                    (u.Shift != null && u.Shift.ShiftName.ToLower().Contains(searchText)) ||
+                    u.UserName.ToLower().Contains(searchText) ||
+                    u.Email.ToLower().Contains(searchText) ||
+                    u.EmployeeCode.ToLower().Contains(searchText)
+                );
+            }
+
+            return (Task<IQueryable<User>>)query;
+        }
     }
 }

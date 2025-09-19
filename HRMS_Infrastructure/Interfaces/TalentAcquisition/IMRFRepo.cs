@@ -1,0 +1,21 @@
+﻿using HRMS_Domain.Models.Entity;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
+{
+    public interface IMRFRepo
+    {
+        Task<(IEnumerable<Mrfmaster>, int)> GetMrfMastersAsync(
+            int? mrfId, bool? isActive, int pageNo, int pageSize, CancellationToken ct);
+
+        Task<Mrfmaster?> GetByIdAsync(int mrfId, CancellationToken ct);
+
+        Task SaveAsync(Mrfmaster entity, CancellationToken ct);
+
+        Task UpdateAsync(Mrfmaster entity, CancellationToken ct);
+    }
+}

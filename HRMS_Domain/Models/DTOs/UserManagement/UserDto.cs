@@ -258,7 +258,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
     {
         public int Dlid { get; set; }
 
-        public int UserId { get; set; }
+        public int? UserId { get; set; }
 
         public bool? HasLicense { get; set; }
 
@@ -538,7 +538,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
     {
         public int AddressId { get; set; }
 
-        public int UserId { get; set; }
+        public int? UserId { get; set; }
 
         public string? Address { get; set; }
 
@@ -816,7 +816,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
     public class EmployeeQualificationInDto
     {
-        public int UserId { get; set; }
+        public int? UserId { get; set; }
         public string Qualification { get; set; } = null!;
         public string? Specialization { get; set; }
         public string? University { get; set; }

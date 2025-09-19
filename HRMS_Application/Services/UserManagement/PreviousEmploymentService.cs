@@ -31,18 +31,61 @@ namespace HRMS_Application.Services.UserManagement
         }
 
         public async Task<PagedResult<PreviousEmploymentDto>> GetPreviousEmploymentsAsync(
-     int? userId = null,
-     int? roleId = null,
-     int? designationId = null,
-     bool? isActive = null,
-     int pageNo = 1,
-     int pageSize = 10,
-     CancellationToken ct = default)
+      int loggedInUserId,
+      int? userId = null,
+      int? previousEmploymentId = null,
+      int? roleId = null,
+      int? designationId = null,
+      bool? isActive = null,
+      string? searchText = null,
+      int pageNo = 1,
+      int pageSize = 10,
+      CancellationToken ct = default)
         {
-            AppLogger.Debug($"[Service] Fetching PreviousEmployments. UserId={userId}, RoleId={roleId}, DesignationId={designationId}, IsActive={isActive}, PageNo={pageNo}, PageSize={pageSize}");
+            AppLogger.Debug($"[Service] Fetching PreviousEmployments. LoggedInUserId={loggedInUserId}, " +
+                            $"UserId={userId}, PreviousEmploymentId={previousEmploymentId}, RoleId={roleId}, " +
+                            $"DesignationId={designationId}, IsActive={isActive}, SearchText={searchText}, " +
+                            $"PageNo={pageNo}, PageSize={pageSize}");
 
             var (entities, totalCount) = await _repo.GetAsync(userId, roleId, designationId, isActive, pageNo, pageSize, ct);
 
+            // Filter by userId (or loggedInUserId for Basic User)
+            if (userId.HasValue)
+            {
+                entities = entities.Where(p => p.UserId == userId.Value).ToList();
+                totalCount = entities.Count();
+            }
+            else
+            {
+                entities = entities.Where(p => p.UserId == loggedInUserId || p.UserId != 0).ToList();
+                totalCount = entities.Count();
+            }
+
+            // Filter by PreviousEmploymentId if provided
+            if (previousEmploymentId.HasValue)
+            {
+                entities = entities.Where(p => p.Id == previousEmploymentId.Value).ToList();
+                totalCount = entities.Count();
+            }
+
+            // Search filter
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                string lowerSearch = searchText.Trim().ToLower();
+                entities = entities.Where(p =>
+                    (p.CompanyName != null && p.CompanyName.ToLower().Contains(lowerSearch)) ||
+                    (p.FunctionalArea != null && p.FunctionalArea.ToLower().Contains(lowerSearch)) ||
+                    (p.Location != null && p.Location.ToLower().Contains(lowerSearch)) ||
+                    (p.Role?.RoleName != null && p.Role.RoleName.ToLower().Contains(lowerSearch)) ||
+                    (p.Designation?.DesignationName != null && p.Designation.DesignationName.ToLower().Contains(lowerSearch)) ||
+                    (p.CreatedByNavigation?.UserName != null && p.CreatedByNavigation.UserName.ToLower().Contains(lowerSearch)) ||
+                    (p.EditedByNavigation?.UserName != null && p.EditedByNavigation.UserName.ToLower().Contains(lowerSearch))
+                ).ToList();
+
+                totalCount = entities.Count();
+            }
+
+            // Map to DTO
             var result = entities.Select(p => new PreviousEmploymentDto
             {
                 Id = p.Id,
@@ -82,12 +125,16 @@ namespace HRMS_Application.Services.UserManagement
 
         public async Task<bool> CreatePreviousEmploymentAsync(PreviousEmploymentInDto dto, int userId, CancellationToken ct = default)
         {
+            // Fetch the Pending status
             var status = await _context.Statuses.FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct)
                          ?? throw new Exception("Pending status not found.");
-
+            var effectiveUserId = dto.UserId > 0
+    ? dto.UserId
+    : userId;
+            // Create entity
             var entity = new PreviousEmployment
             {
-                UserId = userId,
+                UserId = effectiveUserId,
                 CompanyName = dto.CompanyName,
                 FromDate = dto.FromDate,
                 ToDate = dto.ToDate,
@@ -103,28 +150,47 @@ namespace HRMS_Application.Services.UserManagement
                 IsActive = true
             };
 
+            // Save entity
             await _repo.AddAsync(entity, ct);
 
-            var jsonOptions = new JsonSerializerOptions
+            // Prepare audit-safe DTO (no navigation props)
+            var auditData = new
             {
-                ReferenceHandler = ReferenceHandler.IgnoreCycles,
-                WriteIndented = false
+                entity.Id,
+                entity.UserId,
+                entity.CompanyName,
+                entity.FromDate,
+                entity.ToDate,
+                entity.RoleId,
+                entity.DesignationId,
+                entity.Salary,
+                entity.FunctionalArea,
+                entity.Location,
+                entity.Others,
+                entity.StatusId,
+                entity.IsActive,
+                entity.CreatedBy,
+                entity.CreatedAt
             };
 
+            // Add audit entry
             var reasonId = await _auditRepo.AddAsync(
                 nameof(PreviousEmployment),
                 entity.Id.ToString(),
                 oldValue: null,
-                newValue: entity,
+                newValue: auditData,
                 reasonText: "Created new previous employment",
                 userId,
-                ct);
+                ct
+            );
 
+            // Update entity with ReasonId
             entity.ReasonId = reasonId;
             await _repo.UpdateAsync(entity, ct);
 
             return true;
         }
+
 
         public async Task<bool> UpdatePreviousEmploymentAsync(PreviousEmploymentUpdateDto dto, int userId, CancellationToken ct = default)
         {

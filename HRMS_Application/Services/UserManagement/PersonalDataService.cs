@@ -95,7 +95,7 @@ namespace HRMS_Application.Services.UserManagement
         public async Task<bool> CreatePersonalDataAsync(PersonalDatumInDto dto, CancellationToken ct)
         {
             ValidatePersonalInputDto(dto);
-            dto.CreatedBy = Guard.GetContextUserId(_currentUser);
+            dto.CreatedBy = _currentUser.UserIdInt();
 
             if (dto.CreatedBy == null || dto.CreatedBy <= 0)
                 throw new ArgumentException("CreatedBy is required.");
@@ -145,7 +145,7 @@ namespace HRMS_Application.Services.UserManagement
             if (dto.PersonalId <= 0)
                 throw new ArgumentException("PersonalId is required.", nameof(dto.PersonalId));
 
-            dto.EditedBy = Guard.GetContextUserId(_currentUser);
+            dto.EditedBy = _currentUser.UserIdInt();
             if (dto.EditedBy is null or <= 0)
                 throw new ArgumentException("EditedBy is required.", nameof(dto.EditedBy));
 
