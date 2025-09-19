@@ -119,16 +119,20 @@ namespace HRMS_Application.Services.LeaveManagement
             if (startDateTime < DateTime.UtcNow.Date)
                 return false;
 
-            // 3. Check if the leave type is valid and applicable to the employee.
+            // 3. Check if the leave type is valid and applicable to the employee and Check if the leave type has a non-zero yearly limit
             IEnumerable<LeavePolicyDto>? leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(empTypeId: employee.EmpTypeId ?? 0);
             LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveTypeId == leaveTypeId);
             if (leavePolicy == null)
                 return false;
 
+            if (leavePolicy.YearlyLeaveLimit <= 0)
+                return false;
+
             // 4. Verify the employee has sufficient leave balance for the requested leave type.
             IEnumerable<LeaveEntitlementDto>? leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId, leaveTypeId: leaveTypeId);
-            int totalAllocated = leaveEntitlements.Sum(e => e.TotalAllocated);
-            int totalUsed = leaveEntitlements.Sum(e => e.TotalUsed);
+            LeaveEntitlementDto? leaveEntitlement = leaveEntitlements?.FirstOrDefault(le => le.LeaveTypeId == leaveTypeId && le.Year == DateTime.UtcNow.Year) ?? new();
+            int totalAllocated = leaveEntitlement.TotalAllocated;
+            int totalUsed = leaveEntitlement.TotalUsed;
             int availableBalance = totalAllocated - totalUsed;
             int requestedDays = (endDateTime - startDateTime).Days + 1;
             if (availableBalance < requestedDays)
