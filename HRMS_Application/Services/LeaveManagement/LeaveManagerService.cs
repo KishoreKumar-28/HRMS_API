@@ -125,7 +125,7 @@ namespace HRMS_Application.Services.LeaveManagement
             if (leavePolicy == null)
                 return false;
 
-            // 4. Verify the employee has sufficient leave balance for the reqintted leave type.
+            // 4. Verify the employee has sufficient leave balance for the requested leave type.
             IEnumerable<LeaveEntitlementDto>? leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId, leaveTypeId: leaveTypeId);
             int totalAllocated = leaveEntitlements.Sum(e => e.TotalAllocated);
             int totalUsed = leaveEntitlements.Sum(e => e.TotalUsed);
@@ -145,12 +145,7 @@ namespace HRMS_Application.Services.LeaveManagement
             if (hasOverlap)
                 return false;
 
-            // 6. Validate the leave reason and any additional details provided.
-            // (Assume leave reason is required and must be at least 3 characters)
-            // If you have access to the leave reason, validate it here.
-            // This method does not have leave reason parameter, so skip for now.
-
-            // 7. All checks passed
+            // All checks passed
             return true;
         }
 
