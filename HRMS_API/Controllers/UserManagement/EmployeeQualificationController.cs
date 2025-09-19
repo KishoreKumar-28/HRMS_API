@@ -8,7 +8,14 @@ using HRMS_Domain.Utilities.Logging;
 
 namespace HRMS_API.Controllers.UserManagement
 {
-    [Route("api/[controller]")]
+    /// <summary>
+    /// API endpoints for managing employee qualification records.
+    /// </summary>
+    /// <remarks>
+    /// Endpoints require authentication and return standard HTTP status codes:
+    /// 200 for success, 400 for bad requests, 401 for unauthorized, 404 for not found, and 500 for internal errors.
+    /// </remarks>
+    [Route("api/employee-qualification")]
     [ApiController]
     public class EmployeeQualificationController : ControllerBase
     {
@@ -21,13 +28,15 @@ namespace HRMS_API.Controllers.UserManagement
             _user = user;
         }
 
-        [HttpGet("GetAllEmployeeQualifications")]
+        [HttpGet("get-all-employee-qualifications")]
         public async Task<IActionResult> GetEmployeeQualificationList(
-     CancellationToken ct,
-     int? userId = null,
-     bool? isActive = null,
-     int pageNo = 1,
-     int pageSize = 10)
+    CancellationToken ct,
+    int? qualificationId = null,  // new param
+    int? userId = null,
+    bool? isActive = null,
+    string? searchText = null,    // new param
+    int pageNo = 1,
+    int pageSize = 10)
         {
             if (userId.HasValue && userId <= 0)
                 return BadRequest("userId must be greater than zero.");
@@ -45,21 +54,36 @@ namespace HRMS_API.Controllers.UserManagement
 
             if (_user.Roles.Contains("Basic User"))
             {
-                // Basic users only see their own qualifications
+                // Basic user → only their own records
                 result = await _employeeQualificationService.GetEmployeeQualificationsAsync(
-                    loggedInUserId, isActive, pageNo, pageSize, ct);
+                    loggedInUserId,
+                    loggedInUserId,
+                    qualificationId,
+                    isActive,
+                    searchText,
+                    pageNo,
+                    pageSize,
+                    ct);
             }
             else
             {
-                // Admin/HR/Manager can filter
+                // Admin/HR/Manager → full access
                 result = await _employeeQualificationService.GetEmployeeQualificationsAsync(
-                    userId, isActive, pageNo, pageSize, ct);
+                    loggedInUserId,
+                    userId,
+                    qualificationId,
+                    isActive,
+                    searchText,
+                    pageNo,
+                    pageSize,
+                    ct);
             }
 
             AppLogger.Info($"[Controller] UserId={loggedInUserId} fetched employee qualifications. Count={result.Items.Count()}");
 
             return Ok(result);
         }
+
 
         [HttpPost("create")]
         public async Task<IActionResult> CreateEmployeeQualificationAsync([FromBody] EmployeeQualificationInDto dto, CancellationToken ct)

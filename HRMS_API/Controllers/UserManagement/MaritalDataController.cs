@@ -7,19 +7,39 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace HRMS_API.Controllers.UserManagement
 {
-    [Route("api/[controller]")]
+    /// <summary>
+    /// API endpoints for managing marital data records.
+    /// </summary>
+    /// <remarks>
+    /// Endpoints require authentication and return standard HTTP status codes:
+    /// 200 for success, 400 for bad requests, 401 for unauthorized, 404 for not found, and 500 for internal errors.
+    /// </remarks>
+    [Route("api/marital-data")]
     [ApiController]
     public class MaritalDataController : ControllerBase
     {
         private readonly IMaritalDataService _maritalDataService;
         private readonly CurrentUserAccessor _user;
+        /// <summary>
+        /// Initializes a new instance of the MaritalDataController.
+        /// </summary>
+        /// <param name="maritalDataService">Service for marital data operations.</param>
+        /// <param name="user">Accessor for current user information.</param>
         public MaritalDataController(IMaritalDataService maritalDataService, CurrentUserAccessor user)
         {
             _maritalDataService = maritalDataService;
             _user = user;
         }
-
-        [HttpGet("GetAllMaritalData")]
+        /// <summary>
+        /// Gets a list of marital data with optional filters (maritalInfoId, isActive).
+        /// </summary>
+        /// <param name="ct">Cancellation token.</param>
+        /// <param name="martialInfoId">Optional marital info ID filter. Must be greater than zero if provided.</param>
+        /// <param name="IsActive">Optional active status filter.</param>
+        /// <returns>
+        /// 200 OK with marital data list, 400 BadRequest if maritalInfoId is invalid, 401 Unauthorized if user is invalid.
+        /// </returns>
+        [HttpGet("get-all-marital-data")]
         public async Task<IActionResult> GetMaritalDataList(CancellationToken ct, int? martialInfoId = null, bool? IsActive = null)
         {           
             if (martialInfoId <= 0)
@@ -37,7 +57,14 @@ namespace HRMS_API.Controllers.UserManagement
 
             return Ok(result);
         }
-
+        /// <summary>
+        /// Creates a new marital data record for the current user.
+        /// </summary>
+        /// <param name="dto">Marital data transfer object.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>
+        /// 200 OK on success, 400 BadRequest if input is invalid, 401 Unauthorized if user is invalid, 500 InternalServerError on failure.
+        /// </returns>
         [HttpPost("create")]
         public async Task<IActionResult> CreateMaritalDataAsync(MaritalDatumInDto dto, CancellationToken ct)
         {
@@ -59,6 +86,14 @@ namespace HRMS_API.Controllers.UserManagement
                 return StatusCode(500, ex.Message);
             }
         }
+        /// <summary>
+        /// Updates an existing marital data record for the current user.
+        /// </summary>
+        /// <param name="dto">Marital data transfer object with updated information.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>
+        /// 200 OK on success, 400 BadRequest if input is invalid, 401 Unauthorized if user is invalid, 500 InternalServerError on failure.
+        /// </returns>
         [HttpPut("update")]
         public async Task<IActionResult> UpdateMaritalDataAsync(MaritalDatumInDto dto, CancellationToken ct)
         {
@@ -78,7 +113,14 @@ namespace HRMS_API.Controllers.UserManagement
                 return StatusCode(500, ex.Message);
             }
         }
-
+        /// <summary>
+        /// Deletes (soft delete) a marital data record by ID for the current user.
+        /// </summary>
+        /// <param name="maritalInfoId">ID of the marital data record to delete. Must be greater than zero.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>
+        /// 200 OK on success, 400 BadRequest if maritalInfoId is invalid, 401 Unauthorized if user is invalid, 404 NotFound if record not found, 500 InternalServerError on failure.
+        /// </returns>
         [HttpDelete("delete/{maritalInfoId}")]
         public async Task<IActionResult> DeleteMaritalData(int maritalInfoId, CancellationToken ct)
         {

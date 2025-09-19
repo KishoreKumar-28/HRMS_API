@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace HRMS_API.Controllers.UserManagement
 {
-    [Route("api/[controller]")]
+    [Route("api/membership")]
     [ApiController]
     public class MembershipController : ControllerBase
     {
@@ -17,8 +17,11 @@ namespace HRMS_API.Controllers.UserManagement
             _membershipService = membershipService;
             _user = user;
         }
+        /// <summary>
+        /// Gets a list of memberships with optional filters (membershipId, isActive).
+        /// </summary>
 
-        [HttpGet("GetAllMemberships")]
+        [HttpGet("get-all-memberships")]
         public async Task<IActionResult> GetMembershipList(CancellationToken ct, int? membershipId = null, bool? isActive = null)
         {
             var userId = _user.UserIdInt();
@@ -33,6 +36,12 @@ namespace HRMS_API.Controllers.UserManagement
             var result = await _membershipService.GetMembershipListAsync(userId, membershipId, isActive, ct);
             return Ok(result);
         }
+        /// <summary>
+        /// Creates a new membership record for a user.
+        /// </summary>
+        /// <param name="dto">The membership input DTO.</param>
+        /// <param name="ct">Cancellation token for request cancellation.</param>
+        /// <returns>Returns the created membership details.</returns>
 
         [HttpPost("create")]
         public async Task<IActionResult> CreateMembershipAsync([FromBody] MembershipInDto dto, CancellationToken ct)
@@ -57,7 +66,12 @@ namespace HRMS_API.Controllers.UserManagement
                 return StatusCode(500, ex.Message);
             }
         }
-
+        /// <summary>
+        /// Updates an existing membership.
+        /// </summary>
+        /// <param name="dto">The membership input DTO with updated values.</param>
+        /// <param name="ct">Cancellation token for request cancellation.</param>
+        /// <returns>Returns 200 OK with updated membership details, or 404 if not found.</returns>
         [HttpPut("update")]
         public async Task<IActionResult> UpdateMembershipAsync([FromBody] MembershipInDto dto, CancellationToken ct)
         {
@@ -81,7 +95,12 @@ namespace HRMS_API.Controllers.UserManagement
                 return StatusCode(500, ex.Message);
             }
         }
-
+        /// <summary>
+        /// Deletes a membership by its ID.
+        /// </summary>
+        /// <param name="membershipId">The unique ID of the membership to delete.</param>
+        /// <param name="ct">Cancellation token for request cancellation.</param>
+        /// <returns>Returns 204 No Content if deleted, or 404 if not found.</returns>
         [HttpDelete("delete/{membershipId}")]
         public async Task<IActionResult> DeleteMembership(int membershipId, CancellationToken ct)
         {
