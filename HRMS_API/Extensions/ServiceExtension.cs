@@ -92,6 +92,8 @@ using HRMS_Infrastructure.Interfaces.HierarchyChart;
 using HRMS_Infrastructure.Repository.HierarchyChart;
 using HRMS_Application.Interfaces.HierarchyChart;
 using HRMS_Application.Services.HierarchyChart;
+using HRMS_Domain.Utilities.JWT;
+using Microsoft.AspNetCore.Authorization;
 
 namespace HRMS_API.Extensions
 {
@@ -196,6 +198,10 @@ namespace HRMS_API.Extensions
             services.AddScoped<IAttendancePolicyRepository, AttendancePolicyRepository>();
             services.AddScoped<IEmployeeAttendancePolicyService, EmployeeAttendancePolicyService>();
             services.AddScoped<IEmployeeAttendancePolicyRepository, EmployeeAttendancePolicyRepository>();
+            services.AddScoped<IAttendanceRegularizationService, AttendanceRegularizationService>();
+            services.AddScoped<IAttendanceRegularizationRepository, AttendanceRegularizationRepository>();
+            services.AddSingleton<IAuthorizationPolicyProvider, DynamicAuthorizationPolicyProvider>();
+            services.AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>();
 
             services.AddScoped<IUserHierarchy, UserHierarchyRepo>();
             services.AddScoped<IUserHierarchyService, UserHierarchyService>();

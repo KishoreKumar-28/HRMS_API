@@ -18,5 +18,9 @@ namespace HRMS_Domain.Models.DTOs.JWT
         public const string CompanyName = "companyname";
         public const string BranchId = "branchid";
         public const string BranchName = "branchname";
+        public const string DepartmentId = "deptid";
+        public const string DesignationId = "desigid";
+        public const string ReportingToId = "reportingto";
+        public const string Permission = "permission";
     }
 }

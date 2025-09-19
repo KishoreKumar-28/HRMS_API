@@ -27,6 +27,9 @@ namespace HRMS_Domain.Utilities.JWT
         public IEnumerable<string> Roles =>
             User?.FindAll(ClaimTypes.Role).Select(c => c.Value) ?? Enumerable.Empty<string>();
 
+        public IEnumerable<string> Permissions =>
+            User?.FindAll(JwtClaims.Permission).Select(c => c.Value) ?? Enumerable.Empty<string>();
+
         public int UserIdInt()
         {
             if (string.IsNullOrWhiteSpace(UserId))
@@ -60,6 +63,30 @@ namespace HRMS_Domain.Utilities.JWT
                 return id;
 
             throw new UnauthorizedAccessException("BranchId claim is not a valid Int32.");
+        }
+
+        public int? DepartmentId()
+        {
+            var dep = User?.FindFirst(JwtClaims.DepartmentId)?.Value;
+            if (string.IsNullOrWhiteSpace(dep)) return null;
+
+            return int.TryParse(dep, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id) ? id : null;
+        }
+
+        public int? DesignationId()
+        {
+            var des = User?.FindFirst(JwtClaims.DesignationId)?.Value;
+            if (string.IsNullOrWhiteSpace(des)) return null;
+
+            return int.TryParse(des, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id) ? id : null;
+        }
+
+        public int? ReportingToId()
+        {
+            var rep = User?.FindFirst(JwtClaims.ReportingToId)?.Value;
+            if (string.IsNullOrWhiteSpace(rep)) return null;
+
+            return int.TryParse(rep, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id) ? id : null;
         }
 
         public string? CompanyName => User?.FindFirst(JwtClaims.CompanyName)?.Value;
