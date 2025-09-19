@@ -281,7 +281,7 @@ namespace HRMS_Application.Services.UserManagement
     int? pageSize = null,
     CancellationToken ct = default)
         {
-            var userslist = await _userManagement.GetUserListQueryable(searchText,
+            var userslist = _userManagement.GetUserListQueryable(searchText,
         companyId: null,
         branchId: null,
         userId: null,
