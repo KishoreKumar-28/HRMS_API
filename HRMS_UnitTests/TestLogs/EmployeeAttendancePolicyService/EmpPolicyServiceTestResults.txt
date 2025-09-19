@@ -30,3 +30,43 @@ Timestamp   : 2025-09-17 17:14:23
 Input Data  : {"UserId":7}
 --------------------------------------------------
 
+--------------------------------------------------
+Test Method : GetEmployeePolicyAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-19 11:19:48
+Input Data  : {"MappingId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : ListEmployeePoliciesAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-19 11:19:48
+Input Data  : {"UserId":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateEmployeePolicyAsync_ShouldPass
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-19 11:19:48
+Input Data  : {"UserId":7,"PolicyId":1,"EffectiveFrom":"2025-09-19","EffectiveTo":"2025-12-19"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetEmployeePolicyAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-19 11:20:48
+Input Data  : {"MappingId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : ListEmployeePoliciesAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-19 11:20:48
+Input Data  : {"UserId":7}
+--------------------------------------------------
+

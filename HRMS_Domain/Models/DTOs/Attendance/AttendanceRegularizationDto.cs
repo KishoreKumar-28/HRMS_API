@@ -1,0 +1,109 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace HRMS_Domain.Models.DTOs.Attendance
+{
+    /// <summary>
+    /// Attendance rows that can be regularized (before applying).
+    /// </summary>
+    public sealed record PendingRegularizationDto(
+        long AttendanceId,
+        DateOnly AttendanceDate,
+        decimal? WorkingHours,
+        decimal PolicyMinHours,
+        string AttendanceStatus
+    );
+
+    /// <summary>
+    /// Core DTO for Attendance Regularization entity
+    /// </summary>
+    public sealed record AttendanceRegularizationDto(
+        long RegularizationId,
+        long AttendanceId,
+        int UserId,
+        int RegularizationTypeId,
+        int StatusId,
+        string? Remarks,
+        int? ReviewerUserId,
+        string? ReviewerComments,
+        DateTime? ReviewedAt,
+        bool IsActive,
+        int CreatedBy,
+        int? EditedBy,
+        DateTime CreatedAt,
+        DateTime? EditedAt
+    );
+
+    /// <summary>
+    /// Create payload when employee applies for regularization
+    /// </summary>
+    public sealed record AttendanceRegularizationCreateDto(
+        long AttendanceId,
+        int RegularizationTypeId,
+        string Remarks
+    );
+
+    /// <summary>
+    /// Reviewer approves/rejects a single record
+    /// </summary>
+    public sealed record AttendanceRegularizationReviewDto(
+        long RegularizationId,
+        bool Approve,
+        string? ReviewerComments
+    );
+
+    /// <summary>
+    /// Reviewer approves/rejects multiple records
+    /// </summary>
+    public sealed record AttendanceRegularizationBulkReviewDto(
+        IReadOnlyList<long> RegularizationIds,
+        bool Approve,
+        string? ReviewerComments
+    );
+
+    /// <summary>
+    /// Request object for list with paging/filter/sort
+    /// </summary>
+    public sealed record RegularizationListRequestDto(
+        int Page = 1,
+        int PageSize = 20,
+        int? Month = null,
+        int? Year = null,
+        string? Search = null,
+        string? Status = null,
+        int? DepartmentId = null,
+        int? DesignationId = null,
+        string? SortBy = "Date",
+        string? SortDir = "asc"
+    );
+
+    /// <summary>
+    /// Grid item DTO for listing API
+    /// </summary>
+    public sealed record RegularizationListItemDto(
+        long RegularizationId,
+        DateOnly AttendanceDate,
+        string EmployeeName,
+        string DepartmentName,
+        string DesignationName,
+        string RegularizationTypeName,
+        string Status,
+        string? Remarks,
+        string? ReviewerComments,
+        DateTime SubmittedAt,
+        DateTime? ReviewedAt
+    );
+
+    /// <summary>
+    /// Generic paged result wrapper
+    /// </summary>
+    public sealed record PagedResult<T>(
+        int Page,
+        int PageSize,
+        int TotalCount,
+        IReadOnlyList<T> Items
+    );
+}

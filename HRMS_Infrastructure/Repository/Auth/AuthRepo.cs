@@ -139,6 +139,16 @@ namespace HRMS_Infrastructure.Repository.Auth
             }
         }
 
+        public async Task<List<string>> GetPermissionsByRoleIdAsync(short roleId, CancellationToken ct)
+        {
+            return await _db.RolePermissions
+                .Where(rp => rp.RoleId == roleId && rp.IsActive)
+                .Include(rp => rp.Permission)
+                .Select(rp => rp.Permission.PermissionName)
+                .ToListAsync(ct);
+        }
+
+
         public string HashRawToken(string raw) => HashToken(raw);
         public IPAddress? ParseIp(string? ip) => ParseIpOrNull(ip);
     }
