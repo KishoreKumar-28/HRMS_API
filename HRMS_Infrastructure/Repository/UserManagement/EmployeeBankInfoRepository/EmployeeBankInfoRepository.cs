@@ -1,9 +1,9 @@
 ﻿using HRMS_Domain.Context;
 using HRMS_Domain.Models.Entity;
-using HRMS_Infrastructure.Interfaces.EmployeeBankInfoRepository;
+using HRMS_Infrastructure.Interfaces.UserManagement.EmployeeBankInfoRepository;
 using Microsoft.EntityFrameworkCore;
 
-namespace HRMS_Infrastructure.Repository.EmployeeBankInfoRepository
+namespace HRMS_Infrastructure.Repository.UserManagement.EmployeeBankInfoRepository
 {
     public sealed class EmployeeBankInfoRepository : IEmployeeBankInfoRepository
     {

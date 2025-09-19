@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace HRMS_Infrastructure.Interfaces.CertificationCourse
+namespace HRMS_Infrastructure.Interfaces.UserManagement.CertificationCourse
 {
     public interface ICertificationCourseRepository
     {

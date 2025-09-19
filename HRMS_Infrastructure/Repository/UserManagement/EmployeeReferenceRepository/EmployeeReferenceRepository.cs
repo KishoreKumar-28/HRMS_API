@@ -1,9 +1,9 @@
 ﻿using HRMS_Domain.Context;
 using HRMS_Domain.Models.Entity;
-using HRMS_Infrastructure.Interfaces.EmployeeReferenceRepository;
+using HRMS_Infrastructure.Interfaces.UserManagement.EmployeeReferenceRepository;
 using Microsoft.EntityFrameworkCore;
 
-namespace HRMS_Infrastructure.Repository.EmployeeReferenceRepository
+namespace HRMS_Infrastructure.Repository.UserManagement.EmployeeReferenceRepository
 {
     public sealed class EmployeeReferenceRepository : IEmployeeReferenceRepository
     {

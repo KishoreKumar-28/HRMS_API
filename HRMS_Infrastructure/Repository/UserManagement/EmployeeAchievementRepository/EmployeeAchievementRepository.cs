@@ -2,7 +2,7 @@
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.EmployeeAchievement;
 using HRMS_Domain.Models.Entity;
-using HRMS_Infrastructure.Interfaces.EmploymentAchievementRepository;
+using HRMS_Infrastructure.Interfaces.UserManagement.EmploymentAchievementRepository;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -11,7 +11,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 
-namespace HRMS_Infrastructure.Repository.EmployeeAchievementRepository
+namespace HRMS_Infrastructure.Repository.UserManagement.EmployeeAchievementRepository
 {
     public class EmployeeAchievementRepository : IEmployeeAchievementRepository
     {

@@ -1,6 +1,6 @@
 ﻿using HRMS_Domain.Models.Entity;
 
-namespace HRMS_Infrastructure.Interfaces.EmployeeReferenceRepository
+namespace HRMS_Infrastructure.Interfaces.UserManagement.EmployeeReferenceRepository
 {
     public interface IEmployeeReferenceRepository
     {

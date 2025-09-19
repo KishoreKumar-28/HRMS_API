@@ -4,11 +4,11 @@ using HRMS_Domain.Models.DTOs.CoreSkills;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Validation;
-using HRMS_Infrastructure.Interfaces.CoreSkillsRepository;
 using HRMS_Infrastructure.Interfaces.Audit;
 using System.Text.Json;
+using HRMS_Infrastructure.Interfaces.UserManagement.CoreSkillsRepository;
 
-namespace HRMS_Application.Services.CoreSkillsService
+namespace HRMS_Application.Services.UserManagement.CoreSkillsService
 {
     public sealed class CoreSkillsService : ICoreSkillsService
     {

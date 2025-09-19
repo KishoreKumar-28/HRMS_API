@@ -1,6 +1,6 @@
 ﻿using HRMS_Domain.Models.Entity;
 
-namespace HRMS_Infrastructure.Interfaces.EmployeeBankInfoRepository
+namespace HRMS_Infrastructure.Interfaces.UserManagement.EmployeeBankInfoRepository
 {
     public interface IEmployeeBankInfoRepository
     {

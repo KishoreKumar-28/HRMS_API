@@ -1,7 +1,6 @@
 ﻿using HRMS_Application.Interfaces.CoreSkillsService;
 using HRMS_Domain.Models.DTOs.CoreSkills;
 using HRMS_Domain.Utilities.JWT;
-using HRMS_Infrastructure.Interfaces.CoreSkillsRepository;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;

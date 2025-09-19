@@ -1,6 +1,6 @@
 ﻿using HRMS_Domain.Models.Entity;
 
-namespace HRMS_Infrastructure.Interfaces.CoreSkillsRepository
+namespace HRMS_Infrastructure.Interfaces.UserManagement.CoreSkillsRepository
 {
     public interface ICoreSkillsRepository
     {

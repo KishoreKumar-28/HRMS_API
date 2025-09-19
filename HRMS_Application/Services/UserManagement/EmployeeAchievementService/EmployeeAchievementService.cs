@@ -5,7 +5,7 @@ using HRMS_Domain.Models.DTOs.EmployeeAchievement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
-using HRMS_Infrastructure.Interfaces.EmploymentAchievementRepository;
+using HRMS_Infrastructure.Interfaces.UserManagement.EmploymentAchievementRepository;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -13,7 +13,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 
-namespace HRMS_Application.Services.EmployeeAchievementService
+namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
 {
     public class EmployeeAchievementService : IEmployeeAchievementService
     {

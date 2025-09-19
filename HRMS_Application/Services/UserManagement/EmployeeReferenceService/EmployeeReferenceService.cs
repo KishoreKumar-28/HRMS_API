@@ -4,12 +4,12 @@ using HRMS_Domain.Models.DTOs.EmployeeReference;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Validation;
-using HRMS_Infrastructure.Interfaces.EmployeeReferenceRepository;
 using HRMS_Infrastructure.Interfaces.Audit;
 using System.Text.Json;
 using HRMS_Domain.Utilities.Pagination;
+using HRMS_Infrastructure.Interfaces.UserManagement.EmployeeReferenceRepository;
 
-namespace HRMS_Application.Services.EmployeeReferenceService
+namespace HRMS_Application.Services.UserManagement.EmployeeReferenceService
 {
     public sealed class EmployeeReferenceService : IEmployeeReferenceService
     {

@@ -2,7 +2,7 @@
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.CertificationCourse;
 using HRMS_Domain.Models.Entity;
-using HRMS_Infrastructure.Interfaces.CertificationCourse;
+using HRMS_Infrastructure.Interfaces.UserManagement.CertificationCourse;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -12,7 +12,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace HRMS_Infrastructure.Repository.CertificationCourseRepository
+namespace HRMS_Infrastructure.Repository.UserManagement.CertificationCourseRepository
 {
     public class CertificationCourseRepository : ICertificationCourseRepository
     {
@@ -23,7 +23,7 @@ namespace HRMS_Infrastructure.Repository.CertificationCourseRepository
             _context = context;
         }
 
-        public async Task AddCertificationCourse(HRMS_Domain.Models.Entity.CertificationCourse course, int userId, CancellationToken cancellationToken = default)
+        public async Task AddCertificationCourse(CertificationCourse course, int userId, CancellationToken cancellationToken = default)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
 
@@ -42,7 +42,7 @@ namespace HRMS_Infrastructure.Repository.CertificationCourseRepository
             await transaction.CommitAsync(cancellationToken);
         }
 
-        public async Task UpdateCertificationCourse(HRMS_Domain.Models.Entity.CertificationCourse course, int userId, CancellationToken cancellationToken = default)
+        public async Task UpdateCertificationCourse(CertificationCourse course, int userId, CancellationToken cancellationToken = default)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
 
@@ -81,7 +81,7 @@ namespace HRMS_Infrastructure.Repository.CertificationCourseRepository
             return await _context.Statuses.FirstOrDefaultAsync(s => s.StatusAction == action, cancellationToken);
         }
 
-        public async Task<(IEnumerable<HRMS_Domain.Models.Entity.CertificationCourse> Courses, int TotalCount)> GetCertificationCourses(
+        public async Task<(IEnumerable<CertificationCourse> Courses, int TotalCount)> GetCertificationCourses(
     int userId,
     int? courseId = null,
     int pageNo = 1,

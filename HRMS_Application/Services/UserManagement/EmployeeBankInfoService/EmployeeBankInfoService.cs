@@ -4,12 +4,12 @@ using HRMS_Domain.Models.DTOs.EmployeeBank;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Validation;
-using HRMS_Infrastructure.Interfaces.EmployeeBankInfoRepository;
 using HRMS_Infrastructure.Interfaces.Audit;
 using System.Text.Json;
 using HRMS_Domain.Utilities.Pagination;
+using HRMS_Infrastructure.Interfaces.UserManagement.EmployeeBankInfoRepository;
 
-namespace HRMS_Application.Services.EmployeeBankInfoService
+namespace HRMS_Application.Services.UserManagement.EmployeeBankInfoService
 {
     public sealed class EmployeeBankInfoService : IEmployeeBankInfoService
     {

@@ -4,7 +4,7 @@ using HRMS_Domain.Models.DTOs.CertificationCourse;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
-using HRMS_Infrastructure.Interfaces.CertificationCourse;
+using HRMS_Infrastructure.Interfaces.UserManagement.CertificationCourse;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -12,7 +12,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 
-namespace HRMS_Application.Services.CertificationCourse
+namespace HRMS_Application.Services.UserManagement.CertificationCourse
 {
     public class CertificationCourseService : ICertificationCourseService
     {

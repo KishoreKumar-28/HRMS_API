@@ -1,9 +1,9 @@
 ﻿using HRMS_Domain.Context;
 using HRMS_Domain.Models.Entity;
-using HRMS_Infrastructure.Interfaces.CoreSkillsRepository;
+using HRMS_Infrastructure.Interfaces.UserManagement.CoreSkillsRepository;
 using Microsoft.EntityFrameworkCore;
 
-namespace HRMS_Infrastructure.Repository.CoreSkillsRepository
+namespace HRMS_Infrastructure.Repository.UserManagement.CoreSkillsRepository
 {
     public sealed class CoreSkillsRepository : ICoreSkillsRepository
     {
