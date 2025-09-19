@@ -2,7 +2,6 @@
 {
     public class ApplyLeaveRequest
     {
-
         public int EmpId { get; set; }
 
         public int LeaveTypeId { get; set; }

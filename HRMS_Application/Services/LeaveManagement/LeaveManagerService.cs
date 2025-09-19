@@ -77,7 +77,7 @@ namespace HRMS_Application.Services.LeaveManagement
 
             // 2. Create a new leave transaction record.
             if (!canApply) return false;
-
+            /*
             LeaveTransactionDto leaveTransaction = new()
             {
                 EmpId = applyLeaveRequest.EmpId,
@@ -87,18 +87,17 @@ namespace HRMS_Application.Services.LeaveManagement
                 NumberOfDays = (short)((toDateTime - fromDateTime).Days + 1),
                 LeaveReason = applyLeaveRequest.LeaveReason,
                 LeaveDetail = applyLeaveRequest.LeaveDetail,
-                IsApproved = false, // Initially not approved
+                IsApproved = null, // Initially not approved will be Null Reject will be false Approve will be true
                 CreatedBy = applyLeaveRequest.CreatedBy,
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true
             };
 
             await _leaveTransactionService.CreateLeaveTransactionAsync(leaveTransaction);
-            // 3. Update the employee's leave entitlement (deduct used leave).
+            // 3. Notify the employee and their manager about the leave application.
+            */
 
-            // 4. Notify the employee and their manager about the leave application.
-
-            // 5. Return success or failure status.
+            // 4. Return success or failure status.
             return canApply;
         }
 
@@ -174,18 +173,61 @@ namespace HRMS_Application.Services.LeaveManagement
             return [.. leaveHistory];
         }
 
-        public Task<bool> ApproveLeave(ApplyLeaveRequest applyLeaveRequest)
+        public async Task<bool> ApproveLeave(long LeaveTransactionId, int approvedBy)
         {
-            throw new NotImplementedException();
+            // 1. Validate the leave application exists and is pending approval.
+            LeaveTransactionDto? leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(LeaveTransactionId);
+            if (leaveTransaction == null)
+                return false;
+
+            // 2. Update the leave transaction record to mark it as approved.
+            leaveTransaction.IsApproved = true;
+            leaveTransaction.ApprovedBy = approvedBy;
+
+            await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+
+            // 3. Deduct the approved leave days from the employee's leave entitlement.
+
+            // TODO: 4. Notify the employee about the approval of their leave.
+            return true;
         }
 
-        public Task<bool> RejectLeave(ApplyLeaveRequest applyLeaveRequest)
+        public async Task<bool> RejectLeave(long leaveTransactionId, int rejectedBy)
         {
-            throw new NotImplementedException();
+            var leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(leaveTransactionId);
+            if (leaveTransaction == null)
+                return false;
+
+            // Consider using an enum for status instead of nullable bool
+            if (leaveTransaction.IsApproved == null)
+            {
+                leaveTransaction.IsApproved = false;
+                leaveTransaction.EditedBy = rejectedBy;
+                await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+
+                // TODO: Notify employee
+                return true;
+            }
+
+            return false;
         }
-        public Task<bool> CancelLeave(ApplyLeaveRequest applyLeaveRequest)
+
+        public async Task<bool> CancelLeave(long LeaveTransactionId, int canceledBy)
         {
-            throw new NotImplementedException();
+            // 1. Validate the leave application exists and is pending approval.
+            LeaveTransactionDto? leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(LeaveTransactionId);
+            if (leaveTransaction == null)
+                return false;
+
+            // 2. If the leave is not approved, delete the leave transaction.
+            if (!leaveTransaction.IsApproved)
+            {
+                await _leaveTransactionService.DeleteLeaveTransactionAsync(LeaveTransactionId, canceledBy);
+                return true;
+            }
+
+            // TODO: 3. Notify the employee about the leave cancellation.
+            return false;
         }
     }
 }

@@ -8,9 +8,9 @@ namespace HRMS_Application.Interfaces.LeaveManagement
         Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest);
         Task<bool> ApplyLeave(ApplyLeaveRequest applyLeaveRequest);
         Task<bool> CanApplyLeave(int empId, DateOnly startDate, DateOnly endDate, int leaveTypeId);
-        Task<bool> ApproveLeave(ApplyLeaveRequest applyLeaveRequest);
-        Task<bool> RejectLeave(ApplyLeaveRequest applyLeaveRequest);
-        Task<bool> CancelLeave(ApplyLeaveRequest applyLeaveRequest);
+        Task<bool> ApproveLeave(long LeaveTransactionId, int approvedBy);
+        Task<bool> RejectLeave(long LeaveTransactionId, int rejectedBy);
+        Task<bool> CancelLeave(long LeaveTransactionId, int canceledBy);
         Task<List<LeaveTransactionDto>> GetLeaveHistory(int empId);
         Task<int> GetLeaveBalance(int empId, int leaveTypeId);
     }
