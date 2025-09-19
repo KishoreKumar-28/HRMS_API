@@ -32,16 +32,40 @@ namespace HRMS_Application.Services.CertificationCourse
                 throw new ArgumentNullException(nameof(dto));
             }
 
+            int user = dto.UserId.HasValue && dto.UserId.Value > 0 ? dto.UserId.Value : userId;
+
+            if (dto.UserId.HasValue && dto.UserId.Value > 0)
+            {
+                bool exists = await _repo.IsActiveUserExists(user, cancellationToken);
+                if (!exists)
+                {
+                    throw new InvalidOperationException(
+                        $"User with ID {user} does not exist or is inactive.");
+                }
+            }
+
+            if (string.IsNullOrWhiteSpace(dto.CertificationCourseName))
+                throw new ArgumentException("Certification course name cannot be empty or whitespace.");
+            if (string.IsNullOrWhiteSpace(dto.InstituteName))
+                throw new ArgumentException("Institute name cannot be empty or whitespace.");
+            if (string.IsNullOrWhiteSpace(dto.ValidUpto))
+                throw new ArgumentException("Valid Upto cannot be empty or whitespace.");
+            if (string.IsNullOrWhiteSpace(dto.YearOfPassing))
+                throw new ArgumentException("Year of Passing cannot be empty or whitespace.");
+            if (string.IsNullOrWhiteSpace(dto.CourseAppraisal))
+                throw new ArgumentException("Course Appraisal cannot be empty or whitespace.");
+
+
             var course = new HRMS_Domain.Models.Entity.CertificationCourse
             {
                 IsCertification = dto.IsCertification,
-                CertificationCourseName = dto.CertificationCourseName,
-                Institute = dto.Institute,
+                CertificationCourseName = dto.CertificationCourseName,               
                 InstituteName = dto.InstituteName,
                 ValidUpto = dto.ValidUpto,
                 YearOfPassing = dto.YearOfPassing,
                 CourseAppraisal = dto.CourseAppraisal,
-                UserId = userId,
+                Status = true,
+                UserId = user,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true
@@ -69,7 +93,6 @@ namespace HRMS_Application.Services.CertificationCourse
 
             course.IsCertification = dto.IsCertification;
             course.CertificationCourseName = dto.CertificationCourseName;
-            course.Institute = dto.Institute;
             course.InstituteName = dto.InstituteName;
             course.ValidUpto = dto.ValidUpto;
             course.YearOfPassing = dto.YearOfPassing;
@@ -226,5 +249,46 @@ namespace HRMS_Application.Services.CertificationCourse
 
             return await _repo.GetCertificationCoursesByStatus(courseId, statusId, userId, cancellationToken);
         }
+
+        public async Task<PagedResult<CertificationCourseGetDto>> GetCertificationCoursesCombined(
+    int? userId = null,
+    int? statusId = null,
+    int? courseId = null,
+    int pageNo = 1,
+    int pageSize = 10,
+    CancellationToken cancellationToken = default)
+        {
+            var (courses, totalCount) = await _repo.GetCertificationCoursesCombined(
+                userId, statusId, courseId, pageNo, pageSize, cancellationToken);
+
+            var result = courses.Select(course => new CertificationCourseGetDto
+            {
+                CourseId = course.CourseId,
+                CertificationCourseName = course.CertificationCourseName,
+                IsCertification = course.IsCertification,
+                Institute = course.Institute,
+                InstituteName = course.InstituteName,
+                ValidUpto = course.ValidUpto,
+                YearOfPassing = course.YearOfPassing,
+                CourseAppraisal = course.CourseAppraisal,
+                StatusId = course.StatusId,
+                StatusName = course.StatusNavigation?.StatusAction,
+                CreatedAt = course.CreatedAt,
+                EditedAt = course.EditedAt,
+                IsActive = course.IsActive,
+                CreatedByName = course.CreatedByNavigation?.UserName,
+                EditedByName = course.EditedByNavigation?.UserName,
+                UserName = course.User?.UserName
+            });
+
+            return new PagedResult<CertificationCourseGetDto>
+            {
+                Items = result,
+                TotalCount = totalCount,
+                PageNo = pageNo,
+                PageSize = pageSize
+            };
+        }
+
     }
 }

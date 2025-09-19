@@ -150,5 +150,26 @@ namespace HRMS_API.Controllers.CertificationCourseController
             return Ok(data);
         }
 
+        [HttpGet("all-get's")]
+        [Authorize]
+        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> GetCertificationCourses(
+    int? userId = null,
+    int? statusId = null,
+    int? courseId = null,
+    int pageNo = 1,
+    int pageSize = 10,
+    CancellationToken cancellationToken = default)
+        {
+            var result = await _service.GetCertificationCoursesCombined(
+                userId, statusId, courseId, pageNo, pageSize, cancellationToken);
+
+            return Ok(result);
+        }
+
     }
 }

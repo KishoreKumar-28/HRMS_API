@@ -70,6 +70,12 @@ namespace HRMS_Infrastructure.Repository.CertificationCourseRepository
             return await _context.Statuses.FirstOrDefaultAsync(s => s.StatusId == statusId, cancellationToken);
         }
 
+        public async Task<bool> IsActiveUserExists(int userId, CancellationToken cancellationToken = default)
+        {
+            return await _context.Users
+                .AnyAsync(u => u.UserId == userId && u.IsActive == true, cancellationToken);
+        }
+
         public async Task<Status?> GetStatusByAction(string action, CancellationToken cancellationToken)
         {
             return await _context.Statuses.FirstOrDefaultAsync(s => s.StatusAction == action, cancellationToken);
@@ -168,5 +174,51 @@ namespace HRMS_Infrastructure.Repository.CertificationCourseRepository
 
             return await query.ToListAsync(cancellationToken);
         }
+
+        public async Task<(IEnumerable<CertificationCourse> Courses, int TotalCount)> GetCertificationCoursesCombined(
+    int? userId = null,
+    int? statusId = null,
+    int? courseId = null,
+    int pageNo = 1,
+    int pageSize = 10,
+    CancellationToken cancellationToken = default)
+        {
+            IQueryable<CertificationCourse> query = _context.CertificationCourses
+                .Include(c => c.CreatedByNavigation)
+                .Include(c => c.EditedByNavigation)
+                .Include(c => c.User)
+                .Include(c => c.StatusNavigation)
+                .Where(c => c.IsActive == true);
+
+            if (userId.HasValue && userId > 0)
+            {
+                query = query.Where(c => c.UserId == userId);
+            }
+
+            if (statusId.HasValue && statusId > 0)
+            {
+                var status = await _context.Statuses
+                    .FirstOrDefaultAsync(s => s.StatusId == statusId && s.IsActive, cancellationToken);
+                if (status == null)
+                    throw new ArgumentException($"Invalid StatusId: {statusId}. Must exist in Statuses table.");
+                query = query.Where(c => c.StatusId == statusId);
+            }
+
+            if (courseId.HasValue && courseId > 0)
+            {
+                query = query.Where(c => c.CourseId == courseId);
+            }
+            
+            int totalCount = await query.CountAsync(cancellationToken);
+
+            var courses = await query
+                .OrderBy(c => c.CourseId)
+                .Skip((pageNo - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(cancellationToken);
+
+            return (courses, totalCount);
+        }
+
     }
 }
