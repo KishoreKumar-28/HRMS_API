@@ -11,11 +11,13 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly IUserManagementService _userManagementService;
         private readonly ILeavePolicyService _leavePolicyService;
         private readonly ILeaveEntitlementService _leaveEntitlementService;
-        public LeaveManagerService(HRMSDbContext context, IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService)
+        private readonly ILeaveTransactionService _leaveTransactionService;
+        public LeaveManagerService(HRMSDbContext context, IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService, ILeaveTransactionService leaveTransactionService)
         {
             _userManagementService = userManagementService;
             _leavePolicyService = leavePolicyService;
             _leaveEntitlementService = leaveEntitlementService;
+            _leaveTransactionService = leaveTransactionService;
         }
 
         public async Task<bool> ApplyLeave(ApplyLeaveRequest applyLeaveRequest)
@@ -114,9 +116,11 @@ namespace HRMS_Application.Services.LeaveManagement
             // TODO: 5. Notify the employee about their updated leave entitlements
         }
 
-        public Task<List<LeaveTransactionDto>> GetLeaveTransactions(int empId)
+        public async Task<List<LeaveTransactionDto>> GetLeaveHistory(int empId)
         {
-            throw new NotImplementedException();
+            var leaveHistory = await _leaveTransactionService.GetAllLeaveTransactionAsync(empId);
+
+            return [.. leaveHistory];
         }
 
         public Task<bool> RejectLeave(ApplyLeaveRequest applyLeaveRequest)

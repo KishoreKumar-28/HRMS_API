@@ -11,6 +11,6 @@ namespace HRMS_Application.Interfaces.LeaveManagement
         Task<bool> ApproveLeave(ApplyLeaveRequest applyLeaveRequest);
         Task<bool> RejectLeave(ApplyLeaveRequest applyLeaveRequest);
         Task<bool> CancelLeave(ApplyLeaveRequest applyLeaveRequest);
-        Task<List<LeaveTransactionDto>> GetLeaveTransactions(int empId);
+        Task<List<LeaveTransactionDto>> GetLeaveHistory(int empId);
     }
 }

@@ -49,7 +49,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         }
 
         /// <summary>
-        /// Apply leave for Employee
+        /// Apply leave for Employee.
         /// </summary>
         /// <returns>HTTP 200</returns>
         [HttpPost("apply")]
@@ -70,7 +70,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         }
 
         /// <summary>
-        /// Approve leave for Employee
+        /// Approve leave for Employee.
         /// </summary>
         /// <returns>HTTP 200</returns>
         [HttpPost("approve")]
@@ -91,7 +91,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         }
 
         /// <summary>
-        /// Reject leave for Employee
+        /// Reject leave for Employee.
         /// </summary>
         /// <returns>HTTP 200</returns>
         [HttpPost("reject")]
@@ -109,6 +109,24 @@ namespace HRMS_API.Controllers.LeaveManagement
 
             await _leaveManagerService.RejectLeave(applyLeaveRequest);
             return Ok();
+        }
+
+
+        /// <summary>
+        /// Leave History for Employee.
+        /// </summary>
+        /// <param name="empId">Employee ID.</param>
+        /// <returns>HTTP 200</returns>
+        [HttpGet("history")]
+        public async Task<IActionResult> GetLeaveHistory([FromQuery]int empId)
+        {
+            if (empId <= 0)
+            {
+                return BadRequest("Invalid Employee ID.");
+            }
+
+            var leaveHistory = await _leaveManagerService.GetLeaveHistory(empId);
+            return Ok(leaveHistory);
         }
 
     }
