@@ -1,4 +1,5 @@
 ﻿using HRMS_Application.Interfaces.LeaveManagement;
+using HRMS_Domain.Enums;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Utilities.JWT;
@@ -129,5 +130,23 @@ namespace HRMS_API.Controllers.LeaveManagement
             List<LeaveTransactionDto>? leaveHistory = await _leaveManagerService.GetLeaveHistory(empId);
             return Ok(leaveHistory);
         }
+
+        /// <summary>
+        /// Get Leave Statuses.
+        /// </summary>
+        /// <returns>Leave Status</returns>
+        [HttpGet("statuses")]
+        public IActionResult GetLeaveStatuses()
+        {
+            var statuses = Enum.GetValues<LeaveStatus>()
+                .Select(s => new
+                {
+                    Id = (int)s,
+                    Name = s.ToString()
+                });
+
+            return Ok(statuses);
+        }
+
     }
 }
