@@ -21,7 +21,7 @@ public partial class LeaveTransaction
 
     public string? LeaveDetail { get; set; }
 
-    public string LeaveStatus { get; set; } = null!;
+    public int LeaveStatus { get; set; }
 
     public int? StatusChangedBy { get; set; }
 
