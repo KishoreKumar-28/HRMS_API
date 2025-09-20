@@ -139,7 +139,8 @@ namespace HRMS_Application.Services.UserManagement
                 ConfirmedDate = u.ConfirmedDate,
                 RelievedDate = u.RelievedDate,
                 JoiningDate = u.JoiningDate,
-                ProbationMonths = u.ProbationMonths
+                ProbationMonths = u.ProbationMonths,
+                EmpTypeId = u.EmpTypeId
             });
 
             return result;
