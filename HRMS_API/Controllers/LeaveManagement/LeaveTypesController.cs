@@ -104,8 +104,10 @@ namespace HRMS_API.Controllers.LeaveManagement
             var leaveType = await _service.GetLeaveTypeAsync(id);
             if (leaveType == null)
                 return NotFound();
+            
+            var userId = _user.UserIdInt();
 
-            await _service.DeleteLeaveTypeAsync(id);
+            await _service.DeleteLeaveTypeAsync(id, userId);
 
             return NoContent();
         }
