@@ -41,9 +41,13 @@ public partial class Membership
 
     public bool? IsActive { get; set; }
 
+    public int? StatusId { get; set; }
+
     public virtual User? CreatedByNavigation { get; set; }
 
     public virtual User? EditedByNavigation { get; set; }
+
+    public virtual Status? StatusNavigation { get; set; }
 
     public virtual User? User { get; set; }
 }
