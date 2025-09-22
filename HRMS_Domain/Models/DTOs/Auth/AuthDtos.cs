@@ -24,5 +24,10 @@ namespace HRMS_Domain.Models.DTOs.Auth
         public string Token { get; set; } = null!;
         public string NewPassword { get; set; } = null!;
     }
+    public record PermissionDto(int PermissionId, string PermissionName, string? Description, bool IsActive);
+    public record PermissionCreateDto(string PermissionName, string? Description);
+    public record PermissionUpdateDto(int PermissionId, string PermissionName, string? Description, bool IsActive);
 
+    public record RolePermissionDto(int RolePermissionId, int RoleId, string RoleName, int PermissionId, string PermissionName, string PermissionDesc, bool IsActive);
+    public record RolePermissionAssignDto(short RoleId, List<int> PermissionIds);
 }
