@@ -72,6 +72,9 @@ using HRMS_Infrastructure.Interfaces.QuarterMasterRepository;
 using HRMS_Infrastructure.Repository.QuarterMasterRepository;
 using HRMS_Application.Interfaces.QuarterMasterService;
 using HRMS_Application.Services.QuarterMasterService;
+using HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository;
+using HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository;
+using HRMS_Application.Services.QuarterlySchedulerService;
 
 namespace HRMS_API.Extensions
 {
@@ -164,6 +167,9 @@ namespace HRMS_API.Extensions
 
             services.AddScoped<IQuarterMasterRepository, QuarterMasterRepository>();
             services.AddScoped<IQuarterMasterService, QuarterMasterService>();
+            services.AddScoped<IQuarterlyGoalsReviewsRepository, QuarterlyGoalsReviewsRepository>();
+
+            services.AddHostedService<QuarterlySchedulerService>();
             return services;
         }
 

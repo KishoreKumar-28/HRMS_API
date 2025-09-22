@@ -32,4 +32,6 @@ public partial class QuarterMaster
     public virtual User? EditedByNavigation { get; set; }
 
     public virtual ICollection<QuarterlyGoal> QuarterlyGoals { get; set; } = new List<QuarterlyGoal>();
+
+    public virtual ICollection<QuarterlyReview> QuarterlyReviews { get; set; } = new List<QuarterlyReview>();
 }

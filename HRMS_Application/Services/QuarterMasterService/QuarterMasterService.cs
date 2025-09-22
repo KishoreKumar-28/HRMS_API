@@ -48,7 +48,6 @@ namespace HRMS_Application.Services.QuarterMasterService
             await _repository.AddQuarter(quarter, userId, companyId);
         }
 
-
         public async Task DeleteQuarter(int qId, int userId, Guid companyId, CancellationToken cancellationToken = default)
         {
             var quarter = await _repository.GetQuarterById(qId, cancellationToken);

@@ -13,6 +13,7 @@ using System.Reflection;
 using HRMS_Application.Services.BackgroundService;
 using HRMS_Domain.Models.DTOs.Auth;
 using HRMS_Domain.Models.DTOs.Email;
+using HRMS_Application.Services.QuarterlySchedulerService;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();

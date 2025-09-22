@@ -21,9 +21,9 @@ public partial class LeaveTransaction
 
     public string? LeaveDetail { get; set; }
 
-    public bool IsApproved { get; set; }
+    public string LeaveStatus { get; set; } = null!;
 
-    public int? ApprovedBy { get; set; }
+    public int? StatusChangedBy { get; set; }
 
     public bool IsActive { get; set; }
 
@@ -35,5 +35,5 @@ public partial class LeaveTransaction
 
     public DateTime? UpdatedAt { get; set; }
 
-    public long? ReasonId { get; set; }
+    public long? AuditId { get; set; }
 }

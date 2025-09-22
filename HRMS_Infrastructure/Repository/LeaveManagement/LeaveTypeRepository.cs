@@ -48,7 +48,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
                 // Now that LeaveTypeId is generated, update RecordId
                 reason.RecordId = leaveType.LeaveTypeId.ToString();
-                leaveType.ReasonId = reason.AuditId;
+                leaveType.AuditId = reason.AuditId;
 
                 _context.LeaveTypes.Update(leaveType);
                 _context.AuditLogs.Update(reason);
@@ -91,7 +91,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 leaveType.IsActive = false;
                 leaveType.UpdatedAt = DateTime.UtcNow;
                 leaveType.EditedBy = 0; // This should ideally be the user ID performing the deletion
-                leaveType.ReasonId = reason.AuditId;
+                leaveType.AuditId = reason.AuditId;
 
                 // Update Reason with new value
                 reason.NewValue = JsonSerializer.Serialize(leaveType);
@@ -125,7 +125,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                             EditedBy = lt.EditedBy,
                             CreatedAt = lt.CreatedAt,
                             UpdatedAt = lt.UpdatedAt,
-                            ReasonId = lt.ReasonId
+                            ReasonId = lt.AuditId
                         })
                         .ToListAsync();
         }
@@ -143,7 +143,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                                        EditedBy = lt.EditedBy,
                                        CreatedAt = lt.CreatedAt,
                                        UpdatedAt = lt.UpdatedAt,
-                                       ReasonId = lt.ReasonId
+                                       ReasonId = lt.AuditId
                                    })
                                    .FirstOrDefaultAsync();
         }
@@ -175,7 +175,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 // Apply updates
                 leaveType.LeaveTypeName = leaveTypeDto.LeaveTypeName.Trim();
                 leaveType.IsActive = leaveTypeDto.IsActive;
-                leaveType.ReasonId = reason.AuditId;
+                leaveType.AuditId = reason.AuditId;
                 leaveType.EditedBy = leaveTypeDto.EditedBy;
                 leaveType.UpdatedAt = DateTime.UtcNow;
 
@@ -185,7 +185,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 await _context.SaveChangesAsync();
 
                 // Update Reason with the generated ReasonId
-                leaveType.ReasonId = reason.AuditId;
+                leaveType.AuditId = reason.AuditId;
                 _context.LeaveTypes.Update(leaveType);
                 await _context.SaveChangesAsync();
 

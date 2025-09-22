@@ -35,7 +35,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 EditedBy = createdEntity.EditedBy,
                 CreatedAt = createdEntity.CreatedAt,
                 UpdatedAt = createdEntity.UpdatedAt,
-                ReasonId = createdEntity.ReasonId
+                ReasonId = createdEntity.AuditId
             };
         }
 
@@ -78,7 +78,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 EditedBy = updatedEntity.EditedBy,
                 CreatedAt = updatedEntity.CreatedAt,
                 UpdatedAt = updatedEntity.UpdatedAt,
-                ReasonId = updatedEntity.ReasonId
+                ReasonId = updatedEntity.AuditId
             };
         }
     }
