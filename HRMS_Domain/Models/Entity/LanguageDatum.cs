@@ -29,11 +29,15 @@ public partial class LanguageDatum
 
     public long? ReasonId { get; set; }
 
+    public int? StatusId { get; set; }
+
     public virtual User? CreatedByNavigation { get; set; }
 
     public virtual User? EditedByNavigation { get; set; }
 
     public virtual Language Language { get; set; } = null!;
+
+    public virtual Status? Status { get; set; }
 
     public virtual User User { get; set; } = null!;
 }
