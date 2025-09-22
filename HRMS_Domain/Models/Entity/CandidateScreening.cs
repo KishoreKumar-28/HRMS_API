@@ -57,6 +57,12 @@ public partial class CandidateScreening
 
     public int? ReferralEmployeeId { get; set; }
 
+    public int? StatusId { get; set; }
+
+    public int? ApprovedBy { get; set; }
+
+    public virtual User? ApprovedByNavigation { get; set; }
+
     public virtual User CreatedByNavigation { get; set; } = null!;
 
     public virtual User? EditedByNavigation { get; set; }
@@ -64,4 +70,6 @@ public partial class CandidateScreening
     public virtual Mrfmaster Mrf { get; set; } = null!;
 
     public virtual User? ReferralEmployee { get; set; }
+
+    public virtual Status? Status { get; set; }
 }
