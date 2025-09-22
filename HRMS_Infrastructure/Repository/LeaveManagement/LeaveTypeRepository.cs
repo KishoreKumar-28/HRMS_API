@@ -66,13 +66,13 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             }
         }
 
-        public async Task<bool> DeleteLeaveTypeAsync(int leaveTypeId)
+        public async Task<bool> DeleteLeaveTypeAsync(int leaveTypeId, int deletedBy)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync();
 
             try
             {
-                var leaveType = await _context.LeaveTypes.FindAsync((short)leaveTypeId);
+                var leaveType = await _context.LeaveTypes.FindAsync(leaveTypeId);
                 if (leaveType == null)
                     return false;
 
@@ -83,14 +83,14 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     OldValue = JsonSerializer.Serialize(leaveType),
                     NewValue = null,
                     AuditInfo = $"Deleted Leave Type: {leaveType.LeaveTypeName}",
-                    EditBy = 0, // This should ideally be the user ID performing the deletion
+                    EditBy = deletedBy,
                     EditedAt = DateTime.UtcNow
                 };
 
                 // Soft delete
                 leaveType.IsActive = false;
                 leaveType.UpdatedAt = DateTime.UtcNow;
-                leaveType.EditedBy = 0; // This should ideally be the user ID performing the deletion
+                leaveType.EditedBy = deletedBy;
                 leaveType.AuditId = reason.AuditId;
 
                 // Update Reason with new value
@@ -165,7 +165,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 {
                     TableName = _context.Model.FindEntityType(typeof(LeaveType))?.GetTableName(),
                     RecordId = leaveType.LeaveTypeId.ToString(),
-                    AuditInfo = $"Updated Leave Type: {leaveType.LeaveTypeName}",
+                    AuditInfo = $"Updated Leave Type",
                     OldValue = oldValue,
                     NewValue = newValue,
                     EditBy = leaveTypeDto.EditedBy,
