@@ -10,6 +10,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
     {
         public int? CandidateId { get; set; }  
         public int Mrfid { get; set; }
+        public int Experience { get; set; }
         public string UploadResume { get; set; } = null!;
         public string WorkforceId { get; set; } = null!;
         public string CandidateName { get; set; } = null!;
@@ -35,6 +36,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
     {
         public int CandidateId { get; set; }
         public int Mrfid { get; set; }
+        public int Experience { get; set; }
         public string UploadResume { get; set; } = null!;
         public string WorkforceId { get; set; } = null!;
         public string CandidateName { get; set; } = null!;
@@ -68,6 +70,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
     {
         public int CandidateId { get; set; }
         public int Mrfid { get; set; }
+        public int Experience { get; set; }
         public string UploadResume { get; set; } = null!;
         public string WorkforceId { get; set; } = null!;
         public string CandidateName { get; set; } = null!;

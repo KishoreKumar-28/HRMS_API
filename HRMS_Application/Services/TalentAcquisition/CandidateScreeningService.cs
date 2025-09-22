@@ -6,6 +6,7 @@ using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.TalentAcquisition;
 using Microsoft.EntityFrameworkCore;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Text.Json;
 
@@ -68,6 +69,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 CandidateName = c.CandidateName,
                 EmailId = c.EmailId,
                 ContactNumber = c.ContactNumber,
+                Experience = c.Experience,
                 HighestQualification = c.HighestQualification,
                 CurrentCtc = c.CurrentCtc,
                 ExpectedCtc = c.ExpectedCtc,
@@ -101,6 +103,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 CandidateName = entity.CandidateName,
                 Gender = entity.Gender,
                 Dob = entity.Dob,
+                Experience=entity.Experience,
                 EmailId = entity.EmailId,
                 ContactNumber = entity.ContactNumber,
                 HighestQualification = entity.HighestQualification,
@@ -145,6 +148,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 EndDate = dto.EndDate,
                 CurrentCtc = dto.CurrentCtc,
                 ExpectedCtc = dto.ExpectedCtc,
+                Experience=dto.Experience,
                 Location = dto.Location,
                 Availability = dto.Availability,
                 Hrremark = dto.Hrremark,
@@ -191,6 +195,7 @@ namespace HRMS_Application.Services.TalentAcquisition
             entity.StartDate = dto.StartDate;
             entity.EndDate = dto.EndDate;
             entity.CurrentCtc = dto.CurrentCtc;
+            entity.Experience = dto.Experience;
             entity.ExpectedCtc = dto.ExpectedCtc;
             entity.Location = dto.Location;
             entity.Availability = dto.Availability;
@@ -287,6 +292,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 ContactNumber = c.ContactNumber,
                 HighestQualification = c.HighestQualification,
                 CurrentCtc = c.CurrentCtc,
+                Experience = c.Experience,
                 ExpectedCtc = c.ExpectedCtc,
                 Location = c.Location,
                 EmployeeSource = c.EmployeeSource,
