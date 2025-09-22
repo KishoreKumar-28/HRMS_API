@@ -21,7 +21,7 @@ public partial class LeaveTransaction
 
     public string? LeaveDetail { get; set; }
 
-    public int LeaveStatus { get; set; }
+    public string LeaveStatus { get; set; } = null!;
 
     public int? StatusChangedBy { get; set; }
 
@@ -35,5 +35,5 @@ public partial class LeaveTransaction
 
     public DateTime? UpdatedAt { get; set; }
 
-    public long? ReasonId { get; set; }
+    public long? AuditId { get; set; }
 }
