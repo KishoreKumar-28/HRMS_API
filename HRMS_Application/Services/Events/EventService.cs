@@ -1,0 +1,228 @@
+﻿using HRMS_Application.Interfaces.Event;
+using HRMS_Domain.Models.DTOs.Events;
+using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
+using HRMS_Domain.Utilities.Validation;
+using HRMS_Infrastructure.Interfaces.Audit;
+using HRMS_Infrastructure.Interfaces.Event;
+using System.Text.Json;
+
+namespace HRMS_Application.Services.Events
+{
+    public class EventService : IEventService
+    {
+        private readonly IEventRepo _repo;
+        private readonly IEventAuditLogRepo _auditRepo;
+        private readonly CurrentUserAccessor _currentUser;
+        private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
+
+        public EventService(IEventRepo repo, IEventAuditLogRepo auditRepo, CurrentUserAccessor currentUser)
+        {
+            _repo = repo;
+            _auditRepo = auditRepo;
+            _currentUser = currentUser;
+        }
+
+        public async Task<int> CreateEvent(EventDto dto, int userId, CancellationToken cancellationToken = default)
+        {
+            Guard.NotNull(dto, nameof(dto));
+
+            if (dto.StartTime >= dto.EndTime)
+                throw new ArgumentException("Start time must be before End time");
+
+            Guard.GeoFence(
+                enabled: dto.Latitude.HasValue || dto.Longitude.HasValue || dto.RadiusMeters.HasValue,
+                lat: dto.Latitude,
+                lon: dto.Longitude,
+                radiusMeters: dto.RadiusMeters ?? 0
+            );
+
+            var companyId = _currentUser.CompanyId();
+            var branchId = _currentUser.BranchId();
+
+            var entity = new Event
+            {
+                CompanyId = companyId,
+                BranchId = (short?)branchId,
+                UserId = userId,
+                Title = dto.Title,
+                Description = dto.Description,
+                EventType = dto.EventType,
+                Content = dto.Content,
+                MediaUrl = dto.MediaUrl,
+                Location = dto.Location,
+                Latitude = dto.Latitude,
+                Longitude = dto.Longitude,
+                RadiusMeters = dto.RadiusMeters,
+                StartTime = dto.StartTime,
+                EndTime = dto.EndTime,
+                CreatedBy = userId,
+                CreatedAt = DateTime.UtcNow,
+                IsActive = true
+            };
+
+            await _repo.AddEvent(entity, cancellationToken);
+
+            await _auditRepo.AddAsync(new EventAuditLog
+            {
+                EntityType = "Event",
+                EntityId = entity.EventId,
+                Action = "CREATE",
+                Changes = JsonSerializer.Serialize(dto, JsonOpts),
+                UserId = userId,
+                CompanyId = entity.CompanyId,
+                BranchId = (short)entity.BranchId
+            }, cancellationToken);
+
+            AppLogger.Info($"[Service] Event {entity.EventId} created by User={userId}");
+
+            return entity.EventId;
+        }
+
+        public async Task UpdateEvent(int eventId, EventDto dto, int userId, CancellationToken cancellationToken = default)
+        {
+            var existing = await _repo.GetEventById(eventId, cancellationToken);
+            if (existing == null)
+                throw new KeyNotFoundException("Event not found");
+
+            var currentCompanyId = _currentUser.CompanyId();
+            if (existing.CompanyId != currentCompanyId)
+                throw new UnauthorizedAccessException("You cannot update events outside your company");
+
+            if (dto.StartTime >= dto.EndTime)
+                throw new ArgumentException("Start time must be before End time");
+
+            Guard.GeoFence(
+                enabled: dto.Latitude.HasValue || dto.Longitude.HasValue || dto.RadiusMeters.HasValue,
+                lat: dto.Latitude,
+                lon: dto.Longitude,
+                radiusMeters: dto.RadiusMeters ?? 0
+            );
+
+            var oldData = JsonSerializer.Serialize(existing, JsonOpts);
+
+            existing.Title = dto.Title;
+            existing.Description = dto.Description;
+            existing.EventType = dto.EventType;
+            existing.Content = dto.Content;
+            existing.MediaUrl = dto.MediaUrl;
+            existing.Location = dto.Location;
+            existing.Latitude = dto.Latitude;
+            existing.Longitude = dto.Longitude;
+            existing.RadiusMeters = dto.RadiusMeters;
+            existing.StartTime = dto.StartTime;
+            existing.EndTime = dto.EndTime;
+            existing.EditedBy = userId;
+            existing.EditedAt = DateTime.UtcNow;
+
+            await _repo.UpdateEvent(existing, cancellationToken);
+
+            await _auditRepo.AddAsync(new EventAuditLog
+            {
+                EntityType = "Event",
+                EntityId = existing.EventId,
+                Action = "UPDATE",
+                Changes = JsonSerializer.Serialize(new { Old = oldData, New = dto }, JsonOpts),
+                UserId = userId,
+                CompanyId = existing.CompanyId,
+                BranchId = (short)existing.BranchId
+            }, cancellationToken);
+
+            AppLogger.Info($"[Service] Event {eventId} updated by User={userId}");
+        }
+
+        public async Task DeleteEvent(int eventId, int userId, CancellationToken cancellationToken = default)
+        {
+            var existing = await _repo.GetEventById(eventId, cancellationToken);
+            if (existing == null)
+                throw new KeyNotFoundException("Event not found");
+
+            var currentCompanyId = _currentUser.CompanyId();
+            if (existing.CompanyId != currentCompanyId)
+                throw new UnauthorizedAccessException("You cannot delete events outside your company");
+
+            var oldData = JsonSerializer.Serialize(existing, JsonOpts);
+
+            existing.IsActive = false;
+            existing.EditedBy = userId;
+            existing.EditedAt = DateTime.UtcNow;
+
+            await _repo.UpdateEvent(existing, cancellationToken);
+
+            await _auditRepo.AddAsync(new EventAuditLog
+            {
+                EntityType = "Event",
+                EntityId = existing.EventId,
+                Action = "DELETE",
+                Changes = JsonSerializer.Serialize(new { Old = oldData }, JsonOpts),
+                UserId = userId,
+                CompanyId = existing.CompanyId,
+                BranchId = (short)existing.BranchId
+            }, cancellationToken);
+
+            AppLogger.Info($"[Service] Event {eventId} deleted by User={userId}");
+        }
+
+        public async Task<EventDto?> GetEventById(int eventId, CancellationToken cancellationToken = default)
+        {
+            var entity = await _repo.GetEventById(eventId, cancellationToken);
+            if (entity == null) return null;
+
+            var currentCompanyId = _currentUser.CompanyId();
+            if (entity.CompanyId != currentCompanyId)
+                throw new UnauthorizedAccessException("You cannot access events outside your company");
+
+            AppLogger.Info($"[Service] Event {eventId} retrieved");
+
+            return new EventDto
+            {
+                EventId = entity.EventId,
+                CompanyId = entity.CompanyId,
+                BranchId = (short)entity.BranchId,
+                Title = entity.Title,
+                Description = entity.Description,
+                EventType = entity.EventType,
+                MediaUrl = entity.MediaUrl,
+                Content = entity.Content,
+                Location = entity.Location,
+                Latitude = entity.Latitude,
+                Longitude = entity.Longitude,
+                RadiusMeters = entity.RadiusMeters,
+                StartTime = entity.StartTime,
+                EndTime = entity.EndTime,
+                IsActive = (bool)entity.IsActive
+            };
+        }
+
+        public async Task<IEnumerable<EventDto>> GetAllEvents(CancellationToken cancellationToken = default)
+        {
+            var currentCompanyId = _currentUser.CompanyId();
+            var entities = await _repo.GetAllEvents(cancellationToken);
+
+            // filter by company
+            var filtered = entities.Where(e => e.CompanyId == currentCompanyId);
+
+            AppLogger.Info($"[Service] Events retrieved for Company={currentCompanyId} (Count={filtered.Count()})");
+
+            return filtered.Select(entity => new EventDto
+            {
+                EventId = entity.EventId,
+                CompanyId = entity.CompanyId,
+                BranchId = (short)entity.BranchId,
+                Title = entity.Title,
+                Description = entity.Description,
+                EventType = entity.EventType,
+                MediaUrl = entity.MediaUrl,
+                Content = entity.Content,
+                Location = entity.Location,
+                Latitude = entity.Latitude,
+                Longitude = entity.Longitude,
+                RadiusMeters = entity.RadiusMeters,
+                StartTime = entity.StartTime,
+                EndTime = entity.EndTime,
+                IsActive = (bool)entity.IsActive
+            });
+        }
+    }
+}

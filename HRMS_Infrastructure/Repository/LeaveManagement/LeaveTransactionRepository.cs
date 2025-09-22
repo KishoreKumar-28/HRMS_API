@@ -1,0 +1,237 @@
+﻿using HRMS_Domain.Context;
+using HRMS_Domain.Models.DTOs.LeaveManagement;
+using HRMS_Domain.Models.Entity;
+using HRMS_Infrastructure.Interfaces.LeaveManagement;
+using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
+
+namespace HRMS_Infrastructure.Repository.LeaveManagement
+{
+    public class LeaveTransactionRepository : ILeaveTransactionRepository
+    {
+        private readonly HRMSDbContext _context;
+
+        public LeaveTransactionRepository(HRMSDbContext context)
+        {
+            _context = context;
+        }
+
+        public async Task<LeaveTransaction> CreateLeaveTransactionAsync(LeaveTransactionDto leaveTransactionDto)
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                var leaveTransaction = new LeaveTransaction
+                {
+                    EmpId = leaveTransactionDto.EmpId,
+                    LeaveTypeId = leaveTransactionDto.LeaveTypeId,
+                    FromDate = leaveTransactionDto.FromDate,
+                    ToDate = leaveTransactionDto.ToDate,
+                    NumberOfDays = leaveTransactionDto.NumberOfDays,
+                    LeaveReason = leaveTransactionDto.LeaveReason,
+                    LeaveDetail = leaveTransactionDto.LeaveDetail,
+                    LeaveStatus = leaveTransactionDto.LeaveStatus,
+                    StatusChangedBy = leaveTransactionDto.StatusChangedBy,
+                    IsActive = leaveTransactionDto.IsActive,
+                    CreatedBy = leaveTransactionDto.CreatedBy,
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                var auditLog = new AuditLog
+                {
+                    TableName = _context.Model.FindEntityType(typeof(LeaveTransaction))?.GetTableName(),
+                    RecordId = leaveTransaction.LeaveTransactionId.ToString(),
+                    OldValue = null,
+                    NewValue = JsonSerializer.Serialize(leaveTransactionDto),
+                    AuditInfo = $"Created Leave Transaction",
+                    EditBy = leaveTransactionDto.CreatedBy,
+                    EditedAt = DateTime.UtcNow
+                };
+
+                _context.LeaveTransactions.Add(leaveTransaction);
+                _context.AuditLogs.Add(auditLog);
+
+                await _context.SaveChangesAsync();
+
+                // Now that LeaveTransactionId is generated, update RecordId
+                auditLog.RecordId = leaveTransaction.LeaveTransactionId.ToString();
+                leaveTransaction.AuditId = auditLog.AuditId;
+
+                _context.LeaveTransactions.Update(leaveTransaction);
+                _context.AuditLogs.Update(auditLog);
+                await _context.SaveChangesAsync();
+
+                await transaction.CommitAsync();
+
+                return leaveTransaction;
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                // TODO: log error
+                throw;
+            }
+        }
+
+        public async Task<bool> DeleteLeaveTransactionAsync(long leaveTransactionId, int deletedBy)
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+
+            try
+            {
+                var leaveTransaction = await _context.LeaveTransactions.FindAsync(leaveTransactionId);
+                if (leaveTransaction == null)
+                    return false;
+
+                var reason = new AuditLog
+                {
+                    TableName = _context.Model.FindEntityType(typeof(LeaveTransaction))?.GetTableName(),
+                    RecordId = leaveTransaction.ToString(),
+                    OldValue = JsonSerializer.Serialize(leaveTransaction),
+                    NewValue = null,
+                    AuditInfo = $"Deleted Leave Transaction: {leaveTransaction.LeaveTransactionId}",
+                    EditBy = deletedBy,
+                    EditedAt = DateTime.UtcNow
+                };
+
+                // Soft delete
+                leaveTransaction.UpdatedAt = DateTime.UtcNow;
+                leaveTransaction.EditedBy = deletedBy;
+                leaveTransaction.AuditId = reason.AuditId;
+
+                // Update Reason with new value
+                reason.NewValue = JsonSerializer.Serialize(leaveTransaction);
+
+                _context.AuditLogs.Add(reason);
+                _context.LeaveTransactions.Update(leaveTransaction);
+
+                await _context.SaveChangesAsync();
+
+                await transaction.CommitAsync();
+
+                return true;
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                // TODO: log error
+                throw;
+            }
+        }
+
+        public async Task<IEnumerable<LeaveTransactionDto>> GetLeaveTransactionsByEmployeeIdAsync(long empId)
+        {
+            var query = _context.LeaveTransactions.AsQueryable().AsNoTracking();
+            query = query.Where(t => t.EmpId == empId);
+
+            return await query
+                .Select(t => new LeaveTransactionDto
+                {
+                    LeaveTransactionId = t.LeaveTransactionId,
+                    EmpId = t.EmpId,
+                    LeaveTypeId = t.LeaveTypeId,
+                    FromDate = t.FromDate,
+                    ToDate = t.ToDate,
+                    NumberOfDays = t.NumberOfDays,
+                    LeaveReason = t.LeaveReason,
+                    LeaveDetail = t.LeaveDetail,
+                    LeaveStatus = t.LeaveStatus,
+                    StatusChangedBy = t.StatusChangedBy,
+                    IsActive = t.IsActive,
+                    CreatedBy = t.CreatedBy,
+                    EditedBy = t.EditedBy,
+                    CreatedAt = t.CreatedAt,
+                    UpdatedAt = t.UpdatedAt,
+                    AuditId = t.AuditId
+                })
+                .ToListAsync();
+        }
+
+        public async Task<LeaveTransactionDto> GetLeaveTransactionByIdAsync(long id)
+        {
+            return await _context.LeaveTransactions
+                .AsNoTracking()
+                .Where(t => t.LeaveTransactionId == id)
+                .Select(t => new LeaveTransactionDto
+                {
+                    LeaveTransactionId = t.LeaveTransactionId,
+                    EmpId = t.EmpId,
+                    LeaveTypeId = t.LeaveTypeId,
+                    FromDate = t.FromDate,
+                    ToDate = t.ToDate,
+                    NumberOfDays = t.NumberOfDays,
+                    LeaveReason = t.LeaveReason,
+                    LeaveDetail = t.LeaveDetail,
+                    LeaveStatus = t.LeaveStatus,
+                    StatusChangedBy = t.StatusChangedBy,
+                    IsActive = t.IsActive,
+                    CreatedBy = t.CreatedBy,
+                    EditedBy = t.EditedBy,
+                    CreatedAt = t.CreatedAt,
+                    UpdatedAt = t.UpdatedAt,
+                    AuditId = t.AuditId
+                })
+                .FirstOrDefaultAsync() ?? new();
+        }
+
+        public async Task<LeaveTransaction> UpdateLeaveTransactionAsync(LeaveTransactionDto leaveTransactionDto)
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+
+            try
+            {
+                var leaveTransaction = await _context.LeaveTransactions.FindAsync(leaveTransactionDto.LeaveTransactionId);
+                if (leaveTransaction == null)
+                    return new();
+
+                var oldValue = JsonSerializer.Serialize(leaveTransaction);
+                var newValue = JsonSerializer.Serialize(leaveTransactionDto);
+
+                var reason = new AuditLog
+                {
+                    TableName = _context.Model.FindEntityType(typeof(LeaveTransaction))?.GetTableName(),
+                    RecordId = leaveTransaction.LeaveTransactionId.ToString(),
+                    AuditInfo = $"Updated Leave Transaction",
+                    OldValue = oldValue,
+                    NewValue = newValue,
+                    EditBy = leaveTransactionDto.EditedBy,
+                    EditedAt = DateTime.UtcNow
+                };
+
+                // Apply updates
+                leaveTransaction.LeaveTypeId = leaveTransactionDto.LeaveTypeId;
+                leaveTransaction.FromDate = leaveTransactionDto.FromDate;
+                leaveTransaction.ToDate = leaveTransactionDto.ToDate;
+                leaveTransaction.NumberOfDays = leaveTransactionDto.NumberOfDays;
+                leaveTransaction.LeaveReason = leaveTransactionDto.LeaveReason;
+                leaveTransaction.LeaveDetail = leaveTransactionDto.LeaveDetail;
+                leaveTransaction.LeaveStatus = leaveTransactionDto.LeaveStatus;
+                leaveTransaction.StatusChangedBy = leaveTransactionDto.StatusChangedBy;
+                leaveTransaction.IsActive = leaveTransactionDto.IsActive;
+                leaveTransaction.EditedBy = leaveTransactionDto.EditedBy;
+                leaveTransaction.AuditId = reason.AuditId;
+                leaveTransaction.UpdatedAt = DateTime.UtcNow;
+
+                _context.LeaveTransactions.Update(leaveTransaction);
+                _context.AuditLogs.Add(reason);
+
+                await _context.SaveChangesAsync();
+
+                // Update Reason with the generated AuditId
+                leaveTransaction.AuditId = reason.AuditId;
+                _context.LeaveTransactions.Update(leaveTransaction);
+                await _context.SaveChangesAsync();
+
+                await transaction.CommitAsync();
+
+                return leaveTransaction;
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                // TODO: log error
+                throw;
+            }
+        }
+    }
+}

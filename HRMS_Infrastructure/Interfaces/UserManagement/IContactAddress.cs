@@ -8,6 +8,7 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
 {
     public interface IContactAddress
     {
+        Task<bool> IsActiveUserExists(int userId, CancellationToken cancellationToken = default);
         Task<(IEnumerable<ContactAddress> ContactAddresses, int TotalCount)> GetContactAddressListAsync(
      int? userId = null,
      int? addressId = null,

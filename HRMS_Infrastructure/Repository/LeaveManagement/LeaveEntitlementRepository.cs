@@ -69,7 +69,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             }
         }
 
-        public async Task<bool> DeleteLeaveEntitlementAsync(int leaveEntitlementId, int deletedBy)
+        public async Task<bool> DeleteLeaveEntitlementAsync(long leaveEntitlementId, int deletedBy)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync();
 
@@ -115,18 +115,15 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             }
         }
 
-        public async Task<IEnumerable<LeaveEntitlementDto>> GetLeaveEntitlementAsync(long id, int? empId = null, int? empTypeId = null, int? leaveTypeId = null)
+        public async Task<IEnumerable<LeaveEntitlementDto>> GetLeaveEntitlementAsync(int empId, int? empTypeId = null, int? leaveTypeId = null)
         {
             var query = _context.LeaveEntitlements
             .AsQueryable();
 
             // Required filter
-            query = query.Where(le => le.LeaveEntitlementId == id);
+            query = query.Where(le => le.EmpId == empId);
 
             // Optional filters
-            if (empId.HasValue)
-                query = query.Where(le => le.EmpId == empId.Value);
-
             if (empTypeId.HasValue)
                 query = query.Where(le => le.EmpTypeId == empTypeId.Value);
 
@@ -146,8 +143,31 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 EditedBy = le.EditedBy,
                 CreatedAt = le.CreatedAt,
                 UpdatedAt = le.UpdatedAt,
-                ReasonId = le.AuditId
+                AuditId = le.AuditId
             }).ToListAsync();
+        }
+
+        public async Task<LeaveEntitlementDto> GetLeaveEntitlementByIdAsync(long id)
+        {
+            var leaveEntitlement = await _context.LeaveEntitlements.FindAsync(id);
+            if (leaveEntitlement == null)
+                return new();
+
+            return new LeaveEntitlementDto
+            {
+                LeaveEntitlementId = leaveEntitlement.LeaveEntitlementId,
+                EmpId = leaveEntitlement.EmpId,
+                LeaveTypeId = leaveEntitlement.LeaveTypeId,
+                EmpTypeId = leaveEntitlement.EmpTypeId,
+                Year = leaveEntitlement.Year,
+                TotalAllocated = leaveEntitlement.TotalAllocated,
+                TotalUsed = leaveEntitlement.TotalUsed,
+                CreatedBy = leaveEntitlement.CreatedBy,
+                EditedBy = leaveEntitlement.EditedBy,
+                CreatedAt = leaveEntitlement.CreatedAt,
+                UpdatedAt = leaveEntitlement.UpdatedAt,
+                AuditId = leaveEntitlement.AuditId
+            };
         }
 
         public async Task<LeaveEntitlement> UpdateLeaveEntitlementAsync(LeaveEntitlementDto leaveEntitlementDto)
@@ -191,7 +211,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
                 await _context.SaveChangesAsync();
 
-                // Update Reason with the generated ReasonId
+                // Update Reason with the generated AuditId
                 leaveEntitlement.AuditId = reason.AuditId;
                 _context.LeaveEntitlements.Update(leaveEntitlement);
                 await _context.SaveChangesAsync();

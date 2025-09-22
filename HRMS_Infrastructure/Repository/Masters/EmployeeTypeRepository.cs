@@ -126,7 +126,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                           EditedBy = lt.EditedBy,
                           CreatedAt = lt.CreatedAt,
                           UpdatedAt = lt.UpdatedAt,
-                          ReasonId = lt.AuditId
+                          AuditId = lt.AuditId
                       })
                       .ToListAsync();
         }
@@ -144,7 +144,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                                        EditedBy = lt.EditedBy,
                                        CreatedAt = lt.CreatedAt,
                                        UpdatedAt = lt.UpdatedAt,
-                                       ReasonId = lt.AuditId
+                                       AuditId = lt.AuditId
                                    })
                                    .FirstOrDefaultAsync() ?? new();
         }

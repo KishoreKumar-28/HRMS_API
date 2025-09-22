@@ -1,0 +1,104 @@
+--------------------------------------------------
+Test Method : DeletePolicyAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-17 17:13:34
+Input Data  : {"PolicyId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreatePolicyAsync_ShouldPass
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-17 17:13:36
+Input Data  : {"PolicyName":"Policy_be5ec01438f14419b50c6dbae6e0c39f","Description":"Standard working hours policy","StandardWorkingHours":8,"MinWorkingHours":6,"MaxWorkingHours":12,"BreakTime":1,"IsBreakDeductible":true,"GracePeriodMinutes":15,"MaxLateAllowedMinutes":60,"EarlyGoingAllowedMinutes":30,"OvertimeStartsAfter":8,"OvertimeMultiplier":1.5,"MaxOvertimeHours":4,"WeekendOvertimeMultiplier":2,"HolidayOvertimeMultiplier":2.5,"HalfDayThresholdHours":4,"EffectiveFrom":"2025-09-17","EffectiveTo":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetPolicyAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-17 17:13:37
+Input Data  : {"PolicyId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeletePolicyAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-17 17:14:22
+Input Data  : {"PolicyId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : ListPoliciesAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-17 17:14:22
+Input Data  : {"Active":true}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreatePolicyAsync_ShouldPass
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-17 17:14:23
+Input Data  : {"PolicyName":"Policy_f5d213961dd04a6aa282cddb84b61d61","Description":"Standard working hours policy","StandardWorkingHours":8,"MinWorkingHours":6,"MaxWorkingHours":12,"BreakTime":1,"IsBreakDeductible":true,"GracePeriodMinutes":15,"MaxLateAllowedMinutes":60,"EarlyGoingAllowedMinutes":30,"OvertimeStartsAfter":8,"OvertimeMultiplier":1.5,"MaxOvertimeHours":4,"WeekendOvertimeMultiplier":2,"HolidayOvertimeMultiplier":2.5,"HalfDayThresholdHours":4,"EffectiveFrom":"2025-09-17","EffectiveTo":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetPolicyAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-17 17:14:23
+Input Data  : {"PolicyId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : ListPoliciesAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-19 11:19:47
+Input Data  : {"Active":true}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreatePolicyAsync_ShouldPass
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-19 11:19:47
+Input Data  : {"PolicyName":"Policy_b9ad5a506c364a98a99a6d2d8d10c5b3","Description":"Standard working hours policy","StandardWorkingHours":8,"MinWorkingHours":6,"MaxWorkingHours":12,"BreakTime":1,"IsBreakDeductible":true,"GracePeriodMinutes":15,"MaxLateAllowedMinutes":60,"EarlyGoingAllowedMinutes":30,"OvertimeStartsAfter":8,"OvertimeMultiplier":1.5,"MaxOvertimeHours":4,"WeekendOvertimeMultiplier":2,"HolidayOvertimeMultiplier":2.5,"HalfDayThresholdHours":4,"EffectiveFrom":"2025-09-19","EffectiveTo":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetPolicyAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-19 11:19:47
+Input Data  : {"PolicyId":2}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : ListPoliciesAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-19 11:20:47
+Input Data  : {"Active":true}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreatePolicyAsync_ShouldPass
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-19 11:20:47
+Input Data  : {"PolicyName":"Policy_693e77a9c2614878bf1f999d7f7b2bee","Description":"Standard working hours policy","StandardWorkingHours":8,"MinWorkingHours":6,"MaxWorkingHours":12,"BreakTime":1,"IsBreakDeductible":true,"GracePeriodMinutes":15,"MaxLateAllowedMinutes":60,"EarlyGoingAllowedMinutes":30,"OvertimeStartsAfter":8,"OvertimeMultiplier":1.5,"MaxOvertimeHours":4,"WeekendOvertimeMultiplier":2,"HolidayOvertimeMultiplier":2.5,"HalfDayThresholdHours":4,"EffectiveFrom":"2025-09-19","EffectiveTo":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetPolicyAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-19 11:20:48
+Input Data  : {"PolicyId":2}
+--------------------------------------------------
+

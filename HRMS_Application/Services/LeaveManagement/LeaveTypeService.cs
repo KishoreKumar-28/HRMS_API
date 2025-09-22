@@ -28,14 +28,14 @@ namespace HRMS_Application.Services.LeaveManagement
 
             return new LeaveTypeDto
             {
-             //   LeaveTypeId = createdEntity.LeaveTypeId,
+                LeaveTypeId = createdEntity.LeaveTypeId,
                 LeaveTypeName = createdEntity.LeaveTypeName,
                 IsActive = createdEntity.IsActive,
                 CreatedBy = createdEntity.CreatedBy,
                 EditedBy = createdEntity.EditedBy,
                 CreatedAt = createdEntity.CreatedAt,
                 UpdatedAt = createdEntity.UpdatedAt,
-                ReasonId = createdEntity.AuditId
+                AuditId = createdEntity.AuditId
             };
         }
 
@@ -71,14 +71,14 @@ namespace HRMS_Application.Services.LeaveManagement
 
             return new LeaveTypeDto
             {
-           //     LeaveTypeId = updatedEntity.LeaveTypeId,
+                LeaveTypeId = updatedEntity.LeaveTypeId,
                 LeaveTypeName = updatedEntity.LeaveTypeName,
                 IsActive = updatedEntity.IsActive,
                 CreatedBy = updatedEntity.CreatedBy,
                 EditedBy = updatedEntity.EditedBy,
                 CreatedAt = updatedEntity.CreatedAt,
                 UpdatedAt = updatedEntity.UpdatedAt,
-                ReasonId = updatedEntity.AuditId
+                AuditId = updatedEntity.AuditId
             };
         }
     }

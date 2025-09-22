@@ -1,211 +1,260 @@
-﻿//using FluentAssertions;
-//using HRMS_Domain.Context;
-//using HRMS_Domain.Models.DTOs.UserManagement;
-//using HRMS_Domain.Models.Entity;
-//using HRMS_Infrastructure.Repository.UserManagement;
-//using Microsoft.EntityFrameworkCore;
-//using Microsoft.Extensions.Configuration;
-//using System;
-//using System.IO;
-//using System.Linq;
-//using System.Threading.Tasks;
-//using Xunit;
+﻿using FluentAssertions;
+using HRMS_Application.Services.UserManagement;
+using HRMS_Domain.Context;
+using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Utilities.JWT;
+using HRMS_Infrastructure.Repository.Audit;
+using HRMS_Infrastructure.Repository.UserManagement;
+using HRMS_UnitTests.TestHelpers;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Xunit;
 
-//namespace HRMS_UnitTests.Infrastructure.UserManagement
-//{
-//    public class MedicalDataRepoIntegrationTests
-//    {
-//        private readonly HRMSDbContext _dbContext;
-//        private readonly MedicalDataRepo _repo;
+namespace HRMS_UnitTests.Application.UserManagement
+{
+    public class MedicalDataServiceIntegrationTests
+    {
+        private static readonly object _fileLock = new();
+        private readonly HRMSDbContext _dbContext;
+        private readonly MedicalDataServices _medicalDataService;
 
-//        private static readonly string SolutionRoot =
-//            Directory.GetParent(AppContext.BaseDirectory)!.Parent!.Parent!.Parent!.FullName;
+        private static readonly string SolutionRoot =
+            Directory.GetParent(AppContext.BaseDirectory)!.Parent!.Parent!.Parent!.FullName;
 
-//        private static readonly string LogDirectory =
-//            Path.Combine(SolutionRoot, "TestLogs", "UserManagement");
+        private static readonly string LogDirectory =
+            Path.Combine(SolutionRoot, "TestLogs", "UserManagementService");
 
-//        private static readonly string LogFile =
-//            Path.Combine(LogDirectory, "MedicalDataTestResults.txt");
+        private static readonly string LogFile =
+            Path.Combine(LogDirectory, "MedicalServiceTestResults.txt");
 
-//        public MedicalDataRepoIntegrationTests()
-//        {
-//            var config = new ConfigurationBuilder()
-//                .SetBasePath(Directory.GetCurrentDirectory())
-//                .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
-//                .Build();
+        public static IEnumerable<object[]> CreateMedicalTestData =>
+            new List<object[]>
+            {
+                new object[]
+                {
+                    7, // userId
+                    "O+", // blood group
+                    -1.45m, // EyePowerRight
+                    -0.95m, // EyePowerLeft
+                    175.5m, // Height
+                    70.2m, // Weight
+                    "Yes", // Hospitalization
+                    "History - Surgery in 2024", // History
+                    true // isActive
+                }
+            };
 
-//            var connectionString = config.GetConnectionString("DefaultConnection");
+        public MedicalDataServiceIntegrationTests()
+        {
+            var config = new ConfigurationBuilder()
+                .SetBasePath(Directory.GetCurrentDirectory())
+                .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
+                .Build();
 
-//            var options = new DbContextOptionsBuilder<HRMSDbContext>()
-//                .UseNpgsql(connectionString) // Or UseSqlServer if SQL Server
-//                .Options;
+            var connectionString = config.GetConnectionString("DefaultConnection");
 
-//            _dbContext = new HRMSDbContext(options);
-//            _repo = new MedicalDataRepo(_dbContext);
-//        }
+            var options = new DbContextOptionsBuilder<HRMSDbContext>()
+                .UseNpgsql(connectionString)
+                .Options;
 
-//        private async Task LogResult(
-//            string testName,
-//            bool passed,
-//            object inputData,
-//            int httpStatusCode,
-//            string? errorMessage = null)
-//        {
-//            Directory.CreateDirectory(LogDirectory);
+            _dbContext = new HRMSDbContext(options);
 
-//            var status = passed ? "PASS" : "FAIL";
+            var repo = new MedicalDataRepo(_dbContext);
+            var auditRepo = new AuditRepository(_dbContext);
 
-//            var logEntry = new System.Text.StringBuilder();
-//            logEntry.AppendLine("--------------------------------------------------");
-//            logEntry.AppendLine($"Test Method : {testName}");
-//            logEntry.AppendLine($"Status      : {status}");
-//            logEntry.AppendLine($"Http Code   : {httpStatusCode}");
-//            logEntry.AppendLine($"Timestamp   : {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
-//            logEntry.AppendLine($"Input Data  : {System.Text.Json.JsonSerializer.Serialize(inputData)}");
+            _medicalDataService = new MedicalDataServices(repo, auditRepo);
+        }
 
-//            if (!passed && !string.IsNullOrEmpty(errorMessage))
-//            {
-//                logEntry.AppendLine($"Error       : {errorMessage}");
-//            }
+        private async Task LogResult(
+            string testName,
+            bool passed,
+            object inputData,
+            int statusCode,
+            string? errorMessage = null)
+        {
+            Directory.CreateDirectory(LogDirectory);
 
-//            logEntry.AppendLine("--------------------------------------------------");
-//            logEntry.AppendLine();
+            var status = passed ? "PASS" : "FAIL";
 
-//            await File.AppendAllTextAsync(LogFile, logEntry.ToString());
-//        }
+            var logEntry = new System.Text.StringBuilder();
+            logEntry.AppendLine("--------------------------------------------------");
+            logEntry.AppendLine($"Test Method : {testName}");
+            logEntry.AppendLine($"Status      : {status}");
+            logEntry.AppendLine($"Code        : {statusCode}");
+            logEntry.AppendLine($"Timestamp   : {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+            logEntry.AppendLine($"Input Data  : {System.Text.Json.JsonSerializer.Serialize(inputData)}");
 
-//        // ---------------- CREATE ----------------
-//        [Fact]
-//        public async Task CreateMedicalDataAsync_ShouldCreateWithDynamicValues()
-//        {
-//            var latestUser = await _dbContext.Users
-//                .OrderByDescending(u => u.UserId)
-//                .FirstOrDefaultAsync();
+            if (!passed && !string.IsNullOrEmpty(errorMessage))
+                logEntry.AppendLine($"Error       : {errorMessage}");
 
-//            if (latestUser == null)
-//            {
-//                await LogResult(nameof(CreateMedicalDataAsync_ShouldCreateWithDynamicValues), false,
-//                    new { Error = "No users found" }, 404, "No users found in DB");
-//                throw new InvalidOperationException("No users found in DB. Please run CreateUser test first.");
-//            }
+            logEntry.AppendLine("--------------------------------------------------");
+            logEntry.AppendLine();
 
-//            var dto = new MedicalDatumInDto
-//            {
-//                UserId = latestUser.UserId,
-//                BloodGroup = new[] { "A+", "B+", "O+", "AB-" }[new Random().Next(0, 4)],
-//                EyePowerRight = $"{new Random().Next(0, 5)}.{new Random().Next(0, 99)}",
-//                EyePowerLeft = $"{new Random().Next(0, 5)}.{new Random().Next(0, 99)}",
-//                Height = new Random().Next(150, 190),
-//                Weight = new Random().Next(50, 100),
-//                Hospitalization = "None",
-//                History = "No major illness",
-//                CreatedBy = latestUser.CreatedBy,
-//                IsActive = true
-//            };
+            await File.AppendAllTextAsync(LogFile, logEntry.ToString());
+        }
 
-//            try
-//            {
-//                var result = await _repo.CreateMedicalDataAsync(dto);
-//                result.Should().BeTrue();
+        // ---------------- CREATE ----------------
+        [Theory]
+        [MemberData(nameof(CreateMedicalTestData))]
+        public async Task CreateMedicalDataAsync_ShouldStoreInDevDb(
+            int userId,
+            string bloodGroup,
+            decimal eyeRight,
+            decimal eyeLeft,
+            decimal height,
+            decimal weight,
+            string hospitalization,
+            string history,
+            bool isActive)
+        {
+            var dto = new MedicalDatumInDto
+            {
+                BloodGroup = bloodGroup,
+                EyePowerRight = eyeRight.ToString(),
+                EyePowerLeft = eyeLeft.ToString(),
+                Height = height,
+                Weight = weight,
+                Hospitalization = hospitalization,
+                History = history
+            };
 
-//                var inserted = await _dbContext.MedicalData
-//                    .OrderByDescending(m => m.MedicalId)
-//                    .FirstOrDefaultAsync();
+            try
+            {
+                var result = await _medicalDataService.CreateMedicalDataAsync(dto, userId, default);
+                result.Should().BeTrue();
 
-//                inserted.Should().NotBeNull();
+                var inserted = await _dbContext.MedicalData
+                    .FirstOrDefaultAsync(m => m.UserId == userId && m.BloodGroup == bloodGroup);
+                inserted.Should().NotBeNull();
 
-//                await LogResult(nameof(CreateMedicalDataAsync_ShouldCreateWithDynamicValues), true, dto, 201);
-//            }
-//            catch (Exception ex)
-//            {
-//                await LogResult(nameof(CreateMedicalDataAsync_ShouldCreateWithDynamicValues), false, dto, 500, ex.Message);
-//                throw;
-//            }
-//        }
+                await LogResult(nameof(CreateMedicalDataAsync_ShouldStoreInDevDb), true, dto, 201);
+            }
+            catch (Exception ex)
+            {
+                await LogResult(nameof(CreateMedicalDataAsync_ShouldStoreInDevDb), false, dto, 500, ex.Message);
+                throw;
+            }
+        }
 
-//        // ---------------- UPDATE ----------------
-//        [Fact]
-//        public async Task UpdateMedicalDataAsync_ShouldUpdateWithDynamicValues()
-//        {
-//            var latestMedical = await _dbContext.MedicalData
-//                .OrderByDescending(m => m.MedicalId)
-//                .FirstOrDefaultAsync();
+        // ---------------- GET ----------------
+        [Theory]
+        [InlineData(6)]
+        public async Task GetMedicalDataListAsync_Positive_ShouldReturn200(int userId)
+        {
+            try
+            {
+                var result = await _medicalDataService.GetMedicalDataListAsync(userId, null, true, default);
 
-//            if (latestMedical == null)
-//            {
-//                await LogResult(nameof(UpdateMedicalDataAsync_ShouldUpdateWithDynamicValues), false,
-//                    new { Error = "No medical data found" }, 404, "No medical data found in DB");
-//                throw new InvalidOperationException("No medical data found in DB. Please run CreateMedicalData test first.");
-//            }
+                result.Should().NotBeEmpty();
 
-//            var dto = new MedicalDatumInDto
-//            {
-//                MedicalId = latestMedical.MedicalId,
-//                UserId = latestMedical.UserId,
-//                BloodGroup = "A1B+",
-//                EyePowerRight = "1.75",
-//                EyePowerLeft = "1.25",
-//                Height = latestMedical.Height + 1,
-//                Weight = latestMedical.Weight + 2,
-//                Hospitalization = "Minor surgery",
-//                History = "Updated medical history",
-//                EditedBy = latestMedical.CreatedBy,
-//                IsActive = true
-//            };
+                await LogResult(nameof(GetMedicalDataListAsync_Positive_ShouldReturn200), true, new { userId }, 200);
+            }
+            catch (Exception ex)
+            {
+                await LogResult(nameof(GetMedicalDataListAsync_Positive_ShouldReturn200), false, new { userId }, 500, ex.Message);
+                throw;
+            }
+        }
 
-//            try
-//            {
-//                var result = await _repo.UpdateMedicalDataAsync(dto);
-//                result.Should().BeTrue();
+        [Theory]
+        [InlineData(99999)]
+        public async Task GetMedicalDataListAsync_Negative_ShouldReturn404(int userId)
+        {
+            try
+            {
+                var result = await _medicalDataService.GetMedicalDataListAsync(userId, null, true, default);
 
-//                var updated = await _dbContext.MedicalData.FindAsync(latestMedical.MedicalId);
-//                updated!.History.Should().Be("Updated medical history");
+                if (!result.Any())
+                {
+                    await LogResult(nameof(GetMedicalDataListAsync_Negative_ShouldReturn404), true, new { userId }, 404);
+                }
+                else
+                {
+                    await LogResult(nameof(GetMedicalDataListAsync_Negative_ShouldReturn404), false, new { userId }, 200, "Unexpectedly found data");
+                }
+            }
+            catch (Exception ex)
+            {
+                await LogResult(nameof(GetMedicalDataListAsync_Negative_ShouldReturn404), false, new { userId }, 500, ex.Message);
+                throw;
+            }
+        }
 
-//                await LogResult(nameof(UpdateMedicalDataAsync_ShouldUpdateWithDynamicValues), true, dto, 200);
-//            }
-//            catch (Exception ex)
-//            {
-//                await LogResult(nameof(UpdateMedicalDataAsync_ShouldUpdateWithDynamicValues), false, dto, 500, ex.Message);
-//                throw;
-//            }
-//        }
+        // ---------------- UPDATE ----------------
+        [Theory]
+        [InlineData(1, "AB+", "Updated History")]
+        public async Task UpdateMedicalDataAsync_ShouldReturn200(int medicalId, string newBloodGroup, string newHistory)
+        {
+            var existing = await _dbContext.MedicalData.FirstOrDefaultAsync(m => m.MedicalId == medicalId);
+            if (existing == null)
+            {
+                await LogResult(nameof(UpdateMedicalDataAsync_ShouldReturn200), false,
+                    new { medicalId, newBloodGroup, newHistory }, 404, $"Medical record with ID {medicalId} not found in Dev DB");
+                throw new KeyNotFoundException($"Medical record with ID {medicalId} not found in Dev DB");
+            }
 
-//        // ---------------- DELETE ----------------
-//        [Fact]
-//        public async Task DeleteMedicalDataAsync_ShouldDeleteLatestRecord()
-//        {
-//            var latestMedical = await _dbContext.MedicalData
-//                .OrderByDescending(m => m.MedicalId)
-//                .FirstOrDefaultAsync();
+            var dto = new MedicalDatumInDto
+            {
+                MedicalId = medicalId,
+                BloodGroup = newBloodGroup,
+                EyePowerRight = existing.EyePowerRight,
+                EyePowerLeft = existing.EyePowerLeft,
+                Height = existing.Height,
+                Weight = existing.Weight,
+                Hospitalization = existing.Hospitalization,
+                History = newHistory
+            };
 
-//            if (latestMedical == null)
-//            {
-//                await LogResult(nameof(DeleteMedicalDataAsync_ShouldDeleteLatestRecord), false,
-//                    new { Error = "No medical data found" }, 404, "No medical data found in DB");
-//                throw new InvalidOperationException("No medical data found in DB. Please run CreateMedicalData test first.");
-//            }
+            try
+            {
+                var result = await _medicalDataService.UpdateMedicalDataAsync(dto, 7, default);
+                result.Should().BeTrue();
 
-//            try
-//            {
-//                var result = await _repo.DeleteMedicalDataAsync(
-//                    latestMedical.MedicalId,
-//                    deletedBy: (int)latestMedical.CreatedBy,
-//                    reasonText: $"Deleted_{Guid.NewGuid():N}".Substring(0, 12));
+                var updated = await _dbContext.MedicalData.FindAsync(medicalId);
+                updated!.BloodGroup.Should().Be(newBloodGroup);
+                updated.History.Should().Be(newHistory);
 
-//                result.Should().BeTrue();
+                await LogResult(nameof(UpdateMedicalDataAsync_ShouldReturn200), true, dto, 200);
+            }
+            catch (Exception ex)
+            {
+                await LogResult(nameof(UpdateMedicalDataAsync_ShouldReturn200), false, dto, 500, ex.Message);
+                throw;
+            }
+        }
 
-//                var deleted = await _dbContext.MedicalData.FindAsync(latestMedical.MedicalId);
-//                deleted!.IsActive.Should().BeFalse();
+        // ---------------- DELETE ----------------
+        [Theory]
+        [InlineData(2, 7)]
+        public async Task DeleteMedicalDataAsync_ShouldReturn200(int medicalId, int deletedBy)
+        {
+            var existing = await _dbContext.MedicalData.FirstOrDefaultAsync(m => m.MedicalId == medicalId);
+            if (existing == null)
+            {
+                await LogResult(nameof(DeleteMedicalDataAsync_ShouldReturn200), false,
+                    new { medicalId, deletedBy }, 404, $"Medical record with ID {medicalId} not found in Dev DB");
+                throw new KeyNotFoundException($"Medical record with ID {medicalId} not found in Dev DB");
+            }
 
-//                await LogResult(nameof(DeleteMedicalDataAsync_ShouldDeleteLatestRecord), true,
-//                    new { latestMedical.MedicalId, latestMedical.UserId }, 200);
-//            }
-//            catch (Exception ex)
-//            {
-//                await LogResult(nameof(DeleteMedicalDataAsync_ShouldDeleteLatestRecord), false,
-//                    new { latestMedical.MedicalId }, 500, ex.Message);
-//                throw;
-//            }
-//        }
-//    }
-//}
+            try
+            {
+                var result = await _medicalDataService.DeleteMedicalDataAsync(medicalId, deletedBy, default);
+                result.Should().BeTrue();
+
+                var deleted = await _dbContext.MedicalData.FindAsync(medicalId);
+                deleted!.IsActive.Should().BeFalse();
+
+                await LogResult(nameof(DeleteMedicalDataAsync_ShouldReturn200), true, new { medicalId, deletedBy }, 200);
+            }
+            catch (Exception ex)
+            {
+                await LogResult(nameof(DeleteMedicalDataAsync_ShouldReturn200), false, new { medicalId, deletedBy }, 500, ex.Message);
+                throw;
+            }
+        }
+    }
+}

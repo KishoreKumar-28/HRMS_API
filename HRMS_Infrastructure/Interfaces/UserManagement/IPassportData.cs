@@ -28,6 +28,11 @@ public interface IPassportData
     Task<int> AddAsync(PassportDatum entity, CancellationToken ct = default);
 
     Task UpdateAsync(PassportDatum entity, CancellationToken ct = default);
+    IQueryable<PassportDatum> GetPassportDataQueryable(
+    string? searchText,
+    int? userId,
+    int? passportId,
+    bool? isActive);
 
-    
+
 }

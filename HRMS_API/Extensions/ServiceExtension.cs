@@ -3,6 +3,8 @@ using HRMS_Application.Interfaces.Attendance;
 using HRMS_Application.Interfaces.Auth;
 using HRMS_Application.Interfaces.CompanyBranch;
 using HRMS_Application.Interfaces.CompanyBranchAddressService;
+using HRMS_Application.Interfaces.Event;
+using HRMS_Application.Interfaces.FileUploadService;
 using HRMS_Application.Interfaces.HolidayService;
 using HRMS_Application.Interfaces.ICompanyService;
 using HRMS_Application.Interfaces.LeaveManagement;
@@ -14,6 +16,8 @@ using HRMS_Application.Services.Auth;
 using HRMS_Application.Services.CompanyBranch;
 using HRMS_Application.Services.CompanyBranchAddressService;
 using HRMS_Application.Services.CompanyService;
+using HRMS_Application.Services.Events;
+using HRMS_Application.Services.FileUploadService;
 using HRMS_Application.Services.HolidayService;
 using HRMS_Application.Services.LeaveManagement;
 using HRMS_Application.Services.Masters;
@@ -24,6 +28,8 @@ using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.Auth;
 using HRMS_Infrastructure.Interfaces.CompanyBranchAddressRepository;
 using HRMS_Infrastructure.Interfaces.CompanyBranchRepository;
+using HRMS_Infrastructure.Interfaces.Event;
+using HRMS_Infrastructure.Interfaces.FileUploadRepository;
 using HRMS_Infrastructure.Interfaces.HolidayRepository;
 using HRMS_Infrastructure.Interfaces.ICompanyrepository;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
@@ -36,15 +42,12 @@ using HRMS_Infrastructure.Repository.Auth;
 using HRMS_Infrastructure.Repository.CompanyBranchAddressRepository;
 using HRMS_Infrastructure.Repository.CompanyBranchRepository;
 using HRMS_Infrastructure.Repository.CompanyRepo;
+using HRMS_Infrastructure.Repository.Event;
+using HRMS_Infrastructure.Repository.FileUploadRepository;
 using HRMS_Infrastructure.Repository.HolidaysRepository;
 using HRMS_Infrastructure.Repository.LeaveManagement;
 using HRMS_Infrastructure.Repository.Masters;
 using HRMS_Infrastructure.Repository.UserManagement;
-using Microsoft.Extensions.DependencyInjection;
-using HRMS_Infrastructure.Interfaces.FileUploadRepository;
-using HRMS_Infrastructure.Repository.FileUploadRepository;
-using HRMS_Application.Interfaces.FileUploadService;
-using HRMS_Application.Services.FileUploadService;
 using HRMS_Domain.Models.DTOs.Email;
 using HRMS_Domain.Utilities.Email;
 using Microsoft.Extensions.Options;
@@ -75,6 +78,16 @@ using HRMS_Application.Services.QuarterMasterService;
 using HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository;
 using HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository;
 using HRMS_Application.Services.QuarterlySchedulerService;
+using HRMS_Infrastructure.Interfaces.TalentAcquisition;
+using HRMS_Infrastructure.Repository.MRF;
+using HRMS_Application.Interfaces.TalentAcquisition;
+using HRMS_Application.Services.MRF;
+using HRMS_Infrastructure.Interfaces.HierarchyChart;
+using HRMS_Infrastructure.Repository.HierarchyChart;
+using HRMS_Application.Interfaces.HierarchyChart;
+using HRMS_Application.Services.HierarchyChart;
+using HRMS_Domain.Utilities.JWT;
+using Microsoft.AspNetCore.Authorization;
 
 namespace HRMS_API.Extensions
 {
@@ -163,7 +176,35 @@ namespace HRMS_API.Extensions
             services.AddScoped<ILeavePolicyService, LeavePolicyService>();
             services.AddScoped<ILeaveEntitlementRepository, LeaveEntitlementRepository>();
             services.AddScoped<ILeaveEntitlementService, LeaveEntitlementService>();
+            services.AddScoped<IEventService, EventService>();
+            services.AddScoped<IEventRepo, EventRepository>();
+            services.AddScoped<IEventTypeRepo, EventTypeRepository>();
+            services.AddScoped<IEventTypeService, EventTypeService>();
+            services.AddScoped<IFeedbackRepo, EventFeedbackRepository>();
+            services.AddScoped<IFeedbackService, EventFeedbackService>();
+            services.AddScoped<IEventAuditLogRepo, EventAuditLogRepository>();
+
+
             services.AddScoped<ILeaveManagerService, LeaveManagerService>();
+            services.AddScoped<IMRFRepo, MrfMasterRepository>();
+            services.AddScoped<IMRFService, MRFService>();
+            services.AddScoped<IAttendancePolicyService, AttendancePolicyService>();
+            services.AddScoped<IAttendancePolicyRepository, AttendancePolicyRepository>();
+            services.AddScoped<IEmployeeAttendancePolicyService, EmployeeAttendancePolicyService>();
+            services.AddScoped<IEmployeeAttendancePolicyRepository, EmployeeAttendancePolicyRepository>();
+            services.AddScoped<IAttendanceRegularizationService, AttendanceRegularizationService>();
+            services.AddScoped<IAttendanceRegularizationRepository, AttendanceRegularizationRepository>();
+            services.AddSingleton<IAuthorizationPolicyProvider, DynamicAuthorizationPolicyProvider>();
+            services.AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>();
+
+            services.AddScoped<IUserHierarchy, UserHierarchyRepo>();
+            services.AddScoped<IUserHierarchyService, UserHierarchyService>();
+
+            services.AddScoped<ILeaveTransactionRepository, LeaveTransactionRepository>();
+            services.AddScoped<ILeaveTransactionService, LeaveTransactionService>();
+
+            services.AddScoped<IPermissionService, PermissionService>();
+            services.AddScoped<IPermissionRepository, PermissionRepository>();
 
             services.AddScoped<IQuarterMasterRepository, QuarterMasterRepository>();
             services.AddScoped<IQuarterMasterService, QuarterMasterService>();

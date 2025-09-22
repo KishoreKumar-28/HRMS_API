@@ -7,12 +7,14 @@ namespace HRMS_Application.Interfaces.UserManagement
     public interface IDrivingDataService
     {
         Task<PagedResult<DrivingDataDto>> GetDrivingDataListAsync(
-      int? userId = null,
-      int? dlId = null,
-      bool? isActive = null,
-      int pageNo = 1,
-      int pageSize = 10,
-      CancellationToken ct = default);
+       int loggedInUserId,
+       int? userId = null,
+       int? dlId = null,
+       bool? isActive = null,
+       string? searchText = null,
+       int pageNo = 1,
+       int pageSize = 10,
+       CancellationToken ct = default);
 
         // Create new driving data
         Task<bool> CreateDrivingDataAsync(DrivingDatumInDto dto, int loggedInUserId, CancellationToken ct = default);

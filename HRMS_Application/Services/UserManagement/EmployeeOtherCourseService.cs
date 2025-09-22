@@ -29,17 +29,57 @@ namespace HRMS_Application.Services.UserManagement
         }
 
         public async Task<PagedResult<EmployeeOtherCourseDto>> GetEmployeeOtherCoursesAsync(
-    int? userId = null,
-    bool? isActive = null,
-    int pageNo = 1,
-    int pageSize = 10,
-    CancellationToken ct = default)
+     int loggedInUserId,
+     int? userId = null,
+     int? employeeOtherCourseId = null,
+     bool? isActive = null,
+     string? searchText = null,
+     int pageNo = 1,
+     int pageSize = 10,
+     CancellationToken ct = default)
         {
-            AppLogger.Debug($"[Service] Fetching EmployeeOtherCourses. UserId={userId}, IsActive={isActive}, PageNo={pageNo}, PageSize={pageSize}");
+            AppLogger.Debug($"[Service] Fetching EmployeeOtherCourses. LoggedInUserId={loggedInUserId}, " +
+                            $"UserId={userId}, EmployeeOtherCourseId={employeeOtherCourseId}, IsActive={isActive}, " +
+                            $"SearchText={searchText}, PageNo={pageNo}, PageSize={pageSize}");
 
+           
             var (entities, totalCount) = await _employeeOtherCourseRepo.GetEmployeeOtherCoursesAsync(
                 userId, isActive, pageNo, pageSize, ct);
 
+           
+            if (userId.HasValue)
+            {
+                entities = entities.Where(c => c.UserId == userId.Value).ToList();
+                totalCount = entities.Count();
+            }
+            else
+            {
+                entities = entities.Where(c => c.UserId == loggedInUserId || c.UserId != 0).ToList();
+                totalCount = entities.Count();
+            }
+
+           
+            if (employeeOtherCourseId.HasValue)
+            {
+                entities = entities.Where(c => c.CourseId == employeeOtherCourseId.Value).ToList();
+                totalCount = entities.Count();
+            }
+
+          
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                string lowerSearch = searchText.Trim().ToLower();
+                entities = entities.Where(c =>
+                    (c.Qualification != null && c.Qualification.ToLower().Contains(lowerSearch)) ||
+                    (c.Institute != null && c.Institute.ToLower().Contains(lowerSearch)) ||
+                    (c.CreatedByNavigation?.UserName != null && c.CreatedByNavigation.UserName.ToLower().Contains(lowerSearch)) ||
+                    (c.EditedByNavigation?.UserName != null && c.EditedByNavigation.UserName.ToLower().Contains(lowerSearch))
+                ).ToList();
+
+                totalCount = entities.Count();
+            }
+
+            
             var result = entities.Select(c => new EmployeeOtherCourseDto
             {
                 CourseId = c.CourseId,
@@ -71,6 +111,7 @@ namespace HRMS_Application.Services.UserManagement
             };
         }
 
+
         public async Task<bool> CreateEmployeeOtherCourseAsync(
             EmployeeOtherCourseInDto dto,
             int userId,
@@ -78,15 +119,18 @@ namespace HRMS_Application.Services.UserManagement
         {
             await using var transaction = await _context.Database.BeginTransactionAsync(ct);
 
-            // 1️⃣ Get status
+           
             var status = await _context.Statuses
                 .FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct)
                 ?? throw new Exception("Pending status not found in the database.");
 
-            // 2️⃣ Create entity
+            var effectiveUserId = dto.UserId > 0
+               ? dto.UserId
+               : userId;
+
             var entity = new EmployeeOtherCourse
             {
-                UserId = userId,
+                UserId = effectiveUserId,
                 Qualification = dto.Qualification,
                 Institute = dto.Institute,
                 YearOfPassing = dto.YearOfPassing,
@@ -117,7 +161,7 @@ namespace HRMS_Application.Services.UserManagement
                 entity.IsOtherCourse
             };
 
-            // 5️⃣ Save audit log
+           
             var reasonId = await _auditRepository.AddAsync(
                 nameof(EmployeeOtherCourse),
                 entity.CourseId.ToString(),
@@ -127,11 +171,11 @@ namespace HRMS_Application.Services.UserManagement
                 userId,
                 ct);
 
-            // 6️⃣ Update entity with ReasonId
+           
             entity.ReasonId = reasonId;
             await _employeeOtherCourseRepo.UpdateAsync(entity, ct);
 
-            // 7️⃣ Commit transaction
+           
             await transaction.CommitAsync(ct);
             return true;
         }

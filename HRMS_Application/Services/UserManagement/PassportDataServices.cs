@@ -2,9 +2,11 @@
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Pagination;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement;
+using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
 
 namespace HRMS_Application.Services.UserManagement
@@ -98,7 +100,7 @@ namespace HRMS_Application.Services.UserManagement
         public async Task<bool> CreatePassportDataAsync(PassportDatumInDto dto, CancellationToken ct)
         {
             ValidatePassportInputDto(dto);
-            dto.CreatedBy = Guard.GetContextUserId(_currentUser);
+            dto.CreatedBy = _currentUser.UserIdInt();
 
             if (dto.CreatedBy == null || dto.CreatedBy <= 0)
                 throw new ArgumentException("CreatedBy is required.");
@@ -142,7 +144,7 @@ namespace HRMS_Application.Services.UserManagement
             if (dto.PassportId <= 0)
                 throw new ArgumentException("PassportId is required.", nameof(dto.PassportId));
 
-            dto.EditedBy = Guard.GetContextUserId(_currentUser);
+            dto.EditedBy = _currentUser.UserIdInt();
             if (dto.EditedBy is null or <= 0)
                 throw new ArgumentException("EditedBy is required.", nameof(dto.EditedBy));
 
@@ -212,5 +214,83 @@ namespace HRMS_Application.Services.UserManagement
 
             return true;
         }
+
+        public async Task<PagedResult<PassportDataDto>> GetPassportDataListPagedAsync(
+    string? searchText,
+    int? userId,
+    int? passportId,
+    bool? isActive,
+   int? pageNo = null,
+    int? pageSize = null,
+    CancellationToken ct = default)
+        {
+            var query = _passportDataRepo.GetPassportDataQueryable(searchText, userId, passportId, isActive);
+
+            var totalCount = await query.CountAsync(ct);
+            List<PassportDatum> passports;
+            if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
+            {
+                
+                passports = await query
+                    .OrderBy(p => p.PassportId)
+                    .Skip((pageNo.Value - 1) * pageSize.Value)
+                    .Take(pageSize.Value)
+                    .ToListAsync(ct);
+            }
+            else
+            {
+               
+                passports = await query
+                    .OrderBy(p => p.PassportId)
+                    .ToListAsync(ct);
+            }
+
+            var reasonIds = passports
+                .Where(p => p.ReasonId.HasValue)
+                .Select(p => p.ReasonId!.Value)
+                .Distinct()
+                .ToList();
+
+            var reasons = reasonIds.Any()
+                ? await _auditRepository.GetAuditLogs(reasonIds, ct)
+                : new List<AuditLog>();
+
+            var reasonDict = reasons
+                .DistinctBy(r => r.AuditId)
+                .ToDictionary(r => r.AuditId, r => r.AuditInfo);
+
+            var result = passports.Select(p => new PassportDataDto
+            {
+                PassportId = p.PassportId,
+                UserId = p.UserId,
+                HasPassport = p.HasPassport,
+                PassportNumber = p.PassportNumber,
+                Name = p.Name,
+                PlaceOfIssue = p.PlaceOfIssue,
+                IssuedOn = p.IssuedOn,
+                ValidityExpired = p.ValidityExpired,
+                Ecnrstatus = p.Ecnrstatus,
+                IsActive = p.IsActive,
+                CreatedBy = p.CreatedBy,
+                CreatedByName = p.CreatedByNavigation?.UserName,
+                EditedBy = p.EditedBy,
+                EditedByName = p.EditedByNavigation?.UserName,
+                CreatedAt = p.CreatedAt,
+                EditedAt = p.EditedAt,
+                ReasonId = p.ReasonId,
+                ReasonName = p.ReasonId.HasValue && reasonDict.TryGetValue(p.ReasonId.Value, out var reasonName)
+                    ? reasonName
+                    : null
+            });
+
+            return new PagedResult<PassportDataDto>
+            {
+                Items = result,
+                TotalCount = totalCount,
+                PageNo = pageNo,
+                PageSize = pageSize
+            };
+        }
+
     }
 }

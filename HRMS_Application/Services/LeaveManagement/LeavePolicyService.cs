@@ -1,9 +1,7 @@
 ﻿using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
-using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
-using Microsoft.EntityFrameworkCore;
 
 namespace HRMS_Application.Services.LeaveManagement
 {
@@ -35,7 +33,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 EditedBy = createdEntity.EditedBy,
                 CreatedAt = createdEntity.CreatedAt,
                 UpdatedAt = createdEntity.UpdatedAt,
-                ReasonId = createdEntity.AuditId
+                AuditId = createdEntity.AuditId
             };
         }
 
@@ -77,7 +75,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 CreatedBy = updatedEntity.CreatedBy,
                 EditedBy = updatedEntity.EditedBy,
                 UpdatedAt = updatedEntity.UpdatedAt,
-                ReasonId = updatedEntity.AuditId
+                AuditId = updatedEntity.AuditId
             };
         }
     }

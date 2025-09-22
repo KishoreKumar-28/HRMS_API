@@ -3,6 +3,7 @@ using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using Microsoft.EntityFrameworkCore;
+using SendGrid.Helpers.Mail;
 
 namespace HRMS_Infrastructure.Repository.UserManagement
 {
@@ -37,6 +38,41 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 .Include(p => p.CreatedByNavigation)
                 .Include(p => p.EditedByNavigation)
                 .ToListAsync(ct);
+        }
+        public IQueryable<PassportDatum> GetPassportDataQueryable(
+    string? searchText,
+    int? userId,
+    int? passportId,
+    bool? isActive)
+        {
+            var query = _hRMSDbContext.PassportData
+                .AsNoTracking()
+                .Include(p => p.CreatedByNavigation)
+                .Include(p => p.EditedByNavigation)
+                .AsQueryable();
+
+            if (userId.HasValue)
+                query = query.Where(p => p.UserId == userId.Value);
+
+            if (passportId.HasValue)
+                query = query.Where(p => p.PassportId == passportId.Value);
+
+            if (isActive.HasValue)
+                query = query.Where(p => p.IsActive == isActive.Value);
+
+          
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                searchText = searchText.ToLower();
+
+                query = query.Where(p =>
+                    p.PassportNumber.ToLower().Contains(searchText) ||
+                    p.Name.ToLower().Contains(searchText) ||
+                    p.PlaceOfIssue.ToLower().Contains(searchText)
+                );
+            }
+
+            return query;
         }
 
         public async Task<PassportDatum?> GetByIdAsync(int passportId, CancellationToken ct = default)

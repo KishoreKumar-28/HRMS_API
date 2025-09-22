@@ -16,15 +16,17 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
+using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
 namespace HRMS_Application.Services.UserManagement
 {
-    public class UserManagementService:IUserManagementService
+    public class UserManagementService : IUserManagementService
     {
         private readonly CurrentUserAccessor _currentUser;
         private readonly IUserManagement _userManagement;
         private readonly IAuditRepository _auditRepository;
-        public UserManagementService(IUserManagement userManagement, IAuditRepository auditRepository, CurrentUserAccessor currentUser) {
+        public UserManagementService(IUserManagement userManagement, IAuditRepository auditRepository, CurrentUserAccessor currentUser)
+        {
             _userManagement = userManagement;
             _auditRepository = auditRepository;
             _currentUser = currentUser;
@@ -65,7 +67,7 @@ namespace HRMS_Application.Services.UserManagement
                 { nameof(reportingToId), reportingToId }
             });
 
-            var users = await _userManagement.GetUserListAsync(companyId,branchId, userId, userName,
+            var users = await _userManagement.GetUserListAsync(companyId, branchId, userId, userName,
                 departmentId, teamId, reportingToId, isActive, ct);
 
             var reasonIds = users
@@ -73,7 +75,7 @@ namespace HRMS_Application.Services.UserManagement
        .Select(u => u.ReasonId!.Value)
        .Distinct()
        .ToList();
-           
+
             var reasons = reasonIds.Any()
         ? await _auditRepository.GetAuditLogs(reasonIds, ct)
         : new List<AuditLog>();
@@ -137,16 +139,17 @@ namespace HRMS_Application.Services.UserManagement
                 ConfirmedDate = u.ConfirmedDate,
                 RelievedDate = u.RelievedDate,
                 JoiningDate = u.JoiningDate,
-                ProbationMonths = u.ProbationMonths
+                ProbationMonths = u.ProbationMonths,
+                EmpTypeId = u.EmpTypeId
             });
 
             return result;
         }
 
         public async Task<bool> CreateUserAsync(UserInDto dto, CancellationToken ct)
-        {           
+        {
             ValidateUserInputDtoDetails(dto);
-            dto.CreatedBy = Guard.GetContextUserId(_currentUser);
+            dto.CreatedBy = _currentUser.UserIdInt();
             if (dto.CreatedBy == null || dto.CreatedBy <= 0)
                 throw new ArgumentException("CreatedBy is required");
 
@@ -171,7 +174,7 @@ namespace HRMS_Application.Services.UserManagement
                 Email = normalizedEmail!,
                 Password = hashedPassword,
                 EmployeeCode = normalizedEmployeeCode,
-                CompanyId=dto.CompanyId,
+                CompanyId = dto.CompanyId,
                 RoleId = dto.RoleId,
                 BranchId = dto.BranchId,
                 DepartmentId = dto.DepartmentId,
@@ -187,18 +190,18 @@ namespace HRMS_Application.Services.UserManagement
             };
 
             var userId = await _userManagement.AddAsync(user, ct);
-            var auditId=await _auditRepository.AddAsync(nameof(User), userId.ToString(),null, user, "Created new user", dto.CreatedBy.Value, ct);
-            user.ReasonId=auditId;
+            var auditId = await _auditRepository.AddAsync(nameof(User), userId.ToString(), null, user, "Created new user", dto.CreatedBy.Value, ct);
+            user.ReasonId = auditId;
             await _userManagement.UpdateAsync(user, ct);
             return true;
         }
 
         public async Task<bool> UpdateUserAsync(UserInDto dto, CancellationToken ct)
-        {                      
+        {
             ValidateUserInputDtoDetails(dto);
-            dto.EditedBy = Guard.GetContextUserId(_currentUser);
+            dto.EditedBy = _currentUser.UserIdInt();
             if (dto.EditedBy is null or <= 0)
-               throw new ArgumentException("EditedBy is required.", nameof(dto.EditedBy));
+                throw new ArgumentException("EditedBy is required.", nameof(dto.EditedBy));
 
             var user = await _userManagement.GetByIdAsync(dto.UserId, ct);
             if (user == null) throw new KeyNotFoundException($"User with ID {dto.UserId} not found.");
@@ -254,7 +257,7 @@ namespace HRMS_Application.Services.UserManagement
 
         public async Task<bool> DeleteUserAsync(int userId, int deletedBy, string reasonText, CancellationToken ct)
         {
-            if (deletedBy<= 0)
+            if (deletedBy <= 0)
                 throw new ArgumentException("DeletedBy is required.");
             var user = await _userManagement.GetByIdAsync(userId, ct);
             if (user == null) throw new KeyNotFoundException("User not found.");
@@ -266,7 +269,7 @@ namespace HRMS_Application.Services.UserManagement
             await _userManagement.UpdateAsync(user, ct);
 
             var auditId = await _auditRepository.AddAsync(nameof(User), user.UserId.ToString(),
-            oldUserSnapshot, user, reasonText ?? "Soft deleted user",deletedBy, ct);
+            oldUserSnapshot, user, reasonText ?? "Soft deleted user", deletedBy, ct);
             user.ReasonId = auditId;
             await _userManagement.UpdateAsync(user, ct);
 
@@ -275,11 +278,11 @@ namespace HRMS_Application.Services.UserManagement
 
         public async Task<PagedResult<UserDto>> GetUserListPagedAsync(
     string? searchText,
-    int pageNo = 1,
-    int pageSize = 10,
+    int? pageNo = null,
+    int? pageSize = null,
     CancellationToken ct = default)
         {
-            var userslist = await _userManagement.GetUserListAsync(
+            var userslist = _userManagement.GetUserListQueryable(searchText,
         companyId: null,
         branchId: null,
         userId: null,
@@ -287,37 +290,34 @@ namespace HRMS_Application.Services.UserManagement
         departmentId: null,
         teamId: null,
         reportingToId: null,
-        isActive: null,
-        ct: ct);
+        isActive: null);
 
-            var query = userslist.AsQueryable();
+            var totalCount = await userslist.CountAsync(ct);
 
 
-            if (!string.IsNullOrWhiteSpace(searchText))
+         //   var users = await userslist
+         //.OrderBy(u => u.UserId) 
+         //.Skip((pageNo - 1) * pageSize)
+         //.Take(pageSize)
+         //.ToListAsync(ct);
+
+            List<User> users;
+            if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
             {
-                searchText = searchText.ToLower();
 
-                query = query.Where(u =>
-                    //(u.Company != null && u.Company.CompanyId.ToLower().Contains(searchText)) ||
-                    (u.Role != null && u.Role.RoleName.ToLower().Contains(searchText)) ||
-                    (u.Branch != null && u.Branch.BranchName.ToLower().Contains(searchText)) ||
-                    (u.Department != null && u.Department.DepartmentName.ToLower().Contains(searchText)) ||
-                    (u.Team != null && u.Team.TeamName.ToLower().Contains(searchText)) ||
-                    (u.Shift != null && u.Shift.ShiftName.ToLower().Contains(searchText)) ||
-                    u.UserName.ToLower().Contains(searchText) ||
-                    u.Email.ToLower().Contains(searchText) ||
-                    u.EmployeeCode.ToLower().Contains(searchText)
-                );
+                users = await userslist
+                    .OrderBy(u => u.UserId)
+                    .Skip((pageNo.Value - 1) * pageSize.Value)
+                    .Take(pageSize.Value)
+                    .ToListAsync(ct);
             }
+            else
+            {
 
-
-            var totalCount = query.Count();
-
-
-            var users = query
-    .Skip((pageNo - 1) * pageSize)
-    .Take(pageSize)
-    .ToList();
+                users = await userslist
+                   .OrderBy(u => u.UserId)
+                   .ToListAsync(ct);
+            }
 
 
             var reasonIds = users.Where(u => u.ReasonId.HasValue)
@@ -333,7 +333,7 @@ namespace HRMS_Application.Services.UserManagement
                 .DistinctBy(r => r.AuditId)
                 .ToDictionary(r => r.AuditId, r => r.AuditInfo);
 
-           
+
             var result = users.Select(u => new UserDto
             {
                 UserId = u.UserId,
@@ -371,9 +371,9 @@ namespace HRMS_Application.Services.UserManagement
         }
 
         public async Task<IEnumerable<UserDto>> GetReportListAsync(
-    Guid companyId,                  
-    int? branchId,                   
-    int? departmentId,               
+    Guid companyId,
+    int? branchId,
+    int? departmentId,
     CancellationToken ct)
         {
             if (companyId == Guid.Empty)
@@ -391,7 +391,7 @@ namespace HRMS_Application.Services.UserManagement
                 isActive: null,
                 ct: ct);
 
-  
+
             users = users.Where(u =>
          !string.IsNullOrWhiteSpace(u.Role?.RoleName) &&
          !u.Role.RoleName.Contains("user", StringComparison.OrdinalIgnoreCase));

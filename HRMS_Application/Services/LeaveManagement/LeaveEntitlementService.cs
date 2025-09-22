@@ -33,19 +33,24 @@ namespace HRMS_Application.Services.LeaveManagement
                 EditedBy = createdEntity.EditedBy,
                 CreatedAt = createdEntity.CreatedAt,
                 UpdatedAt = createdEntity.UpdatedAt,
-                ReasonId = createdEntity.AuditId
+                AuditId = createdEntity.AuditId
             };
         }
 
-        public async Task<bool> DeleteLeaveEntitlementAsync(int leaveEntitlementId, int deletedBy)
+        public async Task<bool> DeleteLeaveEntitlementAsync(long leaveEntitlementId, int deletedBy)
         {
             // TODO: Allow delete only if leave entitlement is not in use
             return await _repository.DeleteLeaveEntitlementAsync(leaveEntitlementId, deletedBy);
         }
 
-        public async Task<IEnumerable<LeaveEntitlementDto>> GetLeaveEntitlementAsync(long id, int? empId = null, int? empTypeId = null, int? leaveTypeId = null)
+        public async Task<IEnumerable<LeaveEntitlementDto>> GetLeaveEntitlementAsync(int empId, int? empTypeId = null, int? leaveTypeId = null)
         {
-            return await _repository.GetLeaveEntitlementAsync(id, empId, empTypeId, leaveTypeId);
+            return await _repository.GetLeaveEntitlementAsync(empId, empTypeId, leaveTypeId);
+        }
+
+        public async Task<LeaveEntitlementDto> GetLeaveEntitlementByIdAsync(long id)
+        {
+            return await _repository.GetLeaveEntitlementByIdAsync(id);
         }
 
         public async Task<LeaveEntitlementDto> UpdateLeaveEntitlementAsync(LeaveEntitlementDto leaveEntitlementDto)
@@ -65,7 +70,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 EditedBy = updatedEntity.EditedBy,
                 CreatedAt = updatedEntity.CreatedAt,
                 UpdatedAt = updatedEntity.UpdatedAt,
-                ReasonId = updatedEntity.AuditId
+                AuditId = updatedEntity.AuditId
             };
         }
     }

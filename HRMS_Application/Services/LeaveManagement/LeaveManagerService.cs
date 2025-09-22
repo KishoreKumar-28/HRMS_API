@@ -1,8 +1,11 @@
 ﻿using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Context;
+using HRMS_Domain.Enums;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Request;
+using HRMS_Domain.Models.Result;
 
 namespace HRMS_Application.Services.LeaveManagement
 {
@@ -11,21 +14,30 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly IUserManagementService _userManagementService;
         private readonly ILeavePolicyService _leavePolicyService;
         private readonly ILeaveEntitlementService _leaveEntitlementService;
-        public LeaveManagerService(HRMSDbContext context, IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService)
+        private readonly ILeaveTransactionService _leaveTransactionService;
+        public LeaveManagerService(HRMSDbContext context, IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService, ILeaveTransactionService leaveTransactionService)
         {
             _userManagementService = userManagementService;
             _leavePolicyService = leavePolicyService;
             _leaveEntitlementService = leaveEntitlementService;
+            _leaveTransactionService = leaveTransactionService;
         }
+
 
         public async Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest)
         {
             // 1. Fetch employee details using employeeId.
             var employee = await _userManagementService.GetUserListAsync(userId: creditLeaveRequest.EmpId);
-            var employeeDetails = employee.FirstOrDefault() ?? throw new Exception("Employee not found");
+            var employeeDetails = employee.FirstOrDefault();
+
+            // Validation: TO DO
+            // 1. Employee Type Not Found
+            // 2. Employee already has leave entitlements for the current year.
+            // 3. Employee is inactive or not eligible for leave crediting.
+            // 4. Employee Type lacks associated leave policies.
 
             // 2. Determine leave entitlements based on employee type.
-            var leavePolicy = await _leavePolicyService.GetLeavePolicyAsync(empTypeId: employeeDetails.EmpTypeId ?? 0);
+            var leavePolicy = await _leavePolicyService.GetLeavePolicyAsync(empTypeId: employeeDetails.EmpTypeId ?? 0) ?? throw new Exception("Employee Type missing");
 
             // 3. For Each Leave Policy for the EmployeeType Create or update leave entitlement records in the database.
             foreach (var policy in leavePolicy)
@@ -33,7 +45,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 // Create new entitlement
                 var newEntitlementDto = new LeaveEntitlementDto
                 {
-                    EmpId = (int)employeeDetails.UserId,
+                    EmpId = employeeDetails.UserId,
                     EmpTypeId = employeeDetails.EmpTypeId ?? 0,
                     LeaveTypeId = policy.LeaveTypeId,
                     Year = (short)DateTime.UtcNow.Year,
@@ -46,10 +58,221 @@ namespace HRMS_Application.Services.LeaveManagement
             }
 
             // 4. Return the leave entitlement details
-            var employeeEntitlement = await _leaveEntitlementService.GetLeaveEntitlementAsync(id: employeeDetails.UserId);
+            var employeeEntitlement = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId: employeeDetails.UserId);
             return [.. employeeEntitlement];
 
             // TODO: 5. Notify the employee about their updated leave entitlements
+        }
+
+        public async Task<LeaveValidationResult> ApplyLeave(ApplyLeaveRequest applyLeaveRequest)
+        {
+            DateTime fromDateTime = applyLeaveRequest.FromDate.ToDateTime(TimeOnly.MinValue);
+            DateTime toDateTime = applyLeaveRequest.ToDate.ToDateTime(TimeOnly.MinValue);
+
+            // Leave reason validation
+            if (string.IsNullOrWhiteSpace(applyLeaveRequest.LeaveReason) || applyLeaveRequest.LeaveReason.Length < 3)
+                return LeaveValidationResult.Invalid("Invalid leave reason.");
+
+            int numberOfDays = (toDateTime - fromDateTime).Days + 1;
+            if (applyLeaveRequest.NumberOfDays != numberOfDays)
+                return LeaveValidationResult.Invalid("Number of days is incorrect.");
+
+            LeaveValidationResult canApply = await CanApplyLeave(applyLeaveRequest.EmpId, applyLeaveRequest.FromDate, applyLeaveRequest.ToDate, applyLeaveRequest.LeaveTypeId);
+
+            // TODO: Validate any required attachments or documentation for certain leave types (e.g., medical certificate for sick leave).
+
+            // 2. Create a new leave transaction record.
+            if (!canApply.CanApply)
+                return canApply;
+
+            LeaveTransactionDto leaveTransaction = new()
+            {
+                EmpId = applyLeaveRequest.EmpId,
+                LeaveTypeId = applyLeaveRequest.LeaveTypeId,
+                FromDate = applyLeaveRequest.FromDate,
+                ToDate = applyLeaveRequest.ToDate,
+                NumberOfDays = (short)numberOfDays,
+                LeaveReason = applyLeaveRequest.LeaveReason,
+                LeaveDetail = applyLeaveRequest.LeaveDetail,
+                LeaveStatus = (int)LeaveStatus.Pending, // Pending Approval
+                CreatedBy = applyLeaveRequest.CreatedBy,
+                CreatedAt = DateTime.UtcNow,
+                IsActive = true
+            };
+
+            await _leaveTransactionService.CreateLeaveTransactionAsync(leaveTransaction);
+            // TODO: Notify the employee and their manager about the leave application.
+
+            // 4. Return success or failure status.
+            var result = LeaveValidationResult.Valid();
+
+            return result;
+        }
+
+        public async Task<LeaveValidationResult> CanApplyLeave(int empId, DateOnly startDate, DateOnly endDate, int leaveTypeId)
+        {
+            DateTime startDateTime = startDate.ToDateTime(TimeOnly.MinValue);
+            DateTime endDateTime = endDate.ToDateTime(TimeOnly.MinValue);
+
+            int requestedDays = (endDateTime - startDateTime).Days + 1;
+
+            // 1. Check if the employee exists and is active.
+            IEnumerable<UserDto>? employeeList = await _userManagementService.GetUserListAsync(userId: empId);
+            UserDto? employee = employeeList.FirstOrDefault();
+            if (employee == null || !(employee.IsActive ?? false))
+                return LeaveValidationResult.Invalid("Employee is invalid or inactive.");
+
+            // 2. Validate the leave request dates.
+            if (startDateTime > endDateTime || startDateTime < DateTime.UtcNow.Date)
+                return LeaveValidationResult.Invalid("Invalid leave range.");
+
+            // 3. Check if the leave type is valid and applicable to the employee and Check if the leave type has a non-zero yearly limit
+            IEnumerable<LeavePolicyDto>? leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(empTypeId: employee.EmpTypeId ?? 0);
+            LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveTypeId == leaveTypeId);
+            if (leavePolicy == null || leavePolicy.YearlyLeaveLimit <= 0)
+                return LeaveValidationResult.Invalid("Leave type not applicable.");
+
+            // 4. Verify the employee has sufficient leave balance for the requested leave type.
+            IEnumerable<LeaveEntitlementDto>? leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId, leaveTypeId: leaveTypeId);
+            LeaveEntitlementDto? leaveEntitlement = leaveEntitlements?.FirstOrDefault(le => le.LeaveTypeId == leaveTypeId && le.Year == DateTime.UtcNow.Year) ?? new();
+            int totalAllocated = leaveEntitlement.TotalAllocated;
+            int totalUsed = leaveEntitlement.TotalUsed;
+            int availableBalance = totalAllocated - totalUsed;
+            if (availableBalance < requestedDays)
+                return LeaveValidationResult.Invalid("Insufficient leave balance.");
+
+            // 5. Ensure the leave dates do not overlap with existing approved leaves.
+            IEnumerable<LeaveTransactionDto>? existingLeaves = await _leaveTransactionService.GetLeaveTransactionsByEmployeeIdAsync(empId);
+            bool hasOverlap = existingLeaves.Any(leave =>
+            {
+                DateTime leaveStart = leave.FromDate.ToDateTime(TimeOnly.MinValue);
+                DateTime leaveEnd = leave.ToDate.ToDateTime(TimeOnly.MinValue);
+                return (startDateTime <= leaveEnd) && (endDateTime >= leaveStart) && leave.LeaveStatus == (int)LeaveStatus.Approved;
+            });
+            if (hasOverlap)
+                return LeaveValidationResult.Invalid("Leave dates overlap with existing approved leaves.");
+
+            // All checks passed
+            return LeaveValidationResult.Valid();
+        }
+
+        public async Task<int> GetLeaveBalance(int empId, int leaveTypeId)
+        {
+            IEnumerable<LeaveEntitlementDto>? leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId, leaveTypeId: leaveTypeId);
+
+            // Calculate leave balance
+            int balance = leaveEntitlements.Aggregate(0, (total, next) =>
+            {
+                total += next.TotalAllocated - next.TotalUsed;
+                return total;
+            });
+
+            return balance;
+        }
+
+        public async Task<List<LeaveTransactionDto>> GetLeaveHistory(int empId)
+        {
+            var leaveHistory = await _leaveTransactionService.GetLeaveTransactionsByEmployeeIdAsync(empId);
+
+            return leaveHistory.ToList();
+        }
+
+        public async Task<bool> ApproveLeave(long LeaveTransactionId, int approvedBy)
+        {
+            // 1. Validate the leave application exists and is pending approval.
+            LeaveTransactionDto? leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(LeaveTransactionId);
+            if (leaveTransaction == null)
+                return false;
+
+            if (leaveTransaction.LeaveStatus == (int)LeaveStatus.Pending)
+            {
+                // 2. Deduct the approved leave days from the employee's leave entitlement.
+                var leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(leaveTransaction.EmpId, leaveTransaction.LeaveTypeId);
+                var entitlement = leaveEntitlements.FirstOrDefault(le => le.Year == DateTime.UtcNow.Year && le.LeaveTypeId == leaveTransaction.LeaveTypeId);
+                if (entitlement != null)
+                {
+                    // Ensure sufficient leave balance
+                    if (entitlement.TotalAllocated - entitlement.TotalUsed < leaveTransaction.NumberOfDays)
+                        return false; // Not enough leave
+
+                    // Update used leave
+                    entitlement.TotalAllocated -= leaveTransaction.NumberOfDays;
+                    entitlement.TotalUsed += leaveTransaction.NumberOfDays;
+                    await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
+
+                    // 3. Update the leave transaction record to mark it as approved.
+                    leaveTransaction.LeaveStatus = (int)LeaveStatus.Approved;
+                    leaveTransaction.StatusChangedBy = approvedBy;
+                    await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+
+                    return true;
+                }
+
+                // TODO: Notify employee
+                return true;
+            }
+
+            // TODO: 4. Notify the employee about the approval of their leave.
+            return false;
+        }
+
+        public async Task<bool> RejectLeave(long leaveTransactionId, int rejectedBy)
+        {
+            var leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(leaveTransactionId);
+            if (leaveTransaction == null)
+                return false;
+
+            if (leaveTransaction.LeaveStatus == (int)LeaveStatus.Pending)
+            {
+                leaveTransaction.LeaveStatus = (int)LeaveStatus.Rejected;
+                leaveTransaction.StatusChangedBy = rejectedBy;
+                await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+
+                // TODO: Notify employee
+                return true;
+            }
+
+            return false;
+        }
+
+        public async Task<bool> CancelLeave(long LeaveTransactionId, int cancelledBy)
+        {
+            // 1. Validate the leave application exists and is pending approval.
+            LeaveTransactionDto? leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(LeaveTransactionId);
+            if (leaveTransaction == null)
+                return false;
+
+            // 2. If the leave is approved, Cancel the leave transaction.
+            if (leaveTransaction.LeaveStatus == (int)LeaveStatus.Approved)
+            {
+                leaveTransaction.LeaveStatus = (int)LeaveStatus.Cancelled;
+                leaveTransaction.StatusChangedBy = cancelledBy;
+                await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+                return true;
+            }
+
+            // TODO: 3. Notify the employee about the leave cancellation.
+            return false;
+        }
+
+        public async Task<bool> WithdrawLeave(long LeaveTransactionId, int withdrawnBy)
+        {
+            // 1. Validate the leave application exists and is pending approval.
+            LeaveTransactionDto? leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(LeaveTransactionId);
+            if (leaveTransaction == null)
+                return false;
+
+            // 2. If the leave is not approved, withraw the leave transaction.
+            if (leaveTransaction.LeaveStatus == (int)LeaveStatus.Pending)
+            {
+                leaveTransaction.LeaveStatus = (int)LeaveStatus.Withdrawn;
+                leaveTransaction.StatusChangedBy = withdrawnBy;
+                await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+                return true;
+            }
+
+            // TODO: 3. Notify the employee about the leave cancellation.
+            return false;
         }
     }
 }
