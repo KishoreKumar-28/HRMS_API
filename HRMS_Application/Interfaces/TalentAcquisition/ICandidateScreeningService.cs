@@ -1,0 +1,29 @@
+﻿using HRMS_Domain.Models.DTOs.TalentAcquisition;
+using HRMS_Domain.Utilities.Pagination;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace HRMS_Application.Interfaces.TalentAcquisition
+{
+    public interface ICandidateScreeningService
+    {
+        Task<PagedResult<CandidateScreeningDto>> GetCandidateListAsync(
+      int loggedInUserId,
+      int? candidateId = null,
+      int? mrfId = null,
+      bool? isActive = null,
+      string? searchText = null,
+      int pageNo = 1,
+      int pageSize = 10,
+      CancellationToken ct = default);
+
+        Task<bool> CreateCandidateAsync(CandidateScreeningInDto dto, int loggedInUserId, CancellationToken ct = default);
+
+        Task<bool> UpdateCandidateAsync(CandidateScreeningInDto dto, int loggedInUserId, CancellationToken ct = default);
+
+        Task<bool> DeleteCandidateAsync(int candidateId, int loggedInUserId, string reason, CancellationToken ct = default);
+    }
+}

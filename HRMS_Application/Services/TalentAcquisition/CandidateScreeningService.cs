@@ -1,0 +1,244 @@
+﻿using HRMS_Application.Interfaces.TalentAcquisition;
+using HRMS_Domain.Models.DTOs.TalentAcquisition;
+using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Logging;
+using HRMS_Domain.Utilities.Pagination;
+using HRMS_Infrastructure.Interfaces.Audit;
+using HRMS_Infrastructure.Interfaces.TalentAcquisition;
+using Microsoft.EntityFrameworkCore;
+using System.Linq;
+using System.Text.Json;
+
+namespace HRMS_Application.Services.TalentAcquisition
+{
+    public class CandidateScreeningService : ICandidateScreeningService
+    {
+        private readonly ICandidateScreeningRepo _candidateRepo;
+        private readonly IAuditRepository _auditRepo;
+
+        public CandidateScreeningService(ICandidateScreeningRepo candidateRepo, IAuditRepository auditRepo)
+        {
+            _candidateRepo = candidateRepo;
+            _auditRepo = auditRepo;
+        }
+
+        public async Task<PagedResult<CandidateScreeningDto>> GetCandidateListAsync(
+     int loggedInUserId,
+     int? candidateId = null,
+     int? mrfId = null,
+     bool? isActive = null,
+     string? searchText = null,
+     int pageNo = 1,
+     int pageSize = 10,
+     CancellationToken ct = default)
+        {
+            AppLogger.Debug($"[Service] Fetching candidates. User={loggedInUserId}, Candidate={candidateId}, MRF={mrfId}, Search={searchText}");
+
+            var (data, totalCount) = await _candidateRepo.GetCandidateListAsync(
+                candidateId: candidateId,
+                mrfId: mrfId,
+                isActive: isActive,
+                pageNo: pageNo,
+                pageSize: pageSize,
+                ct: ct);
+
+          
+            data = data.Where(c => c.CreatedBy == loggedInUserId).ToList();
+
+          
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                string lowerSearch = searchText.Trim().ToLower();
+                data = data.Where(c =>
+                    (c.CandidateName ?? "").ToLower().Contains(lowerSearch) ||
+                    (c.EmailId ?? "").ToLower().Contains(lowerSearch) ||
+                    (c.ContactNumber ?? "").ToLower().Contains(lowerSearch) ||
+                    (c.HighestQualification ?? "").ToLower().Contains(lowerSearch) ||
+                    (c.Location ?? "").ToLower().Contains(lowerSearch) ||
+                    (c.EmployeeSource ?? "").ToLower().Contains(lowerSearch)
+                ).ToList();
+
+                totalCount = data.Count();
+            }
+
+            var result = data.Select(c => new CandidateScreeningDto
+            {
+                CandidateId = c.CandidateId,
+                Mrfid = c.Mrfid,
+                CandidateName = c.CandidateName,
+                EmailId = c.EmailId,
+                ContactNumber = c.ContactNumber,
+                HighestQualification = c.HighestQualification,
+                CurrentCtc = c.CurrentCtc,
+                ExpectedCtc = c.ExpectedCtc,
+                Location = c.Location,
+                EmployeeSource = c.EmployeeSource,
+                IsActive = c.IsActive
+            });
+
+            return new PagedResult<CandidateScreeningDto>
+            {
+                Items = result,
+                TotalCount = totalCount,
+                PageNo = pageNo,
+                PageSize = pageSize
+            };
+        }
+
+
+        public async Task<CandidateScreeningDto?> GetByIdAsync(int candidateId, CancellationToken ct = default)
+        {
+            var entity = await _candidateRepo.GetByIdAsync(candidateId, ct);
+            if (entity == null) return null;
+
+            return new CandidateScreeningDto
+            {
+                CandidateId = entity.CandidateId,
+                Mrfid = entity.Mrfid,
+                UploadResume = entity.UploadResume,
+                WorkforceId = entity.WorkforceId,
+                CandidateName = entity.CandidateName,
+                Gender = entity.Gender,
+                Dob = entity.Dob,
+                EmailId = entity.EmailId,
+                ContactNumber = entity.ContactNumber,
+                HighestQualification = entity.HighestQualification,
+                Specialization = entity.Specialization,
+                Institution = entity.Institution,
+                StartDate = entity.StartDate,
+                EndDate = entity.EndDate,
+                CurrentCtc = entity.CurrentCtc,
+                ExpectedCtc = entity.ExpectedCtc,
+                Location = entity.Location,
+                Availability = entity.Availability,
+                Hrremark = entity.Hrremark,
+                EmployeeSource = entity.EmployeeSource,
+                ReferralEmployeeId = entity.ReferralEmployeeId,
+                CreatedAt = entity.CreatedAt,
+                CreatedBy = entity.CreatedBy,
+                CreatedByName = entity.CreatedByNavigation?.UserName,
+                EditedAt = entity.EditedAt,
+                EditedBy = entity.EditedBy,
+                EditedByName = entity.EditedByNavigation?.UserName,
+                IsActive = entity.IsActive
+            };
+        }
+
+        public async Task<bool> CreateCandidateAsync(CandidateScreeningInDto dto, int loggedInUserId, CancellationToken ct = default)
+        {
+            var entity = new CandidateScreening
+            {
+                Mrfid = dto.Mrfid,
+                UploadResume = dto.UploadResume,
+                WorkforceId = dto.WorkforceId,
+                CandidateName = dto.CandidateName,
+                Gender = dto.Gender,
+                Dob = dto.Dob,
+                EmailId = dto.EmailId,
+                ContactNumber = dto.ContactNumber,
+                HighestQualification = dto.HighestQualification,
+                Specialization = dto.Specialization,
+                Institution = dto.Institution,
+                StartDate = dto.StartDate,
+                EndDate = dto.EndDate,
+                CurrentCtc = dto.CurrentCtc,
+                ExpectedCtc = dto.ExpectedCtc,
+                Location = dto.Location,
+                Availability = dto.Availability,
+                Hrremark = dto.Hrremark,
+                EmployeeSource = dto.EmployeeSource,
+                ReferralEmployeeId = dto.ReferralEmployeeId,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = loggedInUserId,
+                IsActive = true
+            };
+
+            await _candidateRepo.SaveAsync(entity, ct);
+
+            var auditId = await _auditRepo.AddAsync(
+                nameof(CandidateScreening),
+                entity.CandidateId.ToString(),
+                null,
+                JsonSerializer.Serialize(entity),
+                "Created candidate screening record",
+                loggedInUserId,
+                ct);
+
+            return true;
+        }
+
+        public async Task<bool> UpdateCandidateAsync(CandidateScreeningInDto dto, int loggedInUserId, CancellationToken ct = default)
+        {
+            if (!dto.CandidateId.HasValue) throw new ArgumentException("CandidateId is required for update.");
+
+            var entity = await _candidateRepo.GetByIdAsync(dto.CandidateId.Value, ct);
+            if (entity == null) throw new KeyNotFoundException($"Candidate {dto.CandidateId} not found.");
+
+            var oldSnapshot = JsonSerializer.Serialize(entity);
+
+            entity.Mrfid = dto.Mrfid;
+            entity.UploadResume = dto.UploadResume;
+            entity.WorkforceId = dto.WorkforceId;
+            entity.CandidateName = dto.CandidateName;
+            entity.Gender = dto.Gender;
+            entity.Dob = dto.Dob;
+            entity.EmailId = dto.EmailId;
+            entity.ContactNumber = dto.ContactNumber;
+            entity.HighestQualification = dto.HighestQualification;
+            entity.Specialization = dto.Specialization;
+            entity.Institution = dto.Institution;
+            entity.StartDate = dto.StartDate;
+            entity.EndDate = dto.EndDate;
+            entity.CurrentCtc = dto.CurrentCtc;
+            entity.ExpectedCtc = dto.ExpectedCtc;
+            entity.Location = dto.Location;
+            entity.Availability = dto.Availability;
+            entity.Hrremark = dto.Hrremark;
+            entity.EmployeeSource = dto.EmployeeSource;
+            entity.ReferralEmployeeId = dto.ReferralEmployeeId;
+            entity.EditedAt = DateTime.UtcNow;
+            entity.EditedBy = loggedInUserId;
+            entity.IsActive = true;
+
+            await _candidateRepo.UpdateAsync(entity, ct);
+
+            var newSnapshot = JsonSerializer.Serialize(entity);
+            await _auditRepo.AddAsync(
+                nameof(CandidateScreening),
+                entity.CandidateId.ToString(),
+                oldSnapshot,
+                newSnapshot,
+                "Updated candidate screening record",
+                loggedInUserId,
+                ct);
+
+            return true;
+        }
+
+        public async Task<bool> DeleteCandidateAsync(int candidateId, int loggedInUserId, string reasonText, CancellationToken ct = default)
+        {
+            var entity = await _candidateRepo.GetByIdAsync(candidateId, ct);
+            if (entity == null) throw new KeyNotFoundException($"Candidate {candidateId} not found.");
+
+            var oldSnapshot = JsonSerializer.Serialize(entity);
+
+            entity.IsActive = false;
+            entity.EditedAt = DateTime.UtcNow;
+            entity.EditedBy = loggedInUserId;
+
+            await _candidateRepo.UpdateAsync(entity, ct);
+
+            var newSnapshot = JsonSerializer.Serialize(entity);
+            await _auditRepo.AddAsync(
+                nameof(CandidateScreening),
+                entity.CandidateId.ToString(),
+                oldSnapshot,
+                newSnapshot,
+                $"Soft deleted candidate screening record. Reason: {reasonText}",
+                loggedInUserId,
+                ct);
+
+            return true;
+        }
+    }
+}

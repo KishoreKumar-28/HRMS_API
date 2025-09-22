@@ -155,7 +155,7 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<Team> Teams { get; set; }
 
     public virtual DbSet<User> Users { get; set; }
-
+    public virtual DbSet<CandidateScreening> CandidateScreenings { get; set; }
     public virtual DbSet<WeekSchedule> WeekSchedules { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -600,7 +600,55 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.UserId)
                 .HasConstraintName("fk_cfc_user");
         });
+        modelBuilder.Entity<CandidateScreening>(entity =>
+        {
+            entity.HasKey(e => e.CandidateId).HasName("CandidateScreening_pkey");
 
+            entity.ToTable("CandidateScreening");
+
+            entity.Property(e => e.CandidateId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.Availability).HasMaxLength(100);
+            entity.Property(e => e.CandidateName).HasMaxLength(200);
+            entity.Property(e => e.ContactNumber).HasMaxLength(20);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.CurrentCtc)
+                .HasPrecision(18, 2)
+                .HasColumnName("CurrentCTC");
+            entity.Property(e => e.Dob).HasColumnName("DOB");
+            entity.Property(e => e.EmailId).HasMaxLength(200);
+            entity.Property(e => e.EmployeeSource).HasMaxLength(100);
+            entity.Property(e => e.ExpectedCtc)
+                .HasPrecision(18, 2)
+                .HasColumnName("ExpectedCTC");
+            entity.Property(e => e.Gender).HasMaxLength(20);
+            entity.Property(e => e.HighestQualification).HasMaxLength(200);
+            entity.Property(e => e.Hrremark).HasColumnName("HRRemark");
+            entity.Property(e => e.Institution).HasMaxLength(200);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Location).HasMaxLength(200);
+            entity.Property(e => e.Mrfid).HasColumnName("MRFId");
+            entity.Property(e => e.Specialization).HasMaxLength(200);
+            entity.Property(e => e.UploadResume).HasMaxLength(500);
+            entity.Property(e => e.WorkforceId).HasMaxLength(100);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.CandidateScreeningCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.CandidateScreeningEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .HasConstraintName("fk_editedby");
+
+            entity.HasOne(d => d.Mrf).WithMany(p => p.CandidateScreenings)
+                .HasForeignKey(d => d.Mrfid)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_mrf");
+
+            entity.HasOne(d => d.ReferralEmployee).WithMany(p => p.CandidateScreeningReferralEmployees)
+                .HasForeignKey(d => d.ReferralEmployeeId)
+                .HasConstraintName("fk_referral");
+        });
         modelBuilder.Entity<City>(entity =>
         {
             entity.HasKey(e => e.CityId).HasName("City_pkey");
@@ -1289,7 +1337,6 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.Mrfid)
                 .HasConstraintName("fk_mrf");
         });
-
         modelBuilder.Entity<Language>(entity =>
         {
             entity.HasKey(e => e.LanguageId).HasName("Language_pkey");

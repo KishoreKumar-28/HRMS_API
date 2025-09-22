@@ -101,6 +101,12 @@ public partial class User
 
     public virtual ICollection<Branch> BranchEditedByNavigations { get; set; } = new List<Branch>();
 
+    public virtual ICollection<CandidateScreening> CandidateScreeningCreatedByNavigations { get; set; } = new List<CandidateScreening>();
+
+    public virtual ICollection<CandidateScreening> CandidateScreeningEditedByNavigations { get; set; } = new List<CandidateScreening>();
+
+    public virtual ICollection<CandidateScreening> CandidateScreeningReferralEmployees { get; set; } = new List<CandidateScreening>();
+
     public virtual ICollection<CertificationCourse> CertificationCourseCreatedByNavigations { get; set; } = new List<CertificationCourse>();
 
     public virtual ICollection<CertificationCourse> CertificationCourseEditedByNavigations { get; set; } = new List<CertificationCourse>();
@@ -311,6 +317,7 @@ public partial class User
 
     public virtual ICollection<QuarterlyGoal> QuarterlyGoalEditedByNavigations { get; set; } = new List<QuarterlyGoal>();
 
+   
     public virtual ICollection<RegularizationTypeMaster> RegularizationTypeMasterCreatedByNavigations { get; set; } = new List<RegularizationTypeMaster>();
 
     public virtual ICollection<RegularizationTypeMaster> RegularizationTypeMasterEditedByNavigations { get; set; } = new List<RegularizationTypeMaster>();

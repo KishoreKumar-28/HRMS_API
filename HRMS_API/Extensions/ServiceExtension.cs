@@ -90,6 +90,7 @@ using HRMS_Application.Interfaces.TalentAcquisition;
 using HRMS_Application.Services.MRF;
 using HRMS_Infrastructure.Repository.TalentAcquisition;
 using HRMS_Application.Services.TalentAcquisition;
+using HRMS_Infrastructure.Repository.TalentAcquistion;
 
 namespace HRMS_API.Extensions
 {
@@ -196,6 +197,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IAttendancePolicyRepository, AttendancePolicyRepository>();
             services.AddScoped<IEmployeeAttendancePolicyService, EmployeeAttendancePolicyService>();
             services.AddScoped<IEmployeeAttendancePolicyRepository, EmployeeAttendancePolicyRepository>();
+            services.AddScoped<ICandidateScreeningService, CandidateScreeningService>();
+            services.AddScoped<ICandidateScreeningRepo, CandidateScreeningRepo>();
             return services;
         }
 

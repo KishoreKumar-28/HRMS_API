@@ -1,0 +1,68 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace HRMS_Domain.Models.DTOs.TalentAcquisition
+{
+    public class CandidateScreeningInDto
+    {
+        public int? CandidateId { get; set; }  
+        public int Mrfid { get; set; }
+        public string UploadResume { get; set; } = null!;
+        public string WorkforceId { get; set; } = null!;
+        public string CandidateName { get; set; } = null!;
+        public string Gender { get; set; } = null!;
+        public DateTime Dob { get; set; }
+        public string EmailId { get; set; } = null!;
+        public string ContactNumber { get; set; } = null!;
+        public string HighestQualification { get; set; } = null!;
+        public string Specialization { get; set; } = null!;
+        public string Institution { get; set; } = null!;
+        public DateTime StartDate { get; set; }
+        public DateTime EndDate { get; set; }
+        public decimal CurrentCtc { get; set; }
+        public decimal ExpectedCtc { get; set; }
+        public string Location { get; set; } = null!;
+        public string Availability { get; set; } = null!;
+        public string Hrremark { get; set; } = null!;
+        public string EmployeeSource { get; set; } = null!;
+        public int? ReferralEmployeeId { get; set; }
+      
+    }
+    public class CandidateScreeningDto
+    {
+        public int CandidateId { get; set; }
+        public int Mrfid { get; set; }
+        public string UploadResume { get; set; } = null!;
+        public string WorkforceId { get; set; } = null!;
+        public string CandidateName { get; set; } = null!;
+        public string Gender { get; set; } = null!;
+        public DateTime Dob { get; set; }
+        public string EmailId { get; set; } = null!;
+        public string ContactNumber { get; set; } = null!;
+        public string HighestQualification { get; set; } = null!;
+        public string Specialization { get; set; } = null!;
+        public string Institution { get; set; } = null!;
+        public DateTime StartDate { get; set; }
+        public DateTime EndDate { get; set; }
+        public decimal CurrentCtc { get; set; }
+        public decimal ExpectedCtc { get; set; }
+        public string Location { get; set; } = null!;
+        public string Availability { get; set; } = null!;
+        public string Hrremark { get; set; } = null!;
+        public string EmployeeSource { get; set; } = null!;
+        public int? ReferralEmployeeId { get; set; }
+
+        // Audit fields
+        public DateTime CreatedAt { get; set; }
+        public int CreatedBy { get; set; }
+        public string? CreatedByName { get; set; }
+        public DateTime? EditedAt { get; set; }
+        public int? EditedBy { get; set; }
+        public string? EditedByName { get; set; }
+        public bool IsActive { get; set; }
+    }
+}
+
