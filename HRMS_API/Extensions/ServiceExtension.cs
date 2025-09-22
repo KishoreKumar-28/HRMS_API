@@ -7,7 +7,6 @@ using HRMS_Application.Interfaces.CompanyBranchAddressService;
 using HRMS_Application.Interfaces.CoreSkillsService;
 using HRMS_Application.Interfaces.EmployeeAchievementService;
 using HRMS_Application.Interfaces.EmployeeBankInfoService;
-using HRMS_Application.Interfaces.EmployeeBankInfoService;
 using HRMS_Application.Interfaces.EmployeeReferenceService;
 using HRMS_Application.Interfaces.Event;
 using HRMS_Application.Interfaces.FileUploadService;
@@ -26,7 +25,6 @@ using HRMS_Application.Services.CompanyService;
 using HRMS_Application.Services.CoreSkillsService;
 using HRMS_Application.Services.EmployeeAchievementService;
 using HRMS_Application.Services.EmployeeBankInfoService;
-using HRMS_Application.Services.EmployeeBankInfoService;
 using HRMS_Application.Services.EmployeeReferenceService;
 using HRMS_Application.Services.Events;
 using HRMS_Application.Services.FileUploadService;
@@ -42,7 +40,6 @@ using HRMS_Infrastructure.Interfaces.CertificationCourse;
 using HRMS_Infrastructure.Interfaces.CompanyBranchAddressRepository;
 using HRMS_Infrastructure.Interfaces.CompanyBranchRepository;
 using HRMS_Infrastructure.Interfaces.CoreSkillsRepository;
-using HRMS_Infrastructure.Interfaces.EmployeeBankInfoRepository;
 using HRMS_Infrastructure.Interfaces.EmployeeBankInfoRepository;
 using HRMS_Infrastructure.Interfaces.EmployeeReferenceRepository;
 using HRMS_Infrastructure.Interfaces.EmploymentAchievementRepository;
@@ -64,7 +61,6 @@ using HRMS_Infrastructure.Repository.CompanyRepo;
 using HRMS_Infrastructure.Repository.CoreSkillsRepository;
 using HRMS_Infrastructure.Repository.EmployeeAchievementRepository;
 using HRMS_Infrastructure.Repository.EmployeeBankInfoRepository;
-using HRMS_Infrastructure.Repository.EmployeeBankInfoRepository;
 using HRMS_Infrastructure.Repository.EmployeeReferenceRepository;
 using HRMS_Infrastructure.Repository.Event;
 using HRMS_Infrastructure.Repository.FileUploadRepository;
@@ -72,15 +68,6 @@ using HRMS_Infrastructure.Repository.HolidaysRepository;
 using HRMS_Infrastructure.Repository.LeaveManagement;
 using HRMS_Infrastructure.Repository.Masters;
 using HRMS_Infrastructure.Repository.UserManagement;
-using Microsoft.Extensions.DependencyInjection;
-using HRMS_Infrastructure.Interfaces.EmployeeBankInfoRepository;
-using HRMS_Infrastructure.Repository.EmployeeBankInfoRepository;
-using HRMS_Application.Interfaces.EmployeeBankInfoService;
-using HRMS_Application.Services.EmployeeBankInfoService;
-using HRMS_Infrastructure.Interfaces.FileUploadRepository;
-using HRMS_Infrastructure.Repository.FileUploadRepository;
-using HRMS_Application.Interfaces.FileUploadService;
-using HRMS_Application.Services.FileUploadService;
 using HRMS_Domain.Models.DTOs.Email;
 using HRMS_Domain.Utilities.Email;
 using Microsoft.Extensions.Options;
@@ -205,6 +192,9 @@ namespace HRMS_API.Extensions
 
             services.AddScoped<IUserHierarchy, UserHierarchyRepo>();
             services.AddScoped<IUserHierarchyService, UserHierarchyService>();
+
+            services.AddScoped<IPermissionService, PermissionService>();
+            services.AddScoped<IPermissionRepository, PermissionRepository>();
             return services;
         }
 
