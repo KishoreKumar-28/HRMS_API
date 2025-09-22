@@ -21,8 +21,7 @@ namespace HRMS_Application.Interfaces.UserManagement.CertificationCourse
     int pageSize = 10,
     CancellationToken cancellationToken = default);
         Task UpdateCertificationCourseStatus(int courseId, int statusId, int userId, CancellationToken cancellationToken = default);
-        Task<IEnumerable<HRMS_Domain.Models.Entity.CertificationCourse>> GetCertificationCoursesByStatus(int? courseId, int statusId, int userId, int? targetUserId, CancellationToken cancellationToken = default);
-     
+         
 
         Task<PagedResult<CertificationCourseGetDto>> GetCertificationCoursesByStatusQueryable(
     int? courseId,

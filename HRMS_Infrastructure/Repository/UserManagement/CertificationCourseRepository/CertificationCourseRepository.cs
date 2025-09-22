@@ -139,36 +139,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement.CertificationCourseRepos
             await transaction.CommitAsync(cancellationToken);
         }
 
-        // HR use
-        public async Task<IEnumerable<CertificationCourse>> GetCertificationCoursesByStatus(int? courseId, int statusId, int userId, int? targetUserId, CancellationToken cancellationToken = default)
-        {
-            var status = await _context.Statuses
-                .FirstOrDefaultAsync(s => s.StatusId == statusId && s.IsActive == true, cancellationToken);
-
-            if (status == null)
-            {
-                throw new ArgumentException($"Invalid StatusId: {statusId}. Allowed values must exist in Statuses table.");
-            }
-
-
-            IQueryable<CertificationCourse> query = _context.CertificationCourses
-                .Where(c => c.IsActive == true && c.StatusId == statusId);
-
-            if (courseId.HasValue && courseId.Value > 0)
-            {
-                query = query.Where(c => c.CourseId == courseId.Value);
-            }
-
-
-            if (targetUserId.HasValue && targetUserId.Value > 0)
-            {
-                query = query.Where(c => c.CreatedBy == targetUserId.Value);
-            }
-
-            return await query.ToListAsync(cancellationToken);
-
-
-        }
+        // HR use      
 
         public IQueryable<CertificationCourse> GetCertificationCoursesByStatusQueryable(
     int? courseId,

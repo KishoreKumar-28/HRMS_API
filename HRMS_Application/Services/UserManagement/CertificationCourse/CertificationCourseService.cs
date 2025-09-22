@@ -230,17 +230,7 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
             await _repo.UpdateCertificationCourseStatus(courseId, statusId, userId, cancellationToken);
         }
 
-        // HR use
-        public async Task<IEnumerable<HRMS_Domain.Models.Entity.CertificationCourse>> GetCertificationCoursesByStatus(int? courseId, int statusId, int userId, int? targetUserId, CancellationToken cancellationToken = default)
-        {
-            if (statusId <= 0)
-            {
-                throw new ArgumentException("Invalid status ID.", nameof(statusId));
-            }
-
-            return await _repo.GetCertificationCoursesByStatus(courseId, statusId, userId, targetUserId, cancellationToken);
-        }
-
+        // HR use        
         public async Task<PagedResult<CertificationCourseGetDto>> GetCertificationCoursesByStatusQueryable(
     int? courseId,
     int? statusId,
