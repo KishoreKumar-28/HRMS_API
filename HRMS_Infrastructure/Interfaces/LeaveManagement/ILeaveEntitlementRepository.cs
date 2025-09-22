@@ -7,8 +7,8 @@ namespace HRMS_Infrastructure.Interfaces.LeaveManagement
     {
         Task<LeaveEntitlementDto> GetLeaveEntitlementByIdAsync(long id);
         Task<IEnumerable<LeaveEntitlementDto>> GetLeaveEntitlementAsync(int empId, int? empTypeId = null, int? leaveTypeId = null);
-        Task<LeaveEntitlement> CreateLeaveEntitlementAsync(LeaveEntitlementDto leaveEntitlementDto);
-        Task<LeaveEntitlement> UpdateLeaveEntitlementAsync(LeaveEntitlementDto leaveEntitlementDto);
+        Task<LeaveEntitlementDto> CreateLeaveEntitlementAsync(LeaveEntitlementDto leaveEntitlementDto);
+        Task<LeaveEntitlementDto> UpdateLeaveEntitlementAsync(LeaveEntitlementDto leaveEntitlementDto);
         Task<bool> DeleteLeaveEntitlementAsync(long leaveEntitlementId, int deletedBy);
     }
 }

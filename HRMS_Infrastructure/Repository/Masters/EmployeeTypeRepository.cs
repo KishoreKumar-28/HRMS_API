@@ -166,7 +166,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 {
                     TableName = _context.Model.FindEntityType(typeof(EmployeeType))?.GetTableName(),
                     RecordId = empType.EmpTypeId.ToString(),
-                    AuditInfo = $"Updated Employee Type: {empType.EmpTypeName}",
+                    AuditInfo = $"Updated Employee Type",
                     OldValue = oldValue,
                     NewValue = newValue,
                     EditBy = employeeTypeDto.EditedBy,

@@ -595,6 +595,10 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.UploadResume).HasMaxLength(500);
             entity.Property(e => e.WorkforceId).HasMaxLength(100);
 
+            entity.HasOne(d => d.ApprovedByNavigation).WithMany(p => p.CandidateScreeningApprovedByNavigations)
+                .HasForeignKey(d => d.ApprovedBy)
+                .HasConstraintName("fk_candidate_approvedby");
+
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.CandidateScreeningCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
                 .OnDelete(DeleteBehavior.ClientSetNull)
@@ -612,6 +616,10 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.ReferralEmployee).WithMany(p => p.CandidateScreeningReferralEmployees)
                 .HasForeignKey(d => d.ReferralEmployeeId)
                 .HasConstraintName("fk_referral");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.CandidateScreenings)
+                .HasForeignKey(d => d.StatusId)
+                .HasConstraintName("fk_candidate_status");
         });
 
         modelBuilder.Entity<CertificationCourse>(entity =>
@@ -1485,7 +1493,6 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.LeaveReason).HasMaxLength(200);
-            entity.Property(e => e.LeaveStatus).HasMaxLength(100);
         });
 
         modelBuilder.Entity<LeaveType>(entity =>

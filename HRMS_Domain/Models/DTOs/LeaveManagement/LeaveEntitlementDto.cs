@@ -5,11 +5,15 @@
         public long LeaveEntitlementId { get; set; }
 
         public int EmpId { get; set; }
-
+        
         public int LeaveTypeId { get; set; }
+       
+        public string? LeaveTypeName { get; set; } = null!;
 
         public int EmpTypeId { get; set; }
 
+        public string? EmpTypeName { get; set; } = null!;
+        
         public short Year { get; set; }
 
         public short TotalAllocated { get; set; }
