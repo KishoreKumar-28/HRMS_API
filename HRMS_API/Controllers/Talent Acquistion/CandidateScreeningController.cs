@@ -71,8 +71,8 @@ namespace HRMS_API.Controllers.TalentAcquisition
             var result = await _service.DeleteCandidateAsync(candidateId, loggedInUserId, reason, ct);
             return result ? Ok("Candidate deleted successfully.") : StatusCode(500, "Failed to delete candidate.");
         }
-        [HttpGet("get-Pending-Candidate-List")]
-     
+        [HttpGet("get-pending-candidate-list")]
+
         public async Task<IActionResult> GetPendingCandidateList(
     CancellationToken ct,
     int? candidateId = null,
