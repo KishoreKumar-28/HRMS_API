@@ -42,10 +42,10 @@ namespace HRMS_Application.Services.TalentAcquisition
                 pageSize: pageSize,
                 ct: ct);
 
-          
+
             data = data.Where(c => c.CreatedBy == loggedInUserId).ToList();
 
-          
+
             if (!string.IsNullOrWhiteSpace(searchText))
             {
                 string lowerSearch = searchText.Trim().ToLower();
@@ -72,6 +72,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 CurrentCtc = c.CurrentCtc,
                 ExpectedCtc = c.ExpectedCtc,
                 Location = c.Location,
+                Status = c.Status.StatusAction,
                 EmployeeSource = c.EmployeeSource,
                 IsActive = c.IsActive
             });
@@ -126,6 +127,7 @@ namespace HRMS_Application.Services.TalentAcquisition
 
         public async Task<bool> CreateCandidateAsync(CandidateScreeningInDto dto, int loggedInUserId, CancellationToken ct = default)
         {
+            if (dto == null) throw new ArgumentNullException(nameof(dto));
             var entity = new CandidateScreening
             {
                 Mrfid = dto.Mrfid,
@@ -152,20 +154,19 @@ namespace HRMS_Application.Services.TalentAcquisition
                 CreatedBy = loggedInUserId,
                 IsActive = true
             };
-
             await _candidateRepo.SaveAsync(entity, ct);
-
             var auditId = await _auditRepo.AddAsync(
                 nameof(CandidateScreening),
                 entity.CandidateId.ToString(),
                 null,
-                JsonSerializer.Serialize(entity),
+                JsonSerializer.Serialize(entity, new JsonSerializerOptions { ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles }),
                 "Created candidate screening record",
                 loggedInUserId,
-                ct);
-
+                ct
+            );
             return true;
         }
+
 
         public async Task<bool> UpdateCandidateAsync(CandidateScreeningInDto dto, int loggedInUserId, CancellationToken ct = default)
         {
@@ -237,6 +238,83 @@ namespace HRMS_Application.Services.TalentAcquisition
                 $"Soft deleted candidate screening record. Reason: {reasonText}",
                 loggedInUserId,
                 ct);
+
+            return true;
+        }
+        public async Task<PagedResult<CandidateScreeningDtos>> GetCandidateListAsyncs(
+    int loggedInUserId,
+    int? candidateId = null,
+    int? mrfId = null,
+    bool? isActive = null,
+    string? searchText = null,
+    int pageNo = 1,
+    int pageSize = 10,
+    CancellationToken ct = default)
+        {
+            AppLogger.Debug($"[Service] Fetching candidates. User={loggedInUserId}, Candidate={candidateId}, MRF={mrfId}, Search={searchText}");
+
+            var (data, totalCount) = await _candidateRepo.GetCandidateListAsyncs(
+                candidateId: candidateId,
+                mrfId: mrfId,
+                isActive: isActive,
+                pageNo: pageNo,
+                pageSize: pageSize,
+                ct: ct);
+
+            // No CreatedBy filter here
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                string lowerSearch = searchText.Trim().ToLower();
+                data = data.Where(c =>
+                    (c.CandidateName ?? "").ToLower().Contains(lowerSearch) ||
+                    (c.EmailId ?? "").ToLower().Contains(lowerSearch) ||
+                    (c.ContactNumber ?? "").ToLower().Contains(lowerSearch) ||
+                    (c.HighestQualification ?? "").ToLower().Contains(lowerSearch) ||
+                    (c.Location ?? "").ToLower().Contains(lowerSearch) ||
+                    (c.EmployeeSource ?? "").ToLower().Contains(lowerSearch)
+                ).ToList();
+
+                totalCount = data.Count();
+            }
+
+            var result = data.Select(c => new CandidateScreeningDtos
+            {
+                CandidateId = c.CandidateId,
+                Mrfid = c.Mrfid,
+                CandidateName = c.CandidateName,
+                EmailId = c.EmailId,
+                ContactNumber = c.ContactNumber,
+                HighestQualification = c.HighestQualification,
+                CurrentCtc = c.CurrentCtc,
+                ExpectedCtc = c.ExpectedCtc,
+                Location = c.Location,
+                EmployeeSource = c.EmployeeSource,
+                IsActive = c.IsActive,
+                status = c.Status.StatusAction,        
+
+            });
+            return new PagedResult<CandidateScreeningDtos>
+            {
+                Items = result,
+                TotalCount = totalCount,
+                PageNo = pageNo,
+                PageSize = pageSize
+            };
+        }
+        public async Task<bool> ApproveCandidateAsync(int loggedInUserId, CandidateApprovalRequest request, CancellationToken ct = default)
+        {
+            var candidate = await _candidateRepo.GetByIdAsync(request.CandidateId, ct);
+
+            if (candidate == null)
+                return false;
+
+            // Business logic
+            candidate.StatusId = request.StatusId;
+            candidate.ApprovedBy = loggedInUserId; // take from logged-in user
+            candidate.EditedAt = DateTime.UtcNow;
+
+            await _candidateRepo.SaveAsync(ct);
 
             return true;
         }

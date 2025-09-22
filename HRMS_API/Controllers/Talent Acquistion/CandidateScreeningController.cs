@@ -19,16 +19,16 @@ namespace HRMS_API.Controllers.TalentAcquisition
             _user = user;
         }
 
-        [HttpGet("get-all")]
+        [HttpGet("get-all-allocated-candidate")]
         public async Task<IActionResult> GetCandidateList(
-CancellationToken ct,
-int? candidateId = null,
-int? mrfId = null,
-bool? isActive = null,
-string? searchText = null,
-int pageNo = 1,
-int pageSize = 10)
-        {
+        CancellationToken ct,
+        int? candidateId = null,
+        int? mrfId = null,
+        bool? isActive = null,
+        string? searchText = null,
+        int pageNo = 1,
+        int pageSize = 10)
+                {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid user in token.");
 
@@ -70,6 +70,47 @@ int pageSize = 10)
 
             var result = await _service.DeleteCandidateAsync(candidateId, loggedInUserId, reason, ct);
             return result ? Ok("Candidate deleted successfully.") : StatusCode(500, "Failed to delete candidate.");
+        }
+        [HttpGet("get-Pending-Candidate-List")]
+     
+        public async Task<IActionResult> GetPendingCandidateList(
+    CancellationToken ct,
+    int? candidateId = null,
+    int? mrfId = null,
+    bool? isActive = null,
+    string? searchText = null,
+    int pageNo = 1,
+    int pageSize = 10)
+        {
+            if (!int.TryParse(_user.UserId, out int loggedInUserId))
+                return Unauthorized("Invalid user in token.");
+
+            
+            var result = await _service.GetCandidateListAsyncs(
+                loggedInUserId,
+                candidateId,
+                mrfId,
+                isActive,
+                searchText,
+                pageNo,
+                pageSize,
+                ct);
+
+            return Ok(result);
+        }
+        [HttpPost("approve")]
+        public async Task<IActionResult> ApproveCandidate([FromBody] CandidateApprovalRequest request, CancellationToken ct)
+        {
+            
+            if (!int.TryParse(_user.UserId, out int loggedInUserId))
+                return Unauthorized("Invalid user in token.");
+
+            var success = await _service.ApproveCandidateAsync(loggedInUserId, request, ct);
+
+            if (!success)
+                return NotFound(new { Message = "Candidate not found" });
+
+            return Ok(new { Message = "Candidate approved successfully" });
         }
     }
 }

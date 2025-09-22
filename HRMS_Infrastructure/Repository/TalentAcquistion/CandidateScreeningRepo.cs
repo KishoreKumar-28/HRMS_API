@@ -2,6 +2,8 @@
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.TalentAcquisition;
 using Microsoft.EntityFrameworkCore;
+using SendGrid.Helpers.Mail;
+using System.Threading;
 
 namespace HRMS_Infrastructure.Repository.TalentAcquistion
 {
@@ -15,17 +17,19 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
         }
 
         public async Task<(IEnumerable<CandidateScreening> Candidates, int TotalCount)> GetCandidateListAsync(
-     int? candidateId = null,
-     int? mrfId = null,
-     bool? isActive = null,
-     int pageNo = 1,
-     int pageSize = 10,
-     CancellationToken ct = default)
+    int? candidateId = null,
+    int? mrfId = null,
+    bool? isActive = null,
+    int pageNo = 1,
+    int pageSize = 10,
+    CancellationToken ct = default)
         {
             var query = _dbContext.CandidateScreenings
                 .Include(c => c.CreatedByNavigation)
                 .Include(c => c.EditedByNavigation)
                 .Include(c => c.Mrf)
+                .Include(c => c.Status)                 
+                .Include(c => c.ApprovedByNavigation)   
                 .AsQueryable();
 
             if (candidateId.HasValue)
@@ -48,7 +52,6 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
             return (data, totalCount);
         }
 
-
         public async Task<CandidateScreening?> GetByIdAsync(int candidateId, CancellationToken ct = default)
         {
             return await _dbContext.CandidateScreenings
@@ -60,6 +63,13 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
 
         public async Task SaveAsync(CandidateScreening entity, CancellationToken ct = default)
         {
+            var status = await _dbContext.Statuses.FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct);
+            if (status == null)
+            {
+                throw new Exception("Active status not found in the database.");
+            }
+
+            entity.StatusId = status.StatusId;
             await _dbContext.CandidateScreenings.AddAsync(entity, ct);
             await _dbContext.SaveChangesAsync(ct);
         }
@@ -72,9 +82,50 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
 
         public async Task DeleteAsync(CandidateScreening entity, CancellationToken ct = default)
         {
-            entity.IsActive = false; // soft delete
+            entity.IsActive = false; 
             _dbContext.CandidateScreenings.Update(entity);
             await _dbContext.SaveChangesAsync(ct);
         }
+        public async Task<(IEnumerable<CandidateScreening> Candidates, int TotalCount)> GetCandidateListAsyncs(
+    int? candidateId = null,
+    int? mrfId = null,
+    bool? isActive = null,
+    int pageNo = 1,
+    int pageSize = 10,
+    CancellationToken ct = default)
+        {
+            var query = _dbContext.CandidateScreenings
+                .Include(c => c.CreatedByNavigation)
+                .Include(c => c.EditedByNavigation)
+                .Include(c => c.Mrf)
+                .Include(c => c.Status)
+                .AsQueryable();
+
+            if (candidateId.HasValue)
+                query = query.Where(c => c.CandidateId == candidateId.Value);
+
+            if (mrfId.HasValue)
+                query = query.Where(c => c.Mrfid == mrfId.Value);
+
+            if (isActive.HasValue)
+                query = query.Where(c => c.IsActive == isActive.Value);
+
+            query = query.Where(c => c.Status.StatusAction == "Pending");
+
+            var totalCount = await query.CountAsync(ct);
+
+            var data = await query
+                .OrderByDescending(c => c.CreatedAt)
+                .Skip((pageNo - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(ct);
+
+            return (data, totalCount);
+        }
+        public async Task SaveAsync(CancellationToken ct = default)
+        {
+            await _dbContext.SaveChangesAsync(ct);
+        }
+
     }
 }
