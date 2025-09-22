@@ -139,7 +139,8 @@ namespace HRMS_Application.Services.UserManagement
                 ConfirmedDate = u.ConfirmedDate,
                 RelievedDate = u.RelievedDate,
                 JoiningDate = u.JoiningDate,
-                ProbationMonths = u.ProbationMonths
+                ProbationMonths = u.ProbationMonths,
+                EmpTypeId = u.EmpTypeId
             });
 
             return result;
@@ -281,7 +282,7 @@ namespace HRMS_Application.Services.UserManagement
     int? pageSize = null,
     CancellationToken ct = default)
         {
-            var userslist = await _userManagement.GetUserListQueryable(searchText,
+            var userslist = _userManagement.GetUserListQueryable(searchText,
         companyId: null,
         branchId: null,
         userId: null,

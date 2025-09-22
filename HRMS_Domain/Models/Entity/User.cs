@@ -317,7 +317,6 @@ public partial class User
 
     public virtual ICollection<QuarterlyGoal> QuarterlyGoalEditedByNavigations { get; set; } = new List<QuarterlyGoal>();
 
-   
     public virtual ICollection<RegularizationTypeMaster> RegularizationTypeMasterCreatedByNavigations { get; set; } = new List<RegularizationTypeMaster>();
 
     public virtual ICollection<RegularizationTypeMaster> RegularizationTypeMasterEditedByNavigations { get; set; } = new List<RegularizationTypeMaster>();

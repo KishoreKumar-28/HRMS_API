@@ -121,3 +121,83 @@ Timestamp   : 2025-09-17 12:52:06
 Input Data  : {"PersonalId":0,"UserId":7,"Name":"Murali Kumar","ShortName":"MK","Dob":"1990-01-01T00:00:00","OfficialEmail":"murali.official@test.com","PersonalEmail":"murali.personal@test.com","CountryOfBirth":"India","DomicileState":"Tamil Nadu","PlaceOfBirth":"Chennai","HighQualification":"B.Tech","IsSpeciallyAbled":false,"Religion":"Hindu","CreatedBy":7,"EditedBy":null,"ReasonToEdit":null,"IsActive":true}
 --------------------------------------------------
 
+--------------------------------------------------
+Test Method : DeletePersonalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-19 11:19:47
+Input Data  : {"personalId":10,"deletedBy":7,"reasonText":"Test delete personal"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetPersonalDataListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-19 11:19:47
+Input Data  : {"userId":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetPersonalDataListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-09-19 11:19:47
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdatePersonalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-19 11:19:47
+Input Data  : {"PersonalId":10,"UserId":37,"Name":"Updated Name","ShortName":null,"Dob":null,"OfficialEmail":"UpdatedEmail@test.com","PersonalEmail":"updated_b1951cc4a12748b1bb0216d4f98e523f@test.com","CountryOfBirth":"UpdatedCountry","DomicileState":null,"PlaceOfBirth":null,"HighQualification":null,"IsSpeciallyAbled":null,"Religion":null,"CreatedBy":null,"EditedBy":7,"ReasonToEdit":"Running Test through Test project","IsActive":true}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreatePersonalDataAsync_ShouldStoreInDevDb
+Status      : PASS
+Code        : 201
+Timestamp   : 2025-09-19 11:19:48
+Input Data  : {"PersonalId":0,"UserId":7,"Name":"Murali Kumar","ShortName":"MK","Dob":"1990-01-01T00:00:00","OfficialEmail":"murali.official@test.com","PersonalEmail":"murali.personal@test.com","CountryOfBirth":"India","DomicileState":"Tamil Nadu","PlaceOfBirth":"Chennai","HighQualification":"B.Tech","IsSpeciallyAbled":false,"Religion":"Hindu","CreatedBy":7,"EditedBy":null,"ReasonToEdit":null,"IsActive":true}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeletePersonalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-19 11:20:47
+Input Data  : {"personalId":10,"deletedBy":7,"reasonText":"Test delete personal"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetPersonalDataListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-19 11:20:47
+Input Data  : {"userId":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetPersonalDataListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-09-19 11:20:48
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdatePersonalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-19 11:20:48
+Input Data  : {"PersonalId":10,"UserId":37,"Name":"Updated Name","ShortName":null,"Dob":null,"OfficialEmail":"UpdatedEmail@test.com","PersonalEmail":"updated_b1951cc4a12748b1bb0216d4f98e523f@test.com","CountryOfBirth":"UpdatedCountry","DomicileState":null,"PlaceOfBirth":null,"HighQualification":null,"IsSpeciallyAbled":null,"Religion":null,"CreatedBy":null,"EditedBy":7,"ReasonToEdit":"Running Test through Test project","IsActive":true}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreatePersonalDataAsync_ShouldStoreInDevDb
+Status      : PASS
+Code        : 201
+Timestamp   : 2025-09-19 11:20:48
+Input Data  : {"PersonalId":0,"UserId":7,"Name":"Murali Kumar","ShortName":"MK","Dob":"1990-01-01T00:00:00","OfficialEmail":"murali.official@test.com","PersonalEmail":"murali.personal@test.com","CountryOfBirth":"India","DomicileState":"Tamil Nadu","PlaceOfBirth":"Chennai","HighQualification":"B.Tech","IsSpeciallyAbled":false,"Religion":"Hindu","CreatedBy":7,"EditedBy":null,"ReasonToEdit":null,"IsActive":true}
+--------------------------------------------------
+

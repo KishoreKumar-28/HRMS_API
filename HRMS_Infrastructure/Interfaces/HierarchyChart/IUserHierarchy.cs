@@ -1,0 +1,16 @@
+﻿using HRMS_Domain.Models.DTOs.HierarchyChart;
+using HRMS_Domain.Models.Entity;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace HRMS_Infrastructure.Interfaces.HierarchyChart
+{
+    public interface IUserHierarchy
+    {
+        Task<User?> GetByIdAsync(int userId, CancellationToken ct = default);
+        Task<List<User>> GetDirectReportsAsync(int managerId, CancellationToken ct = default);
+    }
+}

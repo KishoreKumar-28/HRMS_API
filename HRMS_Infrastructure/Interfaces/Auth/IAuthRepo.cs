@@ -18,6 +18,7 @@ namespace HRMS_Infrastructure.Interfaces.Auth
         Task<PasswordResetToken> StorePasswordResetTokenAsync(int userId, Guid companyId, short? branchId, string token, DateTime expiresAt, CancellationToken ct = default);
         Task<PasswordResetToken?> GetValidPasswordResetTokenAsync(string token, CancellationToken ct = default);
         Task MarkPasswordResetTokenUsedAsync(long id, CancellationToken ct = default);
+        Task<List<string>> GetPermissionsByRoleIdAsync(short roleId, CancellationToken ct);
 
         string HashRawToken(string raw);
         IPAddress? ParseIp(string? ip);

@@ -1,7 +1,7 @@
 ﻿using HRMS_Application.Interfaces.Event;
 using HRMS_Domain.Models.DTOs.Events;
 using HRMS_Domain.Utilities.JWT;
-using HRMS_Domain.Utilities.Logging;   
+using HRMS_Domain.Utilities.Logging;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -49,12 +49,6 @@ namespace HRMS_API.Controllers
         [Authorize(Roles = "HR,HR Manager")]
         public async Task<IActionResult> UpdateEvent(int id, [FromBody] EventDto dto, CancellationToken cancellationToken = default)
         {
-            if (dto == null)
-            {
-                AppLogger.Warn($"[Controller] UpdateEvent failed: dto was null. Event={id}, User={_user.UserIdInt()}");
-                return BadRequest("Invalid event data");
-            }
-
             var userId = _user.UserIdInt();
             if (userId <= 0)
             {
