@@ -37,6 +37,7 @@ namespace HRMS_Application.Services.MRF
             var result = items.Select(m => new MrfMasterDto
             {
                 MrfId = m.Mrfid,
+                Mrfnumber = m.Mrfnumber,
                 ReqDate = m.ReqDate,
                 PositionName = m.PositionName,
                 NoOfPositions = m.NoOfPositions,
@@ -219,6 +220,7 @@ namespace HRMS_Application.Services.MRF
             return items.Select(m => new MrfMasterDto
             {
                 MrfId = m.Mrfid,
+                Mrfnumber= m.Mrfnumber,
                 ReqDate = m.ReqDate,
                 PositionName = m.PositionName,
                 NoOfPositions = m.NoOfPositions,

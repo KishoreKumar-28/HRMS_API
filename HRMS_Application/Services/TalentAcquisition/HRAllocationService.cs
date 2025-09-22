@@ -143,11 +143,13 @@ namespace HRMS_Application.Services.TalentAcquisition
             {
                 AllocationId = a.AllocationId,
                 MrfId = a.Mrfid,
+                
                 AllocatedTo = a.AllocatedTo,
                 CreatedAt = a.CreatedAt,
                 IsActive = a.IsActive,
 
                 // From MRF Master
+                Mrfnumber = a.Mrf.Mrfnumber,
                 ReqDate = a.Mrf.ReqDate,
                 PositionName = a.Mrf.PositionName,
                 NoOfPositions = a.Mrf.NoOfPositions,

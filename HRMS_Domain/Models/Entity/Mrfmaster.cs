@@ -33,6 +33,8 @@ public partial class Mrfmaster
 
     public bool? IsActive { get; set; }
 
+    public string? Mrfnumber { get; set; }
+
     public virtual User CreatedByNavigation { get; set; } = null!;
 
     public virtual User? EditedByNavigation { get; set; }

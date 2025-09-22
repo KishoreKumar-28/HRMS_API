@@ -1374,7 +1374,6 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.LeaveTransactionId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.IsApproved).HasDefaultValue(false);
             entity.Property(e => e.LeaveReason).HasMaxLength(200);
         });
 
@@ -1557,6 +1556,9 @@ public partial class HRMSDbContext : DbContext
                 .HasColumnName("MRFId");
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Mrfnumber)
+                .HasMaxLength(50)
+                .HasColumnName("MRFNumber");
             entity.Property(e => e.PositionName).HasMaxLength(200);
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.MrfmasterCreatedByNavigations)
