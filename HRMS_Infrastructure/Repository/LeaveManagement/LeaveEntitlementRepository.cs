@@ -91,6 +91,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 };
 
                 // Soft delete
+                leaveEntitlement.IsActive = false;
                 leaveEntitlement.UpdatedAt = DateTime.UtcNow;
                 leaveEntitlement.EditedBy = deletedBy;
                 leaveEntitlement.AuditId = reason.AuditId;
@@ -139,6 +140,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 Year = le.Year,
                 TotalAllocated = le.TotalAllocated,
                 TotalUsed = le.TotalUsed,
+                IsActive = le.IsActive,
                 CreatedBy = le.CreatedBy,
                 EditedBy = le.EditedBy,
                 CreatedAt = le.CreatedAt,
@@ -162,6 +164,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 Year = leaveEntitlement.Year,
                 TotalAllocated = leaveEntitlement.TotalAllocated,
                 TotalUsed = leaveEntitlement.TotalUsed,
+                IsActive = leaveEntitlement.IsActive,
                 CreatedBy = leaveEntitlement.CreatedBy,
                 EditedBy = leaveEntitlement.EditedBy,
                 CreatedAt = leaveEntitlement.CreatedAt,
@@ -205,6 +208,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 leaveEntitlement.AuditId = reason.AuditId;
                 leaveEntitlement.EditedBy = leaveEntitlementDto.EditedBy;
                 leaveEntitlement.UpdatedAt = DateTime.UtcNow;
+                leaveEntitlement.IsActive = leaveEntitlementDto.IsActive;
 
                 _context.LeaveEntitlements.Update(leaveEntitlement);
                 _context.AuditLogs.Add(reason);

@@ -95,6 +95,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 };
 
                 // Soft delete
+                leaveTransaction.IsActive = false;
                 leaveTransaction.UpdatedAt = DateTime.UtcNow;
                 leaveTransaction.EditedBy = deletedBy;
                 leaveTransaction.AuditId = reason.AuditId;
@@ -207,6 +208,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 leaveTransaction.LeaveDetail = leaveTransactionDto.LeaveDetail;
                 leaveTransaction.LeaveStatus = leaveTransactionDto.LeaveStatus;
                 leaveTransaction.StatusChangedBy = leaveTransactionDto.StatusChangedBy;
+                
                 leaveTransaction.IsActive = leaveTransactionDto.IsActive;
                 leaveTransaction.EditedBy = leaveTransactionDto.EditedBy;
                 leaveTransaction.AuditId = reason.AuditId;

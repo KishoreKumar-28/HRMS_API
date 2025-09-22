@@ -92,6 +92,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 };
 
                 // Soft delete
+                leavePolicy.IsActive = false;
                 leavePolicy.UpdatedAt = DateTime.UtcNow;
                 leavePolicy.EditedBy = deletedBy;
                 leavePolicy.AuditId = reason.AuditId;
@@ -129,6 +130,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                            MaxCarryForwardInMonths = lt.MaxCarryForwardInMonths,
                            IsMonthlyCredit = lt.IsMonthlyCredit,
                            MonthlyCredit = lt.MonthlyCredit,
+                           IsActive = lt.IsActive,
                            CreatedBy = lt.CreatedBy,
                            EditedBy = lt.EditedBy,
                            CreatedAt = lt.CreatedAt,
@@ -153,6 +155,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                             MaxCarryForwardInMonths = lt.MaxCarryForwardInMonths,
                             IsMonthlyCredit = lt.IsMonthlyCredit,
                             MonthlyCredit = lt.MonthlyCredit,
+                            IsActive = lt.IsActive,
                             CreatedBy = lt.CreatedBy,
                             EditedBy = lt.EditedBy,
                             CreatedAt = lt.CreatedAt,
@@ -176,6 +179,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                                        MaxCarryForwardInMonths = lt.MaxCarryForwardInMonths,
                                        IsMonthlyCredit = lt.IsMonthlyCredit,
                                        MonthlyCredit = lt.MonthlyCredit,
+                                       IsActive = lt.IsActive,
                                        CreatedBy = lt.CreatedBy,
                                        EditedBy = lt.EditedBy,
                                        CreatedAt = lt.CreatedAt,
@@ -221,6 +225,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 leavePolicy.AuditId = reason.AuditId;
                 leavePolicy.EditedBy = leavePolicyDto.EditedBy;
                 leavePolicy.UpdatedAt = DateTime.UtcNow;
+                leavePolicy.IsActive = leavePolicyDto.IsActive;
 
                 _context.LeavePolicies.Update(leavePolicy);
                 _context.AuditLogs.Add(reason);
