@@ -81,7 +81,9 @@ public partial class User
 
     public virtual ICollection<AttendancePunch> AttendancePunchUsers { get; set; } = new List<AttendancePunch>();
 
-    public virtual ICollection<AttendanceRegularization> AttendanceRegularizations { get; set; } = new List<AttendanceRegularization>();
+    public virtual ICollection<AttendanceRegularization> AttendanceRegularizationReviewerUsers { get; set; } = new List<AttendanceRegularization>();
+
+    public virtual ICollection<AttendanceRegularization> AttendanceRegularizationUsers { get; set; } = new List<AttendanceRegularization>();
 
     public virtual ICollection<AttendanceStatusMaster> AttendanceStatusMasterCreatedByNavigations { get; set; } = new List<AttendanceStatusMaster>();
 
@@ -98,6 +100,12 @@ public partial class User
     public virtual ICollection<Branch> BranchCreatedByNavigations { get; set; } = new List<Branch>();
 
     public virtual ICollection<Branch> BranchEditedByNavigations { get; set; } = new List<Branch>();
+
+    public virtual ICollection<CandidateScreening> CandidateScreeningCreatedByNavigations { get; set; } = new List<CandidateScreening>();
+
+    public virtual ICollection<CandidateScreening> CandidateScreeningEditedByNavigations { get; set; } = new List<CandidateScreening>();
+
+    public virtual ICollection<CandidateScreening> CandidateScreeningReferralEmployees { get; set; } = new List<CandidateScreening>();
 
     public virtual ICollection<CertificationCourse> CertificationCourseCreatedByNavigations { get; set; } = new List<CertificationCourse>();
 
@@ -209,6 +217,12 @@ public partial class User
 
     public virtual ICollection<Holiday> HolidayEditedByNavigations { get; set; } = new List<Holiday>();
 
+    public virtual ICollection<Hrallocation> HrallocationAllocatedToNavigations { get; set; } = new List<Hrallocation>();
+
+    public virtual ICollection<Hrallocation> HrallocationCreatedByNavigations { get; set; } = new List<Hrallocation>();
+
+    public virtual ICollection<Hrallocation> HrallocationEditedByNavigations { get; set; } = new List<Hrallocation>();
+
     public virtual ICollection<User> InverseCreatedByNavigation { get; set; } = new List<User>();
 
     public virtual ICollection<User> InverseEditedByNavigation { get; set; } = new List<User>();
@@ -271,6 +285,10 @@ public partial class User
 
     public virtual ICollection<PasswordResetToken> PasswordResetTokens { get; set; } = new List<PasswordResetToken>();
 
+    public virtual ICollection<Permission> PermissionCreatedByNavigations { get; set; } = new List<Permission>();
+
+    public virtual ICollection<Permission> PermissionEditedByNavigations { get; set; } = new List<Permission>();
+
     public virtual ICollection<PersonalDatum> PersonalDatumCreatedByNavigations { get; set; } = new List<PersonalDatum>();
 
     public virtual ICollection<PersonalDatum> PersonalDatumEditedByNavigations { get; set; } = new List<PersonalDatum>();
@@ -291,6 +309,18 @@ public partial class User
 
     public virtual ICollection<PunchTypeMaster> PunchTypeMasterEditedByNavigations { get; set; } = new List<PunchTypeMaster>();
 
+    public virtual ICollection<QuarterMaster> QuarterMasterCreatedByNavigations { get; set; } = new List<QuarterMaster>();
+
+    public virtual ICollection<QuarterMaster> QuarterMasterEditedByNavigations { get; set; } = new List<QuarterMaster>();
+
+    public virtual ICollection<QuarterlyGoal> QuarterlyGoalCreatedByNavigations { get; set; } = new List<QuarterlyGoal>();
+
+    public virtual ICollection<QuarterlyGoal> QuarterlyGoalEditedByNavigations { get; set; } = new List<QuarterlyGoal>();
+
+    public virtual ICollection<QuarterlyReview> QuarterlyReviewCreatedByNavigations { get; set; } = new List<QuarterlyReview>();
+
+    public virtual ICollection<QuarterlyReview> QuarterlyReviewEditedByNavigations { get; set; } = new List<QuarterlyReview>();
+
     public virtual ICollection<RegularizationTypeMaster> RegularizationTypeMasterCreatedByNavigations { get; set; } = new List<RegularizationTypeMaster>();
 
     public virtual ICollection<RegularizationTypeMaster> RegularizationTypeMasterEditedByNavigations { get; set; } = new List<RegularizationTypeMaster>();
@@ -298,6 +328,10 @@ public partial class User
     public virtual User? ReportingToNavigation { get; set; }
 
     public virtual Role? Role { get; set; }
+
+    public virtual ICollection<RolePermission> RolePermissionCreatedByNavigations { get; set; } = new List<RolePermission>();
+
+    public virtual ICollection<RolePermission> RolePermissionEditedByNavigations { get; set; } = new List<RolePermission>();
 
     public virtual Shift? Shift { get; set; }
 

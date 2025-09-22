@@ -33,6 +33,8 @@ public partial class DailyAttendance
 
     public DateTime? EditedAt { get; set; }
 
+    public virtual ICollection<AttendanceRegularization> AttendanceRegularizations { get; set; } = new List<AttendanceRegularization>();
+
     public virtual AttendanceStatusMaster AttendanceStatus { get; set; } = null!;
 
     public virtual User CreatedByNavigation { get; set; } = null!;
