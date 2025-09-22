@@ -193,6 +193,9 @@ namespace HRMS_API.Extensions
             services.AddScoped<IUserHierarchy, UserHierarchyRepo>();
             services.AddScoped<IUserHierarchyService, UserHierarchyService>();
 
+            services.AddScoped<ILeaveTransactionRepository, LeaveTransactionRepository>();
+            services.AddScoped<ILeaveTransactionService, LeaveTransactionService>();
+
             services.AddScoped<IPermissionService, PermissionService>();
             services.AddScoped<IPermissionRepository, PermissionRepository>();
             return services;

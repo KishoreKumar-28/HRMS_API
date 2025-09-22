@@ -90,6 +90,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<Holiday> Holidays { get; set; }
 
+    public virtual DbSet<Hrallocation> Hrallocations { get; set; }
+
     public virtual DbSet<Language> Languages { get; set; }
 
     public virtual DbSet<LanguageDatum> LanguageData { get; set; }
@@ -1260,6 +1262,34 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_holidays_editedby");
         });
 
+        modelBuilder.Entity<Hrallocation>(entity =>
+        {
+            entity.HasKey(e => e.AllocationId).HasName("HRAllocation_pkey");
+
+            entity.ToTable("HRAllocation");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Mrfid).HasColumnName("MRFId");
+
+            entity.HasOne(d => d.AllocatedToNavigation).WithMany(p => p.HrallocationAllocatedToNavigations)
+                .HasForeignKey(d => d.AllocatedTo)
+                .HasConstraintName("fk_allocatedto_user");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.HrallocationCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .HasConstraintName("fk_createdby_user");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.HrallocationEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_editedby_user");
+
+            entity.HasOne(d => d.Mrf).WithMany(p => p.Hrallocations)
+                .HasForeignKey(d => d.Mrfid)
+                .HasConstraintName("fk_mrf");
+        });
+
         modelBuilder.Entity<Language>(entity =>
         {
             entity.HasKey(e => e.LanguageId).HasName("Language_pkey");
@@ -1344,7 +1374,6 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.LeaveTransactionId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.IsApproved).HasDefaultValue(false);
             entity.Property(e => e.LeaveReason).HasMaxLength(200);
         });
 
@@ -1527,6 +1556,9 @@ public partial class HRMSDbContext : DbContext
                 .HasColumnName("MRFId");
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Mrfnumber)
+                .HasMaxLength(50)
+                .HasColumnName("MRFNumber");
             entity.Property(e => e.PositionName).HasMaxLength(200);
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.MrfmasterCreatedByNavigations)

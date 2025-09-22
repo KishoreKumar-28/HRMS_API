@@ -211,6 +211,12 @@ public partial class User
 
     public virtual ICollection<Holiday> HolidayEditedByNavigations { get; set; } = new List<Holiday>();
 
+    public virtual ICollection<Hrallocation> HrallocationAllocatedToNavigations { get; set; } = new List<Hrallocation>();
+
+    public virtual ICollection<Hrallocation> HrallocationCreatedByNavigations { get; set; } = new List<Hrallocation>();
+
+    public virtual ICollection<Hrallocation> HrallocationEditedByNavigations { get; set; } = new List<Hrallocation>();
+
     public virtual ICollection<User> InverseCreatedByNavigation { get; set; } = new List<User>();
 
     public virtual ICollection<User> InverseEditedByNavigation { get; set; } = new List<User>();

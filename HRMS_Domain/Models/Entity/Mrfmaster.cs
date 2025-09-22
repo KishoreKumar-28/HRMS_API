@@ -33,9 +33,13 @@ public partial class Mrfmaster
 
     public bool? IsActive { get; set; }
 
+    public string? Mrfnumber { get; set; }
+
     public virtual User CreatedByNavigation { get; set; } = null!;
 
     public virtual User? EditedByNavigation { get; set; }
+
+    public virtual ICollection<Hrallocation> Hrallocations { get; set; } = new List<Hrallocation>();
 
     public virtual ICollection<MrfstatusHistory> MrfstatusHistories { get; set; } = new List<MrfstatusHistory>();
 
