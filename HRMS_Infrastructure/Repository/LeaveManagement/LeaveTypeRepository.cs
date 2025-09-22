@@ -90,7 +90,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 // Soft delete
                 leaveType.IsActive = false;
                 leaveType.UpdatedAt = DateTime.UtcNow;
-                leaveType.EditedBy = 0; // This should ideally be the user ID performing the deletion
+                leaveType.EditedBy = deletedBy;
                 leaveType.AuditId = reason.AuditId;
 
                 // Update Reason with new value
