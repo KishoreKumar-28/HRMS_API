@@ -39,10 +39,10 @@ namespace HRMS_Application.Services.LeaveManagement
             };
         }
 
-        public async Task<bool> DeleteLeaveTypeAsync(int leaveTypeId)
+        public async Task<bool> DeleteLeaveTypeAsync(int leaveTypeId, int deletedBy)
         {
             // TODO: Allow delete only if leave type is not in use
-            return await _repository.DeleteLeaveTypeAsync(leaveTypeId);
+            return await _repository.DeleteLeaveTypeAsync(leaveTypeId, deletedBy);
         }
 
         public async Task<IEnumerable<LeaveTypeDto>> GetAllLeaveTypesAsync()

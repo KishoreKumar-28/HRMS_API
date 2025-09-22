@@ -9,6 +9,6 @@ namespace HRMS_Infrastructure.Interfaces.LeaveManagement
         Task<LeaveTypeDto> GetLeaveTypeAsync(int? leaveTypeId = null);
         Task<LeaveType> CreateLeaveTypeAsync(LeaveTypeDto leaveTypeDto);
         Task<LeaveType> UpdateLeaveTypeAsync(LeaveTypeDto leaveTypeDto);
-        Task<bool> DeleteLeaveTypeAsync(int leaveTypeId);
+        Task<bool> DeleteLeaveTypeAsync(int leaveTypeId, int deletedBy);
     }
 }
