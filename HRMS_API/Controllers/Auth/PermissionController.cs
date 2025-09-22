@@ -42,7 +42,7 @@ namespace HRMS_API.Controllers.Auth
         [ProducesResponseType(typeof(IEnumerable<PermissionDto>), StatusCodes.Status200OK)]
         public async Task<ActionResult<IEnumerable<PermissionDto>>> GetPermissions(CancellationToken ct)
         {
-            var list = await _svc.GetPermissionsAsync(ct);
+            var list = await _svc.GetPermissionsAsync(_me.UserIdInt(), ct);
             return Ok(list);
         }
 
@@ -115,7 +115,7 @@ namespace HRMS_API.Controllers.Auth
         [ProducesResponseType(typeof(IEnumerable<RolePermissionDto>), StatusCodes.Status200OK)]
         public async Task<ActionResult<IEnumerable<RolePermissionDto>>> GetRolePermissions(int roleId, CancellationToken ct)
         {
-            var list = await _svc.GetRolePermissionsAsync(roleId, ct);
+            var list = await _svc.GetRolePermissionsAsync(_me.UserIdInt(), roleId, ct);
             return Ok(list);
         }
 
