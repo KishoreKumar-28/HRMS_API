@@ -595,6 +595,10 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.UploadResume).HasMaxLength(500);
             entity.Property(e => e.WorkforceId).HasMaxLength(100);
 
+            entity.HasOne(d => d.ApprovedByNavigation).WithMany(p => p.CandidateScreeningApprovedByNavigations)
+                .HasForeignKey(d => d.ApprovedBy)
+                .HasConstraintName("fk_candidate_approvedby");
+
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.CandidateScreeningCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
                 .OnDelete(DeleteBehavior.ClientSetNull)
@@ -612,6 +616,10 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.ReferralEmployee).WithMany(p => p.CandidateScreeningReferralEmployees)
                 .HasForeignKey(d => d.ReferralEmployeeId)
                 .HasConstraintName("fk_referral");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.CandidateScreenings)
+                .HasForeignKey(d => d.StatusId)
+                .HasConstraintName("fk_candidate_status");
         });
 
         modelBuilder.Entity<CertificationCourse>(entity =>
@@ -1202,11 +1210,7 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.EventId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.EventType).HasMaxLength(100);
-            entity.Property(e => e.Latitude).HasPrecision(9, 6);
-            entity.Property(e => e.Location).HasMaxLength(255);
-            entity.Property(e => e.Longitude).HasPrecision(9, 6);
             entity.Property(e => e.Title).HasMaxLength(200);
 
             entity.HasOne(d => d.Branch).WithMany(p => p.Events)
@@ -1391,6 +1395,10 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("fk_langdata_language");
 
+            entity.HasOne(d => d.Status).WithMany(p => p.LanguageData)
+                .HasForeignKey(d => d.StatusId)
+                .HasConstraintName("fk_languagedata_status");
+
             entity.HasOne(d => d.User).WithMany(p => p.LanguageDatumUsers)
                 .HasForeignKey(d => d.UserId)
                 .HasConstraintName("fk_langdata_user");
@@ -1430,7 +1438,6 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.LeaveReason).HasMaxLength(200);
-            entity.Property(e => e.LeaveStatus).HasMaxLength(100);
         });
 
         modelBuilder.Entity<LeaveType>(entity =>
@@ -1536,6 +1543,10 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.EditedBy)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_membership_editedby");
+
+            entity.HasOne(d => d.StatusNavigation).WithMany(p => p.Memberships)
+                .HasForeignKey(d => d.StatusId)
+                .HasConstraintName("fk_membership_status");
 
             entity.HasOne(d => d.User).WithMany(p => p.MembershipUsers)
                 .HasForeignKey(d => d.UserId)
