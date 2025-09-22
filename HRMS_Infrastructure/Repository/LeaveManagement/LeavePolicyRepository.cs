@@ -32,6 +32,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     MonthlyCredit = leavePolicyDto.MonthlyCredit,
                     CreatedBy = leavePolicyDto.CreatedBy,
                     CreatedAt = DateTime.UtcNow,
+                    IsActive = leavePolicyDto.IsActive
                 };
 
                 var auditLog = new AuditLog
