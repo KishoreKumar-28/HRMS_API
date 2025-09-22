@@ -49,7 +49,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
                 // Now that EmpTypeId is generated, update RecordId
                 reason.RecordId = empType.EmpTypeId.ToString();
-                empType.ReasonId = reason.AuditId;
+                empType.AuditId = reason.AuditId;
 
                 _context.EmployeeTypes.Update(empType);
                 _context.AuditLogs.Update(reason);
@@ -92,7 +92,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 empType.IsActive = false;
                 empType.UpdatedAt = DateTime.UtcNow;
                 empType.EditedBy = deletedBy;
-                empType.ReasonId = reason.AuditId;
+                empType.AuditId = reason.AuditId;
 
                 // Update Reason with new value
                 reason.NewValue = JsonSerializer.Serialize(empType);
@@ -126,7 +126,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                           EditedBy = lt.EditedBy,
                           CreatedAt = lt.CreatedAt,
                           UpdatedAt = lt.UpdatedAt,
-                          ReasonId = lt.ReasonId
+                          AuditId = lt.AuditId
                       })
                       .ToListAsync();
         }
@@ -144,7 +144,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                                        EditedBy = lt.EditedBy,
                                        CreatedAt = lt.CreatedAt,
                                        UpdatedAt = lt.UpdatedAt,
-                                       ReasonId = lt.ReasonId
+                                       AuditId = lt.AuditId
                                    })
                                    .FirstOrDefaultAsync() ?? new();
         }
@@ -176,7 +176,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 // Apply updates
                 empType.EmpTypeName = employeeTypeDto.EmpTypeName.Trim();
                 empType.IsActive = employeeTypeDto.IsActive;
-                empType.ReasonId = reason.AuditId;
+                empType.AuditId = reason.AuditId;
                 empType.EditedBy = employeeTypeDto.EditedBy;
                 empType.UpdatedAt = DateTime.UtcNow;
 
@@ -186,7 +186,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 await _context.SaveChangesAsync();
 
                 // Update Reason with the generated ReasonId
-                empType.ReasonId = reason.AuditId;
+                empType.AuditId = reason.AuditId;
                 _context.EmployeeTypes.Update(empType);
                 await _context.SaveChangesAsync();
 
