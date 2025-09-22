@@ -51,7 +51,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
                 // Now that LeaveTypeId is generated, update RecordId
                 reason.RecordId = leaveEntitlement.LeaveEntitlementId.ToString();
-                leaveEntitlement.ReasonId = reason.AuditId;
+                leaveEntitlement.AuditId = reason.AuditId;
 
                 _context.LeaveEntitlements.Update(leaveEntitlement);
                 _context.AuditLogs.Update(reason);
@@ -93,7 +93,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 // Soft delete
                 leaveEntitlement.UpdatedAt = DateTime.UtcNow;
                 leaveEntitlement.EditedBy = deletedBy;
-                leaveEntitlement.ReasonId = reason.AuditId;
+                leaveEntitlement.AuditId = reason.AuditId;
 
                 // Update Reason with new value
                 reason.NewValue = JsonSerializer.Serialize(leaveEntitlement);
@@ -143,7 +143,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 EditedBy = le.EditedBy,
                 CreatedAt = le.CreatedAt,
                 UpdatedAt = le.UpdatedAt,
-                ReasonId = le.ReasonId
+                AuditId = le.AuditId
             }).ToListAsync();
         }
 
@@ -166,7 +166,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 EditedBy = leaveEntitlement.EditedBy,
                 CreatedAt = leaveEntitlement.CreatedAt,
                 UpdatedAt = leaveEntitlement.UpdatedAt,
-                ReasonId = leaveEntitlement.ReasonId
+                AuditId = leaveEntitlement.AuditId
             };
         }
 
@@ -202,7 +202,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 leaveEntitlement.TotalAllocated = leaveEntitlementDto.TotalAllocated;
                 leaveEntitlement.TotalUsed = leaveEntitlementDto.TotalUsed;
 
-                leaveEntitlement.ReasonId = reason.AuditId;
+                leaveEntitlement.AuditId = reason.AuditId;
                 leaveEntitlement.EditedBy = leaveEntitlementDto.EditedBy;
                 leaveEntitlement.UpdatedAt = DateTime.UtcNow;
 
@@ -211,8 +211,8 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
                 await _context.SaveChangesAsync();
 
-                // Update Reason with the generated ReasonId
-                leaveEntitlement.ReasonId = reason.AuditId;
+                // Update Reason with the generated AuditId
+                leaveEntitlement.AuditId = reason.AuditId;
                 _context.LeaveEntitlements.Update(leaveEntitlement);
                 await _context.SaveChangesAsync();
 

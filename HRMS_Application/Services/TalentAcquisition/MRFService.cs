@@ -30,7 +30,7 @@ namespace HRMS_Application.Services.MRF
         }
 
         public async Task<PagedResult<MrfMasterDto>> GetMrfMastersAsync(
-            int? mrfId, bool? isActive, int pageNo, int pageSize, CancellationToken ct)
+     int? mrfId, bool? isActive, int pageNo, int pageSize, CancellationToken ct)
         {
             var (items, totalCount) = await _repo.GetMrfMastersAsync(mrfId, isActive, pageNo, pageSize, ct);
 
@@ -49,7 +49,11 @@ namespace HRMS_Application.Services.MRF
                 IsActive = m.IsActive,
                 RequestedByName = m.RequestedByNavigation?.UserName,
                 CreatedByName = m.CreatedByNavigation?.UserName,
-                EditedByName = m.EditedByNavigation?.UserName
+                EditedByName = m.EditedByNavigation?.UserName,
+            
+                CurrentStatus = m.MrfstatusHistories
+                    .OrderByDescending(h => h.CreatedAt)
+                    .FirstOrDefault()?.Status?.StatusAction
             });
 
             return new PagedResult<MrfMasterDto>
@@ -60,6 +64,7 @@ namespace HRMS_Application.Services.MRF
                 PageSize = pageSize
             };
         }
+
 
         public async Task<bool> CreateMrfMasterAsync(MrfMasterInDto dto, int loggedInUserId, CancellationToken ct)
         {

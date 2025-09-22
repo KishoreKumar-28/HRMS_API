@@ -52,6 +52,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public int? EditedBy { get; set; }
         public string? EditedByName { get; set; }
         public DateTime? EditedAt { get; set; }
+        public string CurrentStatus { get; set; }
         public bool? IsActive { get; set; }
     }
     public class MrfGetDto

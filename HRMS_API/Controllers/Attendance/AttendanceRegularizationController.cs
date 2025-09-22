@@ -47,7 +47,7 @@ namespace HRMS_API.Controllers.Attendance
         /// that are eligible for regularization.
         /// </summary>
         [HttpGet("my/pending-attendances")]
-        [Authorize(Policy = "Attendance.View.Own")]
+        [Authorize(Policy = "attendance.view.own")]
         public async Task<ActionResult<IReadOnlyList<PendingRegularizationDto>>> GetPendingAttendances(CancellationToken ct)
         {
             var list = await _svc.ListPendingAttendancesAsync(_me, ct);
@@ -58,7 +58,7 @@ namespace HRMS_API.Controllers.Attendance
         /// Employee applies for a regularization request.
         /// </summary>
         [HttpPost("apply")]
-        [Authorize(Policy = "Attendance.Apply")]
+        [Authorize(Policy = "attendance.apply")]
         public async Task<ActionResult<AttendanceRegularizationDto>> Apply([FromBody] AttendanceRegularizationCreateDto dto, CancellationToken ct)
         {
             var result = await _svc.ApplyAsync(dto, _me.UserIdInt(), ct);
@@ -69,7 +69,7 @@ namespace HRMS_API.Controllers.Attendance
         /// Reviewer approves or rejects a regularization.
         /// </summary>
         [HttpPost("review")]
-        [Authorize(Policy = "Attendance.Review")]
+        [Authorize(Policy = "attendance.review")]
         public async Task<ActionResult<AttendanceRegularizationDto>> Review([FromBody] AttendanceRegularizationReviewDto dto, CancellationToken ct)
         {
             var result = await _svc.ReviewAsync(dto, _me.UserIdInt(), ct);
@@ -80,7 +80,7 @@ namespace HRMS_API.Controllers.Attendance
         /// Reviewer bulk approves/rejects regularizations.
         /// </summary>
         [HttpPost("review/bulk")]
-        [Authorize(Policy = "Attendance.Review")]
+        [Authorize(Policy = "attendance.review")]
         public async Task<ActionResult<int>> ReviewBulk([FromBody] AttendanceRegularizationBulkReviewDto dto, CancellationToken ct)
         {
             var count = await _svc.ReviewBulkAsync(dto, _me.UserIdInt(), ct);

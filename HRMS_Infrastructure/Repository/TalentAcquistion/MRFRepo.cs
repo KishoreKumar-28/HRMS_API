@@ -22,17 +22,25 @@ namespace HRMS_Infrastructure.Repository.MRF
         }
 
         public async Task<(IEnumerable<Mrfmaster>, int)> GetMrfMastersAsync(
-            int? mrfId, bool? isActive, int pageNo, int pageSize, CancellationToken ct)
+    int? mrfId, bool? isActive, int pageNo, int pageSize, CancellationToken ct)
         {
             var query = _context.Mrfmasters
                 .Include(m => m.CreatedByNavigation)
                 .Include(m => m.EditedByNavigation)
                 .Include(m => m.RequestedByNavigation)
-                .Where(m => !isActive.HasValue || m.IsActive == isActive)
+                .Include(m => m.MrfstatusHistories)
+                    .ThenInclude(h => h.Status)
                 .AsQueryable();
 
+          
+            if (isActive.HasValue)
+                query = query.Where(m => m.IsActive == isActive.Value);
             if (mrfId.HasValue && mrfId > 0)
                 query = query.Where(m => m.Mrfid == mrfId);
+
+
+            query = query.Where(m => m.MrfstatusHistories
+                .Any(h => h.Status.StatusAction == "Pending"));
 
             var totalCount = await query.CountAsync(ct);
 
@@ -44,6 +52,7 @@ namespace HRMS_Infrastructure.Repository.MRF
 
             return (items, totalCount);
         }
+
 
         public async Task<Mrfmaster?> GetByIdAsync(int mrfId, CancellationToken ct)
         {

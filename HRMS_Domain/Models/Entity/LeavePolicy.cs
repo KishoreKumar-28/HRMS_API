@@ -21,6 +21,8 @@ public partial class LeavePolicy
 
     public short MonthlyCredit { get; set; }
 
+    public bool IsActive { get; set; }
+
     public int CreatedBy { get; set; }
 
     public int? EditedBy { get; set; }
@@ -29,5 +31,5 @@ public partial class LeavePolicy
 
     public DateTime? UpdatedAt { get; set; }
 
-    public long? ReasonId { get; set; }
+    public long? AuditId { get; set; }
 }
