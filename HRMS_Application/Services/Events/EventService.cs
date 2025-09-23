@@ -170,13 +170,13 @@ namespace HRMS_Application.Services.Events
             {
                 EventId = entity.EventId,
                 CompanyId = entity.CompanyId,
-                BranchId = entity.BranchId,
-                CreatedBy = entity.CreatedBy,
+                BranchId = (short)entity.BranchId,
+                CreatedBy = (int)entity.CreatedBy,
                 UserId = entity.UserId ?? 0,
                 Title = entity.Title,
                 Description = entity.Description,
                 EventType = entity.EventType,
-                CreatedAt = entity.CreatedAt,
+                CreatedAt = (DateTime)entity.CreatedAt,
                 MediaUrl = entity.MediaUrl,
                 IsActive = entity.IsActive ?? true
             });
