@@ -47,6 +47,12 @@ public partial class Company
 
     public virtual ICollection<QuarterMaster> QuarterMasters { get; set; } = new List<QuarterMaster>();
 
+    public virtual ICollection<ReimbursementApproval> ReimbursementApprovals { get; set; } = new List<ReimbursementApproval>();
+
+    public virtual ICollection<ReimbursementMaster> ReimbursementMasters { get; set; } = new List<ReimbursementMaster>();
+
+    public virtual ICollection<Reimbursement> Reimbursements { get; set; } = new List<Reimbursement>();
+
     public virtual ICollection<Role> Roles { get; set; } = new List<Role>();
 
     public virtual ICollection<Team> Teams { get; set; } = new List<Team>();

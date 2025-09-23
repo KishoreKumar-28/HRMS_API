@@ -327,6 +327,14 @@ public partial class User
 
     public virtual ICollection<RegularizationTypeMaster> RegularizationTypeMasterEditedByNavigations { get; set; } = new List<RegularizationTypeMaster>();
 
+    public virtual ICollection<ReimbursementApproval> ReimbursementApprovalApprovedByNavigations { get; set; } = new List<ReimbursementApproval>();
+
+    public virtual ICollection<ReimbursementApproval> ReimbursementApprovalEmployees { get; set; } = new List<ReimbursementApproval>();
+
+    public virtual ICollection<ReimbursementMaster> ReimbursementMasters { get; set; } = new List<ReimbursementMaster>();
+
+    public virtual ICollection<Reimbursement> Reimbursements { get; set; } = new List<Reimbursement>();
+
     public virtual User? ReportingToNavigation { get; set; }
 
     public virtual Role? Role { get; set; }
