@@ -96,7 +96,7 @@ namespace HRMS_Domain.Utilities.JWT
         }
         public async Task<bool> HasPermissionAsync(int userId, string requiredPermission, CancellationToken ct = default)
         {
-            if (Roles.Contains("SuperAdmin"))
+            if (Roles.Contains("Super Admin"))
                 return true;
 
             var query = from ur in _db.Users

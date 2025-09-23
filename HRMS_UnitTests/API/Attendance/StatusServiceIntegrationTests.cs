@@ -14,14 +14,14 @@ namespace HRMS_UnitTests.API.Attendance
 {
     public class StatusServiceIntegrationTests : IClassFixture<TestDbFixture>
     {
-        private readonly StatusService _svc;
+        private readonly AttendanceStatusService _svc;
 
         public StatusServiceIntegrationTests(TestDbFixture f)
         {
             var db = f.CreateContext();
-            var repo = new StatusRepository(db);
+            var repo = new AttendanceStatusRepository(db);
             var audit = new AuditRepository(db);
-            _svc = new StatusService(repo, audit, db);
+            _svc = new AttendanceStatusService(repo, audit, db);
         }
 
         [Fact]

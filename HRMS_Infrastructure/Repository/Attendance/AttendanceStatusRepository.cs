@@ -5,10 +5,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HRMS_Infrastructure.Repository.Attendance
 {
-    public sealed class StatusRepository : IStatusRepository
+    public sealed class AttendanceStatusRepository : IAttendanceStatusRepository
     {
         private readonly HRMSDbContext _db;
-        public StatusRepository(HRMSDbContext db) => _db = db;
+        public AttendanceStatusRepository(HRMSDbContext db) => _db = db;
 
         public async Task<IReadOnlyList<AttendanceStatusMaster>> ListAsync(bool? isActive, string? q, CancellationToken ct = default)
         {

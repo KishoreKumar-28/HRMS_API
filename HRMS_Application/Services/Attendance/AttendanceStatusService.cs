@@ -9,13 +9,13 @@ using HRMS_Infrastructure.Interfaces.Audit;
 
 namespace HRMS_Application.Services.Attendance
 {
-    public sealed class StatusService : IStatusService
+    public sealed class AttendanceStatusService : IAttendanceStatusService
     {
-        private readonly IStatusRepository _repo;
+        private readonly IAttendanceStatusRepository _repo;
         private readonly IAuditRepository _audit;
         private readonly HRMSDbContext _db;
 
-        public StatusService(IStatusRepository repo, IAuditRepository audit, HRMSDbContext db)
+        public AttendanceStatusService(IAttendanceStatusRepository repo, IAuditRepository audit, HRMSDbContext db)
         {
             _repo = repo;
             _audit = audit;

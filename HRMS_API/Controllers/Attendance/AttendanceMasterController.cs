@@ -36,7 +36,7 @@ namespace HRMS_API.Controllers.Attendance
     [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
     public sealed class AttendanceMasterController : ControllerBase
     {
-        private readonly IStatusService _status;
+        private readonly IAttendanceStatusService _status;
         private readonly IPunchTypeService _ptype;
         private readonly IPunchModeService _pmode;
         private readonly IDeviceTypeService _dtype;
@@ -57,7 +57,7 @@ namespace HRMS_API.Controllers.Attendance
         /// <param name="me">Accessor for current user context.</param>
         /// <param name="permissions">Permission configuration (bound from appsettings).</param>
         public AttendanceMasterController(
-            IStatusService status,
+            IAttendanceStatusService status,
             IPunchTypeService ptype,
             IPunchModeService pmode,
             IDeviceTypeService dtype,
