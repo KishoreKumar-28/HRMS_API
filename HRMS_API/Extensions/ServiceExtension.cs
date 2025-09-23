@@ -48,6 +48,7 @@ using HRMS_Infrastructure.Repository.HolidaysRepository;
 using HRMS_Infrastructure.Repository.LeaveManagement;
 using HRMS_Infrastructure.Repository.Masters;
 using HRMS_Infrastructure.Repository.UserManagement;
+using Microsoft.Extensions.DependencyInjection;
 using HRMS_Domain.Models.DTOs.Email;
 using HRMS_Domain.Utilities.Email;
 using Microsoft.Extensions.Options;
@@ -88,6 +89,13 @@ using HRMS_Application.Interfaces.HierarchyChart;
 using HRMS_Application.Services.HierarchyChart;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
+using HRMS_Infrastructure.Interfaces.Reimbursement;
+using HRMS_Infrastructure.Repository.Reimbursement;
+using HRMS_Application.Interfaces.Reimbursement;
+using HRMS_Application.Services.Reimbursement;
+using HRMS_Infrastructure.Repository.TalentAcquisition;
+using HRMS_Application.Services.TalentAcquisition;
+using HRMS_Infrastructure.Repository.TalentAcquistion;
 
 namespace HRMS_API.Extensions
 {
@@ -183,11 +191,17 @@ namespace HRMS_API.Extensions
             services.AddScoped<IFeedbackRepo, EventFeedbackRepository>();
             services.AddScoped<IFeedbackService, EventFeedbackService>();
             services.AddScoped<IEventAuditLogRepo, EventAuditLogRepository>();
+            services.AddScoped<IMasterReimbursementRepo, MasterReimbursementRepository>();
+            services.AddScoped<IMasterReimbursementService, MasterReimbursementService>();
+            services.AddScoped<IReimbursementRepository, ReimbursementRepository>();
+            services.AddScoped<IReimbursementService, ReimbursementService>();
 
 
             services.AddScoped<ILeaveManagerService, LeaveManagerService>();
             services.AddScoped<IMRFRepo, MrfMasterRepository>();
             services.AddScoped<IMRFService, MRFService>();
+            services.AddScoped<IHRAllocationService, HRAllocationService>();
+            services.AddScoped<IHRAllocationRepo, HRAllocationRepo>();
             services.AddScoped<IAttendancePolicyService, AttendancePolicyService>();
             services.AddScoped<IAttendancePolicyRepository, AttendancePolicyRepository>();
             services.AddScoped<IEmployeeAttendancePolicyService, EmployeeAttendancePolicyService>();
@@ -196,10 +210,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IAttendanceRegularizationRepository, AttendanceRegularizationRepository>();
             services.AddSingleton<IAuthorizationPolicyProvider, DynamicAuthorizationPolicyProvider>();
             services.AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>();
-
             services.AddScoped<IUserHierarchy, UserHierarchyRepo>();
             services.AddScoped<IUserHierarchyService, UserHierarchyService>();
-
             services.AddScoped<ILeaveTransactionRepository, LeaveTransactionRepository>();
             services.AddScoped<ILeaveTransactionService, LeaveTransactionService>();
 
@@ -211,6 +223,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IQuarterlyGoalsReviewsRepository, QuarterlyGoalsReviewsRepository>();
 
             services.AddHostedService<QuarterlySchedulerService>();
+            services.AddScoped<ICandidateScreeningService, CandidateScreeningService>();
+            services.AddScoped<ICandidateScreeningRepo, CandidateScreeningRepo>();
             return services;
         }
 

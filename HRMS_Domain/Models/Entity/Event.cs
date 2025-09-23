@@ -19,12 +19,6 @@ public partial class Event
 
     public string? EventType { get; set; }
 
-    public string? Location { get; set; }
-
-    public DateTime StartTime { get; set; }
-
-    public DateTime EndTime { get; set; }
-
     public DateTime? CreatedAt { get; set; }
 
     public int? CreatedBy { get; set; }
@@ -34,14 +28,6 @@ public partial class Event
     public DateTime? EditedAt { get; set; }
 
     public bool? IsActive { get; set; }
-
-    public decimal? Latitude { get; set; }
-
-    public decimal? Longitude { get; set; }
-
-    public int? RadiusMeters { get; set; }
-
-    public string? Content { get; set; }
 
     public string? MediaUrl { get; set; }
 
