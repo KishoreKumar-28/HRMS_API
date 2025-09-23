@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.Reimbursement;
 using HRMS_Domain.Models.DTOs.Reimbursement;
+using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.Reimbursement;
 using System;
 using System.Collections.Generic;
@@ -20,15 +21,8 @@ namespace HRMS_Application.Services.Reimbursement
 
         public async Task<int> CreateAsync(ReimbursementDto dto, int userId, CancellationToken cancellationToken = default)
         {
-            if (dto.ReimbursementId == 2 || (dto.Description?.Contains("Data Reimbursement", StringComparison.OrdinalIgnoreCase) == true))
-            {
-                if (dto.Amount > 600)
-                {
-                    throw new InvalidOperationException("Data Reimbursement cannot exceed 600 per month.");
-                }
-            }
 
-
+            IQueryable<HRMS_Domain.Models.Entity.Reimbursement> qry = await _repository.QueryAsync(cancellationToken);
             var entity = new HRMS_Domain.Models.Entity.Reimbursement
             {
                 EmployeeId = dto.EmployeeId,

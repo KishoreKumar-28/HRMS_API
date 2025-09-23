@@ -17,7 +17,7 @@ namespace HRMS_Domain.Models.DTOs.Reimbursement
         public string? Description { get; set; }
         public string BillNo { get; set; } = null!;
         public DateOnly BillDate { get; set; }
-        public string? BillPeriod { get; set; }
-        public string? DocumentUpload { get; set; }
+        public string BillPeriod { get; set; }
+        public string DocumentUpload { get; set; }
     }
 }
