@@ -14,5 +14,6 @@ namespace HRMS_Domain.Models.DTOs.CoreSkills
         public string Notes { get; set; } = null!;
 
         public int LevelOfProficiency { get; set; }
+        public int UserId { get; set; }
     }
 }
