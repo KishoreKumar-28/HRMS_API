@@ -15,6 +15,7 @@ using HRMS_Domain.Models.DTOs.Auth;
 using HRMS_Domain.Models.DTOs.Email;
 using System.Text.Json.Serialization;
 using HRMS_Application.Services.QuarterlySchedulerService;
+using HRMS_Domain.Configuration;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers().AddJsonOptions(options =>
@@ -33,6 +34,8 @@ builder.Services.AddHostedService<LogSyncService>();
 builder.Services.Configure<AttendanceRulesOptions>(builder.Configuration.GetSection("AttendanceRules"));
 builder.Services.Configure<PasswordResetOptions>(builder.Configuration.GetSection("PasswordReset"));
 builder.Services.Configure<SendGridOptions>(builder.Configuration.GetSection("SendGrid"));
+builder.Services.Configure<PermissionSettings>(builder.Configuration.GetSection("Permissions"));
+
 
 
 builder.Services.AddMasterRepository();

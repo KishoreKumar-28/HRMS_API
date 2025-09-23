@@ -1,17 +1,26 @@
-﻿using HRMS_Application.Interfaces.Attendance;
+﻿using System.Security;
+using HRMS_Application.Interfaces.Attendance;
+using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Utilities.JWT;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
+using HRMS_Domain.Utilities.Logging;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
 
 namespace HRMS_API.Controllers.Attendance
 {
     /// <summary>
-    /// Controller for managing attendance regularization requests
-    /// using dynamic permission-based authorization.
+    /// Controller for managing <b>Attendance Regularization Requests</b>.  
+    /// 
+    /// <para>
+    /// <b>Permissions:</b>  
+    /// - <c>attendance.regularization.view</c> → Managers / HR can view requests by team/department.  
+    /// - <c>attendance.regularization.view.own</c> → Employees can view their own regularization-eligible records.  
+    /// - <c>attendance.regularization.apply</c> → Employees can apply for regularization.  
+    /// - <c>attendance.regularization.review</c> → Reviewers/Managers/HR can approve/reject requests.  
+    /// </para>
     /// </summary>
     [ApiController]
     [Route("api/attendance/regularizations")]
@@ -20,70 +29,131 @@ namespace HRMS_API.Controllers.Attendance
     {
         private readonly IAttendanceRegularizationService _svc;
         private readonly CurrentUserAccessor _me;
+        private readonly PermissionSettings _permissions;
 
-        public AttendanceRegularizationController(IAttendanceRegularizationService svc, CurrentUserAccessor me)
+        /// <summary>
+        /// Initializes a new instance of the <see cref="AttendanceRegularizationController"/> class.
+        /// </summary>
+        /// <param name="svc">Service for attendance regularization operations.</param>
+        /// <param name="me">Accessor for current user context.</param>
+        /// <param name="permissions">Injected permission configuration.</param>
+        public AttendanceRegularizationController(
+            IAttendanceRegularizationService svc,
+            CurrentUserAccessor me,
+            IOptions<PermissionSettings> permissions)
         {
             _svc = svc;
             _me = me;
+            _permissions = permissions.Value;
         }
 
         /// <summary>
-        /// Get attendance regularizations dynamically:
-        /// - Employee → own records
-        /// - Manager → team records
-        /// - HR → by department/designation
+        /// Retrieves attendance regularization requests dynamically.  
+        /// - Employees: their own records.  
+        /// - Managers: team records.  
+        /// - HR: department/designation-based.  
         /// </summary>
+        /// <param name="req">Filter and paging request parameters.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>Paged list of regularization requests.</returns>
+        /// <response code="200">List of regularization requests returned successfully.</response>
+        /// <response code="403">If the user does not have <c>attendance.regularization.view</c> permission.</response>
         [HttpGet]
-        [Authorize(Policy = "attendance.view")]
         public async Task<ActionResult<PagedResult<RegularizationListItemDto>>> GetRegularizations(
             [FromQuery] RegularizationListRequestDto req, CancellationToken ct)
         {
+            var uid = _me.UserIdInt();
+            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationView, ct))
+                throw new SecurityException("You do not have permission to view regularization records.");
+
+            AppLogger.Info($"[Regularization] Get list | User={uid}, Page={req.Page}, PageSize={req.PageSize}");
+
             var result = await _svc.ListAsync(req, _me, ct);
             return Ok(result);
         }
 
         /// <summary>
-        /// Get the logged-in employee’s attendance records
-        /// that are eligible for regularization.
+        /// Retrieves the logged-in employee’s attendance records  
+        /// that are eligible for regularization.  
         /// </summary>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>List of pending attendances for regularization.</returns>
+        /// <response code="200">Pending attendance records returned successfully.</response>
+        /// <response code="403">If the user does not have <c>attendance.regularization.view.own</c> permission.</response>
         [HttpGet("my/pending-attendances")]
-        [Authorize(Policy = "attendance.view.own")]
         public async Task<ActionResult<IReadOnlyList<PendingRegularizationDto>>> GetPendingAttendances(CancellationToken ct)
         {
+            var uid = _me.UserIdInt();
+            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationViewOwn, ct))
+                throw new SecurityException("You do not have permission to view your pending attendances.");
+
+            AppLogger.Info($"[Regularization] Get pending attendances | User={uid}");
+
             var list = await _svc.ListPendingAttendancesAsync(_me, ct);
             return Ok(list);
         }
 
         /// <summary>
-        /// Employee applies for a regularization request.
+        /// Employee applies for a new regularization request.  
         /// </summary>
+        /// <param name="dto">DTO containing application details.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>The created regularization request.</returns>
+        /// <response code="200">Request applied successfully.</response>
+        /// <response code="400">Invalid request body.</response>
+        /// <response code="403">If the user does not have <c>attendance.regularization.apply</c> permission.</response>
         [HttpPost("apply")]
-        [Authorize(Policy = "attendance.apply")]
         public async Task<ActionResult<AttendanceRegularizationDto>> Apply([FromBody] AttendanceRegularizationCreateDto dto, CancellationToken ct)
         {
-            var result = await _svc.ApplyAsync(dto, _me.UserIdInt(), ct);
+            var uid = _me.UserIdInt();
+            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationApply, ct))
+                throw new SecurityException("You do not have permission to apply for regularization.");
+
+            AppLogger.Info($"[Regularization] Apply request | User={uid} AttendnceId={dto.AttendanceId}");
+
+            var result = await _svc.ApplyAsync(dto, uid, ct);
             return Ok(result);
         }
 
         /// <summary>
-        /// Reviewer approves or rejects a regularization.
+        /// Reviewer (Manager/HR) approves or rejects a regularization request.  
         /// </summary>
+        /// <param name="dto">DTO containing review decision (approve/reject).</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>The updated regularization request with status.</returns>
+        /// <response code="200">Review submitted successfully.</response>
+        /// <response code="403">If the user does not have <c>attendance.regularization.review</c> permission.</response>
         [HttpPost("review")]
-        [Authorize(Policy = "attendance.review")]
         public async Task<ActionResult<AttendanceRegularizationDto>> Review([FromBody] AttendanceRegularizationReviewDto dto, CancellationToken ct)
         {
-            var result = await _svc.ReviewAsync(dto, _me.UserIdInt(), ct);
+            var uid = _me.UserIdInt();
+            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationReview, ct))
+                throw new SecurityException("You do not have permission to review regularization requests.");
+
+            AppLogger.Info($"[Regularization] Review request | User={uid}, RegularizationId={dto.RegularizationId}");
+
+            var result = await _svc.ReviewAsync(dto, uid, ct);
             return Ok(result);
         }
 
         /// <summary>
-        /// Reviewer bulk approves/rejects regularizations.
+        /// Reviewer bulk approves/rejects multiple regularization requests in one operation.  
         /// </summary>
+        /// <param name="dto">DTO containing a list of regularization IDs and decisions.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>The number of records updated.</returns>
+        /// <response code="200">Bulk review completed successfully.</response>
+        /// <response code="403">If the user does not have <c>attendance.regularization.review</c> permission.</response>
         [HttpPost("review/bulk")]
-        [Authorize(Policy = "attendance.review")]
         public async Task<ActionResult<int>> ReviewBulk([FromBody] AttendanceRegularizationBulkReviewDto dto, CancellationToken ct)
         {
-            var count = await _svc.ReviewBulkAsync(dto, _me.UserIdInt(), ct);
+            var uid = _me.UserIdInt();
+            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationReview, ct))
+                throw new SecurityException("You do not have permission to bulk review regularization requests.");
+
+            AppLogger.Info($"[Regularization] Bulk review | User={uid}, Count={dto.RegularizationIds.Count}");
+
+            var count = await _svc.ReviewBulkAsync(dto, uid, ct);
             return Ok(count);
         }
     }
