@@ -8,12 +8,13 @@ namespace HRMS_Application.Interfaces.LeaveManagement
     {
         Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest);
         Task<LeaveValidationResult> ApplyLeave(ApplyLeaveRequest applyLeaveRequest, int createdBy);
-        Task<LeaveValidationResult> CanApplyLeave(int empId, DateOnly startDate, int fromLeaveDayPart, DateOnly endDate, int leaveTypeId, int? toLeaveDayPart);
+        Task<LeaveValidationResult> CanApplyLeave(int empId, DateOnly startDate, int fromLeaveDayPart, DateOnly endDate, int leaveTypeId, decimal numberOfDays, int? toLeaveDayPart);
         Task<bool> ApproveLeave(long LeaveTransactionId, int approvedBy);
         Task<bool> RejectLeave(long LeaveTransactionId, int rejectedBy);
         Task<bool> CancelLeave(long LeaveTransactionId, int cancelledBy);
         Task<bool> WithdrawLeave(long LeaveTransactionId, int withdrawnBy);
         Task<List<LeaveTransactionDto>> GetLeaveHistory(int empId);
         Task<int> GetLeaveBalance(int empId, int leaveTypeId);
+        Task<decimal> CalculateLeaveDays(DateOnly fromDate, int fromLeaveDayPart, DateOnly toDate, int? toLeaveDayPart);
     }
 }

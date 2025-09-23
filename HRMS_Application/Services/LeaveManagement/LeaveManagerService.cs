@@ -74,17 +74,16 @@ namespace HRMS_Application.Services.LeaveManagement
             if (string.IsNullOrWhiteSpace(applyLeaveRequest.LeaveReason) || applyLeaveRequest.LeaveReason.Length < 3)
                 return LeaveValidationResult.Invalid("Invalid leave reason.");
 
-            int numberOfDays = (toDateTime - fromDateTime).Days + 1;
-            if (applyLeaveRequest.NumberOfDays != numberOfDays)
-                return LeaveValidationResult.Invalid("Number of days is incorrect.");
-
-            LeaveValidationResult canApply = await CanApplyLeave(applyLeaveRequest.EmpId, applyLeaveRequest.FromDate, applyLeaveRequest.FromLeaveDayPart , applyLeaveRequest.ToDate, applyLeaveRequest.LeaveTypeId, applyLeaveRequest.ToLeaveDayPart);
+            LeaveValidationResult canApply = await CanApplyLeave(applyLeaveRequest.EmpId, applyLeaveRequest.FromDate, applyLeaveRequest.FromLeaveDayPart, applyLeaveRequest.ToDate, applyLeaveRequest.LeaveTypeId, applyLeaveRequest.NumberOfDays, applyLeaveRequest.ToLeaveDayPart);
 
             // TODO: Validate any required attachments or documentation for certain leave types (e.g., medical certificate for sick leave).
 
             // 2. Create a new leave transaction record.
             if (!canApply.CanApply)
                 return canApply;
+
+            // Calculate number of days including both start and end dates with leave day parts
+            var numberOfDays = await CalculateLeaveDays(applyLeaveRequest.FromDate, applyLeaveRequest.FromLeaveDayPart, applyLeaveRequest.ToDate, applyLeaveRequest.ToLeaveDayPart);
 
             LeaveTransactionDto leaveTransaction = new()
             {
@@ -94,7 +93,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 FromLeaveDayPart = applyLeaveRequest.FromLeaveDayPart,
                 ToDate = applyLeaveRequest.ToDate,
                 ToLeaveDayPart = applyLeaveRequest.ToLeaveDayPart,
-                NumberOfDays = (short)numberOfDays,
+                NumberOfDays = numberOfDays,
                 LeaveReason = applyLeaveRequest.LeaveReason,
                 LeaveDetail = applyLeaveRequest.LeaveDetail,
                 LeaveStatus = (int)LeaveStatus.Pending, // Pending Approval
@@ -112,7 +111,7 @@ namespace HRMS_Application.Services.LeaveManagement
             return result;
         }
 
-        public async Task<LeaveValidationResult> CanApplyLeave(int empId, DateOnly startDate, int fromLeaveDayPart, DateOnly endDate, int leaveTypeId, int? toLeaveDayPart)
+        public async Task<LeaveValidationResult> CanApplyLeave(int empId, DateOnly startDate, int fromLeaveDayPart, DateOnly endDate, int leaveTypeId, decimal numberOfDays, int? toLeaveDayPart)
         {
             DateTime startDateTime = startDate.ToDateTime(TimeOnly.MinValue);
             DateTime endDateTime = endDate.ToDateTime(TimeOnly.MinValue);
@@ -151,6 +150,13 @@ namespace HRMS_Application.Services.LeaveManagement
                 return LeaveValidationResult.Invalid("FullDay leave must be followed by FirstHalf or FullDay leave.");
             }
 
+            // Validate number of days including both start and end dates with leave day parts
+            var calculatedNumberOfDays = await CalculateLeaveDays(startDate, fromLeaveDayPart, endDate, toLeaveDayPart);
+
+            if (numberOfDays != calculatedNumberOfDays)
+            {
+                return LeaveValidationResult.Invalid("Number of days is incorrect.");
+            }
 
             // 3. Check if the leave type is valid and applicable to the employee and Check if the leave type has a non-zero yearly limit
             IEnumerable<LeavePolicyDto>? leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(empTypeId: employee.EmpTypeId ?? 0);
@@ -222,8 +228,8 @@ namespace HRMS_Application.Services.LeaveManagement
                         return false; // Not enough leave
 
                     // Update used leave
-                    entitlement.TotalAllocated -= leaveTransaction.NumberOfDays;
-                    entitlement.TotalUsed += leaveTransaction.NumberOfDays;
+                 //   entitlement.TotalAllocated -= leaveTransaction.NumberOfDays;
+                //    entitlement.TotalUsed += leaveTransaction.NumberOfDays;
                     await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
 
                     // 3. Update the leave transaction record to mark it as approved.
@@ -299,6 +305,40 @@ namespace HRMS_Application.Services.LeaveManagement
 
             // TODO: 3. Notify the employee about the leave cancellation.
             return false;
+        }
+
+        public async Task<decimal> CalculateLeaveDays(DateOnly fromDate, int fromLeaveDayPart, DateOnly toDate, int? toLeaveDayPart)
+        {
+            // If leave is for a single day
+            if (fromDate == toDate)
+            {
+                if (fromLeaveDayPart == (int)LeaveDayPart.FullDay)
+                    return 1.0m;
+                if (fromLeaveDayPart == (int)LeaveDayPart.FirstHalf || fromLeaveDayPart == (int)LeaveDayPart.SecondHalf)
+                    return 0.5m;
+            }
+            else
+            {
+                // Multiple days
+                decimal days = (decimal)((toDate.ToDateTime(TimeOnly.MinValue) - fromDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1);
+
+                // Adjust for leave day parts
+                decimal firstDay = (fromLeaveDayPart == (int)LeaveDayPart.FullDay) ? 1.0m : 0.5m;
+                decimal lastDay = 1.0m;
+                if (toLeaveDayPart.HasValue)
+                {
+                    if (toLeaveDayPart.Value == (int)LeaveDayPart.FullDay)
+                        lastDay = 1.0m;
+                    else if (toLeaveDayPart.Value == (int)LeaveDayPart.FirstHalf || toLeaveDayPart.Value == (int)LeaveDayPart.SecondHalf)
+                        lastDay = 0.5m;
+                }
+                // Subtract 2 (first and last day) and add their calculated values
+                if (days > 2)
+                    return (days - 2) + firstDay + lastDay;
+                else
+                    return firstDay + lastDay;
+            }
+            return 0.0m;
         }
     }
 }
