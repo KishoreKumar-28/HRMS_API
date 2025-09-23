@@ -1,0 +1,37 @@
+﻿using HRMS_Domain.Models.Entity;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
+{
+    public interface ICandidateScreeningRepo
+    {
+        Task<(IEnumerable<CandidateScreening> Candidates, int TotalCount)> GetCandidateListAsync(
+      int? candidateId = null,
+      int? mrfId = null,
+      bool? isActive = null,
+      int pageNo = 1,
+      int pageSize = 10,
+      CancellationToken ct = default);
+
+        Task<CandidateScreening?> GetByIdAsync(int candidateId, CancellationToken ct = default);
+
+        Task SaveAsync(CandidateScreening entity, CancellationToken ct = default);
+
+        Task UpdateAsync(CandidateScreening entity, CancellationToken ct = default);
+
+        Task DeleteAsync(CandidateScreening entity, CancellationToken ct = default);
+        Task<(IEnumerable<CandidateScreening> Candidates, int TotalCount)> GetCandidateListAsyncs(
+    int? candidateId = null,
+    int? mrfId = null,
+    bool? isActive = null,
+    int pageNo = 1,
+    int pageSize = 10,
+    CancellationToken ct = default);
+        Task SaveAsync(CancellationToken ct = default);
+
+    }
+}
