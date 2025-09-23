@@ -16,7 +16,7 @@
 
         public int? ToLeaveDayPart { get; set; }
 
-        public short NumberOfDays { get; set; }
+        public double NumberOfDays { get; set; }
 
         public string LeaveReason { get; set; } = null!;
 

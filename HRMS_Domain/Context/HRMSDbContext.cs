@@ -1494,6 +1494,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.LeaveReason).HasMaxLength(200);
+            entity.Property(e => e.NumberOfDays).HasPrecision(4, 1);
         });
 
         modelBuilder.Entity<LeaveType>(entity =>
