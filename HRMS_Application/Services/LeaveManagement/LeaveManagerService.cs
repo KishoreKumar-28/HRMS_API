@@ -78,7 +78,7 @@ namespace HRMS_Application.Services.LeaveManagement
             if (applyLeaveRequest.NumberOfDays != numberOfDays)
                 return LeaveValidationResult.Invalid("Number of days is incorrect.");
 
-            LeaveValidationResult canApply = await CanApplyLeave(applyLeaveRequest.EmpId, applyLeaveRequest.FromDate, applyLeaveRequest.ToDate, applyLeaveRequest.LeaveTypeId);
+            LeaveValidationResult canApply = await CanApplyLeave(applyLeaveRequest.EmpId, applyLeaveRequest.FromDate, applyLeaveRequest.FromLeaveDayPart , applyLeaveRequest.ToDate, applyLeaveRequest.LeaveTypeId, applyLeaveRequest.ToLeaveDayPart);
 
             // TODO: Validate any required attachments or documentation for certain leave types (e.g., medical certificate for sick leave).
 

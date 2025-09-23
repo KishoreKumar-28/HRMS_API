@@ -26,7 +26,9 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     EmpId = leaveTransactionDto.EmpId,
                     LeaveTypeId = leaveTransactionDto.LeaveTypeId,
                     FromDate = leaveTransactionDto.FromDate,
+                    FromLeaveDayPart = leaveTransactionDto.FromLeaveDayPart,
                     ToDate = leaveTransactionDto.ToDate,
+                    ToLeaveDayPart = leaveTransactionDto.ToLeaveDayPart,
                     NumberOfDays = leaveTransactionDto.NumberOfDays,
                     LeaveReason = leaveTransactionDto.LeaveReason,
                     LeaveDetail = leaveTransactionDto.LeaveDetail,
@@ -132,7 +134,9 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     EmpId = t.EmpId,
                     LeaveTypeId = t.LeaveTypeId,
                     FromDate = t.FromDate,
+                    FromLeaveDayPart = t.FromLeaveDayPart,
                     ToDate = t.ToDate,
+                    ToLeaveDayPart = t.ToLeaveDayPart,
                     NumberOfDays = t.NumberOfDays,
                     LeaveReason = t.LeaveReason,
                     LeaveDetail = t.LeaveDetail,
@@ -159,7 +163,9 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     EmpId = t.EmpId,
                     LeaveTypeId = t.LeaveTypeId,
                     FromDate = t.FromDate,
+                    FromLeaveDayPart = t.FromLeaveDayPart,
                     ToDate = t.ToDate,
+                    ToLeaveDayPart = t.ToLeaveDayPart,
                     NumberOfDays = t.NumberOfDays,
                     LeaveReason = t.LeaveReason,
                     LeaveDetail = t.LeaveDetail,
@@ -202,7 +208,9 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 // Apply updates
                 leaveTransaction.LeaveTypeId = leaveTransactionDto.LeaveTypeId;
                 leaveTransaction.FromDate = leaveTransactionDto.FromDate;
+                leaveTransaction.FromLeaveDayPart = leaveTransactionDto.FromLeaveDayPart;
                 leaveTransaction.ToDate = leaveTransactionDto.ToDate;
+                leaveTransaction.ToLeaveDayPart = leaveTransactionDto.ToLeaveDayPart;
                 leaveTransaction.NumberOfDays = leaveTransactionDto.NumberOfDays;
                 leaveTransaction.LeaveReason = leaveTransactionDto.LeaveReason;
                 leaveTransaction.LeaveDetail = leaveTransactionDto.LeaveDetail;
