@@ -1,6 +1,7 @@
 ﻿using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Domain.Enums;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Mvc;
@@ -62,12 +63,9 @@ namespace HRMS_API.Controllers.LeaveManagement
                 return BadRequest("ApplyLeaveRequest cannot be null.");
             }
 
-            if (applyLeaveRequest.CreatedBy <= 0)
-            {
-                applyLeaveRequest.CreatedBy = _user.UserIdInt();
-            }
+            var userId = _user.UserIdInt();
 
-            var result = await _leaveManagerService.ApplyLeave(applyLeaveRequest);
+            var result = await _leaveManagerService.ApplyLeave(applyLeaveRequest, userId);
 
             return result.CanApply ? Ok(result) : BadRequest(result);
         }

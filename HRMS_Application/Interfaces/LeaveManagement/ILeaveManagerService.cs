@@ -7,8 +7,8 @@ namespace HRMS_Application.Interfaces.LeaveManagement
     public interface ILeaveManagerService
     {
         Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest);
-        Task<LeaveValidationResult> ApplyLeave(ApplyLeaveRequest applyLeaveRequest);
-        Task<LeaveValidationResult> CanApplyLeave(int empId, DateOnly startDate, DateOnly endDate, int leaveTypeId);
+        Task<LeaveValidationResult> ApplyLeave(ApplyLeaveRequest applyLeaveRequest, int createdBy);
+        Task<LeaveValidationResult> CanApplyLeave(int empId, DateOnly startDate, int fromLeaveDayPart, DateOnly endDate, int leaveTypeId, int? toLeaveDayPart);
         Task<bool> ApproveLeave(long LeaveTransactionId, int approvedBy);
         Task<bool> RejectLeave(long LeaveTransactionId, int rejectedBy);
         Task<bool> CancelLeave(long LeaveTransactionId, int cancelledBy);

@@ -65,7 +65,7 @@ namespace HRMS_Application.Services.LeaveManagement
             // TODO: 5. Notify the employee about their updated leave entitlements
         }
 
-        public async Task<LeaveValidationResult> ApplyLeave(ApplyLeaveRequest applyLeaveRequest)
+        public async Task<LeaveValidationResult> ApplyLeave(ApplyLeaveRequest applyLeaveRequest, int createdBy)
         {
             DateTime fromDateTime = applyLeaveRequest.FromDate.ToDateTime(TimeOnly.MinValue);
             DateTime toDateTime = applyLeaveRequest.ToDate.ToDateTime(TimeOnly.MinValue);
@@ -91,12 +91,14 @@ namespace HRMS_Application.Services.LeaveManagement
                 EmpId = applyLeaveRequest.EmpId,
                 LeaveTypeId = applyLeaveRequest.LeaveTypeId,
                 FromDate = applyLeaveRequest.FromDate,
+                FromLeaveDayPart = applyLeaveRequest.FromLeaveDayPart,
                 ToDate = applyLeaveRequest.ToDate,
+                ToLeaveDayPart = applyLeaveRequest.ToLeaveDayPart,
                 NumberOfDays = (short)numberOfDays,
                 LeaveReason = applyLeaveRequest.LeaveReason,
                 LeaveDetail = applyLeaveRequest.LeaveDetail,
                 LeaveStatus = (int)LeaveStatus.Pending, // Pending Approval
-                CreatedBy = applyLeaveRequest.CreatedBy,
+                CreatedBy = createdBy,
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true
             };
@@ -110,7 +112,7 @@ namespace HRMS_Application.Services.LeaveManagement
             return result;
         }
 
-        public async Task<LeaveValidationResult> CanApplyLeave(int empId, DateOnly startDate, DateOnly endDate, int leaveTypeId)
+        public async Task<LeaveValidationResult> CanApplyLeave(int empId, DateOnly startDate, int fromLeaveDayPart, DateOnly endDate, int leaveTypeId, int? toLeaveDayPart)
         {
             DateTime startDateTime = startDate.ToDateTime(TimeOnly.MinValue);
             DateTime endDateTime = endDate.ToDateTime(TimeOnly.MinValue);
@@ -126,6 +128,29 @@ namespace HRMS_Application.Services.LeaveManagement
             // 2. Validate the leave request dates.
             if (startDateTime > endDateTime || startDateTime < DateTime.UtcNow.Date)
                 return LeaveValidationResult.Invalid("Invalid leave range.");
+
+            // Validate LeaveDayPart
+            if (!Enum.IsDefined(typeof(LeaveDayPart), fromLeaveDayPart) || (toLeaveDayPart.HasValue && !Enum.IsDefined(typeof(LeaveDayPart), toLeaveDayPart.Value)))
+                return LeaveValidationResult.Invalid("Invalid leave day parts.");
+
+            // If FromLeaveDayPart is FirstHalf the startDate and endDate date should be the same
+            if (fromLeaveDayPart == (int)LeaveDayPart.FirstHalf && startDate != endDate)
+            {
+                return LeaveValidationResult.Invalid("FirstHalf leave must be taken on the same day.");
+            }
+
+            // If FromLeaveDayPart is SecondHalf the toLeaveDayPart must be FirstHalf or Full Day
+            if (fromLeaveDayPart == (int)LeaveDayPart.SecondHalf && toLeaveDayPart.HasValue && toLeaveDayPart != (int)LeaveDayPart.FirstHalf && toLeaveDayPart != (int)LeaveDayPart.FullDay)
+            {
+                return LeaveValidationResult.Invalid("SecondHalf leave must be followed by FirstHalf or FullDay leave.");
+            }
+
+            // If FromLeaveDayPart is FullDay the toLeaveDayPart must be FirstHalf or FullDay
+            if (fromLeaveDayPart == (int)LeaveDayPart.FullDay && toLeaveDayPart.HasValue && toLeaveDayPart != (int)LeaveDayPart.FirstHalf && toLeaveDayPart != (int)LeaveDayPart.FullDay)
+            {
+                return LeaveValidationResult.Invalid("FullDay leave must be followed by FirstHalf or FullDay leave.");
+            }
+
 
             // 3. Check if the leave type is valid and applicable to the employee and Check if the leave type has a non-zero yearly limit
             IEnumerable<LeavePolicyDto>? leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(empTypeId: employee.EmpTypeId ?? 0);
