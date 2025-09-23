@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace HRMS_Application.Interfaces.Attendance
 {
-    public interface IStatusService
+    public interface IAttendanceStatusService
     {
         Task<IReadOnlyList<StatusOutDto>> ListAsync(bool? isActive, string? q, CancellationToken ct = default);
         Task<StatusOutDto?> GetAsync(int id, CancellationToken ct = default);
