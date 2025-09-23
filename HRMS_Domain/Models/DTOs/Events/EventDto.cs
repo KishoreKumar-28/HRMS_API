@@ -13,5 +13,7 @@ namespace HRMS_Domain.Models.DTOs.Events
         public string? EventType { get; set; }
         public bool IsActive { get; set; } = true;
         public string? MediaUrl { get; set; }
+        public DateTime? CreatedAt { get; set; }
+        public int? CreatedBy { get; set; }
     }
 }

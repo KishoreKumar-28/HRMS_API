@@ -151,7 +151,9 @@ namespace HRMS_Application.Services.Events
                 Description = entity.Description,
                 EventType = entity.EventType,
                 MediaUrl = entity.MediaUrl,
-                IsActive = entity.IsActive ?? true
+                IsActive = entity.IsActive ?? true,
+                CreatedBy = entity.CreatedBy,
+                CreatedAt = entity.CreatedAt,
             };
         }
 
@@ -169,10 +171,12 @@ namespace HRMS_Application.Services.Events
                 EventId = entity.EventId,
                 CompanyId = entity.CompanyId,
                 BranchId = entity.BranchId,
+                CreatedBy = entity.CreatedBy,
                 UserId = entity.UserId ?? 0,
                 Title = entity.Title,
                 Description = entity.Description,
                 EventType = entity.EventType,
+                CreatedAt = entity.CreatedAt,
                 MediaUrl = entity.MediaUrl,
                 IsActive = entity.IsActive ?? true
             });
