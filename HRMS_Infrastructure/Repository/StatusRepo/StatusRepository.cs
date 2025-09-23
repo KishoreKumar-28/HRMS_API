@@ -1,0 +1,27 @@
+﻿using HRMS_Domain.Context;
+using HRMS_Domain.Models.Entity;
+
+using HRMS_Infrastructure.Interfaces.StatusRepo;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace HRMS_Infrastructure.Repository.StatusRepo
+{
+    internal class StatusRepository : IStatusRepository
+    {
+        private readonly HRMSDbContext _context;
+
+        public StatusRepository(HRMSDbContext context)
+        {
+            _context = context;
+        }
+        public async Task<Status?> GetStatusById(int statusId, CancellationToken cancellationToken)
+        {
+            return await _context.Statuses.FirstOrDefaultAsync(s => s.StatusId == statusId, cancellationToken);
+        }
+    }
+}

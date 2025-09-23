@@ -29,5 +29,5 @@ public partial class LeaveEntitlement
 
     public DateTime? UpdatedAt { get; set; }
 
-    public long? ReasonId { get; set; }
+    public long? AuditId { get; set; }
 }

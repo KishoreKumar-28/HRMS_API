@@ -105,7 +105,7 @@ namespace HRMS_API.Controllers.UserManagement
         public async Task<IActionResult> DeleteMembership(int membershipId, CancellationToken ct)
         {
             if (membershipId <= 0)
-                return BadRequest("Invalid membershipId .");
+                return BadRequest("Invalid membershipId.");
 
             var userId = _user.UserIdInt();
             if (userId <= 0)
