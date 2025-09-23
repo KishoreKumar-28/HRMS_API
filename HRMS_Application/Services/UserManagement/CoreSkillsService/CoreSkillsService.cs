@@ -39,7 +39,7 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
                 LevelOfProficiency = dto.LevelOfProficiency,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow,
-                UserId = userId,
+                UserId = dto.UserId,
                 IsActive = true,
                 StatusId = pendingStatus.StatusId
             };
@@ -78,6 +78,7 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
             entity.Notes = dto.Notes;
             entity.LevelOfProficiency = dto.LevelOfProficiency;
             entity.EditedBy = userId;
+            entity.UserId = dto.UserId;
             entity.EditedAt = DateTime.UtcNow;
 
             await _repo.UpdateAsync(entity, ct);
@@ -178,7 +179,6 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
         }
 
         // hr       
-
         public async Task<PagedResult<CoreSkillsGetDto>> GetCoreSkillsByStatus(
     int? statusId,
     int userId,

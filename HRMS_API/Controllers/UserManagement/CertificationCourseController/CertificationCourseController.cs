@@ -24,38 +24,15 @@ namespace HRMS_API.Controllers.CertificationCourseController
         }
 
         /// <summary>
-        /// Add certificate by HR
+        /// Add certificate by own User as well as Hr
         /// </summary>
-        /// 
-        [HttpPost("hr")]
-        [Authorize(Policy = "create.hr")]
+        [HttpPost]
         [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> AddCertificateByHr([FromBody] CertificationCourseDto dto, int userId, CancellationToken cancellationToken = default)
-        {
-            if (dto == null)
-            {
-                throw new ArgumentNullException(nameof(dto));
-            }
-            
-            await _service.AddCertificationCourse(dto, userId);
-            return StatusCode(StatusCodes.Status201Created);
-        }
-
-        /// <summary>
-        /// Add certificate by Own User
-        /// </summary>
-        [HttpPost("user")]
-        [Authorize(Policy = "create.own")]
-        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
-        [ProducesResponseType(StatusCodes.Status201Created)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> AddCertificateByUser([FromBody] CertificationCourseDto dto, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> AddCertificate([FromBody] CertificationCourseDto dto, CancellationToken cancellationToken = default)
         {
             if (dto == null)
             {
@@ -68,22 +45,32 @@ namespace HRMS_API.Controllers.CertificationCourseController
                 return Unauthorized("Invalid user information in token.");
             }
 
-            await _service.AddCertificationCourse(dto, userId);
+            if(await _user.HasPermissionAsync(userId, "create.own"))
+            {
+                if(dto.UserId == userId)
+                {
+                    await _service.AddCertificationCourse(dto, userId);
+                }                
+            }
+            else if(await _user.HasPermissionAsync(userId, "create.hr"))
+            {
+                await _service.AddCertificationCourse(dto, userId);
+            }
+                
             return StatusCode(StatusCodes.Status201Created);
         }
 
         
         /// <summary>
-        /// Update certificate by Own User
+        /// Update certificate by own User as well as Hr 
         /// </summary>
-        [HttpPut("user")]
-        [Authorize(Policy = "create.own")]
+        [HttpPut]
         [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> UpdateCertificateByUser([FromBody] CertificationCourseDto dto, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> UpdateCertificate([FromBody] CertificationCourseDto dto, CancellationToken cancellationToken = default)
         {
             if (dto == null)
             {
@@ -95,31 +82,55 @@ namespace HRMS_API.Controllers.CertificationCourseController
                 return Unauthorized("Invalid user information in token.");
             }
 
-            await _service.UpdateCertificationCourse(dto, userId);
+            if (await _user.HasPermissionAsync(userId, "create.own"))
+            {
+                if (dto.UserId == userId)
+                {
+                    await _service.UpdateCertificationCourse(dto, userId);
+                }
+            }
+            else if (await _user.HasPermissionAsync(userId, "create.hr"))
+            {
+                await _service.UpdateCertificationCourse(dto, userId);
+            }
+
             return Ok();
         }
 
         /// <summary>
-        /// Get certificate by Own User
+        /// Get certificate by Own User as well as HR use
         /// </summary>
-        [HttpGet("user")]
-        [Authorize(Policy = "create.own")]
+        [HttpGet]        
         [EnableRateLimiting(PolicyNames.SlidingPerIp)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Get([FromQuery] int? courseId, int pageNo = 1, int pageSize = 10, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> Get([FromQuery] int? courseId, [FromQuery] int? targetUserId, [FromQuery] string? searchText, int pageNo = 1, int pageSize = 10, CancellationToken cancellationToken = default)
         {            
-            var userId = _user.UserIdInt();
+            var CallerUserId = _user.UserIdInt();
 
-            if (userId <= 0)
+            if (CallerUserId <= 0)
             {
                 return Unauthorized("Invalid user information in token.");
             }
 
-            var certificate = await _service.GetCertificationCourses(userId, courseId, pageNo, pageSize);
-            return Ok(certificate);
+            if (await _user.HasPermissionAsync(CallerUserId, "create.hr", cancellationToken))
+            {             
+                var data = await _service.GetCertificationCoursesAsync(
+                    CallerUserId, courseId, targetUserId, searchText, pageNo, pageSize, cancellationToken);
+                return Ok(data);
+            }
+
+            else if (await _user.HasPermissionAsync(CallerUserId, "create.own", cancellationToken))
+            {
+                // User flow → only their own
+                var data = await _service.GetCertificationCoursesAsync(
+                    CallerUserId, courseId, null, searchText, pageNo, pageSize, cancellationToken);
+                return Ok(data);
+            }
+
+            return Forbid();
         }
         
         
@@ -127,14 +138,13 @@ namespace HRMS_API.Controllers.CertificationCourseController
         /// Delete certificate by User
         /// </summary>
 
-        [HttpDelete("user")]
-        [Authorize(Policy = "create.own")]
+        [HttpDelete]        
         [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> DeleteByUser([FromQuery] int courseId, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> DeleteByUser([FromQuery] int courseId, [FromQuery] string reasonText, CancellationToken cancellationToken = default)
         {
             if (courseId <= 0)
             {
@@ -142,13 +152,23 @@ namespace HRMS_API.Controllers.CertificationCourseController
             }
 
             var userId = _user.UserIdInt();
-
+           
+            
             if (userId <= 0)
             {
                 return Unauthorized("Invalid user information in token.");
             }
 
-            await _service.DeleteCertificationCourse(courseId, userId);
+            if (await _user.HasPermissionAsync(userId, "create.hr", cancellationToken))
+            {
+                await _service.DeleteCertificationCourse(courseId, userId, reasonText);
+            }
+
+            if (await _user.HasPermissionAsync(userId, "create.own", cancellationToken))
+            {
+                await _service.DeleteCertificationCourse(courseId, userId, reasonText);
+            }
+            
             return NoContent();
         }
 
@@ -158,7 +178,6 @@ namespace HRMS_API.Controllers.CertificationCourseController
 
         // HR use
         [HttpPatch("status")]
-        [Authorize(Policy = "create.hr")]
         [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -170,26 +189,15 @@ namespace HRMS_API.Controllers.CertificationCourseController
             {
                 return BadRequest("Invalid statusId.");
             }
-            await _service.UpdateCertificationCourseStatus(courseId, statusId, _user.UserIdInt(), cancellationToken);
+
+            var userId = _user.UserIdInt();
+
+            if (await _user.HasPermissionAsync(userId, "create.hr", cancellationToken))
+            {
+                await _service.UpdateCertificationCourseStatus(courseId, statusId, userId, cancellationToken);
+            }
+            
             return Ok();
-        }
-
-        /// <summary>
-        /// Get certification list by status and user's by HR
-        /// </summary>
-
-        [HttpGet("by-status")]
-        [Authorize(Policy = "create.hr")]
-        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
-        [ProducesResponseType(StatusCodes.Status201Created)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> GetCertificateCourseByStatus([FromQuery] int? courseId, [FromQuery]int? statusId, [FromQuery] int? userId, int? pageNo = 1, int? pageSize = 10, CancellationToken cancellationToken = default)
-        {           
-            var data = await _service.GetCertificationCoursesByStatusQueryable(courseId, statusId, _user.UserIdInt(), userId, pageNo, pageSize);
-            return Ok(data);
-        }
-
+        }       
     }
 }

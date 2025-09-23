@@ -54,14 +54,13 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
         /// Add CoreSkill by User
         /// </summary>
 
-        [HttpPost("user")]
-        [Authorize(Policy = "create.own")]
+        [HttpPost]
         [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> AddByUser([FromBody] CoreSkillsDto dto, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> AddCoreSkill([FromBody] CoreSkillsDto dto, CancellationToken cancellationToken = default)
         {
             if (dto == null)
             {
@@ -72,38 +71,27 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            await _service.AddCoreSkill(dto, userId, cancellationToken);
-            return StatusCode(StatusCodes.Status201Created);
-        }
-        
-        /// <summary>
-        /// Add CoreSkill by Hr
-        /// </summary>
 
-        [HttpPost("Hr")]
-        [Authorize(Policy = "create.hr")]
-        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
-        [ProducesResponseType(StatusCodes.Status201Created)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> AddByHr([FromBody] CoreSkillsDto dto, int userId, CancellationToken cancellationToken = default)
-        {
-            if (dto == null)
+            if (await _user.HasPermissionAsync(userId, "create.own"))
             {
-                throw new ArgumentNullException(nameof(dto));
+                if (dto.UserId == userId)
+                {
+                    await _service.AddCoreSkill(dto, userId);
+                }
             }
-           
-            await _service.AddCoreSkill(dto, userId, cancellationToken);
+            else if (await _user.HasPermissionAsync(userId, "create.hr"))
+            {
+                await _service.AddCoreSkill(dto, userId);
+            }            
             return StatusCode(StatusCodes.Status201Created);
         }
+              
 
         /// <summary>
-        /// Update Core Skills by Own User
+        /// Update Core Skills by own User as well as Hr
         /// </summary>
 
-        [HttpPut("user")]
-        [Authorize(Policy = "create.own")]
+        [HttpPut]
         [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -119,6 +107,17 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
             if (userId <= 0)
             {
                 return Unauthorized("Invalid user information in token.");
+            }
+            if (await _user.HasPermissionAsync(userId, "create.own"))
+            {
+                if (dto.UserId == userId)
+                {
+                    await _service.AddCoreSkill(dto, userId);
+                }
+            }
+            else if (await _user.HasPermissionAsync(userId, "create.hr"))
+            {
+                await _service.AddCoreSkill(dto, userId);
             }
             await _service.UpdateCoreSkill(dto, userId, cancellationToken);
             return Ok();
