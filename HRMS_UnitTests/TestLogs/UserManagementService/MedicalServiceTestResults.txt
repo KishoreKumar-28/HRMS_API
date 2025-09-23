@@ -79,3 +79,163 @@ Timestamp   : 2025-09-19 14:56:00
 Input Data  : {"MedicalId":0,"BloodGroup":"O\u002B","EyePowerRight":"-1.45","EyePowerLeft":"-0.95","Height":175.5,"Weight":70.2,"Hospitalization":"Yes","History":"History - Surgery in 2024"}
 --------------------------------------------------
 
+--------------------------------------------------
+Test Method : DeleteMedicalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-22 15:12:49
+Input Data  : {"medicalId":2,"deletedBy":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMedicalDataListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-22 15:12:49
+Input Data  : {"userId":6}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateMedicalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-22 15:12:49
+Input Data  : {"MedicalId":1,"BloodGroup":"AB\u002B","EyePowerRight":"1.74","EyePowerLeft":"1.23","Height":163.0,"Weight":83.0,"Hospitalization":"minor surgery","History":"Updated History"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMedicalDataListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-09-22 15:12:49
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateMedicalDataAsync_ShouldStoreInDevDb
+Status      : PASS
+Code        : 201
+Timestamp   : 2025-09-22 15:12:49
+Input Data  : {"MedicalId":0,"BloodGroup":"O\u002B","EyePowerRight":"-1.45","EyePowerLeft":"-0.95","Height":175.5,"Weight":70.2,"Hospitalization":"Yes","History":"History - Surgery in 2024"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteMedicalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-22 15:38:54
+Input Data  : {"medicalId":2,"deletedBy":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMedicalDataListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-22 15:38:54
+Input Data  : {"userId":6}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateMedicalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-22 15:38:54
+Input Data  : {"MedicalId":1,"BloodGroup":"AB\u002B","EyePowerRight":"1.74","EyePowerLeft":"1.23","Height":163.0,"Weight":83.0,"Hospitalization":"minor surgery","History":"Updated History"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMedicalDataListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-09-22 15:38:54
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateMedicalDataAsync_ShouldStoreInDevDb
+Status      : PASS
+Code        : 201
+Timestamp   : 2025-09-22 15:38:54
+Input Data  : {"MedicalId":0,"BloodGroup":"O\u002B","EyePowerRight":"-1.45","EyePowerLeft":"-0.95","Height":175.5,"Weight":70.2,"Hospitalization":"Yes","History":"History - Surgery in 2024"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteMedicalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-22 15:53:22
+Input Data  : {"medicalId":2,"deletedBy":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMedicalDataListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-22 15:53:22
+Input Data  : {"userId":6}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateMedicalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-22 15:53:23
+Input Data  : {"MedicalId":1,"BloodGroup":"AB\u002B","EyePowerRight":"1.74","EyePowerLeft":"1.23","Height":163.0,"Weight":83.0,"Hospitalization":"minor surgery","History":"Updated History"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMedicalDataListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-09-22 15:53:23
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateMedicalDataAsync_ShouldStoreInDevDb
+Status      : PASS
+Code        : 201
+Timestamp   : 2025-09-22 15:53:23
+Input Data  : {"MedicalId":0,"BloodGroup":"O\u002B","EyePowerRight":"-1.45","EyePowerLeft":"-0.95","Height":175.5,"Weight":70.2,"Hospitalization":"Yes","History":"History - Surgery in 2024"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteMedicalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-22 17:06:20
+Input Data  : {"medicalId":2,"deletedBy":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMedicalDataListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-22 17:06:20
+Input Data  : {"userId":6}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateMedicalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-09-22 17:06:21
+Input Data  : {"MedicalId":1,"BloodGroup":"AB\u002B","EyePowerRight":"1.74","EyePowerLeft":"1.23","Height":163.0,"Weight":83.0,"Hospitalization":"minor surgery","History":"Updated History"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMedicalDataListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-09-22 17:06:21
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateMedicalDataAsync_ShouldStoreInDevDb
+Status      : PASS
+Code        : 201
+Timestamp   : 2025-09-22 17:06:21
+Input Data  : {"MedicalId":0,"BloodGroup":"O\u002B","EyePowerRight":"-1.45","EyePowerLeft":"-0.95","Height":175.5,"Weight":70.2,"Hospitalization":"Yes","History":"History - Surgery in 2024"}
+--------------------------------------------------
+
