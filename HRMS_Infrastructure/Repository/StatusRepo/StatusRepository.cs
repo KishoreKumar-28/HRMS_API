@@ -11,7 +11,7 @@ using System.Threading.Tasks;
 
 namespace HRMS_Infrastructure.Repository.StatusRepo
 {
-    internal class StatusRepository : IStatusRepository
+    public class StatusRepository : IStatusRepository
     {
         private readonly HRMSDbContext _context;
 
@@ -23,5 +23,10 @@ namespace HRMS_Infrastructure.Repository.StatusRepo
         {
             return await _context.Statuses.FirstOrDefaultAsync(s => s.StatusId == statusId, cancellationToken);
         }
+        public async Task<Status?> GetStatusByAction(string action, CancellationToken cancellationToken)
+        {
+            return await _context.Statuses.FirstOrDefaultAsync(s => s.StatusAction == action, cancellationToken);
+        }
+
     }
 }

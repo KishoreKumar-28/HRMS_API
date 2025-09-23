@@ -134,6 +134,7 @@ namespace HRMS_API.Extensions
             services.AddScoped<ICoreSkillsService, CoreSkillsService>();
             services.AddScoped<IEmployeeAchievementRepository, EmployeeAchievementRepository>();
             services.AddScoped<IEmployeeAchievementService, EmployeeAchievementService>();
+            services.AddScoped<IStatusRepository, StatusRepository>();
             services.AddScoped<IMembership, MembershipRepo>();
             services.AddScoped<IMembershipService, MembershipService>();
             services.AddScoped<IContactAddress, ContactAddressRepo>();
@@ -225,6 +226,7 @@ namespace HRMS_API.Extensions
             services.AddHostedService<QuarterlySchedulerService>();
             services.AddScoped<ICandidateScreeningService, CandidateScreeningService>();
             services.AddScoped<ICandidateScreeningRepo, CandidateScreeningRepo>();
+           
             return services;
         }
 

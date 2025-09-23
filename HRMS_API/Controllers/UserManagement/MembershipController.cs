@@ -127,5 +127,45 @@ namespace HRMS_API.Controllers.UserManagement
                 return StatusCode(500, ex.Message);
             }
         }
+        /// <summary>
+        /// Gets a paged list of membership data with optional filters (userId, membershipId, isActive, searchText).
+        /// </summary>
+        /// <param name="ct">Cancellation token.</param>
+        /// <param name="userId">Optional user ID filter.</param>
+        /// <param name="membershipId">Optional membership ID filter.</param>
+        /// <param name="isActive">Optional active status filter.</param>
+        /// <param name="searchText">
+        /// Optional search text filter (e.g., user name, emp code, email, membership no, category).
+        /// </param>
+        /// <param name="pageNo">Optional page number.</param>
+        /// <param name="pageSize">Optional page size.</param>
+        /// <returns>
+        /// 200 OK with a paged result of membership data,
+        /// 404 NotFound if no data matches the criteria.
+        /// </returns>
+        [HttpGet("get-membership-data-list-paged")]
+        public async Task<IActionResult> GetMembershipDataListPagedAsync(
+            CancellationToken ct,
+            int? userId = null,
+            int? membershipId = null,
+            bool? isActive = null,
+            string? searchText = null,
+            int? pageNo = null,
+            int? pageSize = null)
+        {
+            var result = await _membershipService.GetMembershipDataListPagedAsync(
+                searchText,
+                userId,
+                membershipId,
+                isActive,
+                pageNo,
+                pageSize,
+                ct);
+
+            if (result == null || !result.Items.Any())
+                return NotFound("No membership data found matching criteria.");
+
+            return Ok(result);
+        }
     }
 }

@@ -10,5 +10,6 @@ namespace HRMS_Infrastructure.Interfaces.StatusRepo
     public interface IStatusRepository
     {
         Task<Status?> GetStatusById(int statusId, CancellationToken cancellationToken);
+        Task<Status?> GetStatusByAction(string action, CancellationToken cancellationToken);
     }
 }
