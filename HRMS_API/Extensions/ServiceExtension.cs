@@ -96,6 +96,8 @@ using HRMS_Application.Services.Reimbursement;
 using HRMS_Infrastructure.Repository.TalentAcquisition;
 using HRMS_Application.Services.TalentAcquisition;
 using HRMS_Infrastructure.Repository.TalentAcquistion;
+using HRMS_Infrastructure.Interfaces.StatusRepo;
+using HRMS_Infrastructure.Repository.StatusRepo;
 
 namespace HRMS_API.Extensions
 {
