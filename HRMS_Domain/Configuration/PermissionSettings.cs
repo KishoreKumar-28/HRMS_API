@@ -36,5 +36,9 @@ namespace HRMS_Domain.Configuration
     {
         public string ViewUsers { get; set; } = string.Empty;
         public string ManageUsers { get; set; } = string.Empty;
+
+        public string ManageCertificationCourse { get; set; } = string.Empty;
+
+        public string ViewCertificationCourse { get; set; } = string.Empty;
     }
 }

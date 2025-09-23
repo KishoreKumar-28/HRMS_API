@@ -21,15 +21,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement.CoreSkillsRepository
 
             return await query.ToListAsync(ct);
         }
-
-        public async Task<IEnumerable<CoreSkill>> GetByStatusAsync(int statusId, int? skillId = null, CancellationToken ct = default)
-        {
-            var query = _db.CoreSkills.Where(c => c.StatusId == statusId && c.IsActive == true);
-            if (skillId.HasValue && skillId > 0)
-                query = query.Where(c => c.SkillId == skillId.Value);
-
-            return await query.ToListAsync(ct);
-        }
+       
         public async Task<Status?> GetStatusByActionAsync(string action, CancellationToken ct = default)
         {
             return await _db.Statuses
@@ -47,6 +39,32 @@ namespace HRMS_Infrastructure.Repository.UserManagement.CoreSkillsRepository
         {
             _db.CoreSkills.Update(entity);
             await _db.SaveChangesAsync(ct);
+        }
+
+        public IQueryable<CoreSkill> GetByStatusQueryable(
+            int? statusId,
+            int? skillId,
+            int userId,
+            int? targetUserId)
+        {
+            var query = _db.CoreSkills
+                .AsNoTracking()
+                .Include(c => c.CreatedByNavigation)
+                .Include(c => c.EditedByNavigation)
+                .Include(c => c.User)
+                .Include(c => c.Status)
+                .Where(c => c.IsActive == true);
+
+            if (statusId.HasValue && statusId > 0)
+                query = query.Where(c => c.StatusId == statusId.Value);
+
+            if (skillId.HasValue && skillId > 0)
+                query = query.Where(c => c.SkillId == skillId.Value);
+
+            if (targetUserId.HasValue && targetUserId > 0)
+                query = query.Where(c => c.CreatedBy == targetUserId.Value);
+
+            return query;
         }
     }
 }
