@@ -7,6 +7,8 @@ using HRMS_Infrastructure.Interfaces.Audit;
 using System.Text.Json;
 using HRMS_Infrastructure.Interfaces.UserManagement.CoreSkillsRepository;
 using HRMS_Application.Interfaces.UserManagement.CoreSkillsService;
+using Microsoft.EntityFrameworkCore;
+using HRMS_Domain.Utilities.Pagination;
 
 namespace HRMS_Application.Services.UserManagement.CoreSkillsService
 {
@@ -143,6 +145,7 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
             AppLogger.Warn($"CoreSkillsService.DeleteCoreSkill | Id={skillId} User={userId}");
         }
 
+        // hr
         public async Task UpdateCoreSkillStatus(int skillId, int statusId, int userId, CancellationToken ct = default)
         {
             Guard.Positive(skillId, nameof(skillId));
@@ -174,9 +177,62 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
             AppLogger.Info($"CoreSkillsService.UpdateCoreSkillStatus | Id={skillId} Status={statusId} User={userId}");
         }
 
-        public Task<IEnumerable<CoreSkill>> GetCoreSkillByStatus(int? skillId, int statusId, int userId, CancellationToken ct = default)
+        // hr       
+
+        public async Task<PagedResult<CoreSkillsGetDto>> GetCoreSkillsByStatus(
+    int? statusId,
+    int userId,
+    int? skillId = null,
+    int? targetUserId = null,
+    int? pageNo = null,
+    int? pageSize = null,
+    CancellationToken ct = default)
         {
-            return _repo.GetByStatusAsync(statusId, skillId, ct);
+            var query = _repo.GetByStatusQueryable(statusId, skillId, userId, targetUserId);
+
+            var totalCount = await query.CountAsync(ct);
+
+            List<CoreSkill> skills;
+            if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
+            {                
+                skills = await query
+                    .OrderBy(c => c.SkillId)
+                    .Skip((pageNo.Value - 1) * pageSize.Value)
+                    .Take(pageSize.Value)
+                    .ToListAsync(ct);
+            }
+            else
+            {
+             
+                skills = await query
+                    .OrderBy(c => c.SkillId)
+                    .ToListAsync(ct);
+            }
+
+            var result = skills.Select(s => new CoreSkillsGetDto
+            {
+                SkillId = s.SkillId,
+                SkillName = s.SkillName,
+                Notes = s.Notes,
+                LevelOfProficiency = s.LevelOfProficiency,
+                CreatedAt = s.CreatedAt,
+                EditedAt = s.EditedAt,
+                IsActive = s.IsActive,
+                StatusId = s.StatusId,
+                StatusName = s.Status?.StatusAction,
+                CreatedByName = s.CreatedByNavigation?.UserName,
+                EditedByName = s.EditedByNavigation?.UserName,
+                UserName = s.User?.UserName
+            });
+
+            return new PagedResult<CoreSkillsGetDto>
+            {
+                Items = result,
+                TotalCount = totalCount,
+                PageNo = pageNo,
+                PageSize = pageSize
+            };
         }
+
     }
 }

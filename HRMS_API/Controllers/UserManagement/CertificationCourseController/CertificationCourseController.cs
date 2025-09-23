@@ -26,6 +26,7 @@ namespace HRMS_API.Controllers.CertificationCourseController
         /// <summary>
         /// Add certificate by HR
         /// </summary>
+        /// 
         [HttpPost("hr")]
         [Authorize(Policy = "create.hr")]
         [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
@@ -33,19 +34,13 @@ namespace HRMS_API.Controllers.CertificationCourseController
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> AddCertificateByHr([FromBody] CertificationCourseDto dto, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> AddCertificateByHr([FromBody] CertificationCourseDto dto, int userId, CancellationToken cancellationToken = default)
         {
             if (dto == null)
             {
                 throw new ArgumentNullException(nameof(dto));
             }
-
-            var userId = _user.UserIdInt();
-            if (userId <= 0)
-            {
-                return Unauthorized("Invalid user information in token.");
-            }
-
+            
             await _service.AddCertificationCourse(dto, userId);
             return StatusCode(StatusCodes.Status201Created);
         }
