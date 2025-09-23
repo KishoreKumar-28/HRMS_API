@@ -2,7 +2,7 @@
 
 namespace HRMS_Infrastructure.Interfaces.Attendance
 {
-    public interface IStatusRepository
+    public interface IAttendanceStatusRepository
     {
         Task<IReadOnlyList<AttendanceStatusMaster>> ListAsync(bool? isActive, string? q, CancellationToken ct = default);
         Task<AttendanceStatusMaster?> GetAsync(int id, CancellationToken ct = default);

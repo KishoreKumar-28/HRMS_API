@@ -142,8 +142,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IAttendancePunchRepository, AttendancePunchRepository>();
             services.AddScoped<IAttendancePunchService, AttendancePunchService>();
             services.AddScoped<IAuditRepository, AuditRepository>();
-            services.AddScoped<IStatusRepository, StatusRepository>();
-            services.AddScoped<IStatusService, StatusService>();
+            services.AddScoped<IAttendanceStatusRepository, AttendanceStatusRepository>();
+            services.AddScoped<IAttendanceStatusService, AttendanceStatusService>();
             services.AddScoped<IRegTypeRepository, RegTypeRepository>();
             services.AddScoped<IRegTypeService, RegTypeService>();
             services.AddScoped<IPunchModeRepository, PunchModeRepository>();
