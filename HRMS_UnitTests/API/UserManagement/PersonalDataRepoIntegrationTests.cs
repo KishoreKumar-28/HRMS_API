@@ -71,7 +71,7 @@ namespace HRMS_UnitTests.Application.UserManagement
             var repo = new PersonalDataRepo(_dbContext);
             var auditRepo = new AuditRepository(_dbContext);
             var fakeHttpContext = new FakeHttpContextAccessor(7, "Muralitharan", "Admin");
-            var currentUser = new CurrentUserAccessor(fakeHttpContext);
+            var currentUser = new CurrentUserAccessor(fakeHttpContext, _dbContext);
 
             _personalDataService = new PersonalDataService(repo, auditRepo, currentUser);
         }

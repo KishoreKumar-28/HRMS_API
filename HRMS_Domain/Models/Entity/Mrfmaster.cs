@@ -25,15 +25,17 @@ public partial class Mrfmaster
 
     public int CreatedBy { get; set; }
 
-    public DateTime? CreatedAt { get; set; }
+    public DateTime CreatedAt { get; set; }
 
     public int? EditedBy { get; set; }
 
     public DateTime? EditedAt { get; set; }
 
-    public bool? IsActive { get; set; }
+    public bool IsActive { get; set; }
 
     public string? Mrfnumber { get; set; }
+
+    public virtual ICollection<CandidateScreening> CandidateScreenings { get; set; } = new List<CandidateScreening>();
 
     public virtual User CreatedByNavigation { get; set; } = null!;
 

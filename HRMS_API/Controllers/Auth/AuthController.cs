@@ -134,24 +134,28 @@ namespace HRMS_API.Controllers
 
             return NoContent();
         }
-
         /// <summary>  
-        /// Retrieves information about the currently logged-in user.  
+        /// Retrieves information about the currently logged-in user including roles and permissions.  
         /// </summary>  
         [Authorize]
         [HttpGet("me")]
         [ProducesResponseType(StatusCodes.Status200OK)]
-        public IActionResult Me()
+        public async Task<IActionResult> Me(CancellationToken ct)
         {
+            if (_me.UserId is null)
+                return Unauthorized();
+
             AppLogger.Debug($"AuthController.Me | User={_me.UserId}, IP={_me.IpAddress}, UA={_me.UserAgent}");
+
+            var permissions = await _auth.GetUserPermissionsAsync(int.Parse(_me.UserId), ct);
+
             return Ok(new
             {
                 userId = _me.UserId,
                 userName = _me.UserName,
                 email = _me.Email,
                 roles = _me.Roles,
-                ipAddress = _me.IpAddress,
-                userAgent = _me.UserAgent
+                permissions
             });
         }
 

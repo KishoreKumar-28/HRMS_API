@@ -230,5 +230,18 @@ namespace HRMS_Application.Services.Auth
             await _audit.AddAsync("PasswordResetTokens", entity.Id.ToString(), new { Status = "Issued" }, new { Status = "Used" },
                 $"Password reset completed from IP={_me.IpAddress}, UA={_me.UserAgent}", dbUser.UserId, ct);
         }
+
+        public async Task<IEnumerable<string>> GetUserPermissionsAsync(int userId, CancellationToken ct = default)
+        {
+            var user = await _repo.FindUserByIdAsync(userId, ct)
+                       ?? throw new UnauthorizedAccessException("User not found or inactive.");
+
+            var roleName = await _repo.GetRoleNameAsync(user.RoleId, ct);
+            if (roleName?.Equals("SuperAdmin", StringComparison.OrdinalIgnoreCase) == true)
+                return new[] { "ALL" };
+
+            return await _repo.GetPermissionsByRoleIdAsync((short)user.RoleId, ct);
+        }
+
     }
 }

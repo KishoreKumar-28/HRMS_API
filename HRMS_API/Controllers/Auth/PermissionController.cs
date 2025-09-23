@@ -4,6 +4,7 @@ using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using System.Security;
 
 namespace HRMS_API.Controllers.Auth
 {
@@ -38,11 +39,14 @@ namespace HRMS_API.Controllers.Auth
         /// <response code="200">Returns the list of permissions.</response>
         /// <response code="401">If the user is not authorized.</response>
         [HttpGet]
-        [Authorize(Policy = "permissions.view")]
         [ProducesResponseType(typeof(IEnumerable<PermissionDto>), StatusCodes.Status200OK)]
         public async Task<ActionResult<IEnumerable<PermissionDto>>> GetPermissions(CancellationToken ct)
         {
-            var list = await _svc.GetPermissionsAsync(_me.UserIdInt(), ct);
+            var userId = _me.UserIdInt();
+            if (!await _me.HasPermissionAsync(userId, "permissions.view", ct))
+                throw new SecurityException("You do not have permissions to view.");
+
+            var list = await _svc.GetPermissionsAsync(userId, ct);
             return Ok(list);
         }
 
@@ -56,11 +60,14 @@ namespace HRMS_API.Controllers.Auth
         /// <response code="400">If the input data is invalid.</response>
         /// <response code="401">If the user is not authorized.</response>
         [HttpPost]
-        [Authorize(Policy = "permissions.manage")]
         [ProducesResponseType(typeof(PermissionDto), StatusCodes.Status201Created)]
         public async Task<ActionResult<PermissionDto>> Create([FromBody] PermissionCreateDto dto, CancellationToken ct)
         {
-            var result = await _svc.CreatePermissionAsync(dto, _me.UserIdInt(), ct);
+            var userId = _me.UserIdInt();
+            if (!await _me.HasPermissionAsync(userId, "permissions.manage", ct))
+                throw new SecurityException("You do not have permissions to manage.");
+
+            var result = await _svc.CreatePermissionAsync(dto, userId, ct);
             return CreatedAtAction(nameof(GetPermissions), new { id = result.PermissionId }, result);
         }
 
@@ -74,11 +81,14 @@ namespace HRMS_API.Controllers.Auth
         /// <response code="404">If the permission does not exist.</response>
         /// <response code="401">If the user is not authorized.</response>
         [HttpPut]
-        [Authorize(Policy = "permissions.manage")]
         [ProducesResponseType(typeof(PermissionDto), StatusCodes.Status200OK)]
         public async Task<ActionResult<PermissionDto>> Update([FromBody] PermissionUpdateDto dto, CancellationToken ct)
         {
-            var result = await _svc.UpdatePermissionAsync(dto, _me.UserIdInt(), ct);
+            var userId = _me.UserIdInt();
+            if (!await _me.HasPermissionAsync(userId, "permissions.manage", ct))
+                throw new SecurityException("You do not have permissions to manage.");
+
+            var result = await _svc.UpdatePermissionAsync(dto, userId, ct);
             return Ok(result);
         }
 
@@ -93,12 +103,15 @@ namespace HRMS_API.Controllers.Auth
         /// <response code="404">Permission not found.</response>
         /// <response code="401">If the user is not authorized.</response>
         [HttpDelete("{permissionId}")]
-        [Authorize(Policy = "permissions.manage")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<ActionResult> Delete(int permissionId, CancellationToken ct)
         {
-            var ok = await _svc.DeletePermissionAsync(permissionId, _me.UserIdInt(), ct);
+            var userId = _me.UserIdInt();
+            if (!await _me.HasPermissionAsync(userId, "permissions.manage", ct))
+                throw new SecurityException("You do not have permissions to manage.");
+
+            var ok = await _svc.DeletePermissionAsync(permissionId, userId, ct);
             return ok ? NoContent() : NotFound();
         }
 
@@ -111,11 +124,14 @@ namespace HRMS_API.Controllers.Auth
         /// <response code="200">Returns the list of permissions assigned to the role.</response>
         /// <response code="401">If the user is not authorized.</response>
         [HttpGet("roles/{roleId}")]
-        [Authorize(Policy = "permissions.view")]
         [ProducesResponseType(typeof(IEnumerable<RolePermissionDto>), StatusCodes.Status200OK)]
         public async Task<ActionResult<IEnumerable<RolePermissionDto>>> GetRolePermissions(int roleId, CancellationToken ct)
         {
-            var list = await _svc.GetRolePermissionsAsync(_me.UserIdInt(), roleId, ct);
+            var userId = _me.UserIdInt();
+            if (!await _me.HasPermissionAsync(userId, "permissions.view", ct))
+                throw new SecurityException("You do not have permissions to view.");
+
+            var list = await _svc.GetRolePermissionsAsync(userId, roleId, ct);
             return Ok(list);
         }
 
@@ -129,11 +145,14 @@ namespace HRMS_API.Controllers.Auth
         /// <response code="400">If the input data is invalid.</response>
         /// <response code="401">If the user is not authorized.</response>
         [HttpPost("roles/assign")]
-        [Authorize(Policy = "permissions.manage")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         public async Task<ActionResult> Assign([FromBody] RolePermissionAssignDto dto, CancellationToken ct)
         {
-            await _svc.AssignPermissionsToRoleAsync(dto, _me.UserIdInt(), ct);
+            var userId = _me.UserIdInt();
+            if (!await _me.HasPermissionAsync(userId, "permissions.manage", ct))
+                throw new SecurityException("You do not have permissions to manage.");
+
+            await _svc.AssignPermissionsToRoleAsync(dto, userId, ct);
             return Ok();
         }
     }
