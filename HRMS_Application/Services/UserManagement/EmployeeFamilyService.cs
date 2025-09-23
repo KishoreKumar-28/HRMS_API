@@ -42,28 +42,28 @@ namespace HRMS_Application.Services.UserManagement
 
             var (entities, totalCount) = await _repo.GetAsync(userId, isActive, pageNo, pageSize, ct);
 
-            // 🔹 Filter by UserId (instead of CreatedBy)
+          
             if (userId.HasValue)
             {
                 entities = entities.Where(f => f.UserId == userId.Value).ToList();
                 totalCount = entities.Count();
             }
 
-            // 🔹 Otherwise default to loggedInUserId
+            
             else
             {
                 entities = entities.Where(f => f.UserId == loggedInUserId).ToList();
                 totalCount = entities.Count();
             }
 
-            // Filter by EmployeeFamilyId if provided
+           
             if (employeeFamilyId.HasValue)
             {
                 entities = entities.Where(f => f.FamilyId == employeeFamilyId.Value).ToList();
                 totalCount = entities.Count();
             }
 
-            // Search filter
+           
             if (!string.IsNullOrWhiteSpace(searchText))
             {
                 string lowerSearch = searchText.Trim().ToLower();
@@ -78,7 +78,7 @@ namespace HRMS_Application.Services.UserManagement
                 totalCount = entities.Count();
             }
 
-            // Map to DTO
+          
             var result = entities.Select(f => new EmployeeFamilyDto
             {
                 FamilyId = f.FamilyId,
@@ -114,9 +114,6 @@ namespace HRMS_Application.Services.UserManagement
             };
         }
 
-
-
-
         public async Task<bool> CreateEmployeeFamilyAsync(EmployeeFamilyInDto dto, int loggedInUserId, CancellationToken ct = default)
         {
             if (dto == null)
@@ -145,14 +142,11 @@ namespace HRMS_Application.Services.UserManagement
                 GratuitySharePercentage = dto.GratuitySharePercentage,
                 StatusId = status.StatusId,
                 IsActive = true,
-                CreatedBy = loggedInUserId, // always track who created
+                CreatedBy = loggedInUserId,
                 CreatedAt = DateTime.UtcNow
             };
 
-            // Save entity
             await _repo.AddAsync(entity, ct);
-
-            // Prepare audit log data
             var auditData = new
             {
                 entity.FamilyId,
@@ -209,8 +203,6 @@ namespace HRMS_Application.Services.UserManagement
             entity.EditedAt = DateTime.UtcNow;
 
             await _repo.UpdateAsync(entity, ct);
-
-            // Audit log
             var reasonId = await _auditRepository.AddAsync(
                 nameof(EmployeeFamily),
                 entity.FamilyId.ToString(),
@@ -239,8 +231,6 @@ namespace HRMS_Application.Services.UserManagement
             entity.EditedAt = DateTime.UtcNow;
 
             await _repo.DeleteAsync(entity, ct);
-
-            // Audit log
             var reasonId = await _auditRepository.AddAsync(
                 nameof(EmployeeFamily),
                 entity.FamilyId.ToString(),

@@ -207,7 +207,8 @@ namespace HRMS_API.Extensions
 
             services.AddScoped<IPermissionService, PermissionService>();
             services.AddScoped<IPermissionRepository, PermissionRepository>();
-
+            services.AddScoped<IInterviewService, InterviewService>();
+            services.AddScoped<IInterviewRepository, InterviewRepository>();
             services.AddScoped<IQuarterMasterRepository, QuarterMasterRepository>();
             services.AddScoped<IQuarterMasterService, QuarterMasterService>();
             services.AddScoped<IQuarterlyGoalsReviewsRepository, QuarterlyGoalsReviewsRepository>();

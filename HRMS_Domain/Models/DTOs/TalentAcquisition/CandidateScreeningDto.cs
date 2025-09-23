@@ -30,7 +30,8 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string Hrremark { get; set; } = null!;
         public string EmployeeSource { get; set; } = null!;
         public int? ReferralEmployeeId { get; set; }
-      
+       
+
     }
     public class CandidateScreeningDto
     {
@@ -56,6 +57,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string Hrremark { get; set; } = null!;
         public string EmployeeSource { get; set; } = null!;
         public int? ReferralEmployeeId { get; set; }
+        public int? StatusId { get; set; }
         public string Status { get; set; }
         // Audit fields
         public DateTime CreatedAt { get; set; }

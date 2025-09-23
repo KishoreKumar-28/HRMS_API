@@ -63,16 +63,19 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
 
         public async Task SaveAsync(CandidateScreening entity, CancellationToken ct = default)
         {
-            var status = await _dbContext.Statuses.FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct);
+           
+            var status = await _dbContext.Statuses
+                .FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct);
+
             if (status == null)
-            {
-                throw new Exception("Active status not found in the database.");
-            }
+                throw new Exception("Pending status not found in the database.");
 
             entity.StatusId = status.StatusId;
+
             await _dbContext.CandidateScreenings.AddAsync(entity, ct);
             await _dbContext.SaveChangesAsync(ct);
         }
+
 
         public async Task UpdateAsync(CandidateScreening entity, CancellationToken ct = default)
         {
