@@ -167,9 +167,9 @@ namespace HRMS_Application.Services.LeaveManagement
             // 4. Verify the employee has sufficient leave balance for the requested leave type.
             IEnumerable<LeaveEntitlementDto>? leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId, leaveTypeId: leaveTypeId);
             LeaveEntitlementDto? leaveEntitlement = leaveEntitlements?.FirstOrDefault(le => le.LeaveTypeId == leaveTypeId && le.Year == DateTime.UtcNow.Year) ?? new();
-            int totalAllocated = leaveEntitlement.TotalAllocated;
-            int totalUsed = leaveEntitlement.TotalUsed;
-            int availableBalance = totalAllocated - totalUsed;
+            var totalAllocated = leaveEntitlement.TotalAllocated;
+            var totalUsed = leaveEntitlement.TotalUsed;
+            var availableBalance = totalAllocated - totalUsed;
             if (availableBalance < requestedDays)
                 return LeaveValidationResult.Invalid("Insufficient leave balance.");
 
@@ -188,12 +188,12 @@ namespace HRMS_Application.Services.LeaveManagement
             return LeaveValidationResult.Valid();
         }
 
-        public async Task<int> GetLeaveBalance(int empId, int leaveTypeId)
+        public async Task<decimal> GetLeaveBalance(int empId, int leaveTypeId)
         {
             IEnumerable<LeaveEntitlementDto>? leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId, leaveTypeId: leaveTypeId);
 
             // Calculate leave balance
-            int balance = leaveEntitlements.Aggregate(0, (total, next) =>
+            decimal balance = leaveEntitlements.Aggregate(0m, (total, next) =>
             {
                 total += next.TotalAllocated - next.TotalUsed;
                 return total;
@@ -228,8 +228,8 @@ namespace HRMS_Application.Services.LeaveManagement
                         return false; // Not enough leave
 
                     // Update used leave
-                 //   entitlement.TotalAllocated -= leaveTransaction.NumberOfDays;
-                //    entitlement.TotalUsed += leaveTransaction.NumberOfDays;
+                    entitlement.TotalAllocated -= leaveTransaction.NumberOfDays;
+                    entitlement.TotalUsed += leaveTransaction.NumberOfDays;
                     await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
 
                     // 3. Update the leave transaction record to mark it as approved.
