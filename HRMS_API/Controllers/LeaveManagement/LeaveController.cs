@@ -162,5 +162,22 @@ namespace HRMS_API.Controllers.LeaveManagement
             return Ok(statuses);
         }
 
+        /// <summary>
+        /// Get Leave Day Part.
+        /// </summary>
+        /// <returns>Leave Day Part</returns>
+        [HttpGet("leavedaypart")]
+        public IActionResult GetLeaveDayParts()
+        {
+            var leaveDayParts = Enum.GetValues<LeaveDayPart>()
+                .Select(s => new
+                {
+                    Id = (int)s,
+                    Name = s.ToString()
+                });
+
+            return Ok(leaveDayParts);
+        }
+
     }
 }
