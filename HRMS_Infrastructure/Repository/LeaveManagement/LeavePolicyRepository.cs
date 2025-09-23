@@ -32,6 +32,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     MonthlyCredit = leavePolicyDto.MonthlyCredit,
                     CreatedBy = leavePolicyDto.CreatedBy,
                     CreatedAt = DateTime.UtcNow,
+                    IsActive = leavePolicyDto.IsActive
                 };
 
                 var auditLog = new AuditLog
@@ -52,7 +53,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
                 // Now that LeavePolicyId is generated, update RecordId
                 auditLog.RecordId = leavePolicy.LeavePolicyId.ToString();
-                leavePolicy.ReasonId = auditLog.AuditId;
+                leavePolicy.AuditId = auditLog.AuditId;
 
                 _context.LeavePolicies.Update(leavePolicy);
                 _context.AuditLogs.Update(auditLog);
@@ -92,9 +93,10 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 };
 
                 // Soft delete
+                leavePolicy.IsActive = false;
                 leavePolicy.UpdatedAt = DateTime.UtcNow;
                 leavePolicy.EditedBy = deletedBy;
-                leavePolicy.ReasonId = reason.AuditId;
+                leavePolicy.AuditId = reason.AuditId;
 
                 // Update Reason with new value
                 reason.NewValue = JsonSerializer.Serialize(leavePolicy);
@@ -129,11 +131,12 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                            MaxCarryForwardInMonths = lt.MaxCarryForwardInMonths,
                            IsMonthlyCredit = lt.IsMonthlyCredit,
                            MonthlyCredit = lt.MonthlyCredit,
+                           IsActive = lt.IsActive,
                            CreatedBy = lt.CreatedBy,
                            EditedBy = lt.EditedBy,
                            CreatedAt = lt.CreatedAt,
                            UpdatedAt = lt.UpdatedAt,
-                           ReasonId = lt.ReasonId
+                           AuditId = lt.AuditId
                        })
                        .ToListAsync();
         }
@@ -153,11 +156,12 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                             MaxCarryForwardInMonths = lt.MaxCarryForwardInMonths,
                             IsMonthlyCredit = lt.IsMonthlyCredit,
                             MonthlyCredit = lt.MonthlyCredit,
+                            IsActive = lt.IsActive,
                             CreatedBy = lt.CreatedBy,
                             EditedBy = lt.EditedBy,
                             CreatedAt = lt.CreatedAt,
                             UpdatedAt = lt.UpdatedAt,
-                            ReasonId = lt.ReasonId
+                            AuditId = lt.AuditId
                         })
                         .ToListAsync();
         }
@@ -176,11 +180,12 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                                        MaxCarryForwardInMonths = lt.MaxCarryForwardInMonths,
                                        IsMonthlyCredit = lt.IsMonthlyCredit,
                                        MonthlyCredit = lt.MonthlyCredit,
+                                       IsActive = lt.IsActive,
                                        CreatedBy = lt.CreatedBy,
                                        EditedBy = lt.EditedBy,
                                        CreatedAt = lt.CreatedAt,
                                        UpdatedAt = lt.UpdatedAt,
-                                       ReasonId = lt.ReasonId
+                                       AuditId = lt.AuditId
                                    })
                                    .FirstOrDefaultAsync() ?? new();
         }
@@ -218,17 +223,18 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 leavePolicy.IsMonthlyCredit = leavePolicyDto.IsMonthlyCredit;
                 leavePolicy.MonthlyCredit = leavePolicyDto.MonthlyCredit;
 
-                leavePolicy.ReasonId = reason.AuditId;
+                leavePolicy.AuditId = reason.AuditId;
                 leavePolicy.EditedBy = leavePolicyDto.EditedBy;
                 leavePolicy.UpdatedAt = DateTime.UtcNow;
+                leavePolicy.IsActive = leavePolicyDto.IsActive;
 
                 _context.LeavePolicies.Update(leavePolicy);
                 _context.AuditLogs.Add(reason);
 
                 await _context.SaveChangesAsync();
 
-                // Update Reason with the generated ReasonId
-                leavePolicy.ReasonId = reason.AuditId;
+                // Update Reason with the generated AuditId
+                leavePolicy.AuditId = reason.AuditId;
                 _context.LeavePolicies.Update(leavePolicy);
                 await _context.SaveChangesAsync();
 

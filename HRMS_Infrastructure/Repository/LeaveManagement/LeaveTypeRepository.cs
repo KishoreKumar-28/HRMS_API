@@ -48,7 +48,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
                 // Now that LeaveTypeId is generated, update RecordId
                 reason.RecordId = leaveType.LeaveTypeId.ToString();
-                leaveType.ReasonId = reason.AuditId;
+                leaveType.AuditId = reason.AuditId;
 
                 _context.LeaveTypes.Update(leaveType);
                 _context.AuditLogs.Update(reason);
@@ -66,13 +66,13 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             }
         }
 
-        public async Task<bool> DeleteLeaveTypeAsync(int leaveTypeId)
+        public async Task<bool> DeleteLeaveTypeAsync(int leaveTypeId, int deletedBy)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync();
 
             try
             {
-                var leaveType = await _context.LeaveTypes.FindAsync((short)leaveTypeId);
+                var leaveType = await _context.LeaveTypes.FindAsync(leaveTypeId);
                 if (leaveType == null)
                     return false;
 
@@ -83,15 +83,15 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     OldValue = JsonSerializer.Serialize(leaveType),
                     NewValue = null,
                     AuditInfo = $"Deleted Leave Type: {leaveType.LeaveTypeName}",
-                    EditBy = 0, // This should ideally be the user ID performing the deletion
+                    EditBy = deletedBy,
                     EditedAt = DateTime.UtcNow
                 };
 
                 // Soft delete
                 leaveType.IsActive = false;
                 leaveType.UpdatedAt = DateTime.UtcNow;
-                leaveType.EditedBy = 0; // This should ideally be the user ID performing the deletion
-                leaveType.ReasonId = reason.AuditId;
+                leaveType.EditedBy = deletedBy;
+                leaveType.AuditId = reason.AuditId;
 
                 // Update Reason with new value
                 reason.NewValue = JsonSerializer.Serialize(leaveType);
@@ -125,7 +125,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                             EditedBy = lt.EditedBy,
                             CreatedAt = lt.CreatedAt,
                             UpdatedAt = lt.UpdatedAt,
-                            ReasonId = lt.ReasonId
+                            AuditId = lt.AuditId
                         })
                         .ToListAsync();
         }
@@ -143,7 +143,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                                        EditedBy = lt.EditedBy,
                                        CreatedAt = lt.CreatedAt,
                                        UpdatedAt = lt.UpdatedAt,
-                                       ReasonId = lt.ReasonId
+                                       AuditId = lt.AuditId
                                    })
                                    .FirstOrDefaultAsync() ?? new();
         }
@@ -165,7 +165,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 {
                     TableName = _context.Model.FindEntityType(typeof(LeaveType))?.GetTableName(),
                     RecordId = leaveType.LeaveTypeId.ToString(),
-                    AuditInfo = $"Updated Leave Type: {leaveType.LeaveTypeName}",
+                    AuditInfo = $"Updated Leave Type",
                     OldValue = oldValue,
                     NewValue = newValue,
                     EditBy = leaveTypeDto.EditedBy,
@@ -175,7 +175,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 // Apply updates
                 leaveType.LeaveTypeName = leaveTypeDto.LeaveTypeName.Trim();
                 leaveType.IsActive = leaveTypeDto.IsActive;
-                leaveType.ReasonId = reason.AuditId;
+                leaveType.AuditId = reason.AuditId;
                 leaveType.EditedBy = leaveTypeDto.EditedBy;
                 leaveType.UpdatedAt = DateTime.UtcNow;
 
@@ -184,8 +184,8 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
                 await _context.SaveChangesAsync();
 
-                // Update Reason with the generated ReasonId
-                leaveType.ReasonId = reason.AuditId;
+                // Update Reason with the generated AuditId
+                leaveType.AuditId = reason.AuditId;
                 _context.LeaveTypes.Update(leaveType);
                 await _context.SaveChangesAsync();
 

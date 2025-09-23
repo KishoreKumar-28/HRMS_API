@@ -55,7 +55,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
                 // Now that LeaveTransactionId is generated, update RecordId
                 auditLog.RecordId = leaveTransaction.LeaveTransactionId.ToString();
-                leaveTransaction.ReasonId = auditLog.AuditId;
+                leaveTransaction.AuditId = auditLog.AuditId;
 
                 _context.LeaveTransactions.Update(leaveTransaction);
                 _context.AuditLogs.Update(auditLog);
@@ -95,9 +95,10 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 };
 
                 // Soft delete
+                leaveTransaction.IsActive = false;
                 leaveTransaction.UpdatedAt = DateTime.UtcNow;
                 leaveTransaction.EditedBy = deletedBy;
-                leaveTransaction.ReasonId = reason.AuditId;
+                leaveTransaction.AuditId = reason.AuditId;
 
                 // Update Reason with new value
                 reason.NewValue = JsonSerializer.Serialize(leaveTransaction);
@@ -142,7 +143,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     EditedBy = t.EditedBy,
                     CreatedAt = t.CreatedAt,
                     UpdatedAt = t.UpdatedAt,
-                    ReasonId = t.ReasonId
+                    AuditId = t.AuditId
                 })
                 .ToListAsync();
         }
@@ -169,7 +170,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     EditedBy = t.EditedBy,
                     CreatedAt = t.CreatedAt,
                     UpdatedAt = t.UpdatedAt,
-                    ReasonId = t.ReasonId
+                    AuditId = t.AuditId
                 })
                 .FirstOrDefaultAsync() ?? new();
         }
@@ -207,9 +208,10 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 leaveTransaction.LeaveDetail = leaveTransactionDto.LeaveDetail;
                 leaveTransaction.LeaveStatus = leaveTransactionDto.LeaveStatus;
                 leaveTransaction.StatusChangedBy = leaveTransactionDto.StatusChangedBy;
+                
                 leaveTransaction.IsActive = leaveTransactionDto.IsActive;
                 leaveTransaction.EditedBy = leaveTransactionDto.EditedBy;
-                leaveTransaction.ReasonId = reason.AuditId;
+                leaveTransaction.AuditId = reason.AuditId;
                 leaveTransaction.UpdatedAt = DateTime.UtcNow;
 
                 _context.LeaveTransactions.Update(leaveTransaction);
@@ -217,8 +219,8 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
                 await _context.SaveChangesAsync();
 
-                // Update Reason with the generated ReasonId
-                leaveTransaction.ReasonId = reason.AuditId;
+                // Update Reason with the generated AuditId
+                leaveTransaction.AuditId = reason.AuditId;
                 _context.LeaveTransactions.Update(leaveTransaction);
                 await _context.SaveChangesAsync();
 

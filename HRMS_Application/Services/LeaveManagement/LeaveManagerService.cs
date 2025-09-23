@@ -52,7 +52,8 @@ namespace HRMS_Application.Services.LeaveManagement
                     TotalAllocated = policy.YearlyLeaveLimit,
                     TotalUsed = 0,
                     CreatedBy = creditLeaveRequest.CreatedBy,
-                    CreatedAt = DateTime.UtcNow
+                    CreatedAt = DateTime.UtcNow,
+                    IsActive = true
                 };
                 await _leaveEntitlementService.CreateLeaveEntitlementAsync(newEntitlementDto);
             }

@@ -35,14 +35,14 @@ namespace HRMS_Application.Services.LeaveManagement
                 EditedBy = createdEntity.EditedBy,
                 CreatedAt = createdEntity.CreatedAt,
                 UpdatedAt = createdEntity.UpdatedAt,
-                ReasonId = createdEntity.ReasonId
+                AuditId = createdEntity.AuditId
             };
         }
 
-        public async Task<bool> DeleteLeaveTypeAsync(int leaveTypeId)
+        public async Task<bool> DeleteLeaveTypeAsync(int leaveTypeId, int deletedBy)
         {
             // TODO: Allow delete only if leave type is not in use
-            return await _repository.DeleteLeaveTypeAsync(leaveTypeId);
+            return await _repository.DeleteLeaveTypeAsync(leaveTypeId, deletedBy);
         }
 
         public async Task<IEnumerable<LeaveTypeDto>> GetAllLeaveTypesAsync()
@@ -78,7 +78,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 EditedBy = updatedEntity.EditedBy,
                 CreatedAt = updatedEntity.CreatedAt,
                 UpdatedAt = updatedEntity.UpdatedAt,
-                ReasonId = updatedEntity.ReasonId
+                AuditId = updatedEntity.AuditId
             };
         }
     }

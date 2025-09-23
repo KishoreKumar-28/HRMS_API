@@ -28,16 +28,6 @@ namespace HRMS_Application.Services.Events
         {
             Guard.NotNull(dto, nameof(dto));
 
-            if (dto.StartTime >= dto.EndTime)
-                throw new ArgumentException("Start time must be before End time");
-
-            Guard.GeoFence(
-                enabled: dto.Latitude.HasValue || dto.Longitude.HasValue || dto.RadiusMeters.HasValue,
-                lat: dto.Latitude,
-                lon: dto.Longitude,
-                radiusMeters: dto.RadiusMeters ?? 0
-            );
-
             var companyId = _currentUser.CompanyId();
             var branchId = _currentUser.BranchId();
 
@@ -49,17 +39,10 @@ namespace HRMS_Application.Services.Events
                 Title = dto.Title,
                 Description = dto.Description,
                 EventType = dto.EventType,
-                Content = dto.Content,
-                MediaUrl = dto.MediaUrl,
-                Location = dto.Location,
-                Latitude = dto.Latitude,
-                Longitude = dto.Longitude,
-                RadiusMeters = dto.RadiusMeters,
-                StartTime = dto.StartTime,
-                EndTime = dto.EndTime,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow,
-                IsActive = true
+                IsActive = true,
+                MediaUrl = dto.MediaUrl
             };
 
             await _repo.AddEvent(entity, cancellationToken);
@@ -72,7 +55,7 @@ namespace HRMS_Application.Services.Events
                 Changes = JsonSerializer.Serialize(dto, JsonOpts),
                 UserId = userId,
                 CompanyId = entity.CompanyId,
-                BranchId = (short)entity.BranchId
+                BranchId = (short)entity.BranchId!
             }, cancellationToken);
 
             AppLogger.Info($"[Service] Event {entity.EventId} created by User={userId}");
@@ -90,29 +73,12 @@ namespace HRMS_Application.Services.Events
             if (existing.CompanyId != currentCompanyId)
                 throw new UnauthorizedAccessException("You cannot update events outside your company");
 
-            if (dto.StartTime >= dto.EndTime)
-                throw new ArgumentException("Start time must be before End time");
-
-            Guard.GeoFence(
-                enabled: dto.Latitude.HasValue || dto.Longitude.HasValue || dto.RadiusMeters.HasValue,
-                lat: dto.Latitude,
-                lon: dto.Longitude,
-                radiusMeters: dto.RadiusMeters ?? 0
-            );
-
             var oldData = JsonSerializer.Serialize(existing, JsonOpts);
 
             existing.Title = dto.Title;
             existing.Description = dto.Description;
             existing.EventType = dto.EventType;
-            existing.Content = dto.Content;
             existing.MediaUrl = dto.MediaUrl;
-            existing.Location = dto.Location;
-            existing.Latitude = dto.Latitude;
-            existing.Longitude = dto.Longitude;
-            existing.RadiusMeters = dto.RadiusMeters;
-            existing.StartTime = dto.StartTime;
-            existing.EndTime = dto.EndTime;
             existing.EditedBy = userId;
             existing.EditedAt = DateTime.UtcNow;
 
@@ -126,7 +92,7 @@ namespace HRMS_Application.Services.Events
                 Changes = JsonSerializer.Serialize(new { Old = oldData, New = dto }, JsonOpts),
                 UserId = userId,
                 CompanyId = existing.CompanyId,
-                BranchId = (short)existing.BranchId
+                BranchId = (short)existing.BranchId!
             }, cancellationToken);
 
             AppLogger.Info($"[Service] Event {eventId} updated by User={userId}");
@@ -158,7 +124,7 @@ namespace HRMS_Application.Services.Events
                 Changes = JsonSerializer.Serialize(new { Old = oldData }, JsonOpts),
                 UserId = userId,
                 CompanyId = existing.CompanyId,
-                BranchId = (short)existing.BranchId
+                BranchId = (short)existing.BranchId!
             }, cancellationToken);
 
             AppLogger.Info($"[Service] Event {eventId} deleted by User={userId}");
@@ -180,18 +146,14 @@ namespace HRMS_Application.Services.Events
                 EventId = entity.EventId,
                 CompanyId = entity.CompanyId,
                 BranchId = (short)entity.BranchId,
+                UserId = entity.UserId ?? 0,
                 Title = entity.Title,
                 Description = entity.Description,
                 EventType = entity.EventType,
                 MediaUrl = entity.MediaUrl,
-                Content = entity.Content,
-                Location = entity.Location,
-                Latitude = entity.Latitude,
-                Longitude = entity.Longitude,
-                RadiusMeters = entity.RadiusMeters,
-                StartTime = entity.StartTime,
-                EndTime = entity.EndTime,
-                IsActive = (bool)entity.IsActive
+                IsActive = entity.IsActive ?? true,
+                CreatedBy = (int)entity.CreatedBy,
+                CreatedAt = (DateTime)entity.CreatedAt,
             };
         }
 
@@ -200,7 +162,6 @@ namespace HRMS_Application.Services.Events
             var currentCompanyId = _currentUser.CompanyId();
             var entities = await _repo.GetAllEvents(cancellationToken);
 
-            // filter by company
             var filtered = entities.Where(e => e.CompanyId == currentCompanyId);
 
             AppLogger.Info($"[Service] Events retrieved for Company={currentCompanyId} (Count={filtered.Count()})");
@@ -209,19 +170,15 @@ namespace HRMS_Application.Services.Events
             {
                 EventId = entity.EventId,
                 CompanyId = entity.CompanyId,
-                BranchId = (short)entity.BranchId,
+                BranchId = entity.BranchId,
+                CreatedBy = entity.CreatedBy,
+                UserId = entity.UserId ?? 0,
                 Title = entity.Title,
                 Description = entity.Description,
                 EventType = entity.EventType,
+                CreatedAt = entity.CreatedAt,
                 MediaUrl = entity.MediaUrl,
-                Content = entity.Content,
-                Location = entity.Location,
-                Latitude = entity.Latitude,
-                Longitude = entity.Longitude,
-                RadiusMeters = entity.RadiusMeters,
-                StartTime = entity.StartTime,
-                EndTime = entity.EndTime,
-                IsActive = (bool)entity.IsActive
+                IsActive = entity.IsActive ?? true
             });
         }
     }
