@@ -63,6 +63,7 @@ namespace HRMS_API.Controllers
         }
 
         [HttpGet("get/{id}")]
+        [Authorize(Roles = "HR,HR Manager")]
         public async Task<IActionResult> GetEventById(int id, CancellationToken cancellationToken = default)
         {
             var ev = await _service.GetEventById(id, cancellationToken);
@@ -78,6 +79,7 @@ namespace HRMS_API.Controllers
         }
 
         [HttpGet("get-all")]
+        [Authorize(Roles = "HR,HR Manager")]
         public async Task<IActionResult> GetAllEvents(CancellationToken cancellationToken = default)
         {
             var events = await _service.GetAllEvents(cancellationToken);

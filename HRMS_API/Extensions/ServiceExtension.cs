@@ -88,6 +88,10 @@ using HRMS_Application.Interfaces.HierarchyChart;
 using HRMS_Application.Services.HierarchyChart;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
+using HRMS_Infrastructure.Interfaces.Reimbursement;
+using HRMS_Infrastructure.Repository.Reimbursement;
+using HRMS_Application.Interfaces.Reimbursement;
+using HRMS_Application.Services.Reimbursement;
 
 namespace HRMS_API.Extensions
 {
@@ -183,6 +187,10 @@ namespace HRMS_API.Extensions
             services.AddScoped<IFeedbackRepo, EventFeedbackRepository>();
             services.AddScoped<IFeedbackService, EventFeedbackService>();
             services.AddScoped<IEventAuditLogRepo, EventAuditLogRepository>();
+            services.AddScoped<IMasterReimbursementRepo, MasterReimbursementRepository>();
+            services.AddScoped<IMasterReimbursementService, MasterReimbursementService>();
+            services.AddScoped<IReimbursementRepository, ReimbursementRepository>();
+            services.AddScoped<IReimbursementService, ReimbursementService>();
 
 
             services.AddScoped<ILeaveManagerService, LeaveManagerService>();
