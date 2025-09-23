@@ -72,6 +72,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<EmployeeFamily> EmployeeFamilies { get; set; }
 
+    public virtual DbSet<EmployeeNoticePeriod> EmployeeNoticePeriods { get; set; }
+
     public virtual DbSet<EmployeeOtherCourse> EmployeeOtherCourses { get; set; }
 
     public virtual DbSet<EmployeeQualification> EmployeeQualifications { get; set; }
@@ -93,6 +95,8 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<Holiday> Holidays { get; set; }
 
     public virtual DbSet<Hrallocation> Hrallocations { get; set; }
+
+    public virtual DbSet<Interview> Interviews { get; set; }
 
     public virtual DbSet<Language> Languages { get; set; }
 
@@ -1099,6 +1103,17 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_employeefamily_user");
         });
 
+        modelBuilder.Entity<EmployeeNoticePeriod>(entity =>
+        {
+            entity.HasKey(e => e.EmpNoticeId).HasName("EmployeeNoticePeriod_pkey");
+
+            entity.ToTable("EmployeeNoticePeriod");
+
+            entity.Property(e => e.EmpNoticeId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+        });
+
         modelBuilder.Entity<EmployeeOtherCourse>(entity =>
         {
             entity.HasKey(e => e.CourseId).HasName("EmployeeOtherCourses_pkey");
@@ -1353,6 +1368,44 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.Mrf).WithMany(p => p.Hrallocations)
                 .HasForeignKey(d => d.Mrfid)
                 .HasConstraintName("fk_mrf");
+        });
+
+        modelBuilder.Entity<Interview>(entity =>
+        {
+            entity.HasKey(e => e.InterviewId).HasName("Interview_pkey");
+
+            entity.ToTable("Interview");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.InterviewType).HasMaxLength(100);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.IsMailToCandidate).HasDefaultValue(false);
+            entity.Property(e => e.MeetingLink).HasMaxLength(500);
+            entity.Property(e => e.Status).HasMaxLength(50);
+
+            entity.HasOne(d => d.CandidateScreening).WithMany(p => p.Interviews)
+                .HasForeignKey(d => d.CandidateScreeningId)
+                .HasConstraintName("fk_candidatescreening");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.InterviewCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.InterviewEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_editedby");
+
+            entity.HasOne(d => d.PrimaryInterviewerNavigation).WithMany(p => p.InterviewPrimaryInterviewerNavigations)
+                .HasForeignKey(d => d.PrimaryInterviewer)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_primary_interviewer");
+
+            entity.HasOne(d => d.SecondaryInterviewerNavigation).WithMany(p => p.InterviewSecondaryInterviewerNavigations)
+                .HasForeignKey(d => d.SecondaryInterviewer)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_secondary_interviewer");
         });
 
         modelBuilder.Entity<Language>(entity =>

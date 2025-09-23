@@ -69,6 +69,8 @@ public partial class CandidateScreening
 
     public virtual User? EditedByNavigation { get; set; }
 
+    public virtual ICollection<Interview> Interviews { get; set; } = new List<Interview>();
+
     public virtual Mrfmaster Mrf { get; set; } = null!;
 
     public virtual User? ReferralEmployee { get; set; }
