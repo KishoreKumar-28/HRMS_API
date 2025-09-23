@@ -22,7 +22,5 @@ namespace HRMS_Domain.Models.DTOs.CertificationCourse
 
         public string CourseAppraisal { get; set; }
 
-        public int? UserId { get; set; }
-
     }
 }

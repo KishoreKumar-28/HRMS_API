@@ -139,86 +139,34 @@ namespace HRMS_Infrastructure.Repository.UserManagement.CertificationCourseRepos
             await transaction.CommitAsync(cancellationToken);
         }
 
-        // HR use
-        public async Task<IEnumerable<CertificationCourse>> GetCertificationCoursesByStatus(int? courseId, int statusId, int userId, CancellationToken cancellationToken = default)
+        // HR use      
+
+        public IQueryable<CertificationCourse> GetCertificationCoursesByStatusQueryable(
+    int? courseId,
+    int? statusId,
+    int userId,
+    int? targetUserId)
         {
-            var status = await _context.Statuses
-                .FirstOrDefaultAsync(s => s.StatusId == statusId && s.IsActive == true, cancellationToken);
-
-            if (status == null)
-            {
-                throw new ArgumentException($"Invalid StatusId: {statusId}. Allowed values must exist in Statuses table.");
-            }
-
-            if (status.StatusAction == "Pending")
-            {
-                // custom logic for pending if required
-            }
-            else if (status.StatusAction == "Approved")
-            {
-                // custom logic for approved if required
-            }
-
-            else if (status.StatusAction == "Rejected")
-            {
-                // custom logic for rejected if required
-            }
-
-            IQueryable<CertificationCourse> query = _context.CertificationCourses
-                .Where(c => c.IsActive == true && c.StatusId == statusId);
-
-            if (courseId.HasValue && courseId.Value > 0)
-            {
-                query = query.Where(c => c.CourseId == courseId.Value);
-            }
-
-            return await query.ToListAsync(cancellationToken);
-        }
-
-        public async Task<(IEnumerable<CertificationCourse> Courses, int TotalCount)> GetCertificationCoursesCombined(
-    int? userId = null,
-    int? statusId = null,
-    int? courseId = null,
-    int pageNo = 1,
-    int pageSize = 10,
-    CancellationToken cancellationToken = default)
-        {
-            IQueryable<CertificationCourse> query = _context.CertificationCourses
+           
+            var query = _context.CertificationCourses
+                .AsNoTracking()
                 .Include(c => c.CreatedByNavigation)
                 .Include(c => c.EditedByNavigation)
                 .Include(c => c.User)
                 .Include(c => c.StatusNavigation)
                 .Where(c => c.IsActive == true);
 
-            if (userId.HasValue && userId > 0)
-            {
-                query = query.Where(c => c.UserId == userId);
-            }
+            if (statusId.HasValue && statusId.Value > 0)
+                query = query.Where(c => c.StatusId == statusId.Value);
 
-            if (statusId.HasValue && statusId > 0)
-            {
-                var status = await _context.Statuses
-                    .FirstOrDefaultAsync(s => s.StatusId == statusId && s.IsActive, cancellationToken);
-                if (status == null)
-                    throw new ArgumentException($"Invalid StatusId: {statusId}. Must exist in Statuses table.");
-                query = query.Where(c => c.StatusId == statusId);
-            }
-
-            if (courseId.HasValue && courseId > 0)
-            {
-                query = query.Where(c => c.CourseId == courseId);
-            }
+            if (courseId.HasValue && courseId.Value > 0)
+                query = query.Where(c => c.CourseId == courseId.Value);
             
-            int totalCount = await query.CountAsync(cancellationToken);
+            if (targetUserId.HasValue && targetUserId.Value > 0)
+                query = query.Where(c => c.CreatedBy == targetUserId.Value);
 
-            var courses = await query
-                .OrderBy(c => c.CourseId)
-                .Skip((pageNo - 1) * pageSize)
-                .Take(pageSize)
-                .ToListAsync(cancellationToken);
-
-            return (courses, totalCount);
-        }
+            return query;
+        }     
 
     }
 }
