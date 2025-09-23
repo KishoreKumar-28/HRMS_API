@@ -49,7 +49,7 @@ namespace HRMS_UnitTests.API.Attendance
             var repo = new AttendancePolicyRepository(_dbContext);
             var auditRepo = new AuditRepository(_dbContext);
             var fakeHttpContext = new FakeHttpContextAccessor(7, "Muralitharan", "HR Manager");
-            var currentUser = new CurrentUserAccessor(fakeHttpContext);
+            var currentUser = new CurrentUserAccessor(fakeHttpContext, _dbContext);
 
             _policyService = new AttendancePolicyService(repo, auditRepo, _dbContext);
         }
@@ -141,7 +141,10 @@ namespace HRMS_UnitTests.API.Attendance
         [Fact]
         public async Task UpdatePolicyAsync_ShouldPass()
         {
-            var existing = _dbContext.AttendancePolicies.First();
+            var existing = _dbContext.AttendancePolicies
+                .AsNoTracking()
+                .First();
+
             var dto = new AttendancePolicyUpdateDto
             {
                 PolicyName = $"Updated_{Guid.NewGuid()}",
@@ -154,17 +157,23 @@ namespace HRMS_UnitTests.API.Attendance
             var result = await _policyService.UpdateAsync(existing.PolicyId, dto, 7, "update test", default);
 
             result.PolicyName.Should().Be(dto.PolicyName);
+
             await LogResult(nameof(UpdatePolicyAsync_ShouldPass), true, dto, 200);
         }
+
 
         // ---------------- ACTIVATE ----------------
         [Fact]
         public async Task ActivatePolicyAsync_ShouldPass()
         {
-            var existing = _dbContext.AttendancePolicies.First();
+            var existing = _dbContext.AttendancePolicies.AsNoTracking().First();
+
             await _policyService.ActivateAsync(existing.PolicyId, true, 7, "activate test", default);
 
-            var reloaded = await _policyService.GetAsync(existing.PolicyId, default);
+            var reloaded = await _dbContext.AttendancePolicies
+                .AsNoTracking()
+                .FirstOrDefaultAsync(p => p.PolicyId == existing.PolicyId);
+
             reloaded!.IsActive.Should().BeTrue();
 
             await LogResult(nameof(ActivatePolicyAsync_ShouldPass), true, new { existing.PolicyId }, 200);
@@ -174,10 +183,14 @@ namespace HRMS_UnitTests.API.Attendance
         [Fact]
         public async Task DeletePolicyAsync_ShouldPass()
         {
-            var existing = _dbContext.AttendancePolicies.First();
+            var existing = _dbContext.AttendancePolicies.AsNoTracking().First();
+
             await _policyService.DeleteAsync(existing.PolicyId, 7, "delete test", default);
 
-            var reloaded = await _policyService.GetAsync(existing.PolicyId, default);
+            var reloaded = await _dbContext.AttendancePolicies
+                .AsNoTracking()
+                .FirstOrDefaultAsync(p => p.PolicyId == existing.PolicyId);
+
             reloaded!.IsActive.Should().BeFalse();
 
             await LogResult(nameof(DeletePolicyAsync_ShouldPass), true, new { existing.PolicyId }, 200);

@@ -8,11 +8,6 @@ using HRMS_Infrastructure.Repository.Audit;
 using HRMS_UnitTests.TestHelpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace HRMS_UnitTests.API.Attendance
 {
@@ -49,7 +44,7 @@ namespace HRMS_UnitTests.API.Attendance
             var repo = new EmployeeAttendancePolicyRepository(_dbContext);
             var auditRepo = new AuditRepository(_dbContext);
             var fakeHttpContext = new FakeHttpContextAccessor(7, "Muralitharan", "HR Manager");
-            var currentUser = new CurrentUserAccessor(fakeHttpContext);
+            var currentUser = new CurrentUserAccessor(fakeHttpContext, _dbContext);
 
             _empPolicyService = new EmployeeAttendancePolicyService(repo, auditRepo, _dbContext);
         }
@@ -87,7 +82,7 @@ namespace HRMS_UnitTests.API.Attendance
             {
                 UserId = 7,
                 PolicyId = 1,
-                EffectiveFrom = DateOnly.FromDateTime(DateTime.Today),
+                EffectiveFrom = DateOnly.FromDateTime(DateTime.Today.AddDays(new Random().Next(1, 1000))),
                 EffectiveTo = DateOnly.FromDateTime(DateTime.Today).AddMonths(3)
             };
 
@@ -99,11 +94,15 @@ namespace HRMS_UnitTests.API.Attendance
             await LogResult(nameof(CreateEmployeePolicyAsync_ShouldPass), true, dto, 201);
         }
 
+
         // ---------------- GET ----------------
         [Fact]
         public async Task GetEmployeePolicyAsync_ShouldPass()
         {
-            var existing = _dbContext.EmployeeAttendancePolicies.First();
+            var existing = _dbContext.EmployeeAttendancePolicies
+                .AsNoTracking()
+                .First();
+
             var result = await _empPolicyService.GetAsync(existing.MappingId, default);
 
             result.Should().NotBeNull();
@@ -126,7 +125,10 @@ namespace HRMS_UnitTests.API.Attendance
         [Fact]
         public async Task UpdateEmployeePolicyAsync_ShouldPass()
         {
-            var existing = _dbContext.EmployeeAttendancePolicies.First();
+            var existing = _dbContext.EmployeeAttendancePolicies
+                .AsNoTracking()
+                .First();
+
             var dto = new EmployeeAttendancePolicyUpdateDto
             {
                 PolicyId = existing.PolicyId,
@@ -145,7 +147,10 @@ namespace HRMS_UnitTests.API.Attendance
         [Fact]
         public async Task ActivateEmployeePolicyAsync_ShouldPass()
         {
-            var existing = _dbContext.EmployeeAttendancePolicies.First();
+            var existing = _dbContext.EmployeeAttendancePolicies
+                .AsNoTracking()
+                .First();
+
             await _empPolicyService.ActivateAsync(existing.MappingId, true, 7, "activate test", default);
 
             var reloaded = await _empPolicyService.GetAsync(existing.MappingId, default);
@@ -158,7 +163,10 @@ namespace HRMS_UnitTests.API.Attendance
         [Fact]
         public async Task DeleteEmployeePolicyAsync_ShouldPass()
         {
-            var existing = _dbContext.EmployeeAttendancePolicies.First();
+            var existing = _dbContext.EmployeeAttendancePolicies
+                .AsNoTracking()
+                .First();
+
             await _empPolicyService.DeleteAsync(existing.MappingId, 7, "delete test", default);
 
             var reloaded = await _empPolicyService.GetAsync(existing.MappingId, default);
