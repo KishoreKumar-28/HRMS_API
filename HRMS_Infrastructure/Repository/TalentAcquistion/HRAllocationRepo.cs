@@ -1,0 +1,113 @@
+﻿
+using HRMS_Domain.Context;
+using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Pagination;
+using HRMS_Infrastructure.Interfaces.Audit;
+using HRMS_Infrastructure.Interfaces.TalentAcquisition;
+using Microsoft.EntityFrameworkCore;
+using SendGrid.Helpers.Mail;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection.Emit;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace HRMS_Infrastructure.Repository.TalentAcquisition
+{
+    public class HRAllocationRepo:IHRAllocationRepo
+    {
+        private readonly HRMSDbContext _dbContext;
+        public HRAllocationRepo(HRMSDbContext dbContext) => _dbContext = dbContext;
+
+        public async Task<(IEnumerable<Hrallocation> Allocations, int TotalCount)> GetAllocationListAsync(
+            int? mrfId = null,
+            int? allocatedTo = null,
+            bool? isActive = null,
+            int pageNo = 1,
+            int pageSize = 10,
+            CancellationToken ct = default)
+        {
+            var query = _dbContext.Hrallocations
+                .Include(h => h.Mrf)
+                .Include(h => h.AllocatedToNavigation)
+                .Include(h => h.CreatedByNavigation)
+                .Include(h => h.EditedByNavigation)
+                .AsQueryable();
+
+            if (mrfId.HasValue) query = query.Where(h => h.Mrfid == mrfId.Value);
+            if (allocatedTo.HasValue) query = query.Where(h => h.AllocatedTo == allocatedTo.Value);
+            if (isActive.HasValue) query = query.Where(h => h.IsActive == isActive.Value);
+
+            var totalCount = await query.CountAsync(ct);
+
+            var allocations = await query
+                .OrderBy(h => h.AllocationId)
+                .Skip((pageNo - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(ct);
+
+            return (allocations, totalCount);
+        }
+
+        public async Task<Hrallocation?> GetByIdAsync(int allocationId, CancellationToken ct = default)
+        {
+            return await _dbContext.Hrallocations.FindAsync(new object[] { allocationId }, ct);
+        }
+
+        public async Task SaveAsync(Hrallocation entity, CancellationToken ct = default)
+        {
+            await _dbContext.Hrallocations.AddAsync(entity, ct);
+            await _dbContext.SaveChangesAsync(ct);
+        }
+
+        public async Task UpdateAsync(Hrallocation entity, CancellationToken ct = default)
+        {
+            _dbContext.Hrallocations.Update(entity);
+            await _dbContext.SaveChangesAsync(ct);
+        }
+
+        public async Task DeleteAsync(Hrallocation entity, CancellationToken ct = default)
+        {
+            _dbContext.Hrallocations.Update(entity); 
+            await _dbContext.SaveChangesAsync(ct);
+        }
+        public async Task<(IEnumerable<Hrallocation>, int)> GetAllocationsForUserAsync(
+    int loggedUserId, int pageNo, int pageSize, string? searchText = null, CancellationToken ct = default)
+        {
+            var query = _dbContext.Hrallocations
+                .Include(a => a.Mrf)
+                    .ThenInclude(m => m.RequestedByNavigation)
+                .Include(a => a.Mrf.CreatedByNavigation)
+                .Include(a => a.Mrf.EditedByNavigation)
+                .Where(a => a.AllocatedTo == loggedUserId && a.IsActive == true)
+                .AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                searchText = searchText.ToLower();
+
+                query = query.Where(a =>
+                    a.Mrf.PositionName.ToLower().Contains(searchText) ||
+                    a.Mrf.Justification.ToLower().Contains(searchText) ||
+                    a.Mrf.RequestedByNavigation.UserName.ToLower().Contains(searchText) ||
+                    a.Mrf.CreatedByNavigation.UserName.ToLower().Contains(searchText) ||
+                    (a.Mrf.EditedByNavigation != null && a.Mrf.EditedByNavigation.UserName.ToLower().Contains(searchText))
+                );
+            }
+
+            var totalCount = await query.CountAsync(ct);
+
+            var items = await query
+                .OrderByDescending(a => a.CreatedAt)
+                .Skip((pageNo - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(ct);
+
+            return (items, totalCount);
+        }
+
+
+    }
+}
+

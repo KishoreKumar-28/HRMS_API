@@ -29,11 +29,12 @@ namespace HRMS_Application.Services.LeaveManagement
                 MaxCarryForwardInMonths = createdEntity.MaxCarryForwardInMonths,
                 IsMonthlyCredit = createdEntity.IsMonthlyCredit,
                 MonthlyCredit = createdEntity.MonthlyCredit,
+                IsActive = createdEntity.IsActive,
                 CreatedBy = createdEntity.CreatedBy,
                 EditedBy = createdEntity.EditedBy,
                 CreatedAt = createdEntity.CreatedAt,
                 UpdatedAt = createdEntity.UpdatedAt,
-                ReasonId = createdEntity.ReasonId
+                AuditId = createdEntity.AuditId
             };
         }
 
@@ -72,10 +73,11 @@ namespace HRMS_Application.Services.LeaveManagement
                 MaxCarryForwardInMonths = updatedEntity.MaxCarryForwardInMonths,
                 IsMonthlyCredit = updatedEntity.IsMonthlyCredit,
                 MonthlyCredit = updatedEntity.MonthlyCredit,
+                IsActive = updatedEntity.IsActive,
                 CreatedBy = updatedEntity.CreatedBy,
                 EditedBy = updatedEntity.EditedBy,
                 UpdatedAt = updatedEntity.UpdatedAt,
-                ReasonId = updatedEntity.ReasonId
+                AuditId = updatedEntity.AuditId
             };
         }
     }

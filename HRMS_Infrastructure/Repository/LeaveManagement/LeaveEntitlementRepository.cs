@@ -16,7 +16,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             _context = context;
         }
 
-        public async Task<LeaveEntitlement> CreateLeaveEntitlementAsync(LeaveEntitlementDto leaveEntitlementDto)
+        public async Task<LeaveEntitlementDto> CreateLeaveEntitlementAsync(LeaveEntitlementDto leaveEntitlementDto)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
@@ -31,6 +31,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     TotalUsed = leaveEntitlementDto.TotalUsed,
                     CreatedBy = leaveEntitlementDto.CreatedBy,
                     CreatedAt = DateTime.UtcNow,
+                    IsActive = leaveEntitlementDto.IsActive,
                 };
 
                 var reason = new AuditLog
@@ -41,7 +42,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     NewValue = JsonSerializer.Serialize(leaveEntitlementDto),
                     AuditInfo = $"Created Leave Entitlement",
                     EditBy = leaveEntitlementDto.CreatedBy,
-                    EditedAt = DateTime.UtcNow
+                    EditedAt = DateTime.UtcNow,
                 };
 
                 _context.LeaveEntitlements.Add(leaveEntitlement);
@@ -51,7 +52,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
                 // Now that LeaveTypeId is generated, update RecordId
                 reason.RecordId = leaveEntitlement.LeaveEntitlementId.ToString();
-                leaveEntitlement.ReasonId = reason.AuditId;
+                leaveEntitlement.AuditId = reason.AuditId;
 
                 _context.LeaveEntitlements.Update(leaveEntitlement);
                 _context.AuditLogs.Update(reason);
@@ -59,7 +60,9 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
                 await transaction.CommitAsync();
 
-                return leaveEntitlement;
+                var createdRecord = await GetLeaveEntitlementByIdAsync(leaveEntitlement.LeaveEntitlementId);
+
+                return createdRecord ?? new();
             }
             catch
             {
@@ -91,9 +94,10 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 };
 
                 // Soft delete
+                leaveEntitlement.IsActive = false;
                 leaveEntitlement.UpdatedAt = DateTime.UtcNow;
                 leaveEntitlement.EditedBy = deletedBy;
-                leaveEntitlement.ReasonId = reason.AuditId;
+                leaveEntitlement.AuditId = reason.AuditId;
 
                 // Update Reason with new value
                 reason.NewValue = JsonSerializer.Serialize(leaveEntitlement);
@@ -117,60 +121,73 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
         public async Task<IEnumerable<LeaveEntitlementDto>> GetLeaveEntitlementAsync(int empId, int? empTypeId = null, int? leaveTypeId = null)
         {
-            var query = _context.LeaveEntitlements
-            .AsQueryable();
+            var query = from le in _context.LeaveEntitlements
+                        join lt in _context.LeaveTypes on le.LeaveTypeId equals lt.LeaveTypeId into ltJoin
+                        from lt in ltJoin.DefaultIfEmpty()
+                        join et in _context.EmployeeTypes on le.EmpTypeId equals et.EmpTypeId into etJoin
+                        from et in etJoin.DefaultIfEmpty()
+                        where le.EmpId == empId
+                        select new { le, lt, et };
 
-            // Required filter
-            query = query.Where(le => le.EmpId == empId);
-
-            // Optional filters
             if (empTypeId.HasValue)
-                query = query.Where(le => le.EmpTypeId == empTypeId.Value);
+                query = query.Where(x => x.le.EmpTypeId == empTypeId.Value);
 
             if (leaveTypeId.HasValue)
-                query = query.Where(le => le.LeaveTypeId == leaveTypeId.Value);
+                query = query.Where(x => x.le.LeaveTypeId == leaveTypeId.Value);
 
-            return await query.Select(le => new LeaveEntitlementDto
+            var result = await query.Select(x => new LeaveEntitlementDto
             {
-                LeaveEntitlementId = le.LeaveEntitlementId,
-                EmpId = le.EmpId,
-                LeaveTypeId = le.LeaveTypeId,
-                EmpTypeId = le.EmpTypeId,
-                Year = le.Year,
-                TotalAllocated = le.TotalAllocated,
-                TotalUsed = le.TotalUsed,
-                CreatedBy = le.CreatedBy,
-                EditedBy = le.EditedBy,
-                CreatedAt = le.CreatedAt,
-                UpdatedAt = le.UpdatedAt,
-                ReasonId = le.ReasonId
+                LeaveEntitlementId = x.le.LeaveEntitlementId,
+                EmpId = x.le.EmpId,
+                LeaveTypeId = x.le.LeaveTypeId,
+                LeaveTypeName = x.lt != null ? x.lt.LeaveTypeName : string.Empty,
+                EmpTypeId = x.le.EmpTypeId,
+                EmpTypeName = x.et != null ? x.et.EmpTypeName : string.Empty,
+                Year = x.le.Year,
+                TotalAllocated = x.le.TotalAllocated,
+                TotalUsed = x.le.TotalUsed,
+                IsActive = x.le.IsActive,
+                CreatedBy = x.le.CreatedBy,
+                EditedBy = x.le.EditedBy,
+                CreatedAt = x.le.CreatedAt,
+                UpdatedAt = x.le.UpdatedAt,
+                AuditId = x.le.AuditId
             }).ToListAsync();
+
+            return result;
         }
 
         public async Task<LeaveEntitlementDto> GetLeaveEntitlementByIdAsync(long id)
         {
-            var leaveEntitlement = await _context.LeaveEntitlements.FindAsync(id);
-            if (leaveEntitlement == null)
-                return new();
+            var result = await (from le in _context.LeaveEntitlements
+                                where le.LeaveEntitlementId == id
+                                join lt in _context.LeaveTypes on le.LeaveTypeId equals lt.LeaveTypeId into ltJoin
+                                from lt in ltJoin.DefaultIfEmpty()
+                                join et in _context.EmployeeTypes on le.EmpTypeId equals et.EmpTypeId into etJoin
+                                from et in etJoin.DefaultIfEmpty()
+                                select new LeaveEntitlementDto
+                                {
+                                    LeaveEntitlementId = le.LeaveEntitlementId,
+                                    EmpId = le.EmpId,
+                                    LeaveTypeId = le.LeaveTypeId,
+                                    LeaveTypeName = lt != null ? lt.LeaveTypeName : string.Empty,
+                                    EmpTypeId = le.EmpTypeId,
+                                    EmpTypeName = et != null ? et.EmpTypeName : string.Empty,
+                                    Year = le.Year,
+                                    TotalAllocated = le.TotalAllocated,
+                                    TotalUsed = le.TotalUsed,
+                                    IsActive = le.IsActive,
+                                    CreatedBy = le.CreatedBy,
+                                    EditedBy = le.EditedBy,
+                                    CreatedAt = le.CreatedAt,
+                                    UpdatedAt = le.UpdatedAt,
+                                    AuditId = le.AuditId
+                                }).FirstOrDefaultAsync();
 
-            return new LeaveEntitlementDto
-            {
-                LeaveEntitlementId = leaveEntitlement.LeaveEntitlementId,
-                EmpId = leaveEntitlement.EmpId,
-                LeaveTypeId = leaveEntitlement.LeaveTypeId,
-                EmpTypeId = leaveEntitlement.EmpTypeId,
-                Year = leaveEntitlement.Year,
-                TotalAllocated = leaveEntitlement.TotalAllocated,
-                TotalUsed = leaveEntitlement.TotalUsed,
-                CreatedBy = leaveEntitlement.CreatedBy,
-                EditedBy = leaveEntitlement.EditedBy,
-                CreatedAt = leaveEntitlement.CreatedAt,
-                UpdatedAt = leaveEntitlement.UpdatedAt,
-                ReasonId = leaveEntitlement.ReasonId
-            };
+            return result ?? new LeaveEntitlementDto();
         }
 
-        public async Task<LeaveEntitlement> UpdateLeaveEntitlementAsync(LeaveEntitlementDto leaveEntitlementDto)
+        public async Task<LeaveEntitlementDto> UpdateLeaveEntitlementAsync(LeaveEntitlementDto leaveEntitlementDto)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync();
 
@@ -202,23 +219,26 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 leaveEntitlement.TotalAllocated = leaveEntitlementDto.TotalAllocated;
                 leaveEntitlement.TotalUsed = leaveEntitlementDto.TotalUsed;
 
-                leaveEntitlement.ReasonId = reason.AuditId;
+                leaveEntitlement.AuditId = reason.AuditId;
                 leaveEntitlement.EditedBy = leaveEntitlementDto.EditedBy;
                 leaveEntitlement.UpdatedAt = DateTime.UtcNow;
+                leaveEntitlement.IsActive = leaveEntitlementDto.IsActive;
 
                 _context.LeaveEntitlements.Update(leaveEntitlement);
                 _context.AuditLogs.Add(reason);
 
                 await _context.SaveChangesAsync();
 
-                // Update Reason with the generated ReasonId
-                leaveEntitlement.ReasonId = reason.AuditId;
+                // Update Reason with the generated AuditId
+                leaveEntitlement.AuditId = reason.AuditId;
                 _context.LeaveEntitlements.Update(leaveEntitlement);
                 await _context.SaveChangesAsync();
 
                 await transaction.CommitAsync();
 
-                return leaveEntitlement;
+                var updatedRecord = await GetLeaveEntitlementByIdAsync(leaveEntitlement.LeaveEntitlementId);
+
+                return updatedRecord ?? new();
             }
             catch
             {

@@ -1,0 +1,19 @@
+﻿using HRMS_Domain.Models.Entity;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository
+{
+    public interface IQuarterlyGoalsReviewsRepository
+    {
+        Task<bool> GoalsExists(int qId, Guid companyId, string yearRange, CancellationToken cancellationToken = default);
+        Task AddGoal(QuarterlyGoal goal, CancellationToken cancellationToken = default);
+
+        // Reviews 
+        Task<bool> ReviewsExists(int qId, Guid companyId, string yearRange, CancellationToken cancellationToken = default);
+        Task AddReviews(QuarterlyReview review, CancellationToken cancellationToken = default);
+    }
+}

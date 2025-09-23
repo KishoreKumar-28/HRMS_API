@@ -9,6 +9,8 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
 {
     public interface IMRFRepo
     {
+        Task SaveAsync(MrfstatusHistory entity, CancellationToken ct);
+        Task<User?> GetCeoUserAsync(CancellationToken ct = default);
         Task<(IEnumerable<Mrfmaster>, int)> GetMrfMastersAsync(
             int? mrfId, bool? isActive, int pageNo, int pageSize, CancellationToken ct);
 
@@ -17,5 +19,6 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
         Task SaveAsync(Mrfmaster entity, CancellationToken ct);
 
         Task UpdateAsync(Mrfmaster entity, CancellationToken ct);
+        Task<IEnumerable<Mrfmaster>> GetApprovedMrfByHrvpAndCeoAsync(CancellationToken ct = default);
     }
 }

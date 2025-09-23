@@ -13,19 +13,34 @@ namespace HRMS_Infrastructure.Repository.MRF
         {
             _context = context;
         }
+        public async Task<User?> GetCeoUserAsync(CancellationToken ct = default)
+        {
+            return await _context.Users
+                .Include(u => u.Role)
+                .Where(u => u.IsActive == true && u.Role.RoleName == "CEO")
+                .FirstOrDefaultAsync(ct);
+        }
 
         public async Task<(IEnumerable<Mrfmaster>, int)> GetMrfMastersAsync(
-            int? mrfId, bool? isActive, int pageNo, int pageSize, CancellationToken ct)
+    int? mrfId, bool? isActive, int pageNo, int pageSize, CancellationToken ct)
         {
             var query = _context.Mrfmasters
                 .Include(m => m.CreatedByNavigation)
                 .Include(m => m.EditedByNavigation)
                 .Include(m => m.RequestedByNavigation)
-                .Where(m => !isActive.HasValue || m.IsActive == isActive)
+                .Include(m => m.MrfstatusHistories)
+                    .ThenInclude(h => h.Status)
                 .AsQueryable();
 
+          
+            if (isActive.HasValue)
+                query = query.Where(m => m.IsActive == isActive.Value);
             if (mrfId.HasValue && mrfId > 0)
                 query = query.Where(m => m.Mrfid == mrfId);
+
+
+            query = query.Where(m => m.MrfstatusHistories
+                .Any(h => h.Status.StatusAction == "Pending"));
 
             var totalCount = await query.CountAsync(ct);
 
@@ -38,6 +53,7 @@ namespace HRMS_Infrastructure.Repository.MRF
             return (items, totalCount);
         }
 
+
         public async Task<Mrfmaster?> GetByIdAsync(int mrfId, CancellationToken ct)
         {
             return await _context.Mrfmasters
@@ -45,7 +61,11 @@ namespace HRMS_Infrastructure.Repository.MRF
                 .Include(m => m.EditedByNavigation)
                 .FirstOrDefaultAsync(m => m.Mrfid == mrfId, ct);
         }
-
+        public async Task SaveAsync(MrfstatusHistory entity, CancellationToken ct)
+        {
+            _context.MrfstatusHistories.Add(entity);
+            await _context.SaveChangesAsync(ct);
+        }
         public async Task SaveAsync(Mrfmaster entity, CancellationToken ct)
         {
             _context.Mrfmasters.Add(entity);
@@ -57,5 +77,25 @@ namespace HRMS_Infrastructure.Repository.MRF
             _context.Mrfmasters.Update(entity);
             await _context.SaveChangesAsync(ct);
         }
+        public async Task<IEnumerable<Mrfmaster>> GetApprovedMrfByHrvpAndCeoAsync(CancellationToken ct = default)
+        {
+            var query = _context.Mrfmasters
+                .Include(m => m.RequestedByNavigation)
+                .Include(m => m.CreatedByNavigation)
+                .Include(m => m.EditedByNavigation)
+                .Where(m =>
+                    m.MrfstatusHistories.Any(h => h.Status.StatusAction == "Approved"
+                                                  && h.ApprovedByNavigation.Role.RoleName == "HRVP"
+                                                  && h.IsActive == true) &&
+                    m.MrfstatusHistories.Any(h => h.Status.StatusAction == "Approved"
+                                                  && h.ApprovedByNavigation.Role.RoleName == "CEO"
+                                                  && h.IsActive == true))
+                .AsQueryable();
+
+            return await query.ToListAsync(ct);
+        }
+
+
+
     }
 }
