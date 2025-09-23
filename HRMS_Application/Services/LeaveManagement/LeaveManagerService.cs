@@ -24,7 +24,7 @@ namespace HRMS_Application.Services.LeaveManagement
         }
 
 
-        public async Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest)
+        public async Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest, int createdBy)
         {
             // 1. Fetch employee details using employeeId.
             var employee = await _userManagementService.GetUserListAsync(userId: creditLeaveRequest.EmpId);
@@ -51,7 +51,7 @@ namespace HRMS_Application.Services.LeaveManagement
                     Year = (short)DateTime.UtcNow.Year,
                     TotalAllocated = policy.YearlyLeaveLimit,
                     TotalUsed = 0,
-                    CreatedBy = creditLeaveRequest.CreatedBy,
+                    CreatedBy = createdBy,
                     CreatedAt = DateTime.UtcNow,
                     IsActive = true
                 };

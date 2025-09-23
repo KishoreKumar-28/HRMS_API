@@ -42,12 +42,10 @@ namespace HRMS_API.Controllers.LeaveManagement
                 return BadRequest("CreditLeaveRequest cannot be null.");
             }
 
-            if (creditLeaveRequest.CreatedBy <= 0)
-            {
-                creditLeaveRequest.CreatedBy = _user.UserIdInt();
-            }
+            var userId = _user.UserIdInt();
 
-            List<LeaveEntitlementDto>? leaveEntitlements = await _leaveManagerService.CreditEmployeeLeave(creditLeaveRequest);
+            List<LeaveEntitlementDto>? leaveEntitlements = await _leaveManagerService.CreditEmployeeLeave(creditLeaveRequest, userId);
+
             return Ok(leaveEntitlements);
         }
 
