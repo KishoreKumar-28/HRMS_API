@@ -15,9 +15,9 @@ public partial class LeaveEntitlement
 
     public short Year { get; set; }
 
-    public short TotalAllocated { get; set; }
+    public decimal TotalAllocated { get; set; }
 
-    public short TotalUsed { get; set; }
+    public decimal TotalUsed { get; set; }
 
     public bool IsActive { get; set; }
 
