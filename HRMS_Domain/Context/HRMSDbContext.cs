@@ -584,6 +584,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.ExpectedCtc)
                 .HasPrecision(18, 2)
                 .HasColumnName("ExpectedCTC");
+            entity.Property(e => e.Experience).HasDefaultValue(3);
             entity.Property(e => e.Gender).HasMaxLength(20);
             entity.Property(e => e.HighestQualification).HasMaxLength(200);
             entity.Property(e => e.Hrremark).HasColumnName("HRRemark");
