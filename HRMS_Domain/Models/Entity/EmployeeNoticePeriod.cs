@@ -5,7 +5,7 @@ namespace HRMS_Domain.Models.Entity;
 
 public partial class EmployeeNoticePeriod
 {
-    public long EmpNoticeId { get; set; }
+    public int EmpNoticeId { get; set; }
 
     public int? EmpTypeId { get; set; }
 

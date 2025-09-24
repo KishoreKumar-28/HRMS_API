@@ -72,6 +72,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<EmployeeFamily> EmployeeFamilies { get; set; }
 
+    public virtual DbSet<EmployeeNoticePeriod> EmployeeNoticePeriods { get; set; }
+
     public virtual DbSet<EmployeeOtherCourse> EmployeeOtherCourses { get; set; }
 
     public virtual DbSet<EmployeeQualification> EmployeeQualifications { get; set; }
@@ -1099,6 +1101,17 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.UserId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_employeefamily_user");
+        });
+
+        modelBuilder.Entity<EmployeeNoticePeriod>(entity =>
+        {
+            entity.HasKey(e => e.EmpNoticeId).HasName("EmployeeNoticePeriod_pkey");
+
+            entity.ToTable("EmployeeNoticePeriod");
+
+            entity.Property(e => e.EmpNoticeId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
         });
 
         modelBuilder.Entity<EmployeeOtherCourse>(entity =>
