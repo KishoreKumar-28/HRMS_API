@@ -1,5 +1,7 @@
-﻿using HRMS_Domain.Models.DTOs.JWT;
+﻿using HRMS_Domain.Context;
+using HRMS_Domain.Models.DTOs.JWT;
 using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
 using System.Globalization;
 using System.Net;
 using System.Security.Claims;
@@ -9,8 +11,12 @@ namespace HRMS_Domain.Utilities.JWT
     public sealed class CurrentUserAccessor
     {
         private readonly IHttpContextAccessor _http;
-        public CurrentUserAccessor(IHttpContextAccessor http) => _http = http;
-
+        private readonly HRMSDbContext _db;
+        public CurrentUserAccessor(IHttpContextAccessor http, HRMSDbContext db)
+        {
+            _http = http;
+            _db = db;
+        }
         public ClaimsPrincipal? User => _http.HttpContext?.User;
 
         public string? UserId =>
@@ -87,6 +93,20 @@ namespace HRMS_Domain.Utilities.JWT
             if (string.IsNullOrWhiteSpace(rep)) return null;
 
             return int.TryParse(rep, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id) ? id : null;
+        }
+        public async Task<bool> HasPermissionAsync(int userId, string requiredPermission, CancellationToken ct = default)
+        {
+            if (Roles.Contains("Super Admin"))
+                return true;
+
+            var query = from ur in _db.Users
+                        join rp in _db.RolePermissions on ur.RoleId equals rp.RoleId
+                        join p in _db.Permissions on rp.PermissionId equals p.PermissionId
+                        where ur.UserId == userId && p.IsActive && rp.IsActive
+                        select p.PermissionName;
+
+            var permissions = await query.Distinct().ToListAsync(ct);
+            return permissions.Contains(requiredPermission, StringComparer.OrdinalIgnoreCase);
         }
 
         public string? CompanyName => User?.FindFirst(JwtClaims.CompanyName)?.Value;

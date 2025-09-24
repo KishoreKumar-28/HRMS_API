@@ -2,6 +2,8 @@
 using HRMS_Application.Services.UserManagement;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Infrastructure.Interfaces.StatusRepo;
+using HRMS_Infrastructure.Repository.StatusRepo;
 using HRMS_Infrastructure.Repository.Audit;
 using HRMS_Infrastructure.Repository.UserManagement;
 using Microsoft.EntityFrameworkCore;
@@ -20,7 +22,7 @@ namespace HRMS_UnitTests.Application.UserManagement
         private static readonly object _fileLock = new();
         private readonly HRMSDbContext _dbContext;
         private readonly MembershipService _membershipService;
-
+        private readonly IStatusRepository _statusRepository;
         private static readonly string SolutionRoot =
             Directory.GetParent(AppContext.BaseDirectory)!.Parent!.Parent!.Parent!.FullName;
 
@@ -66,8 +68,8 @@ namespace HRMS_UnitTests.Application.UserManagement
 
             var repo = new MembershipRepo(_dbContext);
             var auditRepo = new AuditRepository(_dbContext);
-
-            _membershipService = new MembershipService(repo, auditRepo);
+            var statusRepo = new StatusRepository(_dbContext);
+            _membershipService = new MembershipService(repo, auditRepo, statusRepo);
         }
 
         private async Task LogResult(string testName, bool passed, object inputData, int statusCode, string? errorMessage = null)

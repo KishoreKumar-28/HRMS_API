@@ -71,7 +71,7 @@ namespace HRMS_UnitTests.Application.UserManagement
             var repo = new PersonalDataRepo(_dbContext);
             var auditRepo = new AuditRepository(_dbContext);
             var fakeHttpContext = new FakeHttpContextAccessor(7, "Muralitharan", "Admin");
-            var currentUser = new CurrentUserAccessor(fakeHttpContext);
+            var currentUser = new CurrentUserAccessor(fakeHttpContext, _dbContext);
 
             _personalDataService = new PersonalDataService(repo, auditRepo, currentUser);
         }
@@ -291,5 +291,50 @@ namespace HRMS_UnitTests.Application.UserManagement
                 throw;
             }
         }
+
+        [Theory]
+        [InlineData(null, null, null, true, 1, 2)] // page 1, size 2, active only
+        public async Task GetPersonalDataListPagedAsync_Positive_ShouldReturn200(
+    string? searchText,
+    int? userId,
+    int? personalId,
+    bool? isActive,
+    int pageNo,
+    int pageSize)
+        {
+            try
+            {
+                // Act
+                var result = await _personalDataService.GetPersonalDataListPagedAsync(
+                    searchText,
+                    userId,
+                    personalId,
+                    isActive,
+                    pageNo,
+                    pageSize,
+                    default);
+
+                // Assert
+                result.Should().NotBeNull();
+                result.Items.Should().NotBeEmpty();
+                result.PageNo.Should().Be(pageNo);
+                result.PageSize.Should().Be(pageSize);
+
+                await LogResult(nameof(GetPersonalDataListPagedAsync_Positive_ShouldReturn200),
+                    true,
+                    new { searchText, userId, personalId, isActive, pageNo, pageSize },
+                    200);
+            }
+            catch (Exception ex)
+            {
+                await LogResult(nameof(GetPersonalDataListPagedAsync_Positive_ShouldReturn200),
+                    false,
+                    new { searchText, userId, personalId, isActive, pageNo, pageSize },
+                    500,
+                    ex.Message);
+                throw;
+            }
+        }
+
     }
 }

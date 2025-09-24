@@ -1,54 +1,43 @@
 ﻿using HRMS_Application.Interfaces.UserManagement.CoreSkillsService;
+using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.CoreSkills;
+using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
 
 namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
 {
     [Authorize]
-    [Route("api/[controller]")]
+    [Route("api/coreskills")]
     [ApiController]
     public class CoreSkillsController : ControllerBase
     {
         private readonly ICoreSkillsService _service;
         private readonly CurrentUserAccessor _user;
-        public CoreSkillsController(ICoreSkillsService service, CurrentUserAccessor user)
+        private readonly PermissionSettings _options;
+        public CoreSkillsController(ICoreSkillsService service, CurrentUserAccessor user, IOptions<PermissionSettings> options)
         {
             _service = service;
             _user = user;
+            _options = options.Value;
         }
+        
 
-        [HttpGet]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Get([FromQuery] int? skillId, CancellationToken cancellationToken = default)
-        {
-            var userId = _user.UserIdInt();
-
-            if (userId <= 0)
-            {
-                return Unauthorized("Invalid user information in token.");
-            }
-
-            var skills = await _service.GetCoreSkills(userId, skillId, cancellationToken);
-            if (skills == null || !skills.Any())
-            {
-                return NotFound("No core skills found.");
-            }
-            return Ok(skills);
-        }
+        /// <summary>
+        /// Add CoreSkill by User
+        /// </summary>
 
         [HttpPost]
-        [Authorize]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Add([FromBody] CoreSkillsDto dto, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> AddCoreSkill([FromBody] CoreSkillsDto dto, CancellationToken cancellationToken = default)
         {
             if (dto == null)
             {
@@ -59,12 +48,28 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            await _service.AddCoreSkill(dto, userId, cancellationToken);
+
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
+            {
+                if (dto.UserId == userId)
+                {
+                    await _service.AddCoreSkill(dto, userId);
+                }
+            }
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
+            {
+                await _service.AddCoreSkill(dto, userId);
+            }            
             return StatusCode(StatusCodes.Status201Created);
         }
+              
+
+        /// <summary>
+        /// Update Core Skills by own User as well as Hr
+        /// </summary>
 
         [HttpPut]
-        [Authorize]
+        [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -80,17 +85,32 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
             {
                 return Unauthorized("Invalid user information in token.");
             }
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
+            {
+                if (dto.UserId == userId)
+                {
+                    await _service.AddCoreSkill(dto, userId);
+                }
+            }
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
+            {
+                await _service.AddCoreSkill(dto, userId);
+            }
             await _service.UpdateCoreSkill(dto, userId, cancellationToken);
             return Ok();
         }
 
-        [HttpDelete]
-        [Authorize]
+        /// <summary>
+        /// Delete Core Skills by User
+        /// </summary>
+
+        [HttpDelete]        
+        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Delete([FromQuery] int skillId, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> Delete([FromQuery] int skillId, [FromQuery] string reasonText, CancellationToken cancellationToken = default)
         {
             if (skillId <= 0)
             {
@@ -101,12 +121,26 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            await _service.DeleteCoreSkill(skillId, userId, cancellationToken);
-            return Ok();
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
+            {
+                await _service.DeleteCoreSkill(skillId, userId, reasonText, cancellationToken);
+            }
+
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, cancellationToken))
+            {
+                await _service.DeleteCoreSkill(skillId, userId, reasonText, cancellationToken);
+            }
+            
+            return NoContent();
         }
 
-        [HttpPatch]
-        [Authorize(Roles = "HR Manager")]
+        /// <summary>
+        /// patch Core Skills status by HR
+        /// </summary>
+
+
+        [HttpPatch("status")]
+        [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -126,23 +160,55 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            await _service.UpdateCoreSkillStatus(skillId, statusId, userId, cancellationToken);
+
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
+            {
+                await _service.UpdateCoreSkillStatus(skillId, statusId, userId, cancellationToken);
+            }
+            
             return Ok();
         }
 
-        [HttpGet("by-status")]
-        [Authorize(Roles = "HR Manager")]
+        /// <summary>
+        /// Get Core Skills list by status and user's by HR
+        /// </summary>
+
+        [HttpGet]
+        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
-        public async Task<IActionResult> GetCoreSkillByStatus([FromQuery] int? skillId, [FromQuery] int statusId, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> GetCoreSkillByStatus([FromQuery] int? skillId, [FromQuery] int? targetUserId, [FromQuery] string? searchText, [FromQuery] int pageNo =1 , int pageSize = 10,  CancellationToken cancellationToken = default)
         {
-            if (statusId <= 0)
+            var callerUserId = _user.UserIdInt();
+
+            if (callerUserId <= 0)
             {
-                return BadRequest("Invalid statusId.");
+                return Unauthorized("Invalid user information in token.");
             }
-            var data = await _service.GetCoreSkillByStatus(skillId, statusId, _user.UserIdInt(), cancellationToken);
-            return Ok(data);
+
+            // HR flow → ManageCoreSkills
+            if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ManageHr, cancellationToken))
+            {
+                var data = await _service.GetCoreSkillsAsync(
+                    callerUserId, skillId, targetUserId, searchText, pageNo, pageSize, cancellationToken);
+
+                return Ok(data);
+            }
+            
+            else if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ViewOwn, cancellationToken))
+            {
+                // User cannot pass targetUserId
+                if (targetUserId.HasValue && targetUserId.Value > 0)
+                    return Forbid("You are not allowed to filter by targetUserId.");
+
+                var data = await _service.GetCoreSkillsAsync(
+                    callerUserId, skillId, null, searchText, pageNo, pageSize, cancellationToken);
+
+                return Ok(data);
+            }
+
+            return Forbid();
         }
     }
 }

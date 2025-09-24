@@ -61,7 +61,12 @@ namespace HRMS_API.Controllers
         /// <summary>  
         /// Refreshes the authentication tokens using the provided refresh token or the one stored in cookies.  
         /// </summary>  
-        [HttpPost("refresh")]        [AllowAnonymous]        [EnableRateLimiting(PolicyNames.SlidingPerIp)]        [ProducesResponseType(StatusCodes.Status200OK)]        [ProducesResponseType(StatusCodes.Status429TooManyRequests)]        public async Task<IActionResult> Refresh([FromBody] RefreshRequest req, CancellationToken ct)
+        [HttpPost("refresh")]
+        [AllowAnonymous]
+        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+        public async Task<IActionResult> Refresh([FromBody] RefreshRequest req, CancellationToken ct)
         {
             var fromCookie = Request.Cookies.TryGetValue("hrms_refresh", out var cookieVal) ? cookieVal : null;
             var raw = string.IsNullOrWhiteSpace(req?.refreshToken) ? fromCookie : req!.refreshToken;
@@ -85,7 +90,8 @@ namespace HRMS_API.Controllers
                 refreshToken = refresh,
                 refreshTokenExpiresAt = refreshExp
             });
-        }
+        }
+
         /// <summary>  
         /// Logs out the current user by revoking the refresh token and deleting the associated cookie.  
         /// </summary>  
@@ -134,24 +140,28 @@ namespace HRMS_API.Controllers
 
             return NoContent();
         }
-
         /// <summary>  
-        /// Retrieves information about the currently logged-in user.  
+        /// Retrieves information about the currently logged-in user including roles and permissions.  
         /// </summary>  
         [Authorize]
         [HttpGet("me")]
         [ProducesResponseType(StatusCodes.Status200OK)]
-        public IActionResult Me()
+        public async Task<IActionResult> Me(CancellationToken ct)
         {
+            if (_me.UserId is null)
+                return Unauthorized();
+
             AppLogger.Debug($"AuthController.Me | User={_me.UserId}, IP={_me.IpAddress}, UA={_me.UserAgent}");
+
+            var permissions = await _auth.GetUserPermissionsAsync(int.Parse(_me.UserId), ct);
+
             return Ok(new
             {
                 userId = _me.UserId,
                 userName = _me.UserName,
                 email = _me.Email,
                 roles = _me.Roles,
-                ipAddress = _me.IpAddress,
-                userAgent = _me.UserAgent
+                permissions
             });
         }
 

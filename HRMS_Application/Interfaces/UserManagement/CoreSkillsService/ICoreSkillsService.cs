@@ -1,5 +1,6 @@
 ﻿using HRMS_Domain.Models.DTOs.CoreSkills;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Pagination;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -12,9 +13,16 @@ namespace HRMS_Application.Interfaces.UserManagement.CoreSkillsService
     {
         Task AddCoreSkill(CoreSkillsDto dto, int userId, CancellationToken cancellationToken = default);
         Task UpdateCoreSkill(CoreSkillsDto dto, int userId, CancellationToken cancellationToken = default);
-        Task<IEnumerable<CoreSkillsGetDto>> GetCoreSkills(int userId, int? skillId = null, CancellationToken cancellationToken = default);
-        Task DeleteCoreSkill(int skillId, int userId, CancellationToken cancellationToken = default);
+        Task DeleteCoreSkill(int skillId, int userId, string reasonText, CancellationToken cancellationToken = default);
         Task UpdateCoreSkillStatus(int skillId, int statusId, int userId, CancellationToken cancellationToken = default);
-        Task<IEnumerable<CoreSkill>> GetCoreSkillByStatus(int? skillId, int statusId, int userId, CancellationToken cancellationToken = default);
+
+        Task<PagedResult<CoreSkillsGetDto>> GetCoreSkillsAsync(
+        int userId,
+        int? skillId = null,
+        int? targetUserId = null,
+        string? searchText = null,
+        int pageNo = 1,
+        int pageSize = 10,
+        CancellationToken ct = default);
     }
 }

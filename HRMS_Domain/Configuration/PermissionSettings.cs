@@ -1,0 +1,44 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace HRMS_Domain.Configuration
+{
+    /// <summary>
+    /// Strongly typed configuration for permissions.
+    /// </summary>
+    public class PermissionSettings
+    {
+        public AttendancePermissions Attendance { get; set; } = new();
+        public UserManagementPermissions UserManagement { get; set; } = new();
+    }
+
+    public class AttendancePermissions
+    {
+        public string ViewMasters { get; set; } = string.Empty;
+        public string ManageMasters { get; set; } = string.Empty;
+        public string PunchesUse { get; set; } = string.Empty;
+        public string PunchesView { get; set; } = string.Empty;
+        public string ViewPolicies { get; set; } = string.Empty;
+        public string ManagePolicies { get; set; } = string.Empty;
+        public string RegularizationView { get; set; } = string.Empty;
+        public string RegularizationViewOwn { get; set; } = string.Empty;
+        public string RegularizationApply { get; set; } = string.Empty;
+        public string RegularizationReview { get; set; } = string.Empty;
+        public string EmployeePolicyView { get; set; } = string.Empty;
+        public string EmployeePolicyManage { get; set; } = string.Empty;
+
+    }
+
+    public class UserManagementPermissions
+    {
+        public string ViewUsers { get; set; } = string.Empty;
+        public string ManageUsers { get; set; } = string.Empty;
+
+        public string ManageHr { get; set; } = string.Empty;
+
+        public string ViewOwn { get; set; } = string.Empty;
+    }
+}

@@ -7,6 +7,8 @@ using HRMS_Infrastructure.Interfaces.Audit;
 using System.Text.Json;
 using HRMS_Infrastructure.Interfaces.UserManagement.CoreSkillsRepository;
 using HRMS_Application.Interfaces.UserManagement.CoreSkillsService;
+using Microsoft.EntityFrameworkCore;
+using HRMS_Domain.Utilities.Pagination;
 
 namespace HRMS_Application.Services.UserManagement.CoreSkillsService
 {
@@ -37,7 +39,7 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
                 LevelOfProficiency = dto.LevelOfProficiency,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow,
-                UserId = userId,
+                UserId = dto.UserId,
                 IsActive = true,
                 StatusId = pendingStatus.StatusId
             };
@@ -76,6 +78,7 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
             entity.Notes = dto.Notes;
             entity.LevelOfProficiency = dto.LevelOfProficiency;
             entity.EditedBy = userId;
+            entity.UserId = dto.UserId;
             entity.EditedAt = DateTime.UtcNow;
 
             await _repo.UpdateAsync(entity, ct);
@@ -85,7 +88,7 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
                 entity.SkillId.ToString(),
                 oldValue,
                 entity,
-                "Core Skill Updated",
+                dto.ReasonToEdit ?? "Core Skill Updated",
                 userId,
                 ct);
 
@@ -95,24 +98,9 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
             AppLogger.Info($"CoreSkillsService.UpdateCoreSkill | Id={dto.SkillId} User={userId}");
         }
 
-        public async Task<IEnumerable<CoreSkillsGetDto>> GetCoreSkills(int userId, int? skillId, CancellationToken ct = default)
-        {
-            var entities = await _repo.GetByUserAsync(userId, skillId, ct);
+   
 
-            return entities.Select(e => new CoreSkillsGetDto
-            {
-                SkillId = e.SkillId,
-                SkillName = e.SkillName,
-                Notes = e.Notes,
-                LevelOfProficiency = e.LevelOfProficiency,
-                CreatedAt = e.CreatedAt,
-                EditedAt = e.EditedAt,
-                IsActive = e.IsActive,
-                StatusId = e.StatusId
-            });
-        }
-
-        public async Task DeleteCoreSkill(int skillId, int userId, CancellationToken ct = default)
+        public async Task DeleteCoreSkill(int skillId, int userId, string reasonText, CancellationToken ct = default)
         {
             var entity = await _repo.GetByIdAsync(skillId, ct)
                          ?? throw new KeyNotFoundException("Core Skill not found.");
@@ -133,7 +121,7 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
                 entity.SkillId.ToString(),
                 oldValue,
                 entity,
-                "Core Skill Deleted (Soft Delete)",
+                string.IsNullOrWhiteSpace(reasonText) ? "Core Skill Deleted (Soft Delete)" : reasonText,
                 userId,
                 ct);
 
@@ -143,6 +131,7 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
             AppLogger.Warn($"CoreSkillsService.DeleteCoreSkill | Id={skillId} User={userId}");
         }
 
+        // hr
         public async Task UpdateCoreSkillStatus(int skillId, int statusId, int userId, CancellationToken ct = default)
         {
             Guard.Positive(skillId, nameof(skillId));
@@ -174,9 +163,44 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
             AppLogger.Info($"CoreSkillsService.UpdateCoreSkillStatus | Id={skillId} Status={statusId} User={userId}");
         }
 
-        public Task<IEnumerable<CoreSkill>> GetCoreSkillByStatus(int? skillId, int statusId, int userId, CancellationToken ct = default)
+        // hr       
+        public async Task<PagedResult<CoreSkillsGetDto>> GetCoreSkillsAsync(
+        int userId,
+        int? skillId = null,
+        int? targetUserId = null,
+        string? searchText = null,
+        int pageNo = 1,
+        int pageSize = 10,
+        CancellationToken ct = default)
         {
-            return _repo.GetByStatusAsync(statusId, skillId, ct);
+            var (skills, totalCount) = await _repo.GetCoreSkillsAsync(
+                userId, skillId, targetUserId, searchText, pageNo, pageSize, ct);
+
+            var result = skills.Select(s => new CoreSkillsGetDto
+            {
+                SkillId = s.SkillId,
+                SkillName = s.SkillName,
+                Notes = s.Notes,
+                LevelOfProficiency = s.LevelOfProficiency,
+                CreatedAt = s.CreatedAt,
+                EditedAt = s.EditedAt,
+                IsActive = s.IsActive,
+                StatusId = s.StatusId,
+                StatusName = s.Status?.StatusAction,
+                CreatedByName = s.CreatedByNavigation?.UserName,
+                EditedByName = s.EditedByNavigation?.UserName,
+                UserName = s.User?.UserName
+            });
+
+            return new PagedResult<CoreSkillsGetDto>
+            {
+                Items = result,
+                TotalCount = totalCount,
+                PageNo = pageNo,
+                PageSize = pageSize
+            };
         }
+
+
     }
 }

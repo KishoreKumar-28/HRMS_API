@@ -2,9 +2,11 @@
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.CertificationCourse;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement.CertificationCourse;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -18,11 +20,13 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
     {
         private readonly ICertificationCourseRepository _repo;
         private readonly IAuditRepository _audit;
+        private readonly CurrentUserAccessor _user;
 
-        public CertificationCourseService(ICertificationCourseRepository repository, IAuditRepository audit)
+        public CertificationCourseService(ICertificationCourseRepository repository, IAuditRepository audit, CurrentUserAccessor user)
         {
             _repo = repository;
             _audit = audit;
+            _user = user;
         }
 
         public async Task AddCertificationCourse(CertificationCourseDto dto, int userId, CancellationToken cancellationToken = default)
@@ -31,19 +35,7 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
             {
                 throw new ArgumentNullException(nameof(dto));
             }
-
-            int user = dto.UserId.HasValue && dto.UserId.Value > 0 ? dto.UserId.Value : userId;
-
-            if (dto.UserId.HasValue && dto.UserId.Value > 0)
-            {
-                bool exists = await _repo.IsActiveUserExists(user, cancellationToken);
-                if (!exists)
-                {
-                    throw new InvalidOperationException(
-                        $"User with ID {user} does not exist or is inactive.");
-                }
-            }
-
+           
             if (string.IsNullOrWhiteSpace(dto.CertificationCourseName))
                 throw new ArgumentException("Certification course name cannot be empty or whitespace.");
             if (string.IsNullOrWhiteSpace(dto.InstituteName))
@@ -65,8 +57,8 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
                 YearOfPassing = dto.YearOfPassing,
                 CourseAppraisal = dto.CourseAppraisal,
                 Status = true,
-                UserId = user,
                 CreatedBy = userId,
+                UserId = dto.UserId,
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true
             };
@@ -98,57 +90,18 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
             course.YearOfPassing = dto.YearOfPassing;
             course.CourseAppraisal = dto.CourseAppraisal;            
             course.EditedBy = userId;
+            course.UserId = dto.UserId;
             course.EditedAt = DateTime.UtcNow;
 
             var newValue = JsonSerializer.Serialize(course);
 
-            var auditlog = await _audit.AddAsync(TableConstants.CertificationCourse, course.CourseId.ToString(), oldValue, newValue, "Certification Course Updated", userId);
+            var auditlog = await _audit.AddAsync(TableConstants.CertificationCourse, course.CourseId.ToString(), oldValue, newValue, dto.ReasonToEdit ?? "Certification Course Updated", userId);
             course.ReasonId = auditlog;
 
             await _repo.UpdateCertificationCourse(course, userId, cancellationToken);
         }
-
-        public async Task<PagedResult<CertificationCourseGetDto>> GetCertificationCourses(
-    int userId,
-    int? courseId = null,
-    int pageNo = 1,
-    int pageSize = 10,
-    CancellationToken cancellationToken = default)
-        {
-            var (courses, totalCount) = await _repo.GetCertificationCourses(
-                userId, courseId, pageNo, pageSize, cancellationToken);
-
-            var result = courses.Select(course => new CertificationCourseGetDto
-            {
-                CourseId = course.CourseId,
-                CertificationCourseName = course.CertificationCourseName,
-                IsCertification = course.IsCertification,
-                Institute = course.Institute,
-                InstituteName = course.InstituteName,
-                ValidUpto = course.ValidUpto,
-                YearOfPassing = course.YearOfPassing,
-                CourseAppraisal = course.CourseAppraisal,
-                StatusId = course.StatusId,
-                StatusName = course.StatusNavigation?.StatusAction,
-                CreatedAt = course.CreatedAt,
-                EditedAt = course.EditedAt,
-                IsActive = course.IsActive,
-                CreatedByName = course.CreatedByNavigation?.UserName,
-                EditedByName = course.EditedByNavigation?.UserName,
-                UserName = course.User?.UserName
-            });
-
-            return new PagedResult<CertificationCourseGetDto>
-            {
-                Items = result,
-                TotalCount = totalCount,
-                PageNo = pageNo,
-                PageSize = pageSize
-            };
-
-        }
-
-        public async Task DeleteCertificationCourse(int courseId, int userId, CancellationToken cancellationToken = default)
+    
+        public async Task DeleteCertificationCourse(int courseId, int userId, string reasonText, CancellationToken cancellationToken = default)
         {
             if(courseId == 0)
             {
@@ -161,21 +114,17 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
             {
                 throw new KeyNotFoundException("Certification course not found.");
             }
-
-            if (course.UserId != userId)
-            {
-                throw new UnauthorizedAccessException("You can only delete your own certification courses.");
-            }
+            
 
             var oldValue = JsonSerializer.Serialize(course);
 
             course.IsActive = false;
-            course.EditedBy = userId;
+            course.EditedBy = userId;           
             course.EditedAt = DateTime.UtcNow;
 
             var newValue = JsonSerializer.Serialize(course);
 
-            var auditlog = await _audit.AddAsync(TableConstants.CertificationCourse, course.CourseId.ToString(), oldValue, newValue, "Certification Course Deleted (Soft Delete)", userId);
+            var auditlog = await _audit.AddAsync(TableConstants.CertificationCourse, course.CourseId.ToString(), oldValue, newValue, string.IsNullOrWhiteSpace(reasonText) ? "Soft deleted passport data" : reasonText, userId);
 
             await _repo.DeleteCertificationCourse(course, userId, cancellationToken);
         }
@@ -239,46 +188,37 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
             await _repo.UpdateCertificationCourseStatus(courseId, statusId, userId, cancellationToken);
         }
 
-        // HR use
-        public async Task<IEnumerable<HRMS_Domain.Models.Entity.CertificationCourse>> GetCertificationCoursesByStatus(int? courseId, int statusId, int userId, CancellationToken cancellationToken = default)
+        // HR and user use               
+        public async Task<PagedResult<CertificationCourseGetDto>> GetCertificationCoursesAsync(
+        int userId,
+        int? courseId = null,
+        int? targetUserId = null,
+        string? searchText = null,
+        int pageNo = 1,
+        int pageSize = 10,
+        CancellationToken cancellationToken = default)
         {
-            if(statusId <= 0)
+            var (courses, totalCount) = await _repo.GetCertificationCoursesAsync(
+                userId, courseId, targetUserId, searchText, pageNo, pageSize, cancellationToken);
+
+            var result = courses.Select(c => new CertificationCourseGetDto
             {
-                throw new ArgumentException("Invalid status ID.", nameof(statusId));
-            }
-
-            return await _repo.GetCertificationCoursesByStatus(courseId, statusId, userId, cancellationToken);
-        }
-
-        public async Task<PagedResult<CertificationCourseGetDto>> GetCertificationCoursesCombined(
-    int? userId = null,
-    int? statusId = null,
-    int? courseId = null,
-    int pageNo = 1,
-    int pageSize = 10,
-    CancellationToken cancellationToken = default)
-        {
-            var (courses, totalCount) = await _repo.GetCertificationCoursesCombined(
-                userId, statusId, courseId, pageNo, pageSize, cancellationToken);
-
-            var result = courses.Select(course => new CertificationCourseGetDto
-            {
-                CourseId = course.CourseId,
-                CertificationCourseName = course.CertificationCourseName,
-                IsCertification = course.IsCertification,
-                Institute = course.Institute,
-                InstituteName = course.InstituteName,
-                ValidUpto = course.ValidUpto,
-                YearOfPassing = course.YearOfPassing,
-                CourseAppraisal = course.CourseAppraisal,
-                StatusId = course.StatusId,
-                StatusName = course.StatusNavigation?.StatusAction,
-                CreatedAt = course.CreatedAt,
-                EditedAt = course.EditedAt,
-                IsActive = course.IsActive,
-                CreatedByName = course.CreatedByNavigation?.UserName,
-                EditedByName = course.EditedByNavigation?.UserName,
-                UserName = course.User?.UserName
+                CourseId = c.CourseId,
+                CertificationCourseName = c.CertificationCourseName,
+                IsCertification = c.IsCertification,
+                Institute = c.Institute,
+                InstituteName = c.InstituteName,
+                ValidUpto = c.ValidUpto,
+                YearOfPassing = c.YearOfPassing,
+                CourseAppraisal = c.CourseAppraisal,
+                StatusId = c.StatusId,
+                StatusName = c.StatusNavigation?.StatusAction,
+                CreatedAt = c.CreatedAt,
+                EditedAt = c.EditedAt,
+                IsActive = c.IsActive,
+                CreatedByName = c.CreatedByNavigation?.UserName,
+                EditedByName = c.EditedByNavigation?.UserName,
+                UserName = c.User?.UserName
             });
 
             return new PagedResult<CertificationCourseGetDto>
@@ -289,6 +229,9 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
                 PageSize = pageSize
             };
         }
+
+
+
 
     }
 }

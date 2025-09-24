@@ -145,13 +145,15 @@ namespace HRMS_Application.Services.Events
             {
                 EventId = entity.EventId,
                 CompanyId = entity.CompanyId,
-                BranchId = entity.BranchId,
+                BranchId = (short)entity.BranchId,
                 UserId = entity.UserId ?? 0,
                 Title = entity.Title,
                 Description = entity.Description,
                 EventType = entity.EventType,
                 MediaUrl = entity.MediaUrl,
-                IsActive = entity.IsActive ?? true
+                IsActive = entity.IsActive ?? true,
+                CreatedBy = (int)entity.CreatedBy,
+                CreatedAt = (DateTime)entity.CreatedAt,
             };
         }
 
@@ -168,11 +170,13 @@ namespace HRMS_Application.Services.Events
             {
                 EventId = entity.EventId,
                 CompanyId = entity.CompanyId,
-                BranchId = entity.BranchId,
+                BranchId = (short)entity.BranchId,
+                CreatedBy = (int)entity.CreatedBy,
                 UserId = entity.UserId ?? 0,
                 Title = entity.Title,
                 Description = entity.Description,
                 EventType = entity.EventType,
+                CreatedAt = (DateTime)entity.CreatedAt,
                 MediaUrl = entity.MediaUrl,
                 IsActive = entity.IsActive ?? true
             });

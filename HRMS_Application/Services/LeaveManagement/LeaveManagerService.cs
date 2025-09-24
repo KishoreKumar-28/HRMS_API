@@ -24,7 +24,7 @@ namespace HRMS_Application.Services.LeaveManagement
         }
 
 
-        public async Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest)
+        public async Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest, int createdBy)
         {
             // 1. Fetch employee details using employeeId.
             var employee = await _userManagementService.GetUserListAsync(userId: creditLeaveRequest.EmpId);
@@ -51,8 +51,9 @@ namespace HRMS_Application.Services.LeaveManagement
                     Year = (short)DateTime.UtcNow.Year,
                     TotalAllocated = policy.YearlyLeaveLimit,
                     TotalUsed = 0,
-                    CreatedBy = creditLeaveRequest.CreatedBy,
-                    CreatedAt = DateTime.UtcNow
+                    CreatedBy = createdBy,
+                    CreatedAt = DateTime.UtcNow,
+                    IsActive = true
                 };
                 await _leaveEntitlementService.CreateLeaveEntitlementAsync(newEntitlementDto);
             }
@@ -64,7 +65,7 @@ namespace HRMS_Application.Services.LeaveManagement
             // TODO: 5. Notify the employee about their updated leave entitlements
         }
 
-        public async Task<LeaveValidationResult> ApplyLeave(ApplyLeaveRequest applyLeaveRequest)
+        public async Task<LeaveValidationResult> ApplyLeave(ApplyLeaveRequest applyLeaveRequest, int createdBy)
         {
             DateTime fromDateTime = applyLeaveRequest.FromDate.ToDateTime(TimeOnly.MinValue);
             DateTime toDateTime = applyLeaveRequest.ToDate.ToDateTime(TimeOnly.MinValue);
@@ -73,11 +74,7 @@ namespace HRMS_Application.Services.LeaveManagement
             if (string.IsNullOrWhiteSpace(applyLeaveRequest.LeaveReason) || applyLeaveRequest.LeaveReason.Length < 3)
                 return LeaveValidationResult.Invalid("Invalid leave reason.");
 
-            int numberOfDays = (toDateTime - fromDateTime).Days + 1;
-            if (applyLeaveRequest.NumberOfDays != numberOfDays)
-                return LeaveValidationResult.Invalid("Number of days is incorrect.");
-
-            LeaveValidationResult canApply = await CanApplyLeave(applyLeaveRequest.EmpId, applyLeaveRequest.FromDate, applyLeaveRequest.ToDate, applyLeaveRequest.LeaveTypeId);
+            LeaveValidationResult canApply = await CanApplyLeave(applyLeaveRequest.EmpId, applyLeaveRequest.FromDate, applyLeaveRequest.FromLeaveDayPart, applyLeaveRequest.ToDate, applyLeaveRequest.LeaveTypeId, applyLeaveRequest.NumberOfDays, applyLeaveRequest.ToLeaveDayPart);
 
             // TODO: Validate any required attachments or documentation for certain leave types (e.g., medical certificate for sick leave).
 
@@ -85,17 +82,22 @@ namespace HRMS_Application.Services.LeaveManagement
             if (!canApply.CanApply)
                 return canApply;
 
+            // Calculate number of days including both start and end dates with leave day parts
+            var numberOfDays = await CalculateLeaveDays(applyLeaveRequest.FromDate, applyLeaveRequest.FromLeaveDayPart, applyLeaveRequest.ToDate, applyLeaveRequest.ToLeaveDayPart);
+
             LeaveTransactionDto leaveTransaction = new()
             {
                 EmpId = applyLeaveRequest.EmpId,
                 LeaveTypeId = applyLeaveRequest.LeaveTypeId,
                 FromDate = applyLeaveRequest.FromDate,
+                FromLeaveDayPart = applyLeaveRequest.FromLeaveDayPart,
                 ToDate = applyLeaveRequest.ToDate,
-                NumberOfDays = (short)numberOfDays,
+                ToLeaveDayPart = applyLeaveRequest.ToLeaveDayPart,
+                NumberOfDays = numberOfDays,
                 LeaveReason = applyLeaveRequest.LeaveReason,
                 LeaveDetail = applyLeaveRequest.LeaveDetail,
                 LeaveStatus = (int)LeaveStatus.Pending, // Pending Approval
-                CreatedBy = applyLeaveRequest.CreatedBy,
+                CreatedBy = createdBy,
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true
             };
@@ -109,7 +111,7 @@ namespace HRMS_Application.Services.LeaveManagement
             return result;
         }
 
-        public async Task<LeaveValidationResult> CanApplyLeave(int empId, DateOnly startDate, DateOnly endDate, int leaveTypeId)
+        public async Task<LeaveValidationResult> CanApplyLeave(int empId, DateOnly startDate, int fromLeaveDayPart, DateOnly endDate, int leaveTypeId, decimal numberOfDays, int? toLeaveDayPart)
         {
             DateTime startDateTime = startDate.ToDateTime(TimeOnly.MinValue);
             DateTime endDateTime = endDate.ToDateTime(TimeOnly.MinValue);
@@ -126,6 +128,36 @@ namespace HRMS_Application.Services.LeaveManagement
             if (startDateTime > endDateTime || startDateTime < DateTime.UtcNow.Date)
                 return LeaveValidationResult.Invalid("Invalid leave range.");
 
+            // Validate LeaveDayPart
+            if (!Enum.IsDefined(typeof(LeaveDayPart), fromLeaveDayPart) || (toLeaveDayPart.HasValue && !Enum.IsDefined(typeof(LeaveDayPart), toLeaveDayPart.Value)))
+                return LeaveValidationResult.Invalid("Invalid leave day parts.");
+
+            // If FromLeaveDayPart is FirstHalf the startDate and endDate date should be the same
+            if (fromLeaveDayPart == (int)LeaveDayPart.FirstHalf && startDate != endDate)
+            {
+                return LeaveValidationResult.Invalid("FirstHalf leave must be taken on the same day.");
+            }
+
+            // If FromLeaveDayPart is SecondHalf the toLeaveDayPart must be FirstHalf or Full Day
+            if (fromLeaveDayPart == (int)LeaveDayPart.SecondHalf && toLeaveDayPart.HasValue && toLeaveDayPart != (int)LeaveDayPart.FirstHalf && toLeaveDayPart != (int)LeaveDayPart.FullDay)
+            {
+                return LeaveValidationResult.Invalid("SecondHalf leave must be followed by FirstHalf or FullDay leave.");
+            }
+
+            // If FromLeaveDayPart is FullDay the toLeaveDayPart must be FirstHalf or FullDay
+            if (fromLeaveDayPart == (int)LeaveDayPart.FullDay && toLeaveDayPart.HasValue && toLeaveDayPart != (int)LeaveDayPart.FirstHalf && toLeaveDayPart != (int)LeaveDayPart.FullDay)
+            {
+                return LeaveValidationResult.Invalid("FullDay leave must be followed by FirstHalf or FullDay leave.");
+            }
+
+            // Validate number of days including both start and end dates with leave day parts
+            var calculatedNumberOfDays = await CalculateLeaveDays(startDate, fromLeaveDayPart, endDate, toLeaveDayPart);
+
+            if (numberOfDays != calculatedNumberOfDays)
+            {
+                return LeaveValidationResult.Invalid("Number of days is incorrect.");
+            }
+
             // 3. Check if the leave type is valid and applicable to the employee and Check if the leave type has a non-zero yearly limit
             IEnumerable<LeavePolicyDto>? leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(empTypeId: employee.EmpTypeId ?? 0);
             LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveTypeId == leaveTypeId);
@@ -135,9 +167,9 @@ namespace HRMS_Application.Services.LeaveManagement
             // 4. Verify the employee has sufficient leave balance for the requested leave type.
             IEnumerable<LeaveEntitlementDto>? leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId, leaveTypeId: leaveTypeId);
             LeaveEntitlementDto? leaveEntitlement = leaveEntitlements?.FirstOrDefault(le => le.LeaveTypeId == leaveTypeId && le.Year == DateTime.UtcNow.Year) ?? new();
-            int totalAllocated = leaveEntitlement.TotalAllocated;
-            int totalUsed = leaveEntitlement.TotalUsed;
-            int availableBalance = totalAllocated - totalUsed;
+            var totalAllocated = leaveEntitlement.TotalAllocated;
+            var totalUsed = leaveEntitlement.TotalUsed;
+            var availableBalance = totalAllocated - totalUsed;
             if (availableBalance < requestedDays)
                 return LeaveValidationResult.Invalid("Insufficient leave balance.");
 
@@ -156,12 +188,12 @@ namespace HRMS_Application.Services.LeaveManagement
             return LeaveValidationResult.Valid();
         }
 
-        public async Task<int> GetLeaveBalance(int empId, int leaveTypeId)
+        public async Task<decimal> GetLeaveBalance(int empId, int leaveTypeId)
         {
             IEnumerable<LeaveEntitlementDto>? leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId, leaveTypeId: leaveTypeId);
 
             // Calculate leave balance
-            int balance = leaveEntitlements.Aggregate(0, (total, next) =>
+            decimal balance = leaveEntitlements.Aggregate(0m, (total, next) =>
             {
                 total += next.TotalAllocated - next.TotalUsed;
                 return total;
@@ -273,6 +305,40 @@ namespace HRMS_Application.Services.LeaveManagement
 
             // TODO: 3. Notify the employee about the leave cancellation.
             return false;
+        }
+
+        public async Task<decimal> CalculateLeaveDays(DateOnly fromDate, int fromLeaveDayPart, DateOnly toDate, int? toLeaveDayPart)
+        {
+            // If leave is for a single day
+            if (fromDate == toDate)
+            {
+                if (fromLeaveDayPart == (int)LeaveDayPart.FullDay)
+                    return 1.0m;
+                if (fromLeaveDayPart == (int)LeaveDayPart.FirstHalf || fromLeaveDayPart == (int)LeaveDayPart.SecondHalf)
+                    return 0.5m;
+            }
+            else
+            {
+                // Multiple days
+                decimal days = (decimal)((toDate.ToDateTime(TimeOnly.MinValue) - fromDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1);
+
+                // Adjust for leave day parts
+                decimal firstDay = (fromLeaveDayPart == (int)LeaveDayPart.FullDay) ? 1.0m : 0.5m;
+                decimal lastDay = 1.0m;
+                if (toLeaveDayPart.HasValue)
+                {
+                    if (toLeaveDayPart.Value == (int)LeaveDayPart.FullDay)
+                        lastDay = 1.0m;
+                    else if (toLeaveDayPart.Value == (int)LeaveDayPart.FirstHalf || toLeaveDayPart.Value == (int)LeaveDayPart.SecondHalf)
+                        lastDay = 0.5m;
+                }
+                // Subtract 2 (first and last day) and add their calculated values
+                if (days > 2)
+                    return (days - 2) + firstDay + lastDay;
+                else
+                    return firstDay + lastDay;
+            }
+            return 0.0m;
         }
     }
 }

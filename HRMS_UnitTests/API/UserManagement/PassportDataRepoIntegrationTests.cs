@@ -66,7 +66,7 @@ namespace HRMS_UnitTests.Application.UserManagement
             var repo = new PassportDataRepo(_dbContext);
             var auditRepo = new AuditRepository(_dbContext);
             var fakeHttpContext = new FakeHttpContextAccessor(7, "Muralitharan", "Admin");
-            var currentUser = new CurrentUserAccessor(fakeHttpContext);
+            var currentUser = new CurrentUserAccessor(fakeHttpContext, _dbContext);
 
             _passportDataService = new PassportDataServices(repo, auditRepo, currentUser);
         }

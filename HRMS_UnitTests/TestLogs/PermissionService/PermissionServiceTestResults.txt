@@ -1,0 +1,240 @@
+--------------------------------------------------
+Test Method : DeletePermissionAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-22 15:12:29
+Input Data  : {"PermissionId":15}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetPermissionsAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-22 15:12:30
+Input Data  : {"Count":10}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreatePermissionAsync_ShouldPass
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-22 15:12:30
+Input Data  : {"PermissionName":"Perm_67c66a9a5d224a838f808b4200646b78","Description":"Test permission"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdatePermissionAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-22 15:12:30
+Input Data  : {"PermissionId":17,"PermissionName":"Updated_e13084a6fbcd41daa63a5d061fc3754a","Description":"Updated test permission","IsActive":true}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : AssignAndGetRolePermissions_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-22 15:12:31
+Input Data  : {"RoleId":51,"PermissionIds":[18]}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeletePermissionAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-22 15:12:53
+Input Data  : {"PermissionId":19}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetPermissionsAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-22 15:12:53
+Input Data  : {"Count":14}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreatePermissionAsync_ShouldPass
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-22 15:12:53
+Input Data  : {"PermissionName":"Perm_33c9f1278826494bb5ae141be91a1d86","Description":"Test permission"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdatePermissionAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-22 15:12:54
+Input Data  : {"PermissionId":21,"PermissionName":"Updated_cfee47c75ebb41ad92c70c65f41ce57b","Description":"Updated test permission","IsActive":true}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : AssignAndGetRolePermissions_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-22 15:12:54
+Input Data  : {"RoleId":51,"PermissionIds":[22]}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeletePermissionAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-22 15:25:13
+Input Data  : {"PermissionId":24}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetPermissionsAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-22 15:25:13
+Input Data  : {"Count":19}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreatePermissionAsync_ShouldPass
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-22 15:25:13
+Input Data  : {"PermissionName":"Perm_fcf3eabd2ab543e6a7fc427239a0a208","Description":"Test permission"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdatePermissionAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-22 15:25:13
+Input Data  : {"PermissionId":26,"PermissionName":"Updated_4d5be72503ac41beb761a9c2faf70bd1","Description":"Updated test permission","IsActive":true}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : AssignAndGetRolePermissions_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-22 15:25:13
+Input Data  : {"RoleId":51,"PermissionIds":[27]}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeletePermissionAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-22 15:38:57
+Input Data  : {"PermissionId":29}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetPermissionsAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-22 15:38:57
+Input Data  : {"Count":24}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreatePermissionAsync_ShouldPass
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-22 15:38:57
+Input Data  : {"PermissionName":"Perm_58af848ad37d4fe9a0d75ee8d4614fae","Description":"Test permission"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdatePermissionAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-22 15:38:58
+Input Data  : {"PermissionId":31,"PermissionName":"Updated_33f3d56db5064598bd9ba32d336692f8","Description":"Updated test permission","IsActive":true}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : AssignAndGetRolePermissions_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-22 15:38:58
+Input Data  : {"RoleId":51,"PermissionIds":[32]}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetPermissionsAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-22 15:53:24
+Input Data  : {"Count":27}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : AssignAndGetRolePermissions_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-22 15:53:25
+Input Data  : {"RoleId":51,"PermissionIds":[33]}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeletePermissionAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-22 15:53:25
+Input Data  : {"PermissionId":34}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdatePermissionAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-22 15:53:25
+Input Data  : {"PermissionId":35,"PermissionName":"Updated_9c36d5937dca4954b7b192ea8bb7127c","Description":"Updated test permission","IsActive":true}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreatePermissionAsync_ShouldPass
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-22 15:53:25
+Input Data  : {"PermissionName":"Perm_dc62d418eac94c9faae394226112237d","Description":"Test permission"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetPermissionsAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-22 17:06:16
+Input Data  : {"Count":31}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : AssignAndGetRolePermissions_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-22 17:06:17
+Input Data  : {"RoleId":51,"PermissionIds":[37]}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeletePermissionAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-22 17:06:17
+Input Data  : {"PermissionId":38}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdatePermissionAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-22 17:06:17
+Input Data  : {"PermissionId":39,"PermissionName":"Updated_4ccda8776ae84118b03a83539da3daef","Description":"Updated test permission","IsActive":true}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreatePermissionAsync_ShouldPass
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-22 17:06:17
+Input Data  : {"PermissionName":"Perm_1be73cbb9080472d877f6a8d9c2052c2","Description":"Test permission"}
+--------------------------------------------------
+

@@ -89,9 +89,15 @@ using HRMS_Application.Interfaces.HierarchyChart;
 using HRMS_Application.Services.HierarchyChart;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
+using HRMS_Infrastructure.Interfaces.Reimbursement;
+using HRMS_Infrastructure.Repository.Reimbursement;
+using HRMS_Application.Interfaces.Reimbursement;
+using HRMS_Application.Services.Reimbursement;
 using HRMS_Infrastructure.Repository.TalentAcquisition;
 using HRMS_Application.Services.TalentAcquisition;
 using HRMS_Infrastructure.Repository.TalentAcquistion;
+using HRMS_Infrastructure.Interfaces.StatusRepo;
+using HRMS_Infrastructure.Repository.StatusRepo;
 
 namespace HRMS_API.Extensions
 {
@@ -130,6 +136,7 @@ namespace HRMS_API.Extensions
             services.AddScoped<ICoreSkillsService, CoreSkillsService>();
             services.AddScoped<IEmployeeAchievementRepository, EmployeeAchievementRepository>();
             services.AddScoped<IEmployeeAchievementService, EmployeeAchievementService>();
+            services.AddScoped<IStatusRepository, StatusRepository>();
             services.AddScoped<IMembership, MembershipRepo>();
             services.AddScoped<IMembershipService, MembershipService>();
             services.AddScoped<IContactAddress, ContactAddressRepo>();
@@ -137,8 +144,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IAttendancePunchRepository, AttendancePunchRepository>();
             services.AddScoped<IAttendancePunchService, AttendancePunchService>();
             services.AddScoped<IAuditRepository, AuditRepository>();
-            services.AddScoped<IStatusRepository, StatusRepository>();
-            services.AddScoped<IStatusService, StatusService>();
+            services.AddScoped<IAttendanceStatusRepository, AttendanceStatusRepository>();
+            services.AddScoped<IAttendanceStatusService, AttendanceStatusService>();
             services.AddScoped<IRegTypeRepository, RegTypeRepository>();
             services.AddScoped<IRegTypeService, RegTypeService>();
             services.AddScoped<IPunchModeRepository, PunchModeRepository>();
@@ -187,6 +194,12 @@ namespace HRMS_API.Extensions
             services.AddScoped<IFeedbackRepo, EventFeedbackRepository>();
             services.AddScoped<IFeedbackService, EventFeedbackService>();
             services.AddScoped<IEventAuditLogRepo, EventAuditLogRepository>();
+            services.AddScoped<IMasterReimbursementRepo, MasterReimbursementRepository>();
+            services.AddScoped<IMasterReimbursementService, MasterReimbursementService>();
+            services.AddScoped<IReimbursementRepository, ReimbursementRepository>();
+            services.AddScoped<IReimbursementService, ReimbursementService>();
+
+
             services.AddScoped<ILeaveManagerService, LeaveManagerService>();
             services.AddScoped<IMRFRepo, MrfMasterRepository>();
             services.AddScoped<IMRFService, MRFService>();
@@ -216,6 +229,7 @@ namespace HRMS_API.Extensions
             services.AddHostedService<QuarterlySchedulerService>();
             services.AddScoped<ICandidateScreeningService, CandidateScreeningService>();
             services.AddScoped<ICandidateScreeningRepo, CandidateScreeningRepo>();
+           
             return services;
         }
 

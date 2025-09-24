@@ -107,5 +107,47 @@ namespace HRMS_API.Controllers.UserManagement
                 ? Ok("Personal data deleted successfully.")
                 : StatusCode(StatusCodes.Status500InternalServerError, "Failed to delete personal data.");
         }
+
+        /// <summary>
+        /// Gets a paged list of personal data with optional filters (userId, personalId, isActive, searchText).
+        /// </summary>
+        /// <param name="ct">Cancellation token.</param>
+        /// <param name="userId">Optional user ID filter.</param>
+        /// <param name="personalId">Optional personal ID filter.</param>
+        /// <param name="isActive">Optional active status filter.</param>
+        /// <param name="searchText">
+        /// Optional search text filter (matches name, short name, email, country of birth, place of birth, etc.).
+        /// </param>
+        /// <param name="pageNo">Optional page number.</param>
+        /// <param name="pageSize">Optional page size.</param>
+        /// <returns>
+        /// 200 OK with a paged result of personal data,
+        /// 404 NotFound if no data matches the criteria.
+        /// </returns>
+        [HttpGet("get-personal-data-list-paged")]
+        public async Task<IActionResult> GetPersonalDataListPagedAsync(
+            CancellationToken ct,
+            int? userId = null,
+            int? personalId = null,
+            bool? isActive = null,
+            string? searchText = null,
+            int? pageNo = null,
+            int? pageSize = null)
+        {
+            var result = await _personalDataService.GetPersonalDataListPagedAsync(
+                searchText,
+                userId,
+                personalId,
+                isActive,
+                pageNo,
+                pageSize,
+                ct);
+
+            if (result == null || !result.Items.Any())
+                return NotFound("No personal data found matching criteria.");
+
+            return Ok(result);
+        }
+
     }
 }

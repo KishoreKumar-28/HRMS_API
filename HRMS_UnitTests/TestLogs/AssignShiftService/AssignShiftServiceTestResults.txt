@@ -379,3 +379,99 @@ Timestamp   : 2025-09-19 11:20:45
 Input Data  : {"UserId":10,"ShiftId":200,"EffectiveFrom":"2025-09-19T00:00:00Z","EffectiveTo":"2025-09-19T00:00:00Z"}
 --------------------------------------------------
 
+--------------------------------------------------
+Test Method : DeleteAssignShift_ShouldSoftDeleteAndLog
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-22 15:12:55
+Input Data  : {"assignShiftId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetAssignShifts_ShouldFilterById
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-22 15:12:55
+Input Data  : {"assignShiftId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateAssignShift_ShouldWriteAuditLog
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-22 15:12:56
+Input Data  : {"UserId":10,"ShiftId":200,"EffectiveFrom":"2025-09-22T00:00:00Z","EffectiveTo":"2025-09-22T00:00:00Z"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteAssignShift_ShouldSoftDeleteAndLog
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-22 15:38:59
+Input Data  : {"assignShiftId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetAssignShifts_ShouldFilterById
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-22 15:38:59
+Input Data  : {"assignShiftId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateAssignShift_ShouldWriteAuditLog
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-22 15:38:59
+Input Data  : {"UserId":10,"ShiftId":200,"EffectiveFrom":"2025-09-22T00:00:00Z","EffectiveTo":"2025-09-22T00:00:00Z"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteAssignShift_ShouldSoftDeleteAndLog
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-22 15:53:25
+Input Data  : {"assignShiftId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetAssignShifts_ShouldFilterById
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-22 15:53:25
+Input Data  : {"assignShiftId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateAssignShift_ShouldWriteAuditLog
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-22 15:53:26
+Input Data  : {"UserId":10,"ShiftId":200,"EffectiveFrom":"2025-09-22T00:00:00Z","EffectiveTo":"2025-09-22T00:00:00Z"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteAssignShift_ShouldSoftDeleteAndLog
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-22 17:06:20
+Input Data  : {"assignShiftId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetAssignShifts_ShouldFilterById
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-22 17:06:20
+Input Data  : {"assignShiftId":1}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateAssignShift_ShouldWriteAuditLog
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-22 17:06:20
+Input Data  : {"UserId":10,"ShiftId":200,"EffectiveFrom":"2025-09-22T00:00:00Z","EffectiveTo":"2025-09-22T00:00:00Z"}
+--------------------------------------------------
+

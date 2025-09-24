@@ -31,6 +31,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     TotalUsed = leaveEntitlementDto.TotalUsed,
                     CreatedBy = leaveEntitlementDto.CreatedBy,
                     CreatedAt = DateTime.UtcNow,
+                    IsActive = leaveEntitlementDto.IsActive,
                 };
 
                 var reason = new AuditLog
@@ -41,7 +42,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     NewValue = JsonSerializer.Serialize(leaveEntitlementDto),
                     AuditInfo = $"Created Leave Entitlement",
                     EditBy = leaveEntitlementDto.CreatedBy,
-                    EditedAt = DateTime.UtcNow
+                    EditedAt = DateTime.UtcNow,
                 };
 
                 _context.LeaveEntitlements.Add(leaveEntitlement);
@@ -93,6 +94,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 };
 
                 // Soft delete
+                leaveEntitlement.IsActive = false;
                 leaveEntitlement.UpdatedAt = DateTime.UtcNow;
                 leaveEntitlement.EditedBy = deletedBy;
                 leaveEntitlement.AuditId = reason.AuditId;
@@ -144,6 +146,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 Year = x.le.Year,
                 TotalAllocated = x.le.TotalAllocated,
                 TotalUsed = x.le.TotalUsed,
+                IsActive = x.le.IsActive,
                 CreatedBy = x.le.CreatedBy,
                 EditedBy = x.le.EditedBy,
                 CreatedAt = x.le.CreatedAt,
@@ -173,6 +176,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                                     Year = le.Year,
                                     TotalAllocated = le.TotalAllocated,
                                     TotalUsed = le.TotalUsed,
+                                    IsActive = le.IsActive,
                                     CreatedBy = le.CreatedBy,
                                     EditedBy = le.EditedBy,
                                     CreatedAt = le.CreatedAt,
@@ -218,6 +222,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 leaveEntitlement.AuditId = reason.AuditId;
                 leaveEntitlement.EditedBy = leaveEntitlementDto.EditedBy;
                 leaveEntitlement.UpdatedAt = DateTime.UtcNow;
+                leaveEntitlement.IsActive = leaveEntitlementDto.IsActive;
 
                 _context.LeaveEntitlements.Update(leaveEntitlement);
                 _context.AuditLogs.Add(reason);

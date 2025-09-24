@@ -11,7 +11,7 @@ public partial class LeavePolicy
 
     public int LeaveTypeId { get; set; }
 
-    public short YearlyLeaveLimit { get; set; }
+    public decimal YearlyLeaveLimit { get; set; }
 
     public bool IsCarryForward { get; set; }
 
@@ -19,7 +19,7 @@ public partial class LeavePolicy
 
     public bool IsMonthlyCredit { get; set; }
 
-    public short MonthlyCredit { get; set; }
+    public decimal MonthlyCredit { get; set; }
 
     public bool IsActive { get; set; }
 

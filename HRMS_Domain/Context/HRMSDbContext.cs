@@ -1469,6 +1469,8 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.LeaveEntitlementId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.TotalAllocated).HasPrecision(4, 1);
+            entity.Property(e => e.TotalUsed).HasPrecision(4, 1);
         });
 
         modelBuilder.Entity<LeavePolicy>(entity =>
@@ -1483,7 +1485,8 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsCarryForward).HasDefaultValue(false);
             entity.Property(e => e.IsMonthlyCredit).HasDefaultValue(false);
             entity.Property(e => e.MaxCarryForwardInMonths).HasDefaultValue((short)0);
-            entity.Property(e => e.MonthlyCredit).HasDefaultValue((short)0);
+            entity.Property(e => e.MonthlyCredit).HasPrecision(4, 1);
+            entity.Property(e => e.YearlyLeaveLimit).HasPrecision(4, 1);
         });
 
         modelBuilder.Entity<LeaveTransaction>(entity =>
@@ -1494,6 +1497,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.LeaveReason).HasMaxLength(200);
+            entity.Property(e => e.NumberOfDays).HasPrecision(4, 1);
         });
 
         modelBuilder.Entity<LeaveType>(entity =>
