@@ -17,27 +17,44 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
         public async Task<EmployeeNoticePeriodDto> CreateEmployeeNoticePeriodAsync(EmployeeNoticePeriodDto employeeNoticePeriodDto)
         {
-            throw new NotImplementedException();
+            var existing = await _repository.GetAllEmployeeNoticePeriodsAsync();
+            if (existing.Any(x => x.EmpTypeId == employeeNoticePeriodDto.EmpTypeId))
+                throw new InvalidOperationException("Employee notice period already exists for this employee type.");
+
+            employeeNoticePeriodDto.IsActive = true;
+
+            var createdEntity = await _repository.CreateEmployeeNoticePeriodAsync(employeeNoticePeriodDto);
+
+            return createdEntity;
         }
 
         public async Task<bool> DeleteEmployeeNoticePeriodAsync(int empNoticeId, int deletedBy)
         {
-            throw new NotImplementedException();
+            // TODO: Allow delete only if it is not in use
+            return await _repository.DeleteEmployeeNoticePeriodAsync(empNoticeId, deletedBy);
         }
 
         public async Task<IEnumerable<EmployeeNoticePeriodDto>> GetAllEmployeeNoticePeriodsAsync()
         {
-            throw new NotImplementedException();
+            var all = await _repository.GetAllEmployeeNoticePeriodsAsync();
+            return all.Where(x => x.IsActive);
         }
 
-        public Task<EmployeeNoticePeriodDto> GetEmployeeNoticePeriodAsync(int empNoticeId)
+        public async Task<EmployeeNoticePeriodDto> GetEmployeeNoticePeriodAsync(int empNoticeId)
         {
-            throw new NotImplementedException();
+            var employeeNoticePeriod = await _repository.GetEmployeeNoticePeriodAsync(empNoticeId);
+            return employeeNoticePeriod;
         }
 
         public async Task<EmployeeNoticePeriodDto> UpdateEmployeeNoticePeriodAsync(EmployeeNoticePeriodDto employeeNoticePeriodDto)
         {
-            throw new NotImplementedException();
+            var existing = await _repository.GetAllEmployeeNoticePeriodsAsync();
+            if (existing.Any(x => x.EmpTypeId == employeeNoticePeriodDto.EmpTypeId))
+                throw new InvalidOperationException("Employee notice period already exists for this employee type.");
+
+            var updatedEntity = await _repository.UpdateEmployeeNoticePeriodAsync(employeeNoticePeriodDto);
+
+            return updatedEntity;
         }
     }
 }
