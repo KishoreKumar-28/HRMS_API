@@ -27,5 +27,7 @@ public partial class QuarterlyGoal
 
     public virtual User? EditedByNavigation { get; set; }
 
+    public virtual ICollection<GoalKra> GoalKras { get; set; } = new List<GoalKra>();
+
     public virtual QuarterMaster QidNavigation { get; set; } = null!;
 }

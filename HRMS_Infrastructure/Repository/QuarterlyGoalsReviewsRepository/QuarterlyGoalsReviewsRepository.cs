@@ -46,5 +46,49 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
                                r.QidNavigation.CompanyId == companyId &&
                                r.YearRange == yearRange);
         }
+
+        public async Task<(IEnumerable<QuarterlyGoal> Goals, IEnumerable<QuarterlyReview> Reviews)>
+    GetCurrentYearGoalsAndReviewsAsync(int userId, CancellationToken cancellationToken = default)
+        {
+            var currentYear = DateTime.UtcNow.Year;
+
+            // Get the user's companyId first
+            var companyId = await _context.Users
+                .Where(u => u.UserId == userId)
+                .Select(u => u.CompanyId)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (companyId == null)
+                return (Enumerable.Empty<QuarterlyGoal>(), Enumerable.Empty<QuarterlyReview>());
+
+            // Fetch goals for the current year for the user's company
+            var goals = await _context.QuarterlyGoals
+                .AsNoTracking()
+                .Include(g => g.QidNavigation)
+                .Where(g => g.IsActive == true &&
+                            g.QidNavigation.CompanyId == companyId &&
+                            ((g.CreatedAt.HasValue && g.CreatedAt.Value.Year == currentYear) ||
+                             g.YearRange.Contains(currentYear.ToString())))
+                .OrderBy(g => g.Qid)
+                .ToListAsync(cancellationToken);
+
+            // Fetch reviews for the current year for the user's company
+            var reviews = await _context.QuarterlyReviews
+                .AsNoTracking()
+                .Include(r => r.QidNavigation)
+                .Where(r => r.IsActive == true &&
+                            r.QidNavigation.CompanyId == companyId &&
+                            ((r.CreatedAt.HasValue && r.CreatedAt.Value.Year == currentYear) ||
+                             r.YearRange.Contains(currentYear.ToString())))
+                .OrderBy(r => r.Qid)
+                .ToListAsync(cancellationToken);
+
+            return (goals, reviews);
+        }
+
+
+
     }
+
+
 }
