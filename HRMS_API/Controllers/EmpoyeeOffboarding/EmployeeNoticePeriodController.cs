@@ -42,10 +42,10 @@ namespace HRMS_API.Controllers.EmpoyeeOffboarding
         /// </summary>
         /// <param name="id">Notice period ID.</param>
         /// <returns>HTTP 200 with NoticePeriodDto if found, otherwise HTTP 404.</returns>
-        [HttpGet("{id}")]
-        public async Task<IActionResult> GetById(int id)
+        [HttpGet]
+        public async Task<IActionResult> GetById([FromQuery] int empTypeId,int? id)
         {
-            var noticePeriod = await _service.GetEmployeeNoticePeriodAsync(id);
+            var noticePeriod = await _service.GetEmployeeNoticePeriodAsync(empTypeId, id);
             if (noticePeriod == null)
                 return NotFound();
             return Ok(noticePeriod);
@@ -82,7 +82,7 @@ namespace HRMS_API.Controllers.EmpoyeeOffboarding
             if (noticePeriodDto == null)
                 return BadRequest();
 
-            var noticePeriod = await _service.GetEmployeeNoticePeriodAsync(noticePeriodDto.EmpNoticeId);
+            var noticePeriod = await _service.GetEmployeeNoticePeriodAsync(noticePeriodDto.EmpTypeId, noticePeriodDto.EmpNoticeId);
             if (noticePeriod == null)
                 return NotFound();
 

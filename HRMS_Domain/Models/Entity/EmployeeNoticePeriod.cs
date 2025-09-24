@@ -7,7 +7,7 @@ public partial class EmployeeNoticePeriod
 {
     public int EmpNoticeId { get; set; }
 
-    public int? EmpTypeId { get; set; }
+    public int EmpTypeId { get; set; }
 
     public int NoticeDays { get; set; }
 

@@ -132,10 +132,10 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                       .ToListAsync();
         }
 
-        public async Task<EmployeeNoticePeriodDto> GetEmployeeNoticePeriodAsync(int empNoticeId)
+        public async Task<EmployeeNoticePeriodDto> GetEmployeeNoticePeriodAsync(int empTypeId, int? empNoticeId = null)
         {
             return await _context.EmployeeNoticePeriods
-                                  .Where(lt => lt.EmpNoticeId == empNoticeId)
+                                  .Where(lt => lt.EmpTypeId == empTypeId || lt.EmpNoticeId == empNoticeId)
                                   .Select(lt => new EmployeeNoticePeriodDto
                                   {
                                       EmpNoticeId = lt.EmpNoticeId,

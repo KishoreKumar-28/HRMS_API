@@ -40,9 +40,9 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             return all.Where(x => x.IsActive);
         }
 
-        public async Task<EmployeeNoticePeriodDto> GetEmployeeNoticePeriodAsync(int empNoticeId)
+        public async Task<EmployeeNoticePeriodDto> GetEmployeeNoticePeriodAsync(int empTypeId, int? empNoticeId = null)
         {
-            var employeeNoticePeriod = await _repository.GetEmployeeNoticePeriodAsync(empNoticeId);
+            var employeeNoticePeriod = await _repository.GetEmployeeNoticePeriodAsync(empTypeId, empNoticeId);
             return employeeNoticePeriod;
         }
 
