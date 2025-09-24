@@ -30,7 +30,7 @@ namespace HRMS_API.Controllers.EmpoyeeOffboarding
         /// Gets all employee notice periods.
         /// </summary>
         /// <returns>HTTP 200 with EmployeeNoticePeriodDto</returns>
-        [HttpGet]
+        [HttpGet("All")]
         public async Task<IActionResult> GetAll()
         {
             var noticePeriods = await _service.GetAllEmployeeNoticePeriodsAsync();
