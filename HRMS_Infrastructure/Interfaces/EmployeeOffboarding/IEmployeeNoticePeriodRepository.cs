@@ -1,0 +1,13 @@
+﻿using HRMS_Domain.Models.DTOs;
+
+namespace HRMS_Infrastructure.Interfaces.EmployeeOffboarding
+{
+    public interface IEmployeeNoticePeriodRepository
+    {
+        Task<IEnumerable<EmployeeNoticePeriodDto>> GetAllEmployeeNoticePeriodsAsync();
+        Task<EmployeeNoticePeriodDto> GetEmployeeNoticePeriodAsync(int empNoticeId);
+        Task<EmployeeNoticePeriodDto> CreateEmployeeNoticePeriodAsync(EmployeeNoticePeriodDto employeeNoticePeriodDto);
+        Task<EmployeeNoticePeriodDto> UpdateEmployeeNoticePeriodAsync(EmployeeNoticePeriodDto employeeNoticePeriodDto);
+        Task<bool> DeleteEmployeeNoticePeriodAsync(int empNoticeId, int deletedBy);
+    }
+}
