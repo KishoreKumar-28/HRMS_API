@@ -178,7 +178,7 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
-        public async Task<IActionResult> GetCoreSkillByStatus([FromQuery] int? skillId, [FromQuery] int? targetUserId, [FromQuery] string? searchText, [FromQuery] int? pageNo =1 , int? pageSize = 10,  CancellationToken cancellationToken = default)
+        public async Task<IActionResult> GetCoreSkill([FromQuery] int? skillId, [FromQuery] int? targetUserId, [FromQuery] string? searchText, [FromQuery] int? pageNo =1 , int? pageSize = 10,  CancellationToken cancellationToken = default)
         {
             var callerUserId = _user.UserIdInt();
 
