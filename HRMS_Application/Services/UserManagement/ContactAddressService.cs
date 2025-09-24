@@ -115,7 +115,7 @@ public class ContactAddressService : IContactAddressService
             PermanentPinCode = dto.PermanentPinCode,
             CreatedBy = loggedInUserId, 
             CreatedAt = DateTime.UtcNow,
-            IsActive = dto.IsActive
+            IsActive = true
         };
 
         await _contactAddressRepo.SaveAsync(entity, ct);
@@ -187,7 +187,7 @@ public class ContactAddressService : IContactAddressService
         entity.PermanentCityId = dto.PermanentCityId;
         entity.PermanentCityOthers = dto.PermanentCityOthers;
         entity.PermanentPinCode = dto.PermanentPinCode;
-        entity.IsActive = dto.IsActive;
+      
         entity.EditedBy = loggedInUserId;          
         entity.EditedAt = DateTime.UtcNow;
 

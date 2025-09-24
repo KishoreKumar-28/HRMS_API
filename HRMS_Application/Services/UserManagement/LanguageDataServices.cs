@@ -104,7 +104,7 @@ namespace HRMS_Application.Services.UserManagement
                 Read = dto.Read,
                 Write = dto.Write,
                 Speak = dto.Speak,
-                IsActive = dto.IsActive,
+                IsActive = true,
                 CreatedBy = loggedInUserId,
                 CreatedAt = DateTime.UtcNow,
                 StatusId = dto.StatusId
@@ -145,7 +145,7 @@ namespace HRMS_Application.Services.UserManagement
             entity.Read = dto.Read;
             entity.Write = dto.Write;
             entity.Speak = dto.Speak;
-            entity.IsActive = dto.IsActive;
+           
             entity.EditedBy = loggedInUserId;
             entity.EditedAt = DateTime.UtcNow;
 

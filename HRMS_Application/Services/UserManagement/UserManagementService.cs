@@ -342,6 +342,8 @@ namespace HRMS_Application.Services.UserManagement
                 UserName = u.UserName,
                 Email = u.Email,
                 EmployeeCode = u.EmployeeCode,
+                CompanyId=u.CompanyId,
+                CompanyName=u.Company?.Name,
                 RoleId = u.RoleId,
                 RoleName = u.Role?.RoleName,
                 BranchId = u.BranchId,
@@ -360,7 +362,9 @@ namespace HRMS_Application.Services.UserManagement
                 EditedAt = u.EditedAt,
                 ReasonId = u.ReasonId,
                 ReasonName = u.ReasonId.HasValue && reasonDict.TryGetValue(u.ReasonId.Value, out var reasonName) ? reasonName : null,
-                IsActive = u.IsActive
+                IsActive = u.IsActive,
+                EmpTypeId = u.EmpTypeId,
+                EmpTypeName = u.EmpType?.EmpTypeName
             });
 
             return new PagedResult<UserDto>
@@ -419,7 +423,8 @@ namespace HRMS_Application.Services.UserManagement
                 UserName = u.UserName,
                 Email = u.Email,
                 EmployeeCode = u.EmployeeCode,
-
+                CompanyId = u.CompanyId,
+                CompanyName = u.Company?.Name,
                 RoleId = u.RoleId,
                 RoleName = u.Role?.RoleName,
 
@@ -468,7 +473,9 @@ namespace HRMS_Application.Services.UserManagement
                 ConfirmedDate = u.ConfirmedDate,
                 RelievedDate = u.RelievedDate,
                 JoiningDate = u.JoiningDate,
-                ProbationMonths = u.ProbationMonths
+                ProbationMonths = u.ProbationMonths,
+                EmpTypeId = u.EmpTypeId,
+                EmpTypeName = u.EmpType?.EmpTypeName
             });
 
             return result;
