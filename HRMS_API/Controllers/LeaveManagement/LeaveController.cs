@@ -1,6 +1,7 @@
 ﻿using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Domain.Enums;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Mvc;
@@ -41,12 +42,10 @@ namespace HRMS_API.Controllers.LeaveManagement
                 return BadRequest("CreditLeaveRequest cannot be null.");
             }
 
-            if (creditLeaveRequest.CreatedBy <= 0)
-            {
-                creditLeaveRequest.CreatedBy = _user.UserIdInt();
-            }
+            var userId = _user.UserIdInt();
 
-            List<LeaveEntitlementDto>? leaveEntitlements = await _leaveManagerService.CreditEmployeeLeave(creditLeaveRequest);
+            List<LeaveEntitlementDto>? leaveEntitlements = await _leaveManagerService.CreditEmployeeLeave(creditLeaveRequest, userId);
+
             return Ok(leaveEntitlements);
         }
 
@@ -62,12 +61,9 @@ namespace HRMS_API.Controllers.LeaveManagement
                 return BadRequest("ApplyLeaveRequest cannot be null.");
             }
 
-            if (applyLeaveRequest.CreatedBy <= 0)
-            {
-                applyLeaveRequest.CreatedBy = _user.UserIdInt();
-            }
+            var userId = _user.UserIdInt();
 
-            var result = await _leaveManagerService.ApplyLeave(applyLeaveRequest);
+            var result = await _leaveManagerService.ApplyLeave(applyLeaveRequest, userId);
 
             return result.CanApply ? Ok(result) : BadRequest(result);
         }
@@ -160,6 +156,23 @@ namespace HRMS_API.Controllers.LeaveManagement
                 });
 
             return Ok(statuses);
+        }
+
+        /// <summary>
+        /// Get Leave Day Part.
+        /// </summary>
+        /// <returns>Leave Day Part</returns>
+        [HttpGet("leavedaypart")]
+        public IActionResult GetLeaveDayParts()
+        {
+            var leaveDayParts = Enum.GetValues<LeaveDayPart>()
+                .Select(s => new
+                {
+                    Id = (int)s,
+                    Name = s.ToString()
+                });
+
+            return Ok(leaveDayParts);
         }
 
     }

@@ -23,7 +23,6 @@ namespace HRMS_API.Controllers.AssignShiftController
         }
 
         [HttpPost]
-        //[Authorize(Roles = "HR Manager")]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -45,9 +44,10 @@ namespace HRMS_API.Controllers.AssignShiftController
 
             try
             {
+                dto.ShiftDate = dto.ShiftDate.ToUniversalTime(); // Ensure UTC
                 await _service.AddAssignShift(dto, userId, cancellationToken);
 
-                AppLogger.Info($"[Controller] AssignShift approved and added for User={dto.UserId}, Shift={dto.ShiftId}, By HR Manager={userId}");
+                AppLogger.Info($"[Controller] AssignShift added for User={dto.UserId}, Shift={dto.ShiftId}, Date={dto.ShiftDate:yyyy-MM-dd}, By HR Manager={userId}");
 
                 return StatusCode(StatusCodes.Status201Created, new { message = "Shift assigned successfully." });
             }
@@ -74,12 +74,7 @@ namespace HRMS_API.Controllers.AssignShiftController
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
-        public async Task<IActionResult> Update(
-            [FromQuery] int userId,
-            [FromQuery] short shiftId,
-            [FromQuery] DateTime effectiveFrom,
-            [FromQuery] DateTime effectiveTo,
-            CancellationToken cancellationToken = default)
+        public async Task<IActionResult> Update([FromBody] UpdateAssignShiftDto dto, CancellationToken cancellationToken = default)
         {
             var loggedInUserId = _user.UserIdInt();
             if (loggedInUserId <= 0)
@@ -88,30 +83,20 @@ namespace HRMS_API.Controllers.AssignShiftController
                 return Unauthorized("Invalid user information in token.");
             }
 
-            if (userId <= 0)
-                return BadRequest("Query parameter 'userId' must be greater than 0.");
-
-            if (shiftId <= 0)
-                return BadRequest("Query parameter 'shiftId' must be greater than 0.");
-
-            if (effectiveFrom > effectiveTo)
-                return BadRequest("'effectiveFrom' date cannot be later than 'effectiveTo' date.");
-
-            var dto = new UpdateAssignShiftDto
+            if (dto == null || dto.UserId <= 0 || dto.ShiftId <= 0 || dto.ShiftDate == default)
             {
-                UserId = userId,
-                ShiftId = shiftId,
-                EffectiveFrom = effectiveFrom,
-                EffectiveTo = effectiveTo
-            };
+                AppLogger.Warn("[Controller] UpdateAssignShift failed: invalid request body.");
+                return BadRequest("Invalid input data. Please provide valid user ID, shift ID, and shift date.");
+            }
 
             try
             {
+                dto.ShiftDate = dto.ShiftDate.ToUniversalTime(); // Ensure UTC
                 await _service.UpdateAssignShift(dto, loggedInUserId, cancellationToken);
 
-                AppLogger.Info($"[Controller] AssignShift updated for User={userId}, Shift={shiftId}, By HR Manager={loggedInUserId}");
+                AppLogger.Info($"[Controller] AssignShift updated for User={dto.UserId}, Shift={dto.ShiftId}, Date={dto.ShiftDate:yyyy-MM-dd}, By HR Manager={loggedInUserId}");
 
-                return Ok(new { message = "Shift(s) updated successfully." });
+                return Ok(new { message = "Shift updated successfully." });
             }
             catch (KeyNotFoundException ex)
             {
@@ -126,7 +111,7 @@ namespace HRMS_API.Controllers.AssignShiftController
             catch (Exception ex)
             {
                 AppLogger.Error($"[Controller] UpdateAssignShift error: {ex.Message}", ex);
-                return StatusCode(StatusCodes.Status500InternalServerError, new { message = "An error occurred while updating the shift(s)." });
+                return StatusCode(StatusCodes.Status500InternalServerError, new { message = "An error occurred while updating the shift." });
             }
         }
 

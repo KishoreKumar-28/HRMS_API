@@ -89,6 +89,15 @@ namespace HRMS_API.Controllers.MRF
 
             return Ok(result);
         }
+        [HttpGet("approved-mrf-ceo")]
+        public async Task<IActionResult> GetApprovedMrfByCeo(CancellationToken ct)
+        {
+            if (!int.TryParse(_user.UserId, out int loggedInUserId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            var result = await _service.GetApprovedMrfByCeoAsync(ct);
+            return Ok(result);
+        }
 
     }
 }

@@ -3,9 +3,12 @@ using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Logging;
+using HRMS_Domain.Utilities.Pagination;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement;
+using HRMS_Infrastructure.Repository.Audit;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -146,5 +149,81 @@ namespace HRMS_Application.Services.UserManagement
 
             return true;
         }
+
+        public async Task<PagedResult<MaritalDataDto>> GetMaritalDataListPagedAsync(
+    string? searchText,
+    int? userId,
+    int? maritalInfoId,
+    bool? isActive,
+    int? pageNo = null,
+    int? pageSize = null,
+    CancellationToken ct = default)
+        {
+            var query = _maritalData.GetMaritalDataQueryable(searchText, userId, maritalInfoId, isActive);
+
+            var totalCount = await query.CountAsync(ct);
+
+            if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
+            {
+                query = query
+                    .OrderBy(m => m.MaritalInfoId)
+                    .Skip((pageNo.Value - 1) * pageSize.Value)
+                    .Take(pageSize.Value);
+            }
+            else
+            {
+                query = query.OrderBy(m => m.MaritalInfoId);
+            }
+
+            var entities = await query.ToListAsync(ct);
+
+            // collect reasonIds for audit logs
+            var reasonIds = entities
+                .Where(m => m.ReasonId.HasValue)
+                .Select(m => m.ReasonId!.Value)
+                .Distinct()
+                .ToList();
+
+            var reasons = reasonIds.Any()
+                ? await _audit.GetAuditLogs(reasonIds, ct)
+                : new List<AuditLog>();
+
+            var reasonDict = reasons
+                .DistinctBy(r => r.AuditId)
+                .ToDictionary(r => r.AuditId, r => r.AuditInfo);
+
+            var result = entities.Select(m => new MaritalDataDto
+            {
+                MaritalInfoId = m.MaritalInfoId,
+                UserId = m.UserId,
+                MaritalStatus = m.MaritalStatus,
+                WeddingDate = m.WeddingDate,
+
+                CreatedBy = m.CreatedBy,
+                CreatedByName = m.CreatedByNavigation?.UserName,
+
+                EditedBy = m.EditedBy,
+                EditedByName = m.EditedByNavigation?.UserName,
+
+                CreatedAt = m.CreatedAt ?? DateTime.MinValue, // safeguard if null
+                EditedAt = m.EditedAt,
+
+                ReasonId = m.ReasonId,
+                ReasonName = m.ReasonId.HasValue && reasonDict.TryGetValue(m.ReasonId.Value, out var reasonName)
+                    ? reasonName
+                    : null,
+
+                IsActive = m.IsActive
+            });
+
+            return new PagedResult<MaritalDataDto>
+            {
+                Items = result,
+                TotalCount = totalCount,
+                PageNo = pageNo,
+                PageSize = pageSize
+            };
+        }
+
     }
 }

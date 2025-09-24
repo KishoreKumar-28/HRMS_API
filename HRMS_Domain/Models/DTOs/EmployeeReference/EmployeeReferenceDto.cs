@@ -14,5 +14,7 @@ namespace HRMS_Domain.Models.DTOs.EmployeeReference
         public string Designation { get; set; }
         public string Address { get; set; }
         public string PhoneNo { get; set; }
+        public int UserId { get; set; }
+        public string ReasonToEdit { get; set; } = string.Empty;
     }
 }

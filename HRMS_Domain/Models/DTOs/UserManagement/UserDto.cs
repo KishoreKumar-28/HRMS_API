@@ -250,7 +250,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public DateTime? EditedAt { get; set; }
 
         public long? ReasonId { get; set; }
-        
+        public string? ReasonName { get; set; } 
 
     }
 
@@ -492,6 +492,8 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public string ReasonName { get; set; } = string.Empty;
         public string EditedByName { get; set; } = string.Empty;
         public string CreatedByName { get; set; } = string.Empty;
+        public int StatusId { get; set; } = 0;
+        public string StatusName { get; set; } = string.Empty;
     }
 
     public partial class MembershipInDto
@@ -518,6 +520,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public string? Notes { get; set; }
 
+        public int StatusId { get; set; }        
       
         public int? CreatedBy { get; set; }
 
@@ -638,6 +641,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int Id { get; set; }
         public int? UserId { get; set; }
         public int StatusId { get; set; }
+        public string? StatusName { get; set; }
         public string CompanyName { get; set; } = null!;
         public DateTime FromDate { get; set; }
         public DateTime? ToDate { get; set; }
@@ -699,6 +703,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int? YearOfPassing { get; set; }
         public string? CourseAppraisal { get; set; }
         public int? StatusId { get; set; }
+        public string? StatusName { get; set; }
         public bool? IsActive { get; set; }
         public bool? IsOtherCourse { get; set; }
 
@@ -734,7 +739,6 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public bool? Status { get; set; }
         public bool? IsOtherCourse { get; set; }
 
-        // Reason for tracking edits
        
     }
     public class EmployeeFamilyDto
@@ -753,6 +757,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public bool? IsActive { get; set; }
         public long? ReasonId { get; set; }
         public int StatusId { get; set; }
+        public string? StatusName { get; set; }
         public int CreatedBy { get; set; }
         public string? CreatedByName { get; set; }
         public int? EditedBy { get; set; }
@@ -796,6 +801,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int QualificationId { get; set; }
         public int UserId { get; set; }
         public int StatusId { get; set; }
+        public string? StatusName { get; set; }
         public string Qualification { get; set; } = null!;
         public string? Specialization { get; set; }
         public string? University { get; set; }

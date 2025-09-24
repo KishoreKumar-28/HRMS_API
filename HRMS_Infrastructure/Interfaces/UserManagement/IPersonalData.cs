@@ -24,6 +24,10 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
 
         Task UpdateAsync(PersonalDatum entity, CancellationToken ct = default);
 
-
+        IQueryable<PersonalDatum> GetPersonalDataQueryable(
+    string? searchText,
+    int? userId,
+    int? personalId,
+    bool? isActive);
     }
 }

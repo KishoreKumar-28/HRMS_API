@@ -1,10 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace HRMS_Domain.Models.DTOs.LeaveManagement
+﻿namespace HRMS_Domain.Models.DTOs.LeaveManagement
 {
     public class LeavePolicyDto
     {
@@ -14,7 +8,7 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
 
         public int LeaveTypeId { get; set; }
 
-        public short YearlyLeaveLimit { get; set; }
+        public decimal YearlyLeaveLimit { get; set; }
 
         public bool IsCarryForward { get; set; }
 
@@ -22,7 +16,7 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
 
         public bool IsMonthlyCredit { get; set; }
 
-        public short MonthlyCredit { get; set; }
+        public decimal MonthlyCredit { get; set; }
 
         public bool IsActive { get; set; }
 

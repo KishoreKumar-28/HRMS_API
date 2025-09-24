@@ -12,42 +12,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement.EmployeeReferenceReposit
 
         public async Task<EmployeeReference?> GetByIdAsync(int referenceId, CancellationToken ct = default)
             => await _db.EmployeeReferences.FirstOrDefaultAsync(r => r.ReferenceId == referenceId && r.IsActive, ct);
-
-        public async Task<(IEnumerable<EmployeeReference> Items, int TotalCount)> GetByUserAsync(
-        int userId,
-        int? referenceId = null,
-        int pageNumber = 1,
-        int pageSize = 10,
-        CancellationToken ct = default)
-        {
-            var query = _db.EmployeeReferences.Include(r => r.CreatedByNavigation).Include(r => r.EditedByNavigation).Include(r => r.Status)
-                .Where(r => r.UserId == userId && r.IsActive == true);
-
-            if (referenceId.HasValue && referenceId > 0)
-                query = query.Where(r => r.ReferenceId == referenceId.Value);
-
-            var totalCount = await query.CountAsync(ct);
-
-            var items = await query
-                .OrderByDescending(r => r.CreatedAt)
-                .Skip((pageNumber - 1) * pageSize)
-                .Take(pageSize)
-                .ToListAsync(ct);
-
-            return (items, totalCount);
-        }
-
-        public async Task<IEnumerable<EmployeeReference>> GetByStatusAsync(int statusId, int? referenceId = null, int? userId = null, CancellationToken ct = default)
-        {
-            var query = _db.EmployeeReferences.Where(r => r.StatusId == statusId && r.IsActive);
-            if (referenceId.HasValue && referenceId > 0)
-                query = query.Where(r => r.ReferenceId == referenceId.Value);
-            if (userId.HasValue && userId > 0)
-                query = query.Where(r => r.UserId == userId.Value);
-
-            return await query.ToListAsync(ct);
-        }
-
+            
         public async Task AddAsync(EmployeeReference entity, CancellationToken ct = default)
         {
             _db.EmployeeReferences.Add(entity);
@@ -65,5 +30,65 @@ namespace HRMS_Infrastructure.Repository.UserManagement.EmployeeReferenceReposit
                 .AsNoTracking()
                 .FirstOrDefaultAsync(s => s.StatusAction == action && s.IsActive, ct);
         }
+
+        // for both Hr and own use
+        public async Task<(IEnumerable<EmployeeReference> Items, int TotalCount)> GetByUserAsync(
+            int userId,
+            int? referenceId = null,
+            int? targetUserId = null,
+            string? searchText = null,
+            int? pageNo = null,
+            int? pageSize = null,
+            CancellationToken ct = default)
+        {
+            var query = _db.EmployeeReferences
+                .AsNoTracking()
+                .Include(r => r.CreatedByNavigation)
+                .Include(r => r.EditedByNavigation)
+                .Include(r => r.User)
+                .Include(r => r.Status)
+                .Where(r => r.IsActive == true);
+
+            // HR can pass targetUserId, else restrict to caller
+            if (targetUserId.HasValue && targetUserId.Value > 0)
+                query = query.Where(r => r.UserId == targetUserId.Value);
+            else
+                query = query.Where(r => r.UserId == userId);
+
+            if (referenceId.HasValue && referenceId > 0)
+                query = query.Where(r => r.ReferenceId == referenceId.Value);
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                var lowered = searchText.ToLower();
+                query = query.Where(r =>
+                    (r.ReferrerName ?? "").ToLower().Contains(lowered) ||
+                    (r.CompanyCollegeName ?? "").ToLower().Contains(lowered) ||
+                    (r.Designation ?? "").ToLower().Contains(lowered) ||
+                    (r.Address ?? "").ToLower().Contains(lowered) ||
+                    (r.PhoneNo ?? "").ToLower().Contains(lowered));
+            }
+
+            var totalCount = await query.CountAsync(ct);
+
+            List<EmployeeReference> items;
+            if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
+            {
+                items = await query
+                    .OrderByDescending(r => r.CreatedAt)
+                    .Skip((pageNo.Value - 1) * pageSize.Value)
+                    .Take(pageSize.Value)
+                    .ToListAsync(ct);
+            }
+            else
+            {
+                items = await query
+                    .OrderByDescending(r => r.CreatedAt)
+                    .ToListAsync(ct);
+            }
+
+            return (items, totalCount);
+        }
+
     }
 }

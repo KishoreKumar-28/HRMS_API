@@ -146,5 +146,46 @@ namespace HRMS_API.Controllers.UserManagement
                 return StatusCode(500, ex.Message);
             }
         }
+        /// <summary>
+        /// Gets a paged list of marital data with optional filters (userId, maritalId, isActive, searchText).
+        /// </summary>
+        /// <param name="ct">Cancellation token.</param>
+        /// <param name="userId">Optional user ID filter.</param>
+        /// <param name="maritalId">Optional marital ID filter.</param>
+        /// <param name="isActive">Optional active status filter.</param>
+        /// <param name="searchText">
+        /// Optional search text filter (e.g., user name, emp code, or email).
+        /// </param>
+        /// <param name="pageNo">Optional page number.</param>
+        /// <param name="pageSize">Optional page size.</param>
+        /// <returns>
+        /// 200 OK with a paged result of marital data,
+        /// 404 NotFound if no data matches the criteria.
+        /// </returns>
+        [HttpGet("get-marital-data-list-paged")]
+        public async Task<IActionResult> GetMaritalDataListPagedAsync(
+            CancellationToken ct,
+            int? userId = null,
+            int? maritalId = null,
+            bool? isActive = null,
+            string? searchText = null,
+            int? pageNo = null,
+            int? pageSize = null)
+        {
+            var result = await _maritalDataService.GetMaritalDataListPagedAsync(
+                searchText,
+                userId,
+                maritalId,
+                isActive,
+                pageNo,
+                pageSize,
+                ct);
+
+            if (result == null || !result.Items.Any())
+                return NotFound("No marital data found matching criteria.");
+
+            return Ok(result);
+        }
+
     }
 }

@@ -102,6 +102,7 @@ namespace HRMS_Application.Services.UserManagement
                 Location = p.Location,
                 Others = p.Others,
                 StatusId = p.StatusId,
+                StatusName = p.Status?.StatusAction,
                 IsActive = p.IsActive,
                 CreatedBy = p.CreatedBy,
                 CreatedByName = p.CreatedByNavigation?.UserName,

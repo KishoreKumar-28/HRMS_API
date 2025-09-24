@@ -19,5 +19,6 @@ namespace HRMS_Application.Interfaces.TalentAcquisition
 
         Task<bool> DeleteMrfMasterAsync(int mrfId, int loggedInUserId, CancellationToken ct);
         Task<IEnumerable<MrfMasterDto>> GetApprovedMrfByHrvpAndCeoAsync(CancellationToken ct = default);
+        Task<IEnumerable<MrfMasterDto>> GetApprovedMrfByCeoAsync(CancellationToken ct = default);
     }
 }

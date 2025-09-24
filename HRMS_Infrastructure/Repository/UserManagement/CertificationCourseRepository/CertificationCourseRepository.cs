@@ -80,37 +80,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement.CertificationCourseRepos
         {
             return await _context.Statuses.FirstOrDefaultAsync(s => s.StatusAction == action, cancellationToken);
         }
-
-        public async Task<(IEnumerable<CertificationCourse> Courses, int TotalCount)> GetCertificationCourses(
-    int userId,
-    int? courseId = null,
-    int pageNo = 1,
-    int pageSize = 10,
-    CancellationToken cancellationToken = default)
-        {
-            var query = _context.CertificationCourses
-                .Include(c => c.CreatedByNavigation)  
-                .Include(c => c.EditedByNavigation)   
-                .Include(c => c.User)                 
-                .Include(c => c.StatusNavigation)               
-                .Where(c => c.IsActive == true && c.UserId == userId);
-
-            if (courseId.HasValue && courseId.Value > 0)
-            {
-                query = query.Where(c => c.CourseId == courseId.Value);
-            }
-
-            var totalCount = await query.CountAsync(cancellationToken);
-
-            var courses = await query
-                .OrderBy(c => c.CourseId)
-                .Skip((pageNo - 1) * pageSize)
-                .Take(pageSize)
-                .ToListAsync(cancellationToken);
-
-            return (courses, totalCount);
-        }
-
+      
         public async Task DeleteCertificationCourse(CertificationCourse course, int userId, CancellationToken cancellationToken = default)
         {
             if (course == null)
@@ -139,15 +109,17 @@ namespace HRMS_Infrastructure.Repository.UserManagement.CertificationCourseRepos
             await transaction.CommitAsync(cancellationToken);
         }
 
-        // HR use      
-
-        public IQueryable<CertificationCourse> GetCertificationCoursesByStatusQueryable(
-    int? courseId,
-    int? statusId,
-    int userId,
-    int? targetUserId)
+        // HR and own use
+      
+        public async Task<(IEnumerable<CertificationCourse> Courses, int TotalCount)> GetCertificationCoursesAsync(
+     int userId,
+     int? courseId = null,
+     int? targetUserId = null,
+     string? searchText = null,
+     int? pageNo = 1,
+     int? pageSize = 10,
+     CancellationToken cancellationToken = default)
         {
-           
             var query = _context.CertificationCourses
                 .AsNoTracking()
                 .Include(c => c.CreatedByNavigation)
@@ -156,17 +128,40 @@ namespace HRMS_Infrastructure.Repository.UserManagement.CertificationCourseRepos
                 .Include(c => c.StatusNavigation)
                 .Where(c => c.IsActive == true);
 
-            if (statusId.HasValue && statusId.Value > 0)
-                query = query.Where(c => c.StatusId == statusId.Value);
+            // if HR passes a targetUserId → filter by it
+            if (targetUserId.HasValue && targetUserId.Value > 0)
+            {
+                query = query.Where(c => c.UserId == targetUserId.Value);
+            }
+            else
+            {
+                // otherwise always restrict to the caller's own userId
+                query = query.Where(c => c.UserId == userId);
+            }
 
             if (courseId.HasValue && courseId.Value > 0)
                 query = query.Where(c => c.CourseId == courseId.Value);
-            
-            if (targetUserId.HasValue && targetUserId.Value > 0)
-                query = query.Where(c => c.CreatedBy == targetUserId.Value);
 
-            return query;
-        }     
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                var lowered = searchText.ToLower();
+                query = query.Where(c =>
+                    c.CertificationCourseName.ToLower().Contains(lowered) ||
+                    c.InstituteName.ToLower().Contains(lowered));
+            }
+
+            var totalCount = await query.CountAsync(cancellationToken);
+
+            var courses = await query
+                .OrderBy(c => c.CourseId)
+                .Skip((pageNo.Value - 1) * pageSize.Value)
+                .Take(pageSize.Value)
+                .ToListAsync(cancellationToken);
+
+            return (courses, totalCount);
+        }
+
+
 
     }
 }
