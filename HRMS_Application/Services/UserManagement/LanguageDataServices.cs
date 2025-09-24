@@ -2,10 +2,12 @@
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Logging;
-using HRMS_Infrastructure.Interfaces.Audit;
-using HRMS_Infrastructure.Interfaces.UserManagement;
-using System.Text.Json;
 using HRMS_Domain.Utilities.Pagination;
+using HRMS_Infrastructure.Interfaces.Audit;
+using HRMS_Infrastructure.Interfaces.StatusRepo;
+using HRMS_Infrastructure.Interfaces.UserManagement;
+using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
 
 namespace HRMS_Application.Services.UserManagement
 {
@@ -13,11 +15,12 @@ namespace HRMS_Application.Services.UserManagement
     {
         private readonly ILanguageData _languageDataRepo;
         private readonly IAuditRepository _auditRepository;
-
-        public LanguageDataService(ILanguageData languageDataRepo, IAuditRepository auditRepository)
+        private readonly IStatusRepository _statusRepository;
+        public LanguageDataService(ILanguageData languageDataRepo, IAuditRepository auditRepository, IStatusRepository statusRepository)
         {
             _languageDataRepo = languageDataRepo;
             _auditRepository = auditRepository;
+            _statusRepository = statusRepository;
         }
 
         public async Task<PagedResult<LanguageDataDto>> GetLanguageDataListAsync(
@@ -92,7 +95,8 @@ namespace HRMS_Application.Services.UserManagement
             if (dto == null) throw new ArgumentNullException(nameof(dto));
 
             AppLogger.Info($"[Service] Creating language data for UserId={dto.UserId} by UserId={loggedInUserId}");
-
+            var pendingStatus = await _statusRepository.GetStatusByAction("Pending", ct);
+            dto.StatusId = pendingStatus?.StatusId ?? throw new Exception("Pending status not found in the system.");
             var entity = new LanguageDatum
             {
                 UserId = effectiveUserId,
@@ -102,7 +106,8 @@ namespace HRMS_Application.Services.UserManagement
                 Speak = dto.Speak,
                 IsActive = dto.IsActive,
                 CreatedBy = loggedInUserId,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
+                StatusId = dto.StatusId
             };
 
             await _languageDataRepo.SaveAsync(entity, ct);
@@ -196,6 +201,85 @@ namespace HRMS_Application.Services.UserManagement
             AppLogger.Info($"[Service] LanguageData soft deleted successfully. LanguageDataId={languageDataId}");
             return true;
         }
+
+        public async Task<PagedResult<LanguageDataDto>> GetLanguageDataListPagedAsync(
+    string? searchText,
+    int? userId,
+    int? languageDataId,
+    bool? isActive,
+    int? pageNo = null,
+    int? pageSize = null,
+    CancellationToken ct = default)
+        {
+            var query = _languageDataRepo.GetLanguageDataQueryable(searchText, userId, languageDataId, isActive);
+
+            var totalCount = await query.CountAsync(ct);
+
+            if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
+            {
+                query = query
+                    .OrderBy(l => l.LanguageDataId)
+                    .Skip((pageNo.Value - 1) * pageSize.Value)
+                    .Take(pageSize.Value);
+            }
+            else
+            {
+                query = query.OrderBy(l => l.LanguageDataId);
+            }
+
+            var languageData = await query.ToListAsync(ct);
+
+            // collect reasonIds for audit logs
+            var reasonIds = languageData
+                .Where(l => l.ReasonId.HasValue)
+                .Select(l => l.ReasonId!.Value)
+                .Distinct()
+                .ToList();
+
+            var reasons = reasonIds.Any()
+                ? await _auditRepository.GetAuditLogs(reasonIds, ct)
+                : new List<AuditLog>();
+
+            var reasonDict = reasons
+                .DistinctBy(r => r.AuditId)
+                .ToDictionary(r => r.AuditId, r => r.AuditInfo);
+
+            var result = languageData.Select(l => new LanguageDataDto
+            {
+                LanguageDataId = l.LanguageDataId,
+                UserId = l.UserId,
+                LanguageId = l.LanguageId,
+                Read = l.Read,
+                Write = l.Write,
+                Speak = l.Speak,
+                IsActive = l.IsActive,
+
+                CreatedBy = l.CreatedBy,
+                CreatedByName = l.CreatedByNavigation?.UserName,
+
+                EditedBy = l.EditedBy,
+                EditedByName = l.EditedByNavigation?.UserName,
+
+                CreatedAt = l.CreatedAt,
+                EditedAt = l.EditedAt,
+
+                ReasonId = l.ReasonId,
+                ReasonName = l.ReasonId.HasValue && reasonDict.TryGetValue(l.ReasonId.Value, out var reasonName)
+                    ? reasonName
+                    : null,
+                StatusId = (int)l.StatusId,
+                StatusName = l.Status?.StatusAction ?? string.Empty
+            });
+
+            return new PagedResult<LanguageDataDto>
+            {
+                Items = result,
+                TotalCount = totalCount,
+                PageNo = pageNo,
+                PageSize = pageSize
+            };
+        }
+
     }
 }
 

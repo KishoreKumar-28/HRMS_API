@@ -23,8 +23,6 @@ public partial class Interview
 
     public string? Feedback { get; set; }
 
-    public string? Status { get; set; }
-
     public int CreatedBy { get; set; }
 
     public int? EditedBy { get; set; }
@@ -39,13 +37,21 @@ public partial class Interview
 
     public string? MeetingLink { get; set; }
 
+    public int? FeedbackBy { get; set; }
+
+    public int? StatusId { get; set; }
+
     public virtual CandidateScreening CandidateScreening { get; set; } = null!;
 
     public virtual User CreatedByNavigation { get; set; } = null!;
 
     public virtual User? EditedByNavigation { get; set; }
 
+    public virtual User? FeedbackByNavigation { get; set; }
+
     public virtual User PrimaryInterviewerNavigation { get; set; } = null!;
 
     public virtual User? SecondaryInterviewerNavigation { get; set; }
+
+    public virtual Status? Status { get; set; }
 }

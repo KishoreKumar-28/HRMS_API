@@ -177,5 +177,47 @@ namespace HRMS_API.Controllers.UserManagement
                 return StatusCode(500, ex.Message);
             }
         }
+
+        /// <summary>
+        /// Gets a paged list of language data with optional filters (userId, languageDataId, isActive, searchText).
+        /// </summary>
+        /// <param name="ct">Cancellation token.</param>
+        /// <param name="userId">Optional user ID filter.</param>
+        /// <param name="languageDataId">Optional language data ID filter.</param>
+        /// <param name="isActive">Optional active status filter.</param>
+        /// <param name="searchText">
+        /// Optional search text filter (matches user name, emp code, or email).
+        /// </param>
+        /// <param name="pageNo">Optional page number.</param>
+        /// <param name="pageSize">Optional page size.</param>
+        /// <returns>
+        /// 200 OK with a paged result of language data,
+        /// 404 NotFound if no data matches the criteria.
+        /// </returns>
+        [HttpGet("get-language-data-list-paged")]
+        public async Task<IActionResult> GetLanguageDataListPagedAsync(
+            CancellationToken ct,
+            int? userId = null,
+            int? languageDataId = null,
+            bool? isActive = null,
+            string? searchText = null,
+            int? pageNo = null,
+            int? pageSize = null)
+        {
+            var result = await _languageDataService.GetLanguageDataListPagedAsync(
+                searchText,
+                userId,
+                languageDataId,
+                isActive,
+                pageNo,
+                pageSize,
+                ct);
+
+            if (result == null || !result.Items.Any())
+                return NotFound("No language data found matching criteria.");
+
+            return Ok(result);
+        }
+
     }
 }
