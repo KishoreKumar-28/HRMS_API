@@ -130,14 +130,10 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <param name="empId">Employee ID.</param>
         /// <returns>HTTP 200</returns>
         [HttpGet("history")]
-        public async Task<IActionResult> GetLeaveHistory([FromQuery] int empId)
+        public async Task<IActionResult> GetLeaveHistory([FromQuery] LeaveHistoryQuery query)
         {
-            if (empId <= 0)
-            {
-                return BadRequest("Invalid Employee ID.");
-            }
-
-            List<LeaveTransactionDto>? leaveHistory = await _leaveManagerService.GetLeaveHistory(empId);
+            List<LeaveTransactionDto>? leaveHistory = await _leaveManagerService.GetLeaveHistory(query);
+            
             return Ok(leaveHistory);
         }
 

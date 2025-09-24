@@ -202,9 +202,9 @@ namespace HRMS_Application.Services.LeaveManagement
             return balance;
         }
 
-        public async Task<List<LeaveTransactionDto>> GetLeaveHistory(int empId)
+        public async Task<List<LeaveTransactionDto>> GetLeaveHistory(LeaveHistoryQuery query)
         {
-            var leaveHistory = await _leaveTransactionService.GetLeaveTransactionsByEmployeeIdAsync(empId);
+            var leaveHistory = await _leaveTransactionService.GetLeaveTransactionsAsync(leaveHistoryQuery);
 
             return leaveHistory.ToList();
         }

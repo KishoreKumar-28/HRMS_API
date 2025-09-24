@@ -47,9 +47,9 @@ namespace HRMS_Application.Services.LeaveManagement
             return await _repository.DeleteLeaveTransactionAsync(leaveTransactionId, deletedBy);
         }
 
-        public async Task<IEnumerable<LeaveTransactionDto>> GetLeaveTransactionsByEmployeeIdAsync(long empId)
+        public async Task<IEnumerable<LeaveTransactionDto>> GetLeaveTransactionsAsync(LeaveHistoryQuery leaveHistoryQuery)
         {
-            return await _repository.GetLeaveTransactionsByEmployeeIdAsync(empId);
+            return await _repository.GetLeaveTransactionsAsync(leaveHistoryQuery);
         }
 
         public async Task<LeaveTransactionDto> GetLeaveTransactionByIdAsync(long id)
