@@ -45,8 +45,7 @@ namespace HRMS_Application.Services.AssignShift
                     IsActive = true,
                     CreatedBy = userId,
                     CreatedAt = DateTime.UtcNow,
-                    EffectiveFrom = date,
-                    EffectiveTo = date
+                    ShiftDate = date
                 };
 
                 await _repo.AddAssignShift(shift, cancellationToken);
@@ -83,14 +82,16 @@ namespace HRMS_Application.Services.AssignShift
                 await transaction.CommitAsync(cancellationToken);
             }
         }
+
         public async Task UpdateAssignShift(UpdateAssignShiftDto dto, int userId, CancellationToken cancellationToken = default)
         {
             var existingShifts = await _repo.GetAssignShifts(cancellationToken);
 
+            // Filter by UserId and ShiftDate range
             var shiftsToUpdate = existingShifts
                 .Where(s => s.UserId == dto.UserId &&
-                            s.EffectiveFrom.Date >= dto.EffectiveFrom.Date &&
-                            s.EffectiveTo.Date <= dto.EffectiveTo.Date)
+                            s.ShiftDate.Date >= dto.EffectiveFrom.Date &&
+                            s.ShiftDate.Date <= dto.EffectiveTo.Date)
                 .ToList();
 
             if (!shiftsToUpdate.Any())
@@ -99,6 +100,8 @@ namespace HRMS_Application.Services.AssignShift
             foreach (var shift in shiftsToUpdate)
             {
                 var oldValue = JsonSerializer.Serialize(shift);
+
+                // Update only ShiftId, EditedBy, EditedAt
                 shift.ShiftId = dto.ShiftId;
                 shift.EditedBy = userId;
                 shift.EditedAt = DateTime.UtcNow;
@@ -144,8 +147,8 @@ namespace HRMS_Application.Services.AssignShift
                 CreatedAt = a.CreatedAt,
                 EditedAt = a.EditedAt,
                 ReasonId = a.ReasonId,
-                EffectiveFrom = a.EffectiveFrom,
-                EffectiveTo = a.EffectiveTo
+                EffectiveFrom = a.ShiftDate,  // Only ShiftDate is relevant here
+                EffectiveTo = a.ShiftDate     // Setting EffectiveTo same as ShiftDate for consistency
             });
 
             AppLogger.Info($"[Service] GET AssignShifts Count={result.Count()}, FilterId={assignShiftId}");

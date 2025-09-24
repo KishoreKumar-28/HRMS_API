@@ -92,13 +92,15 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
         public async Task<AssignedShiftDto?> GetAssignedShiftAsync(int userId, DateOnly date, CancellationToken ct = default)
         {
-            var dayStartUtc = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-            var nextDayStartUtc = date.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+            var shiftDateTimeStart = date.ToDateTime(TimeOnly.MinValue);
+            var shiftDateTimeEnd = shiftDateTimeStart.AddDays(1);
 
             var raw = await _db.AssignShifts
                 .AsNoTracking()
-                .Where(a => a.UserId == userId && a.IsActive && a.EffectiveFrom < nextDayStartUtc && a.EffectiveTo >= dayStartUtc)
-                .OrderByDescending(a => a.EffectiveFrom)
+                .Where(a => a.UserId == userId && a.IsActive
+                            && a.ShiftDate >= shiftDateTimeStart
+                            && a.ShiftDate < shiftDateTimeEnd)
+                .OrderByDescending(a => a.ShiftDate)
                 .Select(a => new { a.ShiftId, a.Shift.StartTime, a.Shift.EndTime, a.Shift.CrossMidnight, a.Shift.MinHours })
                 .FirstOrDefaultAsync(ct);
 
@@ -129,12 +131,12 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 return new TimeSpan(hours, minutes, 0);
             }
         }
+
         public async Task<AttendanceLocation?> GetLocationAsync(int locationId, CancellationToken ct = default)
         {
             return await _db.AttendanceLocations
                 .AsNoTracking()
                 .FirstOrDefaultAsync(x => x.LocationId == locationId && x.IsActive, ct);
         }
-
     }
 }
