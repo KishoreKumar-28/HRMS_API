@@ -23,6 +23,8 @@ public partial class Department
 
     public Guid CompanyId { get; set; }
 
+    public virtual ICollection<CandidateScreening> CandidateScreenings { get; set; } = new List<CandidateScreening>();
+
     public virtual Company Company { get; set; } = null!;
 
     public virtual User CreatedByNavigation { get; set; } = null!;

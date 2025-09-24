@@ -74,6 +74,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<EmployeeNoticePeriod> EmployeeNoticePeriods { get; set; }
 
+    public virtual DbSet<EmployeeOffboard> EmployeeOffboards { get; set; }
+
     public virtual DbSet<EmployeeOtherCourse> EmployeeOtherCourses { get; set; }
 
     public virtual DbSet<EmployeeQualification> EmployeeQualifications { get; set; }
@@ -615,6 +617,10 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_createdby");
 
+            entity.HasOne(d => d.Department).WithMany(p => p.CandidateScreenings)
+                .HasForeignKey(d => d.DepartmentId)
+                .HasConstraintName("fk_candidate_department");
+
             entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.CandidateScreeningEditedByNavigations)
                 .HasForeignKey(d => d.EditedBy)
                 .HasConstraintName("fk_editedby");
@@ -1112,6 +1118,17 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.EmpNoticeId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
+        });
+
+        modelBuilder.Entity<EmployeeOffboard>(entity =>
+        {
+            entity.HasKey(e => e.OffboardId).HasName("EmployeeOffboards_pkey");
+
+            entity.Property(e => e.OffboardId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.IsNoticeWaived).HasDefaultValue(false);
+            entity.Property(e => e.OffboardingStatus).HasMaxLength(50);
         });
 
         modelBuilder.Entity<EmployeeOtherCourse>(entity =>
