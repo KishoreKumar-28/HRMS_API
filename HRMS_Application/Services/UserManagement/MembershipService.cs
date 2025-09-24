@@ -3,10 +3,16 @@ using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Logging;
+using HRMS_Domain.Utilities.Pagination;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Audit;
+using HRMS_Infrastructure.Interfaces.StatusRepo;
 using HRMS_Infrastructure.Interfaces.UserManagement;
+using HRMS_Infrastructure.Repository.Audit;
+using HRMS_Infrastructure.Repository.UserManagement;
+using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
+using System.Threading;
 
 namespace HRMS_Application.Services.UserManagement
 {
@@ -14,11 +20,12 @@ namespace HRMS_Application.Services.UserManagement
     {
         private readonly IMembership _membership;
         private readonly IAuditRepository _audit;
-
-        public MembershipService(IMembership membership, IAuditRepository audit)
+        private readonly IStatusRepository _statusRepository;
+        public MembershipService(IMembership membership, IAuditRepository audit, IStatusRepository statusRepository)
         {
             _membership = membership;
             _audit = audit;
+            _statusRepository = statusRepository;
         }
 
         public async Task<IEnumerable<MembershipDto>> GetMembershipListAsync(
@@ -44,7 +51,9 @@ namespace HRMS_Application.Services.UserManagement
                 EditedBy = m.EditedBy,
                 CreatedAt = m.CreatedAt,
                 EditedAt = m.EditedAt,
-                ReasonId = m.ReasonId
+                ReasonId = m.ReasonId,
+                StatusId = (int)m.StatusId,
+                StatusName = m.StatusNavigation != null ? m.StatusNavigation.StatusAction : null
             });
         }
 
@@ -52,7 +61,8 @@ namespace HRMS_Application.Services.UserManagement
         {
             Guard.NotNull(dto, nameof(dto));
             Guard.Positive(userId, nameof(userId));
-
+            var pendingStatus = await _statusRepository.GetStatusByAction("Pending", ct);
+            dto.StatusId = pendingStatus?.StatusId ?? throw new Exception("Pending status not found in the system.");
             var entity = new Membership
             {
                 UserId = dto.UserId,
@@ -67,7 +77,8 @@ namespace HRMS_Application.Services.UserManagement
                 Notes = dto.Notes,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow,
-                IsActive = true
+                IsActive = true,
+                StatusId=dto.StatusId
             };
 
             await _membership.AddAsync(entity, ct);
@@ -163,5 +174,91 @@ namespace HRMS_Application.Services.UserManagement
 
             return true;
         }
+
+        public async Task<PagedResult<MembershipDto>> GetMembershipDataListPagedAsync(
+    string? searchText,
+    int? userId,
+    int? membershipId,
+    bool? isActive,
+    int? pageNo = null,
+    int? pageSize = null,
+    CancellationToken ct = default)
+        {
+            var query = _membership.GetMembershipDataQueryable(searchText, userId, membershipId, isActive);
+
+            var totalCount = await query.CountAsync(ct);
+            List<Membership> memberships;
+
+            if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
+            {
+                memberships = await query
+                    .OrderBy(m => m.MembershipId)
+                    .Skip((pageNo.Value - 1) * pageSize.Value)
+                    .Take(pageSize.Value)
+                    .ToListAsync(ct);
+            }
+            else
+            {
+                memberships = await query
+                    .OrderBy(m => m.MembershipId)
+                    .ToListAsync(ct);
+            }
+
+            // collect reasonIds for audit logs
+            var reasonIds = memberships
+                .Where(m => m.ReasonId.HasValue)
+                .Select(m => m.ReasonId!.Value)
+                .Distinct()
+                .ToList();
+
+            var reasons = reasonIds.Any()
+                ? await _audit.GetAuditLogs(reasonIds, ct)
+                : new List<AuditLog>();
+
+            var reasonDict = reasons
+                .DistinctBy(r => r.AuditId)
+                .ToDictionary(r => r.AuditId, r => r.AuditInfo);
+
+            var result = memberships.Select(m => new MembershipDto
+            {
+                MembershipId = m.MembershipId,
+                IsMember = m.IsMember,
+                Name = m.Name,
+                MembershipNo = m.MembershipNo,
+                Category = m.Category,
+                SubCategory = m.SubCategory,
+                Status = m.Status,
+                MembershipFrom = m.MembershipFrom,
+                MembershipTenureYears = m.MembershipTenureYears,
+                MembershipTenureMonths = m.MembershipTenureMonths,
+                Notes = m.Notes,
+                CreatedAt = m.CreatedAt,
+                EditedAt = m.EditedAt,
+                CreatedBy = m.CreatedBy,
+                EditedBy = m.EditedBy,
+                UserId = m.UserId,
+                IsActive = m.IsActive,
+
+                CreatedByName = m.CreatedByNavigation?.UserName ?? string.Empty,
+                EditedByName = m.EditedByNavigation?.UserName ?? string.Empty,
+
+                ReasonId = m.ReasonId,
+                ReasonName = m.ReasonId.HasValue && reasonDict.TryGetValue(m.ReasonId.Value, out var reasonName)
+                    ? reasonName
+                    : string.Empty,
+
+                StatusId = (int)m.StatusId,
+                StatusName = m.StatusNavigation?.StatusAction ?? string.Empty
+            });
+
+            return new PagedResult<MembershipDto>
+            {
+                Items = result,
+                TotalCount = totalCount,
+                PageNo = pageNo,
+                PageSize = pageSize
+            };
+        }
+
     }
 }

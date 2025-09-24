@@ -229,6 +229,8 @@ public partial class User
 
     public virtual ICollection<Interview> InterviewEditedByNavigations { get; set; } = new List<Interview>();
 
+    public virtual ICollection<Interview> InterviewFeedbackByNavigations { get; set; } = new List<Interview>();
+
     public virtual ICollection<Interview> InterviewPrimaryInterviewerNavigations { get; set; } = new List<Interview>();
 
     public virtual ICollection<Interview> InterviewSecondaryInterviewerNavigations { get; set; } = new List<Interview>();

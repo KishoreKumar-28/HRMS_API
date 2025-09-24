@@ -3,9 +3,11 @@ using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Logging;
+using HRMS_Domain.Utilities.Pagination;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement;
+using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
 
 namespace HRMS_Application.Services.UserManagement
@@ -156,5 +158,86 @@ namespace HRMS_Application.Services.UserManagement
 
             return true;
         }
+        public async Task<PagedResult<MedicalDataDto>> GetMedicalDataListPagedAsync(
+    string? searchText,
+    int? userId,
+    int? medicalId,
+    bool? isActive,
+    int? pageNo = null,
+    int? pageSize = null,
+    CancellationToken ct = default)
+        {
+            var query = _medicalData.GetMedicalDataQueryable(searchText, userId, medicalId, isActive);
+
+            var totalCount = await query.CountAsync(ct);
+            List<MedicalDatum> medicals;
+
+            if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
+            {
+                medicals = await query
+                    .OrderBy(m => m.MedicalId)
+                    .Skip((pageNo.Value - 1) * pageSize.Value)
+                    .Take(pageSize.Value)
+                    .ToListAsync(ct);
+            }
+            else
+            {
+                medicals = await query
+                    .OrderBy(m => m.MedicalId)
+                    .ToListAsync(ct);
+            }
+
+            // collect reasonIds for audit logs
+            var reasonIds = medicals
+                .Where(m => m.ReasonId.HasValue)
+                .Select(m => m.ReasonId!.Value)
+                .Distinct()
+                .ToList();
+
+            var reasons = reasonIds.Any()
+                ? await _audit.GetAuditLogs(reasonIds, ct)
+                : new List<AuditLog>();
+
+            var reasonDict = reasons
+                .DistinctBy(r => r.AuditId)
+                .ToDictionary(r => r.AuditId, r => r.AuditInfo);
+
+            var result = medicals.Select(m => new MedicalDataDto
+            {
+                MedicalId = m.MedicalId,
+                UserId = m.UserId,
+                BloodGroup = m.BloodGroup,
+                EyePowerRight = m.EyePowerRight,
+                EyePowerLeft = m.EyePowerLeft,
+                Height = m.Height,
+                Weight = m.Weight,
+                Hospitalization = m.Hospitalization,
+                History = m.History,
+                IsActive = m.IsActive,
+
+                CreatedBy = m.CreatedBy,
+                CreatedByName = m.CreatedByNavigation?.UserName,
+
+                EditedBy = m.EditedBy,
+                EditedByName = m.EditedByNavigation?.UserName,
+
+                CreatedAt = m.CreatedAt,
+                EditedAt = m.EditedAt,
+
+                ReasonId = m.ReasonId,
+                ReasonName = m.ReasonId.HasValue && reasonDict.TryGetValue(m.ReasonId.Value, out var reasonName)
+                    ? reasonName
+                    : null
+            });
+
+            return new PagedResult<MedicalDataDto>
+            {
+                Items = result,
+                TotalCount = totalCount,
+                PageNo = pageNo,
+                PageSize = pageSize
+            };
+        }
+
     }
 }

@@ -14,6 +14,11 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
         Task<MedicalDatum?> GetByIdAsync(int medicalId, CancellationToken ct = default);
         Task AddAsync(MedicalDatum entity, CancellationToken ct = default);
         Task UpdateAsync(MedicalDatum entity, CancellationToken ct = default);
+        IQueryable<MedicalDatum> GetMedicalDataQueryable(
+    string? searchText,
+    int? userId,
+    int? medicalId,
+    bool? isActive);
     }
 
 }

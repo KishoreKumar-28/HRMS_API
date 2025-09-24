@@ -13,9 +13,13 @@ public partial class LeaveTransaction
 
     public DateOnly FromDate { get; set; }
 
+    public int FromLeaveDayPart { get; set; }
+
     public DateOnly ToDate { get; set; }
 
-    public short NumberOfDays { get; set; }
+    public int? ToLeaveDayPart { get; set; }
+
+    public decimal NumberOfDays { get; set; }
 
     public string LeaveReason { get; set; } = null!;
 
