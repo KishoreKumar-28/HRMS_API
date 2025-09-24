@@ -1,0 +1,107 @@
+﻿using HRMS_Application.Interfaces.TalentAcquisition;
+using HRMS_Application.Services.TalentAcquisition;
+using HRMS_Domain.Models.DTOs.TalentAcquisition;
+using HRMS_Domain.Utilities.JWT;
+using Microsoft.AspNetCore.Mvc;
+
+namespace HRMS_API.Controllers.TalentAcquisition
+{
+    [Route("api/interviews")]
+    [ApiController]
+    public class InterviewController : ControllerBase
+    {
+        private readonly IInterviewService _service;
+        private readonly CurrentUserAccessor _user;
+
+        public InterviewController(IInterviewService service, CurrentUserAccessor user)
+        {
+            _service = service;
+            _user = user;
+        }
+
+        [HttpGet("list")]
+        public async Task<IActionResult> GetInterviewList(
+            CancellationToken ct,
+            int? interviewId = null,
+            int? candidateScreeningId = null,
+            bool? isActive = null,
+            int pageNo = 1,
+            int pageSize = 10)
+        {
+            var result = await _service.GetInterviewListAsync(interviewId, candidateScreeningId, isActive, pageNo, pageSize, ct);
+            return Ok(result);
+        }
+
+        [HttpPost("create")]
+        public async Task<IActionResult> CreateInterview([FromBody] InterviewCreateDto dto, CancellationToken ct)
+        {
+            if (!int.TryParse(_user.UserId, out int loggedInUserId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            var result = await _service.CreateInterviewAsync(dto, loggedInUserId, ct);
+            return result ? Ok("Interview created successfully.") : StatusCode(500, "Failed to create interview.");
+        }
+
+        [HttpPut("update/{interviewId}")]
+        public async Task<IActionResult> UpdateInterview(int interviewId, [FromBody] InterviewUpdateDto dto, CancellationToken ct)
+        {
+            if (!int.TryParse(_user.UserId, out int loggedInUserId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            var result = await _service.UpdateInterviewAsync(dto, interviewId, loggedInUserId, ct);
+            return result ? Ok("Interview updated successfully.") : NotFound("Interview not found.");
+        }
+
+        [HttpDelete("delete/{interviewId}")]
+        public async Task<IActionResult> DeleteInterview(int interviewId, CancellationToken ct)
+        {
+            if (!int.TryParse(_user.UserId, out int loggedInUserId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            var result = await _service.DeleteInterviewAsync(interviewId, loggedInUserId, ct);
+            return result ? Ok("Interview deleted successfully.") : NotFound("Interview not found.");
+        }
+        [HttpGet("my-interviews")]
+       
+        public async Task<IActionResult> GetPrimaryInterviewerInterviews(
+    int pageNo = 1, int pageSize = 10, bool? isActive = true, CancellationToken ct = default)
+        {
+            if (!int.TryParse(_user.UserId, out int loggedInUserId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            var result = await _service.GetInterviewsForPrimaryInterviewerAsync(
+                loggedInUserId, isActive, pageNo, pageSize, ct);
+
+            return Ok(result);
+        }
+        [HttpPut("{interviewId}/feedback")]
+        public async Task<IActionResult> UpdateFeedback(
+      int interviewId,
+      [FromBody] UpdateInterviewFeedbackDto dto,
+      CancellationToken ct)
+        {
+            if (dto == null)
+                return BadRequest(new { Message = "Invalid request payload." });
+
+            // Simulate logged-in user; in real scenario, extract from JWT/Claims
+            if (!int.TryParse(_user.UserId, out int loggedInUserId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            // Ensure the route id and dto id match
+            if (dto.InterviewId != interviewId)
+                return BadRequest(new { Message = "InterviewId mismatch between route and body." });
+
+            var result = await _service.UpdateInterviewFeedbackAsync(dto, loggedInUserId, ct);
+
+            if (!result)
+                return NotFound(new { Message = "Interview not found or could not be updated." });
+
+            return Ok(new
+            {
+                Message = "Feedback and status updated successfully.",
+              
+            });
+        }
+
+    }
+}

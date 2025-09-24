@@ -1,4 +1,5 @@
-﻿using System;
+﻿using HRMS_Domain.Models.Entity;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -30,7 +31,8 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string Hrremark { get; set; } = null!;
         public string EmployeeSource { get; set; } = null!;
         public int? ReferralEmployeeId { get; set; }
-      
+       
+
     }
     public class CandidateScreeningDto
     {
@@ -56,6 +58,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string Hrremark { get; set; } = null!;
         public string EmployeeSource { get; set; } = null!;
         public int? ReferralEmployeeId { get; set; }
+        public int? StatusId { get; set; }
         public string Status { get; set; }
         // Audit fields
         public DateTime CreatedAt { get; set; }
@@ -65,6 +68,9 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public int? EditedBy { get; set; }
         public string? EditedByName { get; set; }
         public bool IsActive { get; set; }
+        public ICollection<InterviewDto> Interviews { get; set; } = new List<InterviewDto>();
+
+
     }
     public class CandidateScreeningDtos
     {

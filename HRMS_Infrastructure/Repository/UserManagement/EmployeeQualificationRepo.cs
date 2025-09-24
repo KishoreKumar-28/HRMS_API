@@ -27,6 +27,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             var query = _context.EmployeeQualifications
                 .Include(q => q.CreatedByNavigation)
                 .Include(q => q.EditedByNavigation)
+                .Include(q => q.Status)  // Include Status
                 .AsQueryable();
 
             if (userId.HasValue)
@@ -45,6 +46,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
             return (data, totalCount);
         }
+
 
 
         public async Task<EmployeeQualification?> GetByIdAsync(int qualificationId, CancellationToken ct = default)
