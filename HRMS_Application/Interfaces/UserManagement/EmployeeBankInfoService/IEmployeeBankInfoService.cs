@@ -12,10 +12,16 @@ namespace HRMS_Application.Interfaces.UserManagement.EmployeeBankInfoService
     public interface IEmployeeBankInfoService
     {
         Task AddEmployeeBankInfo(EmployeeBankInfoDto dto, int userId, CancellationToken cancellationToken = default);
-        Task UpdateEmployeeBankInfo(EmployeeBankInfoDto dto, int userId, CancellationToken cancellationToken = default);
-        Task<PagedResult<EmployeeBankInfoGetDto>>GetEmployeeBankInfosAsync(int userId, int? bankInfoId, int pageNumber, int pageSize, CancellationToken ct = default);
-        Task DeleteEmployeeBankInfo(int bankInfoId, int userId, CancellationToken cancellationToken = default);
-        Task UpdateEmployeeBankStatus(int bankInfoId, int statusId, int userId, CancellationToken cancellationToken = default);
-        Task<IEnumerable<EmployeeBankInfo>> GetEmployeeBanksByStatus(int? bankIndoId, int statusId, int userId, CancellationToken cancellationToken = default);
+        Task UpdateEmployeeBankInfo(EmployeeBankInfoDto dto, int userId, CancellationToken cancellationToken = default);       
+        Task DeleteEmployeeBankInfo(int bankInfoId, int userId, string reasonText, CancellationToken cancellationToken = default);
+        Task UpdateEmployeeBankStatus(int bankInfoId, int statusId, int userId, CancellationToken cancellationToken = default);   
+        Task<PagedResult<EmployeeBankInfoGetDto>> GetEmployeeBankInfosAsync(
+            int userId,
+            int? bankInfoId = null,
+            int? targetUserId = null,
+            string? searchText = null,
+            int? pageNo = null,
+            int? pageSize = null,
+            CancellationToken ct = default);
     }
 }

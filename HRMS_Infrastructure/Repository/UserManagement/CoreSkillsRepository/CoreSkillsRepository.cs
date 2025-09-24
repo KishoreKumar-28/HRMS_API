@@ -38,8 +38,8 @@ namespace HRMS_Infrastructure.Repository.UserManagement.CoreSkillsRepository
        int? skillId = null,
        int? targetUserId = null,
        string? searchText = null,
-       int pageNo = 1,
-       int pageSize = 10,
+       int? pageNo = 1,
+       int? pageSize = 10,
        CancellationToken cancellationToken = default)
         {
             var query = _db.CoreSkills
@@ -74,8 +74,8 @@ namespace HRMS_Infrastructure.Repository.UserManagement.CoreSkillsRepository
 
             var skills = await query
                 .OrderBy(c => c.SkillId)
-                .Skip((pageNo - 1) * pageSize)
-                .Take(pageSize)
+                .Skip((pageNo.Value - 1) * pageSize.Value)
+                .Take(pageSize.Value)
                 .ToListAsync(cancellationToken);
 
             return (skills, totalCount);

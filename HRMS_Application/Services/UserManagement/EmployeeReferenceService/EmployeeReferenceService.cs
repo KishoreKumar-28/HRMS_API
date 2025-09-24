@@ -32,7 +32,7 @@ namespace HRMS_Application.Services.UserManagement.EmployeeReferenceService
 
             var entity = new EmployeeReference
             {
-                UserId = userId,
+                UserId = dto.UserId,
                 ReferrerName = dto.ReferrerName,
                 CompanyCollegeName = dto.CompanyCollegeName,
                 Designation = dto.Designation,
@@ -80,6 +80,7 @@ namespace HRMS_Application.Services.UserManagement.EmployeeReferenceService
             entity.Address = dto.Address;
             entity.PhoneNo = dto.PhoneNo;
             entity.EditedBy = userId;
+            entity.UserId = dto.UserId;
             entity.EditedAt = DateTime.UtcNow;
 
             await _repo.UpdateAsync(entity, ct);
@@ -89,7 +90,7 @@ namespace HRMS_Application.Services.UserManagement.EmployeeReferenceService
                 entity.ReferenceId.ToString(),
                 oldValue,
                 entity,
-                "Employee Reference Updated",
+               dto.ReasonToEdit ?? "Employee Reference Updated",
                 userId,
                 ct);
 
@@ -99,7 +100,7 @@ namespace HRMS_Application.Services.UserManagement.EmployeeReferenceService
             AppLogger.Info($"EmployeeReferenceService.Update | Id={dto.ReferenceId} User={userId}");
         }
 
-        public async Task DeleteEmployeeReference(int referenceId, int userId, CancellationToken ct = default)
+        public async Task DeleteEmployeeReference(int referenceId, int userId, string reasonText, CancellationToken ct = default)
         {
             Guard.Positive(referenceId, nameof(referenceId));
 
@@ -122,7 +123,7 @@ namespace HRMS_Application.Services.UserManagement.EmployeeReferenceService
                 entity.ReferenceId.ToString(),
                 oldValue,
                 entity,
-                "Employee Reference Deleted (Soft Delete)",
+                string.IsNullOrWhiteSpace(reasonText) ? "Employee Reference Deleted (Soft Delete)" : reasonText,
                 userId,
                 ct);
 
@@ -162,15 +163,19 @@ namespace HRMS_Application.Services.UserManagement.EmployeeReferenceService
 
             AppLogger.Info($"EmployeeReferenceService.UpdateStatus | Id={referenceId} Status={statusId} User={userId}");
         }
-
-        public async Task<PagedResult<EmployeeReferenceGetDto>> GetEmployeeReferences(
-        int userId,
-        int? referenceId,
-        int pageNumber,
-        int pageSize,
-        CancellationToken ct = default)
+     
+        // for hr and own use
+        public async Task<PagedResult<EmployeeReferenceGetDto>> GetEmployeeReferencesAsync(
+            int userId,
+            int? referenceId = null,
+            int? targetUserId = null,
+            string? searchText = null,
+            int? pageNo = null,
+            int? pageSize = null,
+            CancellationToken ct = default)
         {
-            var (entities, totalCount) = await _repo.GetByUserAsync(userId, referenceId, pageNumber, pageSize, ct);
+            var (entities, totalCount) = await _repo.GetByUserAsync(
+                userId, referenceId, targetUserId, searchText, pageNo, pageSize, ct);
 
             var dtos = entities.Select(e => new EmployeeReferenceGetDto
             {
@@ -181,9 +186,10 @@ namespace HRMS_Application.Services.UserManagement.EmployeeReferenceService
                 Address = e.Address,
                 PhoneNo = e.PhoneNo,
                 StatusId = e.StatusId,
-                UserName = e.User.UserName,
-                CreatedByName = e.CreatedByNavigation.UserName,
+                StatusName = e.Status?.StatusAction,
+                CreatedByName = e.CreatedByNavigation?.UserName,
                 EditedByName = e.EditedByNavigation?.UserName,
+                UserName = e.User?.UserName,
                 IsActive = e.IsActive,
                 CreatedAt = e.CreatedAt,
                 EditedAt = e.EditedAt
@@ -193,14 +199,9 @@ namespace HRMS_Application.Services.UserManagement.EmployeeReferenceService
             {
                 Items = dtos.ToList(),
                 TotalCount = totalCount,
-                PageNo = pageNumber,
+                PageNo = pageNo,
                 PageSize = pageSize
             };
-        }
-
-        public Task<IEnumerable<EmployeeReference>> GetEmployeeReferenceByStatus(int? referenceId, int statusId, int userId, CancellationToken ct = default)
-        {
-            return _repo.GetByStatusAsync(statusId, referenceId, userId, ct);
         }
     }
 }

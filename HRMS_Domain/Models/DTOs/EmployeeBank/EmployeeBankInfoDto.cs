@@ -17,5 +17,7 @@ namespace HRMS_Domain.Models.DTOs.EmployeeBank
         public string BankAccountNo { get; set; } = null!;
         public string AccountName { get; set; } = null!;
         public string AttachmentFilePath { get; set; } = null!;
+        public int UserId { get; set; }
+        public string ReasonToEdit { get; set; } = string.Empty;
     }
 }
