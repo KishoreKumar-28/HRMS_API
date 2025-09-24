@@ -186,7 +186,8 @@ namespace HRMS_Application.Services.UserManagement
                 IsProbation = dto.IsProbation ?? false,
                 ProbationMonths = dto.ProbationMonths,
                 JoiningDate = dto.JoiningDate,
-                IsActive = true
+                IsActive = true,
+                EmpTypeId = dto.EmpTypeId
             };
 
             var userId = await _userManagement.AddAsync(user, ct);
@@ -236,6 +237,7 @@ namespace HRMS_Application.Services.UserManagement
             user.WeekScheduleId = dto.WeekScheduleId;
             user.ShiftId = dto.ShiftId;
             user.IsActive = dto.IsActive;
+            user.EmpTypeId = dto.EmpTypeId;
             user.EditedAt = DateTime.UtcNow;
             user.EditedBy = dto.EditedBy;
             user.IsProbation = dto.IsProbation ?? user.IsProbation;

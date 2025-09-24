@@ -49,14 +49,14 @@ namespace HRMS_API.Controllers.CertificationCourseController
                 return Unauthorized("Invalid user information in token.");
             }
 
-            if(await _user.HasPermissionAsync(userId, _options.UserManagement.ManageCertificationCourse))
+            if(await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
             {
                 if(dto.UserId == userId)
                 {
                     await _service.AddCertificationCourse(dto, userId);
                 }                
             }
-            else if(await _user.HasPermissionAsync(userId, _options.UserManagement.ViewCertificationCourse))
+            else if(await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
             {
                 await _service.AddCertificationCourse(dto, userId);
             }
@@ -86,14 +86,14 @@ namespace HRMS_API.Controllers.CertificationCourseController
                 return Unauthorized("Invalid user information in token.");
             }
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewCertificationCourse))
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
             {
                 if (dto.UserId == userId)
                 {
                     await _service.UpdateCertificationCourse(dto, userId);
                 }
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageCertificationCourse))
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
             {
                 await _service.UpdateCertificationCourse(dto, userId);
             }
@@ -119,14 +119,14 @@ namespace HRMS_API.Controllers.CertificationCourseController
                 return Unauthorized("Invalid user information in token.");
             }
 
-            if (await _user.HasPermissionAsync(CallerUserId, _options.UserManagement.ManageCertificationCourse , cancellationToken))
+            if (await _user.HasPermissionAsync(CallerUserId, _options.UserManagement.ManageHr , cancellationToken))
             {             
                 var data = await _service.GetCertificationCoursesAsync(
                     CallerUserId, courseId, targetUserId, searchText, pageNo, pageSize, cancellationToken);
                 return Ok(data);
             }
 
-            else if (await _user.HasPermissionAsync(CallerUserId, _options.UserManagement.ViewCertificationCourse, cancellationToken))
+            else if (await _user.HasPermissionAsync(CallerUserId, _options.UserManagement.ViewOwn, cancellationToken))
             {
                 // User flow → only their own
                 var data = await _service.GetCertificationCoursesAsync(
@@ -148,7 +148,7 @@ namespace HRMS_API.Controllers.CertificationCourseController
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> DeleteByUser([FromQuery] int courseId, [FromQuery] string reasonText, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> Delete([FromQuery] int courseId, [FromQuery] string reasonText, CancellationToken cancellationToken = default)
         {
             if (courseId <= 0)
             {
@@ -163,12 +163,12 @@ namespace HRMS_API.Controllers.CertificationCourseController
                 return Unauthorized("Invalid user information in token.");
             }
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageCertificationCourse, cancellationToken))
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
             {
                 await _service.DeleteCertificationCourse(courseId, userId, reasonText);
             }
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewCertificationCourse, cancellationToken))
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, cancellationToken))
             {
                 await _service.DeleteCertificationCourse(courseId, userId, reasonText);
             }
@@ -196,7 +196,7 @@ namespace HRMS_API.Controllers.CertificationCourseController
 
             var userId = _user.UserIdInt();
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageCertificationCourse, cancellationToken))
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
             {
                 await _service.UpdateCertificationCourseStatus(courseId, statusId, userId, cancellationToken);
             }

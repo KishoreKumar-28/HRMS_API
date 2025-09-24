@@ -32,48 +32,7 @@ namespace HRMS_API.Controllers.UserManagement
             _languageDataService = languageDataService;
             _user = user;
         }
-        /// <summary>
-        /// Gets a paged list of language data with optional filters (languageDataId, isActive).
-        /// </summary>
-        /// <param name="ct">Cancellation token.</param>
-        /// <param name="languageDataId">Optional language data ID filter.</param>
-        /// <param name="isActive">Optional active status filter.</param>
-        /// <param name="pageNo">Page number (default 1).</param>
-        /// <param name="pageSize">Page size (default 10).</param>
-        /// <returns>
-        /// 200 OK with paged language data list, 401 Unauthorized if user is invalid.
-        /// </returns>
-        [HttpGet("get-all-language-data")]
-        public async Task<IActionResult> GetLanguageDataList(
-    CancellationToken ct,
-    int? languageDataId = null,
-    bool? isActive = null,
-    int? userId = null,
-    string? searchText = null,     
-    int pageNo = 1,
-    int pageSize = 10)
-        {
-            if (!int.TryParse(_user.UserId, out int loggedInUserId))
-            {
-                AppLogger.Warn("[Controller] Invalid or missing User ID in token.");
-                return Unauthorized("Invalid or missing User ID in token.");
-            }
-
-            var result = await _languageDataService.GetLanguageDataListAsync(
-                loggedInUserId,
-                userId,
-                languageDataId,
-                isActive,
-                searchText,   
-                pageNo,
-                pageSize,
-                ct);
-
-            AppLogger.Info($"[Controller] UserId={loggedInUserId} fetched language data. " +
-                           $"Count={result.Items.Count()} TotalCount={result.TotalCount}");
-
-            return Ok(result);
-        }
+       
 
         /// <summary>
         /// Creates a new language data record for the current user.
@@ -194,7 +153,7 @@ namespace HRMS_API.Controllers.UserManagement
         /// 200 OK with a paged result of language data,
         /// 404 NotFound if no data matches the criteria.
         /// </returns>
-        [HttpGet("get-language-data-list-paged")]
+        [HttpGet("get-language-data-list")]
         public async Task<IActionResult> GetLanguageDataListPagedAsync(
             CancellationToken ct,
             int? userId = null,

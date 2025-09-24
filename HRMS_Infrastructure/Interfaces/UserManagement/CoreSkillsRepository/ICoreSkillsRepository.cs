@@ -4,11 +4,17 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement.CoreSkillsRepository
 {
     public interface ICoreSkillsRepository
     {
-        Task<CoreSkill?> GetByIdAsync(int skillId, CancellationToken ct = default);
-        Task<IEnumerable<CoreSkill>> GetByUserAsync(int userId, int? skillId = null, CancellationToken ct = default);     
+        Task<CoreSkill?> GetByIdAsync(int skillId, CancellationToken ct = default);           
         Task<Status?> GetStatusByActionAsync(string action, CancellationToken ct = default);
         Task AddAsync(CoreSkill entity, CancellationToken ct = default);
         Task UpdateAsync(CoreSkill entity, CancellationToken ct = default);
-        IQueryable<CoreSkill> GetByStatusQueryable(int? statusId, int? skillId, int userId, int? targetUserId);
+        Task<(IEnumerable<CoreSkill> Skills, int TotalCount)> GetCoreSkillsAsync(
+       int userId,
+       int? skillId = null,
+       int? targetUserId = null,
+       string? searchText = null,
+       int pageNo = 1,
+       int pageSize = 10,
+       CancellationToken cancellationToken = default);
     }
 }
