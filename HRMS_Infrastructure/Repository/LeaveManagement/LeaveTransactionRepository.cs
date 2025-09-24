@@ -122,10 +122,9 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             }
         }
 
-        public async Task<IEnumerable<LeaveTransactionDto>> GetLeaveTransactionsAsync(LeaveHistoryQuery leaveHistoryQuery)
+        public async Task<IEnumerable<LeaveTransactionDto>> GetLeaveTransactionsAsync()
         {
             var query = _context.LeaveTransactions.AsQueryable().AsNoTracking();
-            query = query.Where(t => t.EmpId == empId);
 
             return await query
                 .Select(t => new LeaveTransactionDto
