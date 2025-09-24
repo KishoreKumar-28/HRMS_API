@@ -42,6 +42,45 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             _hRMSDbContext.Memberships.Update(entity);
             await _hRMSDbContext.SaveChangesAsync(ct);
         }
+        public IQueryable<Membership> GetMembershipDataQueryable(
+    string? searchText = null,
+    int? userId = null,
+    int? membershipId = null,
+    bool? isActive = null)
+        {
+            var query = _hRMSDbContext.Memberships
+                .AsNoTracking()
+                .Include(m => m.User)                  // user navigation property
+                .Include(m => m.CreatedByNavigation)   // created by
+                .Include(m => m.EditedByNavigation)    // edited by
+                .Include(m => m.StatusNavigation)      // status details
+                .AsQueryable();
+
+            if (userId.HasValue)
+                query = query.Where(m => m.UserId == userId.Value);
+
+            if (membershipId.HasValue)
+                query = query.Where(m => m.MembershipId == membershipId.Value);
+
+            if (isActive.HasValue)
+                query = query.Where(m => m.IsActive == isActive.Value);
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                searchText = searchText.ToLower();
+
+                query = query.Where(m =>
+                    (m.User != null && !string.IsNullOrEmpty(m.User.UserName) && m.User.UserName.ToLower().Contains(searchText)) ||
+                    (m.User != null && !string.IsNullOrEmpty(m.User.EmployeeCode) && m.User.EmployeeCode.ToLower().Contains(searchText)) ||
+                    (m.User != null && !string.IsNullOrEmpty(m.User.Email) && m.User.Email.ToLower().Contains(searchText)) ||
+                    (!string.IsNullOrEmpty(m.MembershipNo) && m.MembershipNo.ToLower().Contains(searchText)) ||
+                    (!string.IsNullOrEmpty(m.Category) && m.Category.ToLower().Contains(searchText)) ||
+                    (!string.IsNullOrEmpty(m.SubCategory) && m.SubCategory.ToLower().Contains(searchText))
+                );
+            }
+
+            return query;
+        }
 
     }
 }

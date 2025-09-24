@@ -41,6 +41,41 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             _hRMSDbContext.MedicalData.Update(entity);
             await _hRMSDbContext.SaveChangesAsync(ct);
         }
+        public IQueryable<MedicalDatum> GetMedicalDataQueryable(
+    string? searchText,
+    int? userId,
+    int? medicalId,
+    bool? isActive)
+        {
+            var query = _hRMSDbContext.MedicalData
+                .AsNoTracking()
+                .Include(m => m.User)                 // include user info
+                .Include(m => m.CreatedByNavigation)  // include created by
+                .Include(m => m.EditedByNavigation)   // include edited by
+                .AsQueryable();
+
+            if (userId.HasValue)
+                query = query.Where(m => m.UserId == userId.Value);
+
+            if (medicalId.HasValue)
+                query = query.Where(m => m.MedicalId == medicalId.Value);
+
+            if (isActive.HasValue)
+                query = query.Where(m => m.IsActive == isActive.Value);
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                searchText = searchText.ToLower();
+
+                query = query.Where(m =>
+                    (!string.IsNullOrEmpty(m.User.UserName) && m.User.UserName.ToLower().Contains(searchText)) ||
+                    (!string.IsNullOrEmpty(m.User.EmployeeCode) && m.User.EmployeeCode.ToLower().Contains(searchText)) ||
+                    (!string.IsNullOrEmpty(m.User.Email) && m.User.Email.ToLower().Contains(searchText))
+                );
+            }
+
+            return query;
+        }
 
     }
 }

@@ -1,107 +1,138 @@
 ﻿using System;
 using System.Net;
+using System.Security;
 using HRMS_Application.Interfaces.Attendance;
+using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace HRMS_API.Controllers.Attendance
 {
     /// <summary>  
-    /// Controller for handling attendance punches such as check-in, check-out, break-in, and break-out.  
+    /// Controller for handling <b>Attendance Punches</b> such as:  
+    /// <list type="bullet">
+    ///   <item><description>Check-in</description></item>
+    ///   <item><description>Check-out</description></item>
+    ///   <item><description>Break-in</description></item>
+    ///   <item><description>Break-out</description></item>
+    /// </list>
+    /// 
+    /// <para>
+    /// <b>Permissions:</b>  
+    /// - <c>attendance.punches.use</c> → required for all punch actions (in/out/breaks).  
+    /// - <c>attendance.punches.view</c> → required to view personal punch timeline.  
+    /// </para>
     /// </summary>  
     [ApiController]
-    [Authorize]
     [Route("api/attendance/punches")]
     public sealed class AttendancePunchesController : ControllerBase
     {
         private readonly IAttendancePunchService _svc;
         private readonly CurrentUserAccessor _me;
+        private readonly PermissionSettings _permissions;
 
         /// <summary>  
         /// Initializes a new instance of the <see cref="AttendancePunchesController"/> class.  
         /// </summary>  
         /// <param name="svc">The attendance punch service.</param>  
         /// <param name="me">The current user accessor.</param>  
-        public AttendancePunchesController(IAttendancePunchService svc, CurrentUserAccessor me)
+        /// <param name="permissions">Injected permission settings from configuration.</param>
+        public AttendancePunchesController(
+            IAttendancePunchService svc,
+            CurrentUserAccessor me,
+            IOptions<PermissionSettings> permissions)
         {
-            _svc = svc; _me = me;
+            _svc = svc;
+            _me = me;
+            _permissions = permissions.Value;
         }
 
         /// <summary>  
-        /// Handles the check-in punch request.  
+        /// Submits a <b>Check-In Punch</b> for the current user.  
         /// </summary>  
-        /// <param name="dto">The punch request data transfer object.</param>  
-        /// <param name="ct">The cancellation token.</param>  
-        /// <returns>An <see cref="IActionResult"/> indicating the result of the operation.</returns>  
+        /// <param name="dto">The punch request DTO containing location, coordinates, IP, and notes.</param>  
+        /// <param name="ct">Cancellation token.</param>  
+        /// <returns>The created punch entry.</returns>  
+        /// <response code="200">Punch recorded successfully.</response>
+        /// <response code="400">Invalid request body.</response>
+        /// <response code="403">If the user does not have <c>attendance.punches.use</c> permission.</response>
         [HttpPost("check-in")]
         public async Task<IActionResult> CheckIn([FromBody] PunchRequestDto dto, CancellationToken ct)
         {
             var uid = RequireUserId();
+            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.PunchesUse, ct))
+                throw new SecurityException("You do not have permission to perform punch actions.");
+
             dto = NormalizeAndValidate(dto);
-            AppLogger.Info($"CheckIn requested | User={uid} Location={dto.LocationId}");
+            AppLogger.Info($"[Punch] CheckIn requested | User={uid} Location={dto.LocationId}");
             return Ok(await _svc.CheckInAsync(uid, dto, ct));
         }
 
         /// <summary>  
-        /// Handles the break-out punch request.  
+        /// Submits a <b>Break-Out Punch</b> for the current user.  
         /// </summary>  
-        /// <param name="dto">The punch request data transfer object.</param>  
-        /// <param name="ct">The cancellation token.</param>  
-        /// <returns>An <see cref="IActionResult"/> indicating the result of the operation.</returns>  
         [HttpPost("break-out")]
         public async Task<IActionResult> BreakOut([FromBody] PunchRequestDto dto, CancellationToken ct)
         {
             var uid = RequireUserId();
+            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.PunchesUse, ct))
+                throw new SecurityException("You do not have permission to perform punch actions.");
+
             dto = NormalizeAndValidate(dto);
-            AppLogger.Info($"BreakOut requested | User={uid} Location={dto.LocationId}");
+            AppLogger.Info($"[Punch] BreakOut requested | User={uid} Location={dto.LocationId}");
             return Ok(await _svc.BreakOutAsync(uid, dto, ct));
         }
 
         /// <summary>  
-        /// Handles the break-in punch request.  
+        /// Submits a <b>Break-In Punch</b> for the current user.  
         /// </summary>  
-        /// <param name="dto">The punch request data transfer object.</param>  
-        /// <param name="ct">The cancellation token.</param>  
-        /// <returns>An <see cref="IActionResult"/> indicating the result of the operation.</returns>  
         [HttpPost("break-in")]
         public async Task<IActionResult> BreakIn([FromBody] PunchRequestDto dto, CancellationToken ct)
         {
             var uid = RequireUserId();
+            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.PunchesUse, ct))
+                throw new SecurityException("You do not have permission to perform punch actions.");
+
             dto = NormalizeAndValidate(dto);
-            AppLogger.Info($"BreakIn requested | User={uid} Location={dto.LocationId}");
+            AppLogger.Info($"[Punch] BreakIn requested | User={uid} Location={dto.LocationId}");
             return Ok(await _svc.BreakInAsync(uid, dto, ct));
         }
 
         /// <summary>  
-        /// Handles the check-out punch request.  
+        /// Submits a <b>Check-Out Punch</b> for the current user.  
         /// </summary>  
-        /// <param name="dto">The punch request data transfer object.</param>  
-        /// <param name="ct">The cancellation token.</param>  
-        /// <returns>An <see cref="IActionResult"/> indicating the result of the operation.</returns>  
         [HttpPost("check-out")]
         public async Task<IActionResult> CheckOut([FromBody] PunchRequestDto dto, CancellationToken ct)
         {
             var uid = RequireUserId();
+            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.PunchesUse, ct))
+                throw new SecurityException("You do not have permission to perform punch actions.");
+
             dto = NormalizeAndValidate(dto);
-            AppLogger.Info($"CheckOut requested | User={uid} Location={dto.LocationId}");
+            AppLogger.Info($"[Punch] CheckOut requested | User={uid} Location={dto.LocationId}");
             return Ok(await _svc.CheckOutAsync(uid, dto, ct));
         }
 
         /// <summary>  
-        /// Retrieves the timeline of punches for the current user on a specific date.  
+        /// Retrieves the <b>punch timeline</b> for the current user on a specific date.  
         /// </summary>  
-        /// <param name="date">The date for which the timeline is requested.</param>  
-        /// <param name="ct">The cancellation token.</param>  
-        /// <returns>An <see cref="IActionResult"/> containing the timeline data.</returns>  
+        /// <param name="date">The date for which the timeline is requested (defaults to today if null).</param>  
+        /// <param name="ct">Cancellation token.</param>  
+        /// <returns>The list of punches for the given date.</returns>  
+        /// <response code="200">Returns the punch timeline for the user.</response>
+        /// <response code="403">If the user does not have <c>attendance.punches.view</c> permission.</response>
         [HttpGet("me/timeline")]
         public async Task<IActionResult> MyTimeline([FromQuery] DateOnly? date, CancellationToken ct)
         {
             var uid = RequireUserId();
+            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.PunchesView, ct))
+                throw new SecurityException("You do not have permission to view punch timeline.");
+
             var d = date ?? DateOnly.FromDateTime(DateTime.UtcNow);
-            AppLogger.Info($"Timeline requested | User={uid} Date={d}");
+            AppLogger.Info($"[Punch] Timeline requested | User={uid} Date={d}");
             var res = await _svc.GetMyDayTimelineAsync(uid, d, ct);
             return Ok(res);
         }

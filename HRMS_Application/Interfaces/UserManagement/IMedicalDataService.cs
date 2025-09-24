@@ -1,4 +1,5 @@
 ﻿using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Utilities.Pagination;
 
 namespace HRMS_Application.Interfaces.UserManagement
 {
@@ -15,5 +16,13 @@ namespace HRMS_Application.Interfaces.UserManagement
         Task<bool> UpdateMedicalDataAsync(MedicalDatumInDto dto, int userId, CancellationToken ct = default);
 
         Task<bool> DeleteMedicalDataAsync(int medicalId, int deletedBy, CancellationToken ct = default);
+        Task<PagedResult<MedicalDataDto>> GetMedicalDataListPagedAsync(
+    string? searchText,
+    int? userId,
+    int? medicalId,
+    bool? isActive,
+    int? pageNo = null,
+    int? pageSize = null,
+    CancellationToken ct = default);
     }
 }

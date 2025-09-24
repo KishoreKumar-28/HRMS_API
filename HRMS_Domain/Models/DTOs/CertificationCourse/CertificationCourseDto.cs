@@ -19,8 +19,11 @@ namespace HRMS_Domain.Models.DTOs.CertificationCourse
         public string ValidUpto { get; set; }
 
         public string YearOfPassing { get; set; }
+        public int UserId { get; set; }
 
         public string CourseAppraisal { get; set; }
+
+        public string ReasonToEdit { get; set; } = string.Empty;
 
     }
 }

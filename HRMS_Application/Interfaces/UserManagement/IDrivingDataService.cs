@@ -24,5 +24,6 @@ namespace HRMS_Application.Interfaces.UserManagement
 
         // Soft delete driving data
         Task<bool> DeleteDrivingDataAsync(int dlId, int loggedInUserId, string reasonText, CancellationToken ct = default);
+        Task<PagedResult<DrivingDataDto>> GetDrivingDataListPagedAsync(string? searchText = null, int? userId = null, int? dlId = null, bool? isActive = null, int? pageNo = 1, int? pageSize = 10, CancellationToken ct = default);
     }
 }

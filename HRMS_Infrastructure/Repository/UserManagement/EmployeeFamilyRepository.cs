@@ -16,15 +16,16 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             _context = hRMSDbContext;
         }
         public async Task<(IEnumerable<EmployeeFamily> EmployeeFamilies, int TotalCount)> GetAsync(
-    int? userId = null,
-    bool? isActive = null,
-    int pageNo = 1,
-    int pageSize = 10,
-    CancellationToken ct = default)
+     int? userId = null,
+     bool? isActive = null,
+     int pageNo = 1,
+     int pageSize = 10,
+     CancellationToken ct = default)
         {
             var query = _context.EmployeeFamilies
                 .Include(f => f.CreatedByNavigation)
                 .Include(f => f.EditedByNavigation)
+                .Include(f => f.Status) // 👈 include Status entity
                 .AsQueryable();
 
             if (userId.HasValue)
@@ -43,6 +44,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
             return (data, totalCount);
         }
+
 
         public async Task<EmployeeFamily> AddAsync(EmployeeFamily entity, CancellationToken ct = default)
         {

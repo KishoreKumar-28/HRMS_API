@@ -15,5 +15,6 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
         Task AddAsync(Membership entity, CancellationToken ct = default);
 
         Task UpdateAsync(Membership entity, CancellationToken ct = default);
+        IQueryable<Membership> GetMembershipDataQueryable(string? searchText = null, int? userId = null, int? membershipId = null, bool? isActive = null);
     }
 }

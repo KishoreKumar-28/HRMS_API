@@ -2,9 +2,11 @@
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Pagination;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement;
+using Microsoft.EntityFrameworkCore;
 
 namespace HRMS_Application.Services.UserManagement
 {
@@ -219,5 +221,89 @@ namespace HRMS_Application.Services.UserManagement
 
             return true;
         }
+
+        public async Task<PagedResult<PersonalDataDto>> GetPersonalDataListPagedAsync(
+    string? searchText,
+    int? userId,
+    int? personalId,
+    bool? isActive,
+    int? pageNo = null,
+    int? pageSize = null,
+    CancellationToken ct = default)
+        {
+            var query = _personalDataRepo.GetPersonalDataQueryable(searchText, userId, personalId, isActive);
+
+            var totalCount = await query.CountAsync(ct);
+
+            if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
+            {
+                query = query
+                    .OrderBy(p => p.PersonalId)
+                    .Skip((pageNo.Value - 1) * pageSize.Value)
+                    .Take(pageSize.Value);
+            }
+            else
+            {
+                query = query.OrderBy(p => p.PersonalId);
+            }
+
+            var personals = await query.ToListAsync(ct);
+
+            // collect reasonIds for audit logs
+            var reasonIds = personals
+                .Where(p => p.ReasonId.HasValue)
+                .Select(p => p.ReasonId!.Value)
+                .Distinct()
+                .ToList();
+
+            var reasons = reasonIds.Any()
+                ? await _auditRepository.GetAuditLogs(reasonIds, ct)
+                : new List<AuditLog>();
+
+            var reasonDict = reasons
+                .DistinctBy(r => r.AuditId)
+                .ToDictionary(r => r.AuditId, r => r.AuditInfo);
+
+            var result = personals.Select(p => new PersonalDataDto
+            {
+                PersonalId = p.PersonalId,
+                UserId = p.UserId,
+                Name = p.Name,
+                ShortName = p.ShortName,
+                DOB = p.Dob,
+                OfficialEmail = p.OfficialEmail,
+                PersonalEmail = p.PersonalEmail,
+                CountryOfBirth = p.CountryOfBirth,
+                DomicileState = p.DomicileState,
+                PlaceOfBirth = p.PlaceOfBirth,
+                HighQualification = p.HighQualification,
+                IsSpeciallyAbled = p.IsSpeciallyAbled,
+                Religion = p.Religion,
+                IsActive = p.IsActive,
+
+                CreatedBy = p.CreatedBy,
+                CreatedByName = p.CreatedByNavigation?.UserName,
+
+                EditedBy = p.EditedBy,
+                EditedByName = p.EditedByNavigation?.UserName,
+
+                CreatedAt = (DateTime)p.CreatedAt,   // keep nullable if DTO allows
+                EditedAt = p.EditedAt,
+
+                ReasonId = p.ReasonId,
+                ReasonName = p.ReasonId.HasValue && reasonDict.TryGetValue(p.ReasonId.Value, out var reasonName)
+                    ? reasonName
+                    : null
+            });
+
+            return new PagedResult<PersonalDataDto>
+            {
+                Items = result,
+                TotalCount = totalCount,
+                PageNo = pageNo,
+                PageSize = pageSize
+            };
+        }
+
     }
 }

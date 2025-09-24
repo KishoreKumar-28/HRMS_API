@@ -22,15 +22,16 @@ namespace HRMS_Infrastructure.Repository.UserManagement
         }
 
         public async Task<(IEnumerable<EmployeeOtherCourse> Courses, int TotalCount)> GetEmployeeOtherCoursesAsync(
-    int? userId = null,
-    bool? isActive = null,
-    int pageNo = 1,
-    int pageSize = 10,
-    CancellationToken ct = default)
+     int? userId = null,
+     bool? isActive = null,
+     int pageNo = 1,
+     int pageSize = 10,
+     CancellationToken ct = default)
         {
             var query = _hRMSDbContext.EmployeeOtherCourses
                 .Include(c => c.CreatedByNavigation)
                 .Include(c => c.EditedByNavigation)
+                .Include(c => c.Status) // 👈 Include Status
                 .AsQueryable();
 
             if (userId.HasValue)
