@@ -141,7 +141,7 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeBankInfoController
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Delete([FromQuery] int bankInfoId, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> Delete([FromQuery] int bankInfoId, string reasonText, CancellationToken cancellationToken = default)
         {
             if (bankInfoId <= 0)
             {
@@ -155,12 +155,12 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeBankInfoController
 
             if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
             {
-                await _service.DeleteEmployeeBankInfo(bankInfoId, userId, cancellationToken);
+                await _service.DeleteEmployeeBankInfo(bankInfoId, userId, reasonText, cancellationToken);
             }
 
             if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, cancellationToken))
             {
-                await _service.DeleteEmployeeBankInfo(bankInfoId, userId, cancellationToken);
+                await _service.DeleteEmployeeBankInfo(bankInfoId, userId, reasonText, cancellationToken);
             }
             
             return StatusCode(StatusCodes.Status204NoContent);
