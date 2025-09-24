@@ -30,5 +30,7 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
       int statusId,
       int loggedInUserId,
       CancellationToken ct = default);
+        Task<(string CandidateName, string Email)> GetCandidateEmailAsync(int candidateId, CancellationToken ct = default);
+        Task<(string UserName, string Email)> GetUserEmailAsync(int userId, CancellationToken ct = default);
     }
 }

@@ -117,6 +117,20 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
             return true;
         }
 
+        public async Task<(string CandidateName, string Email)> GetCandidateEmailAsync(int candidateId, CancellationToken ct = default)
+        {
+            return await _dbContext.CandidateScreenings
+                .Where(c => c.CandidateId == candidateId)
+                .Select(c => new ValueTuple<string, string>(c.CandidateName, c.EmailId))
+                .FirstOrDefaultAsync(ct);
+        }
+        public async Task<(string UserName, string Email)> GetUserEmailAsync(int userId, CancellationToken ct = default)
+        {
+            return await _dbContext.Users
+                .Where(u => u.UserId == userId)
+                .Select(u => new ValueTuple<string, string>(u.UserName, u.Email))
+                .FirstOrDefaultAsync(ct);
+        }
 
     }
 }

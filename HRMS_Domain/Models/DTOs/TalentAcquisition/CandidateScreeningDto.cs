@@ -1,4 +1,5 @@
-﻿using System;
+﻿using HRMS_Domain.Models.Entity;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -67,6 +68,9 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public int? EditedBy { get; set; }
         public string? EditedByName { get; set; }
         public bool IsActive { get; set; }
+        public ICollection<InterviewDto> Interviews { get; set; } = new List<InterviewDto>();
+
+
     }
     public class CandidateScreeningDtos
     {

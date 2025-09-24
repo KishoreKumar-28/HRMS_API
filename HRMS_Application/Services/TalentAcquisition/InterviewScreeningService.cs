@@ -1,10 +1,12 @@
 ﻿using HRMS_Application.Interfaces.TalentAcquisition;
 using HRMS_Domain.Models.DTOs.TalentAcquisition;
 using HRMS_Domain.Models.Entity;
-using HRMS_Domain.Utilities.Pagination;
+using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.Logging;
+using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.TalentAcquisition;
+using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
 
 namespace HRMS_Application.Services.TalentAcquisition
@@ -13,11 +15,12 @@ namespace HRMS_Application.Services.TalentAcquisition
     {
         private readonly IInterviewRepository _repo;
         private readonly IAuditRepository _auditRepo;
-
-        public InterviewService(IInterviewRepository repo, IAuditRepository auditRepo)
+        private readonly IEmailSender _emailSender;
+        public InterviewService(IInterviewRepository repo, IAuditRepository auditRepo, IEmailSender emailSender)
         {
             _repo = repo;
             _auditRepo = auditRepo;
+            _emailSender = emailSender;
         }
 
         public async Task<PagedResult<InterviewDto>> GetInterviewListAsync(
@@ -51,7 +54,10 @@ namespace HRMS_Application.Services.TalentAcquisition
             };
         }
 
-        public async Task<bool> CreateInterviewAsync(InterviewCreateDto dto, int loggedInUserId, CancellationToken ct = default)
+        public async Task<bool> CreateInterviewAsync(
+       InterviewCreateDto dto,
+       int loggedInUserId,
+       CancellationToken ct = default)
         {
             var entity = new Interview
             {
@@ -96,10 +102,41 @@ namespace HRMS_Application.Services.TalentAcquisition
 
             entity.ReasonId = auditId;
             await _repo.UpdateAsync(entity, ct);
+            var candidateInfo = await _repo.GetCandidateEmailAsync(dto.CandidateScreeningId, ct);
+            var interviewerInfo = await _repo.GetUserEmailAsync(dto.PrimaryInterviewer, ct);
+            if (!string.IsNullOrEmpty(interviewerInfo.Email))
+            {
+                string subject = $"New Interview Scheduled - Candidate {candidateInfo.CandidateName}";
+                string body = $@"
+            <p>Hello {interviewerInfo.UserName},</p>
+            <p>An interview has been scheduled for candidate <b>{candidateInfo.CandidateName}</b>.</p>
+            <p><b>Round:</b> {dto.InterviewRound}</p>
+            <p><b>Type:</b> {dto.InterviewType}</p>
+            <p><b>Date:</b> {dto.ScheduledDate:dd-MMM-yyyy HH:mm}</p>
+            <p><b>Meeting Link:</b> {dto.MeetingLink}</p>
+            <p>Regards,<br/>HRMS System</p>";
 
-            AppLogger.Info($"[Service] Interview created successfully. InterviewId={entity.InterviewId}");
+                await _emailSender.SendEmailAsync(interviewerInfo.Email, subject, body, ct);
+            }
+            if (!string.IsNullOrEmpty(candidateInfo.Email))
+            {
+                string subject = $"Congratulations! Your Interview Round {dto.InterviewRound} is Scheduled";
+                string body = $@"
+            <p>Hello {candidateInfo.CandidateName},</p>
+            <p>Congratulations! You have been shortlisted for the next interview round.</p>
+            <p><b>Round:</b> {dto.InterviewRound}</p>
+            <p><b>Type:</b> {dto.InterviewType}</p>
+            <p><b>Date:</b> {dto.ScheduledDate:dd-MMM-yyyy HH:mm}</p>
+            <p><b>Meeting Link:</b> {dto.MeetingLink}</p>
+            <p>Best of luck!<br/>HRMS Recruitment Team</p>";
+
+                await _emailSender.SendEmailAsync(candidateInfo.Email, subject, body, ct);
+            }
+
+            AppLogger.Info($"[Service] Interview created successfully. InterviewId={entity.InterviewId}, Email notifications sent.");
             return true;
         }
+
 
         public async Task<bool> UpdateInterviewAsync(InterviewUpdateDto dto, int interviewId, int loggedInUserId, CancellationToken ct = default)
         {
@@ -107,7 +144,7 @@ namespace HRMS_Application.Services.TalentAcquisition
             var entity = await _repo.GetByIdAsync(interviewId, ct);
             if (entity == null) return false;
 
-            // Create a snapshot of the old state for audit
+         
             var oldSnapshot = JsonSerializer.Serialize(new
             {
                 entity.InterviewId,
@@ -126,7 +163,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 entity.UpdatedAt
             });
 
-            // Update the entity with new values
+          
             entity.CandidateScreeningId = dto.CandidateScreeningId;
             entity.InterviewType = dto.InterviewType;
             entity.ScheduledDate = dto.ScheduledDate;
@@ -139,10 +176,8 @@ namespace HRMS_Application.Services.TalentAcquisition
             entity.UpdatedAt = DateTime.UtcNow;
             entity.IsActive =true;
 
-            // Save updated entity
+         
             await _repo.UpdateAsync(entity, ct);
-
-            // Create a snapshot of the new state for audit
             var newSnapshot = JsonSerializer.Serialize(new
             {
                 entity.InterviewId,
@@ -160,8 +195,6 @@ namespace HRMS_Application.Services.TalentAcquisition
                 entity.EditedBy,
                 entity.UpdatedAt
             });
-
-            // Add audit record
             var auditId = await _auditRepo.AddAsync(
                 nameof(Interview),
                 entity.InterviewId.ToString(),
@@ -171,7 +204,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 loggedInUserId,
                 ct);
 
-            // Link audit ID to the entity
+           
             entity.ReasonId = auditId;
             await _repo.UpdateAsync(entity, ct);
 

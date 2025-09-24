@@ -78,7 +78,7 @@ namespace HRMS_Application.Services.UserManagement
                 totalCount = entities.Count();
             }
 
-          
+
             var result = entities.Select(f => new EmployeeFamilyDto
             {
                 FamilyId = f.FamilyId,
@@ -93,6 +93,7 @@ namespace HRMS_Application.Services.UserManagement
                 NomineeForGratuity = f.NomineeForGratuity,
                 GratuitySharePercentage = f.GratuitySharePercentage,
                 StatusId = f.StatusId,
+                StatusName = f.Status?.StatusAction,   
                 IsActive = f.IsActive,
                 CreatedBy = f.CreatedBy,
                 CreatedByName = f.CreatedByNavigation?.UserName,
@@ -102,6 +103,7 @@ namespace HRMS_Application.Services.UserManagement
                 EditedAt = f.EditedAt,
                 ReasonId = f.ReasonId
             });
+
 
             AppLogger.Debug($"[Service] Retrieved {result.Count()} employee families. TotalCount={totalCount}");
 

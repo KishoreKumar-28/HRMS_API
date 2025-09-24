@@ -17,19 +17,21 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
         }
 
         public async Task<(IEnumerable<CandidateScreening> Candidates, int TotalCount)> GetCandidateListAsync(
-    int? candidateId = null,
-    int? mrfId = null,
-    bool? isActive = null,
-    int pageNo = 1,
-    int pageSize = 10,
-    CancellationToken ct = default)
+     int? candidateId = null,
+     int? mrfId = null,
+     bool? isActive = null,
+     int pageNo = 1,
+     int pageSize = 10,
+     CancellationToken ct = default)
         {
             var query = _dbContext.CandidateScreenings
                 .Include(c => c.CreatedByNavigation)
                 .Include(c => c.EditedByNavigation)
                 .Include(c => c.Mrf)
-                .Include(c => c.Status)                 
-                .Include(c => c.ApprovedByNavigation)   
+                .Include(c => c.Status)
+                .Include(c => c.ApprovedByNavigation)
+                .Include(c => c.Interviews) 
+                    .ThenInclude(i => i.Status) 
                 .AsQueryable();
 
             if (candidateId.HasValue)
@@ -51,6 +53,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
 
             return (data, totalCount);
         }
+
 
         public async Task<CandidateScreening?> GetByIdAsync(int candidateId, CancellationToken ct = default)
         {
