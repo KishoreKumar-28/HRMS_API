@@ -110,7 +110,7 @@ namespace HRMS_API.Controllers.CertificationCourseController
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Get([FromQuery] int? courseId, [FromQuery] int? targetUserId, [FromQuery] string? searchText, int pageNo = 1, int pageSize = 10, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> Get([FromQuery] int? courseId, [FromQuery] int? targetUserId, [FromQuery] string? searchText, int? pageNo = 1, int? pageSize = 10, CancellationToken cancellationToken = default)
         {            
             var CallerUserId = _user.UserIdInt();
 

@@ -117,7 +117,7 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
             
 
             var oldValue = JsonSerializer.Serialize(course);
-
+             
             course.IsActive = false;
             course.EditedBy = userId;           
             course.EditedAt = DateTime.UtcNow;
@@ -194,8 +194,8 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
         int? courseId = null,
         int? targetUserId = null,
         string? searchText = null,
-        int pageNo = 1,
-        int pageSize = 10,
+        int? pageNo = 1,
+        int? pageSize = 10,
         CancellationToken cancellationToken = default)
         {
             var (courses, totalCount) = await _repo.GetCertificationCoursesAsync(
