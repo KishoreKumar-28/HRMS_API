@@ -2,12 +2,12 @@
 {
     public class LeaveHistoryQuery
     {
-        public int? EmpId { get; set; }
-        public int? ReportingManagerId { get; set; }
-        public int? Status { get; set; }
+        public int? EmpId { get; set; } = null;
+        public int? ReportingManagerId { get; set; } = null;
+        public int? Status { get; set; } = null;
         public int PageNumber { get; set; } = 1;
-        public int PageSize { get; set; } = 10;
+        public int PageSize { get; set; } = 12;
         public string? SortOrder { get; set; } = "desc"; // "asc" or "desc"
-        public string? SortBy { get; set; } // e.g., "CreatedAt"
+        public string? SortBy { get; set; } = "CreatedAt"; // e.g., "CreatedAt"
     }
 }

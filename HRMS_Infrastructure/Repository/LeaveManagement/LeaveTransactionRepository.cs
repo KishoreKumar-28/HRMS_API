@@ -122,33 +122,31 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             }
         }
 
-        public async Task<IEnumerable<LeaveTransactionDto>> GetLeaveTransactionsAsync()
+        public async Task<IQueryable<LeaveTransactionDto>> QueryLeaveTransactions()
         {
-            var query = _context.LeaveTransactions.AsQueryable().AsNoTracking();
-
-            return await query
-                .Select(t => new LeaveTransactionDto
-                {
-                    LeaveTransactionId = t.LeaveTransactionId,
-                    EmpId = t.EmpId,
-                    LeaveTypeId = t.LeaveTypeId,
-                    FromDate = t.FromDate,
-                    FromLeaveDayPart = t.FromLeaveDayPart,
-                    ToDate = t.ToDate,
-                    ToLeaveDayPart = t.ToLeaveDayPart,
-                    NumberOfDays = t.NumberOfDays,
-                    LeaveReason = t.LeaveReason,
-                    LeaveDetail = t.LeaveDetail,
-                    LeaveStatus = t.LeaveStatus,
-                    StatusChangedBy = t.StatusChangedBy,
-                    IsActive = t.IsActive,
-                    CreatedBy = t.CreatedBy,
-                    EditedBy = t.EditedBy,
-                    CreatedAt = t.CreatedAt,
-                    UpdatedAt = t.UpdatedAt,
-                    AuditId = t.AuditId
-                })
-                .ToListAsync();
+            return _context.LeaveTransactions
+           .AsNoTracking()
+           .Select(t => new LeaveTransactionDto
+           {
+               LeaveTransactionId = t.LeaveTransactionId,
+               EmpId = t.EmpId,
+               LeaveTypeId = t.LeaveTypeId,
+               FromDate = t.FromDate,
+               FromLeaveDayPart = t.FromLeaveDayPart,
+               ToDate = t.ToDate,
+               ToLeaveDayPart = t.ToLeaveDayPart,
+               NumberOfDays = t.NumberOfDays,
+               LeaveReason = t.LeaveReason,
+               LeaveDetail = t.LeaveDetail,
+               LeaveStatus = t.LeaveStatus,
+               StatusChangedBy = t.StatusChangedBy,
+               IsActive = t.IsActive,
+               CreatedBy = t.CreatedBy,
+               EditedBy = t.EditedBy,
+               CreatedAt = t.CreatedAt,
+               UpdatedAt = t.UpdatedAt,
+               AuditId = t.AuditId
+           });
         }
 
         public async Task<LeaveTransactionDto> GetLeaveTransactionByIdAsync(long id)
@@ -215,7 +213,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 leaveTransaction.LeaveDetail = leaveTransactionDto.LeaveDetail;
                 leaveTransaction.LeaveStatus = leaveTransactionDto.LeaveStatus;
                 leaveTransaction.StatusChangedBy = leaveTransactionDto.StatusChangedBy;
-                
+
                 leaveTransaction.IsActive = leaveTransactionDto.IsActive;
                 leaveTransaction.EditedBy = leaveTransactionDto.EditedBy;
                 leaveTransaction.AuditId = reason.AuditId;
@@ -241,6 +239,35 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 // TODO: log error
                 throw;
             }
+        }
+
+        public async Task<IEnumerable<LeaveTransactionDto>> GetLeaveTransactionsByEmployeeIdAsync(long empId)
+        {
+            return await _context.LeaveTransactions
+                .AsNoTracking()
+                .Where(t => t.EmpId == empId)
+                .Select(t => new LeaveTransactionDto
+                {
+                    LeaveTransactionId = t.LeaveTransactionId,
+                    EmpId = t.EmpId,
+                    LeaveTypeId = t.LeaveTypeId,
+                    FromDate = t.FromDate,
+                    FromLeaveDayPart = t.FromLeaveDayPart,
+                    ToDate = t.ToDate,
+                    ToLeaveDayPart = t.ToLeaveDayPart,
+                    NumberOfDays = t.NumberOfDays,
+                    LeaveReason = t.LeaveReason,
+                    LeaveDetail = t.LeaveDetail,
+                    LeaveStatus = t.LeaveStatus,
+                    StatusChangedBy = t.StatusChangedBy,
+                    IsActive = t.IsActive,
+                    CreatedBy = t.CreatedBy,
+                    EditedBy = t.EditedBy,
+                    CreatedAt = t.CreatedAt,
+                    UpdatedAt = t.UpdatedAt,
+                    AuditId = t.AuditId
+                })
+                .ToListAsync();
         }
     }
 }

@@ -127,13 +127,12 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <summary>
         /// Get Leave History of the Employee.
         /// </summary>
-        /// <param name="empId">Employee ID.</param>
+        /// <param name="query">Leave History Query filter.</param>
         /// <returns>HTTP 200</returns>
         [HttpGet("history")]
         public async Task<IActionResult> GetLeaveHistory([FromQuery] LeaveHistoryQuery query)
         {
-            List<LeaveTransactionDto>? leaveHistory = await _leaveManagerService.GetLeaveHistory(query);
-            
+            var leaveHistory = await _leaveManagerService.GetLeaveHistory(query);
             return Ok(leaveHistory);
         }
 

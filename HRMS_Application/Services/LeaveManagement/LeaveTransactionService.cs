@@ -1,7 +1,11 @@
 ﻿using HRMS_Application.Interfaces.LeaveManagement;
+using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
+using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
+using Microsoft.EntityFrameworkCore;
 
 namespace HRMS_Application.Services.LeaveManagement
 {
@@ -9,11 +13,13 @@ namespace HRMS_Application.Services.LeaveManagement
     {
         private readonly ILeaveTransactionRepository _repository;
         private readonly HRMSDbContext _context;
+        private readonly IUserManagementService _userManagementService;
 
-        public LeaveTransactionService(ILeaveTransactionRepository repository, HRMSDbContext context)
+        public LeaveTransactionService(ILeaveTransactionRepository repository, IUserManagementService userManagementService, HRMSDbContext context)
         {
             _repository = repository;
             _context = context;
+            _userManagementService = userManagementService;
         }
         public async Task<LeaveTransactionDto> CreateLeaveTransactionAsync(LeaveTransactionDto leaveTransactionDto)
         {
@@ -47,9 +53,62 @@ namespace HRMS_Application.Services.LeaveManagement
             return await _repository.DeleteLeaveTransactionAsync(leaveTransactionId, deletedBy);
         }
 
-        public async Task<IEnumerable<LeaveTransactionDto>> GetLeaveTransactionsAsync(LeaveHistoryQuery leaveHistoryQuery)
+        public async Task<PagedResult<LeaveTransactionDto>> GetLeaveTransactionsAsync(LeaveHistoryQuery leaveHistoryQuery)
         {
-            return await _repository.GetLeaveTransactionsAsync(leaveHistoryQuery);
+            var query = await _repository.QueryLeaveTransactions();
+
+            // Filter by employee
+            if (leaveHistoryQuery.EmpId.HasValue && leaveHistoryQuery.EmpId > 0)
+                query = query.Where(t => t.EmpId == leaveHistoryQuery.EmpId.Value);
+
+            // Filter by reporting manager
+            if (leaveHistoryQuery.ReportingManagerId.HasValue)
+            {
+                var employeeList = await _userManagementService.GetUserListAsync(
+                                       reportingToId: leaveHistoryQuery.ReportingManagerId.Value
+                                   ) ?? new List<UserDto>();
+
+                var employeeIdList = employeeList.Select(e => e.UserId).ToList();
+
+                if (employeeIdList.Count != 0)
+                    query = query.Where(t => employeeIdList.Contains(t.EmpId));
+            }
+
+            // Filter by status
+            if (leaveHistoryQuery.Status.HasValue)
+                query = query.Where(t => t.LeaveStatus == leaveHistoryQuery.Status.Value);
+
+            // Sorting
+            if (!string.IsNullOrWhiteSpace(leaveHistoryQuery.SortBy))
+            {
+                query = leaveHistoryQuery.SortOrder?.ToLower() == "desc"
+                    ? query.OrderByDescending(e => EF.Property<object>(e, leaveHistoryQuery.SortBy))
+                    : query.OrderBy(e => EF.Property<object>(e, leaveHistoryQuery.SortBy));
+            }
+            else
+            {
+                query = query.OrderByDescending(t => t.CreatedAt);
+            }
+
+            // Count before paging
+            var totalCount = await query.CountAsync();
+
+            if (leaveHistoryQuery.PageSize > 0)
+            {
+                query = query
+                    .Skip(((leaveHistoryQuery.PageNumber) - 1) * leaveHistoryQuery.PageSize)
+                    .Take(leaveHistoryQuery.PageSize);
+            }
+
+            var items = await query.ToListAsync();
+
+            return new PagedResult<LeaveTransactionDto>
+            {
+                Items = items,
+                TotalCount = totalCount,
+                PageNo = leaveHistoryQuery.PageNumber,
+                PageSize = leaveHistoryQuery.PageSize
+            };
         }
 
         public async Task<LeaveTransactionDto> GetLeaveTransactionByIdAsync(long id)
@@ -82,6 +141,11 @@ namespace HRMS_Application.Services.LeaveManagement
                 UpdatedAt = updatedEntity.UpdatedAt,
                 AuditId = updatedEntity.AuditId
             };
+        }
+
+        public async Task<IEnumerable<LeaveTransactionDto>> GetLeaveTransactionsByEmployeeIdAsync(long empId)
+        {
+            return await _repository.GetLeaveTransactionsByEmployeeIdAsync(empId);
         }
     }
 }
