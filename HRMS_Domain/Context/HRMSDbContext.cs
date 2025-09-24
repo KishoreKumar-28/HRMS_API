@@ -72,8 +72,6 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<EmployeeFamily> EmployeeFamilies { get; set; }
 
-    public virtual DbSet<EmployeeNoticePeriod> EmployeeNoticePeriods { get; set; }
-
     public virtual DbSet<EmployeeOtherCourse> EmployeeOtherCourses { get; set; }
 
     public virtual DbSet<EmployeeQualification> EmployeeQualifications { get; set; }
@@ -948,8 +946,8 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.LicenseNo).HasMaxLength(20);
             entity.Property(e => e.PlaceOfIssue).HasMaxLength(50);
-            entity.Property(e => e.ValidMonth).HasMaxLength(20);
-            entity.Property(e => e.ValidYear).HasMaxLength(20);
+            entity.Property(e => e.ValidMonth).HasMaxLength(50);
+            entity.Property(e => e.ValidYear).HasMaxLength(50);
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.DrivingDatumCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
@@ -1101,17 +1099,6 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.UserId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_employeefamily_user");
-        });
-
-        modelBuilder.Entity<EmployeeNoticePeriod>(entity =>
-        {
-            entity.HasKey(e => e.EmpNoticeId).HasName("EmployeeNoticePeriod_pkey");
-
-            entity.ToTable("EmployeeNoticePeriod");
-
-            entity.Property(e => e.EmpNoticeId).UseIdentityAlwaysColumn();
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.IsActive).HasDefaultValue(true);
         });
 
         modelBuilder.Entity<EmployeeOtherCourse>(entity =>
@@ -1381,7 +1368,6 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.IsMailToCandidate).HasDefaultValue(false);
             entity.Property(e => e.MeetingLink).HasMaxLength(500);
-            entity.Property(e => e.Status).HasMaxLength(50);
 
             entity.HasOne(d => d.CandidateScreening).WithMany(p => p.Interviews)
                 .HasForeignKey(d => d.CandidateScreeningId)
@@ -1397,6 +1383,11 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_editedby");
 
+            entity.HasOne(d => d.FeedbackByNavigation).WithMany(p => p.InterviewFeedbackByNavigations)
+                .HasForeignKey(d => d.FeedbackBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_feedbackby_user");
+
             entity.HasOne(d => d.PrimaryInterviewerNavigation).WithMany(p => p.InterviewPrimaryInterviewerNavigations)
                 .HasForeignKey(d => d.PrimaryInterviewer)
                 .OnDelete(DeleteBehavior.Restrict)
@@ -1406,6 +1397,11 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.SecondaryInterviewer)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("fk_secondary_interviewer");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.Interviews)
+                .HasForeignKey(d => d.StatusId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_interview_status");
         });
 
         modelBuilder.Entity<Language>(entity =>
@@ -1473,6 +1469,8 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.LeaveEntitlementId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.TotalAllocated).HasPrecision(4, 1);
+            entity.Property(e => e.TotalUsed).HasPrecision(4, 1);
         });
 
         modelBuilder.Entity<LeavePolicy>(entity =>
@@ -1487,7 +1485,8 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsCarryForward).HasDefaultValue(false);
             entity.Property(e => e.IsMonthlyCredit).HasDefaultValue(false);
             entity.Property(e => e.MaxCarryForwardInMonths).HasDefaultValue((short)0);
-            entity.Property(e => e.MonthlyCredit).HasDefaultValue((short)0);
+            entity.Property(e => e.MonthlyCredit).HasPrecision(4, 1);
+            entity.Property(e => e.YearlyLeaveLimit).HasPrecision(4, 1);
         });
 
         modelBuilder.Entity<LeaveTransaction>(entity =>
@@ -1498,6 +1497,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.LeaveReason).HasMaxLength(200);
+            entity.Property(e => e.NumberOfDays).HasPrecision(4, 1);
         });
 
         modelBuilder.Entity<LeaveType>(entity =>

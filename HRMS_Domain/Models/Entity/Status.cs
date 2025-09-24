@@ -37,6 +37,8 @@ public partial class Status
 
     public virtual ICollection<EmployeeReference> EmployeeReferences { get; set; } = new List<EmployeeReference>();
 
+    public virtual ICollection<Interview> Interviews { get; set; } = new List<Interview>();
+
     public virtual ICollection<LanguageDatum> LanguageData { get; set; } = new List<LanguageDatum>();
 
     public virtual ICollection<Membership> Memberships { get; set; } = new List<Membership>();
