@@ -2404,6 +2404,10 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_users_editedby");
 
+            entity.HasOne(d => d.EmpType).WithMany(p => p.Users)
+                .HasForeignKey(d => d.EmpTypeId)
+                .HasConstraintName("fk_users_employeetypes");
+
             entity.HasOne(d => d.ReportingToNavigation).WithMany(p => p.InverseReportingToNavigation)
                 .HasForeignKey(d => d.ReportingTo)
                 .OnDelete(DeleteBehavior.SetNull)

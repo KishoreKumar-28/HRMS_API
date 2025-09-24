@@ -121,8 +121,6 @@ namespace HRMS_UnitTests.Application.AssignShift
                     AssignShiftId = 1,
                     UserId = 10,
                     ShiftId = 100,
-                    EffectiveFrom = baseDate,
-                    EffectiveTo = baseDate,
                     IsActive = true,
                     CreatedBy = 1,
                     CreatedAt = DateTime.UtcNow
