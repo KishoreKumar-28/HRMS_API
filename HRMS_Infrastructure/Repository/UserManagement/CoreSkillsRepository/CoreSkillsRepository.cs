@@ -12,15 +12,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement.CoreSkillsRepository
 
         public async Task<CoreSkill?> GetByIdAsync(int skillId, CancellationToken ct = default)
             => await _db.CoreSkills.FirstOrDefaultAsync(c => c.SkillId == skillId && c.IsActive == true, ct);
-
-        public async Task<IEnumerable<CoreSkill>> GetByUserAsync(int userId, int? skillId = null, CancellationToken ct = default)
-        {
-            var query = _db.CoreSkills.Where(c => c.UserId == userId && c.IsActive == true);
-            if (skillId.HasValue && skillId > 0)
-                query = query.Where(c => c.SkillId == skillId.Value);
-
-            return await query.ToListAsync(ct);
-        }
+     
        
         public async Task<Status?> GetStatusByActionAsync(string action, CancellationToken ct = default)
         {
@@ -41,11 +33,14 @@ namespace HRMS_Infrastructure.Repository.UserManagement.CoreSkillsRepository
             await _db.SaveChangesAsync(ct);
         }
 
-        public IQueryable<CoreSkill> GetByStatusQueryable(
-            int? statusId,
-            int? skillId,
-            int userId,
-            int? targetUserId)
+        public async Task<(IEnumerable<CoreSkill> Skills, int TotalCount)> GetCoreSkillsAsync(
+       int userId,
+       int? skillId = null,
+       int? targetUserId = null,
+       string? searchText = null,
+       int pageNo = 1,
+       int pageSize = 10,
+       CancellationToken cancellationToken = default)
         {
             var query = _db.CoreSkills
                 .AsNoTracking()
@@ -55,16 +50,36 @@ namespace HRMS_Infrastructure.Repository.UserManagement.CoreSkillsRepository
                 .Include(c => c.Status)
                 .Where(c => c.IsActive == true);
 
-            if (statusId.HasValue && statusId > 0)
-                query = query.Where(c => c.StatusId == statusId.Value);
+            if (targetUserId.HasValue && targetUserId.Value > 0)
+            {
+                query = query.Where(c => c.CreatedBy == targetUserId.Value);
+            }
+            else
+            {                
+                query = query.Where(c => c.CreatedBy == userId);
+            }
 
-            if (skillId.HasValue && skillId > 0)
+            if (skillId.HasValue && skillId.Value > 0)
                 query = query.Where(c => c.SkillId == skillId.Value);
 
-            if (targetUserId.HasValue && targetUserId > 0)
-                query = query.Where(c => c.CreatedBy == targetUserId.Value);
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                var lowered = searchText.ToLower();
+                query = query.Where(c =>
+                    c.SkillName.ToLower().Contains(lowered) ||
+                    c.Notes.ToLower().Contains(lowered));
+            }
 
-            return query;
+            var totalCount = await query.CountAsync(cancellationToken);
+
+            var skills = await query
+                .OrderBy(c => c.SkillId)
+                .Skip((pageNo - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(cancellationToken);
+
+            return (skills, totalCount);
         }
+
     }
 }

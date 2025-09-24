@@ -88,7 +88,7 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
                 entity.SkillId.ToString(),
                 oldValue,
                 entity,
-                "Core Skill Updated",
+                dto.ReasonToEdit ?? "Core Skill Updated",
                 userId,
                 ct);
 
@@ -98,24 +98,9 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
             AppLogger.Info($"CoreSkillsService.UpdateCoreSkill | Id={dto.SkillId} User={userId}");
         }
 
-        public async Task<IEnumerable<CoreSkillsGetDto>> GetCoreSkills(int userId, int? skillId, CancellationToken ct = default)
-        {
-            var entities = await _repo.GetByUserAsync(userId, skillId, ct);
+   
 
-            return entities.Select(e => new CoreSkillsGetDto
-            {
-                SkillId = e.SkillId,
-                SkillName = e.SkillName,
-                Notes = e.Notes,
-                LevelOfProficiency = e.LevelOfProficiency,
-                CreatedAt = e.CreatedAt,
-                EditedAt = e.EditedAt,
-                IsActive = e.IsActive,
-                StatusId = e.StatusId
-            });
-        }
-
-        public async Task DeleteCoreSkill(int skillId, int userId, CancellationToken ct = default)
+        public async Task DeleteCoreSkill(int skillId, int userId, string reasonText, CancellationToken ct = default)
         {
             var entity = await _repo.GetByIdAsync(skillId, ct)
                          ?? throw new KeyNotFoundException("Core Skill not found.");
@@ -136,7 +121,7 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
                 entity.SkillId.ToString(),
                 oldValue,
                 entity,
-                "Core Skill Deleted (Soft Delete)",
+                string.IsNullOrWhiteSpace(reasonText) ? "Core Skill Deleted (Soft Delete)" : reasonText,
                 userId,
                 ct);
 
@@ -179,35 +164,17 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
         }
 
         // hr       
-        public async Task<PagedResult<CoreSkillsGetDto>> GetCoreSkillsByStatus(
-    int? statusId,
-    int userId,
-    int? skillId = null,
-    int? targetUserId = null,
-    int? pageNo = null,
-    int? pageSize = null,
-    CancellationToken ct = default)
+        public async Task<PagedResult<CoreSkillsGetDto>> GetCoreSkillsAsync(
+        int userId,
+        int? skillId = null,
+        int? targetUserId = null,
+        string? searchText = null,
+        int pageNo = 1,
+        int pageSize = 10,
+        CancellationToken ct = default)
         {
-            var query = _repo.GetByStatusQueryable(statusId, skillId, userId, targetUserId);
-
-            var totalCount = await query.CountAsync(ct);
-
-            List<CoreSkill> skills;
-            if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
-            {                
-                skills = await query
-                    .OrderBy(c => c.SkillId)
-                    .Skip((pageNo.Value - 1) * pageSize.Value)
-                    .Take(pageSize.Value)
-                    .ToListAsync(ct);
-            }
-            else
-            {
-             
-                skills = await query
-                    .OrderBy(c => c.SkillId)
-                    .ToListAsync(ct);
-            }
+            var (skills, totalCount) = await _repo.GetCoreSkillsAsync(
+                userId, skillId, targetUserId, searchText, pageNo, pageSize, ct);
 
             var result = skills.Select(s => new CoreSkillsGetDto
             {
@@ -233,6 +200,7 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
                 PageSize = pageSize
             };
         }
+
 
     }
 }
