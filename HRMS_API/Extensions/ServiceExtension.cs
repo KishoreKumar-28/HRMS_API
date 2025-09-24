@@ -96,6 +96,8 @@ using HRMS_Application.Services.Reimbursement;
 using HRMS_Infrastructure.Repository.TalentAcquisition;
 using HRMS_Application.Services.TalentAcquisition;
 using HRMS_Infrastructure.Repository.TalentAcquistion;
+using HRMS_Infrastructure.Interfaces.StatusRepo;
+using HRMS_Infrastructure.Repository.StatusRepo;
 
 namespace HRMS_API.Extensions
 {
@@ -134,6 +136,7 @@ namespace HRMS_API.Extensions
             services.AddScoped<ICoreSkillsService, CoreSkillsService>();
             services.AddScoped<IEmployeeAchievementRepository, EmployeeAchievementRepository>();
             services.AddScoped<IEmployeeAchievementService, EmployeeAchievementService>();
+            services.AddScoped<IStatusRepository, StatusRepository>();
             services.AddScoped<IMembership, MembershipRepo>();
             services.AddScoped<IMembershipService, MembershipService>();
             services.AddScoped<IContactAddress, ContactAddressRepo>();
@@ -225,6 +228,7 @@ namespace HRMS_API.Extensions
             services.AddHostedService<QuarterlySchedulerService>();
             services.AddScoped<ICandidateScreeningService, CandidateScreeningService>();
             services.AddScoped<ICandidateScreeningRepo, CandidateScreeningRepo>();
+           
             return services;
         }
 

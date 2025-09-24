@@ -5,6 +5,7 @@ using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement;
+using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
 
 namespace HRMS_Application.Services.UserManagement
@@ -211,6 +212,92 @@ namespace HRMS_Application.Services.UserManagement
             AppLogger.Info($"[Service] DrivingData soft deleted successfully. DlId={dlId}");
             return true;
         }
+        public async Task<PagedResult<DrivingDataDto>> GetDrivingDataListPagedAsync(
+    string? searchText = null,
+    int? userId = null,
+    int? dlId = null,
+    bool? isActive = null,
+    int? pageNo = 1,
+    int? pageSize = 10,
+    CancellationToken ct = default)
+        {
+            AppLogger.Debug($"[Service] Fetching DrivingData. UserId={userId}, DlId={dlId}, IsActive={isActive}, SearchText={searchText}, PageNo={pageNo}, PageSize={pageSize}");
+
+            var query = _drivingDataRepo.GetDrivingDataQueryable(searchText, userId, dlId, isActive);
+
+           
+            var totalCount = await query.CountAsync(ct);
+
+            if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
+            {
+                query = query
+                    .OrderBy(d => d.Dlid)
+                    .Skip((pageNo.Value - 1) * pageSize.Value)
+                    .Take(pageSize.Value);
+            }
+            else
+            {
+                query = query.OrderBy(d => d.Dlid);
+            }
+
+            var entities = await query.ToListAsync(ct);
+
+            // collect reasonIds for audit logs
+            var reasonIds = entities
+                .Where(d => d.ReasonId.HasValue)
+                .Select(d => d.ReasonId!.Value)
+                .Distinct()
+                .ToList();
+
+            var reasons = reasonIds.Any()
+                ? await _auditRepository.GetAuditLogs(reasonIds, ct)
+                : new List<AuditLog>();
+
+            var reasonDict = reasons
+                .DistinctBy(r => r.AuditId)
+                .ToDictionary(r => r.AuditId, r => r.AuditInfo);
+
+            var result = entities.Select(d => new DrivingDataDto
+            {
+                Dlid = d.Dlid,
+                UserId = d.UserId,
+                HasLicense = d.HasLicense,
+                TwoWheeler = d.TwoWheeler,
+                FourWheeler = d.FourWheeler,
+                National = d.National,
+                International = d.International,
+                LicenseNo = d.LicenseNo,
+                PlaceOfIssue = d.PlaceOfIssue,
+                ValidMonth = d.ValidMonth,
+                ValidYear = d.ValidYear,
+                IsActive = d.IsActive,
+
+                CreatedBy = d.CreatedBy,
+                CreatedByName = d.CreatedByNavigation?.UserName,
+
+                EditedBy = d.EditedBy,
+                EditedByName = d.EditedByNavigation?.UserName,
+
+                CreatedAt = d.CreatedAt,
+                EditedAt = d.EditedAt,
+
+                ReasonId = d.ReasonId,
+                ReasonName = d.ReasonId.HasValue && reasonDict.TryGetValue(d.ReasonId.Value, out var reasonName)
+                    ? reasonName
+                    : null
+            });
+
+            AppLogger.Debug($"[Service] Retrieved {result.Count()} driving records. TotalCount={totalCount}");
+
+            return new PagedResult<DrivingDataDto>
+            {
+                Items = result,
+                TotalCount = totalCount,
+                PageNo = pageNo,
+                PageSize = pageSize
+            };
+        }
+
     }
 }
 

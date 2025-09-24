@@ -74,5 +74,42 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             _dbContext.DrivingData.Update(entity);
             await _dbContext.SaveChangesAsync(ct);
         }
+        public IQueryable<DrivingDatum> GetDrivingDataQueryable(
+     string? searchText = null,
+     int? userId = null,
+     int? dlId = null,
+     bool? isActive = null)
+        {
+            var query = _dbContext.DrivingData
+                .AsNoTracking()
+                .Include(d => d.User)                 // user navigation property
+                .Include(d => d.CreatedByNavigation)  // created by
+                .Include(d => d.EditedByNavigation)   // edited by
+                .AsQueryable();
+
+            if (userId.HasValue)
+                query = query.Where(d => d.UserId == userId.Value);
+
+            if (dlId.HasValue)
+                query = query.Where(d => d.Dlid == dlId.Value);
+
+            if (isActive.HasValue)
+                query = query.Where(d => d.IsActive == isActive.Value);
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                searchText = searchText.ToLower();
+
+                query = query.Where(d =>
+                    (d.User != null && !string.IsNullOrEmpty(d.User.UserName) && d.User.UserName.ToLower().Contains(searchText)) ||
+                    (d.User != null && !string.IsNullOrEmpty(d.User.EmployeeCode) && d.User.EmployeeCode.ToLower().Contains(searchText)) ||
+                    (d.User != null && !string.IsNullOrEmpty(d.User.Email) && d.User.Email.ToLower().Contains(searchText))
+                );
+            }
+
+            return query;
+        }
+
+
     }
 }
