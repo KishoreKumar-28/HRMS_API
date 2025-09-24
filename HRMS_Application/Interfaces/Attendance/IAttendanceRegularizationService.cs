@@ -13,7 +13,7 @@ namespace HRMS_Application.Interfaces.Attendance
         Task<PagedResult<RegularizationListItemDto>> ListAsync(RegularizationListRequestDto req, CurrentUserAccessor me, CancellationToken ct);
         Task<IReadOnlyList<PendingRegularizationDto>> ListPendingAttendancesAsync(CurrentUserAccessor me, CancellationToken ct);
         Task<AttendanceRegularizationDto> ApplyAsync(AttendanceRegularizationCreateDto dto, int createdBy, CancellationToken ct);
-        Task<AttendanceRegularizationDto> ReviewAsync(AttendanceRegularizationReviewDto dto, int reviewerUserId, CancellationToken ct);
-        Task<int> ReviewBulkAsync(AttendanceRegularizationBulkReviewDto dto, int reviewerUserId, CancellationToken ct);
+        Task<AttendanceRegularizationDto> ReviewAsync(AttendanceRegularizationReviewDto dto, int reviewerUserId, CancellationToken ct, bool restrictToTeam);
+        Task<int> ReviewBulkAsync(AttendanceRegularizationBulkReviewDto dto, int reviewerUserId, CancellationToken ct, bool restrictToTeam);
     }
 }

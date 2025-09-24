@@ -24,9 +24,11 @@ namespace HRMS_Domain.Configuration
         public string ViewPolicies { get; set; } = string.Empty;
         public string ManagePolicies { get; set; } = string.Empty;
         public string RegularizationView { get; set; } = string.Empty;
+        public string RegularizationViewTeam { get; set; } = string.Empty;
         public string RegularizationViewOwn { get; set; } = string.Empty;
         public string RegularizationApply { get; set; } = string.Empty;
         public string RegularizationReview { get; set; } = string.Empty;
+        public string RegularizationReviewTeam { get; set; } = string.Empty;
         public string EmployeePolicyView { get; set; } = string.Empty;
         public string EmployeePolicyManage { get; set; } = string.Empty;
 
