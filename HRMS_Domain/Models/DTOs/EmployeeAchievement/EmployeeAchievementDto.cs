@@ -16,6 +16,9 @@ namespace HRMS_Domain.Models.DTOs.EmployeeAchievement
         public int AchievementTypeId { get; set; }
 
         public string? Notes { get; set; }
-       
+
+        public int UserId { get; set; }
+        public string ReasonToEdit { get; set; } = string.Empty;
+
     }
 }

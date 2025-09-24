@@ -10,7 +10,6 @@ namespace HRMS_Domain.Models.DTOs.AssignShift
     {
         public int UserId { get; set; }
         public short ShiftId { get; set; }
-        public DateTime EffectiveFrom { get; set; }
-        public DateTime EffectiveTo { get; set; }
+        public DateTime ShiftDate { get; set; }
     }
 }

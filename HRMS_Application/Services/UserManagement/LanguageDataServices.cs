@@ -249,6 +249,7 @@ namespace HRMS_Application.Services.UserManagement
                 LanguageDataId = l.LanguageDataId,
                 UserId = l.UserId,
                 LanguageId = l.LanguageId,
+                LanguageName= l.Language?.LanguageName ?? string.Empty,
                 Read = l.Read,
                 Write = l.Write,
                 Speak = l.Speak,

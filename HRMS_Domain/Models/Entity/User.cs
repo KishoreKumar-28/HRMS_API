@@ -175,6 +175,8 @@ public partial class User
 
     public virtual User? EditedByNavigation { get; set; }
 
+    public virtual EmployeeType? EmpType { get; set; }
+
     public virtual ICollection<EmployeeAchievement> EmployeeAchievementCreatedByNavigations { get; set; } = new List<EmployeeAchievement>();
 
     public virtual ICollection<EmployeeAchievement> EmployeeAchievementEditedByNavigations { get; set; } = new List<EmployeeAchievement>();

@@ -86,7 +86,9 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 .AsNoTracking()
                 .Include(l => l.User)                  // user navigation property
                 .Include(l => l.CreatedByNavigation)   // created by
-                .Include(l => l.EditedByNavigation)    // edited by
+                .Include(l => l.EditedByNavigation) 
+                .Include(l=>l.Status)
+                .Include(l=>l.Language)
                 .AsQueryable();
 
             if (userId.HasValue)

@@ -72,6 +72,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<EmployeeFamily> EmployeeFamilies { get; set; }
 
+    public virtual DbSet<EmployeeNoticePeriod> EmployeeNoticePeriods { get; set; }
+
     public virtual DbSet<EmployeeOtherCourse> EmployeeOtherCourses { get; set; }
 
     public virtual DbSet<EmployeeQualification> EmployeeQualifications { get; set; }
@@ -204,8 +206,8 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.AssignShiftId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.EffectiveFrom).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.ShiftDate).HasDefaultValueSql("CURRENT_TIMESTAMP");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.AssignShiftCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
@@ -1099,6 +1101,17 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.UserId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_employeefamily_user");
+        });
+
+        modelBuilder.Entity<EmployeeNoticePeriod>(entity =>
+        {
+            entity.HasKey(e => e.EmpNoticeId).HasName("EmployeeNoticePeriod_pkey");
+
+            entity.ToTable("EmployeeNoticePeriod");
+
+            entity.Property(e => e.EmpNoticeId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
         });
 
         modelBuilder.Entity<EmployeeOtherCourse>(entity =>
@@ -2390,6 +2403,10 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.EditedBy)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_users_editedby");
+
+            entity.HasOne(d => d.EmpType).WithMany(p => p.Users)
+                .HasForeignKey(d => d.EmpTypeId)
+                .HasConstraintName("fk_users_employeetypes");
 
             entity.HasOne(d => d.ReportingToNavigation).WithMany(p => p.InverseReportingToNavigation)
                 .HasForeignKey(d => d.ReportingTo)

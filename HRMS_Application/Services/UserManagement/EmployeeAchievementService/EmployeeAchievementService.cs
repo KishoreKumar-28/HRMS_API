@@ -41,7 +41,7 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
                 Notes = dto.Notes,                
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow,
-                UserId = userId,
+                UserId = dto.UserId,               
                 IsActive = true
             };
 
@@ -52,39 +52,7 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
 
             await _repository.AddEmployeeAchievement(employeeAchievement, userId, cancellationToken);
         }
-
-        public async Task<PagedResult<EmployeeArchievementGetDto>> GetEmployeeAchievements(int userId, int? achievementId, int pageNumber, int pageSize, CancellationToken cancellationToken = default)
-        {
-            var (achievements, totalCount) = await _repository.GetEmployeeAchievements(
-            userId, achievementId, pageNumber, pageSize, cancellationToken);
-
-            var result = achievements.Select(a => new EmployeeArchievementGetDto
-            {
-                AchievementId = a.AchievementId,
-                AchievementApplicable = a.AchievementApplicable,
-                Achievement = a.Achievement,
-                AchievementTypeId = a.AchievementTypeId,
-                AchievementTypeName = a.AchievementType.TypeName,
-                Notes = a.Notes,
-                CreatedAt = a.CreatedAt,
-                EditedAt = a.EditedAt,
-                IsAchievement = a.IsAchievement,
-                IsActive = a.IsActive,
-                StatusId = a.StatusId,
-                StatusName = a.Status.StatusAction,
-                CreatedByName = a.CreatedByNavigation.UserName,
-                EditedByName = a.EditedByNavigation?.UserName,
-                UserName = a.User.UserName,
-            });
-
-            return new PagedResult<EmployeeArchievementGetDto>
-            {
-                Items = result,
-                TotalCount = totalCount,
-                PageNo = pageNumber,
-                PageSize = pageSize
-            };
-        }
+       
 
         public async Task UpdateEmployeeAchievement(EmployeeAchievementDto dto, int userId, CancellationToken cancellationToken = default)
         {
@@ -104,6 +72,7 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
             existingAchievement.AchievementTypeId = dto.AchievementTypeId;
             existingAchievement.Notes = dto.Notes;            
             existingAchievement.EditedBy = userId;
+            existingAchievement.UserId = dto.UserId;
             existingAchievement.EditedAt = DateTime.UtcNow;
 
             var newValueJson = JsonSerializer.Serialize(existingAchievement);
@@ -114,7 +83,7 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
             await _repository.UpdateEmployeeAchievement(existingAchievement, userId, cancellationToken);
         }
 
-        public async Task DeleteEmployeeAchievement(int achievementId, int userId, CancellationToken cancellationToken = default)
+        public async Task DeleteEmployeeAchievement(int achievementId, int userId, string reasonText, CancellationToken cancellationToken = default)
         {
             if(achievementId <= 0)
             {
@@ -133,7 +102,7 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
             
             var newValueJson = JsonSerializer.Serialize(existingAchievement);
 
-            var auditLog = await _audit.AddAsync(TableConstants.EmployeeAchievement, existingAchievement.AchievementId.ToString(), oldValueJson, newValueJson, "Employee Achievement Deleted", userId);
+            var auditLog = await _audit.AddAsync(TableConstants.EmployeeAchievement, existingAchievement.AchievementId.ToString(), oldValueJson, newValueJson, string.IsNullOrWhiteSpace(reasonText) ? "Employee Achievement Deleted" : reasonText, userId);
 
             await _repository.DeleteEmployeeAchievement(existingAchievement, userId, cancellationToken);
         }
@@ -203,13 +172,46 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
 
 
         // HR use
-        public async Task<IEnumerable<EmployeeAchievement>> GetEmployeeAchievementsByStatus(int? achievementId, int statusId, int userId, CancellationToken cancellationToken = default)
+     
+        public async Task<PagedResult<EmployeeArchievementGetDto>> GetEmployeeAchievementsAsync(
+    int userId,
+    int? achievementId = null,
+    int? targetUserId = null,
+    string? searchText = null,
+    int? pageNo = 1,
+    int? pageSize = 10,
+    CancellationToken cancellationToken = default)
         {
-            if(statusId <= 0)
+            var (achievements, totalCount) = await _repository.GetEmployeeAchievementsAsync(
+                userId, achievementId, targetUserId, searchText, pageNo, pageSize, cancellationToken);
+
+            var result = achievements.Select(a => new EmployeeArchievementGetDto
             {
-                throw new ArgumentOutOfRangeException(nameof(statusId), "StatusId must be greater than zero");
-            }
-            return await _repository.GetEmployeeAchievementsByStatus(achievementId, statusId, userId, cancellationToken);
+                AchievementId = a.AchievementId,
+                AchievementApplicable = a.AchievementApplicable,
+                Achievement = a.Achievement,
+                AchievementTypeId = a.AchievementTypeId,
+                AchievementTypeName = a.AchievementType?.TypeName,
+                Notes = a.Notes,
+                CreatedAt = a.CreatedAt,
+                EditedAt = a.EditedAt,
+                IsAchievement = a.IsAchievement,
+                IsActive = a.IsActive,
+                CreatedByName = a.CreatedByNavigation?.UserName,
+                EditedByName = a.EditedByNavigation?.UserName,
+                UserName = a.User?.UserName
+            });
+
+            return new PagedResult<EmployeeArchievementGetDto>
+            {
+                Items = result,
+                TotalCount = totalCount,
+                PageNo = pageNo,
+                PageSize = pageSize
+            };
         }
+
+
+
     }
 }

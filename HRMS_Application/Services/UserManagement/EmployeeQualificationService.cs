@@ -86,6 +86,7 @@ namespace HRMS_Application.Services.UserManagement
                 YearOfPassing = q.YearOfPassing,
                 CourseType = q.CourseType,
                 StatusId = q.StatusId,
+                StatusName = q.Status?.StatusAction,
                 CourseAppraisal = q.CourseAppraisal,
                 IsActive = q.IsActive,
                 CreatedBy = q.CreatedBy,

@@ -12,36 +12,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement.EmployeeBankInfoReposito
 
         public async Task<EmployeeBankInfo?> GetByIdAsync(int bankInfoId, CancellationToken ct = default)
             => await _db.EmployeeBankInfos.FirstOrDefaultAsync(b => b.BankInfoId == bankInfoId && b.IsActive == true, ct);
-
-        public async Task<(IEnumerable<EmployeeBankInfo> Items, int TotalCount)>GetByUserAsync(int userId, int? bankInfoId, int pageNumber = 1, int pageSize = 10, CancellationToken ct = default)
-        {
-            var query = _db.EmployeeBankInfos.Include(b => b.CreatedByNavigation).Include(b => b.EditedByNavigation).Include(b => b.Status)
-                .Where(b => b.UserId == userId && b.IsActive == true);
-
-            if (bankInfoId.HasValue && bankInfoId.Value > 0)
-                query = query.Where(b => b.BankInfoId == bankInfoId.Value);
-
-            var totalCount = await query.CountAsync(ct);
-
-            var items = await query
-                .OrderByDescending(b => b.CreatedAt)
-                .Skip((pageNumber - 1) * pageSize)
-                .Take(pageSize)
-                .ToListAsync(ct);
-
-            return (items, totalCount);
-        }
-
-        public async Task<IEnumerable<EmployeeBankInfo>> GetByStatusAsync(int statusId, int? bankInfoId = null, int? userId = null, CancellationToken ct = default)
-        {
-            var query = _db.EmployeeBankInfos.Where(b => b.StatusId == statusId && b.IsActive == true);
-            if (bankInfoId.HasValue && bankInfoId > 0)
-                query = query.Where(b => b.BankInfoId == bankInfoId.Value);
-            if (userId.HasValue && userId > 0)
-                query = query.Where(b => b.UserId == userId.Value);
-
-            return await query.ToListAsync(ct);
-        }
+            
 
         public async Task AddAsync(EmployeeBankInfo entity, CancellationToken ct = default)
         {
@@ -55,12 +26,69 @@ namespace HRMS_Infrastructure.Repository.UserManagement.EmployeeBankInfoReposito
             await _db.SaveChangesAsync(ct);
         }
 
-        // 🔹 Status lookup
+        
         public async Task<Status?> GetStatusByActionAsync(string action, CancellationToken ct = default)
         {
             return await _db.Statuses
                 .AsNoTracking()
                 .FirstOrDefaultAsync(s => s.StatusAction == action && s.IsActive, ct);
+        }
+
+        // for hr as well as own use
+        public async Task<(IEnumerable<EmployeeBankInfo> Items, int TotalCount)> GetEmployeeBankByUserAsync(
+            int userId,
+            int? bankInfoId = null,
+            int? targetUserId = null,
+            string? searchText = null,
+            int? pageNo = null,
+            int? pageSize = null,
+            CancellationToken ct = default)
+        {
+            var query = _db.EmployeeBankInfos
+                .AsNoTracking()
+                .Include(b => b.CreatedByNavigation)
+                .Include(b => b.EditedByNavigation)
+                .Include(b => b.Status)
+                .Where(b => b.IsActive == true);
+
+            if (targetUserId.HasValue && targetUserId > 0)
+                query = query.Where(b => b.UserId == targetUserId.Value);
+            else
+                query = query.Where(b => b.UserId == userId);
+
+            if (bankInfoId.HasValue && bankInfoId.Value > 0)
+                query = query.Where(b => b.BankInfoId == bankInfoId.Value);
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                var lowered = searchText.ToLower();
+                query = query.Where(b =>
+                    (b.BankAccountName ?? "").ToLower().Contains(lowered) ||
+                    (b.BankAccountNo ?? "").ToLower().Contains(lowered) ||
+                    (b.BranchName ?? "").ToLower().Contains(lowered) ||
+                    (b.Ifsccode ?? "").ToLower().Contains(lowered) ||
+                    (b.AccountName ?? "").ToLower().Contains(lowered));
+            }
+
+            var totalCount = await query.CountAsync(ct);
+
+            List<EmployeeBankInfo> items;
+            if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
+            {
+                items = await query
+                    .OrderByDescending(b => b.CreatedAt)
+                    .Skip((pageNo.Value - 1) * pageSize.Value)
+                    .Take(pageSize.Value)
+                    .ToListAsync(ct);
+            }
+            else
+            {
+                items = await query
+                    .OrderByDescending(b => b.CreatedAt)
+                    .ToListAsync(ct);
+            }
+
+            return (items, totalCount);
         }
     }
 }

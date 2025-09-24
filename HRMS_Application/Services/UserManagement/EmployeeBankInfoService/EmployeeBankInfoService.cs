@@ -32,7 +32,7 @@ namespace HRMS_Application.Services.UserManagement.EmployeeBankInfoService
 
             var entity = new EmployeeBankInfo
             {
-                UserId = userId,
+                UserId = dto.UserId,
                 EffectiveDate = dto.EffectiveDate,
                 PaymentTransaction = dto.PaymentTransaction,
                 Ifsccode = dto.Ifsccode,
@@ -43,8 +43,8 @@ namespace HRMS_Application.Services.UserManagement.EmployeeBankInfoService
                 AttachmentFilePath = dto.AttachmentFilePath,
                 StatusId = pendingStatus.StatusId,
                 CreatedAt = DateTime.UtcNow,
-                CreatedBy = userId,
-                IsActive = true
+                CreatedBy = userId,                
+                IsActive = true                
             };
 
             await _repo.AddAsync(entity, ct);
@@ -86,6 +86,7 @@ namespace HRMS_Application.Services.UserManagement.EmployeeBankInfoService
             entity.AccountName = dto.AccountName;
             entity.AttachmentFilePath = dto.AttachmentFilePath;
             entity.EditedBy = userId;
+            entity.UserId = dto.UserId;
             entity.EditedAt = DateTime.UtcNow;
 
             await _repo.UpdateAsync(entity, ct);
@@ -95,7 +96,7 @@ namespace HRMS_Application.Services.UserManagement.EmployeeBankInfoService
                 entity.BankInfoId.ToString(),
                 oldValue,
                 entity,
-                "Employee Bank Info Updated",
+                dto.ReasonToEdit ?? "Employee Bank Info Updated",
                 userId,
                 ct);
 
@@ -104,48 +105,9 @@ namespace HRMS_Application.Services.UserManagement.EmployeeBankInfoService
 
             AppLogger.Info($"EmployeeBankInfoService.UpdateEmployeeBankInfo | Id={dto.BankInfoId} User={userId}");
         }
+               
 
-        public async Task<IEnumerable<EmployeeBankInfo>> GetEmployeeBanksByStatus(int? bankInfoId, int statusId, int userId, CancellationToken ct = default)
-        {
-            Guard.Positive(statusId, nameof(statusId));
-            return await _repo.GetByStatusAsync(statusId, bankInfoId, userId, ct);
-        }
-
-        public async Task<PagedResult<EmployeeBankInfoGetDto>>GetEmployeeBankInfosAsync(int userId, int? bankInfoId, int pageNumber = 1, int pageSize = 10, CancellationToken ct = default)
-        {
-            var (entities, totalCount) = await _repo.GetByUserAsync(userId, bankInfoId, pageNumber, pageSize, ct);
-
-            var dtos = entities.Select(b => new EmployeeBankInfoGetDto
-            {
-                BankInfoId = b.BankInfoId,
-                UserId = b.UserId,
-                EffectiveDate = b.EffectiveDate,
-                PaymentTransaction = b.PaymentTransaction,
-                Ifsccode = b.Ifsccode,
-                BranchName = b.BranchName,
-                BankAccountName = b.BankAccountName,
-                BankAccountNo = b.BankAccountNo,
-                AccountName = b.AccountName,
-                AttachmentFilePath = b.AttachmentFilePath,
-                StatusId = b.StatusId,
-                StatusName = b.Status.StatusAction,
-                CreatedAt = b.CreatedAt,
-                EditedAt = b.EditedAt,
-                CreatedByUserName = b.CreatedByNavigation.UserName,
-                EditedByUserName = b.EditedByNavigation?.UserName
-            }).ToList();
-
-            return new PagedResult<EmployeeBankInfoGetDto>
-            {
-                Items = dtos,
-                TotalCount = totalCount,
-                PageNo = pageNumber,
-                PageSize = pageSize
-            };
-
-        }
-
-        public async Task DeleteEmployeeBankInfo(int bankInfoId, int userId, CancellationToken ct = default)
+        public async Task DeleteEmployeeBankInfo(int bankInfoId, int userId, string reasonText, CancellationToken ct = default)
         {
             Guard.Positive(bankInfoId, nameof(bankInfoId));
 
@@ -168,7 +130,7 @@ namespace HRMS_Application.Services.UserManagement.EmployeeBankInfoService
                 entity.BankInfoId.ToString(),
                 oldValue,
                 entity,
-                "Employee Bank Info Deleted",
+                string.IsNullOrWhiteSpace(reasonText) ? "Employee Bank Info Deleted" : reasonText,
                 userId,
                 ct);
 
@@ -207,6 +169,49 @@ namespace HRMS_Application.Services.UserManagement.EmployeeBankInfoService
             await _repo.UpdateAsync(entity, ct);
 
             AppLogger.Info($"EmployeeBankInfoService.UpdateEmployeeBankStatus | Id={bankInfoId} Status={statusId} User={userId}");
+        }
+
+        // for Hr and own user 
+        public async Task<PagedResult<EmployeeBankInfoGetDto>> GetEmployeeBankInfosAsync(
+            int userId,
+            int? bankInfoId = null,
+            int? targetUserId = null,
+            string? searchText = null,
+            int? pageNo = null,
+            int? pageSize = null,
+            CancellationToken ct = default)
+        {
+            var (entities, totalCount) = await _repo.GetEmployeeBankByUserAsync(
+                userId, bankInfoId, targetUserId, searchText, pageNo, pageSize, ct);
+
+            var dtos = entities.Select(b => new EmployeeBankInfoGetDto
+            {
+                BankInfoId = b.BankInfoId,
+                UserId = b.UserId,
+                EffectiveDate = b.EffectiveDate,
+                PaymentTransaction = b.PaymentTransaction,
+                Ifsccode = b.Ifsccode,
+                BranchName = b.BranchName,
+                BankAccountName = b.BankAccountName,
+                BankAccountNo = b.BankAccountNo,
+                AccountName = b.AccountName,
+                AttachmentFilePath = b.AttachmentFilePath,
+                StatusId = b.StatusId,
+                StatusName = b.Status?.StatusAction,
+                CreatedAt = b.CreatedAt,
+                EditedAt = b.EditedAt,
+                IsActive = b.IsActive,
+                CreatedByUserName = b.CreatedByNavigation?.UserName,
+                EditedByUserName = b.EditedByNavigation?.UserName
+            });
+
+            return new PagedResult<EmployeeBankInfoGetDto>
+            {
+                Items = dtos,
+                TotalCount = totalCount,
+                PageNo = pageNo,
+                PageSize = pageSize
+            };
         }
     }
 }

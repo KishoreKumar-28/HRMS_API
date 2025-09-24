@@ -63,6 +63,8 @@ public partial class CandidateScreening
 
     public int Experience { get; set; }
 
+    public bool? IsSelected { get; set; }
+
     public virtual User? ApprovedByNavigation { get; set; }
 
     public virtual User CreatedByNavigation { get; set; } = null!;

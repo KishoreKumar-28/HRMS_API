@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -410,7 +411,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int UserId { get; set; }
 
         public short LanguageId { get; set; }
-
+        public string LanguageName { get; set; } = string.Empty;
         public bool? Read { get; set; }
 
         public bool? Write { get; set; }
@@ -555,9 +556,9 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int? CityId { get; set; }
 
         public string? CityOthers { get; set; }
-
+        [MaxLength(10)]
         public string? PinCode { get; set; }
-
+        [MaxLength(15)]
         public string? MobileNo { get; set; }
 
         public bool? IsSameAsPermanent { get; set; }
@@ -571,7 +572,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int? PermanentCityId { get; set; }
 
         public string? PermanentCityOthers { get; set; }
-
+        [MaxLength(10)]
         public string? PermanentPinCode { get; set; }
 
         public DateTime? CreatedAt { get; set; }
@@ -603,9 +604,9 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int? CityId { get; set; }
 
         public string? CityOthers { get; set; }
-
+       
         public string? PinCode { get; set; }
-
+        
         public string? MobileNo { get; set; }
 
         public bool? IsSameAsPermanent { get; set; }
@@ -619,7 +620,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int? PermanentCityId { get; set; }
 
         public string? PermanentCityOthers { get; set; }
-
+        
         public string? PermanentPinCode { get; set; }
 
         public DateTime? CreatedAt { get; set; }
@@ -644,6 +645,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int Id { get; set; }
         public int? UserId { get; set; }
         public int StatusId { get; set; }
+        public string? StatusName { get; set; }
         public string CompanyName { get; set; } = null!;
         public DateTime FromDate { get; set; }
         public DateTime? ToDate { get; set; }
@@ -705,6 +707,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int? YearOfPassing { get; set; }
         public string? CourseAppraisal { get; set; }
         public int? StatusId { get; set; }
+        public string? StatusName { get; set; }
         public bool? IsActive { get; set; }
         public bool? IsOtherCourse { get; set; }
 
@@ -740,7 +743,6 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public bool? Status { get; set; }
         public bool? IsOtherCourse { get; set; }
 
-        // Reason for tracking edits
        
     }
     public class EmployeeFamilyDto
@@ -759,6 +761,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public bool? IsActive { get; set; }
         public long? ReasonId { get; set; }
         public int StatusId { get; set; }
+        public string? StatusName { get; set; }
         public int CreatedBy { get; set; }
         public string? CreatedByName { get; set; }
         public int? EditedBy { get; set; }
@@ -802,6 +805,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int QualificationId { get; set; }
         public int UserId { get; set; }
         public int StatusId { get; set; }
+        public string? StatusName { get; set; }
         public string Qualification { get; set; } = null!;
         public string? Specialization { get; set; }
         public string? University { get; set; }
