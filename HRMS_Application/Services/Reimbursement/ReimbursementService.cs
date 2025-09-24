@@ -21,7 +21,6 @@ namespace HRMS_Application.Services.Reimbursement
 
         public async Task<int> CreateAsync(ReimbursementDto dto, int userId, CancellationToken cancellationToken = default)
         {
-
             IQueryable<HRMS_Domain.Models.Entity.Reimbursement> qry = await _repository.QueryAsync(cancellationToken);
             var entity = new HRMS_Domain.Models.Entity.Reimbursement
             {
@@ -101,6 +100,28 @@ namespace HRMS_Application.Services.Reimbursement
             });
         }
 
+        // Get pending reimbursements for the given user role
+        public async Task<IEnumerable<ReimbursementDto>> GetPendingReimbursementsAsync(int userId, string role, CancellationToken cancellationToken = default)
+        {
+            var reimbursements = await _repository.GetPendingReimbursementsAsync(userId, role, cancellationToken);
+
+            return reimbursements.Select(entity => new ReimbursementDto
+            {
+                EmployeeId = entity.EmployeeId,
+                CompanyId = entity.CompanyId,
+                BranchId = entity.BranchId,
+                RoleId = entity.RoleId,
+                ReimbursementId = entity.ReimbursementId,
+                Amount = entity.Amount,
+                Description = entity.Description,
+                BillNo = entity.BillNo,
+                BillDate = entity.BillDate,
+                BillPeriod = entity.BillPeriod,
+                DocumentUpload = entity.DocumentUpload,
+                //IsActive = entity.IsActive
+            });
+        }
+
         public async Task DeleteAsync(int id, Guid companyId, int userId, CancellationToken cancellationToken = default)
         {
             var entity = await _repository.GetByIdAsync(id, cancellationToken)
@@ -109,6 +130,9 @@ namespace HRMS_Application.Services.Reimbursement
             await _repository.DeleteAsync(id, cancellationToken);
         }
 
-
+        public Task<IEnumerable<ReimbursementDto>> GetPendingReimbursementsAsync(int userId, int role, CancellationToken cancellationToken = default)
+        {
+            throw new NotImplementedException();
+        }
     }
 }

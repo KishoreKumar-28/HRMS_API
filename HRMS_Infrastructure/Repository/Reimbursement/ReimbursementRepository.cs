@@ -19,7 +19,6 @@ namespace HRMS_Infrastructure.Repository.Reimbursement
             _context = context;
         }
 
-        // Query method to get reimbursements
         public Task<IQueryable<HRMS_Domain.Models.Entity.Reimbursement>> QueryAsync(CancellationToken ct)
         {
             return Task.FromResult(
@@ -30,7 +29,6 @@ namespace HRMS_Infrastructure.Repository.Reimbursement
             );
         }
 
-        // Method to validate the reimbursement amount against the allowed limit
         public async Task<bool> ValidateReimbursementAmountAsync(int reimbursementId, decimal amount, CancellationToken cancellationToken = default)
         {
             var reimbursementMaster = await _context.ReimbursementMasters
@@ -42,14 +40,11 @@ namespace HRMS_Infrastructure.Repository.Reimbursement
                 throw new InvalidOperationException("Reimbursement type not found in master list.");
             }
 
-            // Check if the amount is within the allowed limit
             return amount <= reimbursementMaster.Amount;
         }
 
-        // Create a reimbursement entry after validating the amount
         public async Task<int> CreateAsync(HRMS_Domain.Models.Entity.Reimbursement reimbursement, CancellationToken cancellationToken = default)
         {
-            // Validate amount against the allowed amount in ReimbursementMaster
             bool isAmountValid = await ValidateReimbursementAmountAsync(reimbursement.ReimbursementId, reimbursement.Amount, cancellationToken);
             if (!isAmountValid)
             {
@@ -61,14 +56,12 @@ namespace HRMS_Infrastructure.Repository.Reimbursement
             return reimbursement.Id;
         }
 
-        // Update a reimbursement
         public async Task UpdateAsync(HRMS_Domain.Models.Entity.Reimbursement reimbursement, CancellationToken cancellationToken = default)
         {
             _context.Reimbursements.Update(reimbursement);
             await _context.SaveChangesAsync(cancellationToken);
         }
 
-        // Get a reimbursement by its ID
         public async Task<HRMS_Domain.Models.Entity.Reimbursement?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
         {
             return await _context.Reimbursements
@@ -77,7 +70,6 @@ namespace HRMS_Infrastructure.Repository.Reimbursement
                 .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
         }
 
-        // Get all reimbursements for a company
         public async Task<IEnumerable<HRMS_Domain.Models.Entity.Reimbursement>> GetAllAsync(Guid companyId, CancellationToken cancellationToken = default)
         {
             return await _context.Reimbursements
@@ -86,7 +78,26 @@ namespace HRMS_Infrastructure.Repository.Reimbursement
                 .ToListAsync(cancellationToken);
         }
 
-        // Delete a reimbursement entry by its ID
+        public async Task<IEnumerable<HRMS_Domain.Models.Entity.Reimbursement>> GetPendingReimbursementsAsync(int userId, string role, CancellationToken cancellationToken = default)
+        {
+            // Example logic based on the user's role
+            IQueryable<HRMS_Domain.Models.Entity.Reimbursement> query = _context.Reimbursements
+                .Where(r => r.Status == "Pending")
+                .Include(r => r.Employee)
+                .AsQueryable();
+
+            if (role == "DepartmentHead")
+            {
+                query = query.Where(r => r.Employee.DepartmentId == userId); // Example condition for Department Head
+            }
+            else if (role == "HRManager")
+            {
+                query = query.Where(r => r.Employee.RoleId == userId); // Example condition for HR Manager
+            }
+
+            return await query.ToListAsync(cancellationToken);
+        }
+
         public async Task DeleteAsync(int id, CancellationToken cancellationToken = default)
         {
             var entity = await _context.Reimbursements.FindAsync(new object[] { id }, cancellationToken);
