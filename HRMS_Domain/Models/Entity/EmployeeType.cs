@@ -20,4 +20,6 @@ public partial class EmployeeType
     public DateTime? UpdatedAt { get; set; }
 
     public long? AuditId { get; set; }
+
+    public virtual ICollection<User> Users { get; set; } = new List<User>();
 }

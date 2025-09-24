@@ -27,7 +27,7 @@ namespace HRMS_API.Controllers.Reimbursement
         [Authorize(Roles = "BasicUser, HR, HR Manager")]
         public async Task<IActionResult> Create([FromBody] ReimbursementDto dto, CancellationToken cancellationToken)
         {
-            var userId = _user.UserIdInt(); 
+            var userId = _user.UserIdInt();
             try
             {
                 var id = await _service.CreateAsync(dto, userId, cancellationToken);
@@ -73,11 +73,27 @@ namespace HRMS_API.Controllers.Reimbursement
             return Ok(result);
         }
 
+        /// <summary>
+        /// Retrieves all pending reimbursements for the current user based on their role.
+        /// </summary>
+        /// <param name="cancellationToken">A cancellation token to observe while waiting for the task to complete.</param>
+        /// <returns>A list of pending reimbursements.</returns>
+       
+        //[HttpGet("get-pending")]
+        //[Authorize(Roles = "DepartmentHead, HRManager, Finance")]
+        //public async Task<IActionResult> GetPendingReimbursements(CancellationToken cancellationToken)
+        //{
+        //    var userId = _user.UserIdInt();
+        //    var role = _user.HasPermissionAsync;
+        //    var result = await _service.GetPendingReimbursementsAsync(userId, role, cancellationToken);
+        //    return Ok(result);
+        //}
+
         [HttpDelete("delete/{id}")]
         [Authorize(Roles = "HR, HR Manager")]
         public async Task<IActionResult> Delete(int id, [FromQuery] Guid companyId, CancellationToken cancellationToken)
         {
-            var userId = _user.UserIdInt(); 
+            var userId = _user.UserIdInt();
             try
             {
                 await _service.DeleteAsync(id, companyId, userId, cancellationToken);

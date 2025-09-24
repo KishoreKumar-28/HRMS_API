@@ -206,8 +206,8 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.AssignShiftId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.EffectiveFrom).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.ShiftDate).HasDefaultValueSql("CURRENT_TIMESTAMP");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.AssignShiftCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
@@ -2403,6 +2403,10 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.EditedBy)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_users_editedby");
+
+            entity.HasOne(d => d.EmpType).WithMany(p => p.Users)
+                .HasForeignKey(d => d.EmpTypeId)
+                .HasConstraintName("fk_users_employeetypes");
 
             entity.HasOne(d => d.ReportingToNavigation).WithMany(p => p.InverseReportingToNavigation)
                 .HasForeignKey(d => d.ReportingTo)
