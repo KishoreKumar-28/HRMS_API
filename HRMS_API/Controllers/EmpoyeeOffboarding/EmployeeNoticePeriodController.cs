@@ -9,6 +9,8 @@ namespace HRMS_API.Controllers.EmpoyeeOffboarding
     /// Controller for managing Employee Notice Period.
     /// Provides endpoints to manage notice period for employees.
     /// </summary>
+    [Route("api/[controller]")]
+    [ApiController]
     public class EmployeeNoticePeriodController : ControllerBase
     {
         private readonly IEmployeeNoticePeriodService _service;
@@ -29,7 +31,7 @@ namespace HRMS_API.Controllers.EmpoyeeOffboarding
         /// </summary>
         /// <returns>HTTP 200 with EmployeeNoticePeriodDto</returns>
         [HttpGet]
-        public async Task<IActionResult> Get()
+        public async Task<IActionResult> GetAll()
         {
             var noticePeriods = await _service.GetAllEmployeeNoticePeriodsAsync();
             return Ok(noticePeriods);
