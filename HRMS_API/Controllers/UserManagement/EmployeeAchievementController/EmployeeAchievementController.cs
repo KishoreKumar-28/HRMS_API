@@ -37,12 +37,7 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeAchievementController
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Add([FromBody] EmployeeAchievementDto dto, CancellationToken cancellationToken = default)
-        {
-            if(dto == null)
-            {
-                throw new ArgumentNullException(nameof(dto));
-            }
-
+        {           
             var userId = _user.UserIdInt();
             if (userId <= 0)
             {

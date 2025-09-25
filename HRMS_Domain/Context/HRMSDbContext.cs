@@ -74,6 +74,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<EmployeeNoticePeriod> EmployeeNoticePeriods { get; set; }
 
+    public virtual DbSet<EmployeeOffboard> EmployeeOffboards { get; set; }
+
     public virtual DbSet<EmployeeOtherCourse> EmployeeOtherCourses { get; set; }
 
     public virtual DbSet<EmployeeQualification> EmployeeQualifications { get; set; }
@@ -91,6 +93,8 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<EventType> EventTypes { get; set; }
 
     public virtual DbSet<ExceptionLog> ExceptionLogs { get; set; }
+
+    public virtual DbSet<GoalKra> GoalKras { get; set; }
 
     public virtual DbSet<Holiday> Holidays { get; set; }
 
@@ -615,6 +619,10 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_createdby");
 
+            entity.HasOne(d => d.Department).WithMany(p => p.CandidateScreenings)
+                .HasForeignKey(d => d.DepartmentId)
+                .HasConstraintName("fk_candidate_department");
+
             entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.CandidateScreeningEditedByNavigations)
                 .HasForeignKey(d => d.EditedBy)
                 .HasConstraintName("fk_editedby");
@@ -1114,6 +1122,17 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsActive).HasDefaultValue(true);
         });
 
+        modelBuilder.Entity<EmployeeOffboard>(entity =>
+        {
+            entity.HasKey(e => e.OffboardId).HasName("EmployeeOffboards_pkey");
+
+            entity.Property(e => e.OffboardId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.IsNoticeWaived).HasDefaultValue(false);
+            entity.Property(e => e.OffboardingStatus).HasMaxLength(50);
+        });
+
         modelBuilder.Entity<EmployeeOtherCourse>(entity =>
         {
             entity.HasKey(e => e.CourseId).HasName("EmployeeOtherCourses_pkey");
@@ -1306,6 +1325,45 @@ public partial class HRMSDbContext : DbContext
             entity.HasKey(e => e.Id).HasName("ExceptionLogs_pkey");
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+        });
+
+        modelBuilder.Entity<GoalKra>(entity =>
+        {
+            entity.HasKey(e => e.Kraid).HasName("GoalKRA_pkey");
+
+            entity.ToTable("GoalKRA");
+
+            entity.Property(e => e.Kraid).HasColumnName("KRAId");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("now()")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.KraTitle).HasMaxLength(255);
+            entity.Property(e => e.WeightagePercent).HasPrecision(5, 2);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.GoalKraCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_goalkra_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.GoalKraEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_goalkra_editedby");
+
+            entity.HasOne(d => d.Goal).WithMany(p => p.GoalKras)
+                .HasForeignKey(d => d.GoalId)
+                .HasConstraintName("fk_goalkra_goal");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.GoalKras)
+                .HasForeignKey(d => d.StatusId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_goalkra_status");
+
+            entity.HasOne(d => d.User).WithMany(p => p.GoalKraUsers)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("fk_goalkra_user");
         });
 
         modelBuilder.Entity<Holiday>(entity =>

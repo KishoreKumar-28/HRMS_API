@@ -76,8 +76,7 @@ namespace HRMS_UnitTests.Application.AssignShift
             {
                 UserId = 4,
                 ShiftId = 2,
-                //EffectiveFrom = DateTime.UtcNow.Date,
-                //EffectiveTo = DateTime.UtcNow.Date.AddDays(1)
+                ShiftDate = DateTime.UtcNow.Date
             };
             int userId = 6;
 
@@ -100,7 +99,7 @@ namespace HRMS_UnitTests.Application.AssignShift
             logs.Should().OnlyContain(l => l.TableName == "AssignShift");
             logs.Should().OnlyContain(l => l.AuditInfo == "New Shift Assigned");
 
-          //  logs.Count.Should().Be((dto.EffectiveTo - dto.EffectiveFrom).Days + 1);
+            logs.Count.Should().Be((dto.ShiftDate - dto.ShiftDate).Days + 1);
 
             // Extra: verify repo methods called
             _mockRepo.Verify(r => r.AddAssignShift(It.IsAny<HRMS_Domain.Models.Entity.AssignShift>(), It.IsAny<CancellationToken>()), Times.Exactly(2));
@@ -136,9 +135,8 @@ namespace HRMS_UnitTests.Application.AssignShift
             var dto = new UpdateAssignShiftDto
             {
                 UserId = 10,
-                ShiftId = 200
-                //EffectiveFrom = baseDate,
-                //EffectiveTo = baseDate
+                ShiftId = 200,
+                ShiftDate = baseDate
             };
 
             try
