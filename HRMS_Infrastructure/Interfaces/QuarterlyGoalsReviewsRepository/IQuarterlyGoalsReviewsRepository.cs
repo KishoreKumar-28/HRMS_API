@@ -17,5 +17,7 @@ namespace HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository
         Task AddReviews(QuarterlyReview review, CancellationToken cancellationToken = default);
 
         Task<(IEnumerable<QuarterlyGoal> Goals, IEnumerable<QuarterlyReview> Reviews, IEnumerable<GoalKra> Kras, string CompanyName)> GetCurrentYearGoalsAndReviewsAsync(int userId, CancellationToken cancellationToken = default);
+        Task AddGoalKraAsync(GoalKra entity, CancellationToken ct = default);
+        Task<Status?> GetStatusByActionAsync(string action, CancellationToken ct = default);
     }
 }

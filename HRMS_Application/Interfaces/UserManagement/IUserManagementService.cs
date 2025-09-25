@@ -29,5 +29,8 @@ namespace HRMS_Application.Interfaces.UserManagement
         Task<UserContactFamilyDto?> GetUserContactAndFamilyAsync(int userId, CancellationToken ct);
         Task<UserSkillProfileDto?> GetUserSkillProfileAsync(int userId, CancellationToken ct);
         Task<UserPersonalDataInfoDto?> ViewPersonalUserInfoAsync(int userId, CancellationToken ct);
+
+        Task<EmployeeProfileOthersDto> GetEmployeeProfileAsync(int userId, CancellationToken ct = default);
+
     }
 }
