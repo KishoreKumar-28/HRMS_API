@@ -28,29 +28,7 @@ namespace HRMS_API.Controllers.UserManagement
         {
             _passportDataService = passportDataService;
         }
-        /// <summary>
-        /// Gets a list of passport data with optional filters (userId, passportId, isActive).
-        /// </summary>
-        /// <param name="ct">Cancellation token.</param>
-        /// <param name="userId">Optional user ID filter.</param>
-        /// <param name="passportId">Optional passport ID filter.</param>
-        /// <param name="isActive">Optional active status filter.</param>
-        /// <returns>
-        /// 200 OK with passport data list, 404 NotFound if no data matches criteria.
-        /// </returns>
-
-        [HttpGet("get-passport-data-list")]
-        public async Task<IActionResult> GetPassportDataListAsync(
-            CancellationToken ct,
-            int? userId = null,
-            int? passportId = null,
-            bool? isActive = null)
-        {
-            var result = await _passportDataService.GetPassportDataListAsync(userId, passportId, isActive, ct);
-            if (result == null || !result.Any())
-                return NotFound("No passport data found matching criteria.");
-            return Ok(result);
-        }
+        
         /// <summary>
         /// Creates a new passport data record.
         /// </summary>
@@ -115,7 +93,7 @@ namespace HRMS_API.Controllers.UserManagement
         /// 200 OK with a paged result of passport data,
         /// 404 NotFound if no data matches the criteria.
         /// </returns>
-        [HttpGet("get-passport-data-list-paged")]
+        [HttpGet("get-passport-data-list")]
         public async Task<IActionResult> GetPassportDataListPagedAsync(
             CancellationToken ct,
             int? userId = null,

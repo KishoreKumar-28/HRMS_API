@@ -217,6 +217,12 @@ public partial class User
 
     public virtual ICollection<Event> Events { get; set; } = new List<Event>();
 
+    public virtual ICollection<GoalKra> GoalKraCreatedByNavigations { get; set; } = new List<GoalKra>();
+
+    public virtual ICollection<GoalKra> GoalKraEditedByNavigations { get; set; } = new List<GoalKra>();
+
+    public virtual ICollection<GoalKra> GoalKraUsers { get; set; } = new List<GoalKra>();
+
     public virtual ICollection<Holiday> HolidayCreatedByNavigations { get; set; } = new List<Holiday>();
 
     public virtual ICollection<Holiday> HolidayEditedByNavigations { get; set; } = new List<Holiday>();

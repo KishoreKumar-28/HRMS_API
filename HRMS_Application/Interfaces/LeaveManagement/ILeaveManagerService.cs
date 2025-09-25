@@ -1,6 +1,7 @@
 ﻿using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Models.Result;
+using HRMS_Domain.Utilities.Pagination;
 
 namespace HRMS_Application.Interfaces.LeaveManagement
 {
@@ -13,7 +14,7 @@ namespace HRMS_Application.Interfaces.LeaveManagement
         Task<bool> RejectLeave(long LeaveTransactionId, int rejectedBy);
         Task<bool> CancelLeave(long LeaveTransactionId, int cancelledBy);
         Task<bool> WithdrawLeave(long LeaveTransactionId, int withdrawnBy);
-        Task<List<LeaveTransactionDto>> GetLeaveHistory(int empId);
+        Task<PagedResult<LeaveTransactionDto>> GetLeaveHistory(LeaveHistoryQuery query);
         Task<decimal> GetLeaveBalance(int empId, int leaveTypeId);
         Task<decimal> CalculateLeaveDays(DateOnly fromDate, int fromLeaveDayPart, DateOnly toDate, int? toLeaveDayPart);
     }
