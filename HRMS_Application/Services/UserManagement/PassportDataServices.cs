@@ -117,7 +117,7 @@ namespace HRMS_Application.Services.UserManagement
                 Ecnrstatus = dto.Ecnrstatus,
                 CreatedAt = DateTime.UtcNow,
                 CreatedBy = dto.CreatedBy.Value,
-                IsActive = dto.IsActive
+                IsActive = true
             };
 
             var passportId = await _passportDataRepo.AddAsync(entity, ct);
@@ -161,7 +161,7 @@ namespace HRMS_Application.Services.UserManagement
             entity.IssuedOn = dto.IssuedOn;
             entity.ValidityExpired = dto.ValidityExpired;
             entity.Ecnrstatus = dto.Ecnrstatus;
-            entity.IsActive = dto.IsActive;
+   
             entity.EditedBy = dto.EditedBy;
             entity.EditedAt = DateTime.UtcNow;
 

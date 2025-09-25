@@ -29,32 +29,7 @@ namespace HRMS_API.Controllers.UserManagement
             _medicalDataService = medicalDataService;
             _user = user;
         }
-        /// <summary>
-        /// Retrieves medical data records.
-        /// </summary>
-        /// <param name="ct">Cancellation token to cancel the request.</param>
-        /// <param name="medicalId">Optional medical record id to filter the results. Must be greater than zero if provided.</param>
-        /// <param name="isActive">Optional filter to return only active/inactive records.</param>
-        /// <returns>
-        /// 200 OK with a collection of MedicalDataDto on success.
-        /// 400 BadRequest if medicalId is invalid.
-        /// 401 Unauthorized if user information in token is invalid.
-        /// </returns>
-        [HttpGet("get-all-medical-data")]
-        public async Task<IActionResult> GetMedicalDataList(CancellationToken ct, int? medicalId = null, bool? isActive = null)
-        {
-            var userId = _user.UserIdInt();
-            if (userId <= 0)
-            {
-                return Unauthorized("Invalid user information in token.");
-            }
-
-            if (medicalId.HasValue && medicalId <= 0)
-                return BadRequest("medicalId must be greater than zero.");
-
-            var result = await _medicalDataService.GetMedicalDataListAsync(userId, medicalId, isActive, ct);
-            return Ok(result);
-        }
+        
         /// <summary>
         /// Creates a new medical data record for the current user.
         /// </summary>
@@ -173,7 +148,7 @@ namespace HRMS_API.Controllers.UserManagement
         /// 200 OK with a paged result of medical data,
         /// 404 NotFound if no data matches the criteria.
         /// </returns>
-        [HttpGet("get-medical-data-list-paged")]
+        [HttpGet("get-medical-data-list")]
         public async Task<IActionResult> GetMedicalDataListPagedAsync(
             CancellationToken ct,
             int? userId = null,

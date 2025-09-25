@@ -112,7 +112,7 @@ namespace HRMS_Application.Services.UserManagement
                 PlaceOfIssue = dto.PlaceOfIssue,
                 ValidMonth = dto.ValidMonth,
                 ValidYear = dto.ValidYear,
-                IsActive = dto.IsActive,
+                IsActive = true,
                 CreatedBy = loggedInUserId,
                 CreatedAt = DateTime.UtcNow
             };
@@ -158,7 +158,7 @@ namespace HRMS_Application.Services.UserManagement
             entity.PlaceOfIssue = dto.PlaceOfIssue;
             entity.ValidMonth = dto.ValidMonth;
             entity.ValidYear = dto.ValidYear;
-            entity.IsActive = dto.IsActive;
+        
             entity.EditedBy = loggedInUserId;
             entity.EditedAt = DateTime.UtcNow;
 
