@@ -32,50 +32,7 @@ namespace HRMS_API.Controllers.UserManagement
             _drivingDataService = drivingDataService;
             _user = user;
         }
-        /// <summary>
-        /// Gets a paged list of driving data with optional filters (dlId, isActive).
-        /// </summary>
-        /// <param name="ct">Cancellation token.</param>
-        /// <param name="dlId">Optional driving license ID filter.</param>
-        /// <param name="isActive">Optional active status filter.</param>
-        /// <param name="pageNo">Page number (default 1).</param>
-        /// <param name="pageSize">Page size (default 10).</param>
-        /// <returns>
-        /// 200 OK with paged driving data list, 401 Unauthorized if user is invalid.
-        /// </returns>
-        [HttpGet("get-all-driving-data")]
-        public async Task<IActionResult> GetDrivingDataList(
-     CancellationToken ct,
-     int? dlId = null,
-     bool? isActive = null,
-     int? userId = null,
-     string? searchText = null,  
-     int pageNo = 1,
-     int pageSize = 10)
-        {
-            if (!int.TryParse(_user.UserId, out int loggedInUserId))
-            {
-                AppLogger.Warn("[Controller] Invalid or missing User ID in token.");
-                return Unauthorized("Invalid or missing User ID in token.");
-            }
-
-            var result = await _drivingDataService.GetDrivingDataListAsync(
-                loggedInUserId,          
-                userId,
-                dlId,
-                isActive,
-                searchText,               
-                pageNo,
-                pageSize,
-                ct);
-
-            AppLogger.Info($"[Controller] UserId={loggedInUserId} fetched driving data. " +
-                           $"Count={result.Items.Count()} / Total={result.TotalCount}, " +
-                           $"PageNo={pageNo}, PageSize={pageSize}");
-
-            return Ok(result);
-        }
-
+        
         /// <summary>
         /// Creates a new driving data record for the current user.
         /// </summary>
@@ -193,7 +150,7 @@ namespace HRMS_API.Controllers.UserManagement
         /// 200 OK with a paged result of driving data,
         /// 404 NotFound if no data matches the criteria.
         /// </returns>
-        [HttpGet("get-driving-data-list-paged")]
+        [HttpGet("get-driving-data-list")]
         public async Task<IActionResult> GetDrivingDataListPagedAsync(
             CancellationToken ct,
             int? userId = null,

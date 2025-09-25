@@ -6,6 +6,7 @@ using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Models.Result;
+using HRMS_Domain.Utilities.Pagination;
 
 namespace HRMS_Application.Services.LeaveManagement
 {
@@ -202,11 +203,11 @@ namespace HRMS_Application.Services.LeaveManagement
             return balance;
         }
 
-        public async Task<List<LeaveTransactionDto>> GetLeaveHistory(int empId)
+        public async Task<PagedResult<LeaveTransactionDto>> GetLeaveHistory(LeaveHistoryQuery query)
         {
-            var leaveHistory = await _leaveTransactionService.GetLeaveTransactionsByEmployeeIdAsync(empId);
+            var leaveHistory = await _leaveTransactionService.GetLeaveTransactionsAsync(query);
 
-            return leaveHistory.ToList();
+            return leaveHistory ?? new PagedResult<LeaveTransactionDto>();
         }
 
         public async Task<bool> ApproveLeave(long LeaveTransactionId, int approvedBy)

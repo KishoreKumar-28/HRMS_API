@@ -28,29 +28,7 @@ namespace HRMS_API.Controllers.UserManagement
             _personalDataService = personalDataService;
         }
 
-        /// <summary>
-        /// Gets a list of personal data with optional filters (userId, personalId, isActive).
-        /// </summary>
-        /// <param name="ct">Cancellation token.</param>
-        /// <param name="userId">Optional user ID filter.</param>
-        /// <param name="personalId">Optional personal data ID filter.</param>
-        /// <param name="isActive">Optional active status filter.</param>
-        /// <returns>
-        /// 200 OK with personal data list, 404 NotFound if no data matches criteria.
-        /// </returns>
-        [HttpGet("get-personal-data-list")]
-        public async Task<IActionResult> GetPersonalDataListAsync(
-            CancellationToken ct,
-            int? userId = null,
-            int? personalId = null,
-            bool? isActive = null)
-        {
-            var result = await _personalDataService.GetPersonalDataListAsync(userId, personalId, isActive, ct);
-            if (result == null || !result.Any())
-                return NotFound("No personal data found matching criteria.");
-            return Ok(result);
-        }
-
+        
         /// <summary>
         /// Creates a new personal data record.
         /// </summary>
@@ -124,7 +102,7 @@ namespace HRMS_API.Controllers.UserManagement
         /// 200 OK with a paged result of personal data,
         /// 404 NotFound if no data matches the criteria.
         /// </returns>
-        [HttpGet("get-personal-data-list-paged")]
+        [HttpGet("get-personal-data-list")]
         public async Task<IActionResult> GetPersonalDataListPagedAsync(
             CancellationToken ct,
             int? userId = null,
