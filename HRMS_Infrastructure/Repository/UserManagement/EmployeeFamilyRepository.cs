@@ -15,34 +15,52 @@ namespace HRMS_Infrastructure.Repository.UserManagement
         {
             _context = hRMSDbContext;
         }
-        public async Task<(IEnumerable<EmployeeFamily> EmployeeFamilies, int TotalCount)> GetAsync(
-     int? userId = null,
-     bool? isActive = null,
-     int pageNo = 1,
-     int pageSize = 10,
-     CancellationToken ct = default)
+        public async Task<(IEnumerable<EmployeeFamily> EmployeeFamilies, int TotalCount)> GetEmployeeFamiliesAsync(
+        int userId,
+        int? targetUserId = null,
+        int? employeeFamilyId = null,
+        bool? isActive = null,
+        string? searchText = null,
+        int pageNo = 1,
+        int pageSize = 10,
+        CancellationToken ct = default
+    )
         {
             var query = _context.EmployeeFamilies
-                .Include(f => f.CreatedByNavigation)
-                .Include(f => f.EditedByNavigation)
-                .Include(f => f.Status) // 👈 include Status entity
-                .AsQueryable();
+                .AsNoTracking()
+                .Include(c => c.CreatedByNavigation)
+                .Include(c => c.EditedByNavigation)
+                .Include(c => c.User)
+                .Include(c => c.Status)
+                .Where(c => c.IsActive == true); // default filter
 
-            if (userId.HasValue)
-                query = query.Where(f => f.UserId == userId.Value);
+            // if HR passes a targetUserId → filter by it
+            if (targetUserId.HasValue && targetUserId.Value > 0)
+            {
+                query = query.Where(c => c.UserId == targetUserId.Value);
+            }
+            else
+            {
+                // otherwise always restrict to the caller's own userId
+                query = query.Where(c => c.UserId == userId);
+            }
+
+            if (employeeFamilyId.HasValue && employeeFamilyId.Value > 0)
+                query = query.Where(c => c.FamilyId == employeeFamilyId.Value);
 
             if (isActive.HasValue)
-                query = query.Where(f => f.IsActive == isActive.Value);
+                query = query.Where(c => c.IsActive == isActive.Value);
+
+           
 
             var totalCount = await query.CountAsync(ct);
 
-            var data = await query
-                .OrderByDescending(f => f.CreatedAt) // optional ordering
+            var courses = await query
+                .OrderByDescending(c => c.CreatedAt)
                 .Skip((pageNo - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync(ct);
-
-            return (data, totalCount);
+            return (courses, totalCount);
         }
 
 

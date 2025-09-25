@@ -35,6 +35,10 @@ namespace HRMS_Application.Interfaces.TalentAcquisition
     int pageSize = 10,
     CancellationToken ct = default);
         Task<bool> ApproveCandidateAsync(int loggedInUserId, CandidateApprovalRequest request, CancellationToken ct = default);
+        Task<ApprovalResponse> ApproveWholeCandidateAsync(
+     int loggedInUserId,
+     CandidateWholeApprovalRequest request,
+     CancellationToken ct = default);
     }
 
 }

@@ -1240,6 +1240,25 @@ namespace HRMS_API.Controllers.Masters
             AppLogger.Info($"Menu '{menuDto.MenuName}' added successfully by UserId={userId}");
             return StatusCode(StatusCodes.Status201Created);
         }
+        [Authorize]
+        [HttpGet("allmenus")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> GetAllMenus([FromQuery] int? menuId, CancellationToken ct)
+        {
+            AppLogger.Info($"Fetching menus. MenuId={menuId?.ToString() ?? "null"}");
+
+            var menus = await _masterService.GetMenusAsyncs(menuId, ct);
+
+            if (menus == null || !menus.Any())
+            {
+                AppLogger.Warn("No menus found.");
+                return NotFound("No menus found.");
+            }
+
+            return Ok(menus);
+        }
 
         [Authorize]
         [HttpPut("menus/{id}")]
@@ -1308,81 +1327,81 @@ namespace HRMS_API.Controllers.Masters
             return NoContent();
         }
 
-        [Authorize]
-        [HttpGet("MenuTransactions")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<ActionResult<IEnumerable<MenuTransactionDtos>>> GetMenuTransactions(
-            [FromQuery] long? id,
-            [FromQuery] short? roleId,
-            CancellationToken ct)
-        {
-            AppLogger.Info($"Fetching menu transactions. Id={id}, RoleId={roleId}");
-            var menuTransactions = await _masterService.GetMenuTransactionsAsync(id, roleId, ct);
-            AppLogger.Info($"Fetched {menuTransactions.Count()} menu transactions.");
-            return Ok(menuTransactions);
-        }
+      
 
-        [Authorize]
-        [HttpPost("MenuTransactions")]
-        [ProducesResponseType(StatusCodes.Status201Created)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> AddMenuTransaction([FromBody] MenuTransactionDto menuTransactionDto, CancellationToken ct)
-        {
-            if (menuTransactionDto == null)
+            [HttpGet("MenuTransactions")]
+            [ProducesResponseType(StatusCodes.Status200OK)]
+            [ProducesResponseType(StatusCodes.Status400BadRequest)]
+            [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+            public async Task<ActionResult<IEnumerable<MenuTransactionResponseDto>>> GetMenuTransactions(
+                [FromQuery] long? id,
+                [FromQuery] short? roleId,
+                CancellationToken ct)
             {
-                AppLogger.Warn("Invalid menu transaction data.");
-                return BadRequest("Invalid menu transaction data.");
+                AppLogger.Info($"Fetching menu transactions. Id={id}, RoleId={roleId}");
+                var menuTransactions = await _masterService.GetMenuTransactionsAsync(id, roleId, ct);
+                AppLogger.Info($"Fetched {menuTransactions.Count()} menu transactions.");
+                return Ok(menuTransactions);
             }
 
-            if (!int.TryParse(_user.UserId, out int userId))
+            [HttpPost("MenuTransactions")]
+            [ProducesResponseType(StatusCodes.Status201Created)]
+            [ProducesResponseType(StatusCodes.Status400BadRequest)]
+            [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+            public async Task<IActionResult> AddMenuTransaction([FromBody] MenuTransactionInDto dto, CancellationToken ct)
             {
-                AppLogger.Warn("Invalid or missing User ID in token.");
-                return Unauthorized("Invalid or missing User ID in token.");
+                if (dto == null)
+                {
+                    AppLogger.Warn("Invalid menu transaction data.");
+                    return BadRequest("Invalid menu transaction data.");
+                }
+
+                var userId = _user.UserIdInt();
+                if (userId <= 0)
+                {
+                    AppLogger.Warn("Invalid or missing User ID in token.");
+                    return Unauthorized("Invalid or missing User ID in token.");
+                }
+
+                AppLogger.Info($"Adding menu transaction for RoleId={dto.RoleId} by UserId={userId}");
+                await _masterService.AddMenuTransactionAsync(dto, userId, ct);
+                AppLogger.Info($"Menu transaction added successfully for RoleId={dto.RoleId} by UserId={userId}");
+                return StatusCode(StatusCodes.Status201Created);
             }
 
-            AppLogger.Info($"Adding menu transaction for MenuId={menuTransactionDto.RoleId} by UserId={userId}");
-            await _masterService.AddMenuTransactionAsync(menuTransactionDto, userId, ct);
-            AppLogger.Info($"Menu transaction added successfully for MenuId={menuTransactionDto.RoleId} by UserId={userId}");
-            return StatusCode(StatusCodes.Status201Created);
-        }
-
-        [Authorize]
-        [HttpPut("MenuTransactions")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> UpdateMenuTransaction([FromQuery] long id, [FromBody] MenuTransactionDto menuTransactionDto, CancellationToken ct)
-        {
-            if (menuTransactionDto == null)
+            [HttpPut("MenuTransactions")]
+            [ProducesResponseType(StatusCodes.Status200OK)]
+            [ProducesResponseType(StatusCodes.Status400BadRequest)]
+            [ProducesResponseType(StatusCodes.Status404NotFound)]
+            [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+            public async Task<IActionResult> UpdateMenuTransaction([FromQuery] short id, [FromBody] MenuTransactionInDto dto, CancellationToken ct)
             {
-                AppLogger.Warn("Invalid menu transaction data for update.");
-                return BadRequest("Invalid menu transaction data.");
-            }
+                if (dto == null)
+                {
+                    AppLogger.Warn("Invalid menu transaction data for update.");
+                    return BadRequest("Invalid menu transaction data.");
+                }
 
-            if (!int.TryParse(_user.UserId, out int userId))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
-                return Unauthorized("Invalid or missing User ID in token.");
-            }
+                var userId = _user.UserIdInt();
+                if (userId <= 0)
+                {
+                    AppLogger.Warn("Invalid or missing User ID in token.");
+                    return Unauthorized("Invalid or missing User ID in token.");
+                }
 
-            AppLogger.Info($"Updating menu transaction Id={id} by UserId={userId}");
-            var result = await _masterService.UpdateMenuTransactionAsync(id, menuTransactionDto, userId, ct);
+                AppLogger.Info($"Updating menu transaction Id={id} by UserId={userId}");
+                var result = await _masterService.UpdateMenuTransactionAsync(id, dto, userId, ct);
 
-            if (!result)
-            {
-                AppLogger.Warn($"Menu transaction Id={id} not found for update.");
-                return NotFound();
-            }
+                if (!result)
+                {
+                    AppLogger.Warn($"Menu transaction Id={id} not found for update.");
+                    return NotFound();
+                }
 
-            AppLogger.Info($"Menu transaction Id={id} updated successfully by UserId={userId}");
-            return Ok();
-        }
+                AppLogger.Info($"Menu transaction Id={id} updated successfully by UserId={userId}");
+                return Ok();
+           }
+        
 
         [Authorize]
         [HttpDelete("MenuTransactions")]
