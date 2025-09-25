@@ -11,18 +11,32 @@ using System.Threading.Tasks;
 
 namespace HRMS_Infrastructure.Repository.Attendance
 {
-    public sealed class AttendanceCalendarRepository : IAttendanceCalendarRepository
+    public sealed class AttendanceRepository : IAttendanceRepository
     {
         private readonly HRMSDbContext _db;
         private readonly CurrentUserAccessor _me;
-        public AttendanceCalendarRepository(HRMSDbContext db, CurrentUserAccessor me) 
+
+        public AttendanceRepository(HRMSDbContext db, CurrentUserAccessor me) 
         {
             _db = db;
             _me = me;
         } 
 
+        public Task<IQueryable<DailyAttendance>> QueryDailyAttendanceAsync(CancellationToken ct)
+        {
+            return Task.FromResult(
+                _db.DailyAttendances
+                   .AsNoTracking()
+                   .Include(a => a.User)
+                   .ThenInclude(u => u.AssignShiftUsers)
+                   .ThenInclude(s => s.Shift)
+                   .Include(a => a.AttendanceStatus)
+                   .Include(a => a.AttendanceRegularizations)
+                   .AsQueryable()
+            );
+        }
         public async Task<IReadOnlyList<AssignShift>> GetAssignedShiftsAsync(
-            int userId, DateOnly from, DateOnly to, CancellationToken ct)
+    int userId, DateOnly from, DateOnly to, CancellationToken ct)
         {
             var fromDateTime = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
             var toDateTime = to.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc);
@@ -52,7 +66,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
             var companyId = _me.CompanyId();
             var branchId = _me.BranchId();
             return await _db.Holidays
-                .Where(h => h.Date >= from && h.Date <= to && h.CompanyId == companyId && h.BranchId ==  branchId && h.IsActive == true)
+                .Where(h => h.Date >= from && h.Date <= to && h.CompanyId == companyId && h.BranchId == branchId && h.IsActive == true)
                 .ToListAsync(ct);
         }
 
@@ -62,7 +76,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
             return await _db.LeaveTransactions
                 .Where(l => l.EmpId == userId &&
                             l.IsActive &&
-                            l.LeaveStatus == 1 && 
+                            l.LeaveStatus == 1 &&
                             l.FromDate <= to && l.ToDate >= from)
                 .ToListAsync(ct);
         }

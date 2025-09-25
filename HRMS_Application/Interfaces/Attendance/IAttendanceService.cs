@@ -1,0 +1,36 @@
+﻿using HRMS_Domain.Models.DTOs.Attendance;
+using HRMS_Domain.Utilities.JWT;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace HRMS_Application.Interfaces.Attendance
+{
+    public interface IAttendanceService
+    {
+        Task<PagedResult<AttendanceListItemDto>> GetAttendanceListAsync(
+            AttendanceListRequestDto req,
+            CurrentUserAccessor me,
+            CancellationToken ct,
+            bool canViewAll,
+            bool canViewBranch,
+            bool canViewOwn);
+
+        Task<AttendanceSummaryDto> GetSummaryAsync(
+            int? userId,
+            int? year,
+            int? month,
+            DateOnly? from,
+            DateOnly? to,
+            CurrentUserAccessor me,
+            CancellationToken ct,
+            bool canViewAll,
+            bool canViewBranch,
+            bool canViewOwn);
+        Task<AttendanceCalendarDto> GetCalendarAsync(
+    int userId, int year, int month, CancellationToken ct);
+        Task<WorkScheduleDto> GetWorkScheduleAsync(int userId, CancellationToken ct);
+    }
+}

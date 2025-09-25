@@ -11,10 +11,12 @@ namespace HRMS_Domain.Constants
         public const string Present = "PRESENT";
         public const string Absent = "ABSENT";
         public const string Leave = "LEAVE";
+        public const string CasualLeave = "CASUAL_LEAVE";
         public const string FirstHalf = "FIRST_HALF";
         public const string SecondHalf = "SECOND_HALF";
         public const string Holiday = "HOLIDAY";
         public const string WeekOff = "WEEK_OFF";
         public const string Today = "TODAY";
+        public const string WeekOffCode = "WO";
     }
 }
