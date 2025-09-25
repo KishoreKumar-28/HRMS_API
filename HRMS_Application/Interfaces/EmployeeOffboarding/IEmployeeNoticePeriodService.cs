@@ -9,5 +9,6 @@ namespace HRMS_Application.Interfaces.EmployeeOffboarding
         Task<EmployeeNoticePeriodDto> CreateEmployeeNoticePeriodAsync(EmployeeNoticePeriodDto employeeNoticePeriodDto);
         Task<EmployeeNoticePeriodDto> UpdateEmployeeNoticePeriodAsync(EmployeeNoticePeriodDto employeeNoticePeriodDto);
         Task<bool> DeleteEmployeeNoticePeriodAsync(int empNoticeId, int deletedBy);
+        Task<EmployeeNoticePeriodDto> GetEmployeeNoticePeriodByEmpIdAsync(int empId);
     }
 }
