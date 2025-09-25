@@ -30,7 +30,7 @@ namespace HRMS_API.Controllers.EmpoyeeOffboarding
         /// Gets all employee notice periods.
         /// </summary>
         /// <returns>HTTP 200 with EmployeeNoticePeriodDto</returns>
-        [HttpGet("All")]
+        [HttpGet("all")]
         public async Task<IActionResult> GetAll()
         {
             var noticePeriods = await _service.GetAllEmployeeNoticePeriodsAsync();
@@ -38,8 +38,9 @@ namespace HRMS_API.Controllers.EmpoyeeOffboarding
         }
 
         /// <summary>
-        /// Gets a specific notice period by ID.
+        /// Gets a specific notice period by employee type ID or notice ID.
         /// </summary>
+        /// <param name="empTypeId">Employee Type ID.</param>
         /// <param name="id">Notice period ID.</param>
         /// <returns>HTTP 200 with NoticePeriodDto if found, otherwise HTTP 404.</returns>
         [HttpGet]
