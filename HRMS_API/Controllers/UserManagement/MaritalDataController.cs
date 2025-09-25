@@ -30,33 +30,7 @@ namespace HRMS_API.Controllers.UserManagement
             _maritalDataService = maritalDataService;
             _user = user;
         }
-        /// <summary>
-        /// Gets a list of marital data with optional filters (maritalInfoId, isActive).
-        /// </summary>
-        /// <param name="ct">Cancellation token.</param>
-        /// <param name="martialInfoId">Optional marital info ID filter. Must be greater than zero if provided.</param>
-        /// <param name="IsActive">Optional active status filter.</param>
-        /// <returns>
-        /// 200 OK with marital data list, 400 BadRequest if maritalInfoId is invalid, 401 Unauthorized if user is invalid.
-        /// </returns>
-        [HttpGet("get-all-marital-data")]
-        public async Task<IActionResult> GetMaritalDataList(CancellationToken ct, int? martialInfoId = null, bool? IsActive = null)
-        {           
-            if (martialInfoId <= 0)
-            {
-                return BadRequest("martialInfoId must be greater than zero.");
-            }
-
-            var userId = _user.UserIdInt();
-            if (userId <= 0)
-            {
-                return Unauthorized("Invalid user information in token.");
-            }
-
-            var result = await _maritalDataService.GetMaritalDataListAsync(userId, martialInfoId, IsActive, ct);
-
-            return Ok(result);
-        }
+        
         /// <summary>
         /// Creates a new marital data record for the current user.
         /// </summary>
@@ -162,7 +136,7 @@ namespace HRMS_API.Controllers.UserManagement
         /// 200 OK with a paged result of marital data,
         /// 404 NotFound if no data matches the criteria.
         /// </returns>
-        [HttpGet("get-marital-data-list-paged")]
+        [HttpGet("get-marital-data-list")]
         public async Task<IActionResult> GetMaritalDataListPagedAsync(
             CancellationToken ct,
             int? userId = null,

@@ -19,5 +19,6 @@ namespace HRMS_Application.Interfaces.UserManagement
         Task<bool> UpdateLanguageDataAsync(LanguageDatumInDto dto, int loggedInUserId, CancellationToken ct = default);
 
         Task<bool> DeleteLanguageDataAsync(int languageDataId, int loggedInUserId, string reasonText, CancellationToken ct = default);
+        Task<PagedResult<LanguageDataDto>> GetLanguageDataListPagedAsync(string? searchText, int? userId, int? languageDataId, bool? isActive, int? pageNo = null, int? pageSize = null, CancellationToken ct = default);
     }
 }

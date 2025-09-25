@@ -120,7 +120,7 @@ namespace HRMS_Application.Services.UserManagement
                 Religion = dto.Religion,
                 CreatedAt = DateTime.UtcNow,
                 CreatedBy = dto.CreatedBy.Value,
-                IsActive = dto.IsActive
+                IsActive = true
             };
 
             var personalId = await _personalDataRepo.AddAsync(entity, ct);
@@ -167,8 +167,7 @@ namespace HRMS_Application.Services.UserManagement
             entity.PlaceOfBirth = dto.PlaceOfBirth;
             entity.HighQualification = dto.HighQualification;
             entity.IsSpeciallyAbled = dto.IsSpeciallyAbled;
-            entity.Religion = dto.Religion;
-            entity.IsActive = dto.IsActive;
+            entity.Religion = dto.Religion;      
             entity.EditedBy = dto.EditedBy;
             entity.EditedAt = DateTime.UtcNow;
 
