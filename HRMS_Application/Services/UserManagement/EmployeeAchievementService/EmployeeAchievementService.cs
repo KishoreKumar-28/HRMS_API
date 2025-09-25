@@ -28,16 +28,17 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
 
         public async Task AddEmployeeAchievement(EmployeeAchievementDto dto, int userId, CancellationToken cancellationToken = default)
         {
-            if(dto.Equals(null))
+            if (!dto.AchievementApplicable)
             {
-                throw new ArgumentNullException(nameof(dto), "EmployeeAchievementDto cannot be null");
+                await _repository.SoftDeleteUserCourses(dto.UserId, cancellationToken);
+                return;
             }
 
             var employeeAchievement = new EmployeeAchievement
             {
                 AchievementApplicable = dto.AchievementApplicable,
                 Achievement = dto.Achievement,
-                AchievementTypeId = dto.AchievementTypeId,
+                AchievementTypeId = dto.AchievementTypeId.Value,
                 Notes = dto.Notes,                
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow,
@@ -53,12 +54,12 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
             await _repository.AddEmployeeAchievement(employeeAchievement, userId, cancellationToken);
         }
        
-
         public async Task UpdateEmployeeAchievement(EmployeeAchievementDto dto, int userId, CancellationToken cancellationToken = default)
         {
-            if(dto.Equals(null))
+            if (!dto.AchievementApplicable)
             {
-                throw new ArgumentNullException(nameof(dto), "EmployeeAchievementDto cannot be null");
+                await _repository.SoftDeleteUserCourses(dto.UserId, cancellationToken);
+                return;
             }
 
             var existingAchievement = await _repository.GetEmployeeAchievementById(dto.AchievementId.Value, cancellationToken);
@@ -67,17 +68,23 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
 
             var oldValueJson = JsonSerializer.Serialize(existingAchievement);
 
+            
             existingAchievement.AchievementApplicable = dto.AchievementApplicable;
-            existingAchievement.Achievement = dto.Achievement;
-            existingAchievement.AchievementTypeId = dto.AchievementTypeId;
-            existingAchievement.Notes = dto.Notes;            
+
+            if (!string.IsNullOrWhiteSpace(dto.Achievement))
+                existingAchievement.Achievement = dto.Achievement;
+            if (dto.AchievementTypeId.HasValue)
+                existingAchievement.AchievementTypeId = dto.AchievementTypeId.Value;
+            if (!string.IsNullOrWhiteSpace(dto.Notes))
+                existingAchievement.Notes = dto.Notes;
+
             existingAchievement.EditedBy = userId;
             existingAchievement.UserId = dto.UserId;
             existingAchievement.EditedAt = DateTime.UtcNow;
 
             var newValueJson = JsonSerializer.Serialize(existingAchievement);
 
-            var auditLog = await _audit.AddAsync(TableConstants.EmployeeAchievement, existingAchievement.AchievementId.ToString(), oldValueJson, newValueJson, "Employee Achievement Updated", userId);
+            var auditLog = await _audit.AddAsync(TableConstants.EmployeeAchievement, existingAchievement.AchievementId.ToString(), oldValueJson, newValueJson, dto.ReasonToEdit ?? "Employee Achievement Updated", userId);
             existingAchievement.ReasonId = auditLog;
 
             await _repository.UpdateEmployeeAchievement(existingAchievement, userId, cancellationToken);
