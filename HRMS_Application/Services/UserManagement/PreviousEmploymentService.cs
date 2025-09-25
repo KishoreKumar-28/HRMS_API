@@ -219,7 +219,7 @@ namespace HRMS_Application.Services.UserManagement
                 entity.Id.ToString(),
                 oldSnapshot,
                 entity,
-                reasonText:"Updated previous employment",
+              dto.ReasonToEdit ?? "Previous Employment Updated",
                 userId,
                 ct);
 

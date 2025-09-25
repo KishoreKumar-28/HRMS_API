@@ -77,7 +77,24 @@ namespace HRMS_Infrastructure.Repository.UserManagement.EmployeeAchievementRepos
 
             await transaction.CommitAsync(cancellationToken);
         }
-        
+
+        public async Task SoftDeleteUserCourses(int userId, CancellationToken cancellationToken = default)
+        {
+            var employeeAchievements = await _context.EmployeeAchievements
+                .Where(c => c.UserId == userId && c.IsActive == true)
+                .ToListAsync(cancellationToken);
+
+            if (!employeeAchievements.Any()) return;
+
+            foreach (var course in employeeAchievements)
+            {
+                course.IsActive = false;
+                course.EditedAt = DateTime.UtcNow;
+            }
+
+            _context.EmployeeAchievements.UpdateRange(employeeAchievements);
+            await _context.SaveChangesAsync(cancellationToken);
+        }
 
         public async Task DeleteEmployeeAchievement(EmployeeAchievement achievement, int userId, CancellationToken cancellationToken = default)
         {

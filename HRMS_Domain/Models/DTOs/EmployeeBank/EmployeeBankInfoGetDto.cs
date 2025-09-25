@@ -18,6 +18,7 @@ namespace HRMS_Domain.Models.DTOs.EmployeeBank
         public string BankAccountNo { get; set; } = null!;
         public string AccountName { get; set; } = null!;
         public string AttachmentFilePath { get; set; } = null!;
+        public string? AttachmentFilePathName { get; set; }
         public int StatusId { get; set; }
         public string StatusName { get; set; } = null!;
         public DateTime CreatedAt { get; set; }

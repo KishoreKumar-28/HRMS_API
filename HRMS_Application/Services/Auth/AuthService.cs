@@ -48,17 +48,13 @@ namespace HRMS_Application.Services.Auth
             if (!PasswordHelper.Verify(request.Password, user.Password))
                 throw new UnauthorizedAccessException("Invalid credentials.");
 
-            // Get role name
             var roleName = await _repo.GetRoleNameAsync(user.RoleId, ct);
 
-            // 🔹 Fetch all permission keys assigned to this role
-            var permissions = await _repo.GetPermissionsByRoleIdAsync((short)user.RoleId, ct);
-
-            // Build identity with both roles + permissions
             var identity = new JwtIdentity
             {
                 UserId = user.UserId.ToString(),
                 UserName = user.UserName,
+                UserProfileUrl = user.ProfileImage ?? string.Empty,
                 Email = user.Email,
                 RoleId = user.RoleId,
                 RoleName = roleName,
@@ -66,11 +62,9 @@ namespace HRMS_Application.Services.Auth
                 CompanyName = user.Company?.Name ?? string.Empty,
                 BranchId = user.BranchId ?? 0,
                 BranchName = user.Branch?.BranchName ?? string.Empty,
-                Roles = roleName is null ? Array.Empty<string>() : new[] { roleName },
-                Permissions = permissions
+                Roles = roleName is null ? Array.Empty<string>() : new[] { roleName }
             };
 
-            // Create tokens
             var (access, accessExp) = _jwt.CreateAccessToken(identity);
             var refresh = _jwt.CreateRefreshToken();
             var refreshExp = DateTimeOffset.UtcNow.AddDays(_opt.RefreshTokenDays);
@@ -116,6 +110,7 @@ namespace HRMS_Application.Services.Auth
             {
                 UserId = user.UserId.ToString(),
                 UserName = user.UserName,
+                UserProfileUrl = user.ProfileImage ?? string.Empty,
                 Email = user.Email,
                 RoleId = user.RoleId,
                 RoleName = roleName,

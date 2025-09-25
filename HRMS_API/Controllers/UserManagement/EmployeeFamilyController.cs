@@ -1,9 +1,15 @@
 ﻿using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Domain.Configuration;
+using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Pagination;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
+using System.Threading;
 
 namespace HRMS_API.Controllers.UserManagement
 {
@@ -20,15 +26,17 @@ namespace HRMS_API.Controllers.UserManagement
     {
         private readonly IEmployeeFamilyService _employeeFamilyService;
         private readonly CurrentUserAccessor _user;
+        private readonly PermissionSettings _options;
         /// <summary>
         /// Initializes a new instance of the EmployeeFamilyController.
         /// </summary>
         /// <param name="employeeFamilyService">Service for employee family operations.</param>
         /// <param name="user">Accessor for current user information.</param>
-        public EmployeeFamilyController(IEmployeeFamilyService employeeFamilyService, CurrentUserAccessor user)
+        public EmployeeFamilyController(IEmployeeFamilyService employeeFamilyService, CurrentUserAccessor user, IOptions<PermissionSettings> options)
         {
             _employeeFamilyService = employeeFamilyService;
             _user = user;
+            _options = options.Value;
         }
         /// <summary>
         /// Gets a paged list of employee family records with optional filters (userId, isActive).
@@ -42,6 +50,11 @@ namespace HRMS_API.Controllers.UserManagement
         /// 200 OK with paged employee family list, 400 BadRequest if parameters are invalid, 401 Unauthorized if user is invalid.
         /// </returns>
         [HttpGet("get-gll-employee-families")]
+        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetEmployeeFamilyList(
       CancellationToken ct,
       int? employeeFamilyId = null,   // new param
@@ -102,23 +115,47 @@ namespace HRMS_API.Controllers.UserManagement
         /// 200 OK on success, 400 BadRequest if input is invalid, 401 Unauthorized if user is invalid, 500 InternalServerError on failure.
         /// </returns>
         [HttpPost("create")]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> CreateEmployeeFamilyAsync([FromBody] EmployeeFamilyInDto dto, CancellationToken ct)
         {
-            if (dto == null) return BadRequest("Invalid input.");
+            if (dto == null)
+                return BadRequest("Invalid input.");
 
-            if (!int.TryParse(_user.UserId, out int userIdFromToken))
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
                 return Unauthorized("Invalid or missing User ID in token.");
 
             try
             {
-                var result = await _employeeFamilyService.CreateEmployeeFamilyAsync(dto, userIdFromToken, ct);
-                return result ? Ok("Employee family record created successfully.") : StatusCode(500, "Creation failed.");
+                if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
+                {
+                    if (dto.UserId == userId)
+                    {
+                        await _employeeFamilyService.CreateEmployeeFamilyAsync(dto, userId, ct);
+                    }
+                }
+                else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
+                {
+                    await _employeeFamilyService.CreateEmployeeFamilyAsync(dto, userId, ct);
+                }
+                else
+                {
+                    return Forbid();
+                }
+
+                return StatusCode(StatusCodes.Status201Created);
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ex.Message);
+                return StatusCode(500, $"Internal server error: {ex.Message}");
             }
         }
+
+
+
         /// <summary>
         /// Updates an existing employee family record for the current user.
         /// </summary>
@@ -128,27 +165,26 @@ namespace HRMS_API.Controllers.UserManagement
         /// 200 OK on success, 400 BadRequest if input is invalid, 401 Unauthorized if user is invalid, 404 NotFound if record not found, 500 InternalServerError on failure.
         /// </returns>
         [HttpPut("update")]
+        [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateEmployeeFamilyAsync([FromBody] EmployeeFamilyUpdateDto dto, CancellationToken ct)
         {
-            if (dto == null) return BadRequest("Invalid input.");
+            if (dto == null)
+                return BadRequest("Invalid input.");
 
             if (!int.TryParse(_user.UserId, out int userIdFromToken))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            try
-            {
-                var result = await _employeeFamilyService.UpdateEmployeeFamilyAsync(dto, userIdFromToken, ct);
-                return result ? Ok("Employee family record updated successfully.") : StatusCode(500, "Update failed.");
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(ex.Message);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, ex.Message);
-            }
+            var result = await _employeeFamilyService.UpdateEmployeeFamilyAsync(dto, userIdFromToken, ct);
+                return result
+                    ? Ok("Employee family record updated successfully.")
+                    : StatusCode(500, "Update failed.");
+           
         }
+
         /// <summary>
         /// Deletes (soft delete) an employee family record by ID.
         /// </summary>
@@ -160,24 +196,32 @@ namespace HRMS_API.Controllers.UserManagement
         /// 200 OK on success, 400 BadRequest if id or deletedBy is invalid, 404 NotFound if record not found, 500 InternalServerError on failure.
         /// </returns>
         [HttpDelete("delete/{id}")]
-        public async Task<IActionResult> DeleteEmployeeFamily(int id, [FromQuery] int deletedBy, [FromQuery] string reason, CancellationToken ct)
+        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> DeleteEmployeeFamily(int id, [FromQuery] string reason, CancellationToken ct)
         {
-            if (id <= 0 || deletedBy <= 0)
-                return BadRequest("Invalid id or deletedBy.");
+            if (id <= 0)
+                return BadRequest("Invalid id.");
 
-            try
-            {
-                var result = await _employeeFamilyService.DeleteEmployeeFamilyAsync(id, deletedBy, reason, ct);
-                return result ? Ok("Employee family record deleted successfully.") : StatusCode(500, "Delete failed.");
+            if (!int.TryParse(_user.UserId, out int userIdFromToken))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+                if (await _user.HasPermissionAsync(userIdFromToken, _options.UserManagement.ManageHr, ct) ||
+                    await _user.HasPermissionAsync(userIdFromToken, _options.UserManagement.ViewOwn, ct))
+                {
+                    var result = await _employeeFamilyService.DeleteEmployeeFamilyAsync(id, userIdFromToken, reason, ct);
+                    return result
+                        ? Ok("Employee family record deleted successfully.")
+                        : StatusCode(500, "Delete failed.");
+                }
+
+                return Forbid("You do not have permission to delete employee family records.");
             }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(ex.Message);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, ex.Message);
-            }
+           
         }
+
     }
-}
+

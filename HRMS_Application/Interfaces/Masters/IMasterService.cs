@@ -136,9 +136,9 @@ namespace HRMS_Application.Interfaces.Masters
         Task AddMenuAsync(MenuDto menuDto, int userId, CancellationToken ct = default);
         Task<bool> UpdateMenuAsync(int id, MenuDto menuDto, int userId, CancellationToken ct = default);
         Task<bool> DeleteMenuAsync(int id, int userId, CancellationToken ct = default);
-        Task<IEnumerable<MenuTransactionDtos>> GetMenuTransactionsAsync(long? id = null, short? roleId = null, CancellationToken ct = default);
-        Task AddMenuTransactionAsync(MenuTransactionDto dto, int userId, CancellationToken ct = default);
-        Task<bool> UpdateMenuTransactionAsync(long id, MenuTransactionDto dto, int userId, CancellationToken ct = default);
+        Task<IEnumerable<MenuTransactionResponseDto>> GetMenuTransactionsAsync(long? id = null, short? roleId = null, CancellationToken ct = default);
+        Task AddMenuTransactionAsync(MenuTransactionInDto dto, int userId, CancellationToken ct = default);
+        Task<bool> UpdateMenuTransactionAsync(short roleId, MenuTransactionInDto dto, int userId, CancellationToken ct = default);
         Task<bool> DeleteMenuTransactionAsync(long id, int userId, CancellationToken ct = default);
         Task<PagedResult<MasterMetaDto>> GetMasterMetaAsync(
      short? id = null,
@@ -158,6 +158,7 @@ namespace HRMS_Application.Interfaces.Masters
         Task AddShiftTypeAsync(string shiftTypeName, int userId, CancellationToken ct = default);
         Task<bool> UpdateShiftTypeAsync(int id, string shiftTypeName, int userId, CancellationToken ct = default);
         Task<bool> DeleteShiftTypeAsync(int id, int userId, CancellationToken ct = default);
+        Task<IEnumerable<MenusDto>> GetMenusAsyncs(int? menuId, CancellationToken ct = default);
 
     }
 }
