@@ -471,7 +471,8 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public bool? Status { get; set; }
 
-        public DateTime? MembershipFrom { get; set; }
+
+        public DateTime? MembershipFrom { get; set; } 
 
         public int? MembershipTenureYears { get; set; }
 
@@ -515,7 +516,8 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public bool? Status { get; set; }
 
-        public DateTime? MembershipFrom { get; set; }
+        
+        public DateTime MembershipFrom { get; set; } = DateTime.UtcNow;
 
         public int? MembershipTenureYears { get; set; }
 

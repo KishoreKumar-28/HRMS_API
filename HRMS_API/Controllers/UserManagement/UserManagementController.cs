@@ -159,6 +159,25 @@ namespace HRMS_API.Controllers.UserManagement
 
             return Ok(result);
         }
+
+        /// <summary>
+        /// Updates the profile image of a user.
+        /// </summary>
+        /// <param name="userId">ID of the user whose profile image will be updated.</param>
+        /// <param name="profileImageUrl">New profile image URL.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>
+        /// 200 OK on success, 500 InternalServerError on failure.
+        /// </returns>
+        [HttpPut("update-profile-image/{userId}")]
+        public async Task<IActionResult> UpdateUserProfileImage(int userId, [FromQuery] string profileImageUrl, CancellationToken ct)
+        {
+            var result = await _userManagementService.UpdateUserProfileImageAsync(userId, profileImageUrl, ct);
+
+            return result
+                ? Ok("Profile image updated successfully.")
+                : StatusCode(StatusCodes.Status500InternalServerError, "Failed to update profile image.");
+        }
     }
 
 }

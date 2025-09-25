@@ -10,5 +10,6 @@ namespace HRMS_Application.Interfaces.HierarchyChart
     public interface IUserHierarchyService
     {
         Task<UserHierarchyDto?> GetUserHierarchyAsync(int userId, CancellationToken ct = default);
+        Task<ManagerTeamResponseDto?> GetManagerAndTeamsAsync(int userId, CancellationToken ct = default);
     }
 }
