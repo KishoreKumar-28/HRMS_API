@@ -1,9 +1,9 @@
 ﻿using FluentAssertions;
-using HRMS_Application.Services.AssignShift;
+using HRMS_Application.Services.AssignShiftUser;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.AssignShift;
 using HRMS_Domain.Models.Entity;
-using HRMS_Infrastructure.Interfaces.AssignShift;
+using HRMS_Infrastructure.Interfaces.AssignShiftUser;
 using Microsoft.EntityFrameworkCore;
 using Moq;
 using System;
@@ -15,7 +15,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Xunit;
 
-namespace HRMS_UnitTests.Application.AssignShift
+namespace HRMS_UnitTests.Application.AssignShiftUser
 {
     public class AssignShiftServiceTests
     {

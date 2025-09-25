@@ -27,58 +27,32 @@ namespace HRMS_Application.Services.UserManagement
         }
 
         public async Task<PagedResult<EmployeeFamilyDto>> GetEmployeeFamiliesAsync(
-     int loggedInUserId,
-     int? userId = null,
-     int? employeeFamilyId = null,
-     bool? isActive = null,
-     string? searchText = null,
-     int pageNo = 1,
-     int pageSize = 10,
-     CancellationToken ct = default)
+      int loggedInUserId,
+      int? targetUserId = null,
+      int? employeeFamilyId = null,
+      bool? isActive = null,
+      string? searchText = null,
+      int pageNo = 1,
+      int pageSize = 10,
+      CancellationToken ct = default)
         {
             AppLogger.Debug($"[Service] Fetching EmployeeFamilies. LoggedInUserId={loggedInUserId}, " +
-                            $"UserId={userId}, EmployeeFamilyId={employeeFamilyId}, IsActive={isActive}, " +
+                            $"TargetUserId={targetUserId}, EmployeeFamilyId={employeeFamilyId}, IsActive={isActive}, " +
                             $"SearchText={searchText}, PageNo={pageNo}, PageSize={pageSize}");
 
-            var (entities, totalCount) = await _repo.GetAsync(userId, isActive, pageNo, pageSize, ct);
+            // Call the repository with all filters
+            var (entities, totalCount) = await _repo.GetEmployeeFamiliesAsync(
+                userId: loggedInUserId,
+                targetUserId: targetUserId,
+                employeeFamilyId: employeeFamilyId,
+                isActive: isActive,
+                searchText: searchText,
+                pageNo: pageNo,
+                pageSize: pageSize,
+                ct: ct
+            );
 
-          
-            if (userId.HasValue)
-            {
-                entities = entities.Where(f => f.UserId == userId.Value).ToList();
-                totalCount = entities.Count();
-            }
-
-            
-            else
-            {
-                entities = entities.Where(f => f.UserId == loggedInUserId).ToList();
-                totalCount = entities.Count();
-            }
-
-           
-            if (employeeFamilyId.HasValue)
-            {
-                entities = entities.Where(f => f.FamilyId == employeeFamilyId.Value).ToList();
-                totalCount = entities.Count();
-            }
-
-           
-            if (!string.IsNullOrWhiteSpace(searchText))
-            {
-                string lowerSearch = searchText.Trim().ToLower();
-                entities = entities.Where(f =>
-                    (f.MemberName != null && f.MemberName.ToLower().Contains(lowerSearch)) ||
-                    (f.Relationship != null && f.Relationship.ToLower().Contains(lowerSearch)) ||
-                    (f.Occupation != null && f.Occupation.ToLower().Contains(lowerSearch)) ||
-                    (f.CreatedByNavigation?.UserName != null && f.CreatedByNavigation.UserName.ToLower().Contains(lowerSearch)) ||
-                    (f.EditedByNavigation?.UserName != null && f.EditedByNavigation.UserName.ToLower().Contains(lowerSearch))
-                ).ToList();
-
-                totalCount = entities.Count();
-            }
-
-
+            // Map to DTO
             var result = entities.Select(f => new EmployeeFamilyDto
             {
                 FamilyId = f.FamilyId,
@@ -93,7 +67,7 @@ namespace HRMS_Application.Services.UserManagement
                 NomineeForGratuity = f.NomineeForGratuity,
                 GratuitySharePercentage = f.GratuitySharePercentage,
                 StatusId = f.StatusId,
-                StatusName = f.Status?.StatusAction,   
+                StatusName = f.Status?.StatusAction,
                 IsActive = f.IsActive,
                 CreatedBy = f.CreatedBy,
                 CreatedByName = f.CreatedByNavigation?.UserName,
@@ -102,10 +76,9 @@ namespace HRMS_Application.Services.UserManagement
                 CreatedAt = f.CreatedAt,
                 EditedAt = f.EditedAt,
                 ReasonId = f.ReasonId
-            });
+            }).ToList();
 
-
-            AppLogger.Debug($"[Service] Retrieved {result.Count()} employee families. TotalCount={totalCount}");
+            AppLogger.Debug($"[Service] Retrieved {result.Count} employee families. TotalCount={totalCount}");
 
             return new PagedResult<EmployeeFamilyDto>
             {
@@ -122,17 +95,14 @@ namespace HRMS_Application.Services.UserManagement
                 throw new ArgumentNullException(nameof(dto));
 
           
-            var effectiveUserId = dto.UserId > 0
-                ? dto.UserId
-                : loggedInUserId;
-
+           
             var status = await _context.Statuses
                 .FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct)
                 ?? throw new Exception("Pending status not found.");
 
             var entity = new EmployeeFamily
             {
-                UserId = effectiveUserId,
+                UserId = dto.UserId,
                 MemberName = dto.MemberName,
                 Relationship = dto.Relationship,
                 DateOfBirth = dto.DateOfBirth,
@@ -210,9 +180,8 @@ namespace HRMS_Application.Services.UserManagement
                 entity.FamilyId.ToString(),
                 oldSnapshot,
                 entity,
-               reasonText: "Updated employee family record",
-                userId,
-                ct
+               dto.ReasonToEdit ?? "Employee Family Details Updated",   
+                userId
             );
 
             entity.ReasonId = reasonId;

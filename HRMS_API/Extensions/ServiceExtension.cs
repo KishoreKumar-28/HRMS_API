@@ -1,4 +1,4 @@
-﻿using HRMS_Application.Interfaces.AssignShift;
+﻿using HRMS_Application.Interfaces.AssignShiftUser;
 using HRMS_Application.Interfaces.Attendance;
 using HRMS_Application.Interfaces.Auth;
 using HRMS_Application.Interfaces.CompanyBranch;
@@ -10,7 +10,7 @@ using HRMS_Application.Interfaces.ICompanyService;
 using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Application.Interfaces.Masters;
 using HRMS_Application.Interfaces.UserManagement;
-using HRMS_Application.Services.AssignShift;
+using HRMS_Application.Services.AssignShiftUser;
 using HRMS_Application.Services.Attendance;
 using HRMS_Application.Services.Auth;
 using HRMS_Application.Services.CompanyBranch;
@@ -22,7 +22,7 @@ using HRMS_Application.Services.HolidayService;
 using HRMS_Application.Services.LeaveManagement;
 using HRMS_Application.Services.Masters;
 using HRMS_Application.Services.UserManagement;
-using HRMS_Infrastructure.Interfaces.AssignShift;
+using HRMS_Infrastructure.Interfaces.AssignShiftUser;
 using HRMS_Infrastructure.Interfaces.Attendance;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.Auth;
@@ -104,6 +104,7 @@ using HRMS_Application.Services.EmployeeOffboarding;
 using HRMS_Application.Interfaces.EmployeeOffboarding;
 using HRMS_Application.Interfaces.QuarterlyGoalsReviews;
 using HRMS_Application.Services.QuarterlyGoalsReview;
+using HRMS_Application.Interfaces.AssignShiftUser;
 
 namespace HRMS_API.Extensions
 {
@@ -238,10 +239,12 @@ namespace HRMS_API.Extensions
             services.AddScoped<ICandidateScreeningRepo, CandidateScreeningRepo>();
             services.AddScoped<IEmployeeNoticePeriodRepository, EmployeeNoticePeriodRepository>();
             services.AddScoped<IEmployeeNoticePeriodService, EmployeeNoticePeriodService>();
-            
+            services.AddScoped<IUserPermissionValidator, UserPermissionValidator>();
+            services.AddScoped<IEmployeeOffboardingRepository, EmployeeOffboardingRepository>();
+            services.AddScoped<IEmployeeOffboardingService, EmployeeOffboardingService>();
 
-            services.AddScoped<IAttendanceCalendarService, AttendanceCalendarService>();
-            services.AddScoped<IAttendanceCalendarRepository, AttendanceCalendarRepository>();
+            services.AddScoped<IAttendanceService, AttendanceService>();
+            services.AddScoped<IAttendanceRepository, AttendanceRepository>();
 
             return services;
         }

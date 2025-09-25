@@ -132,6 +132,27 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
         {
             await _dbContext.SaveChangesAsync(ct);
         }
+        public async Task<bool> ApproveWholeCandidateAsync(
+    CandidateScreening candidate,
+    User? userToCreate = null,
+    CancellationToken ct = default)
+        {
+            if (candidate == null)
+                return false;
+
+            // Update candidate
+            _dbContext.CandidateScreenings.Update(candidate);
+
+            // Add user if provided
+            if (userToCreate != null)
+                await _dbContext.Users.AddAsync(userToCreate, ct);
+
+            // Save all changes
+            await _dbContext.SaveChangesAsync(ct);
+
+            return true;
+        }
+
 
     }
 }

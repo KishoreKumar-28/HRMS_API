@@ -36,6 +36,12 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
             int? teamId = null,
             int? reportingToId = null,
             bool? isActive = null);
+        Task<ContactAddress?> GetUserContactAsync(int userId, CancellationToken ct);
+        Task<IEnumerable<EmployeeFamily>> GetUserFamilyAsync(int userId, CancellationToken ct);
+        Task<IEnumerable<LanguageDatum>> GetLanguageSkillsAsync(int userId, CancellationToken ct);
+        Task<IEnumerable<CoreSkill>> GetCoreSkillsAsync(int userId, CancellationToken ct);
+        Task<IEnumerable<Membership>> GetMembershipsAsync(int userId, CancellationToken ct);
+        Task<IEnumerable<EmployeeAchievement>> GetAchievementsAsync(int userId, CancellationToken ct);
 
         Task<(List<EmployeeReference> References, List<EmployeeBankInfo> BankInfos)> GetEmployeeProfileByUserAsync(int userId, CancellationToken ct = default);
 

@@ -160,6 +160,107 @@ namespace HRMS_API.Controllers.UserManagement
             return Ok(result);
         }
 
+        /// <summary>
+        /// Updates the profile image of a user.
+        /// </summary>
+        /// <param name="userId">ID of the user whose profile image will be updated.</param>
+        /// <param name="profileImageUrl">New profile image URL.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>
+        /// 200 OK on success, 500 InternalServerError on failure.
+        /// </returns>
+        [HttpPut("update-profile-image/{userId}")]
+        public async Task<IActionResult> UpdateUserProfileImage(int userId, [FromQuery] string profileImageUrl, CancellationToken ct)
+        {
+            var result = await _userManagementService.UpdateUserProfileImageAsync(userId, profileImageUrl, ct);
+
+            return result
+                ? Ok("Profile image updated successfully.")
+                : StatusCode(StatusCodes.Status500InternalServerError, "Failed to update profile image.");
+        }
+
+        /// <summary>
+        /// Retrieves the contact address (both current and permanent) and family member details for a specific user.
+        /// </summary>
+        /// <param name="userId">The ID of the user whose details are being requested.</param>
+        /// <param name="ct">Cancellation token to cancel the request if needed.</param>
+        /// <returns>
+        /// Returns:
+        /// <list type="bullet">
+        /// <item><description><see cref="UserContactFamilyDto"/> containing user contact and family info if found.</description></item>
+        /// <item><description><c>404 NotFound</c> if no details are available for the user.</description></item>
+        /// <item><description><c>500 InternalServerError</c> in case of any server-side error.</description></item>
+        /// </list>
+        /// </returns>
+        /// <response code="200">Successfully retrieved the contact and family details.</response>
+        /// <response code="404">No details found for the provided user ID.</response>
+        /// <response code="500">An unexpected error occurred.</response>
+        [HttpGet("user-contact-family/{userId}")]
+        [ProducesResponseType(typeof(UserContactFamilyDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> GetUserContactAndFamilyAsync(int userId, CancellationToken ct)
+        {
+            try
+            {
+                var result = await _userManagementService.GetUserContactAndFamilyAsync(userId, ct);
+
+                if (result == null)
+                    return NotFound($"No contact or family details found for user with ID {userId}.");
+
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError,
+                    $"An error occurred while retrieving contact and family details: {ex.Message}");
+            }
+        }
+        /// <summary>
+        /// Retrieves the complete skill profile of a user including language skills,
+        /// core skills, memberships, and achievements.
+        /// </summary>
+        /// <param name="userId">The ID of the user.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>
+        /// <list type="bullet">
+        /// <item><description><c>200 OK</c> with user skill profile.</description></item>
+        /// <item><description><c>404 NotFound</c> if no details are available for the user.</description></item>
+        /// <item><description><c>500 InternalServerError</c> if an error occurs.</description></item>
+        /// </list>
+        /// </returns>
+        [HttpGet("user-skill-profile/{userId}")]
+        [ProducesResponseType(typeof(UserSkillProfileDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> GetUserSkillProfileAsync(int userId, CancellationToken ct)
+        {
+            try
+            {
+                var result = await _userManagementService.GetUserSkillProfileAsync(userId, ct);
+
+                if (result == null)
+                    return NotFound($"No skill profile found for user with ID {userId}.");
+
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError,
+                    $"Error while fetching skill profile: {ex.Message}");
+            }
+        }
+
+        [HttpGet("view-user-personal-info/{userId}")]
+        public async Task<IActionResult> ViewUserInfo(int userId, CancellationToken ct)
+        {
+            var result = await _userManagementService.ViewPersonalUserInfoAsync(userId, ct);
+            if (result == null)
+                return NotFound($"No user found with ID {userId}");
+
+            return Ok(result);
+        }
+
         [HttpGet("userprofile/others")]
         public async Task<IActionResult> GetEmployeeProfile()
         {

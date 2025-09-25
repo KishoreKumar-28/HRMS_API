@@ -29,5 +29,7 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
     int? userId,
     int? personalId,
     bool? isActive);
+
+        Task<IEnumerable<PersonalDatum>> GetByUserIdAsync(int userId, CancellationToken ct = default);
     }
 }

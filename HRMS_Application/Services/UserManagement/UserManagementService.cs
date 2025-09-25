@@ -10,6 +10,7 @@ using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.Auth;
 using HRMS_Infrastructure.Interfaces.UserManagement;
+using HRMS_Infrastructure.Repository.UserManagement;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -27,11 +28,21 @@ namespace HRMS_Application.Services.UserManagement
         private readonly CurrentUserAccessor _currentUser;
         private readonly IUserManagement _userManagement;
         private readonly IAuditRepository _auditRepository;
-        public UserManagementService(IUserManagement userManagement, IAuditRepository auditRepository, CurrentUserAccessor currentUser)
+        private readonly IUserManagement _userRepo;
+        private readonly IPersonalData _personalDataRepo;
+        private readonly IDrivingData _drivingDataRepo;
+        private readonly IMedicalData _medicalDataRepo;
+        private readonly IPassportData _passportDataRepo;
+        public UserManagementService(IUserManagement userManagement, IAuditRepository auditRepository, CurrentUserAccessor currentUser, IUserManagement userRepo, IPersonalData personalDataRepo, IDrivingData drivingDataRepo, IMedicalData medicalDataRepo, IPassportData passportDataRepo)
         {
             _userManagement = userManagement;
             _auditRepository = auditRepository;
             _currentUser = currentUser;
+            _userRepo = userRepo;
+            _personalDataRepo = personalDataRepo;
+            _drivingDataRepo = drivingDataRepo;
+            _medicalDataRepo = medicalDataRepo;
+            _passportDataRepo = passportDataRepo;
         }
         public static void ValidateUserInputDtoDetails(UserInDto dto)
         {
@@ -485,6 +496,254 @@ namespace HRMS_Application.Services.UserManagement
             });
 
             return result;
+        }
+
+        public async Task<bool> UpdateUserProfileImageAsync(int userId, string profileImageUrl, CancellationToken ct)
+        {
+            if (string.IsNullOrWhiteSpace(profileImageUrl))
+                throw new ArgumentException("Profile image URL is required.", nameof(profileImageUrl));
+
+            var user = await _userManagement.GetByIdAsync(userId, ct);
+            if (user == null)
+                throw new KeyNotFoundException("User not found.");
+
+            var oldUserSnapshot = user;
+
+            user.ProfileImage = profileImageUrl;
+            user.EditedAt = DateTime.UtcNow;
+
+            await _userManagement.UpdateAsync(user, ct);
+
+            var auditId = await _auditRepository.AddAsync(
+                nameof(User),
+                user.UserId.ToString(),
+                oldUserSnapshot,
+                user,
+                "Profile image updated",   
+                user.UserId,               
+                ct);
+
+            user.ReasonId = auditId;
+            await _userManagement.UpdateAsync(user, ct);
+
+            return true;
+        }
+
+        public async Task<UserPersonalDataInfoDto?> ViewPersonalUserInfoAsync(int userId, CancellationToken ct)
+        {
+            var personalList = await _personalDataRepo.GetByUserIdAsync(userId, ct);
+            var drivingList = await _drivingDataRepo.GetByUserIdAsync(userId, ct);
+            var medicalList = await _medicalDataRepo.GetByUserIdAsync(userId, ct);
+            var passportList = await _passportDataRepo.GetByUserIdAsync(userId, ct);
+            var user = await _userRepo.GetByIdAsync(userId, ct);
+
+            if (user == null)
+                return null;
+
+            return new UserPersonalDataInfoDto
+            {
+                UserId = user.UserId,
+                UserName = user.UserName,
+                EmployeeCode = user.EmployeeCode,
+                Email = user.Email,
+
+                PersonalData = personalList?
+                    .Where(p => p.IsActive == true)
+                    .OrderByDescending(p => p.EditedAt ?? p.CreatedAt)
+                    .Take(1)
+                    .Select(p => new PersonalDataDto
+                    {
+                        PersonalId = p.PersonalId,
+                        UserId = p.UserId,
+                        Name = p.Name,
+                        ShortName = p.ShortName,
+                        DOB = p.Dob,
+                        OfficialEmail = p.OfficialEmail,
+                        PersonalEmail = p.PersonalEmail,
+                        CountryOfBirth = p.CountryOfBirth,
+                        DomicileState = p.DomicileState,
+                        PlaceOfBirth = p.PlaceOfBirth,
+                        HighQualification = p.HighQualification,
+                        IsSpeciallyAbled = p.IsSpeciallyAbled,
+                        Religion = p.Religion,
+                        CreatedBy = p.CreatedBy,
+                        CreatedByName = p.CreatedByNavigation?.UserName,
+                        EditedBy = p.EditedBy,
+                        EditedByName = p.EditedByNavigation?.UserName,
+                        CreatedAt = p.CreatedAt ?? DateTime.MinValue,
+                        EditedAt = p.EditedAt,
+                        ReasonId = p.ReasonId,
+                        ReasonName = "",
+                        IsActive = p.IsActive
+                    }).ToList() ?? new(),
+
+                DrivingData = drivingList?
+                    .Where(d => d.IsActive == true)
+                    .OrderByDescending(d => d.EditedAt ?? d.CreatedAt)
+                    .Take(1)
+                    .Select(d => new DrivingDataDto
+                    {
+                        Dlid = d.Dlid,
+                        UserId = d.UserId,
+                        HasLicense = d.HasLicense,
+                        TwoWheeler = d.TwoWheeler,
+                        FourWheeler = d.FourWheeler,
+                        National = d.National,
+                        International = d.International,
+                        LicenseNo = d.LicenseNo,
+                        IsActive = d.IsActive,
+                        PlaceOfIssue = d.PlaceOfIssue,
+                        ValidMonth = d.ValidMonth,
+                        ValidYear = d.ValidYear,
+                        CreatedBy = d.CreatedBy,
+                        CreatedByName = d.CreatedByNavigation?.UserName ?? string.Empty,
+                        EditedBy = d.EditedBy,
+                        EditedByName = d.EditedByNavigation?.UserName ?? string.Empty,
+                        CreatedAt = d.CreatedAt,
+                        EditedAt = d.EditedAt,
+                        ReasonId = d.ReasonId,
+                        ReasonName = ""
+                    }).ToList() ?? new(),
+
+                MedicalData = medicalList?
+                    .Where(m => m.IsActive == true)
+                    .OrderByDescending(m => m.EditedAt ?? m.CreatedAt)
+                    .Take(1)
+                    .Select(m => new MedicalDataDto
+                    {
+                        MedicalId = m.MedicalId,
+                        UserId = m.UserId,
+                        BloodGroup = m.BloodGroup,
+                        EyePowerRight = m.EyePowerRight,
+                        EyePowerLeft = m.EyePowerLeft,
+                        Height = m.Height,
+                        Weight = m.Weight,
+                        Hospitalization = m.Hospitalization,
+                        IsActive = m.IsActive,
+                        History = m.History,
+                        CreatedBy = m.CreatedBy,
+                        CreatedByName = m.CreatedByNavigation?.UserName ?? string.Empty,
+                        EditedBy = m.EditedBy,
+                        EditedByName = m.EditedByNavigation?.UserName ?? string.Empty,
+                        CreatedAt = m.CreatedAt,
+                        EditedAt = m.EditedAt,
+                        ReasonId = m.ReasonId,
+                        ReasonName = ""
+                    }).ToList() ?? new(),
+
+                PassportData = passportList?
+                    .Where(p => p.IsActive == true)
+                    .OrderByDescending(p => p.EditedAt ?? p.CreatedAt)
+                    .Take(1)
+                    .Select(p => new PassportDataDto
+                    {
+                        PassportId = p.PassportId,
+                        UserId = p.UserId,
+                        HasPassport = p.HasPassport,
+                        PassportNumber = p.PassportNumber,
+                        Name = p.Name,
+                        PlaceOfIssue = p.PlaceOfIssue,
+                        IssuedOn = p.IssuedOn,
+                        IsActive = p.IsActive,
+                        ValidityExpired = p.ValidityExpired,
+                        Ecnrstatus = p.Ecnrstatus,
+                        CreatedBy = p.CreatedBy,
+                        CreatedByName = p.CreatedByNavigation?.UserName ?? string.Empty,
+                        EditedBy = p.EditedBy,
+                        EditedByName = p.EditedByNavigation?.UserName ?? string.Empty,
+                        CreatedAt = p.CreatedAt,
+                        EditedAt = p.EditedAt,
+                        ReasonId = p.ReasonId,
+                        ReasonName = ""
+                    }).ToList() ?? new()
+            };
+        }
+
+        public async Task<UserContactFamilyDto?> GetUserContactAndFamilyAsync(int userId, CancellationToken ct)
+        {
+            var contact = await _userManagement.GetUserContactAsync(userId, ct);
+            var family = await _userManagement.GetUserFamilyAsync(userId, ct);
+
+            if (contact == null && !family.Any())
+                return null;
+
+            return new UserContactFamilyDto
+            {
+                Contact = contact == null ? null : new ContactAddressGetDto
+                {
+                    Address = contact.Address,
+                    City = contact.City?.CityName ?? contact.CityOthers,
+                    PinCode = contact.PinCode,
+                    State = contact.State?.StateName ?? string.Empty,
+                    Country = contact.Country?.CountryName ?? string.Empty,
+                    MobileNo = contact.MobileNo,
+
+                    PermanentAddress = contact.PermanentAddress,
+                    PermanentCity = contact.PermanentCity?.CityName?? contact.PermanentCityOthers,
+                    PermanentPinCode = contact.PermanentPinCode,
+                    PermanentState = contact.PermanentState?.StateName?? string.Empty,
+                    PermanentCountry = contact.PermanentCountry?.CountryName ?? string.Empty
+                },
+                FamilyMembers = family.Select(f => new FamilyMemberGetDto
+                {
+                    MemberName = f.MemberName,
+                    Relationship = f.Relationship,
+                    DateOfBirth = f.DateOfBirth,
+                    Occupation = f.Occupation,
+                    IncomePerAnnum = f.IncomePerAnnum,
+                    NomineeForPf = f.NomineeForPf,
+                    PfSharePercentage = f.PfsharePercentage,
+                    NomineeForGratuity = f.NomineeForGratuity,
+                    GratuitySharePercentage = f.GratuitySharePercentage,
+                    IsDependent = f.StatusId == 1 // or map properly from Status table
+                }).ToList()
+            };
+        }
+        public async Task<UserSkillProfileDto?> GetUserSkillProfileAsync(int userId, CancellationToken ct)
+        {
+            var languages = await _userManagement.GetLanguageSkillsAsync(userId, ct);
+            var coreSkills = await _userManagement.GetCoreSkillsAsync(userId, ct);
+            var memberships = await _userManagement.GetMembershipsAsync(userId, ct);
+            var achievements = await _userManagement.GetAchievementsAsync(userId, ct);
+
+            if (!languages.Any() && !coreSkills.Any() && !memberships.Any() && !achievements.Any())
+                return null;
+
+            return new UserSkillProfileDto
+            {
+                Languages = languages.Select(l => new LanguageSkillDto
+                {
+                    LanguageName = l.Language.LanguageName,
+                    CanRead = (bool)l.Read,
+                    CanWrite = (bool)l.Write,
+                    CanSpeak = (bool)l.Speak
+                }),
+                CoreSkills = coreSkills.Select(c => new CoreSkillDto
+                {
+                    SkillName = c.SkillName,
+                    Notes = c.Notes,
+                    LevelOfProficiency = c.LevelOfProficiency
+                }),
+                Memberships = memberships.Select(m => new MembershipGetDto
+                {
+                    IsMember = m.IsMember,
+                    Name = m.Name,
+                    MembershipNo = m.MembershipNo,
+                    Category = m.Category,
+                    SubCategory = m.SubCategory,
+                    MembershipFrom = m.MembershipFrom,
+                    TenureYears = m.MembershipTenureYears,
+                    TenureMonths = m.MembershipTenureMonths,
+                    Notes = m.Notes
+                }),
+                Achievements = achievements.Select(a => new AchievementDto
+                {
+                    Achievement = a.Achievement,
+                    AchievementType = a.AchievementType.TypeName,
+                    Notes = a.Notes,
+                    AchievementApplicable = a.AchievementApplicable
+                })
+            };
         }
 
 

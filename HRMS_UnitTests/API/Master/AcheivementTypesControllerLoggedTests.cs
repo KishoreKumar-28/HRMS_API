@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace HRMS_UnitTests.API.Master
 {
-    internal class AcheivementTypesControllerLoggedTests
+    public class AcheivementTypesControllerLoggedTests
     {
     }
 }

@@ -471,7 +471,8 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public bool? Status { get; set; }
 
-        public DateTime? MembershipFrom { get; set; }
+
+        public DateTime? MembershipFrom { get; set; } 
 
         public int? MembershipTenureYears { get; set; }
 
@@ -515,7 +516,8 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public bool? Status { get; set; }
 
-        public DateTime? MembershipFrom { get; set; }
+        
+        public DateTime MembershipFrom { get; set; } = DateTime.UtcNow;
 
         public int? MembershipTenureYears { get; set; }
 
@@ -548,11 +550,11 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public string? Address { get; set; }
 
-        public int? CountryId { get; set; }
+        public short? CountryId { get; set; }
 
-        public int? StateId { get; set; }
+        public short? StateId { get; set; }
 
-        public int? CityId { get; set; }
+        public short? CityId { get; set; }
 
         public string? CityOthers { get; set; }
         [MaxLength(10)]
@@ -564,11 +566,11 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public string? PermanentAddress { get; set; }
 
-        public int? PermanentCountryId { get; set; }
+        public short? PermanentCountryId { get; set; }
 
-        public int? PermanentStateId { get; set; }
+        public short? PermanentStateId { get; set; }
 
-        public int? PermanentCityId { get; set; }
+        public short? PermanentCityId { get; set; }
 
         public string? PermanentCityOthers { get; set; }
         [MaxLength(10)]
@@ -694,7 +696,8 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public string? FunctionalArea { get; set; }
         public string? Location { get; set; }
         public string? Others { get; set; }
-       
+        public string ReasonToEdit { get; set; } = string.Empty;
+
     }
 
     public class EmployeeOtherCourseDto
@@ -741,8 +744,9 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public string? CourseAppraisal { get; set; }
         public bool? Status { get; set; }
         public bool? IsOtherCourse { get; set; }
+        public string ReasonToEdit { get; set; } = string.Empty;
 
-       
+
     }
     public class EmployeeFamilyDto
     {
@@ -793,6 +797,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public DateTime? DateOfBirth { get; set; }
         public string? Occupation { get; set; }
         public decimal? IncomePerAnnum { get; set; }
+        public string ReasonToEdit { get; set; } = string.Empty;
         public bool? NomineeForPf { get; set; }
         public decimal? PfsharePercentage { get; set; }
         public bool? NomineeForGratuity { get; set; }
@@ -839,6 +844,26 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
     public class EmployeeQualificationUpdateDto : EmployeeQualificationInDto
     {
         public int QualificationId { get; set; }
-       
+        public string ReasonToEdit { get; set; } = string.Empty;
+
     }
+
+    #region User Profile Dtos
+    public class UserPersonalDataInfoDto
+    {
+        // Core user data
+        public int UserId { get; set; }
+        public string? UserName { get; set; } = string.Empty;
+        public string? EmployeeCode { get; set; } = string.Empty;
+        public string? Email { get; set; } = string.Empty;
+
+        public List<PersonalDataDto> PersonalData { get; set; } = new();
+        public List<DrivingDataDto> DrivingData { get; set; } = new();
+        public List<MedicalDataDto> MedicalData { get; set; } = new();
+        public List<PassportDataDto> PassportData { get; set; } = new();
+
+    }
+
+
+    #endregion
 }

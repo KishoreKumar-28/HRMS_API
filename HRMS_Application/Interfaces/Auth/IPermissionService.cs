@@ -16,5 +16,6 @@ namespace HRMS_Application.Interfaces.Auth
 
         Task<IEnumerable<RolePermissionDto>> GetRolePermissionsAsync(int userId, int roleId, CancellationToken ct);
         Task AssignPermissionsToRoleAsync(RolePermissionAssignDto dto, int userId, CancellationToken ct);
+
     }
 }

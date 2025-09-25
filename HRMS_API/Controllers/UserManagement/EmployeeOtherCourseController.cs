@@ -1,10 +1,15 @@
 ﻿using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Domain.Configuration;
+using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
+using HRMS_Domain.Utilities.Pagination;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using HRMS_Domain.Utilities.Pagination;
-using HRMS_Domain.Utilities.Logging;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
 
 namespace HRMS_API.Controllers.UserManagement
 {
@@ -21,15 +26,17 @@ namespace HRMS_API.Controllers.UserManagement
     {
         private readonly IEmployeeOtherCourseService _employeeOtherCourseService;
         private readonly CurrentUserAccessor _user;
+        private readonly PermissionSettings _options;
         /// <summary>
         /// Initializes a new instance of the EmployeeOtherCourseController.
         /// </summary>
         /// <param name="employeeOtherCourseService">Service for employee other course operations.</param>
         /// <param name="user">Accessor for current user information.</param>
-        public EmployeeOtherCourseController(IEmployeeOtherCourseService employeeOtherCourseService, CurrentUserAccessor user)
+        public EmployeeOtherCourseController(IEmployeeOtherCourseService employeeOtherCourseService, CurrentUserAccessor user, IOptions<PermissionSettings> options)
         {
             _employeeOtherCourseService = employeeOtherCourseService;
             _user = user;
+            _options = options.Value;
         }
         /// <summary>
         /// Gets a paged list of employee other course records with optional filters (userId, isActive).
@@ -44,35 +51,51 @@ namespace HRMS_API.Controllers.UserManagement
         /// </returns>
 
         [HttpGet("get-all-employee-other-courses")]
+        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetEmployeeOtherCourseList(
-     CancellationToken ct,
-     int? employeeOtherCourseId = null,  
-     int? userId = null,
-     bool? isActive = null,
-     string? searchText = null,         
-     int pageNo = 1,
-     int pageSize = 10)
+      CancellationToken ct,
+      int? employeeOtherCourseId = null,
+      int? targetUserId = null,
+      bool? isActive = null,
+      string? searchText = null,
+      int pageNo = 1,
+      int pageSize = 10)
         {
-            if (userId.HasValue && userId <= 0)
-                return BadRequest("userId must be greater than zero.");
-
             if (pageNo <= 0)
                 return BadRequest("pageNo must be greater than zero.");
 
             if (pageSize <= 0)
                 return BadRequest("pageSize must be greater than zero.");
 
-            if (!int.TryParse(_user.UserId, out int loggedInUserId))
-                return Unauthorized("Invalid or missing User ID in token.");
+            var callerUserId = _user.UserIdInt();
+            if (callerUserId <= 0)
+                return Unauthorized("Invalid user information in token.");
 
             PagedResult<EmployeeOtherCourseDto> result;
 
-           
-            if (_user.Roles.Contains("Basic User"))
+            if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ManageHr, ct))
             {
+                // HR flow → can fetch for any user
                 result = await _employeeOtherCourseService.GetEmployeeOtherCoursesAsync(
-                    loggedInUserId,
-                    loggedInUserId,
+                    callerUserId,
+                    targetUserId,
+                    employeeOtherCourseId,
+                    isActive,
+                    searchText,
+                    pageNo,
+                    pageSize,
+                    ct);
+            }
+            else if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ViewOwn, ct))
+            {
+                // User flow → only their own
+                result = await _employeeOtherCourseService.GetEmployeeOtherCoursesAsync(
+                    callerUserId,
+                    callerUserId,
                     employeeOtherCourseId,
                     isActive,
                     searchText,
@@ -82,21 +105,14 @@ namespace HRMS_API.Controllers.UserManagement
             }
             else
             {
-                result = await _employeeOtherCourseService.GetEmployeeOtherCoursesAsync(
-                    loggedInUserId,
-                    userId,
-                    employeeOtherCourseId,
-                    isActive,
-                    searchText,
-                    pageNo,
-                    pageSize,
-                    ct);
+                return Forbid("You do not have permission to view these records.");
             }
 
-            AppLogger.Info($"[Controller] UserId={loggedInUserId} fetched employee other courses. Count={result.Items.Count()}");
+            AppLogger.Info($"[Controller] UserId={callerUserId} fetched employee other courses. Count={result.Items.Count()}");
 
             return Ok(result);
         }
+
 
         /// <summary>
         /// Creates a new employee other course record for the current user.
@@ -107,23 +123,38 @@ namespace HRMS_API.Controllers.UserManagement
         /// 200 OK on success, 400 BadRequest if input is invalid, 401 Unauthorized if user is invalid, 500 InternalServerError on failure.
         /// </returns>
         [HttpPost("create")]
-        public async Task<IActionResult> CreateEmployeeOtherCourseAsync([FromBody] EmployeeOtherCourseInDto dto, CancellationToken ct)
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> AddEmployeeOtherCourse([FromBody] EmployeeOtherCourseInDto dto, CancellationToken cancellationToken = default)
         {
-            if (dto == null) return BadRequest("Invalid input.");
+            if (dto == null)
+                throw new ArgumentNullException(nameof(dto));
 
-            if (!int.TryParse(_user.UserId, out int userIdFromToken))
-                return Unauthorized("Invalid or missing User ID in token.");
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+                return Unauthorized("Invalid user information in token.");
 
-            try
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
             {
-                var result = await _employeeOtherCourseService.CreateEmployeeOtherCourseAsync(dto, userIdFromToken, ct);
-                return result ? Ok("Employee other course created successfully.") : StatusCode(500, "Creation failed.");
+                if (dto.UserId == userId)
+                {
+                    await _employeeOtherCourseService.CreateEmployeeOtherCourseAsync(dto, userId, cancellationToken);
+                }    
+               
             }
-            catch (Exception ex)
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
             {
-                return StatusCode(500, ex.Message);
+                await _employeeOtherCourseService.CreateEmployeeOtherCourseAsync(dto, userId, cancellationToken);
             }
+          
+
+            return StatusCode(StatusCodes.Status201Created);
         }
+
+
         /// <summary>
         /// Updates an existing employee other course record for the current user.
         /// </summary>
@@ -133,27 +164,36 @@ namespace HRMS_API.Controllers.UserManagement
         /// 200 OK on success, 400 BadRequest if input is invalid, 401 Unauthorized if user is invalid, 404 NotFound if record not found, 500 InternalServerError on failure.
         /// </returns>
         [HttpPut("update")]
-        public async Task<IActionResult> UpdateEmployeeOtherCourseAsync([FromBody] EmployeeOtherCourseUpdateDto dto, CancellationToken ct)
+        [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> UpdateEmployeeOtherCourse([FromBody] EmployeeOtherCourseUpdateDto dto, CancellationToken cancellationToken = default)
         {
-            if (dto == null) return BadRequest("Invalid input.");
+            if (dto == null)
+                throw new ArgumentNullException(nameof(dto));
 
-            if (!int.TryParse(_user.UserId, out int userIdFromToken))
-                return Unauthorized("Invalid or missing User ID in token.");
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+                return Unauthorized("Invalid user information in token.");
 
-            try
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
             {
-                var result = await _employeeOtherCourseService.UpdateEmployeeOtherCourseAsync(dto, userIdFromToken, ct);
-                return result ? Ok("Employee other course updated successfully.") : StatusCode(500, "Update failed.");
+                if (dto.UserId == userId)
+                {
+                    await _employeeOtherCourseService.UpdateEmployeeOtherCourseAsync(dto, userId, cancellationToken);
+                }
+              
             }
-            catch (KeyNotFoundException ex)
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
             {
-                return NotFound(ex.Message);
+                await _employeeOtherCourseService.UpdateEmployeeOtherCourseAsync(dto, userId, cancellationToken);
             }
-            catch (Exception ex)
-            {
-                return StatusCode(500, ex.Message);
-            }
+
+            return Ok("Employee other course updated successfully.");
         }
+
         /// <summary>
         /// Deletes (soft delete) an employee other course record by ID.
         /// </summary>
@@ -165,24 +205,38 @@ namespace HRMS_API.Controllers.UserManagement
         /// 200 OK on success, 400 BadRequest if id or deletedBy is invalid, 404 NotFound if record not found, 500 InternalServerError on failure.
         /// </returns>
         [HttpDelete("delete/{id}")]
-        public async Task<IActionResult> DeleteEmployeeOtherCourse(int id, [FromQuery] int deletedBy, [FromQuery] string reason, CancellationToken ct)
+        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> DeleteEmployeeOtherCourse(
+             int id,
+             [FromQuery] string reason,
+             CancellationToken ct = default)
         {
-            if (id <= 0 || deletedBy <= 0)
-                return BadRequest("Invalid id or deletedBy.");
+            if (id <= 0)
+                throw new ArgumentNullException(nameof(id));
 
-            try
+            if (string.IsNullOrWhiteSpace(reason))
+                return BadRequest("Reason is required for deletion.");
+
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+                return Unauthorized("Invalid user information in token.");
+
+            // Only HR or owner can delete
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct) ||
+                await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
             {
-                var result = await _employeeOtherCourseService.DeleteEmployeeOtherCourseAsync(id, deletedBy, reason, ct);
-                return result ? Ok("Employee other course deleted successfully.") : StatusCode(500, "Delete failed.");
+                var result = await _employeeOtherCourseService.DeleteEmployeeOtherCourseAsync(id, userId, reason, ct);
+                return result
+                    ? Ok("Employee other course deleted successfully.")
+                    : StatusCode(500, "Delete failed.");
             }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(ex.Message);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, ex.Message);
-            }
+
+            return Forbid("You do not have permission to delete this record.");
         }
+
     }
 }

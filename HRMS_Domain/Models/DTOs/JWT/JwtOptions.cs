@@ -13,7 +13,7 @@ namespace HRMS_Domain.Models.DTOs.JWT
 
         public string Issuer { get; set; } = "hrms.auth";
         public string Audience { get; set; } = "hrms.api";
-        public string SigningKey { get; set; } = "";   // >= 32 chars
+        public string SigningKey { get; set; } = ""; 
         public int AccessTokenMinutes { get; set; } = 60;
         public int RefreshTokenDays { get; set; } = 7;
 
