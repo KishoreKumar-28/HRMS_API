@@ -63,7 +63,11 @@ namespace HRMS_API.Controllers.Attendance
             [FromQuery] RegularizationListRequestDto req, CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationView, ct))
+            var canViewAll = await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationView, ct);
+            var canViewTeam = await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationViewTeam, ct);
+            var canViewOwn = await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationViewOwn, ct);
+
+            if (!canViewAll && !canViewTeam && !canViewOwn)
                 throw new SecurityException("You do not have permission to view regularization records.");
 
             AppLogger.Info($"[Regularization] Get list | User={uid}, Page={req.Page}, PageSize={req.PageSize}");
@@ -124,15 +128,17 @@ namespace HRMS_API.Controllers.Attendance
         /// <response code="200">Review submitted successfully.</response>
         /// <response code="403">If the user does not have <c>attendance.regularization.review</c> permission.</response>
         [HttpPost("review")]
-        public async Task<ActionResult<AttendanceRegularizationDto>> Review([FromBody] AttendanceRegularizationReviewDto dto, CancellationToken ct)
+        public async Task<ActionResult<AttendanceRegularizationDto>> Review(
+     [FromBody] AttendanceRegularizationReviewDto dto, CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationReview, ct))
+            var canReviewAll = await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationReview, ct);
+            var canReviewTeam = await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationReviewTeam, ct);
+
+            if (!canReviewAll && !canReviewTeam)
                 throw new SecurityException("You do not have permission to review regularization requests.");
 
-            AppLogger.Info($"[Regularization] Review request | User={uid}, RegularizationId={dto.RegularizationId}");
-
-            var result = await _svc.ReviewAsync(dto, uid, ct);
+            var result = await _svc.ReviewAsync(dto, uid, ct, canReviewTeam);
             return Ok(result);
         }
 
@@ -145,15 +151,19 @@ namespace HRMS_API.Controllers.Attendance
         /// <response code="200">Bulk review completed successfully.</response>
         /// <response code="403">If the user does not have <c>attendance.regularization.review</c> permission.</response>
         [HttpPost("review/bulk")]
-        public async Task<ActionResult<int>> ReviewBulk([FromBody] AttendanceRegularizationBulkReviewDto dto, CancellationToken ct)
+        public async Task<ActionResult<int>> ReviewBulk(
+                  [FromBody] AttendanceRegularizationBulkReviewDto dto, CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationReview, ct))
+            var canReviewAll = await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationReview, ct);
+            var canReviewTeam = await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationReviewTeam, ct);
+
+            if (!canReviewAll && !canReviewTeam)
                 throw new SecurityException("You do not have permission to bulk review regularization requests.");
 
             AppLogger.Info($"[Regularization] Bulk review | User={uid}, Count={dto.RegularizationIds.Count}");
 
-            var count = await _svc.ReviewBulkAsync(dto, uid, ct);
+            var count = await _svc.ReviewBulkAsync(dto, uid, ct, canReviewTeam);
             return Ok(count);
         }
     }
