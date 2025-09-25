@@ -39,6 +39,8 @@ public partial class EmployeeBankInfo
 
     public long? ReasonId { get; set; }
 
+    public string? AttachmentFilePathName { get; set; }
+
     public virtual User CreatedByNavigation { get; set; } = null!;
 
     public virtual User? EditedByNavigation { get; set; }

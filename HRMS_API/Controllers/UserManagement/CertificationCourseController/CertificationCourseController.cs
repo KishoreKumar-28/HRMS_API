@@ -38,13 +38,12 @@ namespace HRMS_API.Controllers.CertificationCourseController
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> AddCertificate([FromBody] CertificationCourseDto dto, CancellationToken cancellationToken = default)
         {
-            
+
             var userId = _user.UserIdInt();
-            if (userId <= 0)
+            if (userId <= 0 || dto.UserId <= 0)
             {
                 return Unauthorized("Invalid user information in token.");
-            }
-
+            }           
             if(await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
             {
                 if(dto.UserId == userId)

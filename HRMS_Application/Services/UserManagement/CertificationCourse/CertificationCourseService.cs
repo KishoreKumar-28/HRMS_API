@@ -7,6 +7,7 @@ using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement.CertificationCourse;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.JSInterop.Infrastructure;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -30,8 +31,14 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
         }
 
         public async Task AddCertificationCourse(CertificationCourseDto dto, int userId, CancellationToken cancellationToken = default)
-        {           
-           
+        {
+
+            if (!dto.IsCertification)
+            {
+                await _repo.SoftDeleteUserCourses(dto.UserId, cancellationToken);
+                return;
+            }
+
             if (string.IsNullOrWhiteSpace(dto.CertificationCourseName))
                 throw new ArgumentException("Certification course name cannot be empty or whitespace.");
             if (string.IsNullOrWhiteSpace(dto.InstituteName))
@@ -42,6 +49,7 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
                 throw new ArgumentException("Year of Passing cannot be empty or whitespace.");
             if (string.IsNullOrWhiteSpace(dto.CourseAppraisal))
                 throw new ArgumentException("Course Appraisal cannot be empty or whitespace.");
+
 
 
             var course = new HRMS_Domain.Models.Entity.CertificationCourse
@@ -59,6 +67,7 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
                 IsActive = true
             };
 
+          
             var newValueJson = JsonSerializer.Serialize(course);
 
             var auditId = await _audit.AddAsync(TableConstants.CertificationCourse, course.CourseId.ToString(), null, newValueJson, "New Certification Course Added", userId);
@@ -70,24 +79,39 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
 
         public async Task UpdateCertificationCourse(CertificationCourseDto dto, int userId, CancellationToken cancellationToken = default)
         {
-            if(dto == null)
+            if (!dto.IsCertification)
             {
-                throw new ArgumentNullException(nameof(dto));
+                await _repo.SoftDeleteUserCourses(dto.UserId, cancellationToken);
+                return;
             }
 
+           
             var course = await _repo.GetCertificationCourseById(dto.CourseId.Value);
 
             var oldValue = JsonSerializer.Serialize(course);
 
             course.IsCertification = dto.IsCertification;
-            course.CertificationCourseName = dto.CertificationCourseName;
-            course.InstituteName = dto.InstituteName;
-            course.ValidUpto = dto.ValidUpto;
-            course.YearOfPassing = dto.YearOfPassing;
-            course.CourseAppraisal = dto.CourseAppraisal;            
+
+            if (!string.IsNullOrWhiteSpace(dto.CertificationCourseName))
+                course.CertificationCourseName = dto.CertificationCourseName;
+
+            if (!string.IsNullOrWhiteSpace(dto.InstituteName))
+                course.InstituteName = dto.InstituteName;
+
+            if (!string.IsNullOrWhiteSpace(dto.ValidUpto))
+                course.ValidUpto = dto.ValidUpto;
+
+            if (!string.IsNullOrWhiteSpace(dto.YearOfPassing))
+                course.YearOfPassing = dto.YearOfPassing;
+
+            if (!string.IsNullOrWhiteSpace(dto.CourseAppraisal))
+                course.CourseAppraisal = dto.CourseAppraisal;
+
             course.EditedBy = userId;
             course.UserId = dto.UserId;
             course.EditedAt = DateTime.UtcNow;
+
+
 
             var newValue = JsonSerializer.Serialize(course);
 
@@ -124,6 +148,7 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
 
             await _repo.DeleteCertificationCourse(course, userId, cancellationToken);
         }
+
 
         // HR use
         public async Task UpdateCertificationCourseStatus(int courseId, int statusId, int userId, CancellationToken cancellationToken = default)

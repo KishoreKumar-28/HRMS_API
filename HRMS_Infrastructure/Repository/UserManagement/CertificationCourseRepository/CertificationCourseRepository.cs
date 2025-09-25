@@ -99,6 +99,26 @@ namespace HRMS_Infrastructure.Repository.UserManagement.CertificationCourseRepos
             await transaction.CommitAsync(cancellationToken);
         }
 
+        public async Task SoftDeleteUserCourses(int userId, CancellationToken cancellationToken = default)
+        {
+            var courses = await _context.CertificationCourses
+                .Where(c => c.UserId == userId && c.IsActive == true)
+                .ToListAsync(cancellationToken);
+
+            if (!courses.Any()) return;
+
+            foreach (var course in courses)
+            {
+                course.IsActive = false;
+                course.EditedAt = DateTime.UtcNow;
+            }
+
+            _context.CertificationCourses.UpdateRange(courses);
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+
+
+
         // HR use
         public async Task UpdateCertificationCourseStatus(int courseId, int statusId, int userId, CancellationToken cancellationToken = default)
         {
