@@ -745,6 +745,14 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.PermanentPinCode).HasMaxLength(10);
             entity.Property(e => e.PinCode).HasMaxLength(10);
 
+            entity.HasOne(d => d.City).WithMany(p => p.ContactAddressCities)
+                .HasForeignKey(d => d.CityId)
+                .HasConstraintName("fk_contactaddress_city");
+
+            entity.HasOne(d => d.Country).WithMany(p => p.ContactAddressCountries)
+                .HasForeignKey(d => d.CountryId)
+                .HasConstraintName("fk_contactaddress_country");
+
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.ContactAddressCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
                 .HasConstraintName("fk_contactaddress_createdby");
@@ -752,6 +760,24 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.ContactAddressEditedByNavigations)
                 .HasForeignKey(d => d.EditedBy)
                 .HasConstraintName("fk_contactaddress_editedby");
+
+            entity.HasOne(d => d.PermanentCity).WithMany(p => p.ContactAddressPermanentCities)
+                .HasForeignKey(d => d.PermanentCityId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_contactaddress_permanentcity");
+
+            entity.HasOne(d => d.PermanentCountry).WithMany(p => p.ContactAddressPermanentCountries)
+                .HasForeignKey(d => d.PermanentCountryId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_contactaddress_permanentcountry");
+
+            entity.HasOne(d => d.PermanentState).WithMany(p => p.ContactAddressPermanentStates)
+                .HasForeignKey(d => d.PermanentStateId)
+                .HasConstraintName("fk_contactaddress_permanentstate");
+
+            entity.HasOne(d => d.State).WithMany(p => p.ContactAddressStates)
+                .HasForeignKey(d => d.StateId)
+                .HasConstraintName("fk_contactaddress_state");
 
             entity.HasOne(d => d.User).WithMany(p => p.ContactAddressUsers)
                 .HasForeignKey(d => d.UserId)

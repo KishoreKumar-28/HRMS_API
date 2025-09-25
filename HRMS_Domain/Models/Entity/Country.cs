@@ -23,6 +23,10 @@ public partial class Country
 
     public virtual ICollection<BranchAddress> BranchAddresses { get; set; } = new List<BranchAddress>();
 
+    public virtual ICollection<ContactAddress> ContactAddressCountries { get; set; } = new List<ContactAddress>();
+
+    public virtual ICollection<ContactAddress> ContactAddressPermanentCountries { get; set; } = new List<ContactAddress>();
+
     public virtual User CreatedByNavigation { get; set; } = null!;
 
     public virtual User? EditedByNavigation { get; set; }
