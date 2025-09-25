@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Http.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Npgsql;
+using SendGrid.Helpers.Errors.Model;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -87,8 +88,8 @@ namespace HRMS_Domain.Utilities.ExceptionHandling
             UnauthorizedAccessException => HttpStatusCode.Unauthorized,
 
             // 403 Forbidden
-            SecurityException => HttpStatusCode.Forbidden,
-
+            SecurityException or ForbiddenException => HttpStatusCode.Forbidden,
+           
             // 404 Not Found
             KeyNotFoundException or FileNotFoundException or DirectoryNotFoundException => HttpStatusCode.NotFound,
 

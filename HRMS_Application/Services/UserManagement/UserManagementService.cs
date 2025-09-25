@@ -91,6 +91,9 @@ namespace HRMS_Application.Services.UserManagement
                 Email = u.Email,
                 EmployeeCode = u.EmployeeCode,
 
+                CompanyId = u.CompanyId,
+                CompanyName = u.Company?.Name,
+
                 RoleId = u.RoleId,
                 RoleName = u.Role?.RoleName,
 
@@ -140,7 +143,8 @@ namespace HRMS_Application.Services.UserManagement
                 RelievedDate = u.RelievedDate,
                 JoiningDate = u.JoiningDate,
                 ProbationMonths = u.ProbationMonths,
-                EmpTypeId = u.EmpTypeId
+                EmpTypeId = u.EmpTypeId,
+                EmpTypeName = u.EmpType?.EmpTypeName
             });
 
             return result;
