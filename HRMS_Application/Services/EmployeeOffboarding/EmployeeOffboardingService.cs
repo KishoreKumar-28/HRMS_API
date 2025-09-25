@@ -53,10 +53,9 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 CreatedAt = DateTime.UtcNow
             };
 
-            await _repository.AddAsync(offboard);
-            await _repository.SaveChangesAsync();
+           var createdRecord =  await _repository.CreateEmployeeOffboardAsync(offboard);
 
-            return new();
+            return createdRecord;
         }
 
         public async Task<IEnumerable<EmployeeOffboardDto>> GetOffboardingsAsync(int? empId, string? state)
@@ -87,8 +86,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 employeeOffboard.OffboardingStatus = OffboardingStatesConstants.Withdrawn;
                 employeeOffboard.UpdatedAt = DateTime.UtcNow;
 
-                await _repository.UpdateAsync(employeeOffboard);
-                await _repository.SaveChangesAsync();
+                await _repository.UpdateEmployeeOffboardAsync(employeeOffboard);
 
                 return true;
             }
@@ -127,8 +125,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 offboard.EditedBy = hrUserId;
                 offboard.UpdatedAt = DateTime.UtcNow;
 
-                await _repository.UpdateAsync(offboard);
-                await _repository.SaveChangesAsync();
+                await _repository.UpdateEmployeeOffboardAsync(offboard);
                 return true;
             }
 
@@ -144,11 +141,10 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             {
                 offboard.OffboardingStatus = OffboardingStatesConstants.Completed;
                 offboard.ExitInterviewRemarks = remarks;
-            offboard.EditedBy = hrUserId;
-            offboard.UpdatedAt = DateTime.UtcNow;
+                offboard.EditedBy = hrUserId;
+                offboard.UpdatedAt = DateTime.UtcNow;
 
-                await _repository.UpdateAsync(offboard);
-                await _repository.SaveChangesAsync();
+                await _repository.UpdateEmployeeOffboardAsync(offboard);
                 return true;
             }
             return false;
@@ -166,8 +162,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             offboard.EditedBy = hrUserId;
             offboard.UpdatedAt = DateTime.UtcNow;
 
-            await _repository.UpdateAsync(offboard);
-            await _repository.SaveChangesAsync();
+            await _repository.UpdateEmployeeOffboardAsync(offboard);
             return true;
         }
 
@@ -180,8 +175,8 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             offboard.EditedBy = adminUserId;
             offboard.UpdatedAt = DateTime.UtcNow;
 
-            await _repository.UpdateAsync(offboard);
-            await _repository.SaveChangesAsync();
+            await _repository.UpdateEmployeeOffboardAsync(offboard);
+
             return true;
         }
     }

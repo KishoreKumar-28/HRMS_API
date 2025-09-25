@@ -6,8 +6,7 @@ namespace HRMS_Infrastructure.Interfaces.EmployeeOffboarding
     {
         Task<EmployeeOffboardDto?> GetByIdAsync(long offboardId);
         Task<IEnumerable<EmployeeOffboardDto>> GetAllAsync(int? empId, string? state);
-        Task AddAsync(EmployeeOffboardDto entity);
-        Task UpdateAsync(EmployeeOffboardDto entity);
-        Task SaveChangesAsync();
+        Task<EmployeeOffboardDto> CreateEmployeeOffboardAsync(EmployeeOffboardDto employeeOffboardDto);
+        Task<EmployeeOffboardDto> UpdateEmployeeOffboardAsync(EmployeeOffboardDto employeeOffboardDto);
     }
 }
