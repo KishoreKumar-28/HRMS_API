@@ -1,53 +1,144 @@
 ﻿using HRMS_Application.Interfaces.EmployeeOffboarding;
+using HRMS_Domain.Constants;
+using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.EmployeeOffboarding;
+using HRMS_Domain.Models.Entity;
+using HRMS_Infrastructure.Interfaces.EmployeeOffboarding;
 
 namespace HRMS_Application.Services.EmployeeOffboarding
 {
     public class EmployeeOffboardingService : IEmployeeOffboardingService
     {
-        public Task<bool> ApproveAsync(long offboardId, ApprovalRequestDto request)
+        private readonly IEmployeeOffboardingRepository _repository;
+        private readonly HRMSDbContext _context;
+        public EmployeeOffboardingService(IEmployeeOffboardingRepository repository, HRMSDbContext context)
         {
-            throw new NotImplementedException();
+            _repository = repository;
+            _context = context;
         }
 
-        public Task<bool> FinalizeAsync(long offboardId, int hrUserId)
+        public async Task<EmployeeOffboardDto?> InitiateResignationAsync(InitiateResignationRequestDto request)
         {
-            throw new NotImplementedException();
+            var offboard = new EmployeeOffboardDto
+            {
+                EmpId = request.EmpId,
+                ResignationDate = request.ResignationDate,
+                RequestedEndDate = request.RequestedEndDate,
+                NoticeDays = request.NoticeDays,
+                EmploymentEndDate = request.RequestedEndDate ?? request.ResignationDate.AddDays(request.NoticeDays),
+                OffboardingStatus = OffboardingStatesConstants.Initiated,
+                Remarks = request.Remarks,
+                CreatedBy = request.CreatedBy,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            await _repository.AddAsync(offboard);
+            await _repository.SaveChangesAsync();
+
+            return new();
         }
 
-        public Task<bool> ForceCompleteAsync(long offboardId, int adminUserId)
+        public async Task<IEnumerable<EmployeeOffboardDto>> GetOffboardingsAsync(int? empId, string? state)
         {
-            throw new NotImplementedException();
+            var result = await _repository.GetAllAsync(empId, state);
+            return result;
         }
 
-        public Task<EmployeeOffboardDto?> GetByIdAsync(long offboardId)
+        public async Task<EmployeeOffboardDto?> GetByIdAsync(long offboardId)
         {
-            throw new NotImplementedException();
+            var employeeOffboard = await _repository.GetByIdAsync(offboardId);
+            return employeeOffboard;
         }
 
-        public Task<IEnumerable<EmployeeOffboardDto>> GetOffboardingsAsync(int? empId, string? state)
+        public async Task<bool> WithdrawResignationAsync(long offboardId, int empId)
         {
-            throw new NotImplementedException();
+            var employeeOffboard = await _repository.GetByIdAsync(offboardId);
+            if (employeeOffboard == null
+                || employeeOffboard.EmpId != empId
+                || employeeOffboard.OffboardingStatus != OffboardingStatesConstants.Initiated)
+                return false;
+
+            employeeOffboard.OffboardingStatus = OffboardingStatesConstants.Withdrawn;
+            employeeOffboard.UpdatedAt = DateTime.UtcNow;
+
+            await _repository.UpdateAsync(employeeOffboard);
+            await _repository.SaveChangesAsync();
+
+            return true;
         }
 
-        public Task<EmployeeOffboardDto?> InitiateResignationAsync(InitiateResignationRequestDto request)
+        public async Task<bool> ApproveAsync(long offboardId, ApprovalRequestDto request)
         {
-            throw new NotImplementedException();
+            var offboard = await _repository.GetByIdAsync(offboardId);
+            if (offboard == null) return false;
+
+            offboard.OffboardingStatus = request.IsApproved
+                ? OffboardingStatesConstants.Approved
+                : OffboardingStatesConstants.Rejected;
+
+            offboard.Remarks = request.Remarks;
+            offboard.UpdatedAt = DateTime.UtcNow;
+
+            await _repository.UpdateAsync(offboard);
+            await _repository.SaveChangesAsync();
+
+            return true;
         }
 
-        public Task<bool> SendRelievingLetterAsync(long offboardId, int hrUserId)
+        public async Task<bool> FinalizeAsync(long offboardId, int hrUserId)
         {
-            throw new NotImplementedException();
+            var offboard = await _repository.GetByIdAsync(offboardId);
+            if (offboard == null) return false;
+
+            offboard.OffboardingStatus = OffboardingStatesConstants.InProgress;
+            offboard.EditedBy = hrUserId;
+            offboard.UpdatedAt = DateTime.UtcNow;
+
+            await _repository.UpdateAsync(offboard);
+            await _repository.SaveChangesAsync();
+            return true;
         }
 
-        public Task<bool> SubmitExitInterviewAsync(long offboardId, string remarks, int hrUserId)
+        public async Task<bool> SubmitExitInterviewAsync(long offboardId, string remarks, int hrUserId)
         {
-            throw new NotImplementedException();
+            var offboard = await _repository.GetByIdAsync(offboardId);
+            if (offboard == null) return false;
+
+            offboard.ExitInterviewRemarks = remarks;
+            offboard.EditedBy = hrUserId;
+            offboard.UpdatedAt = DateTime.UtcNow;
+
+            await _repository.UpdateAsync(offboard);
+            await _repository.SaveChangesAsync();
+            return true;
         }
 
-        public Task<bool> WithdrawResignationAsync(long offboardId, int empId)
+        public async Task<bool> SendRelievingLetterAsync(long offboardId, int hrUserId)
         {
-            throw new NotImplementedException();
+            var offboard = await _repository.GetByIdAsync(offboardId);
+            if (offboard == null) return false;
+
+            offboard.RelievingLetterSentAt = DateTime.UtcNow;
+            offboard.EditedBy = hrUserId;
+            offboard.UpdatedAt = DateTime.UtcNow;
+
+            await _repository.UpdateAsync(offboard);
+            await _repository.SaveChangesAsync();
+            return true;
+        }
+
+        public async Task<bool> ForceCompleteAsync(long offboardId, int adminUserId)
+        {
+            var offboard = await _repository.GetByIdAsync(offboardId);
+            if (offboard == null) return false;
+
+            offboard.OffboardingStatus = OffboardingStatesConstants.Completed;
+            offboard.EditedBy = adminUserId;
+            offboard.UpdatedAt = DateTime.UtcNow;
+
+            await _repository.UpdateAsync(offboard);
+            await _repository.SaveChangesAsync();
+            return true;
         }
     }
 }
