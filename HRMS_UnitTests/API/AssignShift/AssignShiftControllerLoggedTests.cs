@@ -136,7 +136,7 @@ namespace HRMS_UnitTests.Application.AssignShift
             {
                 UserId = 10,
                 ShiftId = 200,
-                ShiftDate = baseDate
+                ShiftDate = baseDate 
             };
 
             try
