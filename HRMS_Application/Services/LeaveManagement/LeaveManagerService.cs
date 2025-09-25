@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Enums;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
@@ -130,23 +131,20 @@ namespace HRMS_Application.Services.LeaveManagement
                 return LeaveValidationResult.Invalid("Invalid leave range.");
 
             // Validate LeaveDayPart
-            if (!Enum.IsDefined(typeof(LeaveDayPart), fromLeaveDayPart) || (toLeaveDayPart.HasValue && !Enum.IsDefined(typeof(LeaveDayPart), toLeaveDayPart.Value)))
-                return LeaveValidationResult.Invalid("Invalid leave day parts.");
-
             // If FromLeaveDayPart is FirstHalf the startDate and endDate date should be the same
-            if (fromLeaveDayPart == (int)LeaveDayPart.FirstHalf && startDate != endDate)
+            if (fromLeaveDayPart == (int)LeaveDayPartConstants.FirstHalf && startDate != endDate)
             {
                 return LeaveValidationResult.Invalid("FirstHalf leave must be taken on the same day.");
             }
 
             // If FromLeaveDayPart is SecondHalf the toLeaveDayPart must be FirstHalf or Full Day
-            if (fromLeaveDayPart == (int)LeaveDayPart.SecondHalf && toLeaveDayPart.HasValue && toLeaveDayPart != (int)LeaveDayPart.FirstHalf && toLeaveDayPart != (int)LeaveDayPart.FullDay)
+            if (fromLeaveDayPart == (int)LeaveDayPartConstants.SecondHalf && toLeaveDayPart.HasValue && toLeaveDayPart != (int)LeaveDayPartConstants.FirstHalf && toLeaveDayPart != (int)LeaveDayPartConstants.FullDay)
             {
                 return LeaveValidationResult.Invalid("SecondHalf leave must be followed by FirstHalf or FullDay leave.");
             }
 
             // If FromLeaveDayPart is FullDay the toLeaveDayPart must be FirstHalf or FullDay
-            if (fromLeaveDayPart == (int)LeaveDayPart.FullDay && toLeaveDayPart.HasValue && toLeaveDayPart != (int)LeaveDayPart.FirstHalf && toLeaveDayPart != (int)LeaveDayPart.FullDay)
+            if (fromLeaveDayPart == (int)LeaveDayPartConstants.FullDay && toLeaveDayPart.HasValue && toLeaveDayPart != (int)LeaveDayPartConstants.FirstHalf && toLeaveDayPart != (int)LeaveDayPartConstants.FullDay)
             {
                 return LeaveValidationResult.Invalid("FullDay leave must be followed by FirstHalf or FullDay leave.");
             }
@@ -313,9 +311,9 @@ namespace HRMS_Application.Services.LeaveManagement
             // If leave is for a single day
             if (fromDate == toDate)
             {
-                if (fromLeaveDayPart == (int)LeaveDayPart.FullDay)
+                if (fromLeaveDayPart == (int)LeaveDayPartConstants.FullDay)
                     return 1.0m;
-                if (fromLeaveDayPart == (int)LeaveDayPart.FirstHalf || fromLeaveDayPart == (int)LeaveDayPart.SecondHalf)
+                if (fromLeaveDayPart == (int)LeaveDayPartConstants.FirstHalf || fromLeaveDayPart == (int)LeaveDayPartConstants.SecondHalf)
                     return 0.5m;
             }
             else
@@ -324,13 +322,13 @@ namespace HRMS_Application.Services.LeaveManagement
                 decimal days = (decimal)((toDate.ToDateTime(TimeOnly.MinValue) - fromDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1);
 
                 // Adjust for leave day parts
-                decimal firstDay = (fromLeaveDayPart == (int)LeaveDayPart.FullDay) ? 1.0m : 0.5m;
+                decimal firstDay = (fromLeaveDayPart == (int)LeaveDayPartConstants.FullDay) ? 1.0m : 0.5m;
                 decimal lastDay = 1.0m;
                 if (toLeaveDayPart.HasValue)
                 {
-                    if (toLeaveDayPart.Value == (int)LeaveDayPart.FullDay)
+                    if (toLeaveDayPart.Value == (int)LeaveDayPartConstants.FullDay)
                         lastDay = 1.0m;
-                    else if (toLeaveDayPart.Value == (int)LeaveDayPart.FirstHalf || toLeaveDayPart.Value == (int)LeaveDayPart.SecondHalf)
+                    else if (toLeaveDayPart.Value == (int)LeaveDayPartConstants.FirstHalf || toLeaveDayPart.Value == (int)LeaveDayPartConstants.SecondHalf)
                         lastDay = 0.5m;
                 }
                 // Subtract 2 (first and last day) and add their calculated values

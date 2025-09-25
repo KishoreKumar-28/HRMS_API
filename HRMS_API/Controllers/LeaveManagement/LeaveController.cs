@@ -1,7 +1,7 @@
 ﻿using HRMS_Application.Interfaces.LeaveManagement;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Enums;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
-using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Mvc;
@@ -160,12 +160,12 @@ namespace HRMS_API.Controllers.LeaveManagement
         [HttpGet("leavedaypart")]
         public IActionResult GetLeaveDayParts()
         {
-            var leaveDayParts = Enum.GetValues<LeaveDayPart>()
-                .Select(s => new
-                {
-                    Id = (int)s,
-                    Name = s.ToString()
-                });
+            var leaveDayParts = new[]
+            {
+                new { Id = LeaveDayPartConstants.FirstHalf, Name = "FirstHalf", Value = LeaveDayPartConstants.GetLeaveValue(LeaveDayPartConstants.FirstHalf) },
+                new { Id = LeaveDayPartConstants.SecondHalf, Name = "SecondHalf", Value = LeaveDayPartConstants.GetLeaveValue(LeaveDayPartConstants.SecondHalf) },
+                new { Id = LeaveDayPartConstants.FullDay, Name = "FullDay", Value = LeaveDayPartConstants.GetLeaveValue(LeaveDayPartConstants.FullDay) }
+            };
 
             return Ok(leaveDayParts);
         }
