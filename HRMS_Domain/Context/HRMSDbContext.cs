@@ -1728,7 +1728,6 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.MenuId).HasColumnType("json");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.MenuTransactionCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
@@ -1739,6 +1738,11 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.EditedBy)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_role_editedby");
+
+            entity.HasOne(d => d.Menu).WithMany(p => p.MenuTransactions)
+                .HasForeignKey(d => d.MenuId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_menu");
 
             entity.HasOne(d => d.Role).WithMany(p => p.MenuTransactions)
                 .HasForeignKey(d => d.RoleId)
