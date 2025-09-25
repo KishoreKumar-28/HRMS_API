@@ -16,16 +16,23 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
             _context = context;
         }
 
-        public async Task<EmployeeOffboardDto?> GetByIdAsync(long offboardId)
+        public async Task<EmployeeOffboardDto> GetByIdAsync(long offboardId)
         {
             return await _context.EmployeeOffboards
                                  .Where(eo => eo.OffboardId == offboardId)
                                  .Select(eo => new EmployeeOffboardDto
                                  {
-                                     EmpNoticeId = eo.EmpNoticeId,
-                                     EmpTypeId = eo.EmpTypeId,
+                                     OffboardId = eo.OffboardId,
+                                     EmpId = eo.EmpId,
+                                     ResignationDate = eo.ResignationDate,
+                                     RequestedEndDate = eo.RequestedEndDate,
                                      NoticeDays = eo.NoticeDays,
-
+                                     EmploymentEndDate = eo.EmploymentEndDate,
+                                     IsNoticeWaived = eo.IsNoticeWaived,
+                                     Remarks = eo.Remarks,
+                                     ExitInterviewRemarks = eo.ExitInterviewRemarks,
+                                     OffboardingStatus = eo.OffboardingStatus,
+                                     RelievingLetterSentAt = eo.RelievingLetterSentAt,
                                      IsActive = eo.IsActive,
                                      CreatedBy = eo.CreatedBy,
                                      EditedBy = eo.EditedBy,
@@ -34,7 +41,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                                      AuditId = eo.AuditId
                                  })
                                  .FirstOrDefaultAsync() ?? new();
-        }         
+        }
 
         public async Task<IEnumerable<EmployeeOffboardDto>> GetAllAsync(int? empId, string? state)
         {
@@ -48,7 +55,26 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
 
             return await query
                 .OrderByDescending(o => o.CreatedAt)
-                .Select(o => new EmployeeOffboardDto { /* map properties here */ })
+                .Select(eo => new EmployeeOffboardDto 
+                {
+                    OffboardId = eo.OffboardId,
+                    EmpId = eo.EmpId,
+                    ResignationDate = eo.ResignationDate,
+                    RequestedEndDate = eo.RequestedEndDate,
+                    NoticeDays = eo.NoticeDays,
+                    EmploymentEndDate = eo.EmploymentEndDate,
+                    IsNoticeWaived = eo.IsNoticeWaived,
+                    Remarks = eo.Remarks,
+                    ExitInterviewRemarks = eo.ExitInterviewRemarks,
+                    OffboardingStatus = eo.OffboardingStatus,
+                    RelievingLetterSentAt = eo.RelievingLetterSentAt,
+                    IsActive = eo.IsActive,
+                    CreatedBy = eo.CreatedBy,
+                    EditedBy = eo.EditedBy,
+                    CreatedAt = eo.CreatedAt,
+                    UpdatedAt = eo.UpdatedAt,
+                    AuditId = eo.AuditId
+                })
                 .ToListAsync();
         }
 
@@ -67,42 +93,51 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
-                var employeeNoticePeriod = new EmployeeNoticePeriod
+                var employeeOffboard = new EmployeeOffboard
                 {
-                    EmpTypeId = employeeNoticePeriodDto.EmpTypeId,
-                    NoticeDays = employeeNoticePeriodDto.NoticeDays,
-                    IsActive = employeeNoticePeriodDto.IsActive,
-                    CreatedBy = employeeNoticePeriodDto.CreatedBy,
+
+                    EmpId = employeeOffboardDto.EmpId,
+                    ResignationDate = employeeOffboardDto.ResignationDate,
+                    RequestedEndDate = employeeOffboardDto.RequestedEndDate,
+                    NoticeDays = employeeOffboardDto.NoticeDays,
+                    EmploymentEndDate = employeeOffboardDto.EmploymentEndDate,
+                    IsNoticeWaived = employeeOffboardDto.IsNoticeWaived,
+                    Remarks = employeeOffboardDto.Remarks,
+                    ExitInterviewRemarks = employeeOffboardDto.ExitInterviewRemarks,
+                    OffboardingStatus = employeeOffboardDto.OffboardingStatus,
+                    RelievingLetterSentAt = employeeOffboardDto.RelievingLetterSentAt,
+                    IsActive = employeeOffboardDto.IsActive,
+                    CreatedBy = employeeOffboardDto.CreatedBy,
                     CreatedAt = DateTime.UtcNow,
                 };
 
                 var auditLog = new AuditLog
                 {
-                    TableName = _context.Model.FindEntityType(typeof(EmployeeNoticePeriod))?.GetTableName(),
-                    RecordId = employeeNoticePeriod.EmpNoticeId.ToString(),
+                    TableName = _context.Model.FindEntityType(typeof(EmployeeOffboard))?.GetTableName(),
+                    RecordId = employeeOffboard.OffboardId.ToString(),
                     OldValue = null,
-                    NewValue = JsonSerializer.Serialize(employeeNoticePeriodDto),
-                    AuditInfo = $"Created Employee Notice Period",
-                    EditBy = employeeNoticePeriodDto.CreatedBy,
+                    NewValue = JsonSerializer.Serialize(employeeOffboard),
+                    AuditInfo = $"Created Employee Offboard",
+                    EditBy = employeeOffboard.CreatedBy,
                     EditedAt = DateTime.UtcNow
                 };
 
-                _context.EmployeeNoticePeriods.Add(employeeNoticePeriod);
+                _context.EmployeeOffboards.Add(employeeOffboard);
                 _context.AuditLogs.Add(auditLog);
 
                 await _context.SaveChangesAsync();
 
-                // Now that EmployeeNoticePeriodId is generated, update RecordId
-                auditLog.RecordId = employeeNoticePeriod.EmpNoticeId.ToString();
-                employeeNoticePeriod.AuditId = auditLog.AuditId;
+                // Now that EmployeeOffboardId is generated, update RecordId
+                auditLog.RecordId = employeeOffboard.OffboardId.ToString();
+                employeeOffboard.AuditId = auditLog.AuditId;
 
-                _context.EmployeeNoticePeriods.Update(employeeNoticePeriod);
+                _context.EmployeeOffboards.Update(employeeOffboard);
                 _context.AuditLogs.Update(auditLog);
                 await _context.SaveChangesAsync();
 
                 await transaction.CommitAsync();
 
-                var createdDto = await GetEmployeeNoticePeriodAsync(employeeNoticePeriodDto.EmpNoticeId);
+                var createdDto = await GetByIdAsync(employeeOffboard.OffboardId);
                 return createdDto;
             }
             catch
@@ -148,6 +183,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                 employeeOffboard.ExitInterviewRemarks = employeeOffboardDto.ExitInterviewRemarks;
                 employeeOffboard.OffboardingStatus = employeeOffboardDto.OffboardingStatus;
                 employeeOffboard.RelievingLetterSentAt = employeeOffboardDto.RelievingLetterSentAt;
+                employeeOffboard.IsActive = employeeOffboardDto.IsActive;
                 employeeOffboard.UpdatedAt = DateTime.UtcNow;
                 employeeOffboard.AuditId = auditLog.AuditId;
                 employeeOffboard.EditedBy = employeeOffboardDto.EditedBy;
@@ -166,7 +202,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                 await transaction.CommitAsync();
 
                 var updatedDto = await GetByIdAsync(employeeOffboardDto.OffboardId);
-                
+
                 return updatedDto;
             }
             catch
