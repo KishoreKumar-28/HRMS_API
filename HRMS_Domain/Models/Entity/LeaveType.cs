@@ -20,4 +20,12 @@ public partial class LeaveType
     public DateTime? UpdatedAt { get; set; }
 
     public long? AuditId { get; set; }
+
+    public virtual AuditLog? Audit { get; set; }
+
+    public virtual ICollection<LeaveEntitlement> LeaveEntitlements { get; set; } = new List<LeaveEntitlement>();
+
+    public virtual ICollection<LeavePolicy> LeavePolicies { get; set; } = new List<LeavePolicy>();
+
+    public virtual ICollection<LeaveTransaction> LeaveTransactions { get; set; } = new List<LeaveTransaction>();
 }

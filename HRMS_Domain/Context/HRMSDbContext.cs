@@ -1246,6 +1246,10 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.EmpTypeName).HasMaxLength(50);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.Audit).WithMany(p => p.EmployeeTypes)
+                .HasForeignKey(d => d.AuditId)
+                .HasConstraintName("fk_employeetypes_audit");
         });
 
         modelBuilder.Entity<Event>(entity =>
@@ -1545,6 +1549,25 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.TotalAllocated).HasPrecision(4, 1);
             entity.Property(e => e.TotalUsed).HasPrecision(4, 1);
+
+            entity.HasOne(d => d.Audit).WithMany(p => p.LeaveEntitlements)
+                .HasForeignKey(d => d.AuditId)
+                .HasConstraintName("fk_leaveentitlement_audit");
+
+            entity.HasOne(d => d.Emp).WithMany(p => p.LeaveEntitlements)
+                .HasForeignKey(d => d.EmpId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_leaveentitlement_user");
+
+            entity.HasOne(d => d.EmpType).WithMany(p => p.LeaveEntitlements)
+                .HasForeignKey(d => d.EmpTypeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_leaveentitlement_emptype");
+
+            entity.HasOne(d => d.LeaveType).WithMany(p => p.LeaveEntitlements)
+                .HasForeignKey(d => d.LeaveTypeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_leaveentitlement_leavetype");
         });
 
         modelBuilder.Entity<LeavePolicy>(entity =>
@@ -1561,6 +1584,20 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.MaxCarryForwardInMonths).HasDefaultValue((short)0);
             entity.Property(e => e.MonthlyCredit).HasPrecision(4, 1);
             entity.Property(e => e.YearlyLeaveLimit).HasPrecision(4, 1);
+
+            entity.HasOne(d => d.Audit).WithMany(p => p.LeavePolicies)
+                .HasForeignKey(d => d.AuditId)
+                .HasConstraintName("fk_leavepolicy_audit");
+
+            entity.HasOne(d => d.EmpType).WithMany(p => p.LeavePolicies)
+                .HasForeignKey(d => d.EmpTypeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_leavepolicy_emptype");
+
+            entity.HasOne(d => d.LeaveType).WithMany(p => p.LeavePolicies)
+                .HasForeignKey(d => d.LeaveTypeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_leavepolicy_leavetype");
         });
 
         modelBuilder.Entity<LeaveTransaction>(entity =>
@@ -1572,6 +1609,24 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.LeaveReason).HasMaxLength(200);
             entity.Property(e => e.NumberOfDays).HasPrecision(4, 1);
+
+            entity.HasOne(d => d.Audit).WithMany(p => p.LeaveTransactions)
+                .HasForeignKey(d => d.AuditId)
+                .HasConstraintName("fk_leavetransactions_audit");
+
+            entity.HasOne(d => d.Emp).WithMany(p => p.LeaveTransactionEmps)
+                .HasForeignKey(d => d.EmpId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_leavetransactions_user");
+
+            entity.HasOne(d => d.LeaveType).WithMany(p => p.LeaveTransactions)
+                .HasForeignKey(d => d.LeaveTypeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_leavetransactions_leavetype");
+
+            entity.HasOne(d => d.StatusChangedByNavigation).WithMany(p => p.LeaveTransactionStatusChangedByNavigations)
+                .HasForeignKey(d => d.StatusChangedBy)
+                .HasConstraintName("fk_leavetransactions_statuschangedby");
         });
 
         modelBuilder.Entity<LeaveType>(entity =>
@@ -1582,6 +1637,10 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.LeaveTypeName).HasMaxLength(50);
+
+            entity.HasOne(d => d.Audit).WithMany(p => p.LeaveTypes)
+                .HasForeignKey(d => d.AuditId)
+                .HasConstraintName("fk_leavetypes_audit");
         });
 
         modelBuilder.Entity<MaritalDatum>(entity =>
@@ -1728,7 +1787,6 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.MenuId).HasColumnType("json");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.MenuTransactionCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
@@ -1739,6 +1797,11 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.EditedBy)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_role_editedby");
+
+            entity.HasOne(d => d.Menu).WithMany(p => p.MenuTransactions)
+                .HasForeignKey(d => d.MenuId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_menu");
 
             entity.HasOne(d => d.Role).WithMany(p => p.MenuTransactions)
                 .HasForeignKey(d => d.RoleId)
@@ -2481,7 +2544,7 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasOne(d => d.EmpType).WithMany(p => p.Users)
                 .HasForeignKey(d => d.EmpTypeId)
-                .HasConstraintName("fk_users_employeetypes");
+                .HasConstraintName("fk_users_emptype");
 
             entity.HasOne(d => d.ReportingToNavigation).WithMany(p => p.InverseReportingToNavigation)
                 .HasForeignKey(d => d.ReportingTo)
