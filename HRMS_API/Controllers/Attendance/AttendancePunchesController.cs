@@ -5,6 +5,7 @@ using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
+using HRMS_Infrastructure.Interfaces.Attendance;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -33,6 +34,7 @@ namespace HRMS_API.Controllers.Attendance
     public sealed class AttendancePunchesController : ControllerBase
     {
         private readonly IAttendancePunchService _svc;
+        private readonly IAttendanceCalendarService _attendance;
         private readonly CurrentUserAccessor _me;
         private readonly PermissionSettings _permissions;
 
@@ -44,12 +46,14 @@ namespace HRMS_API.Controllers.Attendance
         /// <param name="permissions">Injected permission settings from configuration.</param>
         public AttendancePunchesController(
             IAttendancePunchService svc,
+            IAttendanceCalendarService attendance,
             CurrentUserAccessor me,
             IOptions<PermissionSettings> permissions)
         {
             _svc = svc;
             _me = me;
             _permissions = permissions.Value;
+            _attendance = attendance;
         }
 
         /// <summary>  
@@ -124,6 +128,18 @@ namespace HRMS_API.Controllers.Attendance
             var res = await _svc.GetMyDayTimelineAsync(uid, d, ct);
             return Ok(res);
         }
+
+        [HttpGet("calendar")]
+        public async Task<ActionResult<AttendanceCalendarDto>> GetMyCalendar(
+            [FromQuery] int month, [FromQuery] int year, CancellationToken ct)
+        {
+            var uid = _me.UserIdInt();
+            if (uid <= 0) throw new UnauthorizedAccessException("Invalid user token.");
+
+            var result = await _attendance.GetCalendarAsync(uid, year, month, ct);
+            return Ok(result);
+        }
+
 
         // --- helpers ---  
         private int RequireUserId()

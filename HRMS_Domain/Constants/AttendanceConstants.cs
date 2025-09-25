@@ -1,0 +1,20 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace HRMS_Domain.Constants
+{
+    public static class AttendanceConstants
+    {
+        public const string Present = "PRESENT";
+        public const string Absent = "ABSENT";
+        public const string Leave = "LEAVE";
+        public const string FirstHalf = "FIRST_HALF";
+        public const string SecondHalf = "SECOND_HALF";
+        public const string Holiday = "HOLIDAY";
+        public const string WeekOff = "WEEK_OFF";
+        public const string Today = "TODAY";
+    }
+}
