@@ -110,6 +110,18 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             return query;
         }
 
-
+        public async Task<IEnumerable<DrivingDatum>> GetByUserIdAsync(int userId, CancellationToken ct = default)
+        {
+            return await _dbContext.DrivingData
+                .AsNoTracking()
+                .Where(p => p.UserId == userId && p.IsActive == true) 
+                .Include(p => p.CreatedByNavigation)
+                .Include(p => p.EditedByNavigation)
+                .ToListAsync(ct);
+        }
+        public async Task<int> SaveChangesAsync(CancellationToken ct = default)
+        {
+            return await _dbContext.SaveChangesAsync(ct);
+        }
     }
 }

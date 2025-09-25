@@ -38,9 +38,7 @@ namespace HRMS_Domain.Configuration
     {
         public string ViewUsers { get; set; } = string.Empty;
         public string ManageUsers { get; set; } = string.Empty;
-
         public string ManageHr { get; set; } = string.Empty;
-
         public string ViewOwn { get; set; } = string.Empty;
     }
 }

@@ -25,5 +25,6 @@ namespace HRMS_Application.Interfaces.UserManagement
     int? branchId,
     int? departmentId,
     CancellationToken ct);
+        Task<bool> UpdateUserProfileImageAsync(int userId, string profileImageUrl, CancellationToken ct);
     }
 }

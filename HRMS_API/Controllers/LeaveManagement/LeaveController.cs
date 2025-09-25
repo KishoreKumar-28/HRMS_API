@@ -1,7 +1,6 @@
 ﻿using HRMS_Application.Interfaces.LeaveManagement;
-using HRMS_Domain.Enums;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
-using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Mvc;
@@ -139,16 +138,18 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <summary>
         /// Get Leave Statuses.
         /// </summary>
-        /// <returns>Leave Status</returns>
+        /// <returns>Leave Statuses with Id and Display Name</returns>
         [HttpGet("statuses")]
         public IActionResult GetLeaveStatuses()
         {
-            var statuses = Enum.GetValues<LeaveStatus>()
-                .Select(s => new
-                {
-                    Id = (int)s,
-                    Name = s.ToString()
-                });
+            var statuses = new[]
+            {
+                new { Id = LeaveStatusConstants.Pending, Name = LeaveStatusConstants.ToDisplayText(LeaveStatusConstants.Pending) },
+                new { Id = LeaveStatusConstants.Approved, Name = LeaveStatusConstants.ToDisplayText(LeaveStatusConstants.Approved) },
+                new { Id = LeaveStatusConstants.Rejected, Name = LeaveStatusConstants.ToDisplayText(LeaveStatusConstants.Rejected) },
+                new { Id = LeaveStatusConstants.Cancelled, Name = LeaveStatusConstants.ToDisplayText(LeaveStatusConstants.Cancelled) },
+                new { Id = LeaveStatusConstants.Withdrawn, Name = LeaveStatusConstants.ToDisplayText(LeaveStatusConstants.Withdrawn) }
+            };
 
             return Ok(statuses);
         }
@@ -160,12 +161,12 @@ namespace HRMS_API.Controllers.LeaveManagement
         [HttpGet("leavedaypart")]
         public IActionResult GetLeaveDayParts()
         {
-            var leaveDayParts = Enum.GetValues<LeaveDayPart>()
-                .Select(s => new
-                {
-                    Id = (int)s,
-                    Name = s.ToString()
-                });
+            var leaveDayParts = new[]
+            {
+                new { Id = LeaveDayPartConstants.FirstHalf, Name = "FirstHalf", Value = LeaveDayPartConstants.GetLeaveValue(LeaveDayPartConstants.FirstHalf) },
+                new { Id = LeaveDayPartConstants.SecondHalf, Name = "SecondHalf", Value = LeaveDayPartConstants.GetLeaveValue(LeaveDayPartConstants.SecondHalf) },
+                new { Id = LeaveDayPartConstants.FullDay, Name = "FullDay", Value = LeaveDayPartConstants.GetLeaveValue(LeaveDayPartConstants.FullDay) }
+            };
 
             return Ok(leaveDayParts);
         }
