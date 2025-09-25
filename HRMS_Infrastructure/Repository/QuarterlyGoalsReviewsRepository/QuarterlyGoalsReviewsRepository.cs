@@ -47,21 +47,26 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
                                r.YearRange == yearRange);
         }
 
-        public async Task<(IEnumerable<QuarterlyGoal> Goals, IEnumerable<QuarterlyReview> Reviews)>
-    GetCurrentYearGoalsAndReviewsAsync(int userId, CancellationToken cancellationToken = default)
+        public async Task<(IEnumerable<QuarterlyGoal> Goals, IEnumerable<QuarterlyReview> Reviews, 
+            IEnumerable<GoalKra> Kras, string CompanyName)> GetCurrentYearGoalsAndReviewsAsync(int userId, CancellationToken cancellationToken = default)
         {
             var currentYear = DateTime.UtcNow.Year;
 
-            // Get the user's companyId first
-            var companyId = await _context.Users
-                .Where(u => u.UserId == userId)
-                .Select(u => u.CompanyId)
-                .FirstOrDefaultAsync(cancellationToken);
+            // Get the user and company
+            var user = await _context.Users
+                .Include(u => u.Company)
+                .FirstOrDefaultAsync(u => u.UserId == userId, cancellationToken);
 
-            if (companyId == null)
-                return (Enumerable.Empty<QuarterlyGoal>(), Enumerable.Empty<QuarterlyReview>());
+            if (user == null || user.CompanyId == null)
+            {
+                return (Enumerable.Empty<QuarterlyGoal>(), Enumerable.Empty<QuarterlyReview>(),
+                        Enumerable.Empty<GoalKra>(), string.Empty);
+            }
 
-            // Fetch goals for the current year for the user's company
+            var companyId = user.CompanyId;
+            var companyName = user.Company?.Name ?? string.Empty;
+
+            // Fetch goals
             var goals = await _context.QuarterlyGoals
                 .AsNoTracking()
                 .Include(g => g.QidNavigation)
@@ -72,7 +77,7 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
                 .OrderBy(g => g.Qid)
                 .ToListAsync(cancellationToken);
 
-            // Fetch reviews for the current year for the user's company
+            // Fetch reviews
             var reviews = await _context.QuarterlyReviews
                 .AsNoTracking()
                 .Include(r => r.QidNavigation)
@@ -83,9 +88,16 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
                 .OrderBy(r => r.Qid)
                 .ToListAsync(cancellationToken);
 
-            return (goals, reviews);
-        }
+            // Fetch user KRAs (only for current year goals)
+            var goalIds = goals.Select(g => g.GoalId).ToList();
 
+            var kras = await _context.GoalKras
+                .Include(k => k.Status)
+                .Where(k => k.UserId == userId && k.IsActive == true && goalIds.Contains(k.GoalId))
+                .ToListAsync(cancellationToken);
+
+            return (goals, reviews, kras, companyName);
+        }
 
 
     }

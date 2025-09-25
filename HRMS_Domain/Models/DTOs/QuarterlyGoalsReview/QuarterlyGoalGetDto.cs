@@ -15,5 +15,7 @@ namespace HRMS_Domain.Models.DTOs.QuarterlyGoalsReview
         public bool? IsActive { get; set; }
         public string? QuarterTitle { get; set; }
         public string? CompanyId { get; set; }
+        public string? CompanyName { get; set; }
+        public string? StatusText { get; set; }
     }
 }

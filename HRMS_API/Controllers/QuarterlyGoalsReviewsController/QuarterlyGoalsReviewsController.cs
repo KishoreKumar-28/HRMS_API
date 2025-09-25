@@ -23,7 +23,15 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
         public async Task<IActionResult> GetCompanyGoalsAndReviews(int userId, CancellationToken ct)
         {
             var (goals, reviews) = await _service.GetCurrentYearGoalsAndReviewsAsync(userId, ct);
-            return Ok(new { Goals = goals, Reviews = reviews });
+            
+            if (!goals.Any() && !reviews.Any())
+                return NotFound("No goals or reviews found for the current year.");
+
+            return Ok(new
+            {
+                Goals = goals,
+                Reviews = reviews
+            });
         }
     }
 }
