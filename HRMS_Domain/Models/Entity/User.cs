@@ -59,6 +59,8 @@ public partial class User
 
     public int? EmpTypeId { get; set; }
 
+    public string? ProfileImage { get; set; }
+
     public virtual ICollection<AchievementType> AchievementTypeCreatedByNavigations { get; set; } = new List<AchievementType>();
 
     public virtual ICollection<AchievementType> AchievementTypeEditedByNavigations { get; set; } = new List<AchievementType>();

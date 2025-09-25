@@ -238,7 +238,7 @@ namespace HRMS_API.Extensions
             services.AddScoped<ICandidateScreeningRepo, CandidateScreeningRepo>();
             services.AddScoped<IEmployeeNoticePeriodRepository, EmployeeNoticePeriodRepository>();
             services.AddScoped<IEmployeeNoticePeriodService, EmployeeNoticePeriodService>();
-            
+            services.AddScoped<IUserPermissionValidator, UserPermissionValidator>();
 
             return services;
         }

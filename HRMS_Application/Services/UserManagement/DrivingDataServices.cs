@@ -103,7 +103,7 @@ namespace HRMS_Application.Services.UserManagement
             dto.HasLicense ??= false;
             if ((bool)!dto.HasLicense)
             {
-                return false;
+                return true;
             }
 
             var entity = new DrivingDatum

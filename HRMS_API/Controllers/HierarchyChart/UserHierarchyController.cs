@@ -42,5 +42,27 @@ namespace HRMS_API.Controllers.HierarchyChart
 
             return Ok(result);
         }
+        /// <summary>
+        /// Gets all users under the given user's manager, grouped team-wise.
+        /// If the given user is also a manager, their own team reports are included too.
+        /// </summary>
+        /// <param name="userId">The userId of the employee whose manager’s team structure is needed.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>
+        /// 200 OK with a list of teams and users,
+        /// 404 NotFound if no manager or users are found.
+        /// </returns>
+        [HttpGet("get-manager-teams-users")]
+        public async Task<IActionResult> GetManagerTeamsUsersAsync(
+            int userId,
+            CancellationToken ct)
+        {
+            var result = await _userHierarchyService.GetManagerAndTeamsAsync(userId, ct);
+
+            if (result == null)
+                return NotFound($"No teams or users found for userId={userId}");
+
+            return Ok(result);
+        }
     }
 }

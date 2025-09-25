@@ -1037,6 +1037,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.BankInfoId).UseIdentityAlwaysColumn();
             entity.Property(e => e.AccountName).HasMaxLength(100);
             entity.Property(e => e.AttachmentFilePath).HasMaxLength(250);
+            entity.Property(e => e.AttachmentFilePathName).HasMaxLength(250);
             entity.Property(e => e.BankAccountName).HasMaxLength(100);
             entity.Property(e => e.BankAccountNo).HasMaxLength(30);
             entity.Property(e => e.BranchName).HasMaxLength(100);
@@ -2430,6 +2431,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsConfirmed).HasDefaultValue(false);
             entity.Property(e => e.IsProbation).HasDefaultValue(false);
             entity.Property(e => e.Password).HasMaxLength(200);
+            entity.Property(e => e.ProfileImage).HasMaxLength(500);
             entity.Property(e => e.UserName).HasMaxLength(200);
 
             entity.HasOne(d => d.Branch).WithMany(p => p.Users)

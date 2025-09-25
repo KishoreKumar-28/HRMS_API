@@ -62,7 +62,7 @@ namespace HRMS_Application.Services.UserManagement
             dto.IsMember ??= false;
             if ((bool)!dto.IsMember)
             {
-                return false;
+                return true;
             }
 
 

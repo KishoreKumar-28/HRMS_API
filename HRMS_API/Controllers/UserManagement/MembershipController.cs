@@ -1,4 +1,5 @@
-﻿using HRMS_Application.Interfaces.UserManagement;
+﻿using HRMS_Application.Interfaces.Auth;
+using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Utilities.JWT;
@@ -19,11 +20,13 @@ namespace HRMS_API.Controllers.UserManagement
         private readonly IMembershipService _membershipService;
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _options;
-        public MembershipController(IMembershipService membershipService, CurrentUserAccessor user, IOptions<PermissionSettings> options)
+        private readonly IUserPermissionValidator _permissionValidator ;
+        public MembershipController(IMembershipService membershipService, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator userPermissionValidator)
         {
             _membershipService = membershipService;
             _user = user;
             _options = options.Value;
+            _permissionValidator = userPermissionValidator;
         }
         
         /// <summary>
@@ -43,20 +46,8 @@ namespace HRMS_API.Controllers.UserManagement
             {
                 return Unauthorized("Invalid user information in token.");
             }
-
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewUsers))
-            {
-                if (dto.UserId != userId)
-                {
-                    throw new ForbiddenException("You are only allowed to create membership data for your own account.");
-                }
-            }
-            else if (!await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers))
-            {
-                throw new ForbiddenException("You do not have permission to create membership data.");
-            }
-
-            dto.CreatedBy = _user.UserIdInt();
+            await _permissionValidator.ValidatePermissionAsync(userId, dto.UserId ?? 0, "membership data", "create", ct);
+            dto.CreatedBy = userId;
             if (!dto.CreatedBy.HasValue || dto.CreatedBy <= 0)
                 return BadRequest("CreatedBy is required.");
             var result = await _membershipService.CreateMembershipAsync(dto, ct);
@@ -78,19 +69,7 @@ namespace HRMS_API.Controllers.UserManagement
             {
                 return Unauthorized("Invalid user information in token.");
             }
-
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewUsers))
-            {
-                if (dto.UserId != userId)
-                {
-                    throw new ForbiddenException("You are only allowed to update membership data for your own account.");
-                }
-            }
-            else if (!await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers))
-            {
-                throw new ForbiddenException("You do not have permission to update membership data.");
-            }
-
+            await _permissionValidator.ValidatePermissionAsync(userId, dto.UserId ?? 0, "membership data", "update", ct);
             dto.EditedBy = _user.UserIdInt();
 
             try
@@ -167,18 +146,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return Unauthorized("Invalid user information in token.");
             }
 
-            if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewUsers))
-            {
-                if (userId != loguserId)
-                {
-                    throw new ForbiddenException("You are only allowed to view membership data for your own account.");
-                }
-            }
-            else if (!await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageUsers))
-            {
-                throw new ForbiddenException("You do not have permission to view membership data.");
-            }
-
+            await _permissionValidator.ValidatePermissionAsync(loguserId, userId ?? 0, "membership data", "view", ct);
             var result = await _membershipService.GetMembershipDataListPagedAsync(
                 searchText,
                 userId,

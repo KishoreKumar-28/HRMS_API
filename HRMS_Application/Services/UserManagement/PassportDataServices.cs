@@ -107,7 +107,7 @@ namespace HRMS_Application.Services.UserManagement
             dto.HasPassport ??= false;
             if ((bool)!dto.HasPassport)
             {
-                return false;
+                return true;
             }
 
             var entity = new PassportDatum
