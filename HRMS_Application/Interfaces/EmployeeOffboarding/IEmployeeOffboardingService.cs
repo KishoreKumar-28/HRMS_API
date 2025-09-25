@@ -4,7 +4,7 @@ namespace HRMS_Application.Interfaces.EmployeeOffboarding
 {
     public interface IEmployeeOffboardingService
     {
-        Task<EmployeeOffboardDto?> InitiateResignationAsync(InitiateResignationRequestDto request);
+        Task<EmployeeOffboardDto?> InitiateResignationAsync(InitiateResignationRequestDto request, int createdBy);
         Task<IEnumerable<EmployeeOffboardDto>> GetOffboardingsAsync(int? empId, string? state);
         Task<EmployeeOffboardDto?> GetByIdAsync(long offboardId);
         Task<bool> WithdrawResignationAsync(long offboardId, int empId);

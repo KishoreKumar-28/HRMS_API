@@ -36,7 +36,8 @@ namespace HRMS_API.Controllers.EmpoyeeOffboarding
         [HttpPost]
         public async Task<IActionResult> Initiate([FromBody] InitiateResignationRequestDto request)
         {
-            var result = await _service.InitiateResignationAsync(request);
+            var createdBy = _user.UserIdInt();
+            var result = await _service.InitiateResignationAsync(request, createdBy);
             return result == null ? BadRequest("Could not initiate resignation") : Ok(result);
         }
 

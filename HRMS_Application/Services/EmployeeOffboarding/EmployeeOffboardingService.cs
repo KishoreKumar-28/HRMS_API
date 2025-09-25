@@ -9,25 +9,46 @@ namespace HRMS_Application.Services.EmployeeOffboarding
     public class EmployeeOffboardingService : IEmployeeOffboardingService
     {
         private readonly IEmployeeOffboardingRepository _repository;
+        private readonly IEmployeeNoticePeriodService _noticePeriodService;
         private readonly HRMSDbContext _context;
-        public EmployeeOffboardingService(IEmployeeOffboardingRepository repository, HRMSDbContext context)
+        public EmployeeOffboardingService(IEmployeeOffboardingRepository repository, HRMSDbContext context,IEmployeeNoticePeriodService noticePeriodService)
         {
             _repository = repository;
             _context = context;
+            _noticePeriodService = noticePeriodService;
         }
 
-        public async Task<EmployeeOffboardDto?> InitiateResignationAsync(InitiateResignationRequestDto request)
+        public async Task<EmployeeOffboardDto?> InitiateResignationAsync(InitiateResignationRequestDto request, int createdBy)
         {
+            // Get Current UTC DateTime and convert to Date only
+            var currentDate = DateOnly.FromDateTime(DateTime.UtcNow);
+
+            // Check if an active offboarding process already exists for the employee
+            var existingOffboard = await _repository.GetAllAsync(request.EmpId, null);
+
+            if (existingOffboard.Any(o => o.OffboardingStatus != OffboardingStatesConstants.Withdrawn &&
+                                          o.OffboardingStatus != OffboardingStatesConstants.Rejected &&
+                                          o.OffboardingStatus != OffboardingStatesConstants.Completed))
+            {
+                // An active offboarding process exists
+                return null;
+            }
+            // Get employee notice period from context (assuming Employee entity has NoticePeriod property)
+            var noticePeriod = await _noticePeriodService.GetEmployeeNoticePeriodAsync(empTypeId: request.EmpId);
+
+            // Calculate EmploymentEndDate based on NoticeDays if not provided
+            var EmploymentEndDate = currentDate.AddDays(noticePeriod.NoticeDays);
+
             var offboard = new EmployeeOffboardDto
             {
                 EmpId = request.EmpId,
-                ResignationDate = request.ResignationDate,
-                RequestedEndDate = request.RequestedEndDate,
-                NoticeDays = request.NoticeDays,
-                EmploymentEndDate = request.RequestedEndDate ?? request.ResignationDate.AddDays(request.NoticeDays),
+                ResignationDate = currentDate,
+                RequestedEndDate = null,
+                NoticeDays = noticePeriod.NoticeDays,
+                EmploymentEndDate = EmploymentEndDate,
                 OffboardingStatus = OffboardingStatesConstants.Initiated,
                 Remarks = request.Remarks,
-                CreatedBy = request.CreatedBy,
+                CreatedBy = createdBy,
                 CreatedAt = DateTime.UtcNow
             };
 
@@ -82,7 +103,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             if (offboard.OffboardingStatus == OffboardingStatesConstants.Initiated
             || offboard.OffboardingStatus == OffboardingStatesConstants.UnderApproval)
             {
-                offboard.OffboardingStatus = request.IsApproved
+                offboard.OffboardingStatus = request.Decision == OffboardingStatesConstants.Approved
                 ? OffboardingStatesConstants.Approved
                 : OffboardingStatesConstants.Rejected;
 
