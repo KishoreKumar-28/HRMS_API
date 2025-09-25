@@ -33,10 +33,11 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 // An active offboarding process exists
                 return null;
             }
-            // Get employee notice period from context (assuming Employee entity has NoticePeriod property)
-            var noticePeriod = await _noticePeriodService.GetEmployeeNoticePeriodAsync(empTypeId: request.EmpId);
 
-            // Calculate EmploymentEndDate based on NoticeDays if not provided
+            // Get employee notice period 
+            var noticePeriod = await _noticePeriodService.GetEmployeeNoticePeriodByEmpIdAsync(request.EmpId);
+
+            // Calculate EmploymentEndDate based on NoticeDays
             var EmploymentEndDate = currentDate.AddDays(noticePeriod.NoticeDays);
 
             var offboard = new EmployeeOffboardDto
