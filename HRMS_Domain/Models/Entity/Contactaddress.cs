@@ -11,11 +11,11 @@ public partial class ContactAddress
 
     public string? Address { get; set; }
 
-    public int? CountryId { get; set; }
+    public short? CountryId { get; set; }
 
-    public int? StateId { get; set; }
+    public short? StateId { get; set; }
 
-    public int? CityId { get; set; }
+    public short? CityId { get; set; }
 
     public string? CityOthers { get; set; }
 
@@ -27,11 +27,11 @@ public partial class ContactAddress
 
     public string? PermanentAddress { get; set; }
 
-    public int? PermanentCountryId { get; set; }
+    public short? PermanentCountryId { get; set; }
 
-    public int? PermanentStateId { get; set; }
+    public short? PermanentStateId { get; set; }
 
-    public int? PermanentCityId { get; set; }
+    public short? PermanentCityId { get; set; }
 
     public string? PermanentCityOthers { get; set; }
 
@@ -49,9 +49,21 @@ public partial class ContactAddress
 
     public bool? IsActive { get; set; }
 
+    public virtual City? City { get; set; }
+
+    public virtual Country? Country { get; set; }
+
     public virtual User? CreatedByNavigation { get; set; }
 
     public virtual User? EditedByNavigation { get; set; }
+
+    public virtual City? PermanentCity { get; set; }
+
+    public virtual Country? PermanentCountry { get; set; }
+
+    public virtual State? PermanentState { get; set; }
+
+    public virtual State? State { get; set; }
 
     public virtual User User { get; set; } = null!;
 }

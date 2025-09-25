@@ -516,6 +516,92 @@ namespace HRMS_Application.Services.UserManagement
             return true;
         }
 
+        public async Task<UserContactFamilyDto?> GetUserContactAndFamilyAsync(int userId, CancellationToken ct)
+        {
+            var contact = await _userManagement.GetUserContactAsync(userId, ct);
+            var family = await _userManagement.GetUserFamilyAsync(userId, ct);
+
+            if (contact == null && !family.Any())
+                return null;
+
+            return new UserContactFamilyDto
+            {
+                Contact = contact == null ? null : new ContactAddressGetDto
+                {
+                    Address = contact.Address,
+                    City = contact.City?.CityName ?? contact.CityOthers,
+                    PinCode = contact.PinCode,
+                    State = contact.State?.StateName ?? string.Empty,
+                    Country = contact.Country?.CountryName ?? string.Empty,
+                    MobileNo = contact.MobileNo,
+
+                    PermanentAddress = contact.PermanentAddress,
+                    PermanentCity = contact.PermanentCity?.CityName?? contact.PermanentCityOthers,
+                    PermanentPinCode = contact.PermanentPinCode,
+                    PermanentState = contact.PermanentState?.StateName?? string.Empty,
+                    PermanentCountry = contact.PermanentCountry?.CountryName ?? string.Empty
+                },
+                FamilyMembers = family.Select(f => new FamilyMemberGetDto
+                {
+                    MemberName = f.MemberName,
+                    Relationship = f.Relationship,
+                    DateOfBirth = f.DateOfBirth,
+                    Occupation = f.Occupation,
+                    IncomePerAnnum = f.IncomePerAnnum,
+                    NomineeForPf = f.NomineeForPf,
+                    PfSharePercentage = f.PfsharePercentage,
+                    NomineeForGratuity = f.NomineeForGratuity,
+                    GratuitySharePercentage = f.GratuitySharePercentage,
+                    IsDependent = f.StatusId == 1 // or map properly from Status table
+                }).ToList()
+            };
+        }
+        public async Task<UserSkillProfileDto?> GetUserSkillProfileAsync(int userId, CancellationToken ct)
+        {
+            var languages = await _userManagement.GetLanguageSkillsAsync(userId, ct);
+            var coreSkills = await _userManagement.GetCoreSkillsAsync(userId, ct);
+            var memberships = await _userManagement.GetMembershipsAsync(userId, ct);
+            var achievements = await _userManagement.GetAchievementsAsync(userId, ct);
+
+            if (!languages.Any() && !coreSkills.Any() && !memberships.Any() && !achievements.Any())
+                return null;
+
+            return new UserSkillProfileDto
+            {
+                Languages = languages.Select(l => new LanguageSkillDto
+                {
+                    LanguageName = l.Language.LanguageName,
+                    CanRead = (bool)l.Read,
+                    CanWrite = (bool)l.Write,
+                    CanSpeak = (bool)l.Speak
+                }),
+                CoreSkills = coreSkills.Select(c => new CoreSkillDto
+                {
+                    SkillName = c.SkillName,
+                    Notes = c.Notes,
+                    LevelOfProficiency = c.LevelOfProficiency
+                }),
+                Memberships = memberships.Select(m => new MembershipGetDto
+                {
+                    IsMember = m.IsMember,
+                    Name = m.Name,
+                    MembershipNo = m.MembershipNo,
+                    Category = m.Category,
+                    SubCategory = m.SubCategory,
+                    MembershipFrom = m.MembershipFrom,
+                    TenureYears = m.MembershipTenureYears,
+                    TenureMonths = m.MembershipTenureMonths,
+                    Notes = m.Notes
+                }),
+                Achievements = achievements.Select(a => new AchievementDto
+                {
+                    Achievement = a.Achievement,
+                    AchievementType = a.AchievementType.TypeName,
+                    Notes = a.Notes,
+                    AchievementApplicable = a.AchievementApplicable
+                })
+            };
+        }
 
     }
 }
