@@ -24,8 +24,7 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
         }
 
         public async Task AddCoreSkill(CoreSkillsDto dto, int userId, CancellationToken ct = default)
-        {
-            Guard.NotNull(dto, nameof(dto));
+        {         
             Guard.Positive(userId, nameof(userId));
 
             // Fetch Pending status dynamically

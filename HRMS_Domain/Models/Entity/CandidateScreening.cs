@@ -65,9 +65,13 @@ public partial class CandidateScreening
 
     public bool? IsSelected { get; set; }
 
+    public short? DepartmentId { get; set; }
+
     public virtual User? ApprovedByNavigation { get; set; }
 
     public virtual User CreatedByNavigation { get; set; } = null!;
+
+    public virtual Department? Department { get; set; }
 
     public virtual User? EditedByNavigation { get; set; }
 
