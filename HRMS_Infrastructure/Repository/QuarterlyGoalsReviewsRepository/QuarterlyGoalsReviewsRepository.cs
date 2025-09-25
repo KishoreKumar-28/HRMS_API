@@ -46,5 +46,61 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
                                r.QidNavigation.CompanyId == companyId &&
                                r.YearRange == yearRange);
         }
+
+        public async Task<(IEnumerable<QuarterlyGoal> Goals, IEnumerable<QuarterlyReview> Reviews, 
+            IEnumerable<GoalKra> Kras, string CompanyName)> GetCurrentYearGoalsAndReviewsAsync(int userId, CancellationToken cancellationToken = default)
+        {
+            var currentYear = DateTime.UtcNow.Year;
+
+            // Get the user and company
+            var user = await _context.Users
+                .Include(u => u.Company)
+                .FirstOrDefaultAsync(u => u.UserId == userId, cancellationToken);
+
+            if (user == null || user.CompanyId == null)
+            {
+                return (Enumerable.Empty<QuarterlyGoal>(), Enumerable.Empty<QuarterlyReview>(),
+                        Enumerable.Empty<GoalKra>(), string.Empty);
+            }
+
+            var companyId = user.CompanyId;
+            var companyName = user.Company?.Name ?? string.Empty;
+
+            // Fetch goals
+            var goals = await _context.QuarterlyGoals
+                .AsNoTracking()
+                .Include(g => g.QidNavigation)
+                .Where(g => g.IsActive == true &&
+                            g.QidNavigation.CompanyId == companyId &&
+                            ((g.CreatedAt.HasValue && g.CreatedAt.Value.Year == currentYear) ||
+                             g.YearRange.Contains(currentYear.ToString())))
+                .OrderBy(g => g.Qid)
+                .ToListAsync(cancellationToken);
+
+            // Fetch reviews
+            var reviews = await _context.QuarterlyReviews
+                .AsNoTracking()
+                .Include(r => r.QidNavigation)
+                .Where(r => r.IsActive == true &&
+                            r.QidNavigation.CompanyId == companyId &&
+                            ((r.CreatedAt.HasValue && r.CreatedAt.Value.Year == currentYear) ||
+                             r.YearRange.Contains(currentYear.ToString())))
+                .OrderBy(r => r.Qid)
+                .ToListAsync(cancellationToken);
+
+            // Fetch user KRAs (only for current year goals)
+            var goalIds = goals.Select(g => g.GoalId).ToList();
+
+            var kras = await _context.GoalKras
+                .Include(k => k.Status)
+                .Where(k => k.UserId == userId && k.IsActive == true && goalIds.Contains(k.GoalId))
+                .ToListAsync(cancellationToken);
+
+            return (goals, reviews, kras, companyName);
+        }
+
+
     }
+
+
 }

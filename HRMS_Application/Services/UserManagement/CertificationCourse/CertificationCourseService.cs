@@ -30,11 +30,7 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
         }
 
         public async Task AddCertificationCourse(CertificationCourseDto dto, int userId, CancellationToken cancellationToken = default)
-        {
-            if (dto == null)
-            {
-                throw new ArgumentNullException(nameof(dto));
-            }
+        {           
            
             if (string.IsNullOrWhiteSpace(dto.CertificationCourseName))
                 throw new ArgumentException("Certification course name cannot be empty or whitespace.");
