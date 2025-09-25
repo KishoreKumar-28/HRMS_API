@@ -32,6 +32,10 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
     int pageSize = 10,
     CancellationToken ct = default);
         Task SaveAsync(CancellationToken ct = default);
+        Task<bool> ApproveWholeCandidateAsync(
+      CandidateScreening candidate,
+      User? userToCreate = null,
+      CancellationToken ct = default);
 
     }
 }

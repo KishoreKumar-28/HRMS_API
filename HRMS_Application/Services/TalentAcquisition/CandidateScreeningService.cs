@@ -1,10 +1,16 @@
-﻿using HRMS_Application.Interfaces.TalentAcquisition;
+﻿using Azure.Core;
+using HRMS_Application.Interfaces.TalentAcquisition;
+using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Models.DTOs.TalentAcquisition;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.TalentAcquisition;
+using HRMS_Infrastructure.Interfaces.UserManagement;
+using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
 
 namespace HRMS_Application.Services.TalentAcquisition
@@ -13,11 +19,15 @@ namespace HRMS_Application.Services.TalentAcquisition
     {
         private readonly ICandidateScreeningRepo _candidateRepo;
         private readonly IAuditRepository _auditRepo;
+        private readonly CurrentUserAccessor _currentUser;
+      private readonly IUserManagementService _userManagementService;
 
-        public CandidateScreeningService(ICandidateScreeningRepo candidateRepo, IAuditRepository auditRepo)
+        public CandidateScreeningService(ICandidateScreeningRepo candidateRepo, IAuditRepository auditRepo, CurrentUserAccessor currentUser, IUserManagementService userManagementService)
         {
             _candidateRepo = candidateRepo;
             _auditRepo = auditRepo;
+            _currentUser = currentUser;
+            _userManagementService = userManagementService;
         }
 
         public async Task<PagedResult<CandidateScreeningDto>> GetCandidateListAsync(
@@ -150,6 +160,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 Gender = dto.Gender,
                 Dob = dto.Dob,
                 EmailId = dto.EmailId,
+                DepartmentId=dto.DepartmentId,
                 ContactNumber = dto.ContactNumber,
                 HighestQualification = dto.HighestQualification,
                 Specialization = dto.Specialization,
@@ -195,6 +206,7 @@ namespace HRMS_Application.Services.TalentAcquisition
             entity.UploadResume = dto.UploadResume;
             entity.WorkforceId = dto.WorkforceId;
             entity.CandidateName = dto.CandidateName;
+            entity.DepartmentId = dto.DepartmentId;
             entity.Gender = dto.Gender;
             entity.Dob = dto.Dob;
             entity.EmailId = dto.EmailId;
@@ -330,5 +342,66 @@ namespace HRMS_Application.Services.TalentAcquisition
 
             return true;
         }
+
+        public async Task<ApprovalResponse> ApproveWholeCandidateAsync(
+     int loggedInUserId,
+     CandidateWholeApprovalRequest request,
+     CancellationToken ct = default)
+        {
+            var candidate = await _candidateRepo.GetByIdAsync(request.CandidateId, ct);
+            if (candidate == null)
+
+                return new ApprovalResponse { Success = false, Message = "Candidate not found" };
+
+            if (candidate.IsSelected.HasValue)
+            {
+                return new ApprovalResponse
+                {
+                    Success = false,
+                    Message = "You have already approved/rejected this candidate"
+                };
+            }
+
+            candidate.IsSelected = request.IsSelelected;
+            candidate.EditedBy = loggedInUserId;
+            candidate.EditedAt = DateTime.UtcNow;
+
+            User? userToCreate = null;
+
+            if (request.IsSelelected == true)
+            {
+                var companyId = _currentUser.CompanyId();
+                var hashedPassword = BCrypt.Net.BCrypt.HashPassword("Welcome@123");
+
+                userToCreate = new User
+                {
+                    UserName = candidate.CandidateName,
+                    Email = candidate.EmailId,
+                    DepartmentId=candidate.DepartmentId,
+                    Password = hashedPassword,
+                    EmpTypeId = 7,
+                    CompanyId = companyId,
+                    IsConfirmed = false,
+                    IsProbation = true,
+                    JoiningDate = DateOnly.FromDateTime(DateTime.UtcNow),
+                    CreatedBy = loggedInUserId,
+                    CreatedAt = DateTime.UtcNow,
+                    IsActive = true
+                };
+            }
+
+            var result = await _candidateRepo.ApproveWholeCandidateAsync(candidate, userToCreate, ct);
+
+            return new ApprovalResponse
+            {
+                Success = result,
+                Message = request.IsSelelected ? "Candidate approved successfully" : "Candidate rejected successfully"
+            };
+        }
+
+
+
     }
+
 }
+

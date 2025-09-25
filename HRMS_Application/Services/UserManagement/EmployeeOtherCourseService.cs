@@ -207,7 +207,7 @@ namespace HRMS_Application.Services.UserManagement
                 entity.CourseId.ToString(),
                 oldValue: oldSnapshot,
                 newValue: entity,
-                reasonText: "Updated employee other course",
+               dto.ReasonToEdit,
                 userId,
                 ct);
 

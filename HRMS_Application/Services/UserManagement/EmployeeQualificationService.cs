@@ -199,7 +199,7 @@ namespace HRMS_Application.Services.UserManagement
                 entity.QualificationId.ToString(),
                 oldValue: null,
                 newValue: entity,
-                reasonText: "Created new employee other course",
+               dto.ReasonToEdit ?? "Employee Qualification Updated",
                 userId,
                 ct);
 

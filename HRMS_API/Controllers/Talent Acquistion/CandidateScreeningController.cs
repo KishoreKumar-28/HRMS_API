@@ -112,5 +112,22 @@ namespace HRMS_API.Controllers.TalentAcquisition
 
             return Ok(new { Message = "Candidate approved successfully" });
         }
+        [HttpPost("overall-approve")]
+        public async Task<IActionResult> ApproveOverallCandidate([FromBody] CandidateWholeApprovalRequest request, CancellationToken ct)
+        {
+            if (request == null || request.CandidateId <= 0)
+                return BadRequest(new { message = "Invalid request" });
+
+            if (!int.TryParse(_user.UserId, out int loggedInUserId))
+                return Unauthorized(new { message = "Invalid user in token." });
+
+            var response = await _service.ApproveWholeCandidateAsync(loggedInUserId, request, ct);
+
+            if (!response.Success)
+                return BadRequest(new { message = response.Message });
+
+            return Ok(new { message = response.Message });
+        }
+
     }
 }

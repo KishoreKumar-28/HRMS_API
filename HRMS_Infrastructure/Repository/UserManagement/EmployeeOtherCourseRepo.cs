@@ -31,8 +31,8 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             var query = _hRMSDbContext.EmployeeOtherCourses
                 .Include(c => c.CreatedByNavigation)
                 .Include(c => c.EditedByNavigation)
-                .Include(c => c.Status) // 👈 Include Status
-                .AsQueryable();
+                 .Include(c => c.StatusNavigation)
+                 .AsQueryable();
 
             if (userId.HasValue)
                 query = query.Where(c => c.UserId == userId.Value);

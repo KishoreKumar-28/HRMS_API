@@ -23,9 +23,7 @@ public partial class AssignShift
 
     public long? ReasonId { get; set; }
 
-    public DateTime EffectiveFrom { get; set; }
-
-    public DateTime EffectiveTo { get; set; }
+    public DateTime ShiftDate { get; set; }
 
     public virtual User CreatedByNavigation { get; set; } = null!;
 

@@ -210,9 +210,8 @@ namespace HRMS_Application.Services.UserManagement
                 entity.FamilyId.ToString(),
                 oldSnapshot,
                 entity,
-               reasonText: "Updated employee family record",
-                userId,
-                ct
+               dto.ReasonToEdit ?? "Employee Family Details Updated",   
+                userId
             );
 
             entity.ReasonId = reasonId;
