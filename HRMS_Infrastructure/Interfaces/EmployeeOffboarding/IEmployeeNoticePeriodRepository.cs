@@ -1,4 +1,4 @@
-﻿using HRMS_Domain.Models.DTOs;
+﻿using HRMS_Domain.Models.DTOs.EmployeeOffboarding;
 
 namespace HRMS_Infrastructure.Interfaces.EmployeeOffboarding
 {

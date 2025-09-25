@@ -1,5 +1,5 @@
 ﻿using HRMS_Application.Interfaces.EmployeeOffboarding;
-using HRMS_Domain.Models.DTOs;
+using HRMS_Domain.Models.DTOs.EmployeeOffboarding;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Mvc;
 
