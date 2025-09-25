@@ -77,30 +77,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement.EmployeeAchievementRepos
 
             await transaction.CommitAsync(cancellationToken);
         }
-
-        public async Task<(IEnumerable<EmployeeAchievement> Items, int TotalCount)> GetEmployeeAchievements(int userId, int? achievementId, int pageNumber, int pageSize, CancellationToken cancellationToken = default)
-        {
-            var query = _context.EmployeeAchievements.Include(e => e.CreatedByNavigation).Include(e => e.EditedByNavigation).Include(e => e.Status).Include(e => e.AchievementType)
-            .Where(a => a.IsActive == true && a.UserId == userId);
-
-            if (achievementId.HasValue && achievementId.Value > 0)
-                query = query.Where(a => a.AchievementId == achievementId.Value);
-
-            if (achievementId.HasValue && achievementId.Value > 0)
-            {
-                query = query.Where(a => a.AchievementId == achievementId.Value);
-            }
-
-            var totalCount = await query.CountAsync(cancellationToken);
-
-            var items = await query
-                .OrderByDescending(a => a.CreatedAt)
-                .Skip((pageNumber - 1) * pageSize)
-                .Take(pageSize)
-                .ToListAsync(cancellationToken);
-
-            return (items, totalCount);
-        }
+        
 
         public async Task DeleteEmployeeAchievement(EmployeeAchievement achievement, int userId, CancellationToken cancellationToken = default)
         {
@@ -131,40 +108,56 @@ namespace HRMS_Infrastructure.Repository.UserManagement.EmployeeAchievementRepos
             await transaction.CommitAsync(cancellationToken);
         }
 
-        // HR use
-        public async Task<IEnumerable<EmployeeAchievement>>GetEmployeeAchievementsByStatus(int? achievementId, int statusId, int userId, CancellationToken cancellationToken = default)
+        // HR use and own use
+        public async Task<(IEnumerable<EmployeeAchievement> Items, int TotalCount)> GetEmployeeAchievementsAsync(
+    int userId,
+    int? achievementId = null,
+    int? targetUserId = null,
+    string? searchText = null,
+    int? pageNo = 1,
+    int? pageSize = 10,
+    CancellationToken cancellationToken = default)
         {
-            var status = await _context.Statuses
-                .FirstOrDefaultAsync(s => s.StatusId == statusId && s.IsActive == true, cancellationToken);
+            var query = _context.EmployeeAchievements
+                .AsNoTracking()
+                .Include(a => a.CreatedByNavigation)
+                .Include(a => a.EditedByNavigation)
+                .Include(a => a.AchievementType)
+                .Include(a => a.User)
+                .Where(a => a.IsActive == true);
 
-            if (status == null)
+            // HR can pass targetUserId; otherwise restrict to caller
+            if (targetUserId.HasValue && targetUserId.Value > 0)
             {
-                throw new ArgumentException($"Invalid StatusId: {statusId}. Allowed values must exist in Statuses table.");
+                query = query.Where(a => a.UserId == targetUserId.Value);
             }
-
-            if (status.StatusAction == "Pending")
+            else
             {
-                // custom logic for pending if required
+                query = query.Where(a => a.UserId == userId);
             }
-            else if (status.StatusAction == "Approved")
-            {
-                // custom logic for approved if required
-            }
-
-            else if (status.StatusAction == "Rejected")
-            {
-                // custom logic for rejected if required
-            }
-
-            IQueryable<EmployeeAchievement> query = _context.EmployeeAchievements
-               .Where(c => c.IsActive == true && c.StatusId == statusId);
 
             if (achievementId.HasValue && achievementId.Value > 0)
+                query = query.Where(a => a.AchievementId == achievementId.Value);
+
+            if (!string.IsNullOrWhiteSpace(searchText))
             {
-                query = query.Where(c => c.AchievementId == achievementId.Value);
+                var lowered = searchText.ToLower();
+                query = query.Where(a =>
+                    a.Achievement.ToLower().Contains(lowered) ||
+                    a.Notes.ToLower().Contains(lowered) ||
+                    a.AchievementType.TypeName.ToLower().Contains(lowered));
             }
 
-            return await query.ToListAsync(cancellationToken);
+            var totalCount = await query.CountAsync(cancellationToken);
+
+            var items = await query
+                .OrderByDescending(a => a.CreatedAt)
+                .Skip((pageNo.Value - 1) * pageSize.Value)
+                .Take(pageSize.Value)
+                .ToListAsync(cancellationToken);
+
+            return (items, totalCount);
         }
+
     }
 }

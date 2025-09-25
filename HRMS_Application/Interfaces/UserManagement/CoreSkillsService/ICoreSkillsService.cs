@@ -21,8 +21,8 @@ namespace HRMS_Application.Interfaces.UserManagement.CoreSkillsService
         int? skillId = null,
         int? targetUserId = null,
         string? searchText = null,
-        int pageNo = 1,
-        int pageSize = 10,
+        int? pageNo = 1,
+        int? pageSize = 10,
         CancellationToken ct = default);
     }
 }

@@ -12,16 +12,21 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement.EmploymentAchievementRep
     {
         Task AddEmployeeAchievement(EmployeeAchievement achievement, int userId, CancellationToken cancellationToken = default);
         Task<EmployeeAchievement> GetEmployeeAchievementById(int achievementId, CancellationToken cancellationToken = default);
-        Task UpdateEmployeeAchievement(EmployeeAchievement achievement, int userId, CancellationToken cancellationToken = default);
-        Task<(IEnumerable<EmployeeAchievement> Items, int TotalCount)> GetEmployeeAchievements(int userId, int? achievementId, int pageNumber, int pageSize, CancellationToken cancellationToken = default);
+        Task UpdateEmployeeAchievement(EmployeeAchievement achievement, int userId, CancellationToken cancellationToken = default);      
         Task DeleteEmployeeAchievement(EmployeeAchievement achievement, int userId, CancellationToken cancellationToken = default);
-
         Task<Status?> GetStatusById(int statusId, CancellationToken cancellationToken);
         Task<Status?> GetStatusByAction(string action, CancellationToken cancellationToken);
         // HR use
         Task UpdateEmployeeAchievement(int achievementId, int statusId, int userId, CancellationToken cancellationToken = default);
 
-        // HR use 
-        Task<IEnumerable<EmployeeAchievement>> GetEmployeeAchievementsByStatus(int? achievementId, int statusId, int userId, CancellationToken cancellationToken = default);
+        // HR use        
+        Task<(IEnumerable<EmployeeAchievement> Items, int TotalCount)> GetEmployeeAchievementsAsync(
+    int userId,
+    int? achievementId = null,
+    int? targetUserId = null,
+    string? searchText = null,
+    int? pageNo = 1,
+    int? pageSize = 10,
+    CancellationToken cancellationToken = default);
     }
 }

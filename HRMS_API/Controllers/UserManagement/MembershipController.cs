@@ -17,25 +17,7 @@ namespace HRMS_API.Controllers.UserManagement
             _membershipService = membershipService;
             _user = user;
         }
-        /// <summary>
-        /// Gets a list of memberships with optional filters (membershipId, isActive).
-        /// </summary>
-
-        [HttpGet("get-all-memberships")]
-        public async Task<IActionResult> GetMembershipList(CancellationToken ct, int? membershipId = null, bool? isActive = null)
-        {
-            var userId = _user.UserIdInt();
-            if (userId <= 0)
-            {
-                return Unauthorized("Invalid user information in token.");
-            }
-
-            if (membershipId.HasValue && membershipId <= 0)
-                return BadRequest("membershipId must be greater than zero.");
-
-            var result = await _membershipService.GetMembershipListAsync(userId, membershipId, isActive, ct);
-            return Ok(result);
-        }
+        
         /// <summary>
         /// Creates a new membership record for a user.
         /// </summary>
@@ -143,7 +125,7 @@ namespace HRMS_API.Controllers.UserManagement
         /// 200 OK with a paged result of membership data,
         /// 404 NotFound if no data matches the criteria.
         /// </returns>
-        [HttpGet("get-membership-data-list-paged")]
+        [HttpGet("get-membership-data-list")]
         public async Task<IActionResult> GetMembershipDataListPagedAsync(
             CancellationToken ct,
             int? userId = null,

@@ -32,4 +32,6 @@ public partial class Menu
     public virtual ICollection<Menu> InverseMenuParent { get; set; } = new List<Menu>();
 
     public virtual Menu? MenuParent { get; set; }
+
+    public virtual ICollection<MenuTransaction> MenuTransactions { get; set; } = new List<MenuTransaction>();
 }

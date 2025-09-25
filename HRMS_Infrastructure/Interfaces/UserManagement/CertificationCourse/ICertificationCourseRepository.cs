@@ -26,8 +26,8 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement.CertificationCourse
        int? courseId = null,
        int? targetUserId = null,
        string? searchText = null,
-       int pageNo = 1,
-       int pageSize = 10,
+       int? pageNo = 1,
+       int? pageSize = 10,
        CancellationToken cancellationToken = default);
 
     }

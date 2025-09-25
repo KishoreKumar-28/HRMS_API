@@ -169,8 +169,8 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
         int? skillId = null,
         int? targetUserId = null,
         string? searchText = null,
-        int pageNo = 1,
-        int pageSize = 10,
+        int? pageNo = 1,
+        int? pageSize = 10,
         CancellationToken ct = default)
         {
             var (skills, totalCount) = await _repo.GetCoreSkillsAsync(

@@ -1,9 +1,13 @@
 ﻿using HRMS_Application.Interfaces.UserManagement.EmployeeAchievementService;
+using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.EmployeeAchievement;
+using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
 
 namespace HRMS_API.Controllers.UserManagement.EmployeeAchievementController
 {
@@ -14,15 +18,20 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeAchievementController
     {
         private readonly IEmployeeAchievementService _service;
         private readonly CurrentUserAccessor _user;
+        private readonly PermissionSettings _options;
 
-        public EmployeeAchievementController(IEmployeeAchievementService service, CurrentUserAccessor user)
+        public EmployeeAchievementController(IEmployeeAchievementService service, CurrentUserAccessor user, IOptions<PermissionSettings> options)
         {
             _service = service;
             _user = user;
+            _options = options.Value;
         }
 
-        [HttpPost()]
-        [Authorize]
+        /// <summary>
+        /// Add EmployeeAchievements by own User as well as Hr
+        /// </summary>
+        [HttpPost]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -39,12 +48,29 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeAchievementController
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            await _service.AddEmployeeAchievement(dto, userId, cancellationToken);
+
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
+            {
+                if (dto.UserId == userId)
+                {
+                    await _service.AddEmployeeAchievement(dto, userId);
+                }
+            }
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
+            {
+                await _service.AddEmployeeAchievement(dto, userId);
+            }
+
+
             return StatusCode(StatusCodes.Status201Created);
         }
 
+        /// <summary>
+        /// Update Employee Achievements by own User as well as Hr 
+        /// </summary>
+
         [HttpPut]
-        [Authorize]
+        [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -60,34 +86,65 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeAchievementController
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            await _service.UpdateEmployeeAchievement(dto, userId, cancellationToken);
+
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
+            {
+                if (dto.UserId == userId)
+                {
+                    await _service.UpdateEmployeeAchievement(dto, userId);
+                }
+            }
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
+            {
+                await _service.UpdateEmployeeAchievement(dto, userId);
+            }
             return Ok();
         }
 
+        /// <summary>
+        /// Get EmployeeAchievement by Own User as well as HR use
+        /// </summary>
         [HttpGet]
-        [Authorize]
+        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Get([FromQuery] int? achievementId = null, int pageNumber = 1, int page = 10, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> Get([FromQuery] int? achievementId, [FromQuery] int? targetUserId, [FromQuery] string? searchText, int? pageNo = 1, int? pageSize = 10, CancellationToken cancellationToken = default)
         {
-            var userId = _user.UserIdInt();
-            if (userId <= 0)
-            {
+            var callerUserId = _user.UserIdInt();
+
+            if (callerUserId <= 0)
                 return Unauthorized("Invalid user information in token.");
+            
+            if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ManageHr, cancellationToken))
+            {
+                var data = await _service.GetEmployeeAchievementsAsync(
+                    callerUserId, achievementId, targetUserId, searchText, pageNo, pageSize, cancellationToken);
+                return Ok(data);
             }
-            var result = await _service.GetEmployeeAchievements(userId, achievementId, pageNumber, page, cancellationToken);
-            return Ok(result);
+            
+            else if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ViewOwn, cancellationToken))
+            {                
+                var data = await _service.GetEmployeeAchievementsAsync(
+                    callerUserId, achievementId, null, searchText, pageNo, pageSize, cancellationToken);
+                return Ok(data);
+            }
+
+            return Forbid();
         }
 
+        /// <summary>
+        /// Delete certificate by User
+        /// </summary>
+        
         [HttpDelete]
-        [Authorize]
+        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Delete([FromQuery] int achievementId, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> Delete([FromQuery] int achievementId, [FromQuery] string reasonText, CancellationToken cancellationToken = default)
         {
             if (achievementId <= 0)
             {
@@ -98,12 +155,29 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeAchievementController
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            await _service.DeleteEmployeeAchievement(achievementId, userId, cancellationToken);
+
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
+            {
+                await _service.DeleteEmployeeAchievement(achievementId, userId, reasonText);
+            }
+
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, cancellationToken))
+            {
+                await _service.DeleteEmployeeAchievement(achievementId, userId, reasonText);
+            }
+
+
             return StatusCode(StatusCodes.Status204NoContent);
         }
 
+        /// <summary>
+        /// patch Employee Achievements status by HR
+        /// </summary>
+
+        // HR use
+
         [HttpPatch("status")]
-        [Authorize(Roles = "HR Manager")]
+        [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -114,29 +188,15 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeAchievementController
             {
                 return BadRequest("Invalid statusId.");
             }
-            await _service.UpdateEmployeeAchievement(achievementId, statusId, _user.UserIdInt(), cancellationToken);
-            return Ok();
-        }
 
-        [Authorize(Roles = "HR Manager")]
-        [HttpGet("by-status")]
-        [ProducesResponseType(StatusCodes.Status201Created)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> GetEmployeeAchievementByStatus([FromQuery] int statusId, [FromQuery] int? achievementId = null, CancellationToken cancellationToken = default)
-        {
-            if (statusId <= 0)
-            {
-                return BadRequest("Invalid statusId.");
-            }
             var userId = _user.UserIdInt();
-            if (userId <= 0)
+
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
             {
-                return Unauthorized("Invalid user information in token.");
+                await _service.UpdateEmployeeAchievement(achievementId, statusId, userId, cancellationToken);
             }
-            var result = await _service.GetEmployeeAchievementsByStatus(achievementId, statusId, userId, cancellationToken);
-            return Ok(result);
-        }
+            
+            return Ok();
+        }               
     }
 }

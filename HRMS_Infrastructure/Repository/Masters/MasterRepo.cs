@@ -452,8 +452,22 @@ namespace HRMS_Infrastructure.Repository.Masters
 
                 return await query.ToListAsync(ct);
             }
+        public async Task<IEnumerable<GetMenusDto>> GetMenusByIdsAsync(IEnumerable<int> menuIds, CancellationToken ct = default)
+        {
+            if (menuIds == null || !menuIds.Any())
+                return Enumerable.Empty<GetMenusDto>();
 
-            public async Task AddAsync(MenuTransaction entity, CancellationToken ct = default)
+            return await _context.Menus
+                .Where(m => menuIds.Contains(m.MenuId) && m.IsActive)
+                .Select(m => new GetMenusDto
+                {
+                    MenuId = m.MenuId,
+                    MenuName = m.MenuName,
+                    Path = m.Path
+                })
+                .ToListAsync(ct);
+        }
+        public async Task AddAsync(MenuTransaction entity, CancellationToken ct = default)
             {
                 _context.Set<MenuTransaction>().Add(entity);
                 await _context.SaveChangesAsync(ct);

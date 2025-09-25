@@ -1,9 +1,15 @@
 ﻿using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs;
+using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Pagination;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
+using System.Threading;
 
 namespace HRMS_API.Controllers.UserManagement
 {
@@ -13,54 +19,89 @@ namespace HRMS_API.Controllers.UserManagement
     {
         private readonly IPreviousEmploymentService _previousEmploymentService;
         private readonly CurrentUserAccessor _user;
-
-        public PreviousEmploymentController(IPreviousEmploymentService previousEmploymentService, CurrentUserAccessor user)
+        private readonly PermissionSettings _options;
+        public PreviousEmploymentController(IPreviousEmploymentService previousEmploymentService, CurrentUserAccessor user, IOptions<PermissionSettings> options)
         {
             _previousEmploymentService = previousEmploymentService;
             _user = user;
+            _options = options.Value;
+
         }
 
 
-        [HttpGet("GetAllPreviousEmployments")]
+        /// <summary>
+        /// Get previous employment records with filters and pagination
+        /// </summary>
+        [HttpGet("get-all-previous-employments")]
+        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetPreviousEmploymentList(
-      CancellationToken ct,
-      int? userId = null,
-      int? previousEmploymentId = null,
-      int? roleId = null,
-      int? designationId = null,
-      bool? isActive = null,
-      string? searchText = null,
-      int pageNo = 1,
-      int pageSize = 10)
+            [FromQuery] int? userId = null,
+            [FromQuery] int? previousEmploymentId = null,
+            [FromQuery] int? roleId = null,
+            [FromQuery] int? designationId = null,
+            [FromQuery] bool? isActive = null,
+            [FromQuery] string? searchText = null,
+            int pageNo = 1,
+            int pageSize = 10,
+            CancellationToken cancellationToken = default)
         {
+            var callerUserId = _user.UserIdInt();
+
+            if (callerUserId <= 0)
+                return Unauthorized("Invalid user information in token.");
+
             if (userId.HasValue && userId <= 0)
                 return BadRequest("userId must be greater than zero.");
             if (roleId.HasValue && roleId <= 0)
                 return BadRequest("roleId must be greater than zero.");
             if (designationId.HasValue && designationId <= 0)
                 return BadRequest("designationId must be greater than zero.");
+            if (pageNo <= 0)
+                return BadRequest("pageNo must be greater than zero.");
+            if (pageSize <= 0)
+                return BadRequest("pageSize must be greater than zero.");
 
-            if (!int.TryParse(_user.UserId, out int loggedInUserId))
-                return Unauthorized("Invalid or missing User ID in token.");
-
-            PagedResult<PreviousEmploymentDto> result;
-
-            if (_user.Roles.Contains("Basic User"))
+            if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ManageHr, cancellationToken))
             {
-                result = await _previousEmploymentService.GetPreviousEmploymentsAsync(
-                    loggedInUserId, loggedInUserId, previousEmploymentId, roleId, designationId, isActive, searchText, pageNo, pageSize, ct);
+                // 🔹 Admin/HR → full access
+                var data = await _previousEmploymentService.GetPreviousEmploymentsAsync(
+                    callerUserId,
+                    userId,
+                    previousEmploymentId,
+                    roleId,
+                    designationId,
+                    isActive,
+                    searchText,
+                    pageNo,
+                    pageSize,
+                    cancellationToken);
+
+                return Ok(data);
             }
-            else
-            {
-                result = await _previousEmploymentService.GetPreviousEmploymentsAsync(
-                    loggedInUserId, userId, previousEmploymentId, roleId, designationId, isActive, searchText, pageNo, pageSize, ct);
+            else if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ViewOwn, cancellationToken))
+            {   
+                var data = await _previousEmploymentService.GetPreviousEmploymentsAsync(
+                    callerUserId,
+                    callerUserId, 
+                    previousEmploymentId,
+                    roleId,
+                    designationId,
+                    isActive,
+                    searchText,
+                    pageNo,
+                    pageSize,
+                    cancellationToken);
+
+                return Ok(data);
             }
 
-            return Ok(result);
+            return Forbid();
         }
-
-
-
         [HttpPost("create")]
         public async Task<IActionResult> CreatePreviousEmploymentAsync([FromBody] PreviousEmploymentInDto dto, CancellationToken ct)
         {
@@ -69,15 +110,18 @@ namespace HRMS_API.Controllers.UserManagement
             if (!int.TryParse(_user.UserId, out int userIdFromToken))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            try
+            if (await _user.HasPermissionAsync(userIdFromToken, _options.UserManagement.ViewOwn))
             {
-                var result = await _previousEmploymentService.CreatePreviousEmploymentAsync(dto, userIdFromToken, ct);
-                return result ? Ok("Previous employment created successfully.") : StatusCode(500, "Creation failed.");
+                if (dto.UserId == userIdFromToken)
+                {
+                    await _previousEmploymentService.CreatePreviousEmploymentAsync(dto, userIdFromToken);
+                }
             }
-            catch (Exception ex)
+            else if (await _user.HasPermissionAsync(userIdFromToken, _options.UserManagement.ManageHr))
             {
-                return StatusCode(500, ex.Message);
+                await _previousEmploymentService.CreatePreviousEmploymentAsync(dto, userIdFromToken);
             }
+            return StatusCode(StatusCodes.Status201Created);
         }
 
         [HttpPut("update")]
@@ -88,19 +132,18 @@ namespace HRMS_API.Controllers.UserManagement
             if (!int.TryParse(_user.UserId, out int userIdFromToken))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            try
+            if (await _user.HasPermissionAsync(userIdFromToken, _options.UserManagement.ViewOwn))
             {
-                var result = await _previousEmploymentService.UpdatePreviousEmploymentAsync(dto, userIdFromToken, ct);
-                return result ? Ok("Previous employment updated successfully.") : StatusCode(500, "Update failed.");
+                if (dto.UserId == userIdFromToken)
+                {
+                    await _previousEmploymentService.UpdatePreviousEmploymentAsync(dto, userIdFromToken);
+                }
             }
-            catch (KeyNotFoundException ex)
+            else if (await _user.HasPermissionAsync(userIdFromToken, _options.UserManagement.ManageHr))
             {
-                return NotFound(ex.Message);
+                await _previousEmploymentService.UpdatePreviousEmploymentAsync(dto, userIdFromToken);
             }
-            catch (Exception ex)
-            {
-                return StatusCode(500, ex.Message);
-            }
+            return Ok();
         }
 
 

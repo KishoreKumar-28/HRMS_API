@@ -116,8 +116,8 @@ namespace HRMS_Infrastructure.Repository.UserManagement.CertificationCourseRepos
      int? courseId = null,
      int? targetUserId = null,
      string? searchText = null,
-     int pageNo = 1,
-     int pageSize = 10,
+     int? pageNo = 1,
+     int? pageSize = 10,
      CancellationToken cancellationToken = default)
         {
             var query = _context.CertificationCourses
@@ -154,8 +154,8 @@ namespace HRMS_Infrastructure.Repository.UserManagement.CertificationCourseRepos
 
             var courses = await query
                 .OrderBy(c => c.CourseId)
-                .Skip((pageNo - 1) * pageSize)
-                .Take(pageSize)
+                .Skip((pageNo.Value - 1) * pageSize.Value)
+                .Take(pageSize.Value)
                 .ToListAsync(cancellationToken);
 
             return (courses, totalCount);

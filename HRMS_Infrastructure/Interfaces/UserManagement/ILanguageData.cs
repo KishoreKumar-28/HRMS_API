@@ -18,4 +18,9 @@ public interface ILanguageData
     Task UpdateAsync(LanguageDatum entity, CancellationToken ct = default);
 
     Task DeleteAsync(LanguageDatum entity, CancellationToken ct = default);
+    IQueryable<LanguageDatum> GetLanguageDataQueryable(
+   string? searchText,
+   int? userId,
+   int? languageDataId,
+   bool? isActive);
 }

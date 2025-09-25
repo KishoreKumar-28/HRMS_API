@@ -1,29 +1,38 @@
 ﻿using HRMS_Application.Interfaces.UserManagement.EmployeeReferenceService;
+using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.EmployeeReference;
+using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
 
 namespace HRMS_API.Controllers.UserManagement.EmployeeReferenceController
 {
     [Authorize]
-    [Route("api/[controller]")]
+    [Route("api/employeereference")]
     [ApiController]
     public class EmployeeReferenceController : ControllerBase
     {
         private readonly IEmployeeReferenceService _service;
         private readonly CurrentUserAccessor _user;
+        private readonly PermissionSettings _options;
 
-        public EmployeeReferenceController(IEmployeeReferenceService service, CurrentUserAccessor user)
+        public EmployeeReferenceController(IEmployeeReferenceService service, CurrentUserAccessor user, IOptions<PermissionSettings> options)
         {
             _service = service;
             _user = user;
+            _options = options.Value;
         }
 
+        /// <summary>
+        /// Add Employee Reference by own User as well as Hr
+        /// </summary>
         [HttpPost]
-        [Authorize]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -39,12 +48,27 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeReferenceController
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            await _service.AddEmployeeReference(dto, userId, cancellationToken);
+
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
+            {
+                if (dto.UserId == userId)
+                {
+                    await _service.AddEmployeeReference(dto, userId, cancellationToken);
+                }
+            }
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
+            {
+                await _service.AddEmployeeReference(dto, userId, cancellationToken);
+            }
+            
             return StatusCode(StatusCodes.Status201Created);
         }
 
+        /// <summary>
+        /// Update Employee Reference by own User as well as Hr 
+        /// </summary>
         [HttpPut]
-        [Authorize]
+        [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -60,35 +84,59 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeReferenceController
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            await _service.UpdateEmployeeReference(dto, userId, cancellationToken);
+
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
+            {
+                if (dto.UserId == userId)
+                {
+                    await _service.UpdateEmployeeReference(dto, userId, cancellationToken);
+                }
+            }
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
+            {
+                await _service.UpdateEmployeeReference(dto, userId, cancellationToken);
+            }
+            
             return Ok();
         }
 
-        [HttpGet]
-        [Authorize]
+        /// <summary>
+        /// Get Employee Reference by Own User as well as HR use
+        /// </summary>
+        [HttpGet]        
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Get([FromQuery] int? referenceId = null, int pageNumber = 1, int pageSize = 10, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> Get([FromQuery] int? referenceId, [FromQuery] int? targetUserId, [FromQuery] string? searchText, [FromQuery] int? pageNo = 1, [FromQuery] int? pageSize = 10, CancellationToken cancellationToken = default)
         {
-            var userId = _user.UserIdInt();
-            if (userId <= 0)
-            {
+            var callerUserId = _user.UserIdInt();
+            if (callerUserId <= 0)
                 return Unauthorized("Invalid user information in token.");
+
+            if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ManageHr, cancellationToken))
+            {
+                var data = await _service.GetEmployeeReferencesAsync(
+                    callerUserId, referenceId, targetUserId, searchText, pageNo, pageSize, cancellationToken);
+                return Ok(data);
             }
-            var result = await _service.GetEmployeeReferences(userId, referenceId, pageNumber, pageSize, cancellationToken);
-            return Ok(result);
+            else if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ViewOwn, cancellationToken))
+            {
+                var data = await _service.GetEmployeeReferencesAsync(
+                    callerUserId, referenceId, null, searchText, pageNo, pageSize, cancellationToken);
+                return Ok(data);
+            }
+
+            return Forbid();
         }
 
-        [HttpDelete("{referenceId}")]
-        [Authorize]
-        [Authorize]
+        [HttpDelete]
+        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Delete(int referenceId, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> Delete(int referenceId, string reasonText, CancellationToken cancellationToken = default)
         {
             if (referenceId <= 0)
             {
@@ -99,13 +147,22 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeReferenceController
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            await _service.DeleteEmployeeReference(referenceId, userId, cancellationToken);
+
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
+            {
+                await _service.DeleteEmployeeReference(referenceId, userId, reasonText, cancellationToken);
+            }
+
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, cancellationToken))
+            {
+                await _service.DeleteEmployeeReference(referenceId, userId, reasonText, cancellationToken);
+            }
+            
             return NoContent();
         }
 
         // HR use
-        [HttpPatch("status")]
-        [Authorize(Roles = "HR")]
+        [HttpPatch("status")]        
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -125,30 +182,13 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeReferenceController
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            await _service.UpdateEmployeeReferenceStatus(referenceId, statusId, userId, cancellationToken);
-            return Ok();
-        }
 
-        // HR use
-        [HttpGet("by-status")]
-        [Authorize(Roles = "HR")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> GetEmployeeReferenceByStatus([FromQuery] int? referenceId, [FromQuery]int statusId, CancellationToken cancellationToken = default)
-        {
-            if (statusId <= 0)
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
             {
-                throw new ArgumentException("StatusId must be greater than zero", nameof(statusId));
+                await _service.UpdateEmployeeReferenceStatus(referenceId, statusId, userId, cancellationToken);
             }
-            var userId = _user.UserIdInt();
-            if (userId <= 0)
-            {
-                return Unauthorized("Invalid user information in token.");
-            }
-            var result = await _service.GetEmployeeReferenceByStatus(referenceId, statusId, userId, cancellationToken);
-            return Ok(result);
-        }
+
+            return Ok();
+        }       
     }
 }

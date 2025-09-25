@@ -131,7 +131,7 @@ namespace HRMS_Application.Services.UserManagement
 
             var entity = new EmployeeOtherCourse
             {
-                UserId = effectiveUserId,
+                UserId = dto.UserId,
                 Qualification = dto.Qualification,
                 Institute = dto.Institute,
                 YearOfPassing = dto.YearOfPassing,

@@ -122,7 +122,7 @@ namespace HRMS_Application.Services.UserManagement
             entity.Notes = dto.Notes;
             entity.EditedBy = userId;
             entity.EditedAt = DateTime.UtcNow;
-
+            
             await _membership.UpdateAsync(entity, ct);
 
             var auditId = await _audit.AddAsync(

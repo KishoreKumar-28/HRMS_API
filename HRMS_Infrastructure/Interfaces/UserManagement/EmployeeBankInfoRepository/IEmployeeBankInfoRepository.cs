@@ -4,12 +4,19 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement.EmployeeBankInfoReposito
 {
     public interface IEmployeeBankInfoRepository
     {
-        Task<EmployeeBankInfo?> GetByIdAsync(int bankInfoId, CancellationToken ct = default);
-        Task<(IEnumerable<EmployeeBankInfo> Items, int TotalCount)> GetByUserAsync(int userId, int? bankInfoId, int pageNumber, int pageSize, CancellationToken ct = default);
-        Task<IEnumerable<EmployeeBankInfo>> GetByStatusAsync(int statusId, int? bankInfoId = null, int? userId = null, CancellationToken ct = default);
+        Task<EmployeeBankInfo?> GetByIdAsync(int bankInfoId, CancellationToken ct = default);       
         Task AddAsync(EmployeeBankInfo entity, CancellationToken ct = default);
         Task UpdateAsync(EmployeeBankInfo entity, CancellationToken ct = default);
 
         Task<Status?> GetStatusByActionAsync(string action, CancellationToken ct = default);
+
+        Task<(IEnumerable<EmployeeBankInfo> Items, int TotalCount)> GetEmployeeBankByUserAsync(
+            int userId,
+            int? bankInfoId = null,
+            int? targetUserId = null,
+            string? searchText = null,
+            int? pageNo = null,
+            int? pageSize = null,
+            CancellationToken ct = default);
     }
 }
