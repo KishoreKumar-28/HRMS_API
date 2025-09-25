@@ -240,6 +240,9 @@ namespace HRMS_API.Extensions
             services.AddScoped<IEmployeeNoticePeriodService, EmployeeNoticePeriodService>();
             
 
+            services.AddScoped<IAttendanceCalendarService, AttendanceCalendarService>();
+            services.AddScoped<IAttendanceCalendarRepository, AttendanceCalendarRepository>();
+
             return services;
         }
 

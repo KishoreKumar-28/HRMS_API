@@ -16,6 +16,7 @@ namespace HRMS_Application.Services.Attendance
     public sealed class AttendancePunchService : IAttendancePunchService
     {
         private readonly IAttendancePunchRepository _repo;
+        private readonly IAttendanceLocationRepository _locationRepository;
         private readonly AttendanceRulesOptions _rules;
 
         private const string ModeWeb = "WEB_PORTAL";
@@ -26,10 +27,12 @@ namespace HRMS_Application.Services.Attendance
 
         public AttendancePunchService(
             IAttendancePunchRepository repo,
-            IOptionsSnapshot<AttendanceRulesOptions> rules)
+            IOptionsSnapshot<AttendanceRulesOptions> rules,
+            IAttendanceLocationRepository locationRepository)
         {
             _repo = repo;
             _rules = rules.Value;
+            _locationRepository = locationRepository;
         }
 
         public Task<PunchResultDto> CheckInAsync(int uid, PunchRequestDto dto, CancellationToken ct)
@@ -90,7 +93,7 @@ namespace HRMS_Application.Services.Attendance
             var typeId = await _repo.GetPunchTypeIdByCodeAsync(punchTypeCode, ct);
             var modeId = await _repo.GetPunchModeIdByCodeAsync(ModeWeb, ct);
 
-            await ValidateLocationAsync(dto.LocationId, dto.Latitude, dto.Longitude, ct);
+            var resolvedLocId = await ResolveAndValidateLocationAsync(dto.LocationId, dto.Latitude, dto.Longitude, ct);
 
             var entity = new AttendancePunch
             {
@@ -99,7 +102,7 @@ namespace HRMS_Application.Services.Attendance
                 PunchDateTime = nowUtc,
                 PunchTypeId = typeId,
                 PunchModeId = modeId,
-                LocationId = dto.LocationId,
+                LocationId = resolvedLocId,
                 Latitude = dto.Latitude,
                 Longitude = dto.Longitude,
                 Ipaddress = string.IsNullOrWhiteSpace(dto.IpAddress) ? null : IPAddress.Parse(dto.IpAddress),
@@ -220,29 +223,50 @@ namespace HRMS_Application.Services.Attendance
                 daily.AttendanceStatusId
             );
         }
-        private async Task ValidateLocationAsync(int? locationId, decimal? lat, decimal? lon, CancellationToken ct)
+        private async Task<int?> ResolveAndValidateLocationAsync(
+            int? locationId, decimal? lat, decimal? lon, CancellationToken ct)
         {
-            if (locationId is null) return;
-
-            var loc = await _repo.GetLocationAsync(locationId.Value, ct);
-            if (loc is null) throw new InvalidOperationException("Location not found or inactive.");
-
-            if (loc.IsGeoFencingEnabled)
+            if (locationId is not null)
             {
-                if (lat is null || lon is null)
-                    throw new InvalidOperationException("Latitude/Longitude are required for geo-fenced locations.");
+                var loc = await _repo.GetLocationAsync(locationId.Value, ct);
+                if (loc is null) throw new InvalidOperationException("Location not found or inactive.");
 
-                if (loc.Latitude is null || loc.Longitude is null || loc.RadiusMeters <= 0)
-                    throw new InvalidOperationException("Geo-fence settings are incomplete for this location.");
+                if (loc.IsGeoFencingEnabled)
+                {
+                    if (lat is null || lon is null)
+                        throw new InvalidOperationException("Latitude/Longitude are required for geo-fenced locations.");
 
+                    var distanceMeters = HaversineMeters(
+                        (double)lat.Value, (double)lon.Value,
+                        (double)loc.Latitude!.Value, (double)loc.Longitude!.Value);
+
+                    if (distanceMeters > (double)loc.RadiusMeters)
+                        throw new InvalidOperationException("Outside the allowed geo-fence radius.");
+                }
+
+                return loc.LocationId;
+            }
+
+            if (lat is null || lon is null)
+                return null;
+
+            var allLocations = await _locationRepository.ListAsync(true,null,ct);
+            foreach (var loc in allLocations.Where(l => l.IsGeoFencingEnabled && l.Latitude != null && l.Longitude != null))
+            {
                 var distanceMeters = HaversineMeters(
                     (double)lat.Value, (double)lon.Value,
-                    (double)loc.Latitude.Value, (double)loc.Longitude.Value);
+                    (double)loc.Latitude!.Value, (double)loc.Longitude!.Value);
 
-                if (distanceMeters > (double)loc.RadiusMeters)
-                    throw new InvalidOperationException("Outside the allowed geo-fence radius.");
+                if (distanceMeters <= (double)loc.RadiusMeters)
+                {
+                    AppLogger.Info($"Auto-resolved LocationId={loc.LocationId} for punch at {lat},{lon}");
+                    return loc.LocationId;
+                }
             }
+
+            throw new InvalidOperationException("No valid attendance location found for given coordinates.");
         }
+
 
         // helper
         private static double HaversineMeters(double lat1, double lon1, double lat2, double lon2)

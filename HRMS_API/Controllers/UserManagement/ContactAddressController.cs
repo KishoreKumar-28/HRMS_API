@@ -1,8 +1,11 @@
 ﻿using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+using SendGrid.Helpers.Errors.Model;
 
 namespace HRMS_API.Controllers.UserManagement
 {
@@ -19,15 +22,17 @@ namespace HRMS_API.Controllers.UserManagement
     {
         private readonly IContactAddressService _contactAddressService;
         private readonly CurrentUserAccessor _user;
+        private readonly PermissionSettings _options;
         /// <summary>
         /// Initializes a new instance of the ContactAddressController.
         /// </summary>
         /// <param name="contactAddressService">Service for contact address operations.</param>
         /// <param name="user">Accessor for current user information.</param>
-        public ContactAddressController(IContactAddressService contactAddressService, CurrentUserAccessor user)
+        public ContactAddressController(IContactAddressService contactAddressService, CurrentUserAccessor user, IOptions<PermissionSettings> options)
         {
             _contactAddressService = contactAddressService;
             _user = user;
+            _options = options.Value;
         }
         /// <summary>
         /// Gets a paged list of contact addresses with optional filters (addressId, isActive).
@@ -52,15 +57,28 @@ namespace HRMS_API.Controllers.UserManagement
         {
             AppLogger.Debug("[Controller] Entering GetAllContactAddresses");
 
-            var loggedInUserId = _user.UserIdInt();
-            if (userId <= 0)
+            var loguserId = _user.UserIdInt();
+            if (loguserId <= 0)
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            var result = await _contactAddressService.GetContactAddressListAsync(
-                loggedInUserId, userId, addressId, isActive, searchText, pageNo, pageSize, ct);
 
-            AppLogger.Info($"[Controller] UserId={loggedInUserId} fetched contact addresses. " +
+            if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewUsers))
+            {
+                if (userId != loguserId)
+                {
+                    throw new ForbiddenException("You are only allowed to view contact address data for your own account.");
+                }
+            }
+            else if (!await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageUsers))
+            {
+                throw new ForbiddenException("You do not have permission to view contact address  data.");
+            }
+
+            var result = await _contactAddressService.GetContactAddressListAsync(
+                loguserId, userId, addressId, isActive, searchText, pageNo, pageSize, ct);
+
+            AppLogger.Info($"[Controller] UserId={userId} fetched contact addresses. " +
                            $"Count={result.Items.Count()} TotalCount={result.TotalCount}");
             AppLogger.Debug("[Controller] Exiting GetAllContactAddresses");
 

@@ -326,7 +326,6 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
     public partial class MedicalDatumInDto
     {
         public int MedicalId { get; set; }
-        public int UserId { get; set; }
         public string? BloodGroup { get; set; }
 
         public string? EyePowerRight { get; set; }

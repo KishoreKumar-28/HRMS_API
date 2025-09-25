@@ -80,7 +80,8 @@ namespace HRMS_Infrastructure.Repository.Attendance
             await _db.SaveChangesAsync(ct);
         }
 
-        public async Task<IReadOnlyList<PendingRegularizationDto>> GetPendingAttendancesForUserAsync(int userId, CancellationToken ct)
+        public async Task<IReadOnlyList<PendingRegularizationDto>> GetPendingAttendancesForUserAsync(
+            int userId, CancellationToken ct)
         {
             var qry = from att in _db.DailyAttendances
                       join policy in _db.EmployeeAttendancePolicies on att.UserId equals policy.UserId
@@ -89,6 +90,8 @@ namespace HRMS_Infrastructure.Repository.Attendance
                             && att.IsActive
                             && policy.IsActive
                             && status.StatusCode == "ABSENT"
+                            && !_db.AttendanceRegularizations
+                                   .Any(r => r.AttendanceId == att.AttendanceId && r.UserId == userId && r.IsActive)
                       select new PendingRegularizationDto(
                           att.AttendanceId,
                           att.AttendanceDate,
