@@ -91,6 +91,9 @@ namespace HRMS_Application.Services.UserManagement
                 Email = u.Email,
                 EmployeeCode = u.EmployeeCode,
 
+                CompanyId = u.CompanyId,
+                CompanyName = u.Company?.Name,
+
                 RoleId = u.RoleId,
                 RoleName = u.Role?.RoleName,
 
@@ -140,7 +143,8 @@ namespace HRMS_Application.Services.UserManagement
                 RelievedDate = u.RelievedDate,
                 JoiningDate = u.JoiningDate,
                 ProbationMonths = u.ProbationMonths,
-                EmpTypeId = u.EmpTypeId
+                EmpTypeId = u.EmpTypeId,
+                EmpTypeName = u.EmpType?.EmpTypeName
             });
 
             return result;
@@ -186,7 +190,8 @@ namespace HRMS_Application.Services.UserManagement
                 IsProbation = dto.IsProbation ?? false,
                 ProbationMonths = dto.ProbationMonths,
                 JoiningDate = dto.JoiningDate,
-                IsActive = true
+                IsActive = true,
+                EmpTypeId = dto.EmpTypeId
             };
 
             var userId = await _userManagement.AddAsync(user, ct);
@@ -236,6 +241,7 @@ namespace HRMS_Application.Services.UserManagement
             user.WeekScheduleId = dto.WeekScheduleId;
             user.ShiftId = dto.ShiftId;
             user.IsActive = dto.IsActive;
+            user.EmpTypeId = dto.EmpTypeId;
             user.EditedAt = DateTime.UtcNow;
             user.EditedBy = dto.EditedBy;
             user.IsProbation = dto.IsProbation ?? user.IsProbation;
@@ -340,6 +346,8 @@ namespace HRMS_Application.Services.UserManagement
                 UserName = u.UserName,
                 Email = u.Email,
                 EmployeeCode = u.EmployeeCode,
+                CompanyId=u.CompanyId,
+                CompanyName=u.Company?.Name,
                 RoleId = u.RoleId,
                 RoleName = u.Role?.RoleName,
                 BranchId = u.BranchId,
@@ -358,7 +366,9 @@ namespace HRMS_Application.Services.UserManagement
                 EditedAt = u.EditedAt,
                 ReasonId = u.ReasonId,
                 ReasonName = u.ReasonId.HasValue && reasonDict.TryGetValue(u.ReasonId.Value, out var reasonName) ? reasonName : null,
-                IsActive = u.IsActive
+                IsActive = u.IsActive,
+                EmpTypeId = u.EmpTypeId,
+                EmpTypeName = u.EmpType?.EmpTypeName
             });
 
             return new PagedResult<UserDto>
@@ -417,7 +427,8 @@ namespace HRMS_Application.Services.UserManagement
                 UserName = u.UserName,
                 Email = u.Email,
                 EmployeeCode = u.EmployeeCode,
-
+                CompanyId = u.CompanyId,
+                CompanyName = u.Company?.Name,
                 RoleId = u.RoleId,
                 RoleName = u.Role?.RoleName,
 
@@ -466,10 +477,43 @@ namespace HRMS_Application.Services.UserManagement
                 ConfirmedDate = u.ConfirmedDate,
                 RelievedDate = u.RelievedDate,
                 JoiningDate = u.JoiningDate,
-                ProbationMonths = u.ProbationMonths
+                ProbationMonths = u.ProbationMonths,
+                EmpTypeId = u.EmpTypeId,
+                EmpTypeName = u.EmpType?.EmpTypeName
             });
 
             return result;
+        }
+
+        public async Task<bool> UpdateUserProfileImageAsync(int userId, string profileImageUrl, CancellationToken ct)
+        {
+            if (string.IsNullOrWhiteSpace(profileImageUrl))
+                throw new ArgumentException("Profile image URL is required.", nameof(profileImageUrl));
+
+            var user = await _userManagement.GetByIdAsync(userId, ct);
+            if (user == null)
+                throw new KeyNotFoundException("User not found.");
+
+            var oldUserSnapshot = user;
+
+            user.ProfileImage = profileImageUrl;
+            user.EditedAt = DateTime.UtcNow;
+
+            await _userManagement.UpdateAsync(user, ct);
+
+            var auditId = await _auditRepository.AddAsync(
+                nameof(User),
+                user.UserId.ToString(),
+                oldUserSnapshot,
+                user,
+                "Profile image updated",   
+                user.UserId,               
+                ct);
+
+            user.ReasonId = auditId;
+            await _userManagement.UpdateAsync(user, ct);
+
+            return true;
         }
 
 

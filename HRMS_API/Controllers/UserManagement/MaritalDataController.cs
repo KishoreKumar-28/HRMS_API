@@ -1,9 +1,13 @@
 ﻿using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Services.UserManagement;
+using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Utilities.JWT;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+using SendGrid.Helpers.Errors.Model;
 
 namespace HRMS_API.Controllers.UserManagement
 {
@@ -14,49 +18,27 @@ namespace HRMS_API.Controllers.UserManagement
     /// Endpoints require authentication and return standard HTTP status codes:
     /// 200 for success, 400 for bad requests, 401 for unauthorized, 404 for not found, and 500 for internal errors.
     /// </remarks>
+    /// 
+    [Authorize]
     [Route("api/marital-data")]
     [ApiController]
     public class MaritalDataController : ControllerBase
     {
         private readonly IMaritalDataService _maritalDataService;
         private readonly CurrentUserAccessor _user;
+        private readonly PermissionSettings _options;
         /// <summary>
         /// Initializes a new instance of the MaritalDataController.
         /// </summary>
         /// <param name="maritalDataService">Service for marital data operations.</param>
         /// <param name="user">Accessor for current user information.</param>
-        public MaritalDataController(IMaritalDataService maritalDataService, CurrentUserAccessor user)
+        public MaritalDataController(IMaritalDataService maritalDataService, CurrentUserAccessor user, IOptions<PermissionSettings> options)
         {
             _maritalDataService = maritalDataService;
             _user = user;
+            _options = options.Value;
         }
-        /// <summary>
-        /// Gets a list of marital data with optional filters (maritalInfoId, isActive).
-        /// </summary>
-        /// <param name="ct">Cancellation token.</param>
-        /// <param name="martialInfoId">Optional marital info ID filter. Must be greater than zero if provided.</param>
-        /// <param name="IsActive">Optional active status filter.</param>
-        /// <returns>
-        /// 200 OK with marital data list, 400 BadRequest if maritalInfoId is invalid, 401 Unauthorized if user is invalid.
-        /// </returns>
-        [HttpGet("get-all-marital-data")]
-        public async Task<IActionResult> GetMaritalDataList(CancellationToken ct, int? martialInfoId = null, bool? IsActive = null)
-        {           
-            if (martialInfoId <= 0)
-            {
-                return BadRequest("martialInfoId must be greater than zero.");
-            }
-
-            var userId = _user.UserIdInt();
-            if (userId <= 0)
-            {
-                return Unauthorized("Invalid user information in token.");
-            }
-
-            var result = await _maritalDataService.GetMaritalDataListAsync(userId, martialInfoId, IsActive, ct);
-
-            return Ok(result);
-        }
+        
         /// <summary>
         /// Creates a new marital data record for the current user.
         /// </summary>
@@ -162,7 +144,7 @@ namespace HRMS_API.Controllers.UserManagement
         /// 200 OK with a paged result of marital data,
         /// 404 NotFound if no data matches the criteria.
         /// </returns>
-        [HttpGet("get-marital-data-list-paged")]
+        [HttpGet("get-marital-data-list")]
         public async Task<IActionResult> GetMaritalDataListPagedAsync(
             CancellationToken ct,
             int? userId = null,
@@ -172,6 +154,23 @@ namespace HRMS_API.Controllers.UserManagement
             int? pageNo = null,
             int? pageSize = null)
         {
+            var loguserId = _user.UserIdInt();
+            if (loguserId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
+
+            if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewUsers))
+            {
+                if (userId != loguserId)
+                {
+                    throw new ForbiddenException("You are only allowed to view marital data for your own account.");
+                }
+            }
+            else if (!await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageUsers))
+            {
+                throw new ForbiddenException("You do not have permission to view marital data.");
+            }
             var result = await _maritalDataService.GetMaritalDataListPagedAsync(
                 searchText,
                 userId,

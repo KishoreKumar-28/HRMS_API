@@ -1,7 +1,11 @@
 ﻿using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Utilities.JWT;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+using SendGrid.Helpers.Errors.Model;
 
 namespace HRMS_API.Controllers.UserManagement
 {
@@ -13,48 +17,26 @@ namespace HRMS_API.Controllers.UserManagement
     /// Endpoints return standard HTTP status codes: 200 for success, 400 for bad requests, 401 for invalid token,
     /// 404 when a resource is not found, and 500 for internal errors.
     /// </remarks>
+    [Authorize]
     [Route("api/medical-data")]
     [ApiController]
     public class MedicalDataController : ControllerBase
     {
         private readonly IMedicalDataService _medicalDataService;
         private readonly CurrentUserAccessor _user;
+        private readonly PermissionSettings _options;
         /// <summary>
         /// Creates a new instance of MedicalDataController.
         /// </summary>
         /// <param name="medicalDataService">Service that contains business logic for medical data operations.</param>
         /// <param name="user">Accessor to retrieve information about the current authenticated user.</param>
-        public MedicalDataController(IMedicalDataService medicalDataService, CurrentUserAccessor user)
+        public MedicalDataController(IMedicalDataService medicalDataService, CurrentUserAccessor user, IOptions<PermissionSettings> options)
         {
             _medicalDataService = medicalDataService;
             _user = user;
+            _options = options.Value;
         }
-        /// <summary>
-        /// Retrieves medical data records.
-        /// </summary>
-        /// <param name="ct">Cancellation token to cancel the request.</param>
-        /// <param name="medicalId">Optional medical record id to filter the results. Must be greater than zero if provided.</param>
-        /// <param name="isActive">Optional filter to return only active/inactive records.</param>
-        /// <returns>
-        /// 200 OK with a collection of MedicalDataDto on success.
-        /// 400 BadRequest if medicalId is invalid.
-        /// 401 Unauthorized if user information in token is invalid.
-        /// </returns>
-        [HttpGet("get-all-medical-data")]
-        public async Task<IActionResult> GetMedicalDataList(CancellationToken ct, int? medicalId = null, bool? isActive = null)
-        {
-            var userId = _user.UserIdInt();
-            if (userId <= 0)
-            {
-                return Unauthorized("Invalid user information in token.");
-            }
-
-            if (medicalId.HasValue && medicalId <= 0)
-                return BadRequest("medicalId must be greater than zero.");
-
-            var result = await _medicalDataService.GetMedicalDataListAsync(userId, medicalId, isActive, ct);
-            return Ok(result);
-        }
+        
         /// <summary>
         /// Creates a new medical data record for the current user.
         /// </summary>
@@ -173,7 +155,7 @@ namespace HRMS_API.Controllers.UserManagement
         /// 200 OK with a paged result of medical data,
         /// 404 NotFound if no data matches the criteria.
         /// </returns>
-        [HttpGet("get-medical-data-list-paged")]
+        [HttpGet("get-medical-data-list")]
         public async Task<IActionResult> GetMedicalDataListPagedAsync(
             CancellationToken ct,
             int? userId = null,
@@ -183,6 +165,23 @@ namespace HRMS_API.Controllers.UserManagement
             int? pageNo = null,
             int? pageSize = null)
         {
+            var loguserId = _user.UserIdInt();
+            if (loguserId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
+
+            if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewUsers))
+            {
+                if (userId != loguserId)
+                {
+                    throw new ForbiddenException("You are only allowed to view medical data for your own account.");
+                }
+            }
+            else if (!await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageUsers))
+            {
+                throw new ForbiddenException("You do not have permission to view medical data.");
+            }
             var result = await _medicalDataService.GetMedicalDataListPagedAsync(
                 searchText,
                 userId,

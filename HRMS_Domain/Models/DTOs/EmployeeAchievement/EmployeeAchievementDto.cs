@@ -8,12 +8,12 @@ namespace HRMS_Domain.Models.DTOs.EmployeeAchievement
 {
     public class EmployeeAchievementDto
     {
-        public int? AchievementId { get; set; }
+        public int? AchievementId { get; set; }        
         public bool AchievementApplicable { get; set; }
 
-        public string Achievement { get; set; } = null!;
+        public string? Achievement { get; set; } = null!;
 
-        public int AchievementTypeId { get; set; }
+        public int? AchievementTypeId { get; set; }
 
         public string? Notes { get; set; }
 

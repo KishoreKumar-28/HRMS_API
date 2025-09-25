@@ -76,5 +76,45 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             _dbContext.LanguageData.Update(entity);
             await _dbContext.SaveChangesAsync(ct);
         }
+        public IQueryable<LanguageDatum> GetLanguageDataQueryable(
+    string? searchText,
+    int? userId,
+    int? languageId,
+    bool? isActive)
+        {
+            var query = _dbContext.LanguageData
+                .AsNoTracking()
+                .Include(l => l.User)                  // user navigation property
+                .Include(l => l.CreatedByNavigation)   // created by
+                .Include(l => l.EditedByNavigation) 
+                .Include(l=>l.Status)
+                .Include(l=>l.Language)
+                .AsQueryable();
+
+            if (userId.HasValue)
+                query = query.Where(l => l.UserId == userId.Value);
+
+            if (languageId.HasValue)
+                query = query.Where(l => l.LanguageId == languageId.Value);
+
+            if (isActive.HasValue)
+                query = query.Where(l => l.IsActive == isActive.Value);
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                searchText = searchText.ToLower();
+
+                query = query.Where(l =>
+                   
+                    // User fields
+                    (l.User != null && !string.IsNullOrEmpty(l.User.UserName) && l.User.UserName.ToLower().Contains(searchText)) ||
+                    (l.User != null && !string.IsNullOrEmpty(l.User.EmployeeCode) && l.User.EmployeeCode.ToLower().Contains(searchText)) ||
+                    (l.User != null && !string.IsNullOrEmpty(l.User.Email) && l.User.Email.ToLower().Contains(searchText))
+                );
+            }
+
+            return query;
+        }
+
     }
 }

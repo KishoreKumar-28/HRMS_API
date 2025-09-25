@@ -102,6 +102,8 @@ using HRMS_Infrastructure.Interfaces.EmployeeOffboarding;
 using HRMS_Infrastructure.Repository.EmployeeOffboarding;
 using HRMS_Application.Services.EmployeeOffboarding;
 using HRMS_Application.Interfaces.EmployeeOffboarding;
+using HRMS_Application.Interfaces.QuarterlyGoalsReviews;
+using HRMS_Application.Services.QuarterlyGoalsReview;
 
 namespace HRMS_API.Extensions
 {
@@ -229,12 +231,17 @@ namespace HRMS_API.Extensions
             services.AddScoped<IQuarterMasterRepository, QuarterMasterRepository>();
             services.AddScoped<IQuarterMasterService, QuarterMasterService>();
             services.AddScoped<IQuarterlyGoalsReviewsRepository, QuarterlyGoalsReviewsRepository>();
+            services.AddScoped<IQuarterlyGoalsReviewsService, QuarterlyGoalsReviewsService>();
 
             services.AddHostedService<QuarterlySchedulerService>();
             services.AddScoped<ICandidateScreeningService, CandidateScreeningService>();
             services.AddScoped<ICandidateScreeningRepo, CandidateScreeningRepo>();
             services.AddScoped<IEmployeeNoticePeriodRepository, EmployeeNoticePeriodRepository>();
             services.AddScoped<IEmployeeNoticePeriodService, EmployeeNoticePeriodService>();
+            services.AddScoped<IUserPermissionValidator, UserPermissionValidator>();
+
+            services.AddScoped<IAttendanceCalendarService, AttendanceCalendarService>();
+            services.AddScoped<IAttendanceCalendarRepository, AttendanceCalendarRepository>();
 
             return services;
         }

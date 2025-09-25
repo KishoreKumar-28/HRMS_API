@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -76,6 +77,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public DateOnly? JoiningDate { get; set; }
         public int? EmpTypeId { get; set; }
+        public string? EmpTypeName { get; set; } = null!;
     }
 
     public class UserInDto
@@ -324,7 +326,6 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
     public partial class MedicalDatumInDto
     {
         public int MedicalId { get; set; }
-
         public string? BloodGroup { get; set; }
 
         public string? EyePowerRight { get; set; }
@@ -409,7 +410,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int UserId { get; set; }
 
         public short LanguageId { get; set; }
-
+        public string LanguageName { get; set; } = string.Empty;
         public bool? Read { get; set; }
 
         public bool? Write { get; set; }
@@ -428,6 +429,8 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public long? ReasonId { get; set; }
         public string ReasonName { get; set; } = string.Empty;
+        public int StatusId { get; set; } = 0;
+        public string StatusName { get; set; } = string.Empty;
     }
     public partial class LanguageDatumInDto
     {
@@ -446,7 +449,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int? CreatedBy { get; set; }
 
         public int? EditedBy { get; set; }
-
+        public int StatusId { get; set; }
         public bool? IsActive { get; set; }
         public string ReasonToEdit { get; set; } = string.Empty;
 
@@ -468,7 +471,8 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public bool? Status { get; set; }
 
-        public DateTime? MembershipFrom { get; set; }
+
+        public DateTime? MembershipFrom { get; set; } 
 
         public int? MembershipTenureYears { get; set; }
 
@@ -512,7 +516,8 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public bool? Status { get; set; }
 
-        public DateTime? MembershipFrom { get; set; }
+        
+        public DateTime MembershipFrom { get; set; } = DateTime.UtcNow;
 
         public int? MembershipTenureYears { get; set; }
 
@@ -552,9 +557,9 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int? CityId { get; set; }
 
         public string? CityOthers { get; set; }
-
+        [MaxLength(10)]
         public string? PinCode { get; set; }
-
+        [MaxLength(15)]
         public string? MobileNo { get; set; }
 
         public bool? IsSameAsPermanent { get; set; }
@@ -568,7 +573,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int? PermanentCityId { get; set; }
 
         public string? PermanentCityOthers { get; set; }
-
+        [MaxLength(10)]
         public string? PermanentPinCode { get; set; }
 
         public DateTime? CreatedAt { get; set; }
@@ -600,9 +605,9 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int? CityId { get; set; }
 
         public string? CityOthers { get; set; }
-
+       
         public string? PinCode { get; set; }
-
+        
         public string? MobileNo { get; set; }
 
         public bool? IsSameAsPermanent { get; set; }
@@ -616,7 +621,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int? PermanentCityId { get; set; }
 
         public string? PermanentCityOthers { get; set; }
-
+        
         public string? PermanentPinCode { get; set; }
 
         public DateTime? CreatedAt { get; set; }

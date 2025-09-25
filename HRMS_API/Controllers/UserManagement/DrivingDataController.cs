@@ -1,8 +1,12 @@
 ﻿using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+using SendGrid.Helpers.Errors.Model;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -16,66 +20,26 @@ namespace HRMS_API.Controllers.UserManagement
     /// Endpoints require authentication and return standard HTTP status codes:
     /// 200 for success, 400 for bad requests, 401 for unauthorized, 404 for not found, and 500 for internal errors.
     /// </remarks>
+    [Authorize]
     [Route("api/driving-data")]
     [ApiController]
     public class DrivingDataController : ControllerBase
     {
         private readonly IDrivingDataService _drivingDataService;
         private readonly CurrentUserAccessor _user;
+        private readonly PermissionSettings _options;
         /// <summary>
         /// Initializes a new instance of the DrivingDataController.
         /// </summary>
         /// <param name="drivingDataService">Service for driving data operations.</param>
         /// <param name="user">Accessor for current user information.</param>
-        public DrivingDataController(IDrivingDataService drivingDataService, CurrentUserAccessor user)
+        public DrivingDataController(IDrivingDataService drivingDataService, CurrentUserAccessor user, IOptions<PermissionSettings> options)
         {
             _drivingDataService = drivingDataService;
             _user = user;
+            _options = options.Value;
         }
-        /// <summary>
-        /// Gets a paged list of driving data with optional filters (dlId, isActive).
-        /// </summary>
-        /// <param name="ct">Cancellation token.</param>
-        /// <param name="dlId">Optional driving license ID filter.</param>
-        /// <param name="isActive">Optional active status filter.</param>
-        /// <param name="pageNo">Page number (default 1).</param>
-        /// <param name="pageSize">Page size (default 10).</param>
-        /// <returns>
-        /// 200 OK with paged driving data list, 401 Unauthorized if user is invalid.
-        /// </returns>
-        [HttpGet("get-all-driving-data")]
-        public async Task<IActionResult> GetDrivingDataList(
-     CancellationToken ct,
-     int? dlId = null,
-     bool? isActive = null,
-     int? userId = null,
-     string? searchText = null,  
-     int pageNo = 1,
-     int pageSize = 10)
-        {
-            if (!int.TryParse(_user.UserId, out int loggedInUserId))
-            {
-                AppLogger.Warn("[Controller] Invalid or missing User ID in token.");
-                return Unauthorized("Invalid or missing User ID in token.");
-            }
-
-            var result = await _drivingDataService.GetDrivingDataListAsync(
-                loggedInUserId,          
-                userId,
-                dlId,
-                isActive,
-                searchText,               
-                pageNo,
-                pageSize,
-                ct);
-
-            AppLogger.Info($"[Controller] UserId={loggedInUserId} fetched driving data. " +
-                           $"Count={result.Items.Count()} / Total={result.TotalCount}, " +
-                           $"PageNo={pageNo}, PageSize={pageSize}");
-
-            return Ok(result);
-        }
-
+        
         /// <summary>
         /// Creates a new driving data record for the current user.
         /// </summary>
@@ -193,7 +157,7 @@ namespace HRMS_API.Controllers.UserManagement
         /// 200 OK with a paged result of driving data,
         /// 404 NotFound if no data matches the criteria.
         /// </returns>
-        [HttpGet("get-driving-data-list-paged")]
+        [HttpGet("get-driving-data-list")]
         public async Task<IActionResult> GetDrivingDataListPagedAsync(
             CancellationToken ct,
             int? userId = null,
@@ -203,6 +167,24 @@ namespace HRMS_API.Controllers.UserManagement
             int? pageNo = null,
             int? pageSize = null)
         {
+            var loguserId = _user.UserIdInt();
+            if (loguserId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
+
+            if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewUsers))
+            {
+                if (userId != loguserId)
+                {
+                    throw new ForbiddenException("You are only allowed to view driving data for your own account.");
+                }
+            }
+            else if (!await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageUsers))
+            {
+                throw new ForbiddenException("You do not have permission to view driving data.");
+            }
+
             var result = await _drivingDataService.GetDrivingDataListPagedAsync(
                 searchText,
                 userId,

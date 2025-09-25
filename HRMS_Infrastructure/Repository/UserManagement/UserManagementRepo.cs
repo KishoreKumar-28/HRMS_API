@@ -45,9 +45,9 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             if (isActive.HasValue) query = query.Where(u => u.IsActive == isActive);
 
             return await query
-                //.Include(u => u.Company)
+                .Include(u => u.Company)
                 .Include(u => u.Role)
-                //.Include(u => u.Branch)
+                .Include(u => u.Branch)
                 .Include(u => u.Department)
                 .Include(u => u.Team)
                 .Include(u => u.Designation)
@@ -56,6 +56,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 .Include(u => u.Shift)
                 .Include(u => u.CreatedByNavigation)
                 .Include(u => u.EditedByNavigation)
+                .Include(u => u.EmpType)
                 //.Include(u => u.ReasonId) 
                 .ToListAsync(ct);
         }
@@ -97,6 +98,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
         {
             var query = _hRMSDbContext.Users
                 .AsNoTracking()
+                .Include(u => u.Company)
                 .Include(u => u.Role)
                 .Include(u => u.Branch)
                 .Include(u => u.Department)
@@ -104,6 +106,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 .Include(u => u.Shift)
                 .Include(u => u.CreatedByNavigation)
                 .Include(u => u.EditedByNavigation)
+                .Include(u=>u.EmpType)
                 .AsQueryable();
             
             if (!string.IsNullOrWhiteSpace(searchText))
@@ -111,7 +114,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 searchText = searchText.ToLower();
 
                 query = query.Where(u =>
-                    //(u.Company != null && u.Company.CompanyId.ToLower().Contains(searchText)) ||
+                    (u.Company != null && u.Company.CompanyId.ToString().ToLower().Contains(searchText)) ||
                     (u.Role != null && u.Role.RoleName.ToLower().Contains(searchText)) ||
                     (u.Branch != null && u.Branch.BranchName.ToLower().Contains(searchText)) ||
                     (u.Department != null && u.Department.DepartmentName.ToLower().Contains(searchText)) ||

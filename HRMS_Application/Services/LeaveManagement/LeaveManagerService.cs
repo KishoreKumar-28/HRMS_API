@@ -1,11 +1,12 @@
 ﻿using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
-using HRMS_Domain.Enums;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Models.Result;
+using HRMS_Domain.Utilities.Pagination;
 
 namespace HRMS_Application.Services.LeaveManagement
 {
@@ -96,7 +97,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 NumberOfDays = numberOfDays,
                 LeaveReason = applyLeaveRequest.LeaveReason,
                 LeaveDetail = applyLeaveRequest.LeaveDetail,
-                LeaveStatus = (int)LeaveStatus.Pending, // Pending Approval
+                LeaveStatus = LeaveStatusConstants.Pending, // Pending Approval
                 CreatedBy = createdBy,
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true
@@ -129,23 +130,20 @@ namespace HRMS_Application.Services.LeaveManagement
                 return LeaveValidationResult.Invalid("Invalid leave range.");
 
             // Validate LeaveDayPart
-            if (!Enum.IsDefined(typeof(LeaveDayPart), fromLeaveDayPart) || (toLeaveDayPart.HasValue && !Enum.IsDefined(typeof(LeaveDayPart), toLeaveDayPart.Value)))
-                return LeaveValidationResult.Invalid("Invalid leave day parts.");
-
             // If FromLeaveDayPart is FirstHalf the startDate and endDate date should be the same
-            if (fromLeaveDayPart == (int)LeaveDayPart.FirstHalf && startDate != endDate)
+            if (fromLeaveDayPart == (int)LeaveDayPartConstants.FirstHalf && startDate != endDate)
             {
                 return LeaveValidationResult.Invalid("FirstHalf leave must be taken on the same day.");
             }
 
             // If FromLeaveDayPart is SecondHalf the toLeaveDayPart must be FirstHalf or Full Day
-            if (fromLeaveDayPart == (int)LeaveDayPart.SecondHalf && toLeaveDayPart.HasValue && toLeaveDayPart != (int)LeaveDayPart.FirstHalf && toLeaveDayPart != (int)LeaveDayPart.FullDay)
+            if (fromLeaveDayPart == (int)LeaveDayPartConstants.SecondHalf && toLeaveDayPart.HasValue && toLeaveDayPart != (int)LeaveDayPartConstants.FirstHalf && toLeaveDayPart != (int)LeaveDayPartConstants.FullDay)
             {
                 return LeaveValidationResult.Invalid("SecondHalf leave must be followed by FirstHalf or FullDay leave.");
             }
 
             // If FromLeaveDayPart is FullDay the toLeaveDayPart must be FirstHalf or FullDay
-            if (fromLeaveDayPart == (int)LeaveDayPart.FullDay && toLeaveDayPart.HasValue && toLeaveDayPart != (int)LeaveDayPart.FirstHalf && toLeaveDayPart != (int)LeaveDayPart.FullDay)
+            if (fromLeaveDayPart == (int)LeaveDayPartConstants.FullDay && toLeaveDayPart.HasValue && toLeaveDayPart != (int)LeaveDayPartConstants.FirstHalf && toLeaveDayPart != (int)LeaveDayPartConstants.FullDay)
             {
                 return LeaveValidationResult.Invalid("FullDay leave must be followed by FirstHalf or FullDay leave.");
             }
@@ -179,7 +177,7 @@ namespace HRMS_Application.Services.LeaveManagement
             {
                 DateTime leaveStart = leave.FromDate.ToDateTime(TimeOnly.MinValue);
                 DateTime leaveEnd = leave.ToDate.ToDateTime(TimeOnly.MinValue);
-                return (startDateTime <= leaveEnd) && (endDateTime >= leaveStart) && leave.LeaveStatus == (int)LeaveStatus.Approved;
+                return (startDateTime <= leaveEnd) && (endDateTime >= leaveStart) && leave.LeaveStatus == LeaveStatusConstants.Approved;
             });
             if (hasOverlap)
                 return LeaveValidationResult.Invalid("Leave dates overlap with existing approved leaves.");
@@ -202,11 +200,11 @@ namespace HRMS_Application.Services.LeaveManagement
             return balance;
         }
 
-        public async Task<List<LeaveTransactionDto>> GetLeaveHistory(int empId)
+        public async Task<PagedResult<LeaveTransactionDto>> GetLeaveHistory(LeaveHistoryQuery query)
         {
-            var leaveHistory = await _leaveTransactionService.GetLeaveTransactionsByEmployeeIdAsync(empId);
+            var leaveHistory = await _leaveTransactionService.GetLeaveTransactionsAsync(query);
 
-            return leaveHistory.ToList();
+            return leaveHistory ?? new PagedResult<LeaveTransactionDto>();
         }
 
         public async Task<bool> ApproveLeave(long LeaveTransactionId, int approvedBy)
@@ -216,7 +214,7 @@ namespace HRMS_Application.Services.LeaveManagement
             if (leaveTransaction == null)
                 return false;
 
-            if (leaveTransaction.LeaveStatus == (int)LeaveStatus.Pending)
+            if (leaveTransaction.LeaveStatus == LeaveStatusConstants.Pending)
             {
                 // 2. Deduct the approved leave days from the employee's leave entitlement.
                 var leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(leaveTransaction.EmpId, leaveTransaction.LeaveTypeId);
@@ -233,7 +231,7 @@ namespace HRMS_Application.Services.LeaveManagement
                     await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
 
                     // 3. Update the leave transaction record to mark it as approved.
-                    leaveTransaction.LeaveStatus = (int)LeaveStatus.Approved;
+                    leaveTransaction.LeaveStatus = LeaveStatusConstants.Approved;
                     leaveTransaction.StatusChangedBy = approvedBy;
                     await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
@@ -254,9 +252,9 @@ namespace HRMS_Application.Services.LeaveManagement
             if (leaveTransaction == null)
                 return false;
 
-            if (leaveTransaction.LeaveStatus == (int)LeaveStatus.Pending)
+            if (leaveTransaction.LeaveStatus == LeaveStatusConstants.Pending)
             {
-                leaveTransaction.LeaveStatus = (int)LeaveStatus.Rejected;
+                leaveTransaction.LeaveStatus = LeaveStatusConstants.Rejected;
                 leaveTransaction.StatusChangedBy = rejectedBy;
                 await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
@@ -275,9 +273,9 @@ namespace HRMS_Application.Services.LeaveManagement
                 return false;
 
             // 2. If the leave is approved, Cancel the leave transaction.
-            if (leaveTransaction.LeaveStatus == (int)LeaveStatus.Approved)
+            if (leaveTransaction.LeaveStatus == LeaveStatusConstants.Approved)
             {
-                leaveTransaction.LeaveStatus = (int)LeaveStatus.Cancelled;
+                leaveTransaction.LeaveStatus = LeaveStatusConstants.Cancelled;
                 leaveTransaction.StatusChangedBy = cancelledBy;
                 await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
                 return true;
@@ -295,9 +293,9 @@ namespace HRMS_Application.Services.LeaveManagement
                 return false;
 
             // 2. If the leave is not approved, withraw the leave transaction.
-            if (leaveTransaction.LeaveStatus == (int)LeaveStatus.Pending)
+            if (leaveTransaction.LeaveStatus == LeaveStatusConstants.Pending)
             {
-                leaveTransaction.LeaveStatus = (int)LeaveStatus.Withdrawn;
+                leaveTransaction.LeaveStatus = LeaveStatusConstants.Withdrawn;
                 leaveTransaction.StatusChangedBy = withdrawnBy;
                 await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
                 return true;
@@ -312,9 +310,9 @@ namespace HRMS_Application.Services.LeaveManagement
             // If leave is for a single day
             if (fromDate == toDate)
             {
-                if (fromLeaveDayPart == (int)LeaveDayPart.FullDay)
+                if (fromLeaveDayPart == (int)LeaveDayPartConstants.FullDay)
                     return 1.0m;
-                if (fromLeaveDayPart == (int)LeaveDayPart.FirstHalf || fromLeaveDayPart == (int)LeaveDayPart.SecondHalf)
+                if (fromLeaveDayPart == (int)LeaveDayPartConstants.FirstHalf || fromLeaveDayPart == (int)LeaveDayPartConstants.SecondHalf)
                     return 0.5m;
             }
             else
@@ -323,13 +321,13 @@ namespace HRMS_Application.Services.LeaveManagement
                 decimal days = (decimal)((toDate.ToDateTime(TimeOnly.MinValue) - fromDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1);
 
                 // Adjust for leave day parts
-                decimal firstDay = (fromLeaveDayPart == (int)LeaveDayPart.FullDay) ? 1.0m : 0.5m;
+                decimal firstDay = (fromLeaveDayPart == (int)LeaveDayPartConstants.FullDay) ? 1.0m : 0.5m;
                 decimal lastDay = 1.0m;
                 if (toLeaveDayPart.HasValue)
                 {
-                    if (toLeaveDayPart.Value == (int)LeaveDayPart.FullDay)
+                    if (toLeaveDayPart.Value == (int)LeaveDayPartConstants.FullDay)
                         lastDay = 1.0m;
-                    else if (toLeaveDayPart.Value == (int)LeaveDayPart.FirstHalf || toLeaveDayPart.Value == (int)LeaveDayPart.SecondHalf)
+                    else if (toLeaveDayPart.Value == (int)LeaveDayPartConstants.FirstHalf || toLeaveDayPart.Value == (int)LeaveDayPartConstants.SecondHalf)
                         lastDay = 0.5m;
                 }
                 // Subtract 2 (first and last day) and add their calculated values
