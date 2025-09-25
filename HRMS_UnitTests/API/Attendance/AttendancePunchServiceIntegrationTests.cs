@@ -20,6 +20,7 @@ namespace HRMS_UnitTests.API.Attendance
         {
             var db = f.CreateContext();
             var repo = new AttendancePunchRepository(db);
+            var locrepo = new AttendanceLocationRepository(db);
 
             var rules = new AttendanceRulesOptions
             {
@@ -37,7 +38,7 @@ namespace HRMS_UnitTests.API.Attendance
 
             var options = new OptionsWrapper<AttendanceRulesOptions>(rules);
 
-            _svc = new AttendancePunchService(repo, (IOptionsSnapshot<AttendanceRulesOptions>)options);
+            _svc = new AttendancePunchService(repo, (IOptionsSnapshot<AttendanceRulesOptions>)options, locrepo);
         }
 
         [Fact]

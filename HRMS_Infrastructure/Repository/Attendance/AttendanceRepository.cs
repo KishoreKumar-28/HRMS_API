@@ -1,0 +1,81 @@
+﻿using HRMS_Domain.Constants;
+using HRMS_Domain.Context;
+using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.JWT;
+using HRMS_Infrastructure.Interfaces.Attendance;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace HRMS_Infrastructure.Repository.Attendance
+{
+    public sealed class AttendanceRepository : IAttendanceRepository
+    {
+        private readonly HRMSDbContext _db;
+        private readonly CurrentUserAccessor _me;
+
+        public AttendanceRepository(HRMSDbContext db, CurrentUserAccessor me) 
+        {
+            _db = db;
+            _me = me;
+        } 
+
+        public Task<IQueryable<DailyAttendance>> QueryDailyAttendanceAsync(CancellationToken ct)
+        {
+            return Task.FromResult(
+                _db.DailyAttendances
+                   .AsNoTracking()
+                   .Include(a => a.User)
+                   .ThenInclude(u => u.AssignShiftUsers)
+                   .ThenInclude(s => s.Shift)
+                   .Include(a => a.AttendanceStatus)
+                   .Include(a => a.AttendanceRegularizations)
+                   .AsQueryable()
+            );
+        }
+        public async Task<IReadOnlyList<AssignShift>> GetAssignedShiftsAsync(int userId, DateOnly from, DateOnly to, CancellationToken ct)
+        {
+            var fromDateTime = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+            var toDateTime = to.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc);
+
+            return await _db.AssignShifts
+                .Include(a => a.Shift)
+                .Where(a => a.UserId == userId &&
+                            a.ShiftDate >= fromDateTime &&
+                            a.ShiftDate <= toDateTime &&
+                            a.IsActive)
+                .ToListAsync(ct);
+
+        }
+
+        public async Task<IReadOnlyList<DailyAttendance>> GetDailyAttendanceAsync(int userId, DateOnly from, DateOnly to, CancellationToken ct)
+        {
+            return await _db.DailyAttendances
+                .Include(d => d.AttendanceStatus)
+                .Where(d => d.UserId == userId && d.AttendanceDate >= from && d.AttendanceDate <= to && d.IsActive)
+                .ToListAsync(ct);
+        }
+
+        public async Task<IReadOnlyList<Holiday>> GetHolidaysAsync(int userId, DateOnly from, DateOnly to, CancellationToken ct)
+        {
+            var companyId = _me.CompanyId();
+            var branchId = _me.BranchId();
+            return await _db.Holidays
+                .Where(h => h.Date >= from && h.Date <= to && h.CompanyId == companyId && h.BranchId == branchId && h.IsActive == true)
+                .ToListAsync(ct);
+        }
+
+        public async Task<IReadOnlyList<LeaveTransaction>> GetLeavesAsync(int userId, DateOnly from, DateOnly to, CancellationToken ct)
+        {
+            return await _db.LeaveTransactions
+                .Where(l => l.EmpId == userId &&
+                            l.IsActive &&
+                            l.LeaveStatus == LeaveStatusConstants.Approved &&
+                            l.FromDate <= to && l.ToDate >= from)
+                .ToListAsync(ct);
+        }
+    }
+}

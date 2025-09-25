@@ -9,6 +9,7 @@ namespace HRMS_Domain.Models.DTOs.JWT
     {
         public required string UserId { get; init; }
         public required string UserName { get; init; }
+        public string UserProfileUrl { get; init; } = string.Empty;
         public string? Email { get; init; }
         public string? TenantId { get; init; }
 
@@ -28,9 +29,6 @@ namespace HRMS_Domain.Models.DTOs.JWT
         public int? DesignationId { get; init; }
         public int? ReportingToId { get; init; }
 
-        // Fine-grained permissions (dynamic)
-        public IEnumerable<string> Permissions { get; init; } = Array.Empty<string>();
-
         public IEnumerable<Claim> ToClaims()
         {
             var claims = new List<Claim>
@@ -42,6 +40,8 @@ namespace HRMS_Domain.Models.DTOs.JWT
                 new(JwtClaims.BranchId, BranchId.ToString()),
                 new(JwtClaims.BranchName, BranchName)
             };
+            if(!string.IsNullOrWhiteSpace(UserProfileUrl))
+                claims.Add(new(JwtClaims.UserProfileUrl, UserProfileUrl));
 
             if (!string.IsNullOrWhiteSpace(Email))
                 claims.Add(new(JwtClaims.Email, Email));
@@ -66,9 +66,6 @@ namespace HRMS_Domain.Models.DTOs.JWT
 
             foreach (var r in Roles)
                 claims.Add(new(ClaimTypes.Role, r));
-
-            foreach (var p in Permissions)
-                claims.Add(new(JwtClaims.Permission, p));
 
             return claims;
         }

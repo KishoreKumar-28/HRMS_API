@@ -1,0 +1,26 @@
+﻿using HRMS_Domain.Models.Entity;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace HRMS_Infrastructure.Interfaces.Attendance
+{
+    public interface IAttendanceRepository
+    {
+        Task<IQueryable<DailyAttendance>> QueryDailyAttendanceAsync(CancellationToken ct);
+        Task<IReadOnlyList<HRMS_Domain.Models.Entity.AssignShift>> GetAssignedShiftsAsync(
+    int userId, DateOnly from, DateOnly to, CancellationToken ct);
+
+        Task<IReadOnlyList<DailyAttendance>> GetDailyAttendanceAsync(
+            int userId, DateOnly from, DateOnly to, CancellationToken ct);
+
+        Task<IReadOnlyList<Holiday>> GetHolidaysAsync(
+            int userId, DateOnly from, DateOnly to, CancellationToken ct);
+
+        Task<IReadOnlyList<LeaveTransaction>> GetLeavesAsync(
+            int userId, DateOnly from, DateOnly to, CancellationToken ct);
+
+    }
+}

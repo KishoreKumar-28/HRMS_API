@@ -14,7 +14,8 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement.CertificationCourse
 
         Task UpdateCertificationCourse(HRMS_Domain.Models.Entity.CertificationCourse course, int userId, CancellationToken cancellationToken = default);
         Task DeleteCertificationCourse(HRMS_Domain.Models.Entity.CertificationCourse course, int userId, CancellationToken cancellationToken = default);
-        
+
+        Task SoftDeleteUserCourses(int userId, CancellationToken cancellationToken = default);
         Task<HRMS_Domain.Models.Entity.CertificationCourse> GetCertificationCourseById(int courseId);
         Task<Status?> GetStatusById(int statusId, CancellationToken cancellationToken);
         Task<bool> IsActiveUserExists(int userId, CancellationToken cancellationToken = default);

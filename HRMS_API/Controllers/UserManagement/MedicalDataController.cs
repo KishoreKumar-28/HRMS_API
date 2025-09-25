@@ -1,7 +1,11 @@
 ﻿using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Utilities.JWT;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+using SendGrid.Helpers.Errors.Model;
 
 namespace HRMS_API.Controllers.UserManagement
 {
@@ -13,21 +17,24 @@ namespace HRMS_API.Controllers.UserManagement
     /// Endpoints return standard HTTP status codes: 200 for success, 400 for bad requests, 401 for invalid token,
     /// 404 when a resource is not found, and 500 for internal errors.
     /// </remarks>
+    [Authorize]
     [Route("api/medical-data")]
     [ApiController]
     public class MedicalDataController : ControllerBase
     {
         private readonly IMedicalDataService _medicalDataService;
         private readonly CurrentUserAccessor _user;
+        private readonly PermissionSettings _options;
         /// <summary>
         /// Creates a new instance of MedicalDataController.
         /// </summary>
         /// <param name="medicalDataService">Service that contains business logic for medical data operations.</param>
         /// <param name="user">Accessor to retrieve information about the current authenticated user.</param>
-        public MedicalDataController(IMedicalDataService medicalDataService, CurrentUserAccessor user)
+        public MedicalDataController(IMedicalDataService medicalDataService, CurrentUserAccessor user, IOptions<PermissionSettings> options)
         {
             _medicalDataService = medicalDataService;
             _user = user;
+            _options = options.Value;
         }
         
         /// <summary>
@@ -158,6 +165,23 @@ namespace HRMS_API.Controllers.UserManagement
             int? pageNo = null,
             int? pageSize = null)
         {
+            var loguserId = _user.UserIdInt();
+            if (loguserId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
+
+            if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewUsers))
+            {
+                if (userId != loguserId)
+                {
+                    throw new ForbiddenException("You are only allowed to view medical data for your own account.");
+                }
+            }
+            else if (!await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageUsers))
+            {
+                throw new ForbiddenException("You do not have permission to view medical data.");
+            }
             var result = await _medicalDataService.GetMedicalDataListPagedAsync(
                 searchText,
                 userId,

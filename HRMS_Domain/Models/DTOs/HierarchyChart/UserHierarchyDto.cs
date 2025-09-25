@@ -24,5 +24,30 @@ namespace HRMS_Domain.Models.DTOs.HierarchyChart
         // 👇 All direct reports
         public List<UserHierarchyDto> DirectReports { get; set; } = new();
     }
+    //public class TeamWiseUserDto
+    //{
+    //    public int TeamId { get; set; }
+    //    public string TeamName { get; set; } = string.Empty;
 
+    //    public List<UserHierarchyDto> Users { get; set; } = new();
+    //}
+    //public class ManagerTeamResponseDto
+    //{
+    //    public UserHierarchyDto Manager { get; set; } = new();
+    //    public List<TeamWiseUserDto> Teams { get; set; } = new();
+    //}
+    public class TeamWiseUserDto
+    {
+        public int TeamId { get; set; }
+        public string TeamName { get; set; } = string.Empty;
+
+        // Each team has users
+        public List<ManagerTeamResponseDto> Users { get; set; } = new();
+    }
+    public class ManagerTeamResponseDto
+    {
+        public UserHierarchyDto User { get; set; } = new();
+
+        public List<TeamWiseUserDto> Teams { get; set; } = new();
+    }
 }

@@ -38,11 +38,7 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> AddCoreSkill([FromBody] CoreSkillsDto dto, CancellationToken cancellationToken = default)
-        {
-            if (dto == null)
-            {
-                throw new ArgumentNullException(nameof(dto));
-            }
+        {           
             var userId = _user.UserIdInt();
             if (userId <= 0)
             {
@@ -89,14 +85,13 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
             {
                 if (dto.UserId == userId)
                 {
-                    await _service.AddCoreSkill(dto, userId);
+                    await _service.UpdateCoreSkill(dto, userId);
                 }
             }
             else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
             {
-                await _service.AddCoreSkill(dto, userId);
+                await _service.UpdateCoreSkill(dto, userId);
             }
-            await _service.UpdateCoreSkill(dto, userId, cancellationToken);
             return Ok();
         }
 

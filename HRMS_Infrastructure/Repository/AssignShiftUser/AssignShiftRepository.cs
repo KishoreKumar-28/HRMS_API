@@ -1,6 +1,6 @@
 ﻿using HRMS_Domain.Context;
 using HRMS_Domain.Models.Entity;
-using HRMS_Infrastructure.Interfaces.AssignShift;
+using HRMS_Infrastructure.Interfaces.AssignShiftUser;
 using Microsoft.EntityFrameworkCore;
 
 namespace HRMS_Infrastructure.Repository.AssignShiftRepository

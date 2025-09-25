@@ -10,6 +10,7 @@ namespace HRMS_Domain.Models.DTOs.JWT
     {
         public const string UserId = "uid";
         public const string UserName = "uname";
+        public const string UserProfileUrl = "uprofurl";
         public const string TenantId = "tid";
         public const string Email = "email";
         public const string RoleId = "roleid";

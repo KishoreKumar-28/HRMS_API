@@ -326,7 +326,6 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
     public partial class MedicalDatumInDto
     {
         public int MedicalId { get; set; }
-        public int UserId { get; set; }
         public string? BloodGroup { get; set; }
 
         public string? EyePowerRight { get; set; }
@@ -472,7 +471,8 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public bool? Status { get; set; }
 
-        public DateTime? MembershipFrom { get; set; }
+
+        public DateTime? MembershipFrom { get; set; } 
 
         public int? MembershipTenureYears { get; set; }
 
@@ -516,7 +516,8 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public bool? Status { get; set; }
 
-        public DateTime? MembershipFrom { get; set; }
+        
+        public DateTime MembershipFrom { get; set; } = DateTime.UtcNow;
 
         public int? MembershipTenureYears { get; set; }
 

@@ -98,6 +98,18 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             _hRMSDbContext.PassportData.Update(entity);
             await _hRMSDbContext.SaveChangesAsync(ct);
         }
-
+        public async Task<IEnumerable<PassportDatum>> GetByUserIdAsync(int userId, CancellationToken ct = default)
+        {
+            return await _hRMSDbContext.PassportData
+                .AsNoTracking()
+                .Where(p => p.UserId == userId && p.IsActive == true) // only active, remove if you want all
+                .Include(p => p.CreatedByNavigation)
+                .Include(p => p.EditedByNavigation)
+                .ToListAsync(ct);
+        }
+        public async Task<int> SaveChangesAsync(CancellationToken ct = default)
+        {
+            return await _hRMSDbContext.SaveChangesAsync(ct);
+        }
     }
 }

@@ -1,4 +1,4 @@
-﻿using HRMS_Application.Interfaces.AssignShift;
+﻿using HRMS_Application.Interfaces.AssignShiftUser;
 using HRMS_Domain.Models.DTOs.AssignShift;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;

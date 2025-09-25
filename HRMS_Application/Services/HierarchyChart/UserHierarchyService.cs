@@ -19,6 +19,26 @@ namespace HRMS_Application.Services.HierarchyChart
             _userHierarchyRepo = userHierarchyRepo;
         }
 
+        //public async Task<UserHierarchyDto?> GetUserHierarchyAsync(int userId, CancellationToken ct = default)
+        //{
+        //    // Get the user
+        //    var user = await _userHierarchyRepo.GetByIdAsync(userId, ct);
+        //    if (user == null || user.ReportingTo == null)
+        //        return null;
+
+        //    // Get parent (ReportingTo)
+        //    var parent = await _userHierarchyRepo.GetByIdAsync(user.ReportingTo.Value, ct);
+        //    if (parent == null) return null;
+
+        //    var parentDto = MapToDto(parent);
+
+        //    // Fetch direct reports under parent
+        //    var reports = await _userHierarchyRepo.GetDirectReportsAsync(parent.UserId, ct);
+        //    parentDto.DirectReports = reports.Select(MapToDto).ToList();
+
+        //    return parentDto;
+        //}
+
         public async Task<UserHierarchyDto?> GetUserHierarchyAsync(int userId, CancellationToken ct = default)
         {
             // Get the user
@@ -32,12 +52,79 @@ namespace HRMS_Application.Services.HierarchyChart
 
             var parentDto = MapToDto(parent);
 
-            // Fetch direct reports under parent
-            var reports = await _userHierarchyRepo.GetDirectReportsAsync(parent.UserId, ct);
-            parentDto.DirectReports = reports.Select(MapToDto).ToList();
+            // Fetch siblings (direct reports under the parent)
+            var siblings = await _userHierarchyRepo.GetDirectReportsAsync(parent.UserId, ct);
+            parentDto.DirectReports = siblings.Select(MapToDto).ToList();
+
+            // Find the current user in the sibling list
+            var currentUserDto = parentDto.DirectReports.FirstOrDefault(r => r.UserId == user.UserId);
+            if (currentUserDto != null)
+            {
+                // Fetch direct reports of the current user (down layer)
+                var downReports = await _userHierarchyRepo.GetDirectReportsAsync(user.UserId, ct);
+                currentUserDto.DirectReports = downReports.Select(MapToDto).ToList();
+            }
 
             return parentDto;
         }
+        public async Task<ManagerTeamResponseDto?> GetManagerAndTeamsAsync(int userId, CancellationToken ct = default)
+        {
+            var user = await _userHierarchyRepo.GetByIdAsync(userId, ct);
+            if (user == null) return null;
+
+            // If the user has a manager, build the tree starting from manager
+            if (user.ReportingTo.HasValue)
+            {
+                var manager = await _userHierarchyRepo.GetByIdAsync(user.ReportingTo.Value, ct);
+                if (manager != null)
+                {
+                    return await BuildUserTreeAsync(manager, ct);
+                }
+            }
+
+            // If no manager → build from user
+            return await BuildUserTreeAsync(user, ct);
+        }
+
+        private async Task<ManagerTeamResponseDto> BuildUserTreeAsync(User user, CancellationToken ct)
+        {
+            var dto = new ManagerTeamResponseDto
+            {
+                User = MapToDto(user),
+                Teams = new List<TeamWiseUserDto>()
+            };
+
+            var reports = await _userHierarchyRepo.GetDirectReportsAsync(user.UserId, ct);
+
+            if (reports.Any())
+            {
+                var teamList = new List<TeamWiseUserDto>();
+
+                foreach (var group in reports.GroupBy(r => new { r.TeamId, r.Team?.TeamName }))
+                {
+                    var teamUsers = new List<ManagerTeamResponseDto>();
+
+                    // 👇 Sequential recursion (one by one, avoids DbContext threading issue)
+                    foreach (var report in group)
+                    {
+                        var childDto = await BuildUserTreeAsync(report, ct);
+                        teamUsers.Add(childDto);
+                    }
+
+                    teamList.Add(new TeamWiseUserDto
+                    {
+                        TeamId = group.Key.TeamId ?? 0,
+                        TeamName = group.Key.TeamName ?? "Unknown",
+                        Users = teamUsers
+                    });
+                }
+
+                dto.Teams = teamList;
+            }
+
+            return dto;
+        }
+
 
         private static UserHierarchyDto MapToDto(User user)
         {

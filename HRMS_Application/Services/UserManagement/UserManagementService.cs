@@ -91,6 +91,9 @@ namespace HRMS_Application.Services.UserManagement
                 Email = u.Email,
                 EmployeeCode = u.EmployeeCode,
 
+                CompanyId = u.CompanyId,
+                CompanyName = u.Company?.Name,
+
                 RoleId = u.RoleId,
                 RoleName = u.Role?.RoleName,
 
@@ -140,7 +143,8 @@ namespace HRMS_Application.Services.UserManagement
                 RelievedDate = u.RelievedDate,
                 JoiningDate = u.JoiningDate,
                 ProbationMonths = u.ProbationMonths,
-                EmpTypeId = u.EmpTypeId
+                EmpTypeId = u.EmpTypeId,
+                EmpTypeName = u.EmpType?.EmpTypeName
             });
 
             return result;
@@ -479,6 +483,37 @@ namespace HRMS_Application.Services.UserManagement
             });
 
             return result;
+        }
+
+        public async Task<bool> UpdateUserProfileImageAsync(int userId, string profileImageUrl, CancellationToken ct)
+        {
+            if (string.IsNullOrWhiteSpace(profileImageUrl))
+                throw new ArgumentException("Profile image URL is required.", nameof(profileImageUrl));
+
+            var user = await _userManagement.GetByIdAsync(userId, ct);
+            if (user == null)
+                throw new KeyNotFoundException("User not found.");
+
+            var oldUserSnapshot = user;
+
+            user.ProfileImage = profileImageUrl;
+            user.EditedAt = DateTime.UtcNow;
+
+            await _userManagement.UpdateAsync(user, ct);
+
+            var auditId = await _auditRepository.AddAsync(
+                nameof(User),
+                user.UserId.ToString(),
+                oldUserSnapshot,
+                user,
+                "Profile image updated",   
+                user.UserId,               
+                ct);
+
+            user.ReasonId = auditId;
+            await _userManagement.UpdateAsync(user, ct);
+
+            return true;
         }
 
 

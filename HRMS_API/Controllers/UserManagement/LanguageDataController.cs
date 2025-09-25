@@ -1,36 +1,43 @@
 ﻿using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+using SendGrid.Helpers.Errors.Model;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace HRMS_API.Controllers.UserManagement
-{  
-   /// <summary>
-   /// API endpoints for managing language data records.
-   /// </summary>
-   /// <remarks>
-   /// Endpoints require authentication and return standard HTTP status codes:
-   /// 200 for success, 400 for bad requests, 401 for unauthorized, 404 for not found, and 500 for internal errors.
-   /// </remarks>
+{
+    /// <summary>
+    /// API endpoints for managing language data records.
+    /// </summary>
+    /// <remarks>
+    /// Endpoints require authentication and return standard HTTP status codes:
+    /// 200 for success, 400 for bad requests, 401 for unauthorized, 404 for not found, and 500 for internal errors.
+    /// </remarks>
+    [Authorize]
     [Route("api/language-data")]
     [ApiController]
     public class LanguageDataController : ControllerBase
     {
         private readonly ILanguageDataService _languageDataService;
         private readonly CurrentUserAccessor _user;
+        private readonly PermissionSettings _options;
         /// <summary>
         /// Initializes a new instance of the LanguageDataController.
         /// </summary>
         /// <param name="languageDataService">Service for language data operations.</param>
         /// <param name="user">Accessor for current user information.</param>
-        public LanguageDataController(ILanguageDataService languageDataService, CurrentUserAccessor user)
+        public LanguageDataController(ILanguageDataService languageDataService, CurrentUserAccessor user, IOptions<PermissionSettings> options)
         {
             _languageDataService = languageDataService;
             _user = user;
+            _options = options.Value;
         }
        
 
@@ -45,17 +52,31 @@ namespace HRMS_API.Controllers.UserManagement
         [HttpPost("create")]
         public async Task<IActionResult> CreateLanguageDataAsync([FromBody] LanguageDatumInDto dto, CancellationToken ct)
         {
-            if (!int.TryParse(_user.UserId, out int loggedInUserId))
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
             {
                 AppLogger.Warn("[Controller] Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
             }
 
-            dto.CreatedBy = loggedInUserId;
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewUsers))
+            {
+                if (dto.UserId != userId)
+                {
+                    throw new ForbiddenException("You are only allowed to create language data for your own account.");
+                }
+            }
+            else if (!await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers))
+            {
+                throw new ForbiddenException("You do not have permission to create language data.");
+            }
+
+
+            dto.CreatedBy = userId;
 
             try
             {
-                var result = await _languageDataService.CreateLanguageDataAsync(dto, loggedInUserId, ct);
+                var result = await _languageDataService.CreateLanguageDataAsync(dto, userId, ct);
                 return result ? Ok("Language data created successfully.") : StatusCode(500, "Language data creation failed.");
             }
             catch (Exception ex)
@@ -75,17 +96,32 @@ namespace HRMS_API.Controllers.UserManagement
         [HttpPut("update")]
         public async Task<IActionResult> UpdateLanguageDataAsync([FromBody] LanguageDatumInDto dto, CancellationToken ct)
         {
-            if (!int.TryParse(_user.UserId, out int loggedInUserId))
+           
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
             {
                 AppLogger.Warn("[Controller] Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
             }
 
-            dto.EditedBy = loggedInUserId;
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewUsers))
+            {
+                if (dto.UserId != userId)
+                {
+                    throw new ForbiddenException("You are only allowed to update language data for your own account.");
+                }
+            }
+            else if (!await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers))
+            {
+                throw new ForbiddenException("You do not have permission to update language data.");
+            }
+
+
+            dto.EditedBy = userId;
 
             try
             {
-                var result = await _languageDataService.UpdateLanguageDataAsync(dto, loggedInUserId, ct);
+                var result = await _languageDataService.UpdateLanguageDataAsync(dto, userId, ct);
                 return result ? Ok("Language data updated successfully.") : StatusCode(500, "Language data update failed.");
             }
             catch (Exception ex)
@@ -163,6 +199,24 @@ namespace HRMS_API.Controllers.UserManagement
             int? pageNo = null,
             int? pageSize = null)
         {
+            var loguserId = _user.UserIdInt();
+            if (loguserId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
+
+            if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewUsers))
+            {
+                if (userId != loguserId)
+                {
+                    throw new ForbiddenException("You are only allowed to view language data for your own account.");
+                }
+            }
+            else if (!await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageUsers))
+            {
+                throw new ForbiddenException("You do not have permission to view language data.");
+            }
+
             var result = await _languageDataService.GetLanguageDataListPagedAsync(
                 searchText,
                 userId,

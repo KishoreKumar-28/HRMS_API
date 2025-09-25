@@ -1,9 +1,13 @@
 ﻿using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Services.UserManagement;
+using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Utilities.JWT;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+using SendGrid.Helpers.Errors.Model;
 
 namespace HRMS_API.Controllers.UserManagement
 {
@@ -14,21 +18,25 @@ namespace HRMS_API.Controllers.UserManagement
     /// Endpoints require authentication and return standard HTTP status codes:
     /// 200 for success, 400 for bad requests, 401 for unauthorized, 404 for not found, and 500 for internal errors.
     /// </remarks>
+    /// 
+    [Authorize]
     [Route("api/marital-data")]
     [ApiController]
     public class MaritalDataController : ControllerBase
     {
         private readonly IMaritalDataService _maritalDataService;
         private readonly CurrentUserAccessor _user;
+        private readonly PermissionSettings _options;
         /// <summary>
         /// Initializes a new instance of the MaritalDataController.
         /// </summary>
         /// <param name="maritalDataService">Service for marital data operations.</param>
         /// <param name="user">Accessor for current user information.</param>
-        public MaritalDataController(IMaritalDataService maritalDataService, CurrentUserAccessor user)
+        public MaritalDataController(IMaritalDataService maritalDataService, CurrentUserAccessor user, IOptions<PermissionSettings> options)
         {
             _maritalDataService = maritalDataService;
             _user = user;
+            _options = options.Value;
         }
         
         /// <summary>
@@ -146,6 +154,23 @@ namespace HRMS_API.Controllers.UserManagement
             int? pageNo = null,
             int? pageSize = null)
         {
+            var loguserId = _user.UserIdInt();
+            if (loguserId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
+
+            if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewUsers))
+            {
+                if (userId != loguserId)
+                {
+                    throw new ForbiddenException("You are only allowed to view marital data for your own account.");
+                }
+            }
+            else if (!await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageUsers))
+            {
+                throw new ForbiddenException("You do not have permission to view marital data.");
+            }
             var result = await _maritalDataService.GetMaritalDataListPagedAsync(
                 searchText,
                 userId,
