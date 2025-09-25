@@ -127,7 +127,7 @@ namespace HRMS_UnitTests.Application.UserManagement
 
             try
             {
-                var result = await _membershipService.CreateMembershipAsync(dto, userId, default);
+                var result = await _membershipService.CreateMembershipAsync(dto, default);
                 result.Should().BeTrue();
 
                 var inserted = await _dbContext.Memberships
@@ -217,7 +217,7 @@ namespace HRMS_UnitTests.Application.UserManagement
 
             try
             {
-                var result = await _membershipService.UpdateMembershipAsync(dto, 7, default);
+                var result = await _membershipService.UpdateMembershipAsync(dto, default);
                 result.Should().BeTrue();
 
                 var updated = await _dbContext.Memberships.FindAsync(membershipId);

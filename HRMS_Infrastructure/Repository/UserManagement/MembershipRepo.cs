@@ -81,6 +81,19 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
             return query;
         }
+        public async Task<IEnumerable<Membership>> GetByUserIdAsync(int userId, CancellationToken ct = default)
+        {
+            return await _hRMSDbContext.Memberships
+                .AsNoTracking()
+                .Where(p => p.UserId == userId && p.IsActive == true) 
+                .Include(p => p.CreatedByNavigation)
+                .Include(p => p.EditedByNavigation)
+                .ToListAsync(ct);
+        }
+        public async Task<int> SaveChangesAsync(CancellationToken ct = default)
+        {
+            return await _hRMSDbContext.SaveChangesAsync(ct);
+        }
 
     }
 }

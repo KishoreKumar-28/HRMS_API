@@ -1,13 +1,15 @@
-﻿using System;
-using System.Net;
-using System.Security;
+﻿
+
 using HRMS_Application.Interfaces.Attendance;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
+using HRMS_Infrastructure.Interfaces.Attendance;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
+using System.Net;
 
 namespace HRMS_API.Controllers.Attendance
 {
@@ -26,11 +28,13 @@ namespace HRMS_API.Controllers.Attendance
     /// - <c>attendance.punches.view</c> → required to view personal punch timeline.  
     /// </para>
     /// </summary>  
+    [Authorize]
     [ApiController]
     [Route("api/attendance/punches")]
     public sealed class AttendancePunchesController : ControllerBase
     {
         private readonly IAttendancePunchService _svc;
+        private readonly IAttendanceCalendarService _attendance;
         private readonly CurrentUserAccessor _me;
         private readonly PermissionSettings _permissions;
 
@@ -42,12 +46,14 @@ namespace HRMS_API.Controllers.Attendance
         /// <param name="permissions">Injected permission settings from configuration.</param>
         public AttendancePunchesController(
             IAttendancePunchService svc,
+            IAttendanceCalendarService attendance,
             CurrentUserAccessor me,
             IOptions<PermissionSettings> permissions)
         {
             _svc = svc;
             _me = me;
             _permissions = permissions.Value;
+            _attendance = attendance;
         }
 
         /// <summary>  
@@ -63,9 +69,6 @@ namespace HRMS_API.Controllers.Attendance
         public async Task<IActionResult> CheckIn([FromBody] PunchRequestDto dto, CancellationToken ct)
         {
             var uid = RequireUserId();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.PunchesUse, ct))
-                throw new SecurityException("You do not have permission to perform punch actions.");
-
             dto = NormalizeAndValidate(dto);
             AppLogger.Info($"[Punch] CheckIn requested | User={uid} Location={dto.LocationId}");
             return Ok(await _svc.CheckInAsync(uid, dto, ct));
@@ -78,9 +81,6 @@ namespace HRMS_API.Controllers.Attendance
         public async Task<IActionResult> BreakOut([FromBody] PunchRequestDto dto, CancellationToken ct)
         {
             var uid = RequireUserId();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.PunchesUse, ct))
-                throw new SecurityException("You do not have permission to perform punch actions.");
-
             dto = NormalizeAndValidate(dto);
             AppLogger.Info($"[Punch] BreakOut requested | User={uid} Location={dto.LocationId}");
             return Ok(await _svc.BreakOutAsync(uid, dto, ct));
@@ -93,9 +93,6 @@ namespace HRMS_API.Controllers.Attendance
         public async Task<IActionResult> BreakIn([FromBody] PunchRequestDto dto, CancellationToken ct)
         {
             var uid = RequireUserId();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.PunchesUse, ct))
-                throw new SecurityException("You do not have permission to perform punch actions.");
-
             dto = NormalizeAndValidate(dto);
             AppLogger.Info($"[Punch] BreakIn requested | User={uid} Location={dto.LocationId}");
             return Ok(await _svc.BreakInAsync(uid, dto, ct));
@@ -108,8 +105,6 @@ namespace HRMS_API.Controllers.Attendance
         public async Task<IActionResult> CheckOut([FromBody] PunchRequestDto dto, CancellationToken ct)
         {
             var uid = RequireUserId();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.PunchesUse, ct))
-                throw new SecurityException("You do not have permission to perform punch actions.");
 
             dto = NormalizeAndValidate(dto);
             AppLogger.Info($"[Punch] CheckOut requested | User={uid} Location={dto.LocationId}");
@@ -128,14 +123,23 @@ namespace HRMS_API.Controllers.Attendance
         public async Task<IActionResult> MyTimeline([FromQuery] DateOnly? date, CancellationToken ct)
         {
             var uid = RequireUserId();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.PunchesView, ct))
-                throw new SecurityException("You do not have permission to view punch timeline.");
-
             var d = date ?? DateOnly.FromDateTime(DateTime.UtcNow);
             AppLogger.Info($"[Punch] Timeline requested | User={uid} Date={d}");
             var res = await _svc.GetMyDayTimelineAsync(uid, d, ct);
             return Ok(res);
         }
+
+        [HttpGet("calendar")]
+        public async Task<ActionResult<AttendanceCalendarDto>> GetMyCalendar(
+            [FromQuery] int month, [FromQuery] int year, CancellationToken ct)
+        {
+            var uid = _me.UserIdInt();
+            if (uid <= 0) throw new UnauthorizedAccessException("Invalid user token.");
+
+            var result = await _attendance.GetCalendarAsync(uid, year, month, ct);
+            return Ok(result);
+        }
+
 
         // --- helpers ---  
         private int RequireUserId()

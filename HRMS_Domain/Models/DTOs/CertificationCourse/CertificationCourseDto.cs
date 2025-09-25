@@ -12,16 +12,16 @@ namespace HRMS_Domain.Models.DTOs.CertificationCourse
 
         public bool IsCertification { get; set; }
 
-        public string CertificationCourseName { get; set; }
+        public string? CertificationCourseName { get; set; }
        
-        public string InstituteName { get; set; }
+        public string? InstituteName { get; set; }
 
-        public string ValidUpto { get; set; }
+        public string? ValidUpto { get; set; }
 
-        public string YearOfPassing { get; set; }
+        public string? YearOfPassing { get; set; }
         public int UserId { get; set; }
 
-        public string CourseAppraisal { get; set; }
+        public string? CourseAppraisal { get; set; }
 
         public string ReasonToEdit { get; set; } = string.Empty;
 

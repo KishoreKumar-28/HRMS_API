@@ -23,8 +23,7 @@ namespace HRMS_Application.Services.UserManagement.EmployeeBankInfoService
         }
 
         public async Task AddEmployeeBankInfo(EmployeeBankInfoDto dto, int userId, CancellationToken ct = default)
-        {
-            Guard.NotNull(dto, nameof(dto));
+        {           
             Guard.Positive(userId, nameof(userId));
 
             var pendingStatus = await _repo.GetStatusByActionAsync("Pending", ct)
@@ -41,10 +40,11 @@ namespace HRMS_Application.Services.UserManagement.EmployeeBankInfoService
                 BankAccountNo = dto.BankAccountNo,
                 AccountName = dto.AccountName,
                 AttachmentFilePath = dto.AttachmentFilePath,
+                AttachmentFilePathName = dto.AttachmentFilePathName,
                 StatusId = pendingStatus.StatusId,
                 CreatedAt = DateTime.UtcNow,
-                CreatedBy = userId,                
-                IsActive = true                
+                CreatedBy = userId,
+                IsActive = true
             };
 
             await _repo.AddAsync(entity, ct);
@@ -85,6 +85,7 @@ namespace HRMS_Application.Services.UserManagement.EmployeeBankInfoService
             entity.BankAccountNo = dto.BankAccountNo;
             entity.AccountName = dto.AccountName;
             entity.AttachmentFilePath = dto.AttachmentFilePath;
+            entity.AttachmentFilePathName = dto.AttachmentFilePathName;
             entity.EditedBy = userId;
             entity.UserId = dto.UserId;
             entity.EditedAt = DateTime.UtcNow;
@@ -196,6 +197,7 @@ namespace HRMS_Application.Services.UserManagement.EmployeeBankInfoService
                 BankAccountNo = b.BankAccountNo,
                 AccountName = b.AccountName,
                 AttachmentFilePath = b.AttachmentFilePath,
+                AttachmentFilePathName = b.AttachmentFilePathName,
                 StatusId = b.StatusId,
                 StatusName = b.Status?.StatusAction,
                 CreatedAt = b.CreatedAt,
