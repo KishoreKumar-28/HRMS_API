@@ -261,6 +261,12 @@ public partial class User
 
     public virtual ICollection<Language> LanguageEditedByNavigations { get; set; } = new List<Language>();
 
+    public virtual ICollection<LeaveEntitlement> LeaveEntitlements { get; set; } = new List<LeaveEntitlement>();
+
+    public virtual ICollection<LeaveTransaction> LeaveTransactionEmps { get; set; } = new List<LeaveTransaction>();
+
+    public virtual ICollection<LeaveTransaction> LeaveTransactionStatusChangedByNavigations { get; set; } = new List<LeaveTransaction>();
+
     public virtual ICollection<MaritalDatum> MaritalDatumCreatedByNavigations { get; set; } = new List<MaritalDatum>();
 
     public virtual ICollection<MaritalDatum> MaritalDatumEditedByNavigations { get; set; } = new List<MaritalDatum>();
