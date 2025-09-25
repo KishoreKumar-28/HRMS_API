@@ -6,13 +6,13 @@
 
         public int EmpId { get; set; }
 
-        public DateTime ResignationDate { get; set; }
+        public DateOnly ResignationDate { get; set; }
 
-        public DateTime? RequestedEndDate { get; set; }
+        public DateOnly? RequestedEndDate { get; set; }
 
         public int NoticeDays { get; set; }
 
-        public DateTime EmploymentEndDate { get; set; }
+        public DateOnly EmploymentEndDate { get; set; }
 
         public bool? IsNoticeWaived { get; set; }
 
