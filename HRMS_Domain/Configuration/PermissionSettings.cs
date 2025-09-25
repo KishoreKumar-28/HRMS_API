@@ -41,4 +41,5 @@ namespace HRMS_Domain.Configuration
 
         public string ViewOwn { get; set; } = string.Empty;
     }
+
 }

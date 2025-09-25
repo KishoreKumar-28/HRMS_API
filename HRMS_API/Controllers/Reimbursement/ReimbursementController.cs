@@ -1,10 +1,15 @@
 ﻿using HRMS_Application.Interfaces.Reimbursement;
+using HRMS_Domain.Configuration;
+using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Models.DTOs.Reimbursement;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
 using System;
+using System.Security;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -16,15 +21,18 @@ namespace HRMS_API.Controllers.Reimbursement
     {
         private readonly IReimbursementService _service;
         private readonly CurrentUserAccessor _user;
+        private readonly PermissionSettings _permissions;
 
-        public ReimbursementController(IReimbursementService service, CurrentUserAccessor user)
+
+        public ReimbursementController(IReimbursementService service, CurrentUserAccessor user,IOptions<PermissionSettings> permissionSettings)
         {
             _service = service;
             _user = user;
+            _permissions = permissionSettings.Value;
         }
 
         [HttpPost("create")]
-        [Authorize(Roles = "BasicUser, HR, HR Manager")]
+        [Authorize(Roles = "Basic User, HR, HR Manager")]
         public async Task<IActionResult> Create([FromBody] ReimbursementDto dto, CancellationToken cancellationToken)
         {
             var userId = _user.UserIdInt();
@@ -78,16 +86,23 @@ namespace HRMS_API.Controllers.Reimbursement
         /// </summary>
         /// <param name="cancellationToken">A cancellation token to observe while waiting for the task to complete.</param>
         /// <returns>A list of pending reimbursements.</returns>
-       
-        //[HttpGet("get-pending")]
-        //[Authorize(Roles = "DepartmentHead, HRManager, Finance")]
-        //public async Task<IActionResult> GetPendingReimbursements(CancellationToken cancellationToken)
-        //{
-        //    var userId = _user.UserIdInt();
-        //    var role = _user.HasPermissionAsync;
-        //    var result = await _service.GetPendingReimbursementsAsync(userId, role, cancellationToken);
-        //    return Ok(result);
-        //}
+        [HttpGet("get-pending")]
+        //[Authorize(Roles = "DepartmentHead, HR Manager, Finance")]
+        [EnableRateLimiting(PolicyNames.SlidingPerIp)] 
+        public async Task<IActionResult> GetPendingReimbursements(CancellationToken cancellationToken)
+        {
+            var userId = _user.UserIdInt();
+
+            if (!await _user.HasPermissionAsync(userId, _permissions.UserManagement.ManageHr, cancellationToken))
+            {
+                throw new SecurityException("You do not have permission to view pending reimbursements.");
+            }
+
+            var result = await _service.GetPendingReimbursementsAsync(userId, cancellationToken);
+
+            return Ok(result);
+        }
+
 
         [HttpDelete("delete/{id}")]
         [Authorize(Roles = "HR, HR Manager")]

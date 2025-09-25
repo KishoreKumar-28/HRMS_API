@@ -16,7 +16,7 @@ namespace HRMS_Infrastructure.Interfaces.Reimbursement
 
         Task<IEnumerable<HRMS_Domain.Models.Entity.Reimbursement>> GetAllAsync(Guid companyId, CancellationToken cancellationToken = default);
 
-        Task<IEnumerable<HRMS_Domain.Models.Entity.Reimbursement>> GetPendingReimbursementsAsync(int userId, string role, CancellationToken cancellationToken = default); // New method for pending reimbursements
+        Task<IEnumerable<HRMS_Domain.Models.Entity.Reimbursement>> GetPendingReimbursementsAsync(int userId, CancellationToken cancellationToken = default); // New method for pending reimbursements
 
         Task DeleteAsync(int id, CancellationToken cancellationToken = default);
 
