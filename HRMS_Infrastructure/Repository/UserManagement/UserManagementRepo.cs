@@ -128,5 +128,71 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
             return (IQueryable<User>)query;
         }
+        public async Task<ContactAddress?> GetUserContactAsync(int userId, CancellationToken ct)
+        {
+            return await _hRMSDbContext.ContactAddresses
+                .Include(c => c.User)
+                .Include(c=>c.State)
+                .Include(c => c.Country)
+                .Include(c => c.City)
+                .Include(c=>c.PermanentCity)
+                .Include(c => c.PermanentState)
+                .Include(c => c.PermanentCountry)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(c => c.UserId == userId && c.IsActive == true, ct);
+        }
+
+        public async Task<IEnumerable<EmployeeFamily>> GetUserFamilyAsync(int userId, CancellationToken ct)
+        {
+            return await _hRMSDbContext.EmployeeFamilies
+                .AsNoTracking()
+                .Where(f => f.UserId == userId && f.IsActive == true)
+                .ToListAsync(ct);
+        }
+        /// <summary>
+        /// Gets language skills for a user.
+        /// </summary>
+        public async Task<IEnumerable<LanguageDatum>> GetLanguageSkillsAsync(int userId, CancellationToken ct)
+        {
+            return await _hRMSDbContext.LanguageData
+                .Include(ld => ld.Language)
+                .AsNoTracking()
+                .Where(ld => ld.UserId == userId && ld.IsActive == true)
+                .ToListAsync(ct);
+        }
+
+        /// <summary>
+        /// Gets core skills for a user.
+        /// </summary>
+        public async Task<IEnumerable<CoreSkill>> GetCoreSkillsAsync(int userId, CancellationToken ct)
+        {
+            return await _hRMSDbContext.CoreSkills
+                .AsNoTracking()
+                .Where(cs => cs.UserId == userId && cs.IsActive == true)
+                .ToListAsync(ct);
+        }
+
+        /// <summary>
+        /// Gets memberships for a user.
+        /// </summary>
+        public async Task<IEnumerable<Membership>> GetMembershipsAsync(int userId, CancellationToken ct)
+        {
+            return await _hRMSDbContext.Memberships
+                .AsNoTracking()
+                .Where(m => m.UserId == userId && m.IsActive == true)
+                .ToListAsync(ct);
+        }
+
+        /// <summary>
+        /// Gets achievements for a user.
+        /// </summary>
+        public async Task<IEnumerable<EmployeeAchievement>> GetAchievementsAsync(int userId, CancellationToken ct)
+        {
+            return await _hRMSDbContext.EmployeeAchievements
+                .Include(a => a.AchievementType)
+                .AsNoTracking()
+                .Where(a => a.UserId == userId && a.IsActive == true)
+                .ToListAsync(ct);
+        }
     }
 }

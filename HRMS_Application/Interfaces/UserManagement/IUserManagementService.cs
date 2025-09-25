@@ -26,6 +26,8 @@ namespace HRMS_Application.Interfaces.UserManagement
     int? departmentId,
     CancellationToken ct);
         Task<bool> UpdateUserProfileImageAsync(int userId, string profileImageUrl, CancellationToken ct);
+        Task<UserContactFamilyDto?> GetUserContactAndFamilyAsync(int userId, CancellationToken ct);
+        Task<UserSkillProfileDto?> GetUserSkillProfileAsync(int userId, CancellationToken ct);
         Task<UserPersonalDataInfoDto?> ViewPersonalUserInfoAsync(int userId, CancellationToken ct);
     }
 }
