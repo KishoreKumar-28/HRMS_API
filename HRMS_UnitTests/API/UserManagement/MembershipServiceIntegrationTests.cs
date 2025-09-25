@@ -209,7 +209,7 @@ namespace HRMS_UnitTests.Application.UserManagement
                 Category = newCategory,
                 SubCategory = existing.SubCategory,
                 Status = existing.Status,
-                MembershipFrom = existing.MembershipFrom,
+                MembershipFrom = (DateTime)existing.MembershipFrom,
                 MembershipTenureYears = existing.MembershipTenureYears,
                 MembershipTenureMonths = existing.MembershipTenureMonths,
                 Notes = existing.Notes

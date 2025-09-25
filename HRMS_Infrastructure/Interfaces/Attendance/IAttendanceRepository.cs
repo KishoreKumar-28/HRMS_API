@@ -7,10 +7,11 @@ using System.Threading.Tasks;
 
 namespace HRMS_Infrastructure.Interfaces.Attendance
 {
-    public interface IAttendanceCalendarRepository
+    public interface IAttendanceRepository
     {
+        Task<IQueryable<DailyAttendance>> QueryDailyAttendanceAsync(CancellationToken ct);
         Task<IReadOnlyList<HRMS_Domain.Models.Entity.AssignShift>> GetAssignedShiftsAsync(
-            int userId, DateOnly from, DateOnly to, CancellationToken ct);
+    int userId, DateOnly from, DateOnly to, CancellationToken ct);
 
         Task<IReadOnlyList<DailyAttendance>> GetDailyAttendanceAsync(
             int userId, DateOnly from, DateOnly to, CancellationToken ct);
@@ -20,5 +21,6 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
 
         Task<IReadOnlyList<LeaveTransaction>> GetLeavesAsync(
             int userId, DateOnly from, DateOnly to, CancellationToken ct);
+
     }
 }

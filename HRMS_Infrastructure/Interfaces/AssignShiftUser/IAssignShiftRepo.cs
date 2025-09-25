@@ -1,6 +1,6 @@
 ﻿using HRMS_Domain.Models.Entity;
 
-namespace HRMS_Infrastructure.Interfaces.AssignShift
+namespace HRMS_Infrastructure.Interfaces.AssignShiftUser
 {
     public interface IAssignShiftRepo
     {
