@@ -240,6 +240,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IEmployeeNoticePeriodRepository, EmployeeNoticePeriodRepository>();
             services.AddScoped<IEmployeeNoticePeriodService, EmployeeNoticePeriodService>();
             services.AddScoped<IUserPermissionValidator, UserPermissionValidator>();
+            services.AddScoped<IEmployeeOffboardingRepository, EmployeeOffboardingRepository>();
+            services.AddScoped<IEmployeeOffboardingService, EmployeeOffboardingService>();
 
             services.AddScoped<IAttendanceService, AttendanceService>();
             services.AddScoped<IAttendanceRepository, AttendanceRepository>();
