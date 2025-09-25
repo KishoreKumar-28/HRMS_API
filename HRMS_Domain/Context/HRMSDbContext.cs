@@ -130,6 +130,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<MrfstatusHistory> MrfstatusHistories { get; set; }
 
+    public virtual DbSet<OffboardApproval> OffboardApprovals { get; set; }
+
     public virtual DbSet<PassportDatum> PassportData { get; set; }
 
     public virtual DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
@@ -1037,6 +1039,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.BankInfoId).UseIdentityAlwaysColumn();
             entity.Property(e => e.AccountName).HasMaxLength(100);
             entity.Property(e => e.AttachmentFilePath).HasMaxLength(250);
+            entity.Property(e => e.AttachmentFilePathName).HasMaxLength(250);
             entity.Property(e => e.BankAccountName).HasMaxLength(100);
             entity.Property(e => e.BankAccountNo).HasMaxLength(30);
             entity.Property(e => e.BranchName).HasMaxLength(100);
@@ -1810,6 +1813,19 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("MRFStatusHistory_StatusId_fkey");
         });
 
+        modelBuilder.Entity<OffboardApproval>(entity =>
+        {
+            entity.HasKey(e => e.ApprovalId).HasName("OffboardApprovals_pkey");
+
+            entity.Property(e => e.ApprovalId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.ApproverRole).HasMaxLength(50);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.Decision)
+                .HasMaxLength(20)
+                .HasDefaultValueSql("'Pending'::character varying");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+        });
+
         modelBuilder.Entity<PassportDatum>(entity =>
         {
             entity.HasKey(e => e.PassportId).HasName("PassportData_pkey");
@@ -2430,6 +2446,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsConfirmed).HasDefaultValue(false);
             entity.Property(e => e.IsProbation).HasDefaultValue(false);
             entity.Property(e => e.Password).HasMaxLength(200);
+            entity.Property(e => e.ProfileImage).HasMaxLength(500);
             entity.Property(e => e.UserName).HasMaxLength(200);
 
             entity.HasOne(d => d.Branch).WithMany(p => p.Users)
