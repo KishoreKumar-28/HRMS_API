@@ -178,6 +178,16 @@ namespace HRMS_API.Controllers.UserManagement
                 ? Ok("Profile image updated successfully.")
                 : StatusCode(StatusCodes.Status500InternalServerError, "Failed to update profile image.");
         }
+
+        [HttpGet("view-user-personal-info/{userId}")]
+        public async Task<IActionResult> ViewUserInfo(int userId, CancellationToken ct)
+        {
+            var result = await _userManagementService.ViewPersonalUserInfoAsync(userId, ct);
+            if (result == null)
+                return NotFound($"No user found with ID {userId}");
+
+            return Ok(result);
+        }
     }
 
 }

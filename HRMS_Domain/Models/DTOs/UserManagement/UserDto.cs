@@ -843,4 +843,23 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int QualificationId { get; set; }
        
     }
+
+    #region User Profile Dtos
+    public class UserPersonalDataInfoDto
+    {
+        // Core user data
+        public int UserId { get; set; }
+        public string? UserName { get; set; } = string.Empty;
+        public string? EmployeeCode { get; set; } = string.Empty;
+        public string? Email { get; set; } = string.Empty;
+
+        public List<PersonalDataDto> PersonalData { get; set; } = new();
+        public List<DrivingDataDto> DrivingData { get; set; } = new();
+        public List<MedicalDataDto> MedicalData { get; set; } = new();
+        public List<PassportDataDto> PassportData { get; set; } = new();
+
+    }
+
+
+    #endregion
 }
