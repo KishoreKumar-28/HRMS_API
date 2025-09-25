@@ -57,10 +57,20 @@ namespace HRMS_Application.Services.UserManagement
             });
         }
 
-        public async Task<bool> CreateMembershipAsync(MembershipInDto dto, int userId, CancellationToken ct = default)
+        public async Task<bool> CreateMembershipAsync(MembershipInDto dto, CancellationToken ct = default)
         {
+            dto.IsMember ??= false;
+            if ((bool)!dto.IsMember)
+            {
+                return false;
+            }
+
+
             Guard.NotNull(dto, nameof(dto));
-            Guard.Positive(userId, nameof(userId));
+            Guard.Positive((int)dto.UserId, nameof(dto.UserId));
+            Guard.Positive((int)dto.CreatedBy, nameof(dto.CreatedBy));
+
+
             var pendingStatus = await _statusRepository.GetStatusByAction("Pending", ct);
             dto.StatusId = pendingStatus?.StatusId ?? throw new Exception("Pending status not found in the system.");
             var entity = new Membership
@@ -75,7 +85,7 @@ namespace HRMS_Application.Services.UserManagement
                 MembershipTenureYears = dto.MembershipTenureYears,
                 MembershipTenureMonths = dto.MembershipTenureMonths,
                 Notes = dto.Notes,
-                CreatedBy = userId,
+                CreatedBy = dto.CreatedBy,
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true,
                 StatusId=dto.StatusId
@@ -89,27 +99,63 @@ namespace HRMS_Application.Services.UserManagement
                 null,
                 JsonSerializer.Serialize(entity),
                 "Created new membership",
-                userId,
+                (int)dto.CreatedBy,
                 ct);
 
             entity.ReasonId = auditId;
             await _membership.UpdateAsync(entity, ct);
 
-            AppLogger.Info($"MembershipService.CreateMembershipAsync | User={userId} Membership={entity.MembershipId}");
+            AppLogger.Info($"MembershipService.CreateMembershipAsync | User={dto.UserId} Membership={entity.MembershipId}");
 
             return true;
         }
 
-        public async Task<bool> UpdateMembershipAsync(MembershipInDto dto, int userId, CancellationToken ct = default)
+        public async Task<bool> UpdateMembershipAsync(MembershipInDto dto, CancellationToken ct = default)
         {
             Guard.NotNull(dto, nameof(dto));
             Guard.Positive(dto.MembershipId, nameof(dto.MembershipId));
-            Guard.Positive(userId, nameof(userId));
-
+            Guard.Positive((int)dto.UserId, nameof(dto.UserId));
+            Guard.Positive((int)dto.EditedBy, nameof(dto.EditedBy));
             var entity = await _membership.GetByIdAsync(dto.MembershipId, ct)
                          ?? throw new KeyNotFoundException($"Membership {dto.MembershipId} not found.");
 
             var oldValue = JsonSerializer.Serialize(entity);
+
+            dto.IsMember ??= false;
+            if (dto.IsMember.HasValue && dto.IsMember.Value == false)
+            {
+                var userMembership = await _membership.GetByUserIdAsync((int)dto.UserId, ct);
+                if (userMembership == null || !userMembership.Any())
+                    return true; // nothing to deactivate
+
+                foreach (var membership in userMembership)
+                {
+                    var oldSnapshotObj = membership; // keep before change
+
+                    membership.IsActive = false;
+                    membership.EditedBy = dto.EditedBy.Value;
+                    membership.EditedAt = DateTime.UtcNow;
+
+                    //// Update + audit in one go
+                    //await _passportDataRepo.UpdateAsync(passport, ct);
+
+                    var auditIdVal = await _audit.AddAsync(
+                        nameof(Membership),
+                        membership.MembershipId.ToString(),
+                        oldSnapshotObj,
+                        membership,
+                        dto.ReasonToEdit ?? "Deactivated membership (IsMember = false)",
+                        dto.EditedBy.Value,
+                        ct);
+
+                    membership.ReasonId = auditIdVal;
+
+                }
+
+                await _membership.SaveChangesAsync(ct);
+                return true;
+            }
+
 
             entity.Name = dto.Name;
             entity.MembershipNo = dto.MembershipNo;
@@ -120,7 +166,7 @@ namespace HRMS_Application.Services.UserManagement
             entity.MembershipTenureYears = dto.MembershipTenureYears;
             entity.MembershipTenureMonths = dto.MembershipTenureMonths;
             entity.Notes = dto.Notes;
-            entity.EditedBy = userId;
+            entity.EditedBy = dto.EditedBy;
             entity.EditedAt = DateTime.UtcNow;
             
             await _membership.UpdateAsync(entity, ct);
@@ -131,7 +177,7 @@ namespace HRMS_Application.Services.UserManagement
                 oldValue,
                 JsonSerializer.Serialize(entity),
                 "Updated membership",
-                userId,
+                (int)dto.EditedBy,
                 ct);
 
             entity.ReasonId = auditId;

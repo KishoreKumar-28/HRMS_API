@@ -34,5 +34,6 @@ public interface IPassportData
     int? passportId,
     bool? isActive);
 
-
+    Task<IEnumerable<PassportDatum>> GetByUserIdAsync(int userId, CancellationToken ct = default);
+    Task<int> SaveChangesAsync(CancellationToken ct = default);
 }

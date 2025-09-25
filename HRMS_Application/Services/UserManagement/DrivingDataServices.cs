@@ -5,6 +5,7 @@ using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement;
+using HRMS_Infrastructure.Repository.UserManagement;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
 
@@ -92,17 +93,22 @@ namespace HRMS_Application.Services.UserManagement
         public async Task<bool> CreateDrivingDataAsync(DrivingDatumInDto dto, int loggedInUserId, CancellationToken ct = default)
         {
 
-            int effectiveUserId = dto.UserId.HasValue && dto.UserId.Value > 0
-            ? dto.UserId.Value
-            : loggedInUserId;
+            //int effectiveUserId = dto.UserId.HasValue && dto.UserId.Value > 0
+            //? dto.UserId.Value
+            //: loggedInUserId;
            
             if (dto == null) throw new ArgumentNullException(nameof(dto));
 
             AppLogger.Info($"[Service] Creating driving data for UserId={dto.UserId} by UserId={loggedInUserId}");
+            dto.HasLicense ??= false;
+            if ((bool)!dto.HasLicense)
+            {
+                return false;
+            }
 
             var entity = new DrivingDatum
             {
-                UserId = effectiveUserId,
+                UserId = dto.UserId.Value,
                 HasLicense = dto.HasLicense,
                 TwoWheeler = dto.TwoWheeler,
                 FourWheeler = dto.FourWheeler,
@@ -142,6 +148,41 @@ namespace HRMS_Application.Services.UserManagement
             if (dto.Dlid <= 0) throw new ArgumentException("Dlid is required.", nameof(dto.Dlid));
 
             AppLogger.Info($"[Service] Updating DrivingData DlId={dto.Dlid} by UserId={loggedInUserId}");
+            dto.HasLicense ??= false;
+            if (dto.HasLicense.HasValue && dto.HasLicense.Value == false)
+            {
+                var userDrivingData = await _drivingDataRepo.GetByUserIdAsync((int)dto.UserId, ct);
+                if (userDrivingData == null || !userDrivingData.Any())
+                    return true; 
+
+                foreach (var drivingDatum in userDrivingData)
+                {
+                    var oldSnapshotObj = drivingDatum; // keep before change
+
+                    drivingDatum.IsActive = false;
+                    drivingDatum.EditedBy = dto.EditedBy.Value;
+                    drivingDatum.EditedAt = DateTime.UtcNow;
+
+                    //// Update + audit in one go
+                    //await _passportDataRepo.UpdateAsync(passport, ct);
+
+                    var auditIdVal = await _auditRepository.AddAsync(
+                        nameof(PassportDatum),
+                        drivingDatum.Dlid.ToString(),
+                        oldSnapshotObj,
+                        drivingDatum,
+                        dto.ReasonToEdit ?? "Deactivated driving license (HasLicense = false)",
+                        dto.EditedBy.Value,
+                        ct);
+
+                    drivingDatum.ReasonId = auditIdVal;
+
+                }
+
+                await _drivingDataRepo.SaveChangesAsync(ct);
+                return true;
+            }
+
 
             var entity = await _drivingDataRepo.GetByIdAsync(dto.Dlid, ct);
             if (entity == null) throw new KeyNotFoundException($"Driving record {dto.Dlid} not found.");

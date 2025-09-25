@@ -11,9 +11,9 @@ namespace HRMS_Application.Interfaces.UserManagement
             bool? isActive = null,
             CancellationToken ct = default);
 
-        Task<bool> CreateMembershipAsync(MembershipInDto dto, int userId, CancellationToken ct = default);
+        Task<bool> CreateMembershipAsync(MembershipInDto dto, CancellationToken ct = default);
 
-        Task<bool> UpdateMembershipAsync(MembershipInDto dto,int userId, CancellationToken ct = default);
+        Task<bool> UpdateMembershipAsync(MembershipInDto dto,CancellationToken ct = default);
 
         Task<bool> DeleteMembershipAsync(int membershipId, int deletedBy, CancellationToken ct = default);
         Task<PagedResult<MembershipDto>> GetMembershipDataListPagedAsync(string? searchText, int? userId, int? membershipId, bool? isActive, int? pageNo = null, int? pageSize = null, CancellationToken ct = default);

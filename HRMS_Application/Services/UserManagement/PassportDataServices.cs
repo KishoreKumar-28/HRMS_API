@@ -104,6 +104,11 @@ namespace HRMS_Application.Services.UserManagement
 
             if (dto.CreatedBy == null || dto.CreatedBy <= 0)
                 throw new ArgumentException("CreatedBy is required.");
+            dto.HasPassport ??= false;
+            if ((bool)!dto.HasPassport)
+            {
+                return false;
+            }
 
             var entity = new PassportDatum
             {
@@ -151,6 +156,41 @@ namespace HRMS_Application.Services.UserManagement
             var entity = await _passportDataRepo.GetByIdAsync(dto.PassportId, ct);
             if (entity == null)
                 throw new KeyNotFoundException($"Passport record with ID {dto.PassportId} not found.");
+            dto.HasPassport ??= false;
+            if (dto.HasPassport.HasValue && dto.HasPassport.Value == false)
+            {
+                var userPassports = await _passportDataRepo.GetByUserIdAsync(dto.UserId, ct);
+                if (userPassports == null || !userPassports.Any())
+                    return true; // nothing to deactivate
+
+                foreach (var passport in userPassports)
+                {
+                    var oldSnapshotObj = passport; // keep before change
+
+                    passport.IsActive = false;
+                    passport.EditedBy = dto.EditedBy.Value;
+                    passport.EditedAt = DateTime.UtcNow;
+
+                    //// Update + audit in one go
+                    //await _passportDataRepo.UpdateAsync(passport, ct);
+
+                    var auditIdVal = await _auditRepository.AddAsync(
+                        nameof(PassportDatum),
+                        passport.PassportId.ToString(),
+                        oldSnapshotObj,
+                        passport,
+                        dto.ReasonToEdit ?? "Deactivated passport (HasPassport = false)",
+                        dto.EditedBy.Value,
+                        ct);
+
+                    passport.ReasonId = auditIdVal;
+                   
+                }
+
+                await _passportDataRepo.SaveChangesAsync(ct);
+                return true;
+            }
+
 
             var oldSnapshot = entity;
 

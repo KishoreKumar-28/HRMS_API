@@ -89,9 +89,9 @@ namespace HRMS_Application.Services.UserManagement
 
         public async Task<bool> CreateLanguageDataAsync(LanguageDatumInDto dto, int loggedInUserId, CancellationToken ct = default)
         {
-            var effectiveUserId = dto.UserId > 0
-     ? dto.UserId
-     : loggedInUserId;
+     //       var effectiveUserId = dto.UserId > 0
+     //? dto.UserId
+     //: loggedInUserId;
             if (dto == null) throw new ArgumentNullException(nameof(dto));
 
             AppLogger.Info($"[Service] Creating language data for UserId={dto.UserId} by UserId={loggedInUserId}");
@@ -99,7 +99,7 @@ namespace HRMS_Application.Services.UserManagement
             dto.StatusId = pendingStatus?.StatusId ?? throw new Exception("Pending status not found in the system.");
             var entity = new LanguageDatum
             {
-                UserId = effectiveUserId,
+                UserId = dto.UserId,
                 LanguageId = dto.LanguageId,
                 Read = dto.Read,
                 Write = dto.Write,
