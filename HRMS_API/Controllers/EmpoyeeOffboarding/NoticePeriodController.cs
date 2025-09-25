@@ -11,7 +11,7 @@ namespace HRMS_API.Controllers.EmpoyeeOffboarding
     /// </summary>
     [Route("api/[controller]")]
     [ApiController]
-    public class EmployeeNoticePeriodController : ControllerBase
+    public class NoticePeriodController : ControllerBase
     {
         private readonly IEmployeeNoticePeriodService _service;
         private readonly CurrentUserAccessor _user;
@@ -20,7 +20,7 @@ namespace HRMS_API.Controllers.EmpoyeeOffboarding
         /// Initializes a new instance of the EmployeeNoticePeriodController class.
         /// </summary>
         /// <param name="service">Service for employee notice period business logic.</param>
-        public EmployeeNoticePeriodController(IEmployeeNoticePeriodService service, CurrentUserAccessor user)
+        public NoticePeriodController(IEmployeeNoticePeriodService service, CurrentUserAccessor user)
         {
             _service = service;
             _user = user;
