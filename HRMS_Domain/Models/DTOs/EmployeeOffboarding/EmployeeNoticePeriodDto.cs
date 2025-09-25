@@ -1,4 +1,4 @@
-﻿namespace HRMS_Domain.Models.DTOs
+﻿namespace HRMS_Domain.Models.DTOs.EmployeeOffboarding
 {
     public class EmployeeNoticePeriodDto
     {
