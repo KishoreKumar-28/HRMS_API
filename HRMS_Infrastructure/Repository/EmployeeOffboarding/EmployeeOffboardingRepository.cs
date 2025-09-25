@@ -1,4 +1,6 @@
-﻿using HRMS_Domain.Context;
+﻿using Azure.Core;
+using HRMS_Domain.Constants;
+using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.EmployeeOffboarding;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.EmployeeOffboarding;
@@ -95,7 +97,6 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
             {
                 var employeeOffboard = new EmployeeOffboard
                 {
-
                     EmpId = employeeOffboardDto.EmpId,
                     ResignationDate = employeeOffboardDto.ResignationDate,
                     RequestedEndDate = employeeOffboardDto.RequestedEndDate,
