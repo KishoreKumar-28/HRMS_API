@@ -51,9 +51,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
         public async Task<EmployeeNoticePeriodDto> GetEmployeeNoticePeriodByEmpIdAsync(int empId)
         {
-            var employee = await _userManagementService.GetUserListAsync(userId: empId);
-            if (employee == null)
-                throw new InvalidOperationException("Employee not found.");
+            var employee = await _userManagementService.GetUserListAsync(userId: empId) ?? throw new InvalidOperationException("Employee not found.");
             var empTypeId = employee?.FirstOrDefault()?.EmpTypeId ?? 0;
 
             var employeeNoticePeriod = await _repository.GetEmployeeNoticePeriodAsync(empTypeId);
