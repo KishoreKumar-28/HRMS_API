@@ -1,6 +1,7 @@
 ﻿using HRMS_Application.Interfaces.EmployeeOffboarding;
 using HRMS_Domain.Models.DTOs.EmployeeOffboarding;
 using HRMS_Domain.Utilities.JWT;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HRMS_API.Controllers.EmpoyeeOffboarding
@@ -10,6 +11,7 @@ namespace HRMS_API.Controllers.EmpoyeeOffboarding
     /// Provides endpoints to manage offboarding employees, including initiation, approval, withdrawal, finalization,
     /// exit interview submission, relieving letter dispatch, and force completion of offboarding processes.
     /// </summary>
+    [Authorize]
     [Route("api/[controller]")]
     [ApiController]
     public class OffboardingController : ControllerBase
