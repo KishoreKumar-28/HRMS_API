@@ -22,15 +22,15 @@ namespace HRMS_API.Controllers.UserManagement
     public class UserManagementController : ControllerBase
     {
         private readonly IUserManagementService _userManagementService;
-
+        private readonly CurrentUserAccessor _user;
         /// <summary>
         /// Initializes a new instance of the UserManagementController.
         /// </summary>
         /// <param name="userManagementService">Service for user management operations.</param>
-        public UserManagementController(IUserManagementService userManagementService)
+        public UserManagementController(IUserManagementService userManagementService , CurrentUserAccessor user)
         {
             _userManagementService = userManagementService;
-          
+            _user = user;
         }
         /// <summary>
         /// Retrieves a list of users filtered by optional parameters.
@@ -158,6 +158,18 @@ namespace HRMS_API.Controllers.UserManagement
                 return NotFound("No users found matching criteria.");
 
             return Ok(result);
+        }
+
+        [HttpGet("userprofile/others")]
+        public async Task<IActionResult> GetEmployeeProfile()
+        {
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
+            var profile = await _userManagementService.GetEmployeeProfileAsync(userId);
+            return Ok(profile);
         }
     }
 

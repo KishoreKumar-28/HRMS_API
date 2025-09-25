@@ -37,6 +37,8 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
             int? reportingToId = null,
             bool? isActive = null);
 
+        Task<(List<EmployeeReference> References, List<EmployeeBankInfo> BankInfos)> GetEmployeeProfileByUserAsync(int userId, CancellationToken ct = default);
+
     }
     
 }

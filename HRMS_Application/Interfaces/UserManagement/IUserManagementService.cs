@@ -25,5 +25,8 @@ namespace HRMS_Application.Interfaces.UserManagement
     int? branchId,
     int? departmentId,
     CancellationToken ct);
+
+        Task<EmployeeProfileOthersDto> GetEmployeeProfileAsync(int userId, CancellationToken ct = default);
+
     }
 }

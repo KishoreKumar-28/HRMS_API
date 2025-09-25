@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.QuarterlyGoalsReviews;
 using HRMS_Application.Services.QuarterlyGoalsReview;
+using HRMS_Domain.Models.DTOs.QuarterlyGoalsReview;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -33,5 +34,25 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
                 Reviews = reviews
             });
         }
+
+        /// <summary>
+        /// Add a new Goal KRA
+        /// </summary>
+
+        [HttpPost("AddGoalKra")]
+        public async Task<IActionResult> AddGoalKra([FromBody] GoalKraDto dto, CancellationToken ct = default)
+        {
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
+
+            await _service.AddGoalKraAsync(dto, userId, ct);
+
+            return StatusCode(StatusCodes.Status201Created, "Goal KRA created successfully (Pending with Manager).");
+        }
+
+
     }
 }

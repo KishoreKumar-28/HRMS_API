@@ -128,5 +128,30 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
             return (IQueryable<User>)query;
         }
+
+        public async Task<(List<EmployeeReference> References, List<EmployeeBankInfo> BankInfos)> GetEmployeeProfileByUserAsync(int userId, CancellationToken ct = default)
+        {
+            var references = await _hRMSDbContext.EmployeeReferences
+            .AsNoTracking()
+            .Include(r => r.CreatedByNavigation)
+            .Include(r => r.EditedByNavigation)
+            .Include(r => r.User)
+            .Include(r => r.Status)
+            .Where(r => r.IsActive == true && r.UserId == userId)
+            .OrderByDescending(r => r.CreatedAt)
+            .ToListAsync(ct);
+
+            var bankInfos = await _hRMSDbContext.EmployeeBankInfos
+            .AsNoTracking()
+            .Include(b => b.CreatedByNavigation)
+            .Include(b => b.EditedByNavigation)
+            .Include(b => b.Status)
+            .Where(b => b.IsActive == true && b.UserId == userId)
+            .OrderByDescending(b => b.CreatedAt)
+            .ToListAsync(ct);
+
+            return (references, bankInfos);
+
+        }
     }
 }

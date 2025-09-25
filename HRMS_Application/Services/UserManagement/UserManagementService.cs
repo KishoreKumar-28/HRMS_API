@@ -1,5 +1,7 @@
 ﻿using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Context;
+using HRMS_Domain.Models.DTOs.EmployeeBank;
+using HRMS_Domain.Models.DTOs.EmployeeReference;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
@@ -485,6 +487,57 @@ namespace HRMS_Application.Services.UserManagement
             return result;
         }
 
+
+        public async Task<EmployeeProfileOthersDto> GetEmployeeProfileAsync(int userId, CancellationToken ct = default)
+        {
+            var (references, bankInfos) = await _userManagement.GetEmployeeProfileByUserAsync(userId, ct);
+
+            var referenceDtos = references.Select(r => new EmployeeReferenceGetDto
+            {
+                ReferenceId = r.ReferenceId,
+                ReferrerName = r.ReferrerName,
+                CompanyCollegeName = r.CompanyCollegeName,
+                Designation = r.Designation,
+                Address = r.Address,
+                PhoneNo = r.PhoneNo,
+                StatusId = r.StatusId,
+                StatusName = r.Status?.StatusAction,
+                CreatedByName = r.CreatedByNavigation?.UserName,
+                EditedByName = r.EditedByNavigation?.UserName,
+                UserName = r.User?.UserName,
+                IsActive = r.IsActive,
+                CreatedAt = r.CreatedAt,
+                EditedAt = r.EditedAt
+            }).ToList();
+
+            var bankInfoDtos = bankInfos.Select(b => new EmployeeBankInfoGetDto
+            {
+                BankInfoId = b.BankInfoId,
+                UserId = b.UserId,
+                EffectiveDate = b.EffectiveDate,
+                PaymentTransaction = b.PaymentTransaction,
+                Ifsccode = b.Ifsccode,
+                BranchName = b.BranchName,
+                BankAccountName = b.BankAccountName,
+                BankAccountNo = b.BankAccountNo,
+                AccountName = b.AccountName,
+                AttachmentFilePath = b.AttachmentFilePath,
+                AttachmentFilePathName = b.AttachmentFilePathName,
+                StatusId = b.StatusId,
+                StatusName = b.Status?.StatusAction,
+                CreatedAt = b.CreatedAt,
+                EditedAt = b.EditedAt,
+                IsActive = b.IsActive,
+                CreatedByUserName = b.CreatedByNavigation?.UserName,
+                EditedByUserName = b.EditedByNavigation?.UserName
+            }).ToList();
+
+            return new EmployeeProfileOthersDto
+            {
+                References = referenceDtos,
+                BankInfos = bankInfoDtos
+            };
+        }
 
     }
 }
