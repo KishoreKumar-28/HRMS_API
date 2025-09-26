@@ -1,4 +1,5 @@
-﻿using HRMS_Application.Interfaces.UserManagement;
+﻿using HRMS_Application.Interfaces.Auth;
+using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Utilities.JWT;
@@ -25,15 +26,17 @@ namespace HRMS_API.Controllers.UserManagement
         private readonly IPassportDataService _passportDataService;
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _options;
+        private readonly IUserPermissionValidator _permissionValidator;
         /// <summary>
         /// Initializes a new instance of the PassportDataController.
         /// </summary>
         /// <param name="passportDataService">Service for passport data operations.</param>
-        public PassportDataController(IPassportDataService passportDataService, CurrentUserAccessor user, IOptions<PermissionSettings> options)
+        public PassportDataController(IPassportDataService passportDataService, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator permissionValidator)
         {
             _passportDataService = passportDataService;
             _user = user;
             _options = options.Value;
+            _permissionValidator = permissionValidator;
         }
         
         /// <summary>
@@ -53,17 +56,8 @@ namespace HRMS_API.Controllers.UserManagement
                 return Unauthorized("Invalid user information in token.");
             }
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewUsers))
-            {
-                if (dto.UserId != userId)
-                {
-                    throw new ForbiddenException("You are only allowed to create passport data for your own account.");
-                }
-            }
-            else if (!await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers))
-            {
-                throw new ForbiddenException("You do not have permission to create passport data.");
-            }
+           
+            await _permissionValidator.ValidatePermissionAsync(userId, dto.UserId, "passport data", "create", ct);
             var result = await _passportDataService.CreatePassportDataAsync(dto, ct);
             return result
                 ? StatusCode(StatusCodes.Status201Created, "Passport data created successfully.")
@@ -86,17 +80,8 @@ namespace HRMS_API.Controllers.UserManagement
                 return Unauthorized("Invalid user information in token.");
             }
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewUsers))
-            {
-                if (dto.UserId != userId)
-                {
-                    throw new ForbiddenException("You are only allowed to update passport data for your own account.");
-                }
-            }
-            else if (!await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers))
-            {
-                throw new ForbiddenException("You do not have permission to update passport data.");
-            }
+            await _permissionValidator.ValidatePermissionAsync(userId, dto.UserId, "passport data", "update", ct);
+
             var result = await _passportDataService.UpdatePassportDataAsync(dto, ct);
             return result
                 ? Ok("Passport data updated successfully.")
@@ -120,20 +105,10 @@ namespace HRMS_API.Controllers.UserManagement
             {
                 return Unauthorized("Invalid user information in token.");
             }
+            
+            await _permissionValidator.ValidatePermissionAsync(deletedBy, userId, "passport data", "delete", ct);
 
-
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewUsers))
-            {
-                if (deletedBy != userId)
-                {
-                    throw new ForbiddenException("You are only allowed to delete your own passport data.");
-                }
-            }
-            else if (!await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers))
-            {
-                throw new ForbiddenException("You do not have permission to delete passport data.");
-            }
-
+           
             var result = await _passportDataService.DeletePassportDataAsync(passportId, deletedBy, reason, ct);
             return result
                 ? Ok("Passport data deleted successfully.")
@@ -169,17 +144,8 @@ namespace HRMS_API.Controllers.UserManagement
                 return Unauthorized("Invalid user information in token.");
             }
 
-            if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewUsers))
-            {
-                if (userId != loguserId)
-                {
-                    throw new ForbiddenException("You are only allowed to view passport data for your own account.");
-                }
-            }
-            else if (!await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageUsers))
-            {
-                throw new ForbiddenException("You do not have permission to view passport data.");
-            }
+            await _permissionValidator.ValidatePermissionAsync(loguserId, (int)userId, "passport data", "view", ct);
+
 
             var result = await _passportDataService.GetPassportDataListPagedAsync(
                 searchText,
