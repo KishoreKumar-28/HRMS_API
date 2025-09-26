@@ -17,12 +17,17 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             _noticePeriodService = noticePeriodService;
         }
 
-        public Task<bool> ApproveOffboardingAsync(int offboardingId, int approvedBy, string remarks)
+        public async Task<bool> SubmitApprovalAsync(int offboardingId, int approvedBy, string remarks)
         {
             throw new NotImplementedException();
         }
 
-        public Task<IEnumerable<OffboardApprovalDto>> GetApprovalsByOffboardingIdAsync(int offboardingId)
+        public async Task<IEnumerable<OffboardApprovalDto>> GetApprovalsAsync(long? offboardId, string? decision)
+        {
+            throw new NotImplementedException();
+        }
+
+        public async Task<IEnumerable<OffboardApprovalDto>> GetApprovalsByOffboardingIdAsync(int offboardingId)
         {
             throw new NotImplementedException();
         }
