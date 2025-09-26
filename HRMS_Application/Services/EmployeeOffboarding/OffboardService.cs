@@ -6,16 +6,19 @@ using HRMS_Infrastructure.Interfaces.EmployeeOffboarding;
 
 namespace HRMS_Application.Services.EmployeeOffboarding
 {
-    public class EmployeeOffboardingService : IEmployeeOffboardingService
+    public class OffboardService : IOffboardService
     {
-        private readonly IEmployeeOffboardingRepository _repository;
-        private readonly IEmployeeNoticePeriodService _noticePeriodService;
+        private readonly IOffboardRepository _repository;
+        private readonly INoticePeriodService _noticePeriodService;
         private readonly HRMSDbContext _context;
-        public EmployeeOffboardingService(IEmployeeOffboardingRepository repository, HRMSDbContext context,IEmployeeNoticePeriodService noticePeriodService)
+        private readonly IOffboardApprovalService _offboardApprovalService; 
+
+        public OffboardService(IOffboardRepository repository, HRMSDbContext context,INoticePeriodService noticePeriodService, IOffboardApprovalService offboardApprovalService)
         {
             _repository = repository;
             _context = context;
             _noticePeriodService = noticePeriodService;
+            _offboardApprovalService = offboardApprovalService;
         }
 
         public async Task<EmployeeOffboardDto?> InitiateResignationAsync(InitiateResignationRequestDto request, int createdBy)
@@ -26,16 +29,20 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             // Check if an active offboarding process already exists for the employee
             var existingOffboard = await _repository.GetAllAsync(request.EmpId, null);
 
-            if (existingOffboard.Any(o => o.OffboardingStatus != OffboardingStatesConstants.Withdrawn &&
-                                          o.OffboardingStatus != OffboardingStatesConstants.Rejected &&
-                                          o.OffboardingStatus != OffboardingStatesConstants.Completed))
+            if (existingOffboard.Any(o => o.OffboardingStatus != OffboardConstants.StateWithdrawn &&
+                                          o.OffboardingStatus != OffboardConstants.StateRejected &&
+                                          o.OffboardingStatus != OffboardConstants.StateCompleted))
             {
                 // An active offboarding process exists
-                return null;
+                throw new InvalidOperationException("An active resignation request is available");
             }
 
             // Get employee notice period 
             var noticePeriod = await _noticePeriodService.GetEmployeeNoticePeriodByEmpIdAsync(request.EmpId);
+            if(noticePeriod.EmpNoticeId == 0)
+            {
+                throw new InvalidOperationException("Notice Period not available for employee type.");
+            }
 
             // Calculate EmploymentEndDate based on NoticeDays
             var EmploymentEndDate = currentDate.AddDays(noticePeriod.NoticeDays);
@@ -47,7 +54,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 RequestedEndDate = null,
                 NoticeDays = noticePeriod.NoticeDays,
                 EmploymentEndDate = EmploymentEndDate,
-                OffboardingStatus = OffboardingStatesConstants.Initiated,
+                OffboardingStatus = OffboardConstants.StateInitiated,
                 Remarks = request.Remarks,
                 CreatedBy = createdBy,
                 CreatedAt = DateTime.UtcNow
@@ -55,6 +62,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
            var createdRecord =  await _repository.CreateEmployeeOffboardAsync(offboard);
 
+            // TODO: Notify Reporting Manager, HR
             return createdRecord;
         }
 
@@ -75,15 +83,15 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             var employeeOffboard = await _repository.GetByIdAsync(offboardId);
             if (employeeOffboard == null
                 || employeeOffboard.EmpId != empId
-                || employeeOffboard.OffboardingStatus != OffboardingStatesConstants.Initiated)
+                || employeeOffboard.OffboardingStatus != OffboardConstants.StateInitiated)
                 return false;
 
-            if (employeeOffboard.OffboardingStatus is OffboardingStatesConstants.Initiated
-            or OffboardingStatesConstants.UnderApproval
-            or OffboardingStatesConstants.InProgress)
+            if (employeeOffboard.OffboardingStatus is OffboardConstants.StateInitiated
+            or OffboardConstants.StateUnderApproval
+            or OffboardConstants.StateInProgress)
             {
 
-                employeeOffboard.OffboardingStatus = OffboardingStatesConstants.Withdrawn;
+                employeeOffboard.OffboardingStatus = OffboardConstants.StateWithdrawn;
                 employeeOffboard.UpdatedAt = DateTime.UtcNow;
 
                 await _repository.UpdateEmployeeOffboardAsync(employeeOffboard);
@@ -99,12 +107,12 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             var offboard = await _repository.GetByIdAsync(offboardId);
             if (offboard == null) return false;
 
-            if (offboard.OffboardingStatus == OffboardingStatesConstants.Initiated
-            || offboard.OffboardingStatus == OffboardingStatesConstants.UnderApproval)
+            if (offboard.OffboardingStatus == OffboardConstants.StateInitiated
+            || offboard.OffboardingStatus == OffboardConstants.StateUnderApproval)
             {
-                offboard.OffboardingStatus = request.Decision == OffboardingStatesConstants.Approved
-                ? OffboardingStatesConstants.Approved
-                : OffboardingStatesConstants.Rejected;
+                offboard.OffboardingStatus = request.Decision == OffboardConstants.StateApproved
+                ? OffboardConstants.StateApproved
+                : OffboardConstants.StateRejected;
 
                 offboard.Remarks = request.Remarks;
                 offboard.UpdatedAt = DateTime.UtcNow;
@@ -119,9 +127,9 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             var offboard = await _repository.GetByIdAsync(offboardId);
             if (offboard == null) return false;
 
-            if (offboard.OffboardingStatus == OffboardingStatesConstants.Approved)
+            if (offboard.OffboardingStatus == OffboardConstants.StateApproved)
             {
-                offboard.OffboardingStatus = OffboardingStatesConstants.InProgress;
+                offboard.OffboardingStatus = OffboardConstants.StateInProgress;
                 offboard.EditedBy = hrUserId;
                 offboard.UpdatedAt = DateTime.UtcNow;
 
@@ -137,9 +145,9 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             var offboard = await _repository.GetByIdAsync(offboardId);
             if (offboard == null) return false;
 
-            if (offboard.OffboardingStatus == OffboardingStatesConstants.InProgress)
+            if (offboard.OffboardingStatus == OffboardConstants.StateInProgress)
             {
-                offboard.OffboardingStatus = OffboardingStatesConstants.Completed;
+                offboard.OffboardingStatus = OffboardConstants.StateCompleted;
                 offboard.ExitInterviewRemarks = remarks;
                 offboard.EditedBy = hrUserId;
                 offboard.UpdatedAt = DateTime.UtcNow;
@@ -155,7 +163,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             var offboard = await _repository.GetByIdAsync(offboardId);
             if (offboard == null) return false;
 
-            if (offboard.OffboardingStatus != OffboardingStatesConstants.Completed)
+            if (offboard.OffboardingStatus != OffboardConstants.StateCompleted)
                 return false;
 
             offboard.RelievingLetterSentAt = DateTime.UtcNow;
@@ -171,7 +179,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             var offboard = await _repository.GetByIdAsync(offboardId);
             if (offboard == null) return false;
 
-            offboard.OffboardingStatus = OffboardingStatesConstants.Completed;
+            offboard.OffboardingStatus = OffboardConstants.StateCompleted;
             offboard.EditedBy = adminUserId;
             offboard.UpdatedAt = DateTime.UtcNow;
 

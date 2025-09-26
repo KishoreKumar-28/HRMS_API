@@ -6,12 +6,12 @@ using HRMS_Infrastructure.Interfaces.EmployeeOffboarding;
 
 namespace HRMS_Application.Services.EmployeeOffboarding
 {
-    public class EmployeeNoticePeriodService : IEmployeeNoticePeriodService
+    public class NoticePeriodService : INoticePeriodService
     {
-        private readonly IEmployeeNoticePeriodRepository _repository;
+        private readonly INoticePeriodRepository _repository;
         private readonly IUserManagementService _userManagementService;
         private readonly HRMSDbContext _context;
-        public EmployeeNoticePeriodService(IEmployeeNoticePeriodRepository repository, HRMSDbContext context, IUserManagementService userManagementService)
+        public NoticePeriodService(INoticePeriodRepository repository, HRMSDbContext context, IUserManagementService userManagementService)
         {
             _repository = repository;
             _context = context;

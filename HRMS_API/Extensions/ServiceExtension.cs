@@ -241,14 +241,16 @@ namespace HRMS_API.Extensions
             services.AddHostedService<QuarterlySchedulerService>();
             services.AddScoped<ICandidateScreeningService, CandidateScreeningService>();
             services.AddScoped<ICandidateScreeningRepo, CandidateScreeningRepo>();
-            services.AddScoped<IEmployeeNoticePeriodRepository, EmployeeNoticePeriodRepository>();
-            services.AddScoped<IEmployeeNoticePeriodService, EmployeeNoticePeriodService>();
+            services.AddScoped<INoticePeriodRepository, NoticePeriodRepository>();
+            services.AddScoped<INoticePeriodService, NoticePeriodService>();
             services.AddScoped<IUserPermissionValidator, UserPermissionValidator>();
-            services.AddScoped<IEmployeeOffboardingRepository, EmployeeOffboardingRepository>();
-            services.AddScoped<IEmployeeOffboardingService, EmployeeOffboardingService>();
+            services.AddScoped<IOffboardRepository, OffboardRepository>();
+            services.AddScoped<IOffboardService, OffboardService>();
 
             services.AddScoped<IAttendanceService, AttendanceService>();
             services.AddScoped<IAttendanceRepository, AttendanceRepository>();
+            services.AddScoped<IOffboardApprovalRepository, OffboardApprovalRepository>();
+            services.AddScoped<IOffboardApprovalService, OffboardApprovalService>();
 
             return services;
         }
