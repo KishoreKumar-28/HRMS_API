@@ -242,7 +242,7 @@ namespace HRMS_Application.Services.Attendance
                 else if (leave != null)
                 {
                     status = AttendanceConstants.Leave;
-                    leaveType = leave.LeaveTypeId.ToString();
+                    leaveType = leave.LeaveType.LeaveTypeName;
                 }
                 else if (holiday != null)
                 {
