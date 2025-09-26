@@ -71,6 +71,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
         public async Task<IReadOnlyList<LeaveTransaction>> GetLeavesAsync(int userId, DateOnly from, DateOnly to, CancellationToken ct)
         {
             return await _db.LeaveTransactions
+                .Include(x=>x.LeaveType)
                 .Where(l => l.EmpId == userId &&
                             l.IsActive &&
                             l.LeaveStatus == LeaveStatusConstants.Approved &&

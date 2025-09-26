@@ -18,5 +18,6 @@ namespace HRMS_Domain.Constants
         public const string WeekOff = "WEEK_OFF";
         public const string Today = "TODAY";
         public const string WeekOffCode = "WO";
+        public const string Upcoming = "UPCOMING";
     }
 }
