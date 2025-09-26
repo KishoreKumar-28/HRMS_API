@@ -8,12 +8,16 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
 {
     public interface IEmployeeFamilyData
     {
-        Task<(IEnumerable<EmployeeFamily> EmployeeFamilies, int TotalCount)> GetAsync(
-      int? userId = null,
-      bool? isActive = null,
-      int pageNo = 1,
-      int pageSize = 10,
-      CancellationToken ct = default);
+        Task<(IEnumerable<EmployeeFamily> EmployeeFamilies, int TotalCount)> GetEmployeeFamiliesAsync(
+         int userId,
+         int? targetUserId = null,
+         int? employeeFamilyId = null,
+         bool? isActive = null,
+         string? searchText = null,
+         int pageNo = 1,
+         int pageSize = 10,
+         CancellationToken ct = default
+     );
         Task<EmployeeFamily> AddAsync(EmployeeFamily entity, CancellationToken ct = default);
         Task UpdateAsync(EmployeeFamily entity, CancellationToken ct = default);
         Task DeleteAsync(EmployeeFamily entity, CancellationToken ct = default);

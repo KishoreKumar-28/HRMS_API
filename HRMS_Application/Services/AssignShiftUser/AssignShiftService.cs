@@ -1,13 +1,13 @@
-﻿using HRMS_Application.Interfaces.AssignShift;
+﻿using HRMS_Application.Interfaces.AssignShiftUser;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.AssignShift;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Logging;
-using HRMS_Infrastructure.Interfaces.AssignShift;
+using HRMS_Infrastructure.Interfaces.AssignShiftUser;
 using Microsoft.EntityFrameworkCore.Storage;
 using System.Text.Json;
 
-namespace HRMS_Application.Services.AssignShift
+namespace HRMS_Application.Services.AssignShiftUser
 {
     public class AssignShiftService : IAssignShiftService
     {

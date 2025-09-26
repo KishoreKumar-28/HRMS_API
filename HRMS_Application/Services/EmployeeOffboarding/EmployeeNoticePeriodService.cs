@@ -1,6 +1,7 @@
 ﻿using HRMS_Application.Interfaces.EmployeeOffboarding;
+using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Context;
-using HRMS_Domain.Models.DTOs;
+using HRMS_Domain.Models.DTOs.EmployeeOffboarding;
 using HRMS_Infrastructure.Interfaces.EmployeeOffboarding;
 
 namespace HRMS_Application.Services.EmployeeOffboarding
@@ -8,11 +9,13 @@ namespace HRMS_Application.Services.EmployeeOffboarding
     public class EmployeeNoticePeriodService : IEmployeeNoticePeriodService
     {
         private readonly IEmployeeNoticePeriodRepository _repository;
+        private readonly IUserManagementService _userManagementService;
         private readonly HRMSDbContext _context;
-        public EmployeeNoticePeriodService(IEmployeeNoticePeriodRepository repository, HRMSDbContext context)
+        public EmployeeNoticePeriodService(IEmployeeNoticePeriodRepository repository, HRMSDbContext context, IUserManagementService userManagementService)
         {
             _repository = repository;
             _context = context;
+            _userManagementService = userManagementService;
         }
 
         public async Task<EmployeeNoticePeriodDto> CreateEmployeeNoticePeriodAsync(EmployeeNoticePeriodDto employeeNoticePeriodDto)
@@ -43,6 +46,15 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         public async Task<EmployeeNoticePeriodDto> GetEmployeeNoticePeriodAsync(int empTypeId, int? empNoticeId = null)
         {
             var employeeNoticePeriod = await _repository.GetEmployeeNoticePeriodAsync(empTypeId, empNoticeId);
+            return employeeNoticePeriod;
+        }
+
+        public async Task<EmployeeNoticePeriodDto> GetEmployeeNoticePeriodByEmpIdAsync(int empId)
+        {
+            var employee = await _userManagementService.GetUserListAsync(userId: empId) ?? throw new InvalidOperationException("Employee not found.");
+            var empTypeId = employee?.FirstOrDefault()?.EmpTypeId ?? 0;
+
+            var employeeNoticePeriod = await _repository.GetEmployeeNoticePeriodAsync(empTypeId);
             return employeeNoticePeriod;
         }
 

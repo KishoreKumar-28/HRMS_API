@@ -100,7 +100,18 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
         }
 
 
+        // goalsKra starts here
+        public async Task AddGoalKraAsync(GoalKra entity, CancellationToken ct = default)
+        {
+            _context.GoalKras.Add(entity);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task<Status?> GetStatusByActionAsync(string action, CancellationToken ct = default)
+        {
+            return await _context.Statuses
+                .AsNoTracking()
+                .FirstOrDefaultAsync(s => s.StatusAction == action && s.IsActive == true, ct);
+        }
     }
-
-
 }

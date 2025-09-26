@@ -1,10 +1,16 @@
 ﻿using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Domain.Configuration;
+using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
+using HRMS_Domain.Utilities.Pagination;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using HRMS_Domain.Utilities.Pagination;
-using HRMS_Domain.Utilities.Logging;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
+using System.Threading;
 
 namespace HRMS_API.Controllers.UserManagement
 {
@@ -21,90 +27,118 @@ namespace HRMS_API.Controllers.UserManagement
     {
         private readonly IEmployeeQualificationService _employeeQualificationService;
         private readonly CurrentUserAccessor _user;
+        private readonly PermissionSettings _options;
 
-        public EmployeeQualificationController(IEmployeeQualificationService employeeQualificationService, CurrentUserAccessor user)
+        public EmployeeQualificationController(IEmployeeQualificationService employeeQualificationService, CurrentUserAccessor user, IOptions<PermissionSettings> options)
         {
             _employeeQualificationService = employeeQualificationService;
             _user = user;
+            _options = options.Value;
         }
-
+        /// <summary>
+        /// Get Qualification by Own User as well as HR use
+        /// </summary>
+        /// <summary>
+        /// Get employee qualifications with filters and pagination
+        /// </summary>
         [HttpGet("get-all-employee-qualifications")]
+        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetEmployeeQualificationList(
-    CancellationToken ct,
-    int? qualificationId = null,  // new param
-    int? userId = null,
-    bool? isActive = null,
-    string? searchText = null,    // new param
-    int pageNo = 1,
-    int pageSize = 10)
+            [FromQuery] int? qualificationId,
+            [FromQuery] int? targetUserId,
+            [FromQuery] string? searchText,
+            int pageNo = 1,
+            int pageSize = 10,
+            CancellationToken cancellationToken = default)
         {
-            if (userId.HasValue && userId <= 0)
-                return BadRequest("userId must be greater than zero.");
+            var callerUserId = _user.UserIdInt();
+
+            if (callerUserId <= 0)
+                return Unauthorized("Invalid user information in token.");
 
             if (pageNo <= 0)
                 return BadRequest("pageNo must be greater than zero.");
-
             if (pageSize <= 0)
                 return BadRequest("pageSize must be greater than zero.");
 
-            if (!int.TryParse(_user.UserId, out int loggedInUserId))
-                return Unauthorized("Invalid or missing User ID in token.");
-
-            PagedResult<EmployeeQualificationDto> result;
-
-            if (_user.Roles.Contains("Basic User"))
+            if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ManageHr, cancellationToken))
             {
-                // Basic user → only their own records
-                result = await _employeeQualificationService.GetEmployeeQualificationsAsync(
-                    loggedInUserId,
-                    loggedInUserId,
+                // 🔹 Admin/HR → full access
+                var data = await _employeeQualificationService.GetEmployeeQualificationsAsync(
+                    callerUserId,
+                    targetUserId,
                     qualificationId,
-                    isActive,
+                    isActive: null,
                     searchText,
                     pageNo,
                     pageSize,
-                    ct);
+                    cancellationToken);
+
+                return Ok(data);
             }
-            else
+            else if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ViewOwn, cancellationToken))
             {
-                // Admin/HR/Manager → full access
-                result = await _employeeQualificationService.GetEmployeeQualificationsAsync(
-                    loggedInUserId,
-                    userId,
+                // 🔹 Normal user → only their own
+                var data = await _employeeQualificationService.GetEmployeeQualificationsAsync(
+                    callerUserId,
+                    callerUserId, // force only own data
                     qualificationId,
-                    isActive,
+                    isActive: null,
                     searchText,
                     pageNo,
                     pageSize,
-                    ct);
+                    cancellationToken);
+
+                return Ok(data);
             }
 
-            AppLogger.Info($"[Controller] UserId={loggedInUserId} fetched employee qualifications. Count={result.Items.Count()}");
-
-            return Ok(result);
+            return Forbid();
         }
 
+        /// <summary>
+        /// Add Qualification by own User as well as Hr
+        /// </summary>
 
         [HttpPost("create")]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> CreateEmployeeQualificationAsync([FromBody] EmployeeQualificationInDto dto, CancellationToken ct)
         {
             if (dto == null) return BadRequest("Invalid input.");
 
             if (!int.TryParse(_user.UserId, out int userIdFromToken))
                 return Unauthorized("Invalid or missing User ID in token.");
+            if (await _user.HasPermissionAsync(userIdFromToken, _options.UserManagement.ViewOwn))
+            {
+                if (dto.UserId == userIdFromToken)
+                {
+                    await _employeeQualificationService.CreateEmployeeQualificationAsync(dto, userIdFromToken);
+                }
+            }
+            else if (await _user.HasPermissionAsync(userIdFromToken, _options.UserManagement.ManageHr))
+            {
+                await _employeeQualificationService.CreateEmployeeQualificationAsync(dto, userIdFromToken);
+            }
+            return StatusCode(StatusCodes.Status201Created);
 
-            try
-            {
-                var result = await _employeeQualificationService.CreateEmployeeQualificationAsync(dto, userIdFromToken, ct);
-                return result ? Ok("Employee qualification created successfully.") : StatusCode(500, "Creation failed.");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, ex.Message);
-            }
         }
-
+        /// <summary>
+        /// Update Qualification by own User as well as Hr 
+        /// </summary>
         [HttpPut("update")]
+        [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateEmployeeQualificationAsync([FromBody] EmployeeQualificationUpdateDto dto, CancellationToken ct)
         {
             if (dto == null) return BadRequest("Invalid input.");
@@ -112,40 +146,46 @@ namespace HRMS_API.Controllers.UserManagement
             if (!int.TryParse(_user.UserId, out int userIdFromToken))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            try
+            if (await _user.HasPermissionAsync(userIdFromToken, _options.UserManagement.ViewOwn))
             {
-                var result = await _employeeQualificationService.UpdateEmployeeQualificationAsync(dto, userIdFromToken, ct);
-                return result ? Ok("Employee qualification updated successfully.") : StatusCode(500, "Update failed.");
+                if (dto.UserId == userIdFromToken)
+                {
+                    await _employeeQualificationService.UpdateEmployeeQualificationAsync(dto, userIdFromToken);
+                }
             }
-            catch (KeyNotFoundException ex)
+            else if (await _user.HasPermissionAsync(userIdFromToken, _options.UserManagement.ManageHr))
             {
-                return NotFound(ex.Message);
+                await _employeeQualificationService.UpdateEmployeeQualificationAsync(dto, userIdFromToken);
             }
-            catch (Exception ex)
-            {
-                return StatusCode(500, ex.Message);
-            }
+            return Ok();
         }
+        /// <summary>
+        /// Delete Qualification by User
+        /// </summary>
 
         [HttpDelete("delete/{id}")]
+        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> DeleteEmployeeQualification(int id, [FromQuery] int deletedBy, [FromQuery] string reason, CancellationToken ct)
         {
             if (id <= 0 || deletedBy <= 0)
                 return BadRequest("Invalid id or deletedBy.");
+            var userId = _user.UserIdInt();
 
-            try
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
             {
-                var result = await _employeeQualificationService.DeleteEmployeeQualificationAsync(id, deletedBy, reason, ct);
-                return result ? Ok("Employee qualification deleted successfully.") : StatusCode(500, "Delete failed.");
+                await _employeeQualificationService.DeleteEmployeeQualificationAsync(id, userId, reason);
             }
-            catch (KeyNotFoundException ex)
+
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
             {
-                return NotFound(ex.Message);
+                await _employeeQualificationService.DeleteEmployeeQualificationAsync(id, userId, reason);
             }
-            catch (Exception ex)
-            {
-                return StatusCode(500, ex.Message);
-            }
+
+            return NoContent();
         }
     }
 }

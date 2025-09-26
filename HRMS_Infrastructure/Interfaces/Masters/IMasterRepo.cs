@@ -72,6 +72,7 @@ namespace HRMS_Infrastructure.Interfaces.Masters
         Task UpdateAsync(Menu entity, CancellationToken ct = default);
         Task DeleteAsync(Menu entity, CancellationToken ct = default); // soft delete handled in service
         Task<IEnumerable<MenuTransaction>> GetAsync(long? id = null, short? roleId = null, CancellationToken ct = default);
+        Task<IEnumerable<GetMenusDto>> GetMenusByIdsAsync(IEnumerable<int> menuIds, CancellationToken ct = default);
         Task AddAsync(MenuTransaction entity, CancellationToken ct = default);
         Task UpdateAsync(MenuTransaction entity, CancellationToken ct = default);
         Task DeleteAsync(MenuTransaction entity, CancellationToken ct = default);

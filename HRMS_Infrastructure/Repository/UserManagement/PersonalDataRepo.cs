@@ -106,6 +106,14 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
             return query;
         }
-
+        public async Task<IEnumerable<PersonalDatum>> GetByUserIdAsync(int userId, CancellationToken ct = default)
+        {
+            return await _hRMSDbContext.PersonalData
+                .AsNoTracking()
+                .Where(p => p.UserId == userId && p.IsActive == true)
+                .Include(p => p.CreatedByNavigation)
+                .Include(p => p.EditedByNavigation)
+                .ToListAsync(ct);
+        }
     }
 }

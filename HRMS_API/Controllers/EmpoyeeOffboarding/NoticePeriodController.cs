@@ -1,5 +1,5 @@
 ﻿using HRMS_Application.Interfaces.EmployeeOffboarding;
-using HRMS_Domain.Models.DTOs;
+using HRMS_Domain.Models.DTOs.EmployeeOffboarding;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Mvc;
 
@@ -11,7 +11,7 @@ namespace HRMS_API.Controllers.EmpoyeeOffboarding
     /// </summary>
     [Route("api/[controller]")]
     [ApiController]
-    public class EmployeeNoticePeriodController : ControllerBase
+    public class NoticePeriodController : ControllerBase
     {
         private readonly IEmployeeNoticePeriodService _service;
         private readonly CurrentUserAccessor _user;
@@ -20,7 +20,7 @@ namespace HRMS_API.Controllers.EmpoyeeOffboarding
         /// Initializes a new instance of the EmployeeNoticePeriodController class.
         /// </summary>
         /// <param name="service">Service for employee notice period business logic.</param>
-        public EmployeeNoticePeriodController(IEmployeeNoticePeriodService service, CurrentUserAccessor user)
+        public NoticePeriodController(IEmployeeNoticePeriodService service, CurrentUserAccessor user)
         {
             _service = service;
             _user = user;
@@ -30,7 +30,7 @@ namespace HRMS_API.Controllers.EmpoyeeOffboarding
         /// Gets all employee notice periods.
         /// </summary>
         /// <returns>HTTP 200 with EmployeeNoticePeriodDto</returns>
-        [HttpGet("All")]
+        [HttpGet("all")]
         public async Task<IActionResult> GetAll()
         {
             var noticePeriods = await _service.GetAllEmployeeNoticePeriodsAsync();
@@ -38,8 +38,9 @@ namespace HRMS_API.Controllers.EmpoyeeOffboarding
         }
 
         /// <summary>
-        /// Gets a specific notice period by ID.
+        /// Gets a specific notice period by employee type ID or notice ID.
         /// </summary>
+        /// <param name="empTypeId">Employee Type ID.</param>
         /// <param name="id">Notice period ID.</param>
         /// <returns>HTTP 200 with NoticePeriodDto if found, otherwise HTTP 404.</returns>
         [HttpGet]

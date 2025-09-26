@@ -9,8 +9,6 @@ public partial class MenuTransaction
 
     public short? RoleId { get; set; }
 
-    public string MenuId { get; set; } = null!;
-
     public bool IsActive { get; set; }
 
     public int CreatedBy { get; set; }
@@ -23,9 +21,13 @@ public partial class MenuTransaction
 
     public long? ReasonId { get; set; }
 
+    public int? MenuId { get; set; }
+
     public virtual User CreatedByNavigation { get; set; } = null!;
 
     public virtual User? EditedByNavigation { get; set; }
+
+    public virtual Menu? Menu { get; set; }
 
     public virtual Role? Role { get; set; }
 }

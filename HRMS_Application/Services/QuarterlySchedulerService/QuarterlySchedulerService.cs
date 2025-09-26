@@ -32,7 +32,7 @@ namespace HRMS_Application.Services.QuarterlySchedulerService
                     var quarterRepo = scope.ServiceProvider.GetRequiredService<IQuarterMasterRepository>();
                     var goalReviewRepo = scope.ServiceProvider.GetRequiredService<IQuarterlyGoalsReviewsRepository>();
 
-                    await ProcessQuarters(quarterRepo, goalReviewRepo, stoppingToken);
+                    await ProcessQuarters(quarterRepo, goalReviewRepo, stoppingToken, true);
                 }
 
                 await Task.Delay(TimeSpan.FromDays(1), stoppingToken); // run daily
@@ -40,9 +40,9 @@ namespace HRMS_Application.Services.QuarterlySchedulerService
         }
 
         private async Task ProcessQuarters(
-            IQuarterMasterRepository quarterRepo,
-            IQuarterlyGoalsReviewsRepository goalReviewRepo,
-            CancellationToken ct)
+     IQuarterMasterRepository quarterRepo,
+     IQuarterlyGoalsReviewsRepository goalReviewRepo,
+     CancellationToken ct, bool forceRun = false)
         {
             var today = DateTime.UtcNow.Date;
 
@@ -50,49 +50,36 @@ namespace HRMS_Application.Services.QuarterlySchedulerService
 
             var (quarters, _) = await quarterRepo.GetQuarters(null, null, 1, int.MaxValue, ct);
 
-            _logger.LogInformation("Found {Count} quarters to process", quarters.Count());
-
             foreach (var q in quarters.OrderBy(x => x.Qid))
             {
                 var startDate = DateTime.ParseExact($"{q.FromMonth} {today.Year}", "MMM yyyy", CultureInfo.InvariantCulture);
                 var endDate = DateTime.ParseExact($"{q.EndMonth} {today.Year}", "MMM yyyy", CultureInfo.InvariantCulture)
                                .AddMonths(1).AddDays(-1);
 
-                if (startDate > endDate) // cross-year handling
+                if (startDate > endDate) // cross-year
                     endDate = DateTime.ParseExact($"{q.EndMonth} {today.Year + 1}", "MMM yyyy", CultureInfo.InvariantCulture)
                                .AddMonths(1).AddDays(-1);
 
-                _logger.LogInformation("Quarter {Title} runs {StartDate} - {EndDate}", q.Title, startDate, endDate);
-
-                //  If today is the END of this quarter → prepare NEXT quarter
-                if (today == endDate)
+                // Check only on last day of current quarter
+                if (forceRun || today == endDate)
                 {
                     var nextQuarter = quarters
                         .Where(x => x.CompanyId == q.CompanyId)
                         .OrderBy(x => x.Qid)
                         .SkipWhile(x => x.Qid != q.Qid)
-                        .Skip(1) // take the next quarter
+                        .Skip(1)
                         .FirstOrDefault();
 
                     if (nextQuarter == null)
-                    {
-                        // if Q4 → roll back to Q1 for next year
-                        nextQuarter = quarters
-                            .Where(x => x.CompanyId == q.CompanyId)
-                            .OrderBy(x => x.Qid)
-                            .FirstOrDefault();
-
-                        _logger.LogInformation("Looping back to Q1 for next year for Company {CompanyId}", q.CompanyId);
-                    }
+                        nextQuarter = quarters.Where(x => x.CompanyId == q.CompanyId).OrderBy(x => x.Qid).FirstOrDefault();
 
                     if (nextQuarter != null)
                     {
-                        // Fix: detect year rollover (Q4 → Q1)
+                        var anchorYear = endDate.Year;
                         var baseYear = today.Year;
+
                         if (nextQuarter.Qid < q.Qid)
-                        {
-                            baseYear = today.Year + 1; // shift to next year
-                        }
+                            baseYear = today.Year + 1;
 
                         var nextStartDate = DateTime.ParseExact($"{nextQuarter.FromMonth} {baseYear}", "MMM yyyy", CultureInfo.InvariantCulture);
                         var nextEndDate = DateTime.ParseExact($"{nextQuarter.EndMonth} {baseYear}", "MMM yyyy", CultureInfo.InvariantCulture)
@@ -102,9 +89,13 @@ namespace HRMS_Application.Services.QuarterlySchedulerService
                             nextEndDate = DateTime.ParseExact($"{nextQuarter.EndMonth} {baseYear + 1}", "MMM yyyy", CultureInfo.InvariantCulture)
                                              .AddMonths(1).AddDays(-1);
 
-                        var yearRange = $"{nextStartDate.Year}-{nextEndDate.Year}";
-                        var goalTitle = $"{nextQuarter.Title} Goal ({nextQuarter.FromMonth}{nextStartDate.Year} - {nextQuarter.EndMonth}{nextEndDate.Year})";
-                        var reviewTitle = $"{nextQuarter.Title} Review ({nextQuarter.FromMonth}{nextStartDate.Year} - {nextQuarter.EndMonth}{nextEndDate.Year})";
+                        // Fix Title & YearRange
+                        var yearRange = nextStartDate.Year == nextEndDate.Year
+                            ? $"{nextStartDate.Year}"
+                            : $"{nextStartDate.Year}-{nextEndDate.Year}";
+
+                        var goalTitle = $"{nextQuarter.Title} Goal [{nextStartDate:MMM yyyy} - {nextEndDate:MMM yyyy}]";
+                        var reviewTitle = $"{nextQuarter.Title} Review [{nextStartDate:MMM yyyy} - {nextEndDate:MMM yyyy}]";
 
                         // Insert Goal
                         if (!await goalReviewRepo.GoalsExists(nextQuarter.Qid, nextQuarter.CompanyId, yearRange, ct))
@@ -118,11 +109,8 @@ namespace HRMS_Application.Services.QuarterlySchedulerService
                                 CreatedBy = nextQuarter.CreatedBy,
                                 CreatedAt = DateTime.UtcNow
                             }, ct);
+
                             _logger.LogInformation("Created NEXT Quarter Goal: {Goal}", goalTitle);
-                        }
-                        else
-                        {
-                            _logger.LogInformation("Goal already exists for {GoalTitle}", goalTitle);
                         }
 
                         // Insert Review
@@ -137,16 +125,14 @@ namespace HRMS_Application.Services.QuarterlySchedulerService
                                 CreatedBy = nextQuarter.CreatedBy,
                                 CreatedAt = DateTime.UtcNow
                             }, ct);
+
                             _logger.LogInformation("Created NEXT Quarter Review: {Review}", reviewTitle);
-                        }
-                        else
-                        {
-                            _logger.LogInformation("Review already exists for {ReviewTitle}", reviewTitle);
                         }
                     }
                 }
             }
         }
+
 
 
     }
