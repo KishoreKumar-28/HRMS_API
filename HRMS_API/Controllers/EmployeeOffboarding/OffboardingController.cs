@@ -79,7 +79,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         public async Task<IActionResult> CreateApprovalWorkflow(long offboardId, [FromBody] ApprovalWorkflowDto workflowDto)
         {
             var user = _user.UserIdInt();
-            var result = await _approvalService.CreateApprovalWorkflowAsync(offboardId, workflowDto.ReportingManagerId,workflowDto.HrId, user);
+            var result = await _approvalService.CreateApprovalWorkflowAsync(offboardId, workflowDto.ReportingManagerId, workflowDto.HrId, user);
             return result ? Ok() : BadRequest("Workflow creation failed");
         }
 
@@ -105,7 +105,8 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         [HttpPost("{offboardId}/approvals")]
         public async Task<IActionResult> Approve(long offboardId, [FromBody] ApprovalRequestDto request)
         {
-            var success = await _approvalService.SubmitApprovalAsync(offboardId, request);
+            var userId = _user.UserIdInt();
+            var success = await _approvalService.SubmitApprovalAsync(offboardId, request, userId);
             return success ? Ok() : BadRequest("Approval failed");
         }
 

@@ -15,5 +15,10 @@
         // Roles for Approval process
         public const string RoleManager = "Manager";
         public const string RoleHR = "HR";
+
+        // Decisions for Approval process
+        public const string DecisionPending = "Pending";
+        public const string DecisionApproved = "Approved";
+        public const string DecisionRejected = "Rejected";
     }
 }
