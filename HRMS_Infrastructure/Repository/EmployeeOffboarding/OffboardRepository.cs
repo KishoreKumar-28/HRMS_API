@@ -78,16 +78,6 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                 .ToListAsync();
         }
 
-        public async Task AddAsync(EmployeeOffboardDto entity)
-        {
-            await _context.EmployeeOffboards.AddAsync(new EmployeeOffboard
-            {
-                EmpId = entity.EmpId,
-                OffboardingStatus = entity.OffboardingStatus,
-                CreatedAt = DateTime.Now
-            });
-        }
-
         public async Task<EmployeeOffboardDto> CreateEmployeeOffboardAsync(EmployeeOffboardDto employeeOffboardDto)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync();
