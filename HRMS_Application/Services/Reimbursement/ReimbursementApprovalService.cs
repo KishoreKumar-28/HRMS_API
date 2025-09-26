@@ -40,13 +40,14 @@ namespace HRMS_Application.Services
                 EmployeeId = dto.EmployeeId,
                 ReimbursementId = dto.ReimbursementId,
                 Status = dto.Status,
+                RoleId = dto.RoleId,
                 CreatedAt = DateTime.UtcNow,
                 Comments = dto.Comments,
                 ApprovedBy = dto.ApprovedBy,
                 ApprovedAt = dto.ApprovedAt,
-                CompanyId = dto.CompanyId,    // Added
-                BranchId = dto.BranchId,      // Added
-                CreatedBy = dto.CreatedBy,    // Added
+                CompanyId = dto.CompanyId,
+                BranchId = dto.BranchId,      
+                CreatedBy = dto.CreatedBy, 
             };
 
             await _repository.AddAsync(approval);

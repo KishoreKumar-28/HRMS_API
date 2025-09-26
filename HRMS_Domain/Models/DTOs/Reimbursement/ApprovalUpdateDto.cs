@@ -17,8 +17,9 @@ namespace HRMS_Domain.Models.DTOs.Reimbursement
         public DateTime? ApprovedAt { get; set; }
         public DateTime CreatedAt { get; set; }
         public Guid CompanyId { get; set; }      
-        public short BranchId { get; set; }   
-        public int RoleId { get; set; }
+        public short BranchId { get; set; }
+        public short RoleId { get; set; }
+        public int Employee { get; set; }
         public int CreatedBy { get; set; }
     }
 }
