@@ -234,7 +234,17 @@ namespace HRMS_Application.Services.Attendance
                 string? leaveType = null;
                 decimal? workingHours = null;
 
-                if (att != null)
+                if (d == today)
+                {
+                    status = AttendanceConstants.Today;
+                    if (att != null)
+                        workingHours = att.WorkingHours;
+                }
+                else if (d > today)
+                {
+                    status = AttendanceConstants.Upcoming;
+                }
+                else if (att != null)
                 {
                     status = att.AttendanceStatus.StatusCode;
                     workingHours = att.WorkingHours;
