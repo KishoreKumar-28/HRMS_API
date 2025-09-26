@@ -12,5 +12,7 @@ namespace HRMS_Application.Interfaces.QuarterlyGoalsReviews
     {
         Task<(IEnumerable<QuarterlyGoalGetDto> Goals, IEnumerable<QuarterlyReviewGetDto> Reviews)>
             GetCurrentYearGoalsAndReviewsAsync(int userId, CancellationToken cancellationToken = default);
+
+        Task AddGoalKraAsync(GoalKraDto dto, int userId, CancellationToken ct = default);
     }
 }

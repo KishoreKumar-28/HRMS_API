@@ -21,5 +21,6 @@ namespace HRMS_Domain.Constants
         public const string MedicalData = "MedicalData";
         public const string Membership = "Membership";
         public const string QuarterMaster = "QuarterMaster";
+        public const string GoalKra = "GoalKra";
     }
 }

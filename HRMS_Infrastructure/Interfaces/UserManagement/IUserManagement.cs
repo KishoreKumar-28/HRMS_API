@@ -42,6 +42,9 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
         Task<IEnumerable<CoreSkill>> GetCoreSkillsAsync(int userId, CancellationToken ct);
         Task<IEnumerable<Membership>> GetMembershipsAsync(int userId, CancellationToken ct);
         Task<IEnumerable<EmployeeAchievement>> GetAchievementsAsync(int userId, CancellationToken ct);
+
+        Task<(List<EmployeeReference> References, List<EmployeeBankInfo> BankInfos)> GetEmployeeProfileByUserAsync(int userId, CancellationToken ct = default);
+
     }
     
 }
