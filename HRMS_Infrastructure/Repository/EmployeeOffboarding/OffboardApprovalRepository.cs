@@ -4,11 +4,11 @@ using HRMS_Infrastructure.Interfaces.EmployeeOffboarding;
 
 namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
 {
-    public class OffboardingApprovalsRepository : IOffboardingApprovalsRepository
+    public class OffboardApprovalRepository : IOffboardApprovalRepository
     {
         private readonly HRMSDbContext _context;
 
-        public OffboardingApprovalsRepository(HRMSDbContext context)
+        public OffboardApprovalRepository(HRMSDbContext context)
         {
             _context = context;
         }

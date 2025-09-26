@@ -1,6 +1,4 @@
-﻿using Azure.Core;
-using HRMS_Domain.Constants;
-using HRMS_Domain.Context;
+﻿using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.EmployeeOffboarding;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.EmployeeOffboarding;
@@ -9,11 +7,11 @@ using System.Text.Json;
 
 namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
 {
-    public class EmployeeOffboardingRepository : IEmployeeOffboardingRepository
+    public class OffboardRepository : IOffboardRepository
     {
         private readonly HRMSDbContext _context;
 
-        public EmployeeOffboardingRepository(HRMSDbContext context)
+        public OffboardRepository(HRMSDbContext context)
         {
             _context = context;
         }

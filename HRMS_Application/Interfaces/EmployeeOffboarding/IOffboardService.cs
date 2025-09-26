@@ -2,7 +2,7 @@
 
 namespace HRMS_Application.Interfaces.EmployeeOffboarding
 {
-    public interface IEmployeeOffboardingService
+    public interface IOffboardService
     {
         Task<EmployeeOffboardDto?> InitiateResignationAsync(InitiateResignationRequestDto request, int createdBy);
         Task<IEnumerable<EmployeeOffboardDto>> GetOffboardingsAsync(int? empId, string? state);

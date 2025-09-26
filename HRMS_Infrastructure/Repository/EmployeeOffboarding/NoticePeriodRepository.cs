@@ -7,11 +7,11 @@ using System.Text.Json;
 
 namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
 {
-    public class EmployeeNoticePeriodRepository : IEmployeeNoticePeriodRepository
+    public class NoticePeriodRepository : INoticePeriodRepository
     {
         private readonly HRMSDbContext _context;
 
-        public EmployeeNoticePeriodRepository(HRMSDbContext context)
+        public NoticePeriodRepository(HRMSDbContext context)
         {
             _context = context;
         }

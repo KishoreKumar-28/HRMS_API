@@ -4,7 +4,7 @@ using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace HRMS_API.Controllers.EmpoyeeOffboarding
+namespace HRMS_API.Controllers.EmployeeOffboarding
 {
     /// <summary>
     /// Controller for managing Employee Offboarding Period.
@@ -16,7 +16,7 @@ namespace HRMS_API.Controllers.EmpoyeeOffboarding
     [ApiController]
     public class OffboardingController : ControllerBase
     {
-        private readonly IEmployeeOffboardingService _service;
+        private readonly IOffboardService _service;
         private readonly CurrentUserAccessor _user;
 
         /// <summary>
@@ -24,7 +24,7 @@ namespace HRMS_API.Controllers.EmpoyeeOffboarding
         /// </summary>
         /// <param name="service">Service for employee offboarding operations.</param>
         /// <param name="user">Accessor for current user information.</param>
-        public OffboardingController(IEmployeeOffboardingService service, CurrentUserAccessor user)
+        public OffboardingController(IOffboardService service, CurrentUserAccessor user)
         {
             _service = service;
             _user = user;

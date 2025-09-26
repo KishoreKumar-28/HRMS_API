@@ -4,13 +4,13 @@ using HRMS_Infrastructure.Interfaces.EmployeeOffboarding;
 
 namespace HRMS_Application.Services.EmployeeOffboarding
 {
-    public class OffboardingApprovalsService : IOffboardingApprovalsService
+    public class OffboardApprovalService : IOffboardApprovalService
     {
-        private readonly IOffboardingApprovalsRepository _repository;
-        private readonly IEmployeeOffboardingRepository _OffboardingRepository;
-        private readonly IEmployeeNoticePeriodService _noticePeriodService;
+        private readonly IOffboardApprovalRepository _repository;
+        private readonly IOffboardRepository _OffboardingRepository;
+        private readonly INoticePeriodService _noticePeriodService;
 
-        public OffboardingApprovalsService(IOffboardingApprovalsRepository repository, IEmployeeOffboardingRepository offboardingRepository, IEmployeeNoticePeriodService noticePeriodService)
+        public OffboardApprovalService(IOffboardApprovalRepository repository, IOffboardRepository offboardingRepository, INoticePeriodService noticePeriodService)
         {
             _repository = repository;
             _OffboardingRepository = offboardingRepository;
