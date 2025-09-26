@@ -1,4 +1,5 @@
-﻿using HRMS_Application.Interfaces.UserManagement;
+﻿using HRMS_Application.Interfaces.Auth;
+using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
@@ -27,15 +28,17 @@ namespace HRMS_API.Controllers.UserManagement
         private readonly IPersonalDataService _personalDataService;
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _options;
+        private readonly IUserPermissionValidator _permissionValidator;
         /// <summary>
         /// Initializes a new instance of the PersonalDataController.
         /// </summary>
         /// <param name="personalDataService">Service for personal data operations.</param>
-        public PersonalDataController(IPersonalDataService personalDataService, CurrentUserAccessor user, IOptions<PermissionSettings> options)
+        public PersonalDataController(IPersonalDataService personalDataService, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator userPermissionValidator)
         {
             _personalDataService = personalDataService;
             _user = user;
             _options = options.Value;
+            _permissionValidator = userPermissionValidator;
         }
 
         
@@ -55,18 +58,8 @@ namespace HRMS_API.Controllers.UserManagement
             {
                 return Unauthorized("Invalid user information in token.");
             }
-
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewUsers))
-            {
-                if (dto.UserId != userId)
-                {
-                    throw new ForbiddenException("You are only allowed to create personal data for your own account.");
-                }
-            }
-            else if (!await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers))
-            {
-                throw new ForbiddenException("You do not have permission to create personal data.");
-            }
+            await _permissionValidator.ValidatePermissionAsync(userId, dto.UserId, "Personal data", "create", ct);
+            
             var success = await _personalDataService.CreatePersonalDataAsync(dto, ct);
 
             return success
@@ -90,18 +83,8 @@ namespace HRMS_API.Controllers.UserManagement
             {
                 return Unauthorized("Invalid user information in token.");
             }
-
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewUsers))
-            {
-                if (dto.UserId != userId)
-                {
-                    throw new ForbiddenException("You are only allowed to update personal data for your own account.");
-                }
-            }
-            else if (!await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers))
-            {
-                throw new ForbiddenException("You do not have permission to update personal data.");
-            }
+            await _permissionValidator.ValidatePermissionAsync(userId, dto.UserId, "Personal data", "update", ct);
+            
             var result = await _personalDataService.UpdatePersonalDataAsync(dto, ct);
             return result
                 ? Ok("Personal data updated successfully.")
@@ -131,19 +114,8 @@ namespace HRMS_API.Controllers.UserManagement
                 return Unauthorized("Invalid user information in token.");
             }
 
+            await _permissionValidator.ValidatePermissionAsync(deletedBy, userId, "Personal data", "delete", ct);
             
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewUsers))
-            {
-                if (deletedBy != userId)
-                {
-                    throw new ForbiddenException("You are only allowed to delete your own personal data.");
-                }
-            }
-            else if (!await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers))
-            {
-                throw new ForbiddenException("You do not have permission to delete personal data.");
-            }
-
             
             var success = await _personalDataService.DeletePersonalDataAsync(personalId, deletedBy, reason, ct);
 
@@ -184,18 +156,8 @@ namespace HRMS_API.Controllers.UserManagement
             {
                 return Unauthorized("Invalid user information in token.");
             }
-
-            if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewUsers))
-            {
-                if (userId != loguserId)
-                {
-                    throw new ForbiddenException("You are only allowed to view personal data for your own account.");
-                }
-            }
-            else if (!await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageUsers))
-            {
-                throw new ForbiddenException("You do not have permission to view personal data.");
-            }
+            await _permissionValidator.ValidatePermissionAsync(loguserId, (int)userId, "Personal data", "view", ct);
+           
             var result = await _personalDataService.GetPersonalDataListPagedAsync(
                 searchText,
                 userId,

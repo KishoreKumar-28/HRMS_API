@@ -28,17 +28,17 @@ namespace HRMS_Application.Services.UserManagement
         private readonly CurrentUserAccessor _currentUser;
         private readonly IUserManagement _userManagement;
         private readonly IAuditRepository _auditRepository;
-        private readonly IUserManagement _userRepo;
+   
         private readonly IPersonalData _personalDataRepo;
         private readonly IDrivingData _drivingDataRepo;
         private readonly IMedicalData _medicalDataRepo;
         private readonly IPassportData _passportDataRepo;
-        public UserManagementService(IUserManagement userManagement, IAuditRepository auditRepository, CurrentUserAccessor currentUser, IUserManagement userRepo, IPersonalData personalDataRepo, IDrivingData drivingDataRepo, IMedicalData medicalDataRepo, IPassportData passportDataRepo)
+        public UserManagementService(IUserManagement userManagement, IAuditRepository auditRepository, CurrentUserAccessor currentUser, IPersonalData personalDataRepo, IDrivingData drivingDataRepo, IMedicalData medicalDataRepo, IPassportData passportDataRepo)
         {
             _userManagement = userManagement;
             _auditRepository = auditRepository;
             _currentUser = currentUser;
-            _userRepo = userRepo;
+          
             _personalDataRepo = personalDataRepo;
             _drivingDataRepo = drivingDataRepo;
             _medicalDataRepo = medicalDataRepo;
@@ -535,7 +535,7 @@ namespace HRMS_Application.Services.UserManagement
             var drivingList = await _drivingDataRepo.GetByUserIdAsync(userId, ct);
             var medicalList = await _medicalDataRepo.GetByUserIdAsync(userId, ct);
             var passportList = await _passportDataRepo.GetByUserIdAsync(userId, ct);
-            var user = await _userRepo.GetByIdAsync(userId, ct);
+            var user = await _userManagement.GetByIdAsync(userId, ct);
 
             if (user == null)
                 return null;

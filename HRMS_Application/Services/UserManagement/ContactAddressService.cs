@@ -39,11 +39,11 @@ public class ContactAddressService : IContactAddressService
             userId, addressId, isActive, pageNo, pageSize, ct);
 
       
-        int effectiveUserId = userId.HasValue && userId > 0
-            ? userId.Value
-            : loggedInUserId;
+        //int effectiveUserId = userId.HasValue && userId > 0
+        //    ? userId.Value
+        //    : loggedInUserId;
 
-        addresses = addresses.Where(a => a.UserId == effectiveUserId).ToList();
+        //addresses = addresses.Where(a => a.UserId == effectiveUserId).ToList();
         totalCount = addresses.Count();
 
        
@@ -70,7 +70,27 @@ public class ContactAddressService : IContactAddressService
             EditedByName = a.EditedByNavigation?.UserName,
             CreatedAt = a.CreatedAt,
             EditedAt = a.EditedAt,
-            IsActive = a.IsActive
+            IsActive = a.IsActive,
+            IsSameAsPermanent = a.IsSameAsPermanent,
+            CountryId = a.CountryId,
+            CountryName = a.Country?.CountryName,
+            StateId = a.StateId,
+            StateName  = a.State?.StateName,
+            CityId = a.CityId,
+            CityName = a.City?.CityName,
+            CityOthers = a.CityOthers,
+            PinCode = a.PinCode,
+            MobileNo = a.MobileNo,
+            PermanentAddress = a.PermanentAddress,
+            PermanentCountryId = a.PermanentCountryId,
+            PermanentCountryName = a.PermanentCountry?.CountryName,
+            PermanentStateId = a.PermanentStateId,
+            PermanentStateName = a.PermanentState?.StateName,
+            PermanentCityId = a.PermanentCityId,
+            PermanentCityName = a.PermanentCity?.CityName,
+            PermanentCityOthers = a.PermanentCityOthers,
+            PermanentPinCode = a.PermanentPinCode
+             
         });
 
         AppLogger.Debug($"[Service] Retrieved {result.Count()} contact addresses. TotalCount={totalCount}");
@@ -100,17 +120,17 @@ public class ContactAddressService : IContactAddressService
         {
             UserId = targetUserId,
             Address = dto.Address,
-            CountryId = dto.CountryId,
-            StateId = dto.StateId,
-            CityId = dto.CityId,
+            CountryId = (short?)dto.CountryId,
+            StateId = (short?)dto.StateId,
+            CityId = (short?)dto.CityId,
             CityOthers = dto.CityOthers,
             PinCode = dto.PinCode,
             MobileNo = dto.MobileNo,
             IsSameAsPermanent = dto.IsSameAsPermanent,
             PermanentAddress = dto.PermanentAddress,
-            PermanentCountryId = dto.PermanentCountryId,
-            PermanentStateId = dto.PermanentStateId,
-            PermanentCityId = dto.PermanentCityId,
+            PermanentCountryId = (short?)dto.PermanentCountryId,
+            PermanentStateId = (short?)dto.PermanentStateId,
+            PermanentCityId = (short?)dto.PermanentCityId,
             PermanentCityOthers = dto.PermanentCityOthers,
             PermanentPinCode = dto.PermanentPinCode,
             CreatedBy = loggedInUserId, 
@@ -174,17 +194,17 @@ public class ContactAddressService : IContactAddressService
         var oldSnapshot = JsonSerializer.Serialize(entity);
 
         entity.Address = dto.Address;
-        entity.CountryId = dto.CountryId;
-        entity.StateId = dto.StateId;
-        entity.CityId = dto.CityId;
+        entity.CountryId = (short?)dto.CountryId;
+        entity.StateId = (short?)dto.StateId;
+        entity.CityId = (short?)dto.CityId;
         entity.CityOthers = dto.CityOthers;
         entity.PinCode = dto.PinCode;
         entity.MobileNo = dto.MobileNo;
         entity.IsSameAsPermanent = dto.IsSameAsPermanent;
         entity.PermanentAddress = dto.PermanentAddress;
-        entity.PermanentCountryId = dto.PermanentCountryId;
-        entity.PermanentStateId = dto.PermanentStateId;
-        entity.PermanentCityId = dto.PermanentCityId;
+        entity.PermanentCountryId = (short?)dto.PermanentCountryId;
+        entity.PermanentStateId = (short?)dto.PermanentStateId;
+        entity.PermanentCityId = (short?)dto.PermanentCityId;
         entity.PermanentCityOthers = dto.PermanentCityOthers;
         entity.PermanentPinCode = dto.PermanentPinCode;
       
