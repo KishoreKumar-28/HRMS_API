@@ -25,9 +25,10 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// </summary>
         /// <param name="service">Service for employee offboarding operations.</param>
         /// <param name="user">Accessor for current user information.</param>
-        public OffboardingController(IOffboardService service, CurrentUserAccessor user)
+        public OffboardingController(IOffboardService service, IOffboardApprovalService approvalService, CurrentUserAccessor user)
         {
             _service = service;
+            _approvalService = approvalService;
             _user = user;
         }
 
@@ -83,7 +84,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         }
 
         /// <summary>
-        /// Retrieves a specific offboarding record by its ID.
+        /// Creates Approval Workflow.
         /// </summary>
         /// <param name="offboardId">The offboarding record ID.</param>
         /// <param name="workflowDto">The offboarding workflow DTO.</param>
@@ -97,13 +98,13 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         }
 
         /// <summary>
-        /// Approves or rejects an offboarding request.
+        /// Get Approvals for an offboarding request.
         /// </summary>
         /// <param name="offboardId">The offboarding record ID.</param>
         /// <param name="query">Approvals Query parameters.</param>
         /// <returns>Action result indicating success or failure.</returns>
         [HttpGet("{offboardId}/approvals")]
-        public async Task<IActionResult> GetApprovals(long offboardId, [FromBody] ApprovalsQuery query)
+        public async Task<IActionResult> GetApprovals(long offboardId, [FromQuery] ApprovalsQuery query)
         {
             var userId = _user.UserIdInt();
             var result = await _approvalService.GetApprovalsAsync(offboardId, query);
