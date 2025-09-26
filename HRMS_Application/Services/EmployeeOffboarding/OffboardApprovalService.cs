@@ -17,7 +17,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             _noticePeriodService = noticePeriodService;
         }
 
-        public async Task<bool> SubmitApprovalAsync(int offboardingId, int approvedBy, string remarks)
+        public async Task<bool> SubmitApprovalAsync(long offboardingId, int approvedBy, string remarks)
         {
             var offboarding = await _offboardingRepository.GetByIdAsync(offboardingId) ?? throw new ArgumentException("Invalid offboarding ID.");
 
@@ -62,7 +62,12 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             throw new NotImplementedException();
         }
 
-        public async Task<IEnumerable<OffboardApprovalDto>> GetApprovalsByOffboardingIdAsync(int offboardingId)
+        public async Task<IEnumerable<OffboardApprovalDto>> GetApprovalsByOffboardingIdAsync(long offboardingId)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task<bool> CreateApprovalAsync(long offboardingId, int approvedBy, string remarks)
         {
             throw new NotImplementedException();
         }

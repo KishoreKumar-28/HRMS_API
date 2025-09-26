@@ -11,11 +11,14 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         private readonly IOffboardRepository _repository;
         private readonly INoticePeriodService _noticePeriodService;
         private readonly HRMSDbContext _context;
-        public OffboardService(IOffboardRepository repository, HRMSDbContext context,INoticePeriodService noticePeriodService)
+        private readonly IOffboardApprovalService _offboardApprovalService; 
+
+        public OffboardService(IOffboardRepository repository, HRMSDbContext context,INoticePeriodService noticePeriodService, IOffboardApprovalService offboardApprovalService)
         {
             _repository = repository;
             _context = context;
             _noticePeriodService = noticePeriodService;
+            _offboardApprovalService = offboardApprovalService;
         }
 
         public async Task<EmployeeOffboardDto?> InitiateResignationAsync(InitiateResignationRequestDto request, int createdBy)
@@ -31,11 +34,15 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                                           o.OffboardingStatus != OffboardingStatesConstants.Completed))
             {
                 // An active offboarding process exists
-                return null;
+                throw new InvalidOperationException("An active resignation request is available");
             }
 
             // Get employee notice period 
             var noticePeriod = await _noticePeriodService.GetEmployeeNoticePeriodByEmpIdAsync(request.EmpId);
+            if(noticePeriod.EmpNoticeId == 0)
+            {
+                throw new InvalidOperationException("Notice Period not available for employee type.");
+            }
 
             // Calculate EmploymentEndDate based on NoticeDays
             var EmploymentEndDate = currentDate.AddDays(noticePeriod.NoticeDays);
@@ -54,6 +61,11 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             };
 
            var createdRecord =  await _repository.CreateEmployeeOffboardAsync(offboard);
+
+            // TODO: Notify Reporting Manager, SkipLevel Manager, HR
+
+            // Create a Approval Request to Reporting Manager
+            await _offboardApprovalService.CreateApprovalAsync(createdRecord.OffboardId, createdBy, "Initiate Approval");
 
             return createdRecord;
         }
