@@ -104,6 +104,8 @@ using HRMS_Application.Services.EmployeeOffboarding;
 using HRMS_Application.Interfaces.EmployeeOffboarding;
 using HRMS_Application.Interfaces.QuarterlyGoalsReviews;
 using HRMS_Application.Services.QuarterlyGoalsReview;
+using HRMS_Infrastructure.Repositories;
+using HRMS_Application.Services;
 
 namespace HRMS_API.Extensions
 {
@@ -203,7 +205,9 @@ namespace HRMS_API.Extensions
             services.AddScoped<IMasterReimbursementRepo, MasterReimbursementRepository>();
             services.AddScoped<IMasterReimbursementService, MasterReimbursementService>();
             services.AddScoped<IReimbursementRepository, ReimbursementRepository>();
-            services.AddScoped<IReimbursementService, ReimbursementService>();
+            services.AddScoped<IReimbursementService, ReimbursementService>(); 
+            services.AddScoped<IReimbursementApprovalRepository, ReimbursementApprovalRepository>();
+            services.AddScoped<IReimbursementApprovalService, ReimbursementApprovalService>();
 
 
             services.AddScoped<ILeaveManagerService, LeaveManagerService>();
