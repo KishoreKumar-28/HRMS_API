@@ -34,17 +34,19 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
         public async Task<bool> GoalsExists(int qId, Guid companyId, string yearRange, CancellationToken cancellationToken = default)
         {
             return await _context.QuarterlyGoals
+                .Include(g => g.QidNavigation) // Make sure navigation is loaded
                 .AnyAsync(g => g.Qid == qId &&
-                               g.QidNavigation.CompanyId == companyId &&
-                               g.YearRange == yearRange);
+                g.QidNavigation.CompanyId == companyId &&
+                g.YearRange == yearRange, cancellationToken);
         }
 
         public async Task<bool> ReviewsExists(int qId, Guid companyId, string yearRange, CancellationToken cancellationToken = default)
         {
             return await _context.QuarterlyReviews
-                .AnyAsync(r => r.Qid == qId &&
-                               r.QidNavigation.CompanyId == companyId &&
-                               r.YearRange == yearRange);
+        .Include(r => r.QidNavigation) // Make sure navigation is loaded
+        .AnyAsync(r => r.Qid == qId &&
+                       r.QidNavigation.CompanyId == companyId &&
+                       r.YearRange == yearRange, cancellationToken);
         }
 
         public async Task<(IEnumerable<QuarterlyGoal> Goals, IEnumerable<QuarterlyReview> Reviews, 
