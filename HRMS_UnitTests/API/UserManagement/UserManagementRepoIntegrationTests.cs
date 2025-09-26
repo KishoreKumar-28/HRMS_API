@@ -31,22 +31,22 @@ namespace HRMS_UnitTests.Application.UserManagement
         private static readonly string LogFile =
             Path.Combine(LogDirectory, "UserServiceTestResults.txt");
         public static IEnumerable<object[]> CreateUserTestData =>
-    new List<object[]>
-    {
+        new List<object[]>
+        {
         new object[]
         {
-            $"UserSvc_{new Random().Next(1000, 9999)}", 
-            $"usersvc_{Guid.NewGuid():N}@test.com",        
+            $"UserSvc_{new Random().Next(1000, 9999)}",
+            $"usersvc_{Guid.NewGuid():N}@test.com",
             "pwd123",
-            $"EMP{new Random().Next(1000, 9999)}",         
-            7                                              
+            $"EMP{new Random().Next(1000, 9999)}",
+            7
         }
-    };
+        };
         public static IEnumerable<object[]> UpdateUserTestData =>
-    new List<object[]>
-    {
+        new List<object[]>
+        {
         new object[] { 26, $"UpdatedUser_{Guid.NewGuid()}", $"updated_{Guid.NewGuid()}@test.com", "newpwd123", $"EMP{new Random().Next(1000, 9999)}",7 }
-    };
+        };
         public UserManagementServiceIntegrationTests()
         {
             var config = new ConfigurationBuilder()
@@ -62,12 +62,17 @@ namespace HRMS_UnitTests.Application.UserManagement
 
             _dbContext = new HRMSDbContext(options);
 
-          
+
             var userRepo = new UserManagementRepo(_dbContext);
             var auditRepo = new AuditRepository(_dbContext);
+
+            var passportRepo = new PassportDataRepo(_dbContext);
+            var personalRepo = new PersonalDataRepo(_dbContext);
+            var drivingRepo = new DrivingDataRepo(_dbContext);
+            var medicalRepo = new MedicalDataRepo(_dbContext);
             var fakeHttpContext = new FakeHttpContextAccessor(7, "Muralitharan", "Admin");
             var currentUser = new CurrentUserAccessor(fakeHttpContext, _dbContext);
-            _userManagementService = new UserManagementService(userRepo, auditRepo, currentUser);
+            _userManagementService = new UserManagementService(userRepo, auditRepo, currentUser, personalRepo, drivingRepo, medicalRepo, passportRepo);
         }
 
         private async Task LogResult(

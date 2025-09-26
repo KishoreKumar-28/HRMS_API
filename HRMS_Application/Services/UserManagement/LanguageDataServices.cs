@@ -116,7 +116,7 @@ namespace HRMS_Application.Services.UserManagement
                 nameof(LanguageDatum),
                 entity.LanguageDataId.ToString(),
                 null,
-                JsonSerializer.Serialize(entity),
+                JsonSerializer.Serialize(dto),
                 "Created new Language Data",
                 loggedInUserId,
                 ct
@@ -129,6 +129,30 @@ namespace HRMS_Application.Services.UserManagement
             return true;
         }
 
+        public LanguageDataDto ToAuditObject(LanguageDatum entity)
+        {
+            return new LanguageDataDto
+            {
+                LanguageDataId = entity.LanguageDataId,
+                UserId = entity.UserId,
+                LanguageId = entity.LanguageId,
+                LanguageName = entity.Language?.LanguageName,
+                Read = entity.Read,
+                Write = entity.Write,
+                Speak = entity.Speak,
+                IsActive = entity.IsActive,
+                StatusId = (int)entity.StatusId,
+                StatusName = entity.Status?.StatusAction,
+                CreatedBy = entity.CreatedBy,
+                CreatedByName = entity.CreatedByNavigation?.UserName,
+                EditedBy = entity.EditedBy,
+                EditedByName = entity.EditedByNavigation?.UserName,
+                CreatedAt = entity.CreatedAt,
+                EditedAt = entity.EditedAt,
+                ReasonId = entity.ReasonId
+            };
+        }
+
         public async Task<bool> UpdateLanguageDataAsync(LanguageDatumInDto dto, int loggedInUserId, CancellationToken ct = default)
         {
             if (dto == null) throw new ArgumentNullException(nameof(dto));
@@ -139,8 +163,8 @@ namespace HRMS_Application.Services.UserManagement
             var entity = await _languageDataRepo.GetByIdAsync(dto.LanguageDataId, ct);
             if (entity == null) throw new KeyNotFoundException($"Language record {dto.LanguageDataId} not found.");
 
-            var oldSnapshot = JsonSerializer.Serialize(entity);
-
+           // var oldSnapshot = JsonSerializer.Serialize(entity);
+            var oldSnapshot = JsonSerializer.Serialize(ToAuditObject(entity));
             entity.LanguageId = dto.LanguageId;
             entity.Read = dto.Read;
             entity.Write = dto.Write;
@@ -151,7 +175,7 @@ namespace HRMS_Application.Services.UserManagement
 
             await _languageDataRepo.UpdateAsync(entity, ct);
 
-            var newSnapshot = JsonSerializer.Serialize(entity);
+            var newSnapshot = JsonSerializer.Serialize(ToAuditObject(entity));
             var auditId = await _auditRepository.AddAsync(
                 nameof(LanguageDatum),
                 entity.LanguageDataId.ToString(),
