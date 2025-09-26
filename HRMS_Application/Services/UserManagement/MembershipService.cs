@@ -75,6 +75,7 @@ namespace HRMS_Application.Services.UserManagement
             dto.StatusId = pendingStatus?.StatusId ?? throw new Exception("Pending status not found in the system.");
             var entity = new Membership
             {
+                IsMember=dto.IsMember,
                 UserId = dto.UserId,
                 Name = dto.Name,
                 MembershipNo = dto.MembershipNo,
@@ -97,7 +98,7 @@ namespace HRMS_Application.Services.UserManagement
                 TableConstants.Membership,
                 entity.MembershipId.ToString(),
                 null,
-                JsonSerializer.Serialize(entity),
+                JsonSerializer.Serialize(dto),
                 "Created new membership",
                 (int)dto.CreatedBy,
                 ct);
@@ -119,8 +120,8 @@ namespace HRMS_Application.Services.UserManagement
             var entity = await _membership.GetByIdAsync(dto.MembershipId, ct)
                          ?? throw new KeyNotFoundException($"Membership {dto.MembershipId} not found.");
 
-            var oldValue = JsonSerializer.Serialize(entity);
-
+            //var oldValue = JsonSerializer.Serialize(entity);
+            var oldValue = JsonSerializer.Serialize(ToAuditObject(entity));
             dto.IsMember ??= false;
             if (dto.IsMember.HasValue && dto.IsMember.Value == false)
             {
@@ -175,7 +176,7 @@ namespace HRMS_Application.Services.UserManagement
                 TableConstants.Membership,
                 entity.MembershipId.ToString(),
                 oldValue,
-                JsonSerializer.Serialize(entity),
+                JsonSerializer.Serialize(dto),
                 "Updated membership",
                 (int)dto.EditedBy,
                 ct);
@@ -186,6 +187,32 @@ namespace HRMS_Application.Services.UserManagement
             AppLogger.Info($"MembershipService.UpdateMembershipAsync | Id={dto.MembershipId}");
 
             return true;
+        }
+
+        public object ToAuditObject(Membership entity)
+        {
+            return new
+            {
+                entity.MembershipId,
+                entity.UserId,
+                entity.IsMember,
+                entity.Name,
+                entity.MembershipNo,
+                entity.Category,
+                entity.SubCategory,
+                entity.Status,
+                entity.MembershipFrom,
+                entity.MembershipTenureYears,
+                entity.MembershipTenureMonths,
+                entity.Notes,
+                entity.CreatedAt,
+                entity.EditedAt,
+                entity.CreatedBy,
+                entity.EditedBy,
+                entity.ReasonId,
+                entity.IsActive,
+                entity.StatusId
+            };
         }
 
         public async Task<bool> DeleteMembershipAsync(int membershipId, int deletedBy, CancellationToken ct = default)
