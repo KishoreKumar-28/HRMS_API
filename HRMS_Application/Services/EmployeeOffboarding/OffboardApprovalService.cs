@@ -65,7 +65,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
         public async Task<IEnumerable<OffboardApprovalDto>> GetApprovalsAsync(long? offboardId, int? approvalId = null, int? approverId = null, string? decision = null)
         {
-            throw new NotImplementedException();
+            return await _repository.GetAllAsync(offboardId, approvalId, approverId, decision);
         }
 
         public async Task<bool> SubmitApprovalAsync(long offboardId, ApprovalRequestDto approvalRequestDto, int updatedBy)

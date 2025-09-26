@@ -71,12 +71,18 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
             }
         }
 
-        public async Task<IEnumerable<OffboardApprovalDto>> GetAllAsync(long? offboardId, string? decision = null)
+        public async Task<IEnumerable<OffboardApprovalDto>> GetAllAsync(long? offboardId, int? approvalId = null, int? approverId = null, string? decision = null)
         {
             var query = _context.OffboardApprovals.AsQueryable();
 
             if (offboardId.HasValue)
                 query = query.Where(o => o.OffboardId == offboardId.Value);
+
+            if (approvalId.HasValue)
+                query = query.Where(o => o.ApprovalId == approvalId.Value);
+
+            if (approverId.HasValue)
+                query = query.Where(o => o.ApproverId == approverId.Value);
 
             if (!string.IsNullOrWhiteSpace(decision))
                 query = query.Where(o => o.Decision == decision);
