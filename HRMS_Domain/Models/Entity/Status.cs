@@ -33,6 +33,8 @@ public partial class Status
 
     public virtual ICollection<EmployeeOtherCourse> EmployeeOtherCourses { get; set; } = new List<EmployeeOtherCourse>();
 
+    public virtual ICollection<EmployeePreOfferDocument> EmployeePreOfferDocuments { get; set; } = new List<EmployeePreOfferDocument>();
+
     public virtual ICollection<EmployeeQualification> EmployeeQualifications { get; set; } = new List<EmployeeQualification>();
 
     public virtual ICollection<EmployeeReference> EmployeeReferences { get; set; } = new List<EmployeeReference>();

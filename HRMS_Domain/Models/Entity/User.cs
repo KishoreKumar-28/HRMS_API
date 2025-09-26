@@ -169,6 +169,10 @@ public partial class User
 
     public virtual ICollection<DeviceUserMap> DeviceUserMaps { get; set; } = new List<DeviceUserMap>();
 
+    public virtual ICollection<DocumentType> DocumentTypeCreatedByNavigations { get; set; } = new List<DocumentType>();
+
+    public virtual ICollection<DocumentType> DocumentTypeEditedByNavigations { get; set; } = new List<DocumentType>();
+
     public virtual ICollection<DrivingDatum> DrivingDatumCreatedByNavigations { get; set; } = new List<DrivingDatum>();
 
     public virtual ICollection<DrivingDatum> DrivingDatumEditedByNavigations { get; set; } = new List<DrivingDatum>();
@@ -202,6 +206,10 @@ public partial class User
     public virtual ICollection<EmployeeOtherCourse> EmployeeOtherCourseCreatedByNavigations { get; set; } = new List<EmployeeOtherCourse>();
 
     public virtual ICollection<EmployeeOtherCourse> EmployeeOtherCourseEditedByNavigations { get; set; } = new List<EmployeeOtherCourse>();
+
+    public virtual ICollection<EmployeePreOfferDocument> EmployeePreOfferDocumentCreatedByNavigations { get; set; } = new List<EmployeePreOfferDocument>();
+
+    public virtual ICollection<EmployeePreOfferDocument> EmployeePreOfferDocumentEditedByNavigations { get; set; } = new List<EmployeePreOfferDocument>();
 
     public virtual ICollection<EmployeeQualification> EmployeeQualificationCreatedByNavigations { get; set; } = new List<EmployeeQualification>();
 
