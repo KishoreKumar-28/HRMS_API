@@ -240,6 +240,10 @@ namespace HRMS_Application.Services.Attendance
                     if (att != null)
                         workingHours = att.WorkingHours;
                 }
+                else if (shift != null && shift.Shift.ShiftCode == AttendanceConstants.WeekOffCode)
+                {
+                    status = AttendanceConstants.WeekOff;
+                }
                 else if (d > today)
                 {
                     status = AttendanceConstants.Upcoming;
@@ -257,10 +261,6 @@ namespace HRMS_Application.Services.Attendance
                 else if (holiday != null)
                 {
                     status = AttendanceConstants.Holiday;
-                }
-                else if (shift != null && shift.Shift.ShiftCode == AttendanceConstants.WeekOffCode)
-                {
-                    status = AttendanceConstants.WeekOff;
                 }
                 else
                 {
