@@ -17,6 +17,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
     public class OffboardingController : ControllerBase
     {
         private readonly IOffboardService _service;
+        private readonly IOffboardApprovalService _approvalService;
         private readonly CurrentUserAccessor _user;
 
         /// <summary>
@@ -66,6 +67,20 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         {
             var result = await _service.GetByIdAsync(offboardId);
             return result == null ? NotFound() : Ok(result);
+        }
+
+        /// <summary>
+        /// Retrieves a specific offboarding record by its ID.
+        /// </summary>
+        /// <param name="offboardId">The offboarding record ID.</param>
+        /// <param name="workflowDto">The offboarding workflow DTO.</param>
+        /// <returns>Creates a Offboarding Approval Workflow; otherwise, Fails to create a workflow.</returns>
+        [HttpPost("{offboardId}/create-approval-workflow")]
+        public async Task<IActionResult> CreateApprovalWorkflow(long offboardId, [FromBody] ApprovalWorkflowDto workflowDto)
+        {
+            var user = _user.UserIdInt();
+            var result = await _approvalService.CreateApprovalWorkflowAsync(offboardId, workflowDto.ReportingManagerId,workflowDto.HrId, user);
+            return result ? Ok() : BadRequest("Workflow creation failed");
         }
 
         /// <summary>

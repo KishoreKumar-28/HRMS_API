@@ -62,11 +62,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
            var createdRecord =  await _repository.CreateEmployeeOffboardAsync(offboard);
 
-            // TODO: Notify Reporting Manager, SkipLevel Manager, HR
-
-            // Create a Approval Request to Reporting Manager
-            await _offboardApprovalService.CreateApprovalAsync(createdRecord.OffboardId, createdBy, "Initiate Approval");
-
+            // TODO: Notify Reporting Manager, HR
             return createdRecord;
         }
 

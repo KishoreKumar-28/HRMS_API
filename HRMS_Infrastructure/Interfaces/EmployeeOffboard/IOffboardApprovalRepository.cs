@@ -5,7 +5,7 @@ namespace HRMS_Infrastructure.Interfaces.EmployeeOffboarding
     public interface IOffboardApprovalRepository
     {
         Task<OffboardApprovalDto> GetByIdAsync(long approvalId);
-        Task<IEnumerable<OffboardApprovalDto>> GetAllAsync(long? offboardId, string? decision);
+        Task<IEnumerable<OffboardApprovalDto>> GetAllAsync(long? offboardId, string? decision = null);
         Task<OffboardApprovalDto> CreateOffboardApprovalAsync(OffboardApprovalDto offboardApprovalDto);
         Task<OffboardApprovalDto> UpdateEmployeeApprovalAsync(OffboardApprovalDto offboardApprovalDto);
     }

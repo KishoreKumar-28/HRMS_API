@@ -1,4 +1,5 @@
 ﻿using HRMS_Application.Interfaces.EmployeeOffboarding;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.EmployeeOffboarding;
 using HRMS_Infrastructure.Interfaces.EmployeeOffboarding;
 
@@ -67,9 +68,50 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             throw new NotImplementedException();
         }
 
-        public Task<bool> CreateApprovalAsync(long offboardingId, int approvedBy, string remarks)
+        public async Task<bool> CreateApprovalWorkflowAsync(long offboardingId, int reportingMangerId, int hrId, int createdBy)
         {
-            throw new NotImplementedException();
+            // Check if Offboarding exists
+            var offboarding = await _offboardingRepository.GetByIdAsync(offboardingId) ?? new();
+            if (offboarding.OffboardingStatus != OffboardingStatesConstants.Initiated)
+            {
+                throw new InvalidOperationException("Cannot create approval workflow for offboarding that is not Initiated");
+            }
+
+            // Check if Approval workflow already exists
+            var offboardingApprovals = await _repository.GetAllAsync(offboardingId) ?? [];
+
+            if (offboardingApprovals.Any())
+            {
+                throw new InvalidOperationException("Approval workflow already exists for this offboarding.");
+            }
+
+            // Create Approval for Reporting Manager, HR as per requirement
+
+            var offboardApprovalL1 = new OffboardApprovalDto
+            {
+                OffboardId = offboardingId,
+                ApproverId = reportingMangerId,
+                ApproverRole = "Manager",
+                Decision = "Pending",
+                IsActive = true,
+                CreatedBy = createdBy,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            var offboardApprovalL2 = new OffboardApprovalDto
+            {
+                OffboardId = offboardingId,
+                ApproverId = hrId,
+                ApproverRole = "HR",
+                Decision = "Pending",
+                IsActive = true,
+                CreatedBy = createdBy,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            await _repository.CreateOffboardApprovalAsync(offboardApprovalL1);
+            await _repository.CreateOffboardApprovalAsync(offboardApprovalL2);
+            return true;
         }
     }
 }

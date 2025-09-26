@@ -71,7 +71,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
             }
         }
 
-        public async Task<IEnumerable<OffboardApprovalDto>> GetAllAsync(long? offboardId, string? decision)
+        public async Task<IEnumerable<OffboardApprovalDto>> GetAllAsync(long? offboardId, string? decision = null)
         {
             var query = _context.OffboardApprovals.AsQueryable();
 
