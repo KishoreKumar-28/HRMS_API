@@ -1,6 +1,8 @@
 ﻿using HRMS_Application.Interfaces.QuarterlyGoalsReviews;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.QuarterlyGoalsReview;
 using HRMS_Domain.Models.Entity;
+using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository;
 using HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository;
 using System;
@@ -14,10 +16,12 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
     public class QuarterlyGoalsReviewsService : IQuarterlyGoalsReviewsService
     {
         private readonly IQuarterlyGoalsReviewsRepository _repo;
+        private readonly IAuditRepository _audit;
 
-        public QuarterlyGoalsReviewsService(IQuarterlyGoalsReviewsRepository repo)
+        public QuarterlyGoalsReviewsService(IQuarterlyGoalsReviewsRepository repo, IAuditRepository audit)
         {
             _repo = repo;
+            _audit = audit;
         }
 
         public async Task<(IEnumerable<QuarterlyGoalGetDto> Goals, IEnumerable<QuarterlyReviewGetDto> Reviews)>GetCurrentYearGoalsAndReviewsAsync(int userId, CancellationToken cancellationToken = default)
@@ -67,6 +71,45 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             return (goalDtos, reviewDtos);
         }
 
+        public async Task AddGoalKraAsync(GoalKraDto dto, int userId, CancellationToken ct = default)
+        {
+            if (string.IsNullOrWhiteSpace(dto.KraTitle))
+                throw new ArgumentException("KRA Title cannot be empty.");
+            if (dto.WeightagePercent <= 0)
+                throw new ArgumentException("Weightage must be positive.");
+
+            var pendingStatus = await _repo.GetStatusByActionAsync("Pending with Manager", ct)
+                ?? throw new InvalidOperationException("Pending with Manager status not configured.");
+
+            var entity = new GoalKra
+            {
+                GoalId = dto.GoalId,
+                UserId = dto.UserId,
+                KraTitle = dto.KraTitle,
+                WeightagePercent = dto.WeightagePercent,
+                KpiDescription = dto.KpiDescription,
+                MeasurementCriteria = dto.MeasurementCriteria,
+                Remarks = dto.Remarks,
+                StartDate = dto.StartDate,
+                EndDate = dto.EndDate,
+                StatusId = pendingStatus.StatusId,
+                CreatedBy = userId,
+                CreatedAt = DateTime.UtcNow,
+                IsActive = true
+            };
+
+            await _repo.AddGoalKraAsync(entity, ct);
+
+            await _audit.AddAsync(
+                TableConstants.GoalKra,
+                entity.Kraid.ToString(),
+                null,
+                entity,
+                "Goal KRA created (Pending with Manager)",
+                userId,
+                ct);
+
+        }
 
     }
 }

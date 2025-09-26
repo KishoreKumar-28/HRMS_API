@@ -577,11 +577,11 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public string? Address { get; set; }
 
-        public int? CountryId { get; set; }
+        public short? CountryId { get; set; }
 
-        public int? StateId { get; set; }
+        public short? StateId { get; set; }
 
-        public int? CityId { get; set; }
+        public short? CityId { get; set; }
 
         public string? CityOthers { get; set; }
         [MaxLength(10)]
@@ -593,11 +593,11 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public string? PermanentAddress { get; set; }
 
-        public int? PermanentCountryId { get; set; }
+        public short? PermanentCountryId { get; set; }
 
-        public int? PermanentStateId { get; set; }
+        public short? PermanentStateId { get; set; }
 
-        public int? PermanentCityId { get; set; }
+        public short? PermanentCityId { get; set; }
 
         public string? PermanentCityOthers { get; set; }
         [MaxLength(10)]

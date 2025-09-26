@@ -25,8 +25,6 @@ namespace HRMS_Domain.Models.DTOs.EmployeeBank
         public DateTime? EditedAt { get; set; }
         public string CreatedByUserName { get; set; } = null!;
         public string? EditedByUserName { get; set; }
-        public string UserName { get; set; } = null!;
-        public string? ReasonText { get; set; }
         public bool? IsActive { get; set; }
     }
 }
