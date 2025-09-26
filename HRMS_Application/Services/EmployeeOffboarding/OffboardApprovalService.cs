@@ -36,13 +36,12 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             }
 
             // Create Approval for Reporting Manager, HR as per requirement
-
             var offboardApprovalL1 = new OffboardApprovalDto
             {
                 OffboardId = offboardId,
                 ApproverId = reportingMangerId,
                 ApproverRole = OffboardConstants.RoleManager,
-                Decision = "Pending",
+                Decision = OffboardConstants.DecisionPending,
                 IsActive = true,
                 CreatedBy = createdBy,
                 CreatedAt = DateTime.UtcNow
@@ -53,7 +52,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 OffboardId = offboardId,
                 ApproverId = hrId,
                 ApproverRole = OffboardConstants.RoleHR,
-                Decision = "Pending",
+                Decision = OffboardConstants.DecisionPending,
                 IsActive = true,
                 CreatedBy = createdBy,
                 CreatedAt = DateTime.UtcNow
@@ -69,9 +68,8 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             throw new NotImplementedException();
         }
 
-        public async Task<bool> SubmitApprovalAsync(long offboardId, ApprovalRequestDto approvalRequestDto, int createdBy)
+        public async Task<bool> SubmitApprovalAsync(long offboardId, ApprovalRequestDto approvalRequestDto, int updatedBy)
         {
-            // This is only for Submitting Approval or Rejection
             var offboarding = await _offboardingRepository.GetByIdAsync(offboardId) ?? throw new ArgumentException("Invalid Offboarding ID.");
 
             if (offboarding.OffboardingStatus == "Approved")
@@ -80,7 +78,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             }
 
             // Check if all Approvals are done
-            var allApproved = await _repository.GetAllAsync(offboarding.OffboardId, "Approved");
+            var offboardApprovals = await _repository.GetAllAsync(offboarding.OffboardId);
 
             // If not all approvals are done, just update the current approval
             var offboardApproval = new OffboardApprovalDto
@@ -92,16 +90,28 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 Remarks = approvalRequestDto.Remarks,
                 DecidedAt = DateTime.UtcNow,
                 IsActive = true,
-                CreatedBy = ,
-                CreatedAt = DateTime.UtcNow
+                EditedBy = updatedBy,
+                UpdatedAt = DateTime.UtcNow
             };
             await _repository.UpdateEmployeeApprovalAsync(offboardApproval);
-            if (approvalRequestDto.ApproverRole == OffboardConstants.RoleHR)
+
+            int allApproved = offboardApprovals.Where(a => a.Decision == OffboardConstants.DecisionApproved).Count();
+
+            // 2 Levels of Approval
+            if (allApproved > 2)
             {
                 // If All approvals are done, update the offboarding status
+                var employeeOffboard = new EmployeeOffboardDto
+                {
+                    OffboardId = offboarding.OffboardId,
+                    OffboardingStatus = OffboardConstants.StateApproved,
+                    EditedBy = updatedBy,
+                    UpdatedAt = DateTime.UtcNow
+                };
 
+                await _offboardingRepository.UpdateEmployeeOffboardAsync(employeeOffboard);
+                return true;
             }
-            return true;
 
             return false;
         }

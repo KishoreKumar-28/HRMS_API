@@ -30,7 +30,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             var existingOffboard = await _repository.GetAllAsync(request.EmpId, null);
 
             if (existingOffboard.Any(o => o.OffboardingStatus != OffboardConstants.StateWithdrawn &&
-                                          o.OffboardingStatus != OffboardConstants.Rejected &&
+                                          o.OffboardingStatus != OffboardConstants.StateRejected &&
                                           o.OffboardingStatus != OffboardConstants.StateCompleted))
             {
                 // An active offboarding process exists
@@ -112,7 +112,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             {
                 offboard.OffboardingStatus = request.Decision == OffboardConstants.StateApproved
                 ? OffboardConstants.StateApproved
-                : OffboardConstants.Rejected;
+                : OffboardConstants.StateRejected;
 
                 offboard.Remarks = request.Remarks;
                 offboard.UpdatedAt = DateTime.UtcNow;
