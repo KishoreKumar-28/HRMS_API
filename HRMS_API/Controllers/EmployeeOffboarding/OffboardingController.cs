@@ -105,21 +105,8 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         [HttpPost("{offboardId}/approvals")]
         public async Task<IActionResult> Approve(long offboardId, [FromBody] ApprovalRequestDto request)
         {
-            var success = await _service.ApproveAsync(offboardId, request);
+            var success = await _approvalService.SubmitApprovalAsync(offboardId, request);
             return success ? Ok() : BadRequest("Approval failed");
-        }
-
-        /// <summary>
-        /// Finalizes the offboarding process for an employee.
-        /// </summary>
-        /// <param name="offboardId">The offboarding record ID.</param>
-        /// <param name="hrUserId">The HR user ID performing the finalization.</param>
-        /// <returns>Action result indicating success or failure.</returns>
-        [HttpPost("{offboardId}/finalize")]
-        public async Task<IActionResult> Finalize(long offboardId, [FromQuery] int hrUserId)
-        {
-            var success = await _service.FinalizeAsync(offboardId, hrUserId);
-            return success ? Ok() : BadRequest("Finalize failed");
         }
 
         /// <summary>
