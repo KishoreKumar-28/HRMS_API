@@ -1,6 +1,8 @@
-﻿using HRMS_Application.Interfaces.UserManagement;
+﻿using HRMS_Application.Interfaces.Auth;
+using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using Microsoft.AspNetCore.Mvc;
@@ -23,16 +25,18 @@ namespace HRMS_API.Controllers.UserManagement
         private readonly IContactAddressService _contactAddressService;
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _options;
+        private readonly IUserPermissionValidator _permissionValidator;
         /// <summary>
         /// Initializes a new instance of the ContactAddressController.
         /// </summary>
         /// <param name="contactAddressService">Service for contact address operations.</param>
         /// <param name="user">Accessor for current user information.</param>
-        public ContactAddressController(IContactAddressService contactAddressService, CurrentUserAccessor user, IOptions<PermissionSettings> options)
+        public ContactAddressController(IContactAddressService contactAddressService, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator permissionValidator)
         {
             _contactAddressService = contactAddressService;
             _user = user;
             _options = options.Value;
+            _permissionValidator = permissionValidator;
         }
         /// <summary>
         /// Gets a paged list of contact addresses with optional filters (addressId, isActive).
@@ -62,18 +66,9 @@ namespace HRMS_API.Controllers.UserManagement
             {
                 return Unauthorized("Invalid user information in token.");
             }
+            var targetUserId = userId ?? 0;
+            await _permissionValidator.ValidatePermissionAsync(loguserId, (int)targetUserId, "contact address", "view", ct);
 
-            if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewUsers))
-            {
-                if (userId != loguserId)
-                {
-                    throw new ForbiddenException("You are only allowed to view contact address data for your own account.");
-                }
-            }
-            else if (!await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageUsers))
-            {
-                throw new ForbiddenException("You do not have permission to view contact address  data.");
-            }
 
             var result = await _contactAddressService.GetContactAddressListAsync(
                 loguserId, userId, addressId, isActive, searchText, pageNo, pageSize, ct);
@@ -107,7 +102,10 @@ namespace HRMS_API.Controllers.UserManagement
             }
 
             dto.CreatedBy = loggedInUserId;
-            dto.UserId = loggedInUserId;
+           
+            await _permissionValidator.ValidatePermissionAsync(loggedInUserId, (int)dto.UserId, "contact address", "create", ct);
+
+
 
             var result = await _contactAddressService.CreateContactAddressAsync(dto,loggedInUserId, ct);
 
@@ -139,6 +137,8 @@ namespace HRMS_API.Controllers.UserManagement
             }
 
             dto.EditedBy = loggedInUserId;
+            await _permissionValidator.ValidatePermissionAsync(loggedInUserId, (int)dto.UserId, "contact address", "update", ct);
+
 
             var result = await _contactAddressService.UpdateContactAddressAsync(dto, loggedInUserId, ct);
 

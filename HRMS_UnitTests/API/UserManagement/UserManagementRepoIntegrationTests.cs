@@ -65,9 +65,14 @@ namespace HRMS_UnitTests.Application.UserManagement
           
             var userRepo = new UserManagementRepo(_dbContext);
             var auditRepo = new AuditRepository(_dbContext);
+
+            var passportRepo = new PassportDataRepo(_dbContext);
+            var personalRepo = new PersonalDataRepo(_dbContext);
+            var drivingRepo = new DrivingDataRepo(_dbContext);
+            var medicalRepo = new MedicalDataRepo(_dbContext);
             var fakeHttpContext = new FakeHttpContextAccessor(7, "Muralitharan", "Admin");
             var currentUser = new CurrentUserAccessor(fakeHttpContext, _dbContext);
-            _userManagementService = new UserManagementService(userRepo, auditRepo, currentUser);
+            _userManagementService = new UserManagementService(userRepo, auditRepo, currentUser,personalRepo,drivingRepo,medicalRepo,passportRepo);
         }
 
         private async Task LogResult(

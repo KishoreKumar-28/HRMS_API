@@ -23,6 +23,13 @@ public class ContactAddressRepo : IContactAddress
         var query = _dbContext.ContactAddresses
             .Include(ca => ca.CreatedByNavigation)
             .Include(ca => ca.EditedByNavigation)
+            .Include(ca=>ca.City)
+            .Include(ca => ca.Country)
+            .Include(ca => ca.State)
+            .Include(ca => ca.User)
+            .Include(ca => ca.PermanentCity)
+            .Include(ca => ca.PermanentCountry)
+            .Include(ca => ca.PermanentState)
             .AsQueryable();
 
         if (userId.HasValue)

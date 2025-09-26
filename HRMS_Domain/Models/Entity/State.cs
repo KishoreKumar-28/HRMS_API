@@ -23,6 +23,10 @@ public partial class State
 
     public virtual ICollection<BranchAddress> BranchAddresses { get; set; } = new List<BranchAddress>();
 
+    public virtual ICollection<ContactAddress> ContactAddressPermanentStates { get; set; } = new List<ContactAddress>();
+
+    public virtual ICollection<ContactAddress> ContactAddressStates { get; set; } = new List<ContactAddress>();
+
     public virtual User CreatedByNavigation { get; set; } = null!;
 
     public virtual User? EditedByNavigation { get; set; }
