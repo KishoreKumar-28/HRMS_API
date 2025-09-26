@@ -35,11 +35,11 @@ namespace HRMS_UnitTests.Application.UserManagement
     {
         new object[]
         {
-            $"UserSvc_{new Random().Next(1000, 9999)}", 
-            $"usersvc_{Guid.NewGuid():N}@test.com",        
+            $"UserSvc_{new Random().Next(1000, 9999)}",
+            $"usersvc_{Guid.NewGuid():N}@test.com",
             "pwd123",
-            $"EMP{new Random().Next(1000, 9999)}",         
-            7                                              
+            $"EMP{new Random().Next(1000, 9999)}",
+            7
         }
     };
         public static IEnumerable<object[]> UpdateUserTestData =>
@@ -62,7 +62,7 @@ namespace HRMS_UnitTests.Application.UserManagement
 
             _dbContext = new HRMSDbContext(options);
 
-          
+
             var userRepo = new UserManagementRepo(_dbContext);
             var auditRepo = new AuditRepository(_dbContext);
 

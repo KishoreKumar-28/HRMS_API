@@ -714,9 +714,9 @@ namespace HRMS_Application.Services.UserManagement
                 Languages = languages.Select(l => new LanguageSkillDto
                 {
                     LanguageName = l.Language.LanguageName,
-                    CanRead = (bool)l.Read,
-                    CanWrite = (bool)l.Write,
-                    CanSpeak = (bool)l.Speak
+                    CanRead = l.Read ?? false,
+                    CanWrite = l.Write ?? false,
+                    CanSpeak = l.Speak ?? false
                 }),
                 CoreSkills = coreSkills.Select(c => new CoreSkillDto
                 {
