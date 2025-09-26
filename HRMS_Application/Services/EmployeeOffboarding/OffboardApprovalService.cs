@@ -79,6 +79,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
             // Check if all Approvals are done
             var offboardApprovals = await _repository.GetAllAsync(offboarding.OffboardId);
+            int allApproved = offboardApprovals.Where(a => a.Decision == OffboardConstants.DecisionApproved).Count();
 
             // If not all approvals are done, just update the current approval
             var offboardApproval = new OffboardApprovalDto
@@ -93,9 +94,8 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 EditedBy = updatedBy,
                 UpdatedAt = DateTime.UtcNow
             };
+            
             await _repository.UpdateEmployeeApprovalAsync(offboardApproval);
-
-            int allApproved = offboardApprovals.Where(a => a.Decision == OffboardConstants.DecisionApproved).Count();
 
             // 2 Levels of Approval
             if (allApproved > 2)
@@ -110,10 +110,9 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 };
 
                 await _offboardingRepository.UpdateEmployeeOffboardAsync(employeeOffboard);
-                return true;
             }
 
-            return false;
+            return true;
         }
     }
 }
