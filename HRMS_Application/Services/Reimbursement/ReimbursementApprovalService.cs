@@ -37,8 +37,8 @@ namespace HRMS_Application.Services
         {
             var approval = new ReimbursementApproval
             {
-                ReimbursementId = dto.ReimbursementId,
                 EmployeeId = dto.EmployeeId,
+                ReimbursementId = dto.ReimbursementId,
                 Status = dto.Status,
                 CreatedAt = DateTime.UtcNow,
                 Comments = dto.Comments,
