@@ -78,22 +78,14 @@ namespace HRMS_Infrastructure.Repository.Reimbursement
                 .ToListAsync(cancellationToken);
         }
 
-        public async Task<IEnumerable<HRMS_Domain.Models.Entity.Reimbursement>> GetPendingReimbursementsAsync(int userId, string role, CancellationToken cancellationToken = default)
+        public async Task<IEnumerable<HRMS_Domain.Models.Entity.Reimbursement>> GetPendingReimbursementsAsync(int userId,  CancellationToken cancellationToken = default)
         {
-            // Example logic based on the user's role
             IQueryable<HRMS_Domain.Models.Entity.Reimbursement> query = _context.Reimbursements
                 .Where(r => r.Status == "Pending")
                 .Include(r => r.Employee)
                 .AsQueryable();
 
-            if (role == "DepartmentHead")
-            {
-                query = query.Where(r => r.Employee.DepartmentId == userId); // Example condition for Department Head
-            }
-            else if (role == "HRManager")
-            {
-                query = query.Where(r => r.Employee.RoleId == userId); // Example condition for HR Manager
-            }
+            
 
             return await query.ToListAsync(cancellationToken);
         }
