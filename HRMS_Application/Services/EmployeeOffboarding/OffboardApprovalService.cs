@@ -63,9 +63,9 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             return true;
         }
 
-        public async Task<IEnumerable<OffboardApprovalDto>> GetApprovalsAsync(long? offboardId, int? approvalId = null, int? approverId = null, string? decision = null)
+        public async Task<IEnumerable<OffboardApprovalDto>> GetApprovalsAsync(long? offboardId, ApprovalsQuery query)
         {
-            return await _repository.GetAllAsync(offboardId, approvalId, approverId, decision);
+            return await _repository.GetAllAsync(offboardId, query.ApprovalId, query.ApproverId, query.Decision);
         }
 
         public async Task<bool> SubmitApprovalAsync(long offboardId, ApprovalRequestDto approvalRequestDto, int updatedBy)
@@ -94,7 +94,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 EditedBy = updatedBy,
                 UpdatedAt = DateTime.UtcNow
             };
-            
+
             await _repository.UpdateEmployeeApprovalAsync(offboardApproval);
 
             // 2 Levels of Approval
