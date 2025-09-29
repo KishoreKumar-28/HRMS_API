@@ -28,7 +28,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             throw new NotImplementedException();
         }
 
-        public async Task<IEnumerable<OffboardTaskDto>> GetTasksAsync(int? employeeId = null, long? offboardId = null, string? status = null)
+        public async Task<IEnumerable<OffboardTaskDto>> GetTasksAsync(int? employeeId = null, long? offboardId = null, bool? status = null)
         {
             throw new NotImplementedException();
         }

@@ -66,7 +66,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         public async Task<IActionResult> GetTasks(
             [FromQuery] int? employeeId,
             [FromQuery] long? offboardId,
-            [FromQuery] string? status)
+            [FromQuery] bool? status)
         {
             var tasks = await _offboardTaskService.GetTasksAsync(employeeId, offboardId, status);
             return Ok(tasks);

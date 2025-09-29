@@ -9,6 +9,7 @@ namespace HRMS_Application.Interfaces.EmployeeOffboarding
         Task<OffboardTaskDto> GetOffboardTaskByIdAsync(int taskId);
         Task<OffboardTaskDto> UpdateOffboardTaskAsync(OffboardTaskDto task);
         Task<bool> DeleteOffboardTaskAsync(int taskId);
-        Task<IEnumerable<OffboardTaskDto>> GetTasksAsync(int? employeeId = null, long? offboardId = null, string? status = null);
+        Task<IEnumerable<OffboardTaskDto>> GetTasksAsync(int? employeeId = null, long? offboardId = null, bool? status = null);
     }
+}
 }
