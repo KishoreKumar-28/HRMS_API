@@ -3,7 +3,6 @@ using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Utilities.Email;
-using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Extensions.Configuration;
 using System.Globalization;
 
@@ -15,7 +14,7 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly IUserManagementService _userService;
         private readonly IPersonalDataService _personalDataService;
         private readonly ILeaveTypeService _leaveTypeService;
-        private readonly string _baseUrl;
+        private readonly string _leavebaseUrl;
 
         public LeaveEmailService(
             IEmailSender emailSender,
@@ -26,12 +25,15 @@ namespace HRMS_Application.Services.LeaveManagement
             _emailSender = emailSender;
             _userService = userService;
             _leaveTypeService = leaveTypeService;
-            _baseUrl = configuration["AppSettings:LeaveUrl"] ?? "https://hrms.kryptos.com";
+            _leavebaseUrl = configuration["AppSettings:LeaveUrl"] ?? "https://hrms.kryptos.com";
             _personalDataService = personalDataService;
         }
 
         public async Task<bool> SendLeaveResponse(LeaveTransactionDto leaveTransactionDto)
         {
+            if (leaveTransactionDto == null)
+                return false;
+
             // Get employee details
             var employeeDetails = (await _userService.GetUserListAsync(userId: leaveTransactionDto.EmpId)).FirstOrDefault();
             if (employeeDetails == null) return false;
@@ -61,29 +63,48 @@ namespace HRMS_Application.Services.LeaveManagement
             var bodyHtml = EmailTemplates.BuildLeaveApprovedEmail(toEmployeeName, leaveType, leaveDates);
 
             // Send email notification
-            await _emailSender.SendEmailAsync(toEmail, subject, bodyHtml);
-
-            return true;
+            try
+            {
+                await _emailSender.SendEmailAsync(toEmail, subject, bodyHtml);
+                return true;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
         }
 
         public async Task<bool> SendForApproval(LeaveTransactionDto leaveTransactionDto)
         {
+            if (leaveTransactionDto == null)
+                return false;
+
             // Get employee details
             var employeeDetails = (await _userService.GetUserListAsync(userId: leaveTransactionDto.EmpId)).FirstOrDefault();
             if (employeeDetails == null) return false;
 
+            // Get Employee Personal data details
+            var empPersonalDetails = await _personalDataService.GetPersonalDataListAsync(leaveTransactionDto.EmpId);
+            if (empPersonalDetails == null || !empPersonalDetails.Any()) return false;
+            var empData = empPersonalDetails.FirstOrDefault() ?? new();
+
             // Get manager details
             var managerDetails = (await _userService.GetUserListAsync(userId: employeeDetails.ReportingTo ?? 0)).FirstOrDefault();
             if (managerDetails == null) return false;
+
+            // Get Manager Personal data details
+            var managerPersonalDetails = await _personalDataService.GetPersonalDataListAsync(employeeDetails.ReportingTo ?? 0);
+            if (managerPersonalDetails == null || !managerPersonalDetails.Any()) return false;
+            var managerData = managerPersonalDetails.FirstOrDefault() ?? new();
 
             // Get leave type details
             var leaveTypeDetails = await _leaveTypeService.GetLeaveTypeAsync(leaveTransactionDto.LeaveTypeId);
             if (leaveTypeDetails == null) return false;
 
             var subject = "Leave Approval Request";
-            var toEmail = managerDetails.Email;
-            var managerName = $"{managerDetails}";
-            var employeeName = $"{employeeDetails.UserName}";
+            var toEmail = managerData.OfficialEmail;
+            var managerName = $"{managerData.Name}";
+            var employeeName = $"{empData.Name}";
             var leaveType = leaveTypeDetails.LeaveTypeName;
 
             // Format leave dates
@@ -93,16 +114,25 @@ namespace HRMS_Application.Services.LeaveManagement
                 leaveTransactionDto.ToDate,
                 leaveTransactionDto.ToLeaveDayPart);
 
+            // Encode LeaveTransactionId as Base64 to make it URL safe
+            var encodedId = Convert.ToBase64String(BitConverter.GetBytes(leaveTransactionDto.LeaveTransactionId));
+
             // Generate approval URL
-            var approvalUrl = $"{_baseUrl}/leaves/approval/{leaveTransactionDto.LeaveTransactionId}";
+            var approvalUrl = $"{_leavebaseUrl}?transactionId={encodedId}";
 
             // Build Email body
             var bodyHtml = EmailTemplates.BuildLeaveApprovalRequestEmail(managerName, employeeName, leaveType, leaveDates, approvalUrl);
 
             // Send email notification
-            await _emailSender.SendEmailAsync(toEmail, subject, bodyHtml);
-
-            return true;
+            try
+            {
+                await _emailSender.SendEmailAsync(toEmail, subject, bodyHtml);
+                return true;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
         }
 
         private string FormatLeaveDates(DateOnly fromDate, int fromLeaveDayPart, DateOnly toDate, int? toLeaveDayPart)
