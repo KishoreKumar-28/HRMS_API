@@ -99,13 +99,18 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 return true;
             }
 
-            return true;
+            return false;
         }
 
         public async Task<bool> SubmitExitInterviewAsync(long offboardId, string remarks, int hrUserId)
         {
             var offboard = await _repository.GetByIdAsync(offboardId);
             if (offboard == null) return false;
+
+            if (offboard.OffboardId != 0 && offboard.OffboardingStatus != OffboardConstants.StateInProgress)
+            {
+                throw new InvalidOperationException($"Cannot submit exit interview for this offboarding because it is in {offboard.OffboardingStatus} state.");
+            }
 
             if (offboard.OffboardingStatus == OffboardConstants.StateInProgress)
             {
@@ -115,8 +120,10 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 offboard.UpdatedAt = DateTime.UtcNow;
 
                 await _repository.UpdateEmployeeOffboardAsync(offboard);
+                
                 return true;
             }
+
             return false;
         }
 
