@@ -90,8 +90,8 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             or OffboardConstants.StateUnderApproval
             or OffboardConstants.StateInProgress)
             {
-
                 employeeOffboard.OffboardingStatus = OffboardConstants.StateWithdrawn;
+                employeeOffboard.EditedBy = empId;
                 employeeOffboard.UpdatedAt = DateTime.UtcNow;
 
                 await _repository.UpdateEmployeeOffboardAsync(employeeOffboard);
@@ -100,44 +100,6 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             }
 
             return true;
-        }
-
-        public async Task<bool> ApproveAsync(long offboardId, ApprovalRequestDto request)
-        {
-            var offboard = await _repository.GetByIdAsync(offboardId);
-            if (offboard == null) return false;
-
-            if (offboard.OffboardingStatus == OffboardConstants.StateInitiated
-            || offboard.OffboardingStatus == OffboardConstants.StateUnderApproval)
-            {
-                offboard.OffboardingStatus = request.Decision == OffboardConstants.StateApproved
-                ? OffboardConstants.StateApproved
-                : OffboardConstants.StateRejected;
-
-                offboard.Remarks = request.Remarks;
-                offboard.UpdatedAt = DateTime.UtcNow;
-
-                return true;
-            }
-            return false;
-        }
-
-        public async Task<bool> FinalizeAsync(long offboardId, int hrUserId)
-        {
-            var offboard = await _repository.GetByIdAsync(offboardId);
-            if (offboard == null) return false;
-
-            if (offboard.OffboardingStatus == OffboardConstants.StateApproved)
-            {
-                offboard.OffboardingStatus = OffboardConstants.StateInProgress;
-                offboard.EditedBy = hrUserId;
-                offboard.UpdatedAt = DateTime.UtcNow;
-
-                await _repository.UpdateEmployeeOffboardAsync(offboard);
-                return true;
-            }
-
-            return false;
         }
 
         public async Task<bool> SubmitExitInterviewAsync(long offboardId, string remarks, int hrUserId)
@@ -156,36 +118,6 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 return true;
             }
             return false;
-        }
-
-        public async Task<bool> SendRelievingLetterAsync(long offboardId, int hrUserId)
-        {
-            var offboard = await _repository.GetByIdAsync(offboardId);
-            if (offboard == null) return false;
-
-            if (offboard.OffboardingStatus != OffboardConstants.StateCompleted)
-                return false;
-
-            offboard.RelievingLetterSentAt = DateTime.UtcNow;
-            offboard.EditedBy = hrUserId;
-            offboard.UpdatedAt = DateTime.UtcNow;
-
-            await _repository.UpdateEmployeeOffboardAsync(offboard);
-            return true;
-        }
-
-        public async Task<bool> ForceCompleteAsync(long offboardId, int adminUserId)
-        {
-            var offboard = await _repository.GetByIdAsync(offboardId);
-            if (offboard == null) return false;
-
-            offboard.OffboardingStatus = OffboardConstants.StateCompleted;
-            offboard.EditedBy = adminUserId;
-            offboard.UpdatedAt = DateTime.UtcNow;
-
-            await _repository.UpdateEmployeeOffboardAsync(offboard);
-
-            return true;
         }
 
         public async Task<EmployeeOffboardDto?> UpdateOffboardingAsync(EmployeeOffboardDto offboardDto, int updatedBy)

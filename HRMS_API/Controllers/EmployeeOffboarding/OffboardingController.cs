@@ -71,19 +71,6 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         }
 
         /// <summary>
-        /// Withdraws a resignation for a specific offboarding record and employee.
-        /// </summary>
-        /// <param name="offboardId">The offboarding record ID.</param>
-        /// <param name="empId">The employee ID.</param>
-        /// <returns>Action result indicating success or failure.</returns>
-        [HttpPost("{offboardId}/withdraw")]
-        public async Task<IActionResult> Withdraw(long offboardId, [FromQuery] int empId)
-        {
-            var success = await _service.WithdrawResignationAsync(offboardId, empId);
-            return success ? Ok() : BadRequest("Withdraw not allowed");
-        }
-
-        /// <summary>
         /// Creates Approval Workflow.
         /// </summary>
         /// <param name="offboardId">The offboarding record ID.</param>
@@ -150,6 +137,19 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
             var updatedBy = _user.UserIdInt();
             var result = await _service.UpdateOffboardingAsync(request, updatedBy);
             return result == null ? BadRequest("Could not update offboarding") : Ok(result);
+        }
+
+        /// <summary>
+        /// Withdraws a resignation for a specific offboarding record and employee.
+        /// </summary>
+        /// <param name="offboardId">The offboarding record ID.</param>
+        /// <param name="empId">The employee ID.</param>
+        /// <returns>Action result indicating success or failure.</returns>
+        [HttpPost("{offboardId}/withdraw")]
+        public async Task<IActionResult> Withdraw(long offboardId, [FromQuery] int empId)
+        {
+            var success = await _service.WithdrawResignationAsync(offboardId, empId);
+            return success ? Ok() : BadRequest("Withdraw not allowed");
         }
     }
 }
