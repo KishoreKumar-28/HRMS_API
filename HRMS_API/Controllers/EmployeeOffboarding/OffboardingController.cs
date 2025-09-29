@@ -140,29 +140,16 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         }
 
         /// <summary>
-        /// Sends a relieving letter to the employee for a specific offboarding record.
+        /// Updates the offboarding details for an employee.
         /// </summary>
-        /// <param name="offboardId">The offboarding record ID.</param>
-        /// <param name="hrUserId">The HR user ID sending the letter.</param>
-        /// <returns>Action result indicating success or failure.</returns>
-        [HttpPost("{offboardId}/relieving-letter")]
-        public async Task<IActionResult> SendRelievingLetter(long offboardId, [FromQuery] int hrUserId)
+        /// <param name="request">The offboarding details to update, provided as an <see cref="EmployeeOffboardDto"/> object.</param>
+        /// <returns>Action result of the updated offboarding details</returns>
+        [HttpPut]
+        public async Task<IActionResult> UpdateOffboarding([FromBody] EmployeeOffboardDto request)
         {
-            var success = await _service.SendRelievingLetterAsync(offboardId, hrUserId);
-            return success ? Ok() : BadRequest("Relieving letter failed");
-        }
-
-        /// <summary>
-        /// Force completes the offboarding process for an employee.
-        /// </summary>
-        /// <param name="offboardId">The offboarding record ID.</param>
-        /// <param name="adminUserId">The admin user ID performing the force completion.</param>
-        /// <returns>Action result indicating success or failure.</returns>
-        [HttpPost("{offboardId}/force-complete")]
-        public async Task<IActionResult> ForceComplete(long offboardId, [FromQuery] int adminUserId)
-        {
-            var success = await _service.ForceCompleteAsync(offboardId, adminUserId);
-            return success ? Ok() : BadRequest("Force complete failed");
+            var updatedBy = _user.UserIdInt();
+            var result = await _service.UpdateOffboardingAsync(request, updatedBy);
+            return result == null ? BadRequest("Could not update offboarding") : Ok(result);
         }
     }
 }

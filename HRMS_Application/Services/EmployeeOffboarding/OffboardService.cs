@@ -11,9 +11,9 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         private readonly IOffboardRepository _repository;
         private readonly INoticePeriodService _noticePeriodService;
         private readonly HRMSDbContext _context;
-        private readonly IOffboardApprovalService _offboardApprovalService; 
+        private readonly IOffboardApprovalService _offboardApprovalService;
 
-        public OffboardService(IOffboardRepository repository, HRMSDbContext context,INoticePeriodService noticePeriodService, IOffboardApprovalService offboardApprovalService)
+        public OffboardService(IOffboardRepository repository, HRMSDbContext context, INoticePeriodService noticePeriodService, IOffboardApprovalService offboardApprovalService)
         {
             _repository = repository;
             _context = context;
@@ -39,7 +39,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
             // Get employee notice period 
             var noticePeriod = await _noticePeriodService.GetEmployeeNoticePeriodByEmpIdAsync(request.EmpId);
-            if(noticePeriod.EmpNoticeId == 0)
+            if (noticePeriod.EmpNoticeId == 0)
             {
                 throw new InvalidOperationException("Notice Period not available for employee type.");
             }
@@ -60,7 +60,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 CreatedAt = DateTime.UtcNow
             };
 
-           var createdRecord =  await _repository.CreateEmployeeOffboardAsync(offboard);
+            var createdRecord = await _repository.CreateEmployeeOffboardAsync(offboard);
 
             // TODO: Notify Reporting Manager, HR
             return createdRecord;
@@ -186,6 +186,14 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             await _repository.UpdateEmployeeOffboardAsync(offboard);
 
             return true;
+        }
+
+        public async Task<EmployeeOffboardDto?> UpdateOffboardingAsync(EmployeeOffboardDto offboardDto, int updatedBy)
+        {
+            offboardDto.EditedBy = updatedBy;
+            var updatedOffboarding = await _repository.UpdateEmployeeOffboardAsync(offboardDto);
+
+            return updatedOffboarding;
         }
     }
 }
