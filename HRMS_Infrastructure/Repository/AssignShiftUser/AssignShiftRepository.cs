@@ -40,6 +40,7 @@ namespace HRMS_Infrastructure.Repository.AssignShiftRepository
 
         public async Task DeleteAssignShift(AssignShift entity, CancellationToken cancellationToken = default)
         {
+            entity.IsActive = false;
             _context.AssignShifts.Remove(entity);
             await _context.SaveChangesAsync(cancellationToken);
         }

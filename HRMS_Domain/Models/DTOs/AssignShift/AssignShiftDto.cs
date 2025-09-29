@@ -19,6 +19,14 @@ public class AssignShiftDto
 
 
 }
+public class AssignShiftExcelDto
+{
+    public string UserName { get; set; }
+    public string ShiftName { get; set; }
+    public DateTime FromDate { get; set; }
+    public DateTime ToDate { get; set; }
+}
+
 public class UploadExcelDto
 {
 

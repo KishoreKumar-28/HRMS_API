@@ -13,6 +13,6 @@ namespace HRMS_Application.Interfaces.AssignShiftUser
 
         Task DeleteAssignShift(int assignShiftId, int userId, CancellationToken cancellationToken = default);
 
-        Task BulkUploadAssignShiftsFromExcel(List<AssignShiftDto> dtos, int createdByUserId, CancellationToken cancellationToken = default);
+        Task BulkUploadAssignShiftsFromExcelFile(UploadExcelDto dto, int createdByUserId, CancellationToken cancellationToken = default);
     }
 }

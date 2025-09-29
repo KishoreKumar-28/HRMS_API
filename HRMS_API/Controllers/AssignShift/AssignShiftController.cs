@@ -66,6 +66,10 @@ namespace HRMS_API.Controllers.AssignShiftController
         [HttpPut]
         [Authorize(Roles = "HR Manager")]
         [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Update([FromBody] UpdateAssignShiftDto dto, CancellationToken cancellationToken = default)
         {
             var userId = _user.UserIdInt();
@@ -88,12 +92,13 @@ namespace HRMS_API.Controllers.AssignShiftController
             catch (Exception ex)
             {
                 AppLogger.Error("[AssignShift/Update] Unexpected error", ex);
-                return StatusCode(500, "Error updating shift.");
+                return StatusCode(StatusCodes.Status500InternalServerError, "Error updating shift.");
             }
         }
 
         [HttpGet]
         [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Get([FromQuery] int? assignShiftId, CancellationToken cancellationToken = default)
         {
             try
@@ -110,13 +115,16 @@ namespace HRMS_API.Controllers.AssignShiftController
             catch (Exception ex)
             {
                 AppLogger.Error("[AssignShift/Get] Unexpected error", ex);
-                return StatusCode(500, "Error fetching data.");
+                return StatusCode(StatusCodes.Status500InternalServerError, "Error fetching data.");
             }
         }
 
         [HttpDelete]
         [Authorize(Roles = "HR Manager")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Delete([FromQuery] int assignShiftId, CancellationToken cancellationToken = default)
         {
             if (assignShiftId <= 0)
@@ -134,7 +142,7 @@ namespace HRMS_API.Controllers.AssignShiftController
             catch (Exception ex)
             {
                 AppLogger.Error("[AssignShift/Delete] Unexpected error", ex);
-                return StatusCode(500, "Error deleting shift.");
+                return StatusCode(StatusCodes.Status500InternalServerError, "Error deleting shift.");
             }
         }
 
@@ -145,77 +153,34 @@ namespace HRMS_API.Controllers.AssignShiftController
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UploadExcel([FromForm] UploadExcelDto uploadDto, CancellationToken cancellationToken = default)
         {
-            var file = uploadDto.File;
-
-            if (file == null || file.Length == 0)
+            if (uploadDto.File == null || uploadDto.File.Length == 0)
                 return BadRequest("No file uploaded.");
 
             var userId = _user.UserIdInt();
             if (userId <= 0)
                 return Unauthorized("Invalid user.");
 
-            var assignList = new List<AssignShiftDto>();
-
             try
             {
-                using (var stream = new MemoryStream())
-                {
-                    await file.CopyToAsync(stream, cancellationToken);
-                    using var package = new OfficeOpenXml.ExcelPackage(stream);
-                    var worksheet = package.Workbook.Worksheets.FirstOrDefault();
-
-                    if (worksheet == null)
-                        return BadRequest("Invalid Excel file format.");
-
-                    int rowCount = worksheet.Dimension.Rows;
-                    for (int row = 2; row <= rowCount; row++)
-                    {
-                        try
-                        {
-                            var userIdCell = worksheet.Cells[row, 1].Value?.ToString()?.Trim();
-                            var shiftIdCell = worksheet.Cells[row, 2].Value?.ToString()?.Trim();
-                            var fromDateCell = worksheet.Cells[row, 3].Value?.ToString()?.Trim();
-                            var toDateCell = worksheet.Cells[row, 4].Value?.ToString()?.Trim();
-
-                            if (!int.TryParse(userIdCell, out int parsedUserId) ||
-                                !short.TryParse(shiftIdCell, out short parsedShiftId) ||
-                                !DateTime.TryParse(fromDateCell, out DateTime fromDate) ||
-                                !DateTime.TryParse(toDateCell, out DateTime toDate))
-                            {
-                                AppLogger.Warn($"[Excel Import] Skipping invalid row {row}");
-                                continue;
-                            }
-
-                            assignList.Add(new AssignShiftDto
-                            {
-                                UserId = parsedUserId,
-                                ShiftId = parsedShiftId,
-                                FromDate = fromDate.ToUniversalTime(),
-                                ToDate = toDate.ToUniversalTime()
-                            });
-                        }
-                        catch (Exception ex)
-                        {
-                            AppLogger.Warn($"[Excel Import] Error parsing row {row}: {ex.Message}");
-                        }
-                    }
-                }
-
-                if (!assignList.Any())
-                    return BadRequest("No valid data to import.");
-
-                await _service.BulkUploadAssignShiftsFromExcel(assignList, userId, cancellationToken);
+                await _service.BulkUploadAssignShiftsFromExcelFile(uploadDto, userId, cancellationToken);
 
                 return Ok(new
                 {
-                    message = "Shifts imported successfully.",
-                    count = assignList.Count
+                    message = "Shifts imported successfully."
                 });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(ex.Message);
             }
             catch (Exception ex)
             {
                 AppLogger.Error("[Excel Upload] Unexpected error", ex);
-                return StatusCode(500, "Error processing Excel file.");
+                return StatusCode(StatusCodes.Status500InternalServerError, "Error processing Excel file.");
             }
         }
 
