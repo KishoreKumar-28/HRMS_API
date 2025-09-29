@@ -12,4 +12,4 @@ namespace HRMS_Application.Interfaces.EmployeeOffboarding
         Task<IEnumerable<OffboardTaskDto>> GetTasksAsync(int? employeeId = null, long? offboardId = null, bool? status = null);
     }
 }
-}
+
