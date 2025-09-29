@@ -116,13 +116,14 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// Submits exit interview remarks for an employee's offboarding.
         /// </summary>
         /// <param name="offboardId">The offboarding record ID.</param>
-        /// <param name="hrUserId">The HR user ID submitting the remarks.</param>
-        /// <param name="remarks">Exit interview remarks.</param>
+        /// <param name="request">Exit interview request containing HR user ID and remarks.</param>
         /// <returns>Action result indicating success or failure.</returns>
         [HttpPost("{offboardId}/exit-interview")]
-        public async Task<IActionResult> ExitInterview(long offboardId, [FromQuery] int hrUserId, [FromBody] string remarks)
+        public async Task<IActionResult> ExitInterview(long offboardId, [FromBody] ExitInterviewRequestDto request)
         {
-            var success = await _service.SubmitExitInterviewAsync(offboardId, remarks, hrUserId);
+            if (request == null || request.HrUserId <= 0 || string.IsNullOrWhiteSpace(request.Remarks))
+                return BadRequest("Invalid exit interview request");
+            var success = await _service.SubmitExitInterviewAsync(offboardId, request.Remarks, request.HrUserId);
             return success ? Ok() : BadRequest("Exit interview failed");
         }
 
@@ -143,12 +144,14 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// Withdraws a resignation for a specific offboarding record and employee.
         /// </summary>
         /// <param name="offboardId">The offboarding record ID.</param>
-        /// <param name="empId">The employee ID.</param>
+        /// <param name="request">Withdraw request containing employee ID.</param>
         /// <returns>Action result indicating success or failure.</returns>
         [HttpPost("{offboardId}/withdraw")]
-        public async Task<IActionResult> Withdraw(long offboardId, [FromQuery] int empId)
+        public async Task<IActionResult> Withdraw(long offboardId, [FromBody] WithdrawResignationRequestDto request)
         {
-            var success = await _service.WithdrawResignationAsync(offboardId, empId);
+            if (request == null || request.EmpId <= 0)
+                return BadRequest("Invalid withdraw request");
+            var success = await _service.WithdrawResignationAsync(offboardId, request.EmpId);
             return success ? Ok() : BadRequest("Withdraw not allowed");
         }
     }
