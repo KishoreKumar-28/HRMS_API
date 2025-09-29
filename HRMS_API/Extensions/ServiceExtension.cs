@@ -107,6 +107,7 @@ using HRMS_Application.Services.QuarterlyGoalsReview;
 using HRMS_Application.Interfaces.AssignShiftUser;
 using HRMS_Infrastructure.Repositories;
 using HRMS_Application.Services;
+using HRMS_Infrastructure.Interfaces.EmployeeOffboard;
 
 namespace HRMS_API.Extensions
 {
@@ -241,14 +242,20 @@ namespace HRMS_API.Extensions
             services.AddHostedService<QuarterlySchedulerService>();
             services.AddScoped<ICandidateScreeningService, CandidateScreeningService>();
             services.AddScoped<ICandidateScreeningRepo, CandidateScreeningRepo>();
-            services.AddScoped<IEmployeeNoticePeriodRepository, EmployeeNoticePeriodRepository>();
-            services.AddScoped<IEmployeeNoticePeriodService, EmployeeNoticePeriodService>();
+            services.AddScoped<INoticePeriodRepository, NoticePeriodRepository>();
+            services.AddScoped<INoticePeriodService, NoticePeriodService>();
             services.AddScoped<IUserPermissionValidator, UserPermissionValidator>();
-            services.AddScoped<IEmployeeOffboardingRepository, EmployeeOffboardingRepository>();
-            services.AddScoped<IEmployeeOffboardingService, EmployeeOffboardingService>();
+            services.AddScoped<IOffboardRepository, OffboardRepository>();
+            services.AddScoped<IOffboardService, OffboardService>();
 
             services.AddScoped<IAttendanceService, AttendanceService>();
             services.AddScoped<IAttendanceRepository, AttendanceRepository>();
+            services.AddScoped<IOffboardApprovalRepository, OffboardApprovalRepository>();
+            services.AddScoped<IOffboardApprovalService, OffboardApprovalService>();
+            services.AddScoped<IEmployeePreOfferDocumentData, EmployeePreOfferDocumentRepo>();
+            services.AddScoped<IEmployeePreOfferDocumentService, EmployeePreOfferDocumentService>();
+            services.AddScoped<IOffboardTaskRepository, OffboardTaskRepository>();
+            services.AddScoped<IOffboardTaskService, OffboardTaskService>();
 
             return services;
         }

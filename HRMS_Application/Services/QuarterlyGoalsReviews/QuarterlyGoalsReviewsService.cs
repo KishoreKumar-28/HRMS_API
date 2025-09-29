@@ -2,6 +2,7 @@
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.QuarterlyGoalsReview;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository;
 using HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository;
@@ -22,6 +23,40 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
         {
             _repo = repo;
             _audit = audit;
+        }
+
+        // add the Goal for the company
+        public async Task CreateGoalAsync(QuarterlyGoalDto dto, CancellationToken ct = default)
+        {
+            Guard.NotNull(dto, nameof(dto));
+            var entity = new QuarterlyGoal
+            {
+                Qid = dto.Qid,
+                GoalTitle = dto.GoalTitle,
+                YearRange = dto.YearRange,
+                IsActive = true,
+                CreatedBy = dto.CreatedBy,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            await _repo.AddGoal(entity, ct);
+        }
+
+
+        public async Task CreateReviewAsync(QuarterlyReviewDto dto, CancellationToken ct = default)
+        {
+            Guard.NotNull(dto, nameof(dto));
+            var entity = new QuarterlyReview
+            {
+                Qid = dto.Qid,
+                ReviewTitle = dto.ReviewTitle,
+                YearRange = dto.YearRange,
+                IsActive = true,
+                CreatedBy = dto.CreatedBy,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            await _repo.AddReviews(entity, ct);
         }
 
         public async Task<(IEnumerable<QuarterlyGoalGetDto> Goals, IEnumerable<QuarterlyReviewGetDto> Reviews)>GetCurrentYearGoalsAndReviewsAsync(int userId, CancellationToken cancellationToken = default)

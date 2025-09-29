@@ -2,9 +2,12 @@
 {
     public class ApprovalRequestDto
     {
-        public string? Decision { get; set; }
-        public string? Remarks { get; set; }
-        public int ApprovedBy { get; set; }
+        public long ApprovalId { get; set; }
+        public int ApproverId { get; set; }
+        public string ApproverRole { get; set; } = null!;
+
+        public string Decision { get; set; } = null!;
+
+        public string Remarks { get; set; } = null!;
     }
 }
- 
