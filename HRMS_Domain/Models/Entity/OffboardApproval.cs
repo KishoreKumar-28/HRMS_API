@@ -9,9 +9,9 @@ public partial class OffboardApproval
 
     public long OffboardId { get; set; }
 
-    public int ApproverId { get; set; }
+    public int? ApproverId { get; set; }
 
-    public string ApproverRole { get; set; } = null!;
+    public string? ApproverRole { get; set; }
 
     public string Decision { get; set; } = null!;
 
