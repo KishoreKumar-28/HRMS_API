@@ -1,5 +1,6 @@
 ﻿using FluentAssertions;
 using HRMS_Application.Services.Attendance;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Infrastructure.Repository.Attendance;
 using HRMS_UnitTests.TestHelpers;
@@ -26,14 +27,7 @@ namespace HRMS_UnitTests.API.Attendance
             {
                 DefaultRequiredHours = 8,
                 GraceMinutes = 15,
-                MinHalfDayHours = 4,
-                StatusCodeMap = new()
-        {
-            { "Present", "P" },
-            { "Absent", "A" },
-            { "FirstHalf", "FH" },
-            { "SecondHalf", "SH" }
-        }
+                MinHalfDayHours = 4
             };
 
             var options = new OptionsWrapper<AttendanceRulesOptions>(rules);
@@ -48,16 +42,16 @@ namespace HRMS_UnitTests.API.Attendance
             var dto = new PunchRequestDto(null, null, null);
 
             var checkIn = await _svc.CheckInAsync(uid, dto, default);
-            checkIn.Punch.PunchTypeCode.Should().Be("CHECK_IN");
+            checkIn.Punch.PunchTypeCode.Should().Be(AttendanceConstants.PTCheckIn);
 
             var breakOut = await _svc.BreakOutAsync(uid, dto, default);
-            breakOut.Punch.PunchTypeCode.Should().Be("BREAK_OUT");
+            breakOut.Punch.PunchTypeCode.Should().Be(AttendanceConstants.PTBreakOut);
 
             var breakIn = await _svc.BreakInAsync(uid, dto, default);
-            breakIn.Punch.PunchTypeCode.Should().Be("BREAK_IN");
+            breakIn.Punch.PunchTypeCode.Should().Be(AttendanceConstants.PTBreakIn);
 
             var checkOut = await _svc.CheckOutAsync(uid, dto, default);
-            checkOut.Punch.PunchTypeCode.Should().Be("CHECK_OUT");
+            checkOut.Punch.PunchTypeCode.Should().Be(AttendanceConstants.PTCheckOut);
         }
     }
 }
