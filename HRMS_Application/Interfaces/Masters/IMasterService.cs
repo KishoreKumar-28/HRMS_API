@@ -139,7 +139,7 @@ namespace HRMS_Application.Interfaces.Masters
         Task<IEnumerable<MenuTransactionResponseDto>> GetMenuTransactionsAsync(long? id = null, short? roleId = null, CancellationToken ct = default);
         Task AddMenuTransactionAsync(MenuTransactionInDto dto, int userId, CancellationToken ct = default);
         Task<bool> UpdateMenuTransactionAsync(short roleId, MenuTransactionInDto dto, int userId, CancellationToken ct = default);
-        Task<bool> DeleteMenuTransactionAsync(long id, int userId, CancellationToken ct = default);
+        Task<bool> DeleteMenuTransactionsByRoleAsync(short roleId, int userId, CancellationToken ct = default);
         Task<PagedResult<MasterMetaDto>> GetMasterMetaAsync(
      short? id = null,
      string? name = null,

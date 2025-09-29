@@ -22,9 +22,9 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         {
             // Check if Offboarding exists
             var offboarding = await _offboardingRepository.GetByIdAsync(offboardId) ?? new();
-            if (offboarding.OffboardingStatus != OffboardConstants.StateInitiated)
+            if (offboarding.OffboardId != 0 && offboarding.OffboardingStatus != OffboardConstants.StateInitiated)
             {
-                throw new InvalidOperationException("Cannot create approval workflow for offboarding that is not Initiated");
+                throw new InvalidOperationException($"Cannot create approval workflow for this offboarding because it is in {offboarding.OffboardingStatus} state.");
             }
 
             // Check if Approval workflow already exists
@@ -72,9 +72,9 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         {
             var offboarding = await _offboardingRepository.GetByIdAsync(offboardId) ?? throw new ArgumentException("Invalid Offboarding ID.");
 
-            if (offboarding.OffboardingStatus == "Approved")
+            if (offboarding.OffboardId != 0 && offboarding.OffboardingStatus != OffboardConstants.StateUnderApproval)
             {
-                throw new InvalidOperationException("Offboarding has already been approved.");
+                throw new InvalidOperationException($"Cannot submit approval for this offboarding because it is in {offboarding.OffboardingStatus} state.");
             }
 
             // Check if all Approvals are done

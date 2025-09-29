@@ -71,19 +71,6 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         }
 
         /// <summary>
-        /// Withdraws a resignation for a specific offboarding record and employee.
-        /// </summary>
-        /// <param name="offboardId">The offboarding record ID.</param>
-        /// <param name="empId">The employee ID.</param>
-        /// <returns>Action result indicating success or failure.</returns>
-        [HttpPost("{offboardId}/withdraw")]
-        public async Task<IActionResult> Withdraw(long offboardId, [FromQuery] int empId)
-        {
-            var success = await _service.WithdrawResignationAsync(offboardId, empId);
-            return success ? Ok() : BadRequest("Withdraw not allowed");
-        }
-
-        /// <summary>
         /// Creates Approval Workflow.
         /// </summary>
         /// <param name="offboardId">The offboarding record ID.</param>
@@ -129,40 +116,43 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// Submits exit interview remarks for an employee's offboarding.
         /// </summary>
         /// <param name="offboardId">The offboarding record ID.</param>
-        /// <param name="hrUserId">The HR user ID submitting the remarks.</param>
-        /// <param name="remarks">Exit interview remarks.</param>
+        /// <param name="request">Exit interview request containing HR user ID and remarks.</param>
         /// <returns>Action result indicating success or failure.</returns>
         [HttpPost("{offboardId}/exit-interview")]
-        public async Task<IActionResult> ExitInterview(long offboardId, [FromQuery] int hrUserId, [FromBody] string remarks)
+        public async Task<IActionResult> ExitInterview(long offboardId, [FromBody] ExitInterviewRequestDto request)
         {
-            var success = await _service.SubmitExitInterviewAsync(offboardId, remarks, hrUserId);
+            if (request == null || request.HrUserId <= 0 || string.IsNullOrWhiteSpace(request.Remarks))
+                return BadRequest("Invalid exit interview request");
+            var success = await _service.SubmitExitInterviewAsync(offboardId, request.Remarks, request.HrUserId);
             return success ? Ok() : BadRequest("Exit interview failed");
         }
 
         /// <summary>
-        /// Sends a relieving letter to the employee for a specific offboarding record.
+        /// Updates the offboarding details for an employee.
         /// </summary>
-        /// <param name="offboardId">The offboarding record ID.</param>
-        /// <param name="hrUserId">The HR user ID sending the letter.</param>
-        /// <returns>Action result indicating success or failure.</returns>
-        [HttpPost("{offboardId}/relieving-letter")]
-        public async Task<IActionResult> SendRelievingLetter(long offboardId, [FromQuery] int hrUserId)
+        /// <param name="request">The offboarding details to update, provided as an <see cref="EmployeeOffboardDto"/> object.</param>
+        /// <returns>Action result of the updated offboarding details</returns>
+        [HttpPut]
+        public async Task<IActionResult> UpdateOffboarding([FromBody] EmployeeOffboardDto request)
         {
-            var success = await _service.SendRelievingLetterAsync(offboardId, hrUserId);
-            return success ? Ok() : BadRequest("Relieving letter failed");
+            var updatedBy = _user.UserIdInt();
+            var result = await _service.UpdateOffboardingAsync(request, updatedBy);
+            return result == null ? BadRequest("Could not update offboarding") : Ok(result);
         }
 
         /// <summary>
-        /// Force completes the offboarding process for an employee.
+        /// Withdraws a resignation for a specific offboarding record and employee.
         /// </summary>
         /// <param name="offboardId">The offboarding record ID.</param>
-        /// <param name="adminUserId">The admin user ID performing the force completion.</param>
+        /// <param name="request">Withdraw request containing employee ID.</param>
         /// <returns>Action result indicating success or failure.</returns>
-        [HttpPost("{offboardId}/force-complete")]
-        public async Task<IActionResult> ForceComplete(long offboardId, [FromQuery] int adminUserId)
+        [HttpPost("{offboardId}/withdraw")]
+        public async Task<IActionResult> Withdraw(long offboardId, [FromBody] WithdrawResignationRequestDto request)
         {
-            var success = await _service.ForceCompleteAsync(offboardId, adminUserId);
-            return success ? Ok() : BadRequest("Force complete failed");
+            if (request == null || request.EmpId <= 0)
+                return BadRequest("Invalid withdraw request");
+            var success = await _service.WithdrawResignationAsync(offboardId, request.EmpId);
+            return success ? Ok() : BadRequest("Withdraw not allowed");
         }
     }
 }
