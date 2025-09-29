@@ -9,8 +9,6 @@ public partial class AttendanceRegularization
 
     public long AttendanceId { get; set; }
 
-    public DateOnly AttendanceDate { get; set; }
-
     public int UserId { get; set; }
 
     public int RegularizationTypeId { get; set; }
@@ -34,6 +32,8 @@ public partial class AttendanceRegularization
     public DateTime CreatedAt { get; set; }
 
     public DateTime? EditedAt { get; set; }
+
+    public DateOnly AttendanceDate { get; set; }
 
     public virtual DailyAttendance Attendance { get; set; } = null!;
 
