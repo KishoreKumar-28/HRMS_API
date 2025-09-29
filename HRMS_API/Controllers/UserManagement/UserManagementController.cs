@@ -262,13 +262,8 @@ namespace HRMS_API.Controllers.UserManagement
         }
 
         [HttpGet("userprofile/others")]
-        public async Task<IActionResult> GetEmployeeProfile()
-        {
-            var userId = _user.UserIdInt();
-            if (userId <= 0)
-            {
-                return Unauthorized("Invalid user information in token.");
-            }
+        public async Task<IActionResult> GetEmployeeProfile(int userId, CancellationToken ct = default)
+        {            
             var profile = await _userManagementService.GetEmployeeProfileAsync(userId);
             return Ok(profile);
         }

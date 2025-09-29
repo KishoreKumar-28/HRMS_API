@@ -32,108 +32,244 @@ namespace HRMS_Application.Services.QuarterlySchedulerService
                     var quarterRepo = scope.ServiceProvider.GetRequiredService<IQuarterMasterRepository>();
                     var goalReviewRepo = scope.ServiceProvider.GetRequiredService<IQuarterlyGoalsReviewsRepository>();
 
-                    await ProcessQuarters(quarterRepo, goalReviewRepo, stoppingToken, true);
+                    // Set forceRun = true for testing, false for production
+                    await ProcessQuarters(quarterRepo, goalReviewRepo, stoppingToken, false);
                 }
 
-                await Task.Delay(TimeSpan.FromDays(1), stoppingToken); // run daily
+                await Task.Delay(TimeSpan.FromDays(1), stoppingToken);
             }
         }
 
         private async Task ProcessQuarters(
-     IQuarterMasterRepository quarterRepo,
-     IQuarterlyGoalsReviewsRepository goalReviewRepo,
-     CancellationToken ct, bool forceRun = false)
+            IQuarterMasterRepository quarterRepo,
+            IQuarterlyGoalsReviewsRepository goalReviewRepo,
+            CancellationToken ct,
+            bool forceRun = false)
         {
             var today = DateTime.UtcNow.Date;
-
             _logger.LogInformation("ProcessQuarters started for {Date}", today);
 
             var (quarters, _) = await quarterRepo.GetQuarters(null, null, 1, int.MaxValue, ct);
 
-            foreach (var q in quarters.OrderBy(x => x.Qid))
+            if (!quarters.Any())
             {
-                var startDate = DateTime.ParseExact($"{q.FromMonth} {today.Year}", "MMM yyyy", CultureInfo.InvariantCulture);
-                var endDate = DateTime.ParseExact($"{q.EndMonth} {today.Year}", "MMM yyyy", CultureInfo.InvariantCulture)
-                               .AddMonths(1).AddDays(-1);
+                _logger.LogWarning("No quarters found in database");
+                return;
+            }
 
-                if (startDate > endDate) // cross-year
-                    endDate = DateTime.ParseExact($"{q.EndMonth} {today.Year + 1}", "MMM yyyy", CultureInfo.InvariantCulture)
-                               .AddMonths(1).AddDays(-1);
+            // Group by company
+            var quartersByCompany = quarters.GroupBy(q => q.CompanyId);
 
-                // Check only on last day of current quarter
-                if (forceRun || today == endDate)
+            foreach (var companyGroup in quartersByCompany)
+            {
+                var companyId = companyGroup.Key;
+                var companyQuarters = companyGroup.OrderBy(q => q.Qid).ToList();
+
+                _logger.LogInformation("Processing Company: {CompanyId} with {Count} quarters",
+                    companyId, companyQuarters.Count);
+
+                // Find current quarter for this company
+                var currentQuarter = FindCurrentQuarter(companyQuarters, today);
+
+                if (currentQuarter == null)
                 {
-                    var nextQuarter = quarters
-                        .Where(x => x.CompanyId == q.CompanyId)
-                        .OrderBy(x => x.Qid)
-                        .SkipWhile(x => x.Qid != q.Qid)
-                        .Skip(1)
-                        .FirstOrDefault();
-
-                    if (nextQuarter == null)
-                        nextQuarter = quarters.Where(x => x.CompanyId == q.CompanyId).OrderBy(x => x.Qid).FirstOrDefault();
-
-                    if (nextQuarter != null)
-                    {
-                        var anchorYear = endDate.Year;
-                        var baseYear = today.Year;
-
-                        if (nextQuarter.Qid < q.Qid)
-                            baseYear = today.Year + 1;
-
-                        var nextStartDate = DateTime.ParseExact($"{nextQuarter.FromMonth} {baseYear}", "MMM yyyy", CultureInfo.InvariantCulture);
-                        var nextEndDate = DateTime.ParseExact($"{nextQuarter.EndMonth} {baseYear}", "MMM yyyy", CultureInfo.InvariantCulture)
-                                             .AddMonths(1).AddDays(-1);
-
-                        if (nextStartDate > nextEndDate)
-                            nextEndDate = DateTime.ParseExact($"{nextQuarter.EndMonth} {baseYear + 1}", "MMM yyyy", CultureInfo.InvariantCulture)
-                                             .AddMonths(1).AddDays(-1);
-
-                        // Fix Title & YearRange
-                        var yearRange = nextStartDate.Year == nextEndDate.Year
-                            ? $"{nextStartDate.Year}"
-                            : $"{nextStartDate.Year}-{nextEndDate.Year}";
-
-                        var goalTitle = $"{nextQuarter.Title} Goal [{nextStartDate:MMM yyyy} - {nextEndDate:MMM yyyy}]";
-                        var reviewTitle = $"{nextQuarter.Title} Review [{nextStartDate:MMM yyyy} - {nextEndDate:MMM yyyy}]";
-
-                        // Insert Goal
-                        if (!await goalReviewRepo.GoalsExists(nextQuarter.Qid, nextQuarter.CompanyId, yearRange, ct))
-                        {
-                            await goalReviewRepo.AddGoal(new QuarterlyGoal
-                            {
-                                Qid = nextQuarter.Qid,
-                                GoalTitle = goalTitle,
-                                YearRange = yearRange,
-                                IsActive = true,
-                                CreatedBy = nextQuarter.CreatedBy,
-                                CreatedAt = DateTime.UtcNow
-                            }, ct);
-
-                            _logger.LogInformation("Created NEXT Quarter Goal: {Goal}", goalTitle);
-                        }
-
-                        // Insert Review
-                        if (!await goalReviewRepo.ReviewsExists(nextQuarter.Qid, nextQuarter.CompanyId, yearRange, ct))
-                        {
-                            await goalReviewRepo.AddReviews(new QuarterlyReview
-                            {
-                                Qid = nextQuarter.Qid,
-                                ReviewTitle = reviewTitle,
-                                YearRange = yearRange,
-                                IsActive = true,
-                                CreatedBy = nextQuarter.CreatedBy,
-                                CreatedAt = DateTime.UtcNow
-                            }, ct);
-
-                            _logger.LogInformation("Created NEXT Quarter Review: {Review}", reviewTitle);
-                        }
-                    }
+                    _logger.LogWarning("Could not determine current quarter for company {CompanyId} on {Date}",
+                        companyId, today);
+                    continue;
                 }
+
+                var (currentStart, currentEnd) = CalculateQuarterDates(currentQuarter, today.Year);
+                _logger.LogInformation("Current Quarter: {Title} ({Start} to {End})",
+                    currentQuarter.Title, currentStart.ToString("MMM dd, yyyy"), currentEnd.ToString("MMM dd, yyyy"));
+
+                // Check if we should process (end of quarter OR force run)
+                bool shouldProcess = forceRun || today == currentEnd;
+
+                if (!shouldProcess)
+                {
+                    _logger.LogInformation("Not end of quarter yet. Quarter ends on {EndDate}", currentEnd);
+                    continue;
+                }
+
+                // Get next quarter
+                var nextQuarter = FindNextQuarter(companyQuarters, currentQuarter);
+                if (nextQuarter == null)
+                {
+                    _logger.LogWarning("No next quarter found for company {CompanyId}", companyId);
+                    continue;
+                }
+
+                // Create next quarter entries
+                await CreateQuarterEntries(goalReviewRepo, nextQuarter, currentEnd, ct);
+
+                _logger.LogInformation("Completed processing for company {CompanyId}", companyId);
+            }
+
+            _logger.LogInformation("ProcessQuarters completed");
+        }
+
+        private QuarterMaster FindCurrentQuarter(List<QuarterMaster> quarters, DateTime today)
+        {
+            foreach (var quarter in quarters)
+            {
+                // Try current year first
+                var (start, end) = CalculateQuarterDates(quarter, today.Year);
+                if (today >= start && today <= end)
+                {
+                    _logger.LogInformation("Found current quarter: {Title} in {Year}", quarter.Title, today.Year);
+                    return quarter;
+                }
+
+                // Try previous year (for cross-year quarters)
+                var (startPrev, endPrev) = CalculateQuarterDates(quarter, today.Year - 1);
+                if (today >= startPrev && today <= endPrev)
+                {
+                    _logger.LogInformation("Found current quarter: {Title} spanning {PrevYear}-{CurrentYear}",
+                        quarter.Title, today.Year - 1, today.Year);
+                    return quarter;
+                }
+            }
+
+            return null;
+        }
+
+        private (DateTime start, DateTime end) CalculateQuarterDates(QuarterMaster quarter, int baseYear)
+        {
+            var startDate = DateTime.ParseExact($"01 {quarter.FromMonth} {baseYear}", "dd MMM yyyy", CultureInfo.InvariantCulture);
+            var endMonthStart = DateTime.ParseExact($"01 {quarter.EndMonth} {baseYear}", "dd MMM yyyy", CultureInfo.InvariantCulture);
+            var endDate = endMonthStart.AddMonths(1).AddDays(-1); // Last day of end month
+
+            // Handle cross-year quarters
+            if (startDate > endDate)
+            {
+                endMonthStart = DateTime.ParseExact($"01 {quarter.EndMonth} {baseYear + 1}", "dd MMM yyyy", CultureInfo.InvariantCulture);
+                endDate = endMonthStart.AddMonths(1).AddDays(-1);
+            }
+
+            return (startDate, endDate);
+        }
+
+        private QuarterMaster FindNextQuarter(List<QuarterMaster> quarters, QuarterMaster currentQuarter)
+        {
+            // Get next quarter by Qid
+            var nextQuarter = quarters
+                .Where(q => q.Qid > currentQuarter.Qid)
+                .OrderBy(q => q.Qid)
+                .FirstOrDefault();
+
+            // If no next quarter, wrap around to first quarter
+            if (nextQuarter == null)
+            {
+                nextQuarter = quarters.OrderBy(q => q.Qid).FirstOrDefault();
+            }
+
+            _logger.LogInformation("Next quarter after {CurrentTitle} is {NextTitle}",
+                currentQuarter.Title, nextQuarter?.Title ?? "None");
+
+            return nextQuarter;
+        }
+
+        private async Task CreateQuarterEntries(
+            IQuarterlyGoalsReviewsRepository goalReviewRepo,
+            QuarterMaster nextQuarter,
+            DateTime currentQuarterEndDate,
+            CancellationToken ct)
+        {
+            // Calculate next quarter dates
+            var nextStartYear = currentQuarterEndDate.Year;
+            var nextStartMonth = GetMonthNumber(nextQuarter.FromMonth);
+            var currentEndMonth = currentQuarterEndDate.Month;
+
+            // If next quarter starts in a month <= current end month, it's next year
+            if (nextStartMonth <= currentEndMonth)
+            {
+                nextStartYear++;
+            }
+
+            var nextStart = DateTime.ParseExact($"01 {nextQuarter.FromMonth} {nextStartYear}", "dd MMM yyyy", CultureInfo.InvariantCulture);
+            var nextEndMonthStart = DateTime.ParseExact($"01 {nextQuarter.EndMonth} {nextStartYear}", "dd MMM yyyy", CultureInfo.InvariantCulture);
+            var nextEnd = nextEndMonthStart.AddMonths(1).AddDays(-1);
+
+            // Handle cross-year quarters
+            if (nextStart > nextEnd)
+            {
+                nextEndMonthStart = DateTime.ParseExact($"01 {nextQuarter.EndMonth} {nextStartYear + 1}", "dd MMM yyyy", CultureInfo.InvariantCulture);
+                nextEnd = nextEndMonthStart.AddMonths(1).AddDays(-1);
+            }
+
+            var yearRange = nextStart.Year == nextEnd.Year
+                ? nextStart.Year.ToString()
+                : $"{nextStart.Year}-{nextEnd.Year}";
+
+            var goalTitle = $"{nextQuarter.Title} Goal [{nextStart:MMM yyyy} - {nextEnd:MMM yyyy}]";
+            var reviewTitle = $"{nextQuarter.Title} Review [{nextStart:MMM yyyy} - {nextEnd:MMM yyyy}]";
+
+            _logger.LogInformation("Creating entries for {Title}: {Start} - {End} (YearRange: {YearRange})",
+                nextQuarter.Title, nextStart.ToString("MMM yyyy"), nextEnd.ToString("MMM yyyy"), yearRange);
+
+            // Create Goal
+            var goalExists = await goalReviewRepo.GoalsExists(nextQuarter.Qid, nextQuarter.CompanyId, yearRange, ct);
+            if (!goalExists)
+            {
+                var goal = new QuarterlyGoal
+                {
+                    Qid = nextQuarter.Qid,
+                    GoalTitle = goalTitle,
+                    YearRange = yearRange,
+                    IsActive = true,
+                    CreatedBy = nextQuarter.CreatedBy,
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                await goalReviewRepo.AddGoal(goal, ct);
+                _logger.LogInformation("Created Goal: {Title}", goalTitle);
+            }
+            else
+            {
+                _logger.LogInformation("Goal already exists: {Title}", goalTitle);
+            }
+
+            // Create Review
+            var reviewExists = await goalReviewRepo.ReviewsExists(nextQuarter.Qid, nextQuarter.CompanyId, yearRange, ct);
+            if (!reviewExists)
+            {
+                var review = new QuarterlyReview
+                {
+                    Qid = nextQuarter.Qid,
+                    ReviewTitle = reviewTitle,
+                    YearRange = yearRange,
+                    IsActive = true,
+                    CreatedBy = nextQuarter.CreatedBy,
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                await goalReviewRepo.AddReviews(review, ct);
+                _logger.LogInformation("Created Review: {Title}", reviewTitle);
+            }
+            else
+            {
+                _logger.LogInformation("Review already exists: {Title}", reviewTitle);
             }
         }
 
-
-
+        private int GetMonthNumber(string monthName)
+        {
+            return monthName switch
+            {
+                "Jan" => 1,
+                "Feb" => 2,
+                "Mar" => 3,
+                "Apr" => 4,
+                "May" => 5,
+                "Jun" => 6,
+                "Jul" => 7,
+                "Aug" => 8,
+                "Sep" => 9,
+                "Oct" => 10,
+                "Nov" => 11,
+                "Dec" => 12,
+                _ => 1
+            };
+        }
     }
 }

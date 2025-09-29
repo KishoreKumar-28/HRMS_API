@@ -1,0 +1,2624 @@
+﻿using System;
+using System.Collections.Generic;
+using HRMS_API.Models.Entity;
+using Microsoft.EntityFrameworkCore;
+
+namespace HRMS_API.Context;
+
+public partial class HRMSDbContext : DbContext
+{
+    public HRMSDbContext(DbContextOptions<HRMSDbContext> options)
+        : base(options)
+    {
+    }
+
+    public virtual DbSet<AchievementType> AchievementTypes { get; set; }
+
+    public virtual DbSet<AssignShift> AssignShifts { get; set; }
+
+    public virtual DbSet<AttendanceDevice> AttendanceDevices { get; set; }
+
+    public virtual DbSet<AttendanceException> AttendanceExceptions { get; set; }
+
+    public virtual DbSet<AttendanceLocation> AttendanceLocations { get; set; }
+
+    public virtual DbSet<AttendancePolicy> AttendancePolicies { get; set; }
+
+    public virtual DbSet<AttendancePunch> AttendancePunches { get; set; }
+
+    public virtual DbSet<AttendanceRegularization> AttendanceRegularizations { get; set; }
+
+    public virtual DbSet<AttendanceStatusMaster> AttendanceStatusMasters { get; set; }
+
+    public virtual DbSet<AuditLog> AuditLogs { get; set; }
+
+    public virtual DbSet<AuthToken> AuthTokens { get; set; }
+
+    public virtual DbSet<Branch> Branches { get; set; }
+
+    public virtual DbSet<BranchAddress> BranchAddresses { get; set; }
+
+    public virtual DbSet<CandidateScreening> CandidateScreenings { get; set; }
+
+    public virtual DbSet<CertificationCourse> CertificationCourses { get; set; }
+
+    public virtual DbSet<City> Cities { get; set; }
+
+    public virtual DbSet<Company> Companies { get; set; }
+
+    public virtual DbSet<ContactAddress> ContactAddresses { get; set; }
+
+    public virtual DbSet<CoreSkill> CoreSkills { get; set; }
+
+    public virtual DbSet<Country> Countries { get; set; }
+
+    public virtual DbSet<DailyAttendance> DailyAttendances { get; set; }
+
+    public virtual DbSet<Department> Departments { get; set; }
+
+    public virtual DbSet<Designation> Designations { get; set; }
+
+    public virtual DbSet<DeviceTypeMaster> DeviceTypeMasters { get; set; }
+
+    public virtual DbSet<DeviceUserMap> DeviceUserMaps { get; set; }
+
+    public virtual DbSet<DrivingDatum> DrivingData { get; set; }
+
+    public virtual DbSet<EmployeeAchievement> EmployeeAchievements { get; set; }
+
+    public virtual DbSet<EmployeeAttendancePolicy> EmployeeAttendancePolicies { get; set; }
+
+    public virtual DbSet<EmployeeBankInfo> EmployeeBankInfos { get; set; }
+
+    public virtual DbSet<EmployeeFamily> EmployeeFamilies { get; set; }
+
+    public virtual DbSet<EmployeeNoticePeriod> EmployeeNoticePeriods { get; set; }
+
+    public virtual DbSet<EmployeeOffboard> EmployeeOffboards { get; set; }
+
+    public virtual DbSet<EmployeeOtherCourse> EmployeeOtherCourses { get; set; }
+
+    public virtual DbSet<EmployeeQualification> EmployeeQualifications { get; set; }
+
+    public virtual DbSet<EmployeeReference> EmployeeReferences { get; set; }
+
+    public virtual DbSet<EmployeeType> EmployeeTypes { get; set; }
+
+    public virtual DbSet<Event> Events { get; set; }
+
+    public virtual DbSet<EventAuditLog> EventAuditLogs { get; set; }
+
+    public virtual DbSet<EventFeedback> EventFeedbacks { get; set; }
+
+    public virtual DbSet<EventType> EventTypes { get; set; }
+
+    public virtual DbSet<ExceptionLog> ExceptionLogs { get; set; }
+
+    public virtual DbSet<GoalKra> GoalKras { get; set; }
+
+    public virtual DbSet<Holiday> Holidays { get; set; }
+
+    public virtual DbSet<Hrallocation> Hrallocations { get; set; }
+
+    public virtual DbSet<Interview> Interviews { get; set; }
+
+    public virtual DbSet<Language> Languages { get; set; }
+
+    public virtual DbSet<LanguageDatum> LanguageData { get; set; }
+
+    public virtual DbSet<LeaveEntitlement> LeaveEntitlements { get; set; }
+
+    public virtual DbSet<LeavePolicy> LeavePolicies { get; set; }
+
+    public virtual DbSet<LeaveTransaction> LeaveTransactions { get; set; }
+
+    public virtual DbSet<LeaveType> LeaveTypes { get; set; }
+
+    public virtual DbSet<MaritalDatum> MaritalData { get; set; }
+
+    public virtual DbSet<MasterMetum> MasterMeta { get; set; }
+
+    public virtual DbSet<MedicalDatum> MedicalData { get; set; }
+
+    public virtual DbSet<Membership> Memberships { get; set; }
+
+    public virtual DbSet<Menu> Menus { get; set; }
+
+    public virtual DbSet<MenuTransaction> MenuTransactions { get; set; }
+
+    public virtual DbSet<Mrfmaster> Mrfmasters { get; set; }
+
+    public virtual DbSet<MrfstatusHistory> MrfstatusHistories { get; set; }
+
+    public virtual DbSet<OffboardApproval> OffboardApprovals { get; set; }
+
+    public virtual DbSet<PassportDatum> PassportData { get; set; }
+
+    public virtual DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
+
+    public virtual DbSet<Permission> Permissions { get; set; }
+
+    public virtual DbSet<PersonalDatum> PersonalData { get; set; }
+
+    public virtual DbSet<PreviousEmployment> PreviousEmployments { get; set; }
+
+    public virtual DbSet<PunchModeMaster> PunchModeMasters { get; set; }
+
+    public virtual DbSet<PunchTypeMaster> PunchTypeMasters { get; set; }
+
+    public virtual DbSet<QuarterMaster> QuarterMasters { get; set; }
+
+    public virtual DbSet<QuarterlyGoal> QuarterlyGoals { get; set; }
+
+    public virtual DbSet<QuarterlyReview> QuarterlyReviews { get; set; }
+
+    public virtual DbSet<RegularizationTypeMaster> RegularizationTypeMasters { get; set; }
+
+    public virtual DbSet<Reimbursement> Reimbursements { get; set; }
+
+    public virtual DbSet<ReimbursementApproval> ReimbursementApprovals { get; set; }
+
+    public virtual DbSet<ReimbursementMaster> ReimbursementMasters { get; set; }
+
+    public virtual DbSet<Role> Roles { get; set; }
+
+    public virtual DbSet<RolePermission> RolePermissions { get; set; }
+
+    public virtual DbSet<Shift> Shifts { get; set; }
+
+    public virtual DbSet<ShiftType> ShiftTypes { get; set; }
+
+    public virtual DbSet<State> States { get; set; }
+
+    public virtual DbSet<Status> Statuses { get; set; }
+
+    public virtual DbSet<Team> Teams { get; set; }
+
+    public virtual DbSet<User> Users { get; set; }
+
+    public virtual DbSet<WeekSchedule> WeekSchedules { get; set; }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder
+            .HasPostgresExtension("pgcrypto")
+            .HasPostgresExtension("uuid-ossp");
+
+        modelBuilder.Entity<AchievementType>(entity =>
+        {
+            entity.HasKey(e => e.AchievementTypeId).HasName("AchievementTypes_pkey");
+
+            entity.Property(e => e.AchievementTypeId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.TypeName).HasMaxLength(50);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.AchievementTypeCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_role_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.AchievementTypeEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_role_editedby");
+        });
+
+        modelBuilder.Entity<AssignShift>(entity =>
+        {
+            entity.HasKey(e => e.AssignShiftId).HasName("AssignShift_pkey");
+
+            entity.ToTable("AssignShift");
+
+            entity.Property(e => e.AssignShiftId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.ShiftDate).HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.AssignShiftCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_assignshift_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.AssignShiftEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_assignshift_editedby");
+
+            entity.HasOne(d => d.Shift).WithMany(p => p.AssignShifts)
+                .HasForeignKey(d => d.ShiftId)
+                .HasConstraintName("fk_assignshift_shift");
+
+            entity.HasOne(d => d.User).WithMany(p => p.AssignShiftUsers)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("fk_assignshift_user");
+        });
+
+        modelBuilder.Entity<AttendanceDevice>(entity =>
+        {
+            entity.HasKey(e => e.DeviceId).HasName("AttendanceDevices_pkey");
+
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("time with time zone");
+            entity.Property(e => e.DeviceName).HasMaxLength(100);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.DeviceType).WithMany(p => p.AttendanceDevices)
+                .HasForeignKey(d => d.DeviceTypeId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_AttDev_DeviceType");
+        });
+
+        modelBuilder.Entity<AttendanceException>(entity =>
+        {
+            entity.HasKey(e => e.ExceptionId).HasName("AttendanceExceptions_pkey");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.ExceptionCode).HasMaxLength(40);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Resolved).HasDefaultValue(false);
+            entity.Property(e => e.Severity).HasDefaultValue((short)2);
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.AttendanceExceptionEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .HasConstraintName("FK_AttendanceExceptions_EditedBy_User");
+
+            entity.HasOne(d => d.Punch).WithMany(p => p.AttendanceExceptions)
+                .HasForeignKey(d => d.PunchId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("FK_Ex_Punch");
+
+            entity.HasOne(d => d.User).WithMany(p => p.AttendanceExceptionUsers)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("FK_Ex_User");
+        });
+
+        modelBuilder.Entity<AttendanceLocation>(entity =>
+        {
+            entity.HasKey(e => e.LocationId).HasName("AttendanceLocations_pkey");
+
+            entity.HasIndex(e => e.CreatedBy, "IX_AttendanceLocations_CreatedBy");
+
+            entity.HasIndex(e => e.EditedBy, "IX_AttendanceLocations_EditedBy");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.IsGeoFencingEnabled).HasDefaultValue(false);
+            entity.Property(e => e.Latitude).HasPrecision(9, 6);
+            entity.Property(e => e.LocationName).HasMaxLength(100);
+            entity.Property(e => e.Longitude).HasPrecision(9, 6);
+            entity.Property(e => e.RadiusMeters).HasDefaultValue(200);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.AttendanceLocationCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.AttendanceLocationEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<AttendancePolicy>(entity =>
+        {
+            entity.HasKey(e => e.PolicyId).HasName("AttendancePolicies_pkey");
+
+            entity.Property(e => e.BreakTime)
+                .HasPrecision(4, 2)
+                .HasDefaultValueSql("1.00");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.EarlyGoingAllowedMinutes).HasDefaultValue((short)30);
+            entity.Property(e => e.GracePeriodMinutes).HasDefaultValue((short)15);
+            entity.Property(e => e.HalfDayThresholdHours)
+                .HasPrecision(4, 2)
+                .HasDefaultValueSql("4.00");
+            entity.Property(e => e.HolidayOvertimeMultiplier)
+                .HasPrecision(3, 2)
+                .HasDefaultValueSql("2.50");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.IsBreakDeductible).HasDefaultValue(true);
+            entity.Property(e => e.MaxLateAllowedMinutes).HasDefaultValue((short)60);
+            entity.Property(e => e.MaxOvertimeHours)
+                .HasPrecision(4, 2)
+                .HasDefaultValueSql("4.00");
+            entity.Property(e => e.MaxWorkingHours)
+                .HasPrecision(4, 2)
+                .HasDefaultValueSql("12.00");
+            entity.Property(e => e.MinWorkingHours)
+                .HasPrecision(4, 2)
+                .HasDefaultValueSql("6.00");
+            entity.Property(e => e.OvertimeMultiplier)
+                .HasPrecision(3, 2)
+                .HasDefaultValueSql("1.50");
+            entity.Property(e => e.OvertimeStartsAfter)
+                .HasPrecision(4, 2)
+                .HasDefaultValueSql("8.00");
+            entity.Property(e => e.PolicyName).HasMaxLength(100);
+            entity.Property(e => e.StandardWorkingHours)
+                .HasPrecision(4, 2)
+                .HasDefaultValueSql("8.00");
+            entity.Property(e => e.WeekendOvertimeMultiplier)
+                .HasPrecision(3, 2)
+                .HasDefaultValueSql("2.00");
+
+            entity.HasOne(d => d.Branch).WithMany(p => p.AttendancePolicies)
+                .HasForeignKey(d => d.BranchId)
+                .HasConstraintName("FK_AttendancePolicy_Branch");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.AttendancePolicies)
+                .HasForeignKey(d => d.CompanyId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_AttendancePolicy_Company");
+        });
+
+        modelBuilder.Entity<AttendancePunch>(entity =>
+        {
+            entity.HasKey(e => e.PunchId).HasName("AttendancePunches_pkey");
+
+            entity.HasIndex(e => e.CreatedBy, "IX_AttendancePunches_CreatedBy");
+
+            entity.HasIndex(e => e.PunchDate, "IX_Punches_Date");
+
+            entity.HasIndex(e => new { e.UserId, e.PunchDate }, "IX_Punches_User_Date");
+
+            entity.HasIndex(e => new { e.UserId, e.PunchDateTime }, "UX_Punches_User_Instant").IsUnique();
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.CreatedBy).HasDefaultValue(0);
+            entity.Property(e => e.Ipaddress).HasColumnName("IPAddress");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.IsProcessed).HasDefaultValue(false);
+            entity.Property(e => e.Latitude).HasPrecision(9, 6);
+            entity.Property(e => e.Longitude).HasPrecision(9, 6);
+            entity.Property(e => e.PunchDateTime).HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.AttendancePunchCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(d => d.Device).WithMany(p => p.AttendancePunches)
+                .HasForeignKey(d => d.DeviceId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("FK_Punch_Device");
+
+            entity.HasOne(d => d.Location).WithMany(p => p.AttendancePunches)
+                .HasForeignKey(d => d.LocationId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("FK_Punch_Location");
+
+            entity.HasOne(d => d.PunchMode).WithMany(p => p.AttendancePunches)
+                .HasForeignKey(d => d.PunchModeId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_Punch_Mode");
+
+            entity.HasOne(d => d.PunchType).WithMany(p => p.AttendancePunches)
+                .HasForeignKey(d => d.PunchTypeId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_Punch_Type");
+
+            entity.HasOne(d => d.User).WithMany(p => p.AttendancePunchUsers)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("FK_Punch_User");
+        });
+
+        modelBuilder.Entity<AttendanceRegularization>(entity =>
+        {
+            entity.HasKey(e => e.RegularizationId).HasName("AttendanceRegularization_pkey");
+
+            entity.ToTable("AttendanceRegularization");
+
+            entity.HasIndex(e => e.AttendanceId, "IX_Reg_Attendance");
+
+            entity.HasIndex(e => e.ReviewerUserId, "IX_Reg_Reviewer");
+
+            entity.HasIndex(e => e.UserId, "IX_Reg_User");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.Attendance).WithMany(p => p.AttendanceRegularizations)
+                .HasForeignKey(d => d.AttendanceId)
+                .HasConstraintName("FK_Reg_Attendance");
+
+            entity.HasOne(d => d.RegularizationType).WithMany(p => p.AttendanceRegularizations)
+                .HasForeignKey(d => d.RegularizationTypeId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_Reg_Type");
+
+            entity.HasOne(d => d.ReviewerUser).WithMany(p => p.AttendanceRegularizationReviewerUsers)
+                .HasForeignKey(d => d.ReviewerUserId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("FK_Reg_Reviewer");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.AttendanceRegularizations)
+                .HasForeignKey(d => d.StatusId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_Reg_Status");
+
+            entity.HasOne(d => d.User).WithMany(p => p.AttendanceRegularizationUsers)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("FK_Reg_User");
+        });
+
+        modelBuilder.Entity<AttendanceStatusMaster>(entity =>
+        {
+            entity.HasKey(e => e.StatusId).HasName("AttendanceStatusMaster_pkey");
+
+            entity.ToTable("AttendanceStatusMaster");
+
+            entity.HasIndex(e => e.StatusCode, "AttendanceStatusMaster_StatusCode_key").IsUnique();
+
+            entity.HasIndex(e => e.CreatedBy, "IX_AttendanceStatusMaster_CreatedBy");
+
+            entity.HasIndex(e => e.EditedBy, "IX_AttendanceStatusMaster_EditedBy");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.IsCountedAsPresent).HasDefaultValue(false);
+            entity.Property(e => e.IsDeductible).HasDefaultValue(false);
+            entity.Property(e => e.StatusCode).HasMaxLength(30);
+            entity.Property(e => e.StatusName).HasMaxLength(100);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.AttendanceStatusMasterCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.AttendanceStatusMasterEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<AuditLog>(entity =>
+        {
+            entity.HasKey(e => e.AuditId).HasName("AuditLog_pkey");
+
+            entity.ToTable("AuditLog");
+
+            entity.Property(e => e.AuditId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.EditedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.TableName).HasMaxLength(150);
+        });
+
+        modelBuilder.Entity<AuthToken>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("AuthToken_pkey");
+
+            entity.ToTable("AuthToken");
+
+            entity.HasIndex(e => e.UserId, "idx_authtoken_user");
+
+            entity.HasIndex(e => new { e.UserId, e.TokenHash }, "uq_authtoken_user_token").IsUnique();
+
+            entity.Property(e => e.IssuedAt).HasDefaultValueSql("now()");
+
+            entity.HasOne(d => d.User).WithMany(p => p.AuthTokens)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("fk_authtoken_user");
+        });
+
+        modelBuilder.Entity<Branch>(entity =>
+        {
+            entity.HasKey(e => e.BranchId).HasName("Branch_pkey");
+
+            entity.ToTable("Branch");
+
+            entity.HasIndex(e => e.CompanyId, "idx_branch_company");
+
+            entity.Property(e => e.BranchId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.BranchName).HasMaxLength(50);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.Company).WithMany(p => p.Branches)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("fk_branch_company");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.BranchCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_branch_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.BranchEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_branch_editedby");
+        });
+
+        modelBuilder.Entity<BranchAddress>(entity =>
+        {
+            entity.HasKey(e => e.BranchAddressId).HasName("BranchAddress_pkey");
+
+            entity.ToTable("BranchAddress");
+
+            entity.HasIndex(e => e.BranchId, "idx_branchaddress_branch");
+
+            entity.HasIndex(e => e.CityId, "idx_branchaddress_city");
+
+            entity.HasIndex(e => e.CompanyId, "idx_branchaddress_company");
+
+            entity.HasIndex(e => e.CountryId, "idx_branchaddress_country");
+
+            entity.HasIndex(e => e.StateId, "idx_branchaddress_state");
+
+            entity.Property(e => e.BranchAddressId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.Address).HasMaxLength(200);
+            entity.Property(e => e.BlockName).HasMaxLength(50);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.Branch).WithMany(p => p.BranchAddresses)
+                .HasForeignKey(d => d.BranchId)
+                .HasConstraintName("fk_branchaddress_branch");
+
+            entity.HasOne(d => d.City).WithMany(p => p.BranchAddresses)
+                .HasForeignKey(d => d.CityId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_branchaddress_city");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.BranchAddresses)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("fk_branchaddress_company");
+
+            entity.HasOne(d => d.Country).WithMany(p => p.BranchAddresses)
+                .HasForeignKey(d => d.CountryId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_branchaddress_country");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.BranchAddressCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_branchaddress_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.BranchAddressEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_branchaddress_editedby");
+
+            entity.HasOne(d => d.State).WithMany(p => p.BranchAddresses)
+                .HasForeignKey(d => d.StateId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_branchaddress_state");
+        });
+
+        modelBuilder.Entity<CandidateScreening>(entity =>
+        {
+            entity.HasKey(e => e.CandidateId).HasName("CandidateScreening_pkey");
+
+            entity.ToTable("CandidateScreening");
+
+            entity.Property(e => e.CandidateId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.Availability).HasMaxLength(100);
+            entity.Property(e => e.CandidateName).HasMaxLength(200);
+            entity.Property(e => e.ContactNumber).HasMaxLength(20);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.CurrentCtc)
+                .HasPrecision(18, 2)
+                .HasColumnName("CurrentCTC");
+            entity.Property(e => e.Dob).HasColumnName("DOB");
+            entity.Property(e => e.EmailId).HasMaxLength(200);
+            entity.Property(e => e.EmployeeSource).HasMaxLength(100);
+            entity.Property(e => e.ExpectedCtc)
+                .HasPrecision(18, 2)
+                .HasColumnName("ExpectedCTC");
+            entity.Property(e => e.Experience).HasDefaultValue(3);
+            entity.Property(e => e.Gender).HasMaxLength(20);
+            entity.Property(e => e.HighestQualification).HasMaxLength(200);
+            entity.Property(e => e.Hrremark).HasColumnName("HRRemark");
+            entity.Property(e => e.Institution).HasMaxLength(200);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Location).HasMaxLength(200);
+            entity.Property(e => e.Mrfid).HasColumnName("MRFId");
+            entity.Property(e => e.Specialization).HasMaxLength(200);
+            entity.Property(e => e.UploadResume).HasMaxLength(500);
+            entity.Property(e => e.WorkforceId).HasMaxLength(100);
+
+            entity.HasOne(d => d.ApprovedByNavigation).WithMany(p => p.CandidateScreeningApprovedByNavigations)
+                .HasForeignKey(d => d.ApprovedBy)
+                .HasConstraintName("fk_candidate_approvedby");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.CandidateScreeningCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_createdby");
+
+            entity.HasOne(d => d.Department).WithMany(p => p.CandidateScreenings)
+                .HasForeignKey(d => d.DepartmentId)
+                .HasConstraintName("fk_candidate_department");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.CandidateScreeningEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .HasConstraintName("fk_editedby");
+
+            entity.HasOne(d => d.Mrf).WithMany(p => p.CandidateScreenings)
+                .HasForeignKey(d => d.Mrfid)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_mrf");
+
+            entity.HasOne(d => d.ReferralEmployee).WithMany(p => p.CandidateScreeningReferralEmployees)
+                .HasForeignKey(d => d.ReferralEmployeeId)
+                .HasConstraintName("fk_referral");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.CandidateScreenings)
+                .HasForeignKey(d => d.StatusId)
+                .HasConstraintName("fk_candidate_status");
+        });
+
+        modelBuilder.Entity<CertificationCourse>(entity =>
+        {
+            entity.HasKey(e => e.CourseId).HasName("CertificationCourse_pkey");
+
+            entity.ToTable("CertificationCourse");
+
+            entity.HasIndex(e => e.StatusId, "idx_cfc_status");
+
+            entity.HasIndex(e => e.UserId, "idx_cfc_user");
+
+            entity.Property(e => e.CourseId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CertificationCourseName).HasMaxLength(200);
+            entity.Property(e => e.CourseAppraisal).HasMaxLength(50);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.Institute).HasMaxLength(50);
+            entity.Property(e => e.InstituteName).HasMaxLength(200);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Status).HasDefaultValue(true);
+            entity.Property(e => e.ValidUpto).HasMaxLength(10);
+            entity.Property(e => e.YearOfPassing).HasMaxLength(10);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.CertificationCourseCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_cfc_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.CertificationCourseEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_cfc_editedby");
+
+            entity.HasOne(d => d.StatusNavigation).WithMany(p => p.CertificationCourses)
+                .HasForeignKey(d => d.StatusId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_cfc_status");
+
+            entity.HasOne(d => d.User).WithMany(p => p.CertificationCourseUsers)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("fk_cfc_user");
+        });
+
+        modelBuilder.Entity<City>(entity =>
+        {
+            entity.HasKey(e => e.CityId).HasName("City_pkey");
+
+            entity.ToTable("City");
+
+            entity.Property(e => e.CityId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CityName).HasMaxLength(50);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.CityCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_role_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.CityEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_role_editedby");
+        });
+
+        modelBuilder.Entity<Company>(entity =>
+        {
+            entity.HasKey(e => e.CompanyId).HasName("Company_pkey");
+
+            entity.ToTable("Company");
+
+            entity.Property(e => e.CompanyId).HasDefaultValueSql("uuid_generate_v4()");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Name).HasMaxLength(50);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.CompanyCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_company_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.CompanyEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_company_editedby");
+        });
+
+        modelBuilder.Entity<ContactAddress>(entity =>
+        {
+            entity.HasKey(e => e.AddressId).HasName("ContactAddress_pkey");
+
+            entity.ToTable("ContactAddress");
+
+            entity.Property(e => e.AddressId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.Address).HasMaxLength(200);
+            entity.Property(e => e.CityOthers).HasMaxLength(100);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.MobileNo).HasMaxLength(15);
+            entity.Property(e => e.PermanentAddress).HasMaxLength(200);
+            entity.Property(e => e.PermanentCityOthers).HasMaxLength(100);
+            entity.Property(e => e.PermanentPinCode).HasMaxLength(10);
+            entity.Property(e => e.PinCode).HasMaxLength(10);
+
+            entity.HasOne(d => d.City).WithMany(p => p.ContactAddressCities)
+                .HasForeignKey(d => d.CityId)
+                .HasConstraintName("fk_contactaddress_city");
+
+            entity.HasOne(d => d.Country).WithMany(p => p.ContactAddressCountries)
+                .HasForeignKey(d => d.CountryId)
+                .HasConstraintName("fk_contactaddress_country");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.ContactAddressCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .HasConstraintName("fk_contactaddress_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.ContactAddressEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .HasConstraintName("fk_contactaddress_editedby");
+
+            entity.HasOne(d => d.PermanentCity).WithMany(p => p.ContactAddressPermanentCities)
+                .HasForeignKey(d => d.PermanentCityId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_contactaddress_permanentcity");
+
+            entity.HasOne(d => d.PermanentCountry).WithMany(p => p.ContactAddressPermanentCountries)
+                .HasForeignKey(d => d.PermanentCountryId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_contactaddress_permanentcountry");
+
+            entity.HasOne(d => d.PermanentState).WithMany(p => p.ContactAddressPermanentStates)
+                .HasForeignKey(d => d.PermanentStateId)
+                .HasConstraintName("fk_contactaddress_permanentstate");
+
+            entity.HasOne(d => d.State).WithMany(p => p.ContactAddressStates)
+                .HasForeignKey(d => d.StateId)
+                .HasConstraintName("fk_contactaddress_state");
+
+            entity.HasOne(d => d.User).WithMany(p => p.ContactAddressUsers)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("fk_contactaddress_user");
+        });
+
+        modelBuilder.Entity<CoreSkill>(entity =>
+        {
+            entity.HasKey(e => e.SkillId).HasName("CoreSkills_pkey");
+
+            entity.Property(e => e.SkillId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Notes).HasMaxLength(500);
+            entity.Property(e => e.SkillName).HasMaxLength(150);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.CoreSkillCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_core_skills_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.CoreSkillEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .HasConstraintName("fk_core_skills_editedby");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.CoreSkills)
+                .HasForeignKey(d => d.StatusId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_core_skills_status");
+
+            entity.HasOne(d => d.User).WithMany(p => p.CoreSkillUsers)
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_core_skills_user");
+        });
+
+        modelBuilder.Entity<Country>(entity =>
+        {
+            entity.HasKey(e => e.CountryId).HasName("Country_pkey");
+
+            entity.ToTable("Country");
+
+            entity.Property(e => e.CountryId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CountryName).HasMaxLength(50);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.CountryCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_role_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.CountryEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_role_editedby");
+        });
+
+        modelBuilder.Entity<DailyAttendance>(entity =>
+        {
+            entity.HasKey(e => e.AttendanceId).HasName("DailyAttendance_pkey");
+
+            entity.ToTable("DailyAttendance");
+
+            entity.HasIndex(e => e.CreatedBy, "IX_DailyAttendance_CreatedBy");
+
+            entity.HasIndex(e => new { e.UserId, e.AttendanceDate }, "UQ_User_Date").IsUnique();
+
+            entity.Property(e => e.BreakHours).HasPrecision(5, 2);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.TotalHours).HasPrecision(5, 2);
+            entity.Property(e => e.WorkingHours).HasPrecision(5, 2);
+
+            entity.HasOne(d => d.AttendanceStatus).WithMany(p => p.DailyAttendances)
+                .HasForeignKey(d => d.AttendanceStatusId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_Daily_Status");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.DailyAttendanceCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.DailyAttendanceEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .HasConstraintName("FK_DailyAttendance_EditedBy_User");
+
+            entity.HasOne(d => d.User).WithMany(p => p.DailyAttendanceUsers)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("FK_Daily_User");
+        });
+
+        modelBuilder.Entity<Department>(entity =>
+        {
+            entity.HasKey(e => e.DepartmentId).HasName("Department_pkey");
+
+            entity.ToTable("Department");
+
+            entity.Property(e => e.DepartmentId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.DepartmentName).HasMaxLength(50);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.Company).WithMany(p => p.Departments)
+                .HasForeignKey(d => d.CompanyId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_role_company");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.DepartmentCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_role_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.DepartmentEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_role_editedby");
+        });
+
+        modelBuilder.Entity<Designation>(entity =>
+        {
+            entity.HasKey(e => e.DesignationId).HasName("Designation_pkey");
+
+            entity.ToTable("Designation");
+
+            entity.Property(e => e.DesignationId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.DesignationName).HasMaxLength(50);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.Company).WithMany(p => p.Designations)
+                .HasForeignKey(d => d.CompanyId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_role_company");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.DesignationCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_role_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.DesignationEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_role_editedby");
+        });
+
+        modelBuilder.Entity<DeviceTypeMaster>(entity =>
+        {
+            entity.HasKey(e => e.DeviceTypeId).HasName("DeviceTypeMaster_pkey");
+
+            entity.ToTable("DeviceTypeMaster");
+
+            entity.HasIndex(e => e.DeviceTypeCode, "DeviceTypeMaster_DeviceTypeCode_key").IsUnique();
+
+            entity.HasIndex(e => e.CreatedBy, "IX_DeviceTypeMaster_CreatedBy");
+
+            entity.HasIndex(e => e.EditedBy, "IX_DeviceTypeMaster_EditedBy");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.DeviceTypeCode).HasMaxLength(30);
+            entity.Property(e => e.DeviceTypeName).HasMaxLength(100);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.DeviceTypeMasterCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.DeviceTypeMasterEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<DeviceUserMap>(entity =>
+        {
+            entity.HasKey(e => e.DeviceUserMapId).HasName("DeviceUserMap_pkey");
+
+            entity.ToTable("DeviceUserMap");
+
+            entity.HasIndex(e => new { e.DeviceId, e.DeviceUserCode }, "UQ_Device_UserCode").IsUnique();
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.DeviceUserCode).HasMaxLength(100);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.Device).WithMany(p => p.DeviceUserMaps)
+                .HasForeignKey(d => d.DeviceId)
+                .HasConstraintName("FK_DevMap_Device");
+
+            entity.HasOne(d => d.User).WithMany(p => p.DeviceUserMaps)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("FK_DevMap_User");
+        });
+
+        modelBuilder.Entity<DrivingDatum>(entity =>
+        {
+            entity.HasKey(e => e.Dlid).HasName("DrivingData_pkey");
+
+            entity.HasIndex(e => e.UserId, "idx_driving_user");
+
+            entity.Property(e => e.Dlid)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("DLId");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.LicenseNo).HasMaxLength(20);
+            entity.Property(e => e.PlaceOfIssue).HasMaxLength(50);
+            entity.Property(e => e.ValidMonth).HasMaxLength(50);
+            entity.Property(e => e.ValidYear).HasMaxLength(50);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.DrivingDatumCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .HasConstraintName("fk_drivingdata_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.DrivingDatumEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .HasConstraintName("fk_drivingdata_editedby");
+
+            entity.HasOne(d => d.User).WithMany(p => p.DrivingDatumUsers)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("fk_driving_user");
+        });
+
+        modelBuilder.Entity<EmployeeAchievement>(entity =>
+        {
+            entity.HasKey(e => e.AchievementId).HasName("EmployeeAchievements_pkey");
+
+            entity.Property(e => e.AchievementId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.Achievement).HasMaxLength(100);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsAchievement).HasDefaultValue(true);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Notes).HasMaxLength(500);
+
+            entity.HasOne(d => d.AchievementType).WithMany(p => p.EmployeeAchievements)
+                .HasForeignKey(d => d.AchievementTypeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_employeeachievements_achievementtype");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.EmployeeAchievementCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_employeeachievements_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.EmployeeAchievementEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .HasConstraintName("fk_employeeachievements_editedby");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.EmployeeAchievements)
+                .HasForeignKey(d => d.StatusId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_employeeachievements_status");
+
+            entity.HasOne(d => d.User).WithMany(p => p.EmployeeAchievementUsers)
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_employeeachievements_user");
+        });
+
+        modelBuilder.Entity<EmployeeAttendancePolicy>(entity =>
+        {
+            entity.HasKey(e => e.MappingId).HasName("EmployeeAttendancePolicies_pkey");
+
+            entity.HasIndex(e => new { e.UserId, e.EffectiveFrom }, "EmployeeAttendancePolicies_UserId_EffectiveFrom_key").IsUnique();
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.Policy).WithMany(p => p.EmployeeAttendancePolicies)
+                .HasForeignKey(d => d.PolicyId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_EmpPolicy_Policy");
+
+            entity.HasOne(d => d.User).WithMany(p => p.EmployeeAttendancePolicies)
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_EmpPolicy_User");
+        });
+
+        modelBuilder.Entity<EmployeeBankInfo>(entity =>
+        {
+            entity.HasKey(e => e.BankInfoId).HasName("EmployeeBankInfo_pkey");
+
+            entity.ToTable("EmployeeBankInfo");
+
+            entity.Property(e => e.BankInfoId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.AccountName).HasMaxLength(100);
+            entity.Property(e => e.AttachmentFilePath).HasMaxLength(250);
+            entity.Property(e => e.AttachmentFilePathName).HasMaxLength(250);
+            entity.Property(e => e.BankAccountName).HasMaxLength(100);
+            entity.Property(e => e.BankAccountNo).HasMaxLength(30);
+            entity.Property(e => e.BranchName).HasMaxLength(100);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.Ifsccode)
+                .HasMaxLength(15)
+                .HasColumnName("IFSCCode");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.PaymentTransaction).HasMaxLength(50);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.EmployeeBankInfoCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_created_by");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.EmployeeBankInfoEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_edited_by");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.EmployeeBankInfos)
+                .HasForeignKey(d => d.StatusId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_status");
+
+            entity.HasOne(d => d.User).WithMany(p => p.EmployeeBankInfoUsers)
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_user");
+        });
+
+        modelBuilder.Entity<EmployeeFamily>(entity =>
+        {
+            entity.HasKey(e => e.FamilyId).HasName("EmployeeFamily_pkey");
+
+            entity.ToTable("EmployeeFamily");
+
+            entity.Property(e => e.FamilyId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.GratuitySharePercentage).HasPrecision(5, 2);
+            entity.Property(e => e.IncomePerAnnum).HasPrecision(18, 2);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.MemberName).HasMaxLength(50);
+            entity.Property(e => e.NomineeForGratuity).HasDefaultValue(false);
+            entity.Property(e => e.NomineeForPf)
+                .HasDefaultValue(false)
+                .HasColumnName("NomineeForPF");
+            entity.Property(e => e.Occupation).HasMaxLength(200);
+            entity.Property(e => e.PfsharePercentage)
+                .HasPrecision(5, 2)
+                .HasColumnName("PFSharePercentage");
+            entity.Property(e => e.Relationship).HasMaxLength(50);
+            entity.Property(e => e.StatusId).HasDefaultValue(3);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.EmployeeFamilyCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_employeefamily_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.EmployeeFamilyEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .HasConstraintName("fk_employeefamily_editedby");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.EmployeeFamilies)
+                .HasForeignKey(d => d.StatusId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_employeefamily_status");
+
+            entity.HasOne(d => d.User).WithMany(p => p.EmployeeFamilyUsers)
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_employeefamily_user");
+        });
+
+        modelBuilder.Entity<EmployeeNoticePeriod>(entity =>
+        {
+            entity.HasKey(e => e.EmpNoticeId).HasName("EmployeeNoticePeriod_pkey");
+
+            entity.ToTable("EmployeeNoticePeriod");
+
+            entity.Property(e => e.EmpNoticeId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+        });
+
+        modelBuilder.Entity<EmployeeOffboard>(entity =>
+        {
+            entity.HasKey(e => e.OffboardId).HasName("EmployeeOffboards_pkey");
+
+            entity.Property(e => e.OffboardId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.IsNoticeWaived).HasDefaultValue(false);
+            entity.Property(e => e.OffboardingStatus).HasMaxLength(50);
+        });
+
+        modelBuilder.Entity<EmployeeOtherCourse>(entity =>
+        {
+            entity.HasKey(e => e.CourseId).HasName("EmployeeOtherCourses_pkey");
+
+            entity.Property(e => e.CourseAppraisal).HasMaxLength(100);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.Institute).HasMaxLength(100);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Qualification).HasMaxLength(100);
+            entity.Property(e => e.StatusId).HasDefaultValue(3);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.EmployeeOtherCourseCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.EmployeeOtherCourseEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .HasConstraintName("fk_editedby");
+
+            entity.HasOne(d => d.StatusNavigation).WithMany(p => p.EmployeeOtherCourses)
+                .HasForeignKey(d => d.StatusId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_employeefamily_status");
+        });
+
+        modelBuilder.Entity<EmployeeQualification>(entity =>
+        {
+            entity.HasKey(e => e.QualificationId).HasName("EmployeeQualification_pkey");
+
+            entity.ToTable("EmployeeQualification");
+
+            entity.Property(e => e.QualificationId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CourseAppraisal).HasMaxLength(50);
+            entity.Property(e => e.CourseType).HasMaxLength(100);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.Institute).HasMaxLength(100);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.MediumOfInstruction).HasMaxLength(100);
+            entity.Property(e => e.Qualification).HasMaxLength(200);
+            entity.Property(e => e.Specialization).HasMaxLength(100);
+            entity.Property(e => e.StatusId).HasDefaultValue(3);
+            entity.Property(e => e.University).HasMaxLength(100);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.EmployeeQualificationCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_employeequalification_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.EmployeeQualificationEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .HasConstraintName("fk_employeequalification_editedby");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.EmployeeQualifications)
+                .HasForeignKey(d => d.StatusId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_employeefamily_status");
+
+            entity.HasOne(d => d.User).WithMany(p => p.EmployeeQualificationUsers)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("fk_employeequalification_user");
+        });
+
+        modelBuilder.Entity<EmployeeReference>(entity =>
+        {
+            entity.HasKey(e => e.ReferenceId).HasName("EmployeeReference_pkey");
+
+            entity.ToTable("EmployeeReference");
+
+            entity.HasIndex(e => e.StatusId, "idx_empref_status");
+
+            entity.HasIndex(e => e.UserId, "idx_empref_user");
+
+            entity.Property(e => e.ReferenceId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.Address).HasMaxLength(250);
+            entity.Property(e => e.CompanyCollegeName).HasMaxLength(100);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.Designation).HasMaxLength(100);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.PhoneNo).HasMaxLength(15);
+            entity.Property(e => e.ReferrerName).HasMaxLength(100);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.EmployeeReferenceCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_empref_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.EmployeeReferenceEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_empref_editedby");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.EmployeeReferences)
+                .HasForeignKey(d => d.StatusId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_empref_status");
+
+            entity.HasOne(d => d.User).WithMany(p => p.EmployeeReferenceUsers)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("fk_empref_user");
+        });
+
+        modelBuilder.Entity<EmployeeType>(entity =>
+        {
+            entity.HasKey(e => e.EmpTypeId).HasName("EmployeeTypes_pkey");
+
+            entity.Property(e => e.EmpTypeId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.EmpTypeName).HasMaxLength(50);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.Audit).WithMany(p => p.EmployeeTypes)
+                .HasForeignKey(d => d.AuditId)
+                .HasConstraintName("fk_employeetypes_audit");
+        });
+
+        modelBuilder.Entity<Event>(entity =>
+        {
+            entity.HasKey(e => e.EventId).HasName("Events_pkey");
+
+            entity.Property(e => e.EventId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.EventType).HasMaxLength(100);
+            entity.Property(e => e.Title).HasMaxLength(200);
+
+            entity.HasOne(d => d.Branch).WithMany(p => p.Events)
+                .HasForeignKey(d => d.BranchId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_events_branchid");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.Events)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("fk_events_companyid");
+
+            entity.HasOne(d => d.User).WithMany(p => p.Events)
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_events_userid");
+        });
+
+        modelBuilder.Entity<EventAuditLog>(entity =>
+        {
+            entity.HasKey(e => e.AuditId).HasName("EventAuditLog_pkey");
+
+            entity.ToTable("EventAuditLog");
+
+            entity.Property(e => e.Action).HasMaxLength(20);
+            entity.Property(e => e.Changes).HasColumnType("jsonb");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.EntityType).HasMaxLength(50);
+        });
+
+        modelBuilder.Entity<EventFeedback>(entity =>
+        {
+            entity.HasKey(e => e.FeedbackId).HasName("EventFeedbacks_pkey");
+
+            entity.Property(e => e.Comments).HasMaxLength(500);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.Branch).WithMany(p => p.EventFeedbacks)
+                .HasForeignKey(d => d.BranchId)
+                .HasConstraintName("fk_feedbacks_branch");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.EventFeedbacks)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("fk_feedbacks_company");
+
+            entity.HasOne(d => d.Event).WithMany(p => p.EventFeedbacks)
+                .HasForeignKey(d => d.EventId)
+                .HasConstraintName("fk_feedbacks_event");
+
+            entity.HasOne(d => d.User).WithMany(p => p.EventFeedbacks)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("fk_feedbacks_user");
+        });
+
+        modelBuilder.Entity<EventType>(entity =>
+        {
+            entity.HasKey(e => e.EventTypeId).HasName("EventTypes_pkey");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.EventAuditLog).HasDefaultValue(0L);
+            entity.Property(e => e.EventName).HasMaxLength(50);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.Company).WithMany(p => p.EventTypes)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("fk_eventtypes_company");
+        });
+
+        modelBuilder.Entity<ExceptionLog>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("ExceptionLogs_pkey");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+        });
+
+        modelBuilder.Entity<GoalKra>(entity =>
+        {
+            entity.HasKey(e => e.Kraid).HasName("GoalKRA_pkey");
+
+            entity.ToTable("GoalKRA");
+
+            entity.Property(e => e.Kraid).HasColumnName("KRAId");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("now()")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.KraTitle).HasMaxLength(255);
+            entity.Property(e => e.WeightagePercent).HasPrecision(5, 2);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.GoalKraCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_goalkra_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.GoalKraEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_goalkra_editedby");
+
+            entity.HasOne(d => d.Goal).WithMany(p => p.GoalKras)
+                .HasForeignKey(d => d.GoalId)
+                .HasConstraintName("fk_goalkra_goal");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.GoalKras)
+                .HasForeignKey(d => d.StatusId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_goalkra_status");
+
+            entity.HasOne(d => d.User).WithMany(p => p.GoalKraUsers)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("fk_goalkra_user");
+        });
+
+        modelBuilder.Entity<Holiday>(entity =>
+        {
+            entity.HasKey(e => e.HolidayId).HasName("Holidays_pkey");
+
+            entity.HasIndex(e => e.BranchId, "idx_holidays_branch");
+
+            entity.HasIndex(e => e.CompanyId, "idx_holidays_company");
+
+            entity.Property(e => e.HolidayId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.HolidayName).HasMaxLength(50);
+            entity.Property(e => e.HolidayType).HasMaxLength(50);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.Branch).WithMany(p => p.Holidays)
+                .HasForeignKey(d => d.BranchId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_holidays_branch");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.Holidays)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("fk_holidays_company");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.HolidayCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_holidays_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.HolidayEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_holidays_editedby");
+        });
+
+        modelBuilder.Entity<Hrallocation>(entity =>
+        {
+            entity.HasKey(e => e.AllocationId).HasName("HRAllocation_pkey");
+
+            entity.ToTable("HRAllocation");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Mrfid).HasColumnName("MRFId");
+
+            entity.HasOne(d => d.AllocatedToNavigation).WithMany(p => p.HrallocationAllocatedToNavigations)
+                .HasForeignKey(d => d.AllocatedTo)
+                .HasConstraintName("fk_allocatedto_user");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.HrallocationCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .HasConstraintName("fk_createdby_user");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.HrallocationEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_editedby_user");
+
+            entity.HasOne(d => d.Mrf).WithMany(p => p.Hrallocations)
+                .HasForeignKey(d => d.Mrfid)
+                .HasConstraintName("fk_mrf");
+        });
+
+        modelBuilder.Entity<Interview>(entity =>
+        {
+            entity.HasKey(e => e.InterviewId).HasName("Interview_pkey");
+
+            entity.ToTable("Interview");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.InterviewType).HasMaxLength(100);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.IsMailToCandidate).HasDefaultValue(false);
+            entity.Property(e => e.MeetingLink).HasMaxLength(500);
+
+            entity.HasOne(d => d.CandidateScreening).WithMany(p => p.Interviews)
+                .HasForeignKey(d => d.CandidateScreeningId)
+                .HasConstraintName("fk_candidatescreening");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.InterviewCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.InterviewEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_editedby");
+
+            entity.HasOne(d => d.FeedbackByNavigation).WithMany(p => p.InterviewFeedbackByNavigations)
+                .HasForeignKey(d => d.FeedbackBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_feedbackby_user");
+
+            entity.HasOne(d => d.PrimaryInterviewerNavigation).WithMany(p => p.InterviewPrimaryInterviewerNavigations)
+                .HasForeignKey(d => d.PrimaryInterviewer)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_primary_interviewer");
+
+            entity.HasOne(d => d.SecondaryInterviewerNavigation).WithMany(p => p.InterviewSecondaryInterviewerNavigations)
+                .HasForeignKey(d => d.SecondaryInterviewer)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_secondary_interviewer");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.Interviews)
+                .HasForeignKey(d => d.StatusId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_interview_status");
+        });
+
+        modelBuilder.Entity<Language>(entity =>
+        {
+            entity.HasKey(e => e.LanguageId).HasName("Language_pkey");
+
+            entity.ToTable("Language");
+
+            entity.Property(e => e.LanguageId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.LanguageName).HasMaxLength(50);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.LanguageCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_role_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.LanguageEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_role_editedby");
+        });
+
+        modelBuilder.Entity<LanguageDatum>(entity =>
+        {
+            entity.HasKey(e => e.LanguageDataId).HasName("LanguageData_pkey");
+
+            entity.HasIndex(e => e.LanguageId, "idx_langdata_language");
+
+            entity.HasIndex(e => e.UserId, "idx_langdata_user");
+
+            entity.Property(e => e.LanguageDataId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.LanguageDatumCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .HasConstraintName("fk_languagedata_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.LanguageDatumEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .HasConstraintName("fk_languagedata_editedby");
+
+            entity.HasOne(d => d.Language).WithMany(p => p.LanguageData)
+                .HasForeignKey(d => d.LanguageId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_langdata_language");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.LanguageData)
+                .HasForeignKey(d => d.StatusId)
+                .HasConstraintName("fk_languagedata_status");
+
+            entity.HasOne(d => d.User).WithMany(p => p.LanguageDatumUsers)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("fk_langdata_user");
+        });
+
+        modelBuilder.Entity<LeaveEntitlement>(entity =>
+        {
+            entity.HasKey(e => e.LeaveEntitlementId).HasName("LeaveEntitlement_pkey");
+
+            entity.ToTable("LeaveEntitlement");
+
+            entity.Property(e => e.LeaveEntitlementId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.TotalAllocated).HasPrecision(4, 1);
+            entity.Property(e => e.TotalUsed).HasPrecision(4, 1);
+
+            entity.HasOne(d => d.Audit).WithMany(p => p.LeaveEntitlements)
+                .HasForeignKey(d => d.AuditId)
+                .HasConstraintName("fk_leaveentitlement_audit");
+
+            entity.HasOne(d => d.Emp).WithMany(p => p.LeaveEntitlements)
+                .HasForeignKey(d => d.EmpId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_leaveentitlement_user");
+
+            entity.HasOne(d => d.EmpType).WithMany(p => p.LeaveEntitlements)
+                .HasForeignKey(d => d.EmpTypeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_leaveentitlement_emptype");
+
+            entity.HasOne(d => d.LeaveType).WithMany(p => p.LeaveEntitlements)
+                .HasForeignKey(d => d.LeaveTypeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_leaveentitlement_leavetype");
+        });
+
+        modelBuilder.Entity<LeavePolicy>(entity =>
+        {
+            entity.HasKey(e => e.LeavePolicyId).HasName("LeavePolicy_pkey");
+
+            entity.ToTable("LeavePolicy");
+
+            entity.Property(e => e.LeavePolicyId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.IsCarryForward).HasDefaultValue(false);
+            entity.Property(e => e.IsMonthlyCredit).HasDefaultValue(false);
+            entity.Property(e => e.MaxCarryForwardInMonths).HasDefaultValue((short)0);
+            entity.Property(e => e.MonthlyCredit).HasPrecision(4, 1);
+            entity.Property(e => e.YearlyLeaveLimit).HasPrecision(4, 1);
+
+            entity.HasOne(d => d.Audit).WithMany(p => p.LeavePolicies)
+                .HasForeignKey(d => d.AuditId)
+                .HasConstraintName("fk_leavepolicy_audit");
+
+            entity.HasOne(d => d.EmpType).WithMany(p => p.LeavePolicies)
+                .HasForeignKey(d => d.EmpTypeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_leavepolicy_emptype");
+
+            entity.HasOne(d => d.LeaveType).WithMany(p => p.LeavePolicies)
+                .HasForeignKey(d => d.LeaveTypeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_leavepolicy_leavetype");
+        });
+
+        modelBuilder.Entity<LeaveTransaction>(entity =>
+        {
+            entity.HasKey(e => e.LeaveTransactionId).HasName("LeaveTransactions_pkey");
+
+            entity.Property(e => e.LeaveTransactionId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.LeaveReason).HasMaxLength(200);
+            entity.Property(e => e.NumberOfDays).HasPrecision(4, 1);
+
+            entity.HasOne(d => d.Audit).WithMany(p => p.LeaveTransactions)
+                .HasForeignKey(d => d.AuditId)
+                .HasConstraintName("fk_leavetransactions_audit");
+
+            entity.HasOne(d => d.Emp).WithMany(p => p.LeaveTransactionEmps)
+                .HasForeignKey(d => d.EmpId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_leavetransactions_user");
+
+            entity.HasOne(d => d.LeaveType).WithMany(p => p.LeaveTransactions)
+                .HasForeignKey(d => d.LeaveTypeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_leavetransactions_leavetype");
+
+            entity.HasOne(d => d.StatusChangedByNavigation).WithMany(p => p.LeaveTransactionStatusChangedByNavigations)
+                .HasForeignKey(d => d.StatusChangedBy)
+                .HasConstraintName("fk_leavetransactions_statuschangedby");
+        });
+
+        modelBuilder.Entity<LeaveType>(entity =>
+        {
+            entity.HasKey(e => e.LeaveTypeId).HasName("LeaveTypes_pkey");
+
+            entity.Property(e => e.LeaveTypeId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.LeaveTypeName).HasMaxLength(50);
+
+            entity.HasOne(d => d.Audit).WithMany(p => p.LeaveTypes)
+                .HasForeignKey(d => d.AuditId)
+                .HasConstraintName("fk_leavetypes_audit");
+        });
+
+        modelBuilder.Entity<MaritalDatum>(entity =>
+        {
+            entity.HasKey(e => e.MaritalInfoId).HasName("MaritalData_pkey");
+
+            entity.HasIndex(e => e.UserId, "idx_marital_user");
+
+            entity.Property(e => e.MaritalInfoId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.MaritalStatus).HasMaxLength(20);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.MaritalDatumCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_marital_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.MaritalDatumEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_marital_editedby");
+
+            entity.HasOne(d => d.User).WithMany(p => p.MaritalDatumUsers)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("fk_marital_user");
+        });
+
+        modelBuilder.Entity<MasterMetum>(entity =>
+        {
+            entity.HasKey(e => e.MasterId).HasName("MasterMeta_pkey");
+
+            entity.Property(e => e.MasterId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.ColumnId).HasMaxLength(50);
+            entity.Property(e => e.ColumnName).HasMaxLength(50);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.EndpointName).HasMaxLength(50);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.MasterName).HasMaxLength(50);
+        });
+
+        modelBuilder.Entity<MedicalDatum>(entity =>
+        {
+            entity.HasKey(e => e.MedicalId).HasName("MedicalData_pkey");
+
+            entity.HasIndex(e => e.UserId, "idx_medical_user");
+
+            entity.Property(e => e.MedicalId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.BloodGroup).HasMaxLength(20);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.EyePowerLeft).HasMaxLength(50);
+            entity.Property(e => e.EyePowerRight).HasMaxLength(50);
+            entity.Property(e => e.Height).HasPrecision(4, 1);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Weight).HasPrecision(5, 1);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.MedicalDatumCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_medical_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.MedicalDatumEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_medical_editedby");
+
+            entity.HasOne(d => d.User).WithMany(p => p.MedicalDatumUsers)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("fk_medical_user");
+        });
+
+        modelBuilder.Entity<Membership>(entity =>
+        {
+            entity.HasKey(e => e.MembershipId).HasName("Membership_pkey");
+
+            entity.ToTable("Membership");
+
+            entity.Property(e => e.MembershipId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.Category).HasMaxLength(100);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.MembershipNo).HasMaxLength(100);
+            entity.Property(e => e.Name).HasMaxLength(50);
+            entity.Property(e => e.Notes).HasMaxLength(500);
+            entity.Property(e => e.SubCategory).HasMaxLength(100);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.MembershipCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_membership_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.MembershipEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_membership_editedby");
+
+            entity.HasOne(d => d.StatusNavigation).WithMany(p => p.Memberships)
+                .HasForeignKey(d => d.StatusId)
+                .HasConstraintName("fk_membership_status");
+
+            entity.HasOne(d => d.User).WithMany(p => p.MembershipUsers)
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_membership_user");
+        });
+
+        modelBuilder.Entity<Menu>(entity =>
+        {
+            entity.HasKey(e => e.MenuId).HasName("Menu_pkey");
+
+            entity.ToTable("Menu");
+
+            entity.HasIndex(e => e.MenuParentId, "idx_menu_parent");
+
+            entity.Property(e => e.MenuId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.MenuName).HasMaxLength(100);
+            entity.Property(e => e.Path).HasMaxLength(255);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.MenuCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_role_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.MenuEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_role_editedby");
+
+            entity.HasOne(d => d.MenuParent).WithMany(p => p.InverseMenuParent)
+                .HasForeignKey(d => d.MenuParentId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_menu_parent");
+        });
+
+        modelBuilder.Entity<MenuTransaction>(entity =>
+        {
+            entity.HasKey(e => e.MenuTransactionId).HasName("MenuTransaction_pkey");
+
+            entity.ToTable("MenuTransaction");
+
+            entity.HasIndex(e => e.RoleId, "idx_menutr_role");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.MenuTransactionCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_role_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.MenuTransactionEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_role_editedby");
+
+            entity.HasOne(d => d.Menu).WithMany(p => p.MenuTransactions)
+                .HasForeignKey(d => d.MenuId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_menu");
+
+            entity.HasOne(d => d.Role).WithMany(p => p.MenuTransactions)
+                .HasForeignKey(d => d.RoleId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_menutr_role");
+        });
+
+        modelBuilder.Entity<Mrfmaster>(entity =>
+        {
+            entity.HasKey(e => e.Mrfid).HasName("MRFMaster_pkey");
+
+            entity.ToTable("MRFMaster");
+
+            entity.Property(e => e.Mrfid)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("MRFId");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Mrfnumber)
+                .HasMaxLength(50)
+                .HasColumnName("MRFNumber");
+            entity.Property(e => e.PositionName).HasMaxLength(200);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.MrfmasterCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("MRFMaster_CreatedBy_fkey");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.MrfmasterEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .HasConstraintName("MRFMaster_EditedBy_fkey");
+
+            entity.HasOne(d => d.RequestedByNavigation).WithMany(p => p.MrfmasterRequestedByNavigations)
+                .HasForeignKey(d => d.RequestedBy)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("MRFMaster_RequestedBy_fkey");
+        });
+
+        modelBuilder.Entity<MrfstatusHistory>(entity =>
+        {
+            entity.HasKey(e => e.HistoryId).HasName("MRFStatusHistory_pkey");
+
+            entity.ToTable("MRFStatusHistory");
+
+            entity.Property(e => e.HistoryId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.ActionDate).HasDefaultValueSql("now()");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Mrfid).HasColumnName("MRFId");
+
+            entity.HasOne(d => d.ApprovedByNavigation).WithMany(p => p.MrfstatusHistoryApprovedByNavigations)
+                .HasForeignKey(d => d.ApprovedBy)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("MRFStatusHistory_ApprovedBy_fkey");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.MrfstatusHistoryCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("MRFStatusHistory_CreatedBy_fkey");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.MrfstatusHistoryEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .HasConstraintName("MRFStatusHistory_EditedBy_fkey");
+
+            entity.HasOne(d => d.Mrf).WithMany(p => p.MrfstatusHistories)
+                .HasForeignKey(d => d.Mrfid)
+                .HasConstraintName("MRFStatusHistory_MRFId_fkey");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.MrfstatusHistories)
+                .HasForeignKey(d => d.StatusId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("MRFStatusHistory_StatusId_fkey");
+        });
+
+        modelBuilder.Entity<OffboardApproval>(entity =>
+        {
+            entity.HasKey(e => e.ApprovalId).HasName("OffboardApprovals_pkey");
+
+            entity.Property(e => e.ApprovalId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.ApproverRole).HasMaxLength(50);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.Decision)
+                .HasMaxLength(20)
+                .HasDefaultValueSql("'Pending'::character varying");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+        });
+
+        modelBuilder.Entity<PassportDatum>(entity =>
+        {
+            entity.HasKey(e => e.PassportId).HasName("PassportData_pkey");
+
+            entity.HasIndex(e => e.UserId, "idx_passport_user");
+
+            entity.Property(e => e.PassportId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.Ecnrstatus).HasColumnName("ECNRStatus");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Name).HasMaxLength(200);
+            entity.Property(e => e.PassportNumber).HasMaxLength(20);
+            entity.Property(e => e.PlaceOfIssue).HasMaxLength(50);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.PassportDatumCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_passport_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.PassportDatumEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_passport_editedby");
+
+            entity.HasOne(d => d.User).WithMany(p => p.PassportDatumUsers)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("fk_passport_user");
+        });
+
+        modelBuilder.Entity<PasswordResetToken>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PasswordResetTokens_pkey");
+
+            entity.Property(e => e.CompanyId).HasDefaultValueSql("gen_random_uuid()");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsUsed).HasDefaultValue(false);
+            entity.Property(e => e.Token).HasMaxLength(200);
+
+            entity.HasOne(d => d.Branch).WithMany(p => p.PasswordResetTokens)
+                .HasForeignKey(d => d.BranchId)
+                .HasConstraintName("FK_PasswordResetTokens_Branch");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.PasswordResetTokens)
+                .HasForeignKey(d => d.CompanyId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_PasswordResetTokens_Company");
+
+            entity.HasOne(d => d.User).WithMany(p => p.PasswordResetTokens)
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("PasswordResetTokens_UserId_fkey");
+        });
+
+        modelBuilder.Entity<Permission>(entity =>
+        {
+            entity.HasKey(e => e.PermissionId).HasName("Permissions_pkey");
+
+            entity.HasIndex(e => e.PermissionName, "Permissions_PermissionName_key").IsUnique();
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.PermissionName).HasMaxLength(200);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.PermissionCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_Permissions_CreatedBy");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.PermissionEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("FK_Permissions_EditedBy");
+        });
+
+        modelBuilder.Entity<PersonalDatum>(entity =>
+        {
+            entity.HasKey(e => e.PersonalId).HasName("PersonalData_pkey");
+
+            entity.HasIndex(e => e.UserId, "idx_personal_user");
+
+            entity.Property(e => e.PersonalId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CountryOfBirth).HasMaxLength(20);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.Dob).HasColumnName("DOB");
+            entity.Property(e => e.DomicileState).HasMaxLength(50);
+            entity.Property(e => e.HighQualification).HasMaxLength(150);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Name).HasMaxLength(150);
+            entity.Property(e => e.OfficialEmail).HasMaxLength(200);
+            entity.Property(e => e.PersonalEmail).HasMaxLength(200);
+            entity.Property(e => e.PlaceOfBirth).HasMaxLength(50);
+            entity.Property(e => e.Religion).HasMaxLength(20);
+            entity.Property(e => e.ShortName).HasMaxLength(50);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.PersonalDatumCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_personal_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.PersonalDatumEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_personal_editedby");
+
+            entity.HasOne(d => d.User).WithMany(p => p.PersonalDatumUsers)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("fk_personal_user");
+        });
+
+        modelBuilder.Entity<PreviousEmployment>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PreviousEmployment_pkey");
+
+            entity.ToTable("PreviousEmployment");
+
+            entity.Property(e => e.CompanyName).HasMaxLength(50);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.FunctionalArea).HasMaxLength(150);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Location).HasMaxLength(50);
+            entity.Property(e => e.Others).HasMaxLength(250);
+            entity.Property(e => e.StatusId).HasDefaultValue(3);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.PreviousEmploymentCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_prevemp_createdby");
+
+            entity.HasOne(d => d.Designation).WithMany(p => p.PreviousEmployments)
+                .HasForeignKey(d => d.DesignationId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_prevemp_designation");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.PreviousEmploymentEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_prevemp_editedby");
+
+            entity.HasOne(d => d.Role).WithMany(p => p.PreviousEmployments)
+                .HasForeignKey(d => d.RoleId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_prevemp_role");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.PreviousEmployments)
+                .HasForeignKey(d => d.StatusId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_employeefamily_status");
+
+            entity.HasOne(d => d.User).WithMany(p => p.PreviousEmploymentUsers)
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_prevemp_user");
+        });
+
+        modelBuilder.Entity<PunchModeMaster>(entity =>
+        {
+            entity.HasKey(e => e.PunchModeId).HasName("PunchModeMaster_pkey");
+
+            entity.ToTable("PunchModeMaster");
+
+            entity.HasIndex(e => e.CreatedBy, "IX_PunchModeMaster_CreatedBy");
+
+            entity.HasIndex(e => e.EditedBy, "IX_PunchModeMaster_EditedBy");
+
+            entity.HasIndex(e => e.PunchModeCode, "PunchModeMaster_PunchModeCode_key").IsUnique();
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.PunchModeCode).HasMaxLength(30);
+            entity.Property(e => e.PunchModeName).HasMaxLength(50);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.PunchModeMasterCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.PunchModeMasterEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<PunchTypeMaster>(entity =>
+        {
+            entity.HasKey(e => e.PunchTypeId).HasName("PunchTypeMaster_pkey");
+
+            entity.ToTable("PunchTypeMaster");
+
+            entity.HasIndex(e => e.CreatedBy, "IX_PunchTypeMaster_CreatedBy");
+
+            entity.HasIndex(e => e.EditedBy, "IX_PunchTypeMaster_EditedBy");
+
+            entity.HasIndex(e => e.PunchTypeCode, "PunchTypeMaster_PunchTypeCode_key").IsUnique();
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.IsEntry).HasDefaultValue(true);
+            entity.Property(e => e.PunchTypeCode).HasMaxLength(20);
+            entity.Property(e => e.PunchTypeName).HasMaxLength(50);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.PunchTypeMasterCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.PunchTypeMasterEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<QuarterMaster>(entity =>
+        {
+            entity.HasKey(e => e.Qid).HasName("QuarterMaster_pkey");
+
+            entity.ToTable("QuarterMaster");
+
+            entity.Property(e => e.Qid).HasColumnName("QId");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.EndMonth).HasMaxLength(20);
+            entity.Property(e => e.FromMonth).HasMaxLength(20);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Title).HasMaxLength(50);
+
+            entity.HasOne(d => d.Company).WithMany(p => p.QuarterMasters)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("fk_quartermaster_company");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.QuarterMasterCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_quartermaster_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.QuarterMasterEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_quartermaster_editedby");
+        });
+
+        modelBuilder.Entity<QuarterlyGoal>(entity =>
+        {
+            entity.HasKey(e => e.GoalId).HasName("QuarterlyGoals_pkey");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.GoalTitle).HasMaxLength(255);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Qid).HasColumnName("QId");
+            entity.Property(e => e.YearRange).HasMaxLength(20);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.QuarterlyGoalCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_quarterlygoals_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.QuarterlyGoalEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_quarterlygoals_editedby");
+
+            entity.HasOne(d => d.QidNavigation).WithMany(p => p.QuarterlyGoals)
+                .HasForeignKey(d => d.Qid)
+                .HasConstraintName("fk_quarterlygoals_quarter");
+        });
+
+        modelBuilder.Entity<QuarterlyReview>(entity =>
+        {
+            entity.HasKey(e => e.ReviewId).HasName("QuarterlyReviews_pkey");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Qid).HasColumnName("QId");
+            entity.Property(e => e.ReviewTitle).HasMaxLength(255);
+            entity.Property(e => e.YearRange).HasMaxLength(20);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.QuarterlyReviewCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_quarterlyreviews_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.QuarterlyReviewEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_quarterlyreviews_editedby");
+
+            entity.HasOne(d => d.QidNavigation).WithMany(p => p.QuarterlyReviews)
+                .HasForeignKey(d => d.Qid)
+                .HasConstraintName("fk_quarterlyreviews_quartermaster");
+        });
+
+        modelBuilder.Entity<RegularizationTypeMaster>(entity =>
+        {
+            entity.HasKey(e => e.RegularizationTypeId).HasName("RegularizationTypeMaster_pkey");
+
+            entity.ToTable("RegularizationTypeMaster");
+
+            entity.HasIndex(e => e.CreatedBy, "IX_RegularizationTypeMaster_CreatedBy");
+
+            entity.HasIndex(e => e.EditedBy, "IX_RegularizationTypeMaster_EditedBy");
+
+            entity.HasIndex(e => e.RegularizationTypeCode, "RegularizationTypeMaster_RegularizationTypeCode_key").IsUnique();
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.RegularizationTypeCode).HasMaxLength(40);
+            entity.Property(e => e.RegularizationTypeName).HasMaxLength(100);
+            entity.Property(e => e.RequiresHrapproval)
+                .HasDefaultValue(true)
+                .HasColumnName("RequiresHRApproval");
+            entity.Property(e => e.RequiresManagerApproval).HasDefaultValue(true);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.RegularizationTypeMasterCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.RegularizationTypeMasterEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<Reimbursement>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("Reimbursement_pkey");
+
+            entity.ToTable("Reimbursement");
+
+            entity.Property(e => e.Id).UseIdentityAlwaysColumn();
+            entity.Property(e => e.Amount).HasPrecision(18, 2);
+            entity.Property(e => e.BillDate).HasDefaultValueSql("CURRENT_DATE");
+            entity.Property(e => e.BillNo)
+                .HasMaxLength(100)
+                .HasDefaultValueSql("'N/A'::character varying");
+            entity.Property(e => e.BillPeriod).HasMaxLength(100);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.Description).HasMaxLength(500);
+            entity.Property(e => e.DocumentUpload).HasMaxLength(500);
+            entity.Property(e => e.Status)
+                .HasMaxLength(50)
+                .HasDefaultValueSql("'Pending'::character varying");
+
+            entity.HasOne(d => d.Branch).WithMany(p => p.Reimbursements)
+                .HasForeignKey(d => d.BranchId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_reimbursement_branch");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.Reimbursements)
+                .HasForeignKey(d => d.CompanyId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_reimbursement_company");
+
+            entity.HasOne(d => d.Employee).WithMany(p => p.Reimbursements)
+                .HasForeignKey(d => d.EmployeeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_reimbursement_user");
+
+            entity.HasOne(d => d.ReimbursementNavigation).WithMany(p => p.Reimbursements)
+                .HasForeignKey(d => d.ReimbursementId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_reimbursement_master");
+
+            entity.HasOne(d => d.Role).WithMany(p => p.Reimbursements)
+                .HasForeignKey(d => d.RoleId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_reimbursement_role");
+        });
+
+        modelBuilder.Entity<ReimbursementApproval>(entity =>
+        {
+            entity.HasKey(e => e.ReimbursementApprovalId).HasName("ReimbursementApproval_pkey");
+
+            entity.ToTable("ReimbursementApproval");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.Status)
+                .HasMaxLength(50)
+                .HasDefaultValueSql("'Pending'::character varying");
+
+            entity.HasOne(d => d.ApprovedByNavigation).WithMany(p => p.ReimbursementApprovalApprovedByNavigations)
+                .HasForeignKey(d => d.ApprovedBy)
+                .HasConstraintName("fk_reimb_approval_user");
+
+            entity.HasOne(d => d.Branch).WithMany(p => p.ReimbursementApprovals)
+                .HasForeignKey(d => d.BranchId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_reimb_approval_branch");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.ReimbursementApprovals)
+                .HasForeignKey(d => d.CompanyId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_reimb_approval_company");
+
+            entity.HasOne(d => d.Employee).WithMany(p => p.ReimbursementApprovalEmployees)
+                .HasForeignKey(d => d.EmployeeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_reimb_approval_employee");
+
+            entity.HasOne(d => d.Reimbursement).WithMany(p => p.ReimbursementApprovals)
+                .HasForeignKey(d => d.ReimbursementId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_reimb_approval_reimb");
+
+            entity.HasOne(d => d.Role).WithMany(p => p.ReimbursementApprovals)
+                .HasForeignKey(d => d.RoleId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_reimb_approval_role");
+        });
+
+        modelBuilder.Entity<ReimbursementMaster>(entity =>
+        {
+            entity.HasKey(e => e.ReimbursementId).HasName("ReimbursementMaster_pkey");
+
+            entity.ToTable("ReimbursementMaster");
+
+            entity.Property(e => e.Amount).HasPrecision(18, 2);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.Description).HasMaxLength(255);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.ReimbursementName).HasMaxLength(100);
+
+            entity.HasOne(d => d.Branch).WithMany(p => p.ReimbursementMasters)
+                .HasForeignKey(d => d.BranchId)
+                .HasConstraintName("fk_reimbursement_branch");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.ReimbursementMasters)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("fk_reimbursement_company");
+
+            entity.HasOne(d => d.User).WithMany(p => p.ReimbursementMasters)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("fk_reimbursement_user");
+        });
+
+        modelBuilder.Entity<Role>(entity =>
+        {
+            entity.HasKey(e => e.RoleId).HasName("Role_pkey");
+
+            entity.ToTable("Role");
+
+            entity.Property(e => e.RoleId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.RoleName).HasMaxLength(50);
+
+            entity.HasOne(d => d.Company).WithMany(p => p.Roles)
+                .HasForeignKey(d => d.CompanyId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_role_company");
+        });
+
+        modelBuilder.Entity<RolePermission>(entity =>
+        {
+            entity.HasKey(e => e.RolePermissionId).HasName("RolePermissions_pkey");
+
+            entity.HasIndex(e => new { e.RoleId, e.PermissionId }, "RolePermissions_RoleId_PermissionId_key").IsUnique();
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.RolePermissionCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_RolePermissions_CreatedBy");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.RolePermissionEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("FK_RolePermissions_EditedBy");
+
+            entity.HasOne(d => d.Permission).WithMany(p => p.RolePermissions)
+                .HasForeignKey(d => d.PermissionId)
+                .HasConstraintName("FK_RolePermissions_Permission");
+
+            entity.HasOne(d => d.Role).WithMany(p => p.RolePermissions)
+                .HasForeignKey(d => d.RoleId)
+                .HasConstraintName("FK_RolePermissions_Role");
+        });
+
+        modelBuilder.Entity<Shift>(entity =>
+        {
+            entity.HasKey(e => e.ShiftId).HasName("Shifts_pkey");
+
+            entity.ToTable("Shift");
+
+            entity.HasIndex(e => e.ShiftCode, "Shifts_ShiftCode_key").IsUnique();
+
+            entity.Property(e => e.ShiftId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.BreakMinutes).HasDefaultValue((short)60);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.CrossMidnight).HasDefaultValue(false);
+            entity.Property(e => e.EndTime).HasPrecision(4, 2);
+            entity.Property(e => e.GraceInMinutes).HasDefaultValue((short)0);
+            entity.Property(e => e.GraceOutMinutes).HasDefaultValue((short)0);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.MaxHours)
+                .HasPrecision(4, 2)
+                .HasDefaultValueSql("12.00");
+            entity.Property(e => e.MinHours)
+                .HasPrecision(4, 2)
+                .HasDefaultValueSql("6.00");
+            entity.Property(e => e.ShiftCode).HasMaxLength(30);
+            entity.Property(e => e.ShiftName).HasMaxLength(100);
+            entity.Property(e => e.ShiftTypeId).HasDefaultValue(1);
+            entity.Property(e => e.StartTime).HasPrecision(4, 2);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.ShiftCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_shift_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.ShiftEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .HasConstraintName("fk_shift_editedby");
+
+            entity.HasOne(d => d.ShiftType).WithMany(p => p.Shifts)
+                .HasForeignKey(d => d.ShiftTypeId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_shift_shifttype");
+        });
+
+        modelBuilder.Entity<ShiftType>(entity =>
+        {
+            entity.HasKey(e => e.ShiftTypeId).HasName("ShiftType_pkey");
+
+            entity.ToTable("ShiftType");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.ShiftTypeName).HasMaxLength(200);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.ShiftTypeCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.ShiftTypeEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .HasConstraintName("fk_editedby");
+        });
+
+        modelBuilder.Entity<State>(entity =>
+        {
+            entity.HasKey(e => e.StateId).HasName("State_pkey");
+
+            entity.ToTable("State");
+
+            entity.Property(e => e.StateId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.StateName).HasMaxLength(50);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.StateCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_role_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.StateEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_role_editedby");
+        });
+
+        modelBuilder.Entity<Status>(entity =>
+        {
+            entity.HasKey(e => e.StatusId).HasName("Status_pkey");
+
+            entity.ToTable("Status");
+
+            entity.Property(e => e.StatusId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.StatusAction).HasMaxLength(50);
+        });
+
+        modelBuilder.Entity<Team>(entity =>
+        {
+            entity.HasKey(e => e.TeamId).HasName("Teams_pkey");
+
+            entity.Property(e => e.TeamId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.TeamName).HasMaxLength(50);
+
+            entity.HasOne(d => d.Company).WithMany(p => p.Teams)
+                .HasForeignKey(d => d.CompanyId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_role_company");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.TeamCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_role_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.TeamEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_role_editedby");
+        });
+
+        modelBuilder.Entity<User>(entity =>
+        {
+            entity.HasKey(e => e.UserId).HasName("Users_pkey");
+
+            entity.HasIndex(e => e.Email, "Users_Email_key").IsUnique();
+
+            entity.HasIndex(e => e.BranchId, "idx_users_branch");
+
+            entity.HasIndex(e => e.DepartmentId, "idx_users_department");
+
+            entity.HasIndex(e => e.DesignationId, "idx_users_designation");
+
+            entity.HasIndex(e => e.ReportingTo, "idx_users_reporting");
+
+            entity.HasIndex(e => e.RoleId, "idx_users_role");
+
+            entity.HasIndex(e => e.ShiftId, "idx_users_shift");
+
+            entity.HasIndex(e => e.TeamId, "idx_users_team");
+
+            entity.HasIndex(e => e.WeekScheduleId, "idx_users_week");
+
+            entity.Property(e => e.UserId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.Email).HasMaxLength(200);
+            entity.Property(e => e.EmployeeCode).HasMaxLength(10);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.IsConfirmed).HasDefaultValue(false);
+            entity.Property(e => e.IsProbation).HasDefaultValue(false);
+            entity.Property(e => e.Password).HasMaxLength(200);
+            entity.Property(e => e.ProfileImage).HasMaxLength(500);
+            entity.Property(e => e.UserName).HasMaxLength(200);
+
+            entity.HasOne(d => d.Branch).WithMany(p => p.Users)
+                .HasForeignKey(d => d.BranchId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_users_branch");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.Users)
+                .HasForeignKey(d => d.CompanyId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_company");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.InverseCreatedByNavigation)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_users_createdby");
+
+            entity.HasOne(d => d.Department).WithMany(p => p.Users)
+                .HasForeignKey(d => d.DepartmentId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_users_department");
+
+            entity.HasOne(d => d.Designation).WithMany(p => p.Users)
+                .HasForeignKey(d => d.DesignationId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_users_designation");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.InverseEditedByNavigation)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_users_editedby");
+
+            entity.HasOne(d => d.EmpType).WithMany(p => p.Users)
+                .HasForeignKey(d => d.EmpTypeId)
+                .HasConstraintName("fk_users_emptype");
+
+            entity.HasOne(d => d.ReportingToNavigation).WithMany(p => p.InverseReportingToNavigation)
+                .HasForeignKey(d => d.ReportingTo)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_users_reporting");
+
+            entity.HasOne(d => d.Role).WithMany(p => p.Users)
+                .HasForeignKey(d => d.RoleId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_users_role");
+
+            entity.HasOne(d => d.Shift).WithMany(p => p.Users)
+                .HasForeignKey(d => d.ShiftId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_users_shift");
+
+            entity.HasOne(d => d.Team).WithMany(p => p.Users)
+                .HasForeignKey(d => d.TeamId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_users_team");
+
+            entity.HasOne(d => d.WeekSchedule).WithMany(p => p.Users)
+                .HasForeignKey(d => d.WeekScheduleId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_users_week");
+        });
+
+        modelBuilder.Entity<WeekSchedule>(entity =>
+        {
+            entity.HasKey(e => e.WeekScheduleId).HasName("WeekSchedule_pkey");
+
+            entity.ToTable("WeekSchedule");
+
+            entity.Property(e => e.WeekScheduleId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.EndDay).HasMaxLength(20);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.ScheduleName).HasMaxLength(50);
+            entity.Property(e => e.StartDay).HasMaxLength(20);
+        });
+        modelBuilder.HasSequence("Reason_ReasonId_seq");
+        modelBuilder.HasSequence("reimbursement_approval_id_seq");
+
+        OnModelCreatingPartial(modelBuilder);
+    }
+
+    partial void OnModelCreatingPartial(ModelBuilder modelBuilder);
+}

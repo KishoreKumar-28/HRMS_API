@@ -2331,6 +2331,8 @@ public partial class HRMSDbContext : DbContext
 
             entity.ToTable("ReimbursementApproval");
 
+            entity.Property(e => e.ReimbursementApprovalId).ValueGeneratedNever();
+            entity.Property(e => e.Comments).HasMaxLength(500);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.Status)
                 .HasMaxLength(50)

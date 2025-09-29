@@ -1,0 +1,51 @@
+﻿using System;
+using System.Collections.Generic;
+
+namespace HRMS_API.Models.Entity;
+
+public partial class Status
+{
+    public int StatusId { get; set; }
+
+    public string StatusAction { get; set; } = null!;
+
+    public DateTime? CreatedAt { get; set; }
+
+    public DateTime? EditedAt { get; set; }
+
+    public int? CreatedBy { get; set; }
+
+    public int? EditedBy { get; set; }
+
+    public bool IsActive { get; set; }
+
+    public virtual ICollection<CandidateScreening> CandidateScreenings { get; set; } = new List<CandidateScreening>();
+
+    public virtual ICollection<CertificationCourse> CertificationCourses { get; set; } = new List<CertificationCourse>();
+
+    public virtual ICollection<CoreSkill> CoreSkills { get; set; } = new List<CoreSkill>();
+
+    public virtual ICollection<EmployeeAchievement> EmployeeAchievements { get; set; } = new List<EmployeeAchievement>();
+
+    public virtual ICollection<EmployeeBankInfo> EmployeeBankInfos { get; set; } = new List<EmployeeBankInfo>();
+
+    public virtual ICollection<EmployeeFamily> EmployeeFamilies { get; set; } = new List<EmployeeFamily>();
+
+    public virtual ICollection<EmployeeOtherCourse> EmployeeOtherCourses { get; set; } = new List<EmployeeOtherCourse>();
+
+    public virtual ICollection<EmployeeQualification> EmployeeQualifications { get; set; } = new List<EmployeeQualification>();
+
+    public virtual ICollection<EmployeeReference> EmployeeReferences { get; set; } = new List<EmployeeReference>();
+
+    public virtual ICollection<GoalKra> GoalKras { get; set; } = new List<GoalKra>();
+
+    public virtual ICollection<Interview> Interviews { get; set; } = new List<Interview>();
+
+    public virtual ICollection<LanguageDatum> LanguageData { get; set; } = new List<LanguageDatum>();
+
+    public virtual ICollection<Membership> Memberships { get; set; } = new List<Membership>();
+
+    public virtual ICollection<MrfstatusHistory> MrfstatusHistories { get; set; } = new List<MrfstatusHistory>();
+
+    public virtual ICollection<PreviousEmployment> PreviousEmployments { get; set; } = new List<PreviousEmployment>();
+}
