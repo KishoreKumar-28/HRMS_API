@@ -272,6 +272,21 @@ namespace HRMS_API.Controllers.UserManagement
             var profile = await _userManagementService.GetEmployeeProfileAsync(userId);
             return Ok(profile);
         }
+        [HttpGet("educational-details")]
+        [Authorize]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetEmployeeEducationDetails(CancellationToken ct)
+        {
+           
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
+
+            var result = await _userManagementService.GetEmployeeEducationDetailsAsync(userId, ct);
+            return Ok(result);
+        }
     }
 
 }

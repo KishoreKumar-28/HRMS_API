@@ -245,6 +245,8 @@ namespace HRMS_API.Extensions
 
             services.AddScoped<IAttendanceService, AttendanceService>();
             services.AddScoped<IAttendanceRepository, AttendanceRepository>();
+            services.AddScoped<IEmployeePreOfferDocumentData, EmployeePreOfferDocumentRepo>();
+            services.AddScoped<IEmployeePreOfferDocumentService, EmployeePreOfferDocumentService>();
 
             return services;
         }

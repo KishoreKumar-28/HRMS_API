@@ -1,4 +1,5 @@
-﻿using System;
+﻿using HRMS_Domain.Models.DTOs.CertificationCourse;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
@@ -866,4 +867,12 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
 
     #endregion
+
+    public class EmployeeEducationDetailsDto
+    {
+        public IEnumerable<EmployeeQualificationDto> Qualifications { get; set; }
+        public IEnumerable<EmployeeOtherCourseDto> OtherCourses { get; set; }
+        public IEnumerable<CertificationCourseGetDto> CertificationCourses { get; set; }
+    }
+
 }

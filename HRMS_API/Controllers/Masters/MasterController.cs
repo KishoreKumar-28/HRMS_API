@@ -1409,11 +1409,11 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> DeleteMenuTransaction([FromQuery] long id, CancellationToken ct)
+        public async Task<IActionResult> DeleteMenuTransaction([FromQuery] short roleid, CancellationToken ct)
         {
-            if (id <= 0)
+            if (roleid <= 0)
             {
-                AppLogger.Warn($"Invalid menu transaction Id={id} for delete.");
+                AppLogger.Warn($"Invalid menu transaction Id={roleid} for delete.");
                 return BadRequest("Id must be greater than 0.");
             }
 
@@ -1423,16 +1423,16 @@ namespace HRMS_API.Controllers.Masters
                 return Unauthorized("Invalid or missing User ID in token.");
             }
 
-            AppLogger.Info($"Deleting menu transaction Id={id} by UserId={userId}");
-            var deleted = await _masterService.DeleteMenuTransactionAsync(id, userId, ct);
+            AppLogger.Info($"Deleting menu transaction Id={roleid} by UserId={userId}");
+            var deleted = await _masterService.DeleteMenuTransactionsByRoleAsync(roleid, userId, ct);
 
             if (!deleted)
             {
-                AppLogger.Warn($"Menu transaction Id={id} not found for delete.");
+                AppLogger.Warn($"Menu transaction Id={roleid} not found for delete.");
                 return NotFound();
             }
 
-            AppLogger.Info($"Menu transaction Id={id} deleted successfully by UserId={userId}");
+            AppLogger.Info($"Menu transaction Id={roleid} deleted successfully by UserId={userId}");
             return NoContent();
         }
 
