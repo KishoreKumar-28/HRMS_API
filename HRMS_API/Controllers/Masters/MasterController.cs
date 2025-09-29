@@ -1,12 +1,17 @@
 ﻿using HRMS_Application.Interfaces.Masters;
+using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.Masters;
+using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using System.Security;
 using System.Security.Claims;
 using static HRMS_Infrastructure.Repository.Masters.MasterRepo;
 
@@ -18,21 +23,26 @@ namespace HRMS_API.Controllers.Masters
     {
         private readonly IMasterService _masterService;
         private readonly CurrentUserAccessor _user;
-
-        public MasterController(IMasterService roleService, CurrentUserAccessor user)
+        private readonly PermissionSettings _options;
+        public MasterController(IMasterService roleService, CurrentUserAccessor user, IOptions<PermissionSettings> options)
         {
             _masterService = roleService;
             _user = user;
+            _options = options.Value;
         }
+        /// <summary>
+        /// Get Roles for dropdown and Super Admin
+        /// </summary>
         [Authorize]
         [HttpGet("Roles")]
+       
         public async Task<ActionResult<PagedResult<RoleDto>>> GetRoles(
-    [FromQuery] short? id,
-    [FromQuery] string? name,
-    [FromQuery] int? pageNo,
-    [FromQuery] int? pageSize,
-    CancellationToken ct)
-        {
+        [FromQuery] short? id,
+        [FromQuery] string? name,
+        [FromQuery] int? pageNo,
+        [FromQuery] int? pageSize,
+        CancellationToken ct)
+            {
             AppLogger.Info($"Fetching Roles. Id={id}, Name={name}, PageNo={pageNo}, PageSize={pageSize}");
 
             var companyIdClaim = User.FindFirst("companyid")?.Value;
@@ -62,9 +72,16 @@ namespace HRMS_API.Controllers.Masters
         }
 
 
-
+        /// <summary>
+        /// Add Roles by Super Admin
+        /// </summary>
         [Authorize]
         [HttpPost("Roles")]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> AddRole([FromQuery] string roleName, CancellationToken ct)
         {
             AppLogger.Info($"Adding new Role: {roleName}");
@@ -80,6 +97,8 @@ namespace HRMS_API.Controllers.Masters
                 AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
             }
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
 
             var companyIdClaim = User.FindFirst("companyid")?.Value;
             if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
@@ -92,9 +111,16 @@ namespace HRMS_API.Controllers.Masters
             AppLogger.Info($"Role '{roleName}' added successfully by UserId={userId}.");
             return StatusCode(StatusCodes.Status201Created);
         }
-
+        /// <summary>
+        /// Update Roles by Super Admin
+        /// </summary>
         [Authorize]
         [HttpPut("Roles")]
+        [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateRole([FromQuery] short id, [FromQuery] string roleName, CancellationToken ct)
         {
             AppLogger.Info($"Updating Role Id={id}, NewName={roleName}");
@@ -110,6 +136,8 @@ namespace HRMS_API.Controllers.Masters
                 AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
             }
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
 
             var companyIdClaim = User.FindFirst("companyid")?.Value;
             if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
@@ -128,9 +156,16 @@ namespace HRMS_API.Controllers.Masters
             AppLogger.Info($"Role Id={id} updated successfully by UserId={userId}.");
             return Ok();
         }
-
+        /// <summary>
+        /// Delete Roles by Super Admin
+        /// </summary>
         [Authorize]
         [HttpDelete("Roles")]
+        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> DeleteRole([FromQuery] short id, CancellationToken ct)
         {
             AppLogger.Info($"Deleting Role Id={id}");
@@ -146,6 +181,8 @@ namespace HRMS_API.Controllers.Masters
                 AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
             }
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
 
             var deleted = await _masterService.DeleteRoleAsync(id, userId, ct);
             if (!deleted)
@@ -157,15 +194,23 @@ namespace HRMS_API.Controllers.Masters
             AppLogger.Info($"Role Id={id} soft-deleted successfully by UserId={userId}.");
             return NoContent();
         }
-
+        /// <summary>
+        /// Get certificate by Own User as well as HR use
+        /// </summary>
         [Authorize]
         [HttpGet("countries")]
+        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+      
         public async Task<ActionResult<PagedResult<Country>>> GetCountries(
-      [FromQuery] short? id,
-      [FromQuery] string? name,
-      [FromQuery] int? pageNo,
-      [FromQuery] int? pageSize,
-      CancellationToken ct)
+          [FromQuery] short? id,
+          [FromQuery] string? name,
+          [FromQuery] int? pageNo,
+          [FromQuery] int? pageSize,
+          CancellationToken ct)
         {
             AppLogger.Info($"Fetching Countries. Id={id}, Name={name}, PageNo={pageNo}, PageSize={pageSize}");
 
@@ -179,8 +224,15 @@ namespace HRMS_API.Controllers.Masters
             return Ok(countries);
         }
 
-
+        /// <summary>
+        /// Add Countries by SuperAdmin
+        /// </summary>
         [HttpPost("countries")]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> AddCountry([FromQuery] string countryName, CancellationToken ct)
         {
             AppLogger.Info($"Adding new Country: {countryName}");
@@ -196,13 +248,21 @@ namespace HRMS_API.Controllers.Masters
                 AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
             }
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
 
             await _masterService.AddCountryAsync(countryName, userId, ct);
             AppLogger.Info($"Country '{countryName}' added successfully by UserId={userId}.");
             return StatusCode(StatusCodes.Status201Created);
         }
-
+        /// <summary>
+        /// Update countries by Super Admin
+        /// </summary>
         [HttpPut("countries")]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateCountry([FromQuery] short id, [FromQuery] string countryName, CancellationToken ct)
         {
             AppLogger.Info($"Updating Country Id={id}, NewName={countryName}");
@@ -218,6 +278,8 @@ namespace HRMS_API.Controllers.Masters
                 AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
             }
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
 
             var result = await _masterService.UpdateCountryAsync(id, countryName, userId, ct);
             if (!result)
@@ -229,8 +291,15 @@ namespace HRMS_API.Controllers.Masters
             AppLogger.Info($"Country Id={id} updated successfully by UserId={userId}.");
             return Ok("Country updated successfully.");
         }
-
+        /// <summary>
+        /// Delete Countries by Super Admin
+        /// </summary>
         [HttpDelete("countries")]
+        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> DeleteCountry([FromQuery] short id, CancellationToken ct)
         {
             AppLogger.Info($"Deleting Country Id={id}");
@@ -246,6 +315,8 @@ namespace HRMS_API.Controllers.Masters
                 AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
             }
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
 
             var deleted = await _masterService.DeleteCountryAsync(id, userId, ct);
             if (!deleted)
@@ -258,14 +329,21 @@ namespace HRMS_API.Controllers.Masters
             return NoContent();
         }
 
+        /// <summary>
+        /// Get all states with optional filters and pagination
+        /// </summary>
         [Authorize]
         [HttpGet("states")]
+        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<PagedResult<State>>> GetStates(
-     [FromQuery] short? id,
-     [FromQuery] string? name,
-     [FromQuery] int? pageNo,
-     [FromQuery] int? pageSize,
-     CancellationToken ct)
+            [FromQuery] short? id,
+            [FromQuery] string? name,
+            [FromQuery] int? pageNo,
+            [FromQuery] int? pageSize,
+            CancellationToken ct)
         {
             AppLogger.Info($"Fetching States. Id={id}, Name={name}, PageNo={pageNo}, PageSize={pageSize}");
 
@@ -274,7 +352,7 @@ namespace HRMS_API.Controllers.Masters
             if (!states.Items.Any())
             {
                 AppLogger.Warn("No states found for the given criteria.");
-                return Ok(states); // return empty PagedResult
+                return Ok(states);
             }
 
             AppLogger.Debug($"Fetched {states.Items.Count()} state record(s). TotalCount={states.TotalCount}");
@@ -282,201 +360,205 @@ namespace HRMS_API.Controllers.Masters
             return Ok(states);
         }
 
+        /// <summary>
+        /// Add a new state (SuperAdmin only)
+        /// </summary>
         [Authorize]
         [HttpPost("states")]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> AddState([FromQuery] string stateName, CancellationToken ct)
         {
             AppLogger.Info($"Adding new State: {stateName}");
 
             if (string.IsNullOrEmpty(stateName))
-            {
-                AppLogger.Warn("StateName is null or empty.");
                 return BadRequest("StateName should not be null or empty.");
-            }
 
             if (!int.TryParse(_user.UserId, out int userId))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
-            }
+
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
 
             await _masterService.AddStateAsync(stateName, userId, ct);
-            AppLogger.Info($"State '{stateName}' added successfully by UserId={userId}.");
             return StatusCode(StatusCodes.Status201Created);
         }
 
+        /// <summary>
+        /// Update state by Id (SuperAdmin only)
+        /// </summary>
         [Authorize]
         [HttpPut("states")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateState([FromQuery] short id, [FromQuery] string stateName, CancellationToken ct)
         {
-            AppLogger.Info($"Updating State Id={id}, NewName={stateName}");
-
             if (string.IsNullOrWhiteSpace(stateName))
-            {
-                AppLogger.Warn("StateName is null or empty.");
                 return BadRequest("StateName should not be null or empty.");
-            }
 
             if (!int.TryParse(_user.UserId, out int userId))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
-            }
+
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
 
             var result = await _masterService.UpdateStateAsync(id, stateName, userId, ct);
-            if (!result)
-            {
-                AppLogger.Warn($"State Id={id} not found for update.");
-                return NotFound();
-            }
+            if (!result) return NotFound($"State with Id={id} not found.");
 
-            AppLogger.Info($"State Id={id} updated successfully by UserId={userId}.");
-            return Ok();
+            return Ok("State updated successfully.");
         }
 
+        /// <summary>
+        /// Delete state by Id (SuperAdmin only, soft delete)
+        /// </summary>
         [Authorize]
         [HttpDelete("states")]
+        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> DeleteState([FromQuery] short id, CancellationToken ct)
         {
-            AppLogger.Info($"Deleting State Id={id}");
-
             if (id <= 0)
-            {
-                AppLogger.Warn("Invalid State Id for deletion.");
                 return BadRequest("Id must be greater than 0.");
-            }
 
             if (!int.TryParse(_user.UserId, out int userId))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
-            }
+
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
 
             var deleted = await _masterService.DeleteStateAsync(id, userId, ct);
-            if (!deleted)
-            {
-                AppLogger.Warn($"State Id={id} not found for deletion.");
-                return NotFound();
-            }
+            if (!deleted) return NotFound($"State with Id={id} not found.");
 
-            AppLogger.Info($"State Id={id} soft-deleted successfully by UserId={userId}.");
             return NoContent();
         }
-
+        /// <summary>
+        /// Get all cities with optional filters and pagination
+        /// </summary>
         [Authorize]
         [HttpGet("cities")]
+        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<PagedResult<City>>> GetCities(
-     [FromQuery] short? id,
-     [FromQuery] string? name,
-     [FromQuery] int? pageNo,
-     [FromQuery] int? pageSize,
-     CancellationToken ct)
+            [FromQuery] short? id,
+            [FromQuery] string? name,
+            [FromQuery] int? pageNo,
+            [FromQuery] int? pageSize,
+            CancellationToken ct)
         {
             AppLogger.Info($"Fetching Cities. Id={id}, Name={name}, PageNo={pageNo}, PageSize={pageSize}");
 
             var cities = await _masterService.GetCitiesAsync(id, name, pageNo, pageSize, ct);
 
             if (!cities.Items.Any())
-            {
-                AppLogger.Warn("No cities found for the given criteria.");
-                return Ok(cities); // return empty paged result
-            }
-
-            AppLogger.Debug($"Fetched {cities.Items.Count()} city record(s). TotalCount={cities.TotalCount}");
+                return Ok(cities);
 
             return Ok(cities);
         }
 
-
+        /// <summary>
+        /// Add a new city (SuperAdmin only)
+        /// </summary>
         [Authorize]
         [HttpPost("cities")]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> AddCity([FromQuery] string cityName, CancellationToken ct)
         {
-            AppLogger.Info($"Adding new City: {cityName}");
-
             if (string.IsNullOrEmpty(cityName))
-            {
-                AppLogger.Warn("CityName is null or empty.");
                 return BadRequest("CityName should not be null or empty.");
-            }
 
             if (!int.TryParse(_user.UserId, out int userId))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
-            }
+
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
 
             await _masterService.AddCityAsync(cityName, userId, ct);
-            AppLogger.Info($"City '{cityName}' added successfully by UserId={userId}.");
             return StatusCode(StatusCodes.Status201Created);
         }
 
+        /// <summary>
+        /// Update city by Id (SuperAdmin only)
+        /// </summary>
         [Authorize]
         [HttpPut("cities")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateCity([FromQuery] short id, [FromQuery] string cityName, CancellationToken ct)
         {
-            AppLogger.Info($"Updating City Id={id}, NewName={cityName}");
-
             if (string.IsNullOrWhiteSpace(cityName))
-            {
-                AppLogger.Warn("CityName is null or empty.");
                 return BadRequest("CityName should not be null or empty.");
-            }
 
             if (!int.TryParse(_user.UserId, out int userId))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
-            }
+
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
 
             var result = await _masterService.UpdateCityAsync(id, cityName, userId, ct);
-            if (!result)
-            {
-                AppLogger.Warn($"City Id={id} not found for update.");
-                return NotFound();
-            }
+            if (!result) return NotFound($"City with Id={id} not found.");
 
-            AppLogger.Info($"City Id={id} updated successfully by UserId={userId}.");
-            return Ok();
+            return Ok("City updated successfully.");
         }
 
+        /// <summary>
+        /// Delete city by Id (SuperAdmin only, soft delete)
+        /// </summary>
         [Authorize]
         [HttpDelete("cities")]
+        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> DeleteCity([FromQuery] short id, CancellationToken ct)
         {
-            AppLogger.Info($"Deleting City Id={id}");
-
             if (id <= 0)
-            {
-                AppLogger.Warn("Invalid City Id for deletion.");
                 return BadRequest("Id must be greater than 0.");
-            }
 
             if (!int.TryParse(_user.UserId, out int userId))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
-            }
+
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
 
             var deleted = await _masterService.DeleteCityAsync(id, userId, ct);
-            if (!deleted)
-            {
-                AppLogger.Warn($"City Id={id} not found for deletion.");
-                return NotFound();
-            }
+            if (!deleted) return NotFound($"City with Id={id} not found.");
 
-            AppLogger.Info($"City Id={id} soft-deleted successfully by UserId={userId}.");
             return NoContent();
         }
 
+        /// <summary>
+        /// Get departments by CompanyId, filterable by Id or Name
+        /// </summary>
         [Authorize]
         [HttpGet("departments")]
+        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<PagedResult<Department>>> GetDepartments(
-     [FromQuery] short? id,
-     [FromQuery] string? name,
-     [FromQuery] int? pageNo,
-     [FromQuery] int? pageSize,
-     CancellationToken ct)
+            [FromQuery] short? id,
+            [FromQuery] string? name,
+            [FromQuery] int? pageNo,
+            [FromQuery] int? pageSize,
+            CancellationToken ct)
         {
             AppLogger.Info($"Fetching Departments. Id={id}, Name={name}, PageNo={pageNo}, PageSize={pageSize}");
 
@@ -490,623 +572,645 @@ namespace HRMS_API.Controllers.Masters
             var departments = await _masterService.GetDepartmentsAsync(companyId, id, name, pageNo, pageSize, ct);
 
             if (!departments.Items.Any())
-            {
                 AppLogger.Warn("No departments found for the given criteria.");
-                return Ok(departments); // return empty paged result
-            }
-
-            AppLogger.Debug($"Fetched {departments.Items.Count()} department record(s). TotalCount={departments.TotalCount}");
+            else
+                AppLogger.Debug($"Fetched {departments.Items.Count()} department record(s). TotalCount={departments.TotalCount}");
 
             return Ok(departments);
         }
 
+        /// <summary>
+        /// Add a new Department (SuperAdmin only)
+        /// </summary>
         [HttpPost("departments")]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> AddDepartment([FromQuery] string departmentName, CancellationToken ct)
         {
             AppLogger.Info($"Adding new Department: {departmentName}");
 
             if (string.IsNullOrEmpty(departmentName))
-            {
-                AppLogger.Warn("DepartmentName is null or empty.");
                 return BadRequest("DepartmentName should not be null or empty.");
-            }
 
             if (!int.TryParse(_user.UserId, out int userId))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
-            }
+
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
 
             var companyIdClaim = User.FindFirst("companyid")?.Value;
             if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
-            {
-                AppLogger.Warn("Invalid or missing Company ID in token.");
                 return Unauthorized("Invalid or missing Company ID in token.");
-            }
 
             await _masterService.AddDepartmentAsync(companyId, departmentName, userId, ct);
-            AppLogger.Info($"Department '{departmentName}' added successfully by UserId={userId}.");
             return StatusCode(StatusCodes.Status201Created);
         }
 
+        /// <summary>
+        /// Update an existing Department
+        /// </summary>
         [HttpPut("departments")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateDepartment([FromQuery] short id, [FromQuery] string departmentName, CancellationToken ct)
         {
-            AppLogger.Info($"Updating Department Id={id}, NewName={departmentName}");
-
             if (string.IsNullOrWhiteSpace(departmentName))
-            {
-                AppLogger.Warn("DepartmentName is null or empty.");
                 return BadRequest("DepartmentName should not be null or empty.");
-            }
 
             if (!int.TryParse(_user.UserId, out int userId))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
-            }
+
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
 
             var companyIdClaim = User.FindFirst("companyid")?.Value;
             if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
-            {
-                AppLogger.Warn("Invalid or missing Company ID in token.");
                 return Unauthorized("Invalid or missing Company ID in token.");
-            }
 
             var result = await _masterService.UpdateDepartmentAsync(companyId, id, departmentName, userId, ct);
             if (!result)
-            {
-                AppLogger.Warn($"Department Id={id} not found for update.");
                 return NotFound();
-            }
 
-            AppLogger.Info($"Department Id={id} updated successfully by UserId={userId}.");
-            return Ok();
+            return Ok("Department updated successfully.");
         }
 
+        /// <summary>
+        /// Soft delete a Department
+        /// </summary>
         [HttpDelete("departments")]
+        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> DeleteDepartment([FromQuery] short id, CancellationToken ct)
         {
-            AppLogger.Info($"Deleting Department Id={id}");
-
             if (id <= 0)
-            {
-                AppLogger.Warn("Invalid Department Id for deletion.");
                 return BadRequest("Id must be greater than 0.");
-            }
 
             if (!int.TryParse(_user.UserId, out int userId))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
-            }
+
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
 
             var companyIdClaim = User.FindFirst("companyid")?.Value;
             if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
-            {
-                AppLogger.Warn("Invalid or missing Company ID in token.");
                 return Unauthorized("Invalid or missing Company ID in token.");
-            }
 
             var deleted = await _masterService.DeleteDepartmentAsync(companyId, id, userId, ct);
             if (!deleted)
-            {
-                AppLogger.Warn($"Department Id={id} not found for deletion.");
                 return NotFound();
-            }
 
-            AppLogger.Info($"Department Id={id} soft-deleted successfully by UserId={userId}.");
             return NoContent();
         }
 
+        /// <summary>
+        /// Get designations by CompanyId, filterable by Id or Name
+        /// </summary>
         [Authorize]
         [HttpGet("designations")]
+        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<PagedResult<Designation>>> GetDesignations(
-    [FromQuery] short? id,
-    [FromQuery] string? name,
-    [FromQuery] int? pageNo,
-    [FromQuery] int? pageSize,
-    CancellationToken ct)
+            [FromQuery] short? id,
+            [FromQuery] string? name,
+            [FromQuery] int? pageNo,
+            [FromQuery] int? pageSize,
+            CancellationToken ct)
         {
             AppLogger.Info($"Fetching Designations. Id={id}, Name={name}, PageNo={pageNo}, PageSize={pageSize}");
 
             var companyIdClaim = User.FindFirst("companyid")?.Value;
             if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
-            {
-                AppLogger.Warn("Invalid or missing Company ID in token.");
                 return Unauthorized("Invalid or missing Company ID in token.");
-            }
 
             var designations = await _masterService.GetDesignationsAsync(companyId, id, name, pageNo, pageSize, ct);
 
             if (!designations.Items.Any())
-            {
                 AppLogger.Warn("No designations found for the given criteria.");
-                return Ok(designations); // return empty paged result
-            }
-
-            AppLogger.Debug($"Fetched {designations.Items.Count()} designation record(s). TotalCount={designations.TotalCount}");
+            else
+                AppLogger.Debug($"Fetched {designations.Items.Count()} designation record(s). TotalCount={designations.TotalCount}");
 
             return Ok(designations);
         }
 
-
+        /// <summary>
+        /// Add a new Designation (SuperAdmin only)
+        /// </summary>
         [HttpPost("designations")]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> AddDesignation([FromQuery] string designationName, CancellationToken ct)
         {
             AppLogger.Info($"Adding new Designation: {designationName}");
 
             if (string.IsNullOrEmpty(designationName))
-            {
-                AppLogger.Warn("DesignationName is null or empty.");
                 return BadRequest("DesignationName should not be null or empty.");
-            }
 
             if (!int.TryParse(_user.UserId, out int userId))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
-            }
+
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
 
             var companyIdClaim = User.FindFirst("companyid")?.Value;
             if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
-            {
-                AppLogger.Warn("Invalid or missing Company ID in token.");
                 return Unauthorized("Invalid or missing Company ID in token.");
-            }
 
             await _masterService.AddDesignationAsync(companyId, designationName, userId, ct);
             AppLogger.Info($"Designation '{designationName}' added successfully by UserId={userId}.");
+
             return StatusCode(StatusCodes.Status201Created);
         }
 
+        /// <summary>
+        /// Update an existing Designation
+        /// </summary>
         [HttpPut("designations")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateDesignation([FromQuery] short id, [FromQuery] string designationName, CancellationToken ct)
         {
-            AppLogger.Info($"Updating Designation Id={id}, NewName={designationName}");
-
             if (string.IsNullOrWhiteSpace(designationName))
-            {
-                AppLogger.Warn("DesignationName is null or empty.");
                 return BadRequest("DesignationName should not be null or empty.");
-            }
 
             if (!int.TryParse(_user.UserId, out int userId))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
-            }
+
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
 
             var companyIdClaim = User.FindFirst("companyid")?.Value;
             if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
-            {
-                AppLogger.Warn("Invalid or missing Company ID in token.");
                 return Unauthorized("Invalid or missing Company ID in token.");
-            }
 
             var result = await _masterService.UpdateDesignationAsync(companyId, id, designationName, userId, ct);
             if (!result)
-            {
-                AppLogger.Warn($"Designation Id={id} not found for update.");
                 return NotFound();
-            }
 
             AppLogger.Info($"Designation Id={id} updated successfully by UserId={userId}.");
-            return Ok();
+            return Ok("Designation updated successfully.");
         }
 
+        /// <summary>
+        /// Soft delete a Designation
+        /// </summary>
         [HttpDelete("designations")]
+        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> DeleteDesignation([FromQuery] short id, CancellationToken ct)
         {
-            AppLogger.Info($"Deleting Designation Id={id}");
-
             if (id <= 0)
-            {
-                AppLogger.Warn("Invalid Designation Id for deletion.");
                 return BadRequest("Id must be greater than 0.");
-            }
 
             if (!int.TryParse(_user.UserId, out int userId))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
-            }
+
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
 
             var companyIdClaim = User.FindFirst("companyid")?.Value;
             if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
-            {
-                AppLogger.Warn("Invalid or missing Company ID in token.");
                 return Unauthorized("Invalid or missing Company ID in token.");
-            }
 
             var deleted = await _masterService.DeleteDesignationAsync(companyId, id, userId, ct);
             if (!deleted)
-            {
-                AppLogger.Warn($"Designation Id={id} not found for deletion.");
                 return NotFound();
-            }
 
             AppLogger.Info($"Designation Id={id} deleted successfully by UserId={userId}.");
             return NoContent();
         }
 
+        /// <summary>
+        /// Get languages, filterable by Id or Name
+        /// </summary>
         [Authorize]
         [HttpGet("languages")]
+        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<PagedResult<Language>>> GetLanguages(
-    [FromQuery] short? id,
-    [FromQuery] string? name,
-    [FromQuery] int? pageNo,
-    [FromQuery] int? pageSize,
-    CancellationToken ct)
+            [FromQuery] short? id,
+            [FromQuery] string? name,
+            [FromQuery] int? pageNo,
+            [FromQuery] int? pageSize,
+            CancellationToken ct)
         {
             AppLogger.Info($"Fetching Languages. Id={id}, Name={name}, PageNo={pageNo}, PageSize={pageSize}");
 
             var languages = await _masterService.GetLanguagesAsync(id, name, pageNo, pageSize, ct);
 
             if (!languages.Items.Any())
-            {
                 AppLogger.Warn("No languages found for the given criteria.");
-                return Ok(languages); // return empty paged result
-            }
-
-            AppLogger.Debug($"Fetched {languages.Items.Count()} language record(s). TotalCount={languages.TotalCount}");
+            else
+                AppLogger.Debug($"Fetched {languages.Items.Count()} language record(s). TotalCount={languages.TotalCount}");
 
             return Ok(languages);
         }
 
-
+        /// <summary>
+        /// Add a new Language (SuperAdmin only)
+        /// </summary>
         [HttpPost("languages")]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> AddLanguage([FromQuery] string languageName, CancellationToken ct)
         {
             AppLogger.Info($"Adding new Language: {languageName}");
 
             if (string.IsNullOrEmpty(languageName))
-            {
-                AppLogger.Warn("LanguageName is null or empty.");
                 return BadRequest("LanguageName should not be null or empty.");
-            }
 
             if (!int.TryParse(_user.UserId, out int userId))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
-            }
+
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
 
             await _masterService.AddLanguageAsync(languageName, userId, ct);
             AppLogger.Info($"Language '{languageName}' added successfully by UserId={userId}.");
+
             return StatusCode(StatusCodes.Status201Created);
         }
 
+        /// <summary>
+        /// Update an existing Language
+        /// </summary>
         [HttpPut("languages")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateLanguage([FromQuery] short id, [FromQuery] string languageName, CancellationToken ct)
         {
-            AppLogger.Info($"Updating Language Id={id}, NewName={languageName}");
-
             if (string.IsNullOrWhiteSpace(languageName))
-            {
-                AppLogger.Warn("LanguageName is null or empty.");
                 return BadRequest("LanguageName should not be null or empty.");
-            }
 
             if (!int.TryParse(_user.UserId, out int userId))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
-            }
+
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
 
             var result = await _masterService.UpdateLanguageAsync(id, languageName, userId, ct);
             if (!result)
-            {
-                AppLogger.Warn($"Language Id={id} not found for update.");
                 return NotFound();
-            }
 
             AppLogger.Info($"Language Id={id} updated successfully by UserId={userId}.");
-            return Ok();
+            return Ok("Language updated successfully.");
         }
 
+        /// <summary>
+        /// Soft delete a Language
+        /// </summary>
         [HttpDelete("languages")]
+        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> DeleteLanguage([FromQuery] short id, CancellationToken ct)
         {
-            AppLogger.Info($"Deleting Language Id={id}");
-
             if (id <= 0)
-            {
-                AppLogger.Warn("Invalid Language Id for deletion.");
                 return BadRequest("Id must be greater than 0.");
-            }
 
             if (!int.TryParse(_user.UserId, out int userId))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
-            }
+
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
 
             var deleted = await _masterService.DeleteLanguageAsync(id, userId, ct);
             if (!deleted)
-            {
-                AppLogger.Warn($"Language Id={id} not found for deletion.");
                 return NotFound();
-            }
 
             AppLogger.Info($"Language Id={id} deleted successfully by UserId={userId}.");
             return NoContent();
         }
 
+        /// <summary>
+        /// Get teams by CompanyId, filterable by Id or Name
+        /// </summary>
         [Authorize]
         [HttpGet("teams")]
+        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<PagedResult<Team>>> GetTeams(
-     [FromQuery] short? id,
-     [FromQuery] string? name,
-     [FromQuery] int? pageNo,
-     [FromQuery] int? pageSize,
-     CancellationToken ct)
+            [FromQuery] short? id,
+            [FromQuery] string? name,
+            [FromQuery] int? pageNo,
+            [FromQuery] int? pageSize,
+            CancellationToken ct)
         {
             AppLogger.Info($"Fetching Teams. Id={id}, Name={name}, PageNo={pageNo}, PageSize={pageSize}");
 
             var companyIdClaim = User.FindFirst("companyid")?.Value;
             if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
-            {
-                AppLogger.Warn("Invalid or missing Company ID in token.");
                 return Unauthorized("Invalid or missing Company ID in token.");
-            }
 
             var teams = await _masterService.GetTeamsAsync(companyId, id, name, pageNo, pageSize, ct);
 
             if (!teams.Items.Any())
-            {
                 AppLogger.Warn("No teams found for the given criteria.");
-                return Ok(teams); // return empty paged result
-            }
-
-            AppLogger.Debug($"Fetched {teams.Items.Count()} team(s). TotalCount={teams.TotalCount}");
+            else
+                AppLogger.Debug($"Fetched {teams.Items.Count()} team(s). TotalCount={teams.TotalCount}");
 
             return Ok(teams);
         }
 
-
+        /// <summary>
+        /// Add a new Team (SuperAdmin only)
+        /// </summary>
         [HttpPost("teams")]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> AddTeam([FromQuery] string teamName, CancellationToken ct)
         {
             AppLogger.Info($"Adding new Team: {teamName}");
 
             if (string.IsNullOrEmpty(teamName))
-            {
-                AppLogger.Warn("TeamName is null or empty.");
                 return BadRequest("TeamName should not be null or empty.");
-            }
 
             if (!int.TryParse(_user.UserId, out int userId))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
-            }
+
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
 
             var companyIdClaim = User.FindFirst("companyid")?.Value;
             if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
-            {
-                AppLogger.Warn("Invalid or missing Company ID in token.");
                 return Unauthorized("Invalid or missing Company ID in token.");
-            }
 
             await _masterService.AddTeamAsync(companyId, teamName, userId, ct);
             AppLogger.Info($"Team '{teamName}' added successfully by UserId={userId}.");
+
             return StatusCode(StatusCodes.Status201Created);
         }
 
+        /// <summary>
+        /// Update an existing Team
+        /// </summary>
         [HttpPut("teams")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateTeam([FromQuery] short id, [FromQuery] string teamName, CancellationToken ct)
         {
-            AppLogger.Info($"Updating Team Id={id}, NewName={teamName}");
-
             if (string.IsNullOrWhiteSpace(teamName))
-            {
-                AppLogger.Warn("TeamName is null or empty.");
                 return BadRequest("TeamName should not be null or empty.");
-            }
 
             if (!int.TryParse(_user.UserId, out int userId))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
-            }
+
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
 
             var companyIdClaim = User.FindFirst("companyid")?.Value;
             if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
-            {
-                AppLogger.Warn("Invalid or missing Company ID in token.");
                 return Unauthorized("Invalid or missing Company ID in token.");
-            }
 
             var result = await _masterService.UpdateTeamAsync(companyId, id, teamName, userId, ct);
             if (!result)
-            {
-                AppLogger.Warn($"Team Id={id} not found for update.");
                 return NotFound();
-            }
 
             AppLogger.Info($"Team Id={id} updated successfully by UserId={userId}.");
-            return Ok();
+            return Ok("Team updated successfully.");
         }
 
+        /// <summary>
+        /// Soft delete a Team
+        /// </summary>
         [HttpDelete("teams")]
+        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> DeleteTeam([FromQuery] short id, CancellationToken ct)
         {
-            AppLogger.Info($"Deleting Team Id={id}");
-
             if (id <= 0)
-            {
-                AppLogger.Warn("Invalid Team Id for deletion.");
                 return BadRequest("Id must be greater than 0.");
-            }
 
             if (!int.TryParse(_user.UserId, out int userId))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
-            }
+
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
 
             var companyIdClaim = User.FindFirst("companyid")?.Value;
             if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
-            {
-                AppLogger.Warn("Invalid or missing Company ID in token.");
                 return Unauthorized("Invalid or missing Company ID in token.");
-            }
 
             var deleted = await _masterService.DeleteTeamAsync(companyId, id, userId, ct);
             if (!deleted)
-            {
-                AppLogger.Warn($"Team Id={id} not found for deletion.");
                 return NotFound();
-            }
 
             AppLogger.Info($"Team Id={id} deleted successfully by UserId={userId}.");
             return NoContent();
         }
 
 
+        /// <summary>
+        /// Get shifts, optionally filterable by ShiftId or IsActive, with paging support
+        /// </summary>
+        [Authorize]
         [HttpGet("Shifts")]
+        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetShiftList(
-     CancellationToken ct,
-     int? shiftId = null,
-     bool? isActive = null,
-     int? pageNo = null,
-     int? pageSize = null)
+            CancellationToken ct,
+            [FromQuery] int? shiftId = null,
+            [FromQuery] bool? isActive = null,
+            [FromQuery] int? pageNo = null,
+            [FromQuery] int? pageSize = null)
         {
             if (shiftId.HasValue && shiftId <= 0)
-            {
-                AppLogger.Warn($"Invalid shiftId: {shiftId}");
                 return BadRequest("shiftId must be greater than zero.");
-            }
 
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
-            }
 
             AppLogger.Info($"Fetching shifts for UserId={loggedInUserId}, shiftId={shiftId}, isActive={isActive}, PageNo={pageNo}, PageSize={pageSize}");
 
             PagedResult<ShiftDto> result;
 
             if (_user.Roles.Contains("Basic User"))
-            {
-                
                 result = await _masterService.GetShiftsAsync(null, true, pageNo, pageSize, ct);
-            }
             else
-            {
                 result = await _masterService.GetShiftsAsync(shiftId, isActive, pageNo, pageSize, ct);
-            }
 
             if (!result.Items.Any())
-            {
                 AppLogger.Warn("No shifts found for the given criteria.");
-                return Ok(result); 
-            }
 
-            AppLogger.Info($"Fetched {result.Items.Count()} Shifts. TotalCount={result.TotalCount}");
             return Ok(result);
         }
 
+        /// <summary>
+        /// Create a new shift
+        /// </summary>
         [HttpPost("Shifts")]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> CreateShiftAsync([FromBody] ShiftInDto dto, CancellationToken ct)
         {
             if (dto == null)
-            {
-                AppLogger.Warn("ShiftInDto is null.");
                 return BadRequest("Invalid input.");
-            }
 
             if (!int.TryParse(_user.UserId, out int userIdFromToken))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
-            }
 
             AppLogger.Info($"Creating shift for UserId={userIdFromToken}: {dto.ShiftName}");
-            var result = await _masterService.CreateShiftAsync(dto, userIdFromToken, ct);
-            AppLogger.Info(result
-                ? $"Shift '{dto.ShiftName}' created successfully by UserId={userIdFromToken}"
-                : $"Failed to create shift '{dto.ShiftName}' by UserId={userIdFromToken}");
 
-            return result ? Ok("Shift record created successfully.") : StatusCode(500, "Creation failed.");
+            var result = await _masterService.CreateShiftAsync(dto, userIdFromToken, ct);
+            return result
+                ? Ok("Shift record created successfully.")
+                : StatusCode(StatusCodes.Status500InternalServerError, "Creation failed.");
         }
 
+        /// <summary>
+        /// Update an existing shift
+        /// </summary>
         [HttpPut("Shifts")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateShiftAsync([FromBody] ShiftUpdateDto dto, CancellationToken ct)
         {
             if (dto == null)
-            {
-                AppLogger.Warn("ShiftUpdateDto is null.");
                 return BadRequest("Invalid input.");
-            }
 
             if (!int.TryParse(_user.UserId, out int userIdFromToken))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
-            }
 
             AppLogger.Info($"Updating shift Id={dto.ShiftId} by UserId={userIdFromToken}");
-            var result = await _masterService.UpdateShiftAsync(dto, userIdFromToken, ct);
-            AppLogger.Info(result
-                ? $"Shift Id={dto.ShiftId} updated successfully by UserId={userIdFromToken}"
-                : $"Failed to update shift Id={dto.ShiftId} by UserId={userIdFromToken}");
 
-            return result ? Ok("Shift record updated successfully.") : StatusCode(500, "Update failed.");
+            var result = await _masterService.UpdateShiftAsync(dto, userIdFromToken, ct);
+            return result
+                ? Ok("Shift record updated successfully.")
+                : StatusCode(StatusCodes.Status500InternalServerError, "Update failed.");
         }
 
+        /// <summary>
+        /// Delete a shift by Id (soft delete)
+        /// </summary>
         [HttpDelete("Shifts/{id}")]
+        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> DeleteShift(int id, [FromQuery] int deletedBy, [FromQuery] string reason, CancellationToken ct)
         {
             if (id <= 0 || deletedBy <= 0)
-            {
-                AppLogger.Warn($"Invalid parameters for delete. Id={id}, deletedBy={deletedBy}");
                 return BadRequest("Invalid id or deletedBy.");
-            }
 
             AppLogger.Info($"Deleting shift Id={id} by UserId={deletedBy} for reason: {reason}");
-            var result = await _masterService.DeleteShiftAsync(id, deletedBy, reason, ct);
-            AppLogger.Info(result
-                ? $"Shift Id={id} deleted successfully by UserId={deletedBy}"
-                : $"Failed to delete shift Id={id} by UserId={deletedBy}");
 
-            return result ? Ok("Shift record deleted successfully.") : StatusCode(500, "Delete failed.");
+            var result = await _masterService.DeleteShiftAsync(id, deletedBy, reason, ct);
+            return result
+                ? Ok("Shift record deleted successfully.")
+                : StatusCode(StatusCodes.Status500InternalServerError, "Delete failed.");
         }
 
 
+        /// <summary>
+        /// Get all achievement types, optionally filterable by Id or Name, with paging support
+        /// </summary>
         [Authorize]
         [HttpGet("achievement-types")]
+        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<PagedResult<AchievementType>>> GetAchievementTypes(
-     [FromQuery] int? id,
-     [FromQuery] string? name,
-     [FromQuery] int? pageNo,
-     [FromQuery] int? pageSize,
-     CancellationToken ct)
+            [FromQuery] int? id,
+            [FromQuery] string? name,
+            [FromQuery] int? pageNo,
+            [FromQuery] int? pageSize,
+            CancellationToken ct)
         {
             AppLogger.Info($"Fetching AchievementTypes. Id={id}, TypeName={name}, PageNo={pageNo}, PageSize={pageSize}");
 
             var achievementTypes = await _masterService.GetAchievementTypesAsync(id, name, pageNo, pageSize, ct);
 
             if (!achievementTypes.Items.Any())
-            {
                 AppLogger.Warn("No AchievementTypes found for the given criteria.");
-                return Ok(achievementTypes); 
-            }
 
-            AppLogger.Info($"Fetched {achievementTypes.Items.Count()} AchievementTypes. TotalCount={achievementTypes.TotalCount}");
             return Ok(achievementTypes);
         }
 
-
+        /// <summary>
+        /// Add a new achievement type
+        /// </summary>
         [Authorize]
         [HttpPost("achievement-types")]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> AddAchievementType(
@@ -1114,27 +1218,31 @@ namespace HRMS_API.Controllers.Masters
             CancellationToken ct)
         {
             if (string.IsNullOrEmpty(typeName))
-            {
-                AppLogger.Warn("TypeName is null or empty.");
                 return BadRequest("TypeName should not be null or empty.");
-            }
 
             if (!int.TryParse(_user.UserId, out int userId))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
-            }
+
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
 
             AppLogger.Info($"Adding achievement type '{typeName}' by UserId={userId}");
             await _masterService.AddAchievementTypeAsync(typeName, userId, ct);
             AppLogger.Info($"Achievement type '{typeName}' added successfully by UserId={userId}");
+
             return StatusCode(StatusCodes.Status201Created);
         }
 
+        /// <summary>
+        /// Update an existing achievement type
+        /// </summary>
         [Authorize]
         [HttpPut("achievement-types")]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -1144,16 +1252,13 @@ namespace HRMS_API.Controllers.Masters
             CancellationToken ct)
         {
             if (string.IsNullOrWhiteSpace(typeName))
-            {
-                AppLogger.Warn("TypeName is null or empty for update.");
                 return BadRequest("TypeName should not be null or empty.");
-            }
 
             if (!int.TryParse(_user.UserId, out int userId))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
-            }
+
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
 
             AppLogger.Info($"Updating achievement type Id={id} to '{typeName}' by UserId={userId}");
             var result = await _masterService.UpdateAchievementTypeAsync(id, typeName, userId, ct);
@@ -1168,10 +1273,16 @@ namespace HRMS_API.Controllers.Masters
             return Ok();
         }
 
+        /// <summary>
+        /// Delete an achievement type by Id (soft delete)
+        /// </summary>
         [Authorize]
         [HttpDelete("achievement-types")]
+        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> DeleteAchievementType(
@@ -1179,16 +1290,13 @@ namespace HRMS_API.Controllers.Masters
             CancellationToken ct)
         {
             if (id <= 0)
-            {
-                AppLogger.Warn($"Invalid achievement type Id={id} for delete.");
                 return BadRequest("Id must be greater than 0.");
-            }
 
             if (!int.TryParse(_user.UserId, out int userId))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
-            }
+
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
 
             AppLogger.Info($"Deleting achievement type Id={id} by UserId={userId}");
             var deleted = await _masterService.DeleteAchievementTypeAsync(id, userId, ct);
@@ -1202,10 +1310,16 @@ namespace HRMS_API.Controllers.Masters
             AppLogger.Info($"Achievement type Id={id} deleted successfully by UserId={userId}");
             return NoContent();
         }
+
+        /// <summary>
+        /// Get menus optionally by Id
+        /// </summary>
         [Authorize]
         [HttpGet("menus")]
+        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<IEnumerable<GetMenuDto>>> GetMenus([FromQuery] int? id, CancellationToken ct)
         {
@@ -1215,35 +1329,44 @@ namespace HRMS_API.Controllers.Masters
             return Ok(menus);
         }
 
+        /// <summary>
+        /// Add a new menu
+        /// </summary>
         [Authorize]
         [HttpPost("menus")]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> AddMenu([FromBody] MenuDto menuDto, CancellationToken ct)
         {
             if (string.IsNullOrWhiteSpace(menuDto.MenuName))
-            {
-                AppLogger.Warn("MenuName is null or empty.");
                 return BadRequest("MenuName should not be null or empty.");
-            }
 
             if (!int.TryParse(_user.UserId, out int userId))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
-            }
+
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
 
             AppLogger.Info($"Adding menu '{menuDto.MenuName}' by UserId={userId}");
             await _masterService.AddMenuAsync(menuDto, userId, ct);
             AppLogger.Info($"Menu '{menuDto.MenuName}' added successfully by UserId={userId}");
             return StatusCode(StatusCodes.Status201Created);
         }
+
+        /// <summary>
+        /// Get all menus including inactive ones
+        /// </summary>
         [Authorize]
         [HttpGet("allmenus")]
+        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetAllMenus([FromQuery] int? menuId, CancellationToken ct)
         {
@@ -1260,26 +1383,29 @@ namespace HRMS_API.Controllers.Masters
             return Ok(menus);
         }
 
+        /// <summary>
+        /// Update a menu by Id
+        /// </summary>
         [Authorize]
         [HttpPut("menus/{id}")]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateMenu(int id, [FromBody] MenuDto menuDto, CancellationToken ct)
         {
             if (string.IsNullOrWhiteSpace(menuDto.MenuName))
-            {
-                AppLogger.Warn("MenuName is null or empty for update.");
                 return BadRequest("MenuName should not be null or empty.");
-            }
 
             if (!int.TryParse(_user.UserId, out int userId))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
-            }
+
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
 
             AppLogger.Info($"Updating menu Id={id} to '{menuDto.MenuName}' by UserId={userId}");
             var result = await _masterService.UpdateMenuAsync(id, menuDto, userId, ct);
@@ -1294,25 +1420,28 @@ namespace HRMS_API.Controllers.Masters
             return Ok("Menu updated successfully.");
         }
 
+        /// <summary>
+        /// Delete a menu by Id
+        /// </summary>
         [Authorize]
         [HttpDelete("menus")]
+        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> DeleteMenu([FromQuery] int id, CancellationToken ct)
         {
             if (id <= 0)
-            {
-                AppLogger.Warn($"Invalid menu Id={id} for delete.");
                 return BadRequest("Id must be greater than 0.");
-            }
 
             if (!int.TryParse(_user.UserId, out int userId))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
-            }
+
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
 
             AppLogger.Info($"Deleting menu Id={id} by UserId={userId}");
             var deleted = await _masterService.DeleteMenuAsync(id, userId, ct);
@@ -1327,153 +1456,181 @@ namespace HRMS_API.Controllers.Masters
             return NoContent();
         }
 
-      
-
-            [HttpGet("MenuTransactions")]
-            [ProducesResponseType(StatusCodes.Status200OK)]
-            [ProducesResponseType(StatusCodes.Status400BadRequest)]
-            [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-            public async Task<ActionResult<IEnumerable<MenuTransactionResponseDto>>> GetMenuTransactions(
-                [FromQuery] long? id,
-                [FromQuery] short? roleId,
-                CancellationToken ct)
-            {
-                AppLogger.Info($"Fetching menu transactions. Id={id}, RoleId={roleId}");
-                var menuTransactions = await _masterService.GetMenuTransactionsAsync(id, roleId, ct);
-                AppLogger.Info($"Fetched {menuTransactions.Count()} menu transactions.");
-                return Ok(menuTransactions);
-            }
-
-            [HttpPost("MenuTransactions")]
-            [ProducesResponseType(StatusCodes.Status201Created)]
-            [ProducesResponseType(StatusCodes.Status400BadRequest)]
-            [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-            public async Task<IActionResult> AddMenuTransaction([FromBody] MenuTransactionInDto dto, CancellationToken ct)
-            {
-                if (dto == null)
-                {
-                    AppLogger.Warn("Invalid menu transaction data.");
-                    return BadRequest("Invalid menu transaction data.");
-                }
-
-                var userId = _user.UserIdInt();
-                if (userId <= 0)
-                {
-                    AppLogger.Warn("Invalid or missing User ID in token.");
-                    return Unauthorized("Invalid or missing User ID in token.");
-                }
-
-                AppLogger.Info($"Adding menu transaction for RoleId={dto.RoleId} by UserId={userId}");
-                await _masterService.AddMenuTransactionAsync(dto, userId, ct);
-                AppLogger.Info($"Menu transaction added successfully for RoleId={dto.RoleId} by UserId={userId}");
-                return StatusCode(StatusCodes.Status201Created);
-            }
-
-            [HttpPut("MenuTransactions")]
-            [ProducesResponseType(StatusCodes.Status200OK)]
-            [ProducesResponseType(StatusCodes.Status400BadRequest)]
-            [ProducesResponseType(StatusCodes.Status404NotFound)]
-            [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-            public async Task<IActionResult> UpdateMenuTransaction([FromQuery] short id, [FromBody] MenuTransactionInDto dto, CancellationToken ct)
-            {
-                if (dto == null)
-                {
-                    AppLogger.Warn("Invalid menu transaction data for update.");
-                    return BadRequest("Invalid menu transaction data.");
-                }
-
-                var userId = _user.UserIdInt();
-                if (userId <= 0)
-                {
-                    AppLogger.Warn("Invalid or missing User ID in token.");
-                    return Unauthorized("Invalid or missing User ID in token.");
-                }
-
-                AppLogger.Info($"Updating menu transaction Id={id} by UserId={userId}");
-                var result = await _masterService.UpdateMenuTransactionAsync(id, dto, userId, ct);
-
-                if (!result)
-                {
-                    AppLogger.Warn($"Menu transaction Id={id} not found for update.");
-                    return NotFound();
-                }
-
-                AppLogger.Info($"Menu transaction Id={id} updated successfully by UserId={userId}");
-                return Ok();
-           }
-        
-
+        /// <summary>
+        /// Get menu transactions optionally by Id or RoleId
+        /// </summary>
         [Authorize]
-        [HttpDelete("MenuTransactions")]
-        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [HttpGet("MenuTransactions")]
+        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<ActionResult<IEnumerable<MenuTransactionResponseDto>>> GetMenuTransactions(
+            [FromQuery] long? id,
+            [FromQuery] short? roleId,
+            CancellationToken ct)
+        {
+            AppLogger.Info($"Fetching menu transactions. Id={id}, RoleId={roleId}");
+            var menuTransactions = await _masterService.GetMenuTransactionsAsync(id, roleId, ct);
+            AppLogger.Info($"Fetched {menuTransactions.Count()} menu transactions.");
+            return Ok(menuTransactions);
+        }
+
+        /// <summary>
+        /// Add a new menu transaction
+        /// </summary>
+        [Authorize]
+        [HttpPost("MenuTransactions")]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> AddMenuTransaction([FromBody] MenuTransactionInDto dto, CancellationToken ct)
+        {
+            if (dto == null)
+                return BadRequest("Invalid menu transaction data.");
+
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
+
+            AppLogger.Info($"Adding menu transaction for RoleId={dto.RoleId} by UserId={userId}");
+            await _masterService.AddMenuTransactionAsync(dto, userId, ct);
+            AppLogger.Info($"Menu transaction added successfully for RoleId={dto.RoleId} by UserId={userId}");
+            return StatusCode(StatusCodes.Status201Created);
+        }
+
+        /// <summary>
+        /// Update an existing menu transaction
+        /// </summary>
+        [Authorize]
+        [HttpPut("MenuTransactions")]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> DeleteMenuTransaction([FromQuery] long id, CancellationToken ct)
+        public async Task<IActionResult> UpdateMenuTransaction([FromQuery] short id, [FromBody] MenuTransactionInDto dto, CancellationToken ct)
         {
-            if (id <= 0)
-            {
-                AppLogger.Warn($"Invalid menu transaction Id={id} for delete.");
-                return BadRequest("Id must be greater than 0.");
-            }
+            if (dto == null)
+                return BadRequest("Invalid menu transaction data for update.");
 
-            if (!int.TryParse(_user.UserId, out int userId))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
                 return Unauthorized("Invalid or missing User ID in token.");
-            }
 
-            AppLogger.Info($"Deleting menu transaction Id={id} by UserId={userId}");
-            var deleted = await _masterService.DeleteMenuTransactionAsync(id, userId, ct);
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
 
-            if (!deleted)
+            AppLogger.Info($"Updating menu transaction Id={id} by UserId={userId}");
+            var result = await _masterService.UpdateMenuTransactionAsync(id, dto, userId, ct);
+
+            if (!result)
             {
-                AppLogger.Warn($"Menu transaction Id={id} not found for delete.");
+                AppLogger.Warn($"Menu transaction Id={id} not found for update.");
                 return NotFound();
             }
 
-            AppLogger.Info($"Menu transaction Id={id} deleted successfully by UserId={userId}");
+            AppLogger.Info($"Menu transaction Id={id} updated successfully by UserId={userId}");
+            return Ok();
+        }
+
+        /// <summary>
+        /// Delete a menu transaction by RoleId
+        /// </summary>
+        [Authorize]
+        [HttpDelete("MenuTransactions")]
+        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> DeleteMenuTransaction([FromQuery] short roleid, CancellationToken ct)
+        {
+            if (roleid <= 0)
+                return BadRequest("Id must be greater than 0.");
+
+            if (!int.TryParse(_user.UserId, out int userId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
+
+            AppLogger.Info($"Deleting menu transaction Id={roleid} by UserId={userId}");
+            var deleted = await _masterService.DeleteMenuTransactionsByRoleAsync(roleid, userId, ct);
+
+            if (!deleted)
+            {
+                AppLogger.Warn($"Menu transaction Id={roleid} not found for delete.");
+                return NotFound();
+            }
+
+            AppLogger.Info($"Menu transaction Id={roleid} deleted successfully by UserId={userId}");
             return NoContent();
         }
 
 
+        /// <summary>
+        /// Get MasterMeta records optionally by Id or Name
+        /// </summary>
+        [Authorize]
         [HttpGet("MasterMeta")]
+        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<PagedResult<MasterMetaDto>>> GetMasterMeta(
-      [FromQuery] short? id,
-      [FromQuery] string? name,
-      [FromQuery] int? pageNo,
-      [FromQuery] int? pageSize,
-      CancellationToken ct)
+            [FromQuery] short? id,
+            [FromQuery] string? name,
+            [FromQuery] int? pageNo,
+            [FromQuery] int? pageSize,
+            CancellationToken ct)
         {
             AppLogger.Info($"Fetching MasterMeta. Id={id}, Name={name}, PageNo={pageNo}, PageSize={pageSize}");
-
             var result = await _masterService.GetMasterMetaAsync(id, name, pageNo, pageSize, ct);
-
             AppLogger.Info($"Fetched {result.Items.Count()} MasterMeta records out of {result.TotalCount}");
-
             return Ok(result);
         }
 
+        /// <summary>
+        /// Add a new MasterMeta record
+        /// </summary>
+        [Authorize]
         [HttpPost("MasterMeta")]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> AddMasterMeta([FromQuery] string masterName, [FromQuery] string? columnName, [FromQuery] string? endpointName, string? columnId, CancellationToken ct)
+        public async Task<IActionResult> AddMasterMeta(
+            [FromQuery] string masterName,
+            [FromQuery] string? columnName,
+            [FromQuery] string? endpointName,
+            string? columnId,
+            CancellationToken ct)
         {
             if (string.IsNullOrEmpty(masterName))
-            {
-                AppLogger.Warn("MasterName is null or empty for AddMasterMeta.");
                 return BadRequest("MasterName should not be null or empty.");
-            }
 
             if (!int.TryParse(_user.UserId, out int userId))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
-            }
+
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
 
             var dto = new MasterMetaInDto { MasterName = masterName, ColumnName = columnName, EndpointName = endpointName };
 
@@ -1484,24 +1641,35 @@ namespace HRMS_API.Controllers.Masters
             return StatusCode(StatusCodes.Status201Created);
         }
 
+        /// <summary>
+        /// Update an existing MasterMeta record
+        /// </summary>
+        [Authorize]
         [HttpPut("MasterMeta")]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> UpdateMasterMeta([FromQuery] short id, [FromQuery] string masterName, [FromQuery] string? columnName, [FromQuery] string? endpointName, string? columnId, CancellationToken ct)
+        public async Task<IActionResult> UpdateMasterMeta(
+            [FromQuery] short id,
+            [FromQuery] string masterName,
+            [FromQuery] string? columnName,
+            [FromQuery] string? endpointName,
+            string? columnId,
+            CancellationToken ct)
         {
             if (string.IsNullOrWhiteSpace(masterName))
-            {
-                AppLogger.Warn("MasterName is null or empty for UpdateMasterMeta.");
                 return BadRequest("MasterName should not be null or empty.");
-            }
 
             if (!int.TryParse(_user.UserId, out int userId))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
-            }
+
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
 
             var dto = new MasterMetaInDto { MasterName = masterName, ColumnName = columnName, EndpointName = endpointName };
 
@@ -1518,24 +1686,28 @@ namespace HRMS_API.Controllers.Masters
             return Ok();
         }
 
+        /// <summary>
+        /// Delete a MasterMeta record
+        /// </summary>
+        [Authorize]
         [HttpDelete("MasterMeta")]
+        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> DeleteMasterMeta([FromQuery] short id, CancellationToken ct)
         {
             if (id <= 0)
-            {
-                AppLogger.Warn($"Invalid MasterMeta Id={id} for delete.");
                 return BadRequest("Id must be greater than 0.");
-            }
 
             if (!int.TryParse(_user.UserId, out int userId))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
-            }
+
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
 
             AppLogger.Info($"Deleting MasterMeta Id={id} by UserId={userId}");
             var deleted = await _masterService.DeleteMasterMetaAsync(id, userId, ct);
@@ -1550,69 +1722,95 @@ namespace HRMS_API.Controllers.Masters
             return NoContent();
         }
 
+
+        /// <summary>
+        /// Retrieves a paged list of ShiftTypes optionally filtered by id or name.
+        /// </summary>
+        /// <param name="id">Optional ShiftType Id to filter the results.</param>
+        /// <param name="name">Optional name to search ShiftTypes.</param>
+        /// <param name="pageNo">Optional page number for pagination.</param>
+        /// <param name="pageSize">Optional page size for pagination.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>Paged list of ShiftTypes.</returns>
+        [Authorize]
         [HttpGet("ShiftType")]
+        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<PagedResult<ShiftType>>> GetShiftTypes(
-     [FromQuery] int? id,
-     [FromQuery] string? name,
-     [FromQuery] int? pageNo,
-     [FromQuery] int? pageSize,
-     CancellationToken ct)
+            [FromQuery] int? id,
+            [FromQuery] string? name,
+            [FromQuery] int? pageNo,
+            [FromQuery] int? pageSize,
+            CancellationToken ct)
         {
             AppLogger.Info($"Fetching ShiftTypes. Id={id}, Name={name}, PageNo={pageNo}, PageSize={pageSize}");
-
             var result = await _masterService.GetShiftTypesAsync(id, name, pageNo, pageSize, ct);
-
             AppLogger.Info($"Fetched {result.Items.Count()} ShiftTypes out of {result.TotalCount}");
-
             return Ok(result);
         }
 
+        /// <summary>
+        /// Adds a new ShiftType to the system.
+        /// </summary>
+        /// <param name="shiftTypeName">Name of the ShiftType to create.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>Status code 201 if created successfully.</returns>
+        [Authorize]
         [HttpPost("ShiftType")]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> AddShiftType([FromQuery] string shiftTypeName, CancellationToken ct)
         {
             if (string.IsNullOrWhiteSpace(shiftTypeName))
-            {
-                AppLogger.Warn("ShiftTypeName is null or empty for AddShiftType.");
                 return BadRequest("ShiftTypeName should not be null or empty.");
-            }
 
             if (!int.TryParse(_user.UserId, out int userId))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
-            }
+
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
 
             AppLogger.Info($"Adding ShiftType '{shiftTypeName}' by UserId={userId}");
             await _masterService.AddShiftTypeAsync(shiftTypeName, userId, ct);
             AppLogger.Info($"ShiftType '{shiftTypeName}' added successfully by UserId={userId}");
-
             return StatusCode(StatusCodes.Status201Created);
         }
 
+        /// <summary>
+        /// Updates an existing ShiftType.
+        /// </summary>
+        /// <param name="id">Id of the ShiftType to update.</param>
+        /// <param name="shiftTypeName">New name for the ShiftType.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>Status code 200 if updated successfully, 404 if not found.</returns>
+        [Authorize]
         [HttpPut("ShiftType")]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateShiftType([FromQuery] int id, [FromQuery] string shiftTypeName, CancellationToken ct)
         {
             if (string.IsNullOrWhiteSpace(shiftTypeName))
-            {
-                AppLogger.Warn("ShiftTypeName is null or empty for UpdateShiftType.");
                 return BadRequest("ShiftTypeName should not be null or empty.");
-            }
 
             if (!int.TryParse(_user.UserId, out int userId))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
-            }
+
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
 
             AppLogger.Info($"Updating ShiftType Id={id} to '{shiftTypeName}' by UserId={userId}");
             var result = await _masterService.UpdateShiftTypeAsync(id, shiftTypeName, userId, ct);
@@ -1627,24 +1825,31 @@ namespace HRMS_API.Controllers.Masters
             return Ok();
         }
 
+        /// <summary>
+        /// Deletes an existing ShiftType.
+        /// </summary>
+        /// <param name="id">Id of the ShiftType to delete.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>Status code 204 if deleted successfully, 404 if not found.</returns>
+        [Authorize]
         [HttpDelete("ShiftType")]
+        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> DeleteShiftType([FromQuery] int id, CancellationToken ct)
         {
             if (id <= 0)
-            {
-                AppLogger.Warn($"Invalid ShiftType Id={id} for delete.");
                 return BadRequest("Id must be greater than 0.");
-            }
 
             if (!int.TryParse(_user.UserId, out int userId))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
-            }
+
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
 
             AppLogger.Info($"Deleting ShiftType Id={id} by UserId={userId}");
             var deleted = await _masterService.DeleteShiftTypeAsync(id, userId, ct);
@@ -1658,7 +1863,6 @@ namespace HRMS_API.Controllers.Masters
             AppLogger.Info($"ShiftType Id={id} deleted successfully by UserId={userId}");
             return NoContent();
         }
-
 
 
 
