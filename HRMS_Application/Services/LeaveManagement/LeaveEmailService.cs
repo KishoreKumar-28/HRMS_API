@@ -1,15 +1,21 @@
 ﻿using HRMS_Application.Interfaces.LeaveManagement;
+using HRMS_Domain.Models.DTOs.LeaveManagement;
 
 namespace HRMS_Application.Services.LeaveManagement
 {
     public class LeaveEmailService : ILeaveEmailService
     {
-        public Task<bool> SendLeaveActionEmail()
+        public LeaveEmailService()
+        {
+                
+        }
+
+        public Task<bool> SendLeaveResponse(LeaveTransactionDto leaveTransactionDto)
         {
             throw new NotImplementedException();
         }
 
-        public Task<bool> SendLeaveApprovalEmail()
+        public Task<bool> SendForApproval(LeaveTransactionDto leaveTransactionDto)
         {
             throw new NotImplementedException();
         }

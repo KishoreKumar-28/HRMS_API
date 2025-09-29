@@ -1,9 +1,11 @@
-﻿namespace HRMS_Application.Interfaces.LeaveManagement
+﻿using HRMS_Domain.Models.DTOs.LeaveManagement;
+
+namespace HRMS_Application.Interfaces.LeaveManagement
 {
     public interface ILeaveEmailService
     {
-        Task<bool> SendLeaveApprovalEmail();
+        Task<bool> SendForApproval(LeaveTransactionDto leaveTransactionDto);
 
-        Task<bool> SendLeaveActionEmail();
+        Task<bool> SendLeaveResponse(LeaveTransactionDto leaveTransactionDto);
     }
 }
