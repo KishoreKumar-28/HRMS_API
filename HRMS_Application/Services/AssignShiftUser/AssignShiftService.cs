@@ -16,70 +16,144 @@ namespace HRMS_Application.Services.AssignShiftUser
 
         public AssignShiftService(IAssignShiftRepo repository, HRMSDbContext context)
         {
-            _repo = repository;
-            _context = context;
+            _repo = repository ?? throw new ArgumentNullException(nameof(repository));
+            _context = context ?? throw new ArgumentNullException(nameof(context));
         }
 
-        public async Task AddAssignShift(AssignShiftDto dto, int userId, CancellationToken cancellationToken = default)
+        public async Task AddAssignShift(AssignShiftDto dto, int createdByUserId, CancellationToken cancellationToken = default)
         {
             if (dto == null)
                 throw new ArgumentNullException(nameof(dto));
 
-            var shiftDateUtc = dto.ShiftDate.ToUniversalTime().Date;
+            var fromDate = dto.FromDate.Date.ToUniversalTime();
+            var toDate = dto.ToDate.Date.ToUniversalTime();
 
-            // Prevent duplicate shift for the same user on the same date
+            if (fromDate > toDate)
+                throw new ArgumentException("FromDate must be earlier than or equal to ToDate.");
+
             var existingShifts = await _repo.GetAssignShifts(cancellationToken);
-            if (existingShifts.Any(s => s.UserId == dto.UserId && s.ShiftDate.Date == shiftDateUtc && s.IsActive))
-                throw new InvalidOperationException("A shift is already assigned for this user on the selected date.");
 
-            var isInMemory = _context.Database.ProviderName == "Microsoft.EntityFrameworkCore.InMemory";
-            IDbContextTransaction? transaction = null;
+            var datesToAssign = Enumerable.Range(0, (toDate - fromDate).Days + 1)
+                                          .Select(offset => fromDate.AddDays(offset));
 
-            if (!isInMemory)
-                transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
-
-            var shift = new HRMS_Domain.Models.Entity.AssignShift
+            foreach (var shiftDate in datesToAssign)
             {
-                UserId = dto.UserId,
-                ShiftId = dto.ShiftId,
-                IsActive = true,
-                CreatedBy = userId,
-                CreatedAt = DateTime.UtcNow,
-                ShiftDate = shiftDateUtc
-            };
+                if (existingShifts.Any(s => s.UserId == dto.UserId && s.ShiftDate.Date == shiftDate.Date && s.IsActive))
+                    throw new InvalidOperationException($"Shift already assigned for user on {shiftDate:yyyy-MM-dd}.");
 
-            await _repo.AddAssignShift(shift, cancellationToken);
+                var shift = new AssignShift
+                {
+                    UserId = dto.UserId,
+                    ShiftId = dto.ShiftId,
+                    IsActive = true,
+                    CreatedBy = createdByUserId,
+                    CreatedAt = DateTime.UtcNow,
+                    ShiftDate = shiftDate
+                };
 
-            AppLogger.Info($"[Service] ADD AssignShiftId={shift.AssignShiftId}, User={dto.UserId}, ShiftId={dto.ShiftId}, CreatedBy={userId}, Date={shift.ShiftDate:yyyy-MM-dd}");
+                await _repo.AddAssignShift(shift, cancellationToken);
 
-            var newValue = JsonSerializer.Serialize(shift);
-            var log = new AuditLog
+                var log = new AuditLog
+                {
+                    TableName = "AssignShift",
+                    RecordId = shift.AssignShiftId.ToString(),
+                    OldValue = null,
+                    NewValue = JsonSerializer.Serialize(shift),
+                    AuditInfo = "New Shift Assigned",
+                    EditBy = createdByUserId,
+                    EditedAt = DateTime.UtcNow
+                };
+
+                _context.AuditLogs.Add(log);
+                await _context.SaveChangesAsync(cancellationToken);
+
+                shift.ReasonId = log.AuditId;
+                await _repo.UpdateAssignShift(shift, cancellationToken);
+            }
+        }
+
+        public async Task BulkUploadAssignShiftsFromExcel(List<AssignShiftDto> dtos, int createdByUserId, CancellationToken cancellationToken = default)
+        {
+            if (dtos == null || dtos.Count == 0)
+                throw new ArgumentException("No data provided for upload.");
+
+            var allShifts = await _repo.GetAssignShifts(cancellationToken);
+            var shiftsToAdd = new List<AssignShift>();
+            var auditLogs = new List<AuditLog>();
+
+            foreach (var dto in dtos)
             {
-                TableName = "AssignShift",
-                RecordId = shift.AssignShiftId.ToString(),
-                OldValue = null,
-                NewValue = newValue,
-                AuditInfo = "New Shift Assigned",
-                EditBy = userId,
-                EditedAt = DateTime.UtcNow
-            };
+                if (dto.UserId <= 0 || dto.ShiftId <= 0 || dto.FromDate == default || dto.ToDate == default)
+                    continue;
 
-            _context.AuditLogs.Add(log);
+                var fromDate = dto.FromDate.Date.ToUniversalTime();
+                var toDate = dto.ToDate.Date.ToUniversalTime();
+
+                if (fromDate > toDate)
+                    continue;
+
+                var dateRange = Enumerable.Range(0, (toDate - fromDate).Days + 1)
+                                          .Select(offset => fromDate.AddDays(offset));
+
+                foreach (var date in dateRange)
+                {
+                    var alreadyAssigned = allShifts.Any(s =>
+                        s.UserId == dto.UserId &&
+                        s.ShiftDate.Date == date.Date &&
+                        s.IsActive);
+
+                    if (alreadyAssigned)
+                        continue;
+
+                    var shift = new AssignShift
+                    {
+                        UserId = dto.UserId,
+                        ShiftId = dto.ShiftId,
+                        IsActive = true,
+                        CreatedBy = createdByUserId,
+                        CreatedAt = DateTime.UtcNow,
+                        ShiftDate = date
+                    };
+
+                    shiftsToAdd.Add(shift);
+                }
+            }
+
+            if (shiftsToAdd.Count == 0)
+                throw new InvalidOperationException("No new valid shifts to assign.");
+
+            await _repo.AddMultipleAssignShifts(shiftsToAdd, cancellationToken);
+
+            foreach (var shift in shiftsToAdd)
+            {
+                var log = new AuditLog
+                {
+                    TableName = "AssignShift",
+                    RecordId = shift.AssignShiftId.ToString(),
+                    OldValue = null,
+                    NewValue = JsonSerializer.Serialize(shift),
+                    AuditInfo = "Shift Assigned via Excel Upload",
+                    EditBy = createdByUserId,
+                    EditedAt = DateTime.UtcNow
+                };
+
+                auditLogs.Add(log);
+            }
+
+            _context.AuditLogs.AddRange(auditLogs);
             await _context.SaveChangesAsync(cancellationToken);
 
-            shift.ReasonId = log.AuditId;
-            await _repo.UpdateAssignShift(shift, cancellationToken);
+            for (int i = 0; i < shiftsToAdd.Count; i++)
+            {
+                shiftsToAdd[i].ReasonId = auditLogs[i].AuditId;
+            }
 
-            AppLogger.Info($"[Service] AUDIT LogId={log.AuditId}, AssignShiftId={shift.AssignShiftId}, Action=CREATE");
-
-            if (transaction != null)
-                await transaction.CommitAsync(cancellationToken);
+            await _repo.UpdateMultipleAssignShifts(shiftsToAdd, cancellationToken);
         }
 
         public async Task UpdateAssignShift(UpdateAssignShiftDto dto, int userId, CancellationToken cancellationToken = default)
         {
             var shiftDateUtc = dto.ShiftDate.ToUniversalTime().Date;
-
             var existingShifts = await _repo.GetAssignShifts(cancellationToken);
 
             var shift = existingShifts.FirstOrDefault(s =>
@@ -114,8 +188,6 @@ namespace HRMS_Application.Services.AssignShiftUser
 
             shift.ReasonId = log.AuditId;
             await _repo.UpdateAssignShift(shift, cancellationToken);
-
-            AppLogger.Info($"[Service] UPDATE AssignShiftId={shift.AssignShiftId}, User={dto.UserId}, NewShiftId={dto.ShiftId}, EditedBy={userId}, LogId={log.AuditId}");
         }
 
         public async Task<IEnumerable<AssignShiftDto>> GetAssignShifts(int? assignShiftId = null, CancellationToken cancellationToken = default)
@@ -130,18 +202,9 @@ namespace HRMS_Application.Services.AssignShiftUser
                 AssignShiftId = a.AssignShiftId,
                 UserId = a.UserId,
                 ShiftId = a.ShiftId,
-                IsActive = a.IsActive,
-                CreatedBy = a.CreatedBy,
-                EditedBy = a.EditedBy,
-                CreatedAt = a.CreatedAt,
-                EditedAt = a.EditedAt,
-                ReasonId = a.ReasonId,
-                ShiftDate = a.ShiftDate.ToUniversalTime()
             });
 
-            AppLogger.Info($"[Service] GET AssignShifts Count={result.Count()}, FilterId={assignShiftId}");
-
-            return result;
+            return result.ToList();
         }
 
         public async Task DeleteAssignShift(int assignShiftId, int userId, CancellationToken cancellationToken = default)
@@ -174,8 +237,6 @@ namespace HRMS_Application.Services.AssignShiftUser
 
             entity.ReasonId = log.AuditId;
             await _repo.UpdateAssignShift(entity, cancellationToken);
-
-            AppLogger.Info($"[Service] DELETE AssignShiftId={assignShiftId}, User={entity.UserId}, DeletedBy={userId}, LogId={log.AuditId}");
         }
     }
 }

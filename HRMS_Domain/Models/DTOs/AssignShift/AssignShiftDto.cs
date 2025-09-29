@@ -1,31 +1,27 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using Microsoft.AspNetCore.Http;
+using System.ComponentModel.DataAnnotations;
 
-namespace HRMS_Domain.Models.DTOs.AssignShift
+public class AssignShiftDto
 {
-    public class AssignShiftDto
-    {
-        public int AssignShiftId { get; set; }
+    public int AssignShiftId { get; set; }
 
-        [Required]
-        public int UserId { get; set; }
+    [Required]
+    public int UserId { get; set; }
 
-        [Required]
-        public short ShiftId { get; set; }
+    [Required]
+    public short ShiftId { get; set; }
 
-        public bool IsActive { get; set; } = true;
+    [Required]
+    public DateTime FromDate { get; set; }
 
-        [Required]
-        public int CreatedBy { get; set; }
+    [Required]
+    public DateTime ToDate { get; set; }
 
-        public int? EditedBy { get; set; }
 
-        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+public class UploadExcelDto
+{
 
-        public DateTime? EditedAt { get; set; }
-
-        public long? ReasonId { get; set; }
-
-        [Required]
-        public DateTime ShiftDate { get; set; }
-    }
+    [Required]
+    public IFormFile File { get; set; }
 }

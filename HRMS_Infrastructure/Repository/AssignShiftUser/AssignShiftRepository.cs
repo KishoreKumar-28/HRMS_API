@@ -33,12 +33,26 @@ namespace HRMS_Infrastructure.Repository.AssignShiftRepository
 
         public async Task<IEnumerable<AssignShift>> GetAssignShifts(CancellationToken cancellationToken = default)
         {
-            return await _context.AssignShifts.Where(a => a.IsActive).ToListAsync(cancellationToken);
+            return await _context.AssignShifts
+                .Where(a => a.IsActive)
+                .ToListAsync(cancellationToken);
         }
 
         public async Task DeleteAssignShift(AssignShift entity, CancellationToken cancellationToken = default)
         {
             _context.AssignShifts.Remove(entity);
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+
+        public async Task AddMultipleAssignShifts(IEnumerable<AssignShift> shifts, CancellationToken cancellationToken = default)
+        {
+            await _context.AssignShifts.AddRangeAsync(shifts, cancellationToken);
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+
+        public async Task UpdateMultipleAssignShifts(IEnumerable<AssignShift> shifts, CancellationToken cancellationToken = default)
+        {
+            _context.AssignShifts.UpdateRange(shifts);
             await _context.SaveChangesAsync(cancellationToken);
         }
     }
