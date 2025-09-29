@@ -51,12 +51,15 @@ namespace HRMS_Application.Services.Attendance
             if (req.ToDate.HasValue)
                 qry = qry.Where(a => a.AttendanceDate <= req.ToDate.Value);
 
+            var page = req.Page <= 0 ? 1 : req.Page;
+            var pageSize = req.PageSize <= 0 ? 25 : req.PageSize;
+
             var total = await qry.CountAsync(ct);
 
             var items = await qry
                 .OrderByDescending(a => a.AttendanceDate)
-                .Skip((req.Page - 1) * req.PageSize)
-                .Take(req.PageSize)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
                 .Select(a => new AttendanceListItemDto(
                     a.AttendanceId,
                     a.AttendanceDate,
@@ -76,15 +79,15 @@ namespace HRMS_Application.Services.Attendance
                     a.User.LeaveTransactionEmps
                         .Where(l => l.FromDate <= a.AttendanceDate && l.ToDate >= a.AttendanceDate)
                         .OrderByDescending(l => l.CreatedAt)
-                        .Select(l => l.LeaveStatus)
+                        .Select(l => LeaveStatusConstants.ToDisplayText(l.LeaveStatus))
                         .FirstOrDefault() ?? "N/A"
                 ))
                 .ToListAsync(ct);
 
-            return new PagedResult<AttendanceListItemDto>(req.Page, req.PageSize, total, items);
+            return new PagedResult<AttendanceListItemDto>(page, pageSize, total, items);
         }
 
-        public async Task<AttendanceSummaryDto> GetSummaryAsync(
+        public async Task<List<AttendanceSummaryDto>> GetSummaryAsync(
             int? userId,
             int? year,
             int? month,
@@ -98,32 +101,24 @@ namespace HRMS_Application.Services.Attendance
         {
             var qry = await _repo.QueryDailyAttendanceAsync(ct);
 
-            int effectiveUserId;
-
             if (userId.HasValue)
             {
-                effectiveUserId = userId.Value;
-                qry = qry.Where(a => a.UserId == effectiveUserId);
+                qry = qry.Where(a => a.UserId == userId.Value);
             }
             else if (canViewBranch)
             {
                 qry = qry.Where(a => a.User.BranchId == me.BranchId());
-                effectiveUserId = me.UserIdInt();
             }
             else if (canViewAll)
             {
                 qry = qry.Where(a => a.User.CompanyId == me.CompanyId());
-                effectiveUserId = me.UserIdInt();
             }
             else
             {
-                effectiveUserId = me.UserIdInt();
-                qry = qry.Where(a => a.UserId == effectiveUserId);
+                qry = qry.Where(a => a.UserId == me.UserIdInt());
             }
 
-            DateOnly start;
-            DateOnly end;
-
+            DateOnly start, end;
             if (year.HasValue && month.HasValue)
             {
                 start = new DateOnly(year.Value, month.Value, 1);
@@ -143,26 +138,23 @@ namespace HRMS_Application.Services.Attendance
 
             qry = qry.Where(a => a.AttendanceDate >= start && a.AttendanceDate <= end);
 
-            var list = await qry.Include(a => a.AttendanceStatus).ToListAsync(ct);
+            var grouped = await qry
+                .GroupBy(a => new { a.UserId, a.User.UserName, a.User.EmployeeCode })
+                .Select(g => new AttendanceSummaryDto(
+                    g.Key.UserId,
+                    g.Key.UserName,
+                    g.Key.EmployeeCode ?? "N/A",
+                    g.Count(),
+                    g.Count(a => a.AttendanceStatus.StatusCode == AttendanceConstants.Present),
+                    g.Count(a => a.AttendanceStatus.StatusCode == AttendanceConstants.Absent),
+                    g.Count(a => a.AttendanceStatus.StatusCode == AttendanceConstants.Leave),
+                    g.Count(a => a.AttendanceStatus.StatusCode == AttendanceConstants.FirstHalf || a.AttendanceStatus.StatusCode == AttendanceConstants.SecondHalf),
+                    g.Count(a => a.AttendanceStatus.StatusCode == AttendanceConstants.Holiday),
+                    g.Count(a => a.AttendanceStatus.StatusCode == AttendanceConstants.WeekOff)
+                ))
+                .ToListAsync(ct);
 
-            var user = list.FirstOrDefault()?.User;
-            if (user == null)
-            {
-                throw new InvalidOperationException("User not found for summary.");
-            }
-
-            return new AttendanceSummaryDto(
-                user.UserId,
-                user.UserName,
-                user.EmployeeCode ?? "N/A",
-                list.Count,
-                list.Count(a => a.AttendanceStatus.StatusCode == AttendanceConstants.Present),
-                list.Count(a => a.AttendanceStatus.StatusCode == AttendanceConstants.Absent),
-                list.Count(a => a.AttendanceStatus.StatusCode == AttendanceConstants.Leave),
-                list.Count(a => a.AttendanceStatus.StatusCode is AttendanceConstants.FirstHalf or AttendanceConstants.SecondHalf),
-                list.Count(a => a.AttendanceStatus.StatusCode == AttendanceConstants.Holiday),
-                list.Count(a => a.AttendanceStatus.StatusCode == AttendanceConstants.WeekOff)
-            );
+            return grouped;
         }
         public async Task<AttendanceCalendarDto> GetCalendarAsync(
     int userId, int year, int month, CancellationToken ct)

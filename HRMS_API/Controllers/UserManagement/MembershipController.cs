@@ -20,7 +20,7 @@ namespace HRMS_API.Controllers.UserManagement
         private readonly IMembershipService _membershipService;
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _options;
-        private readonly IUserPermissionValidator _permissionValidator ;
+        private readonly IUserPermissionValidator _permissionValidator;
         public MembershipController(IMembershipService membershipService, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator userPermissionValidator)
         {
             _membershipService = membershipService;

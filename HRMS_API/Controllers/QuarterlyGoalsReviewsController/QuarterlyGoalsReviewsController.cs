@@ -2,12 +2,14 @@
 using HRMS_Application.Services.QuarterlyGoalsReview;
 using HRMS_Domain.Models.DTOs.QuarterlyGoalsReview;
 using HRMS_Domain.Utilities.JWT;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
 {
     [Route("api/[controller]")]
+    [Authorize]
     [ApiController]
     public class QuarterlyGoalsReviewsController : ControllerBase
     {
@@ -18,6 +20,28 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
         {
             _service = service;
             _user = user;
+        }
+
+        [HttpPost("goal")]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> CreateGoal([FromBody] QuarterlyGoalDto dto, CancellationToken ct)
+        {
+            await _service.CreateGoalAsync(dto, ct);
+            return StatusCode(StatusCodes.Status201Created);
+        }
+
+        [HttpPost("review")]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> CreateReview([FromBody] QuarterlyReviewDto dto, CancellationToken ct)
+        {
+            await _service.CreateReviewAsync(dto, ct);
+            return StatusCode(StatusCodes.Status201Created);
         }
 
         [HttpGet]

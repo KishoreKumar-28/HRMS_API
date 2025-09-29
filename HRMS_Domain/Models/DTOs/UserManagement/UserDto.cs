@@ -500,6 +500,33 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public string StatusName { get; set; } = string.Empty;
     }
 
+    public class MembershipOldDto
+    {
+        public int MembershipId { get; set; }
+        public bool? IsMember { get; set; }
+        public string? Name { get; set; }
+        public string? MembershipNo { get; set; }
+        public string? Category { get; set; }
+        public string? SubCategory { get; set; }
+        public bool? Status { get; set; }
+        public DateTime? MembershipFrom { get; set; }
+        public int? MembershipTenureYears { get; set; }
+        public int? MembershipTenureMonths { get; set; }
+        public string? Notes { get; set; }
+        public DateTime? CreatedAt { get; set; }
+        public DateTime? EditedAt { get; set; }
+        public int? CreatedBy { get; set; }
+        public string? CreatedByName { get; set; }
+        public int? EditedBy { get; set; }
+        public string? EditedByName { get; set; }
+        public long? ReasonId { get; set; }
+        public int? UserId { get; set; }
+        public bool? IsActive { get; set; }
+        public int? StatusId { get; set; }
+        public string? StatusName { get; set; }
+    }
+
+
     public partial class MembershipInDto
     {
         public int MembershipId { get; set; }
@@ -599,11 +626,11 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public string? Address { get; set; }
 
         public int? CountryId { get; set; }
-
+        public string? CountryName { get; set; }
         public int? StateId { get; set; }
-
+        public string? StateName { get; set; }  
         public int? CityId { get; set; }
-
+        public string? CityName { get; set; }
         public string? CityOthers { get; set; }
        
         public string? PinCode { get; set; }
@@ -615,11 +642,11 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public string? PermanentAddress { get; set; }
 
         public int? PermanentCountryId { get; set; }
-
+        public string? PermanentCountryName { get; set; }
         public int? PermanentStateId { get; set; }
-
+        public string? PermanentStateName { get; set; }
         public int? PermanentCityId { get; set; }
-
+        public string? PermanentCityName { get; set; }
         public string? PermanentCityOthers { get; set; }
         
         public string? PermanentPinCode { get; set; }

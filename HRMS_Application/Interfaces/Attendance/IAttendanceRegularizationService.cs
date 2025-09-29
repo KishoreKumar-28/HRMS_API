@@ -10,8 +10,19 @@ namespace HRMS_Application.Interfaces.Attendance
 {
     public interface IAttendanceRegularizationService
     {
-        Task<PagedResult<RegularizationListItemDto>> ListAsync(RegularizationListRequestDto req, CurrentUserAccessor me, CancellationToken ct);
-        Task<IReadOnlyList<PendingRegularizationDto>> ListPendingAttendancesAsync(CurrentUserAccessor me, CancellationToken ct);
+        Task<PagedResult<RegularizationListItemDto>> ListAsync(
+            RegularizationListRequestDto req,
+            CurrentUserAccessor me,
+            CancellationToken ct);
+
+        Task<RegularizationListItemDto?> GetByIdAsync(
+            long regularizationId,
+            int requesterId,
+            bool canViewAll,
+            bool canViewTeam,
+            bool canViewOwn,
+            CancellationToken ct);
+        Task<IReadOnlyList<PendingRegularizationDto>> ListPendingAttendancesAsync(CurrentUserAccessor me, CancellationToken ct, DateOnly? from = null, DateOnly? to = null);
         Task<AttendanceRegularizationDto> ApplyAsync(AttendanceRegularizationCreateDto dto, int createdBy, CancellationToken ct);
         Task<AttendanceRegularizationDto> ReviewAsync(AttendanceRegularizationReviewDto dto, int reviewerUserId, CancellationToken ct, bool restrictToTeam);
         Task<int> ReviewBulkAsync(AttendanceRegularizationBulkReviewDto dto, int reviewerUserId, CancellationToken ct, bool restrictToTeam);

@@ -24,5 +24,8 @@ namespace HRMS_Domain.Constants
         public const string PTCheckOut = "CHECK_OUT";
         public const string PTBreakOut = "BREAK_OUT";
         public const string PTBreakIn = "BREAK_IN";
+        public const string Pending = "PENDING";
+        public const string Approved = "APPROVED";
+        public const string Rejected = "REJECTED";
     }
 }
