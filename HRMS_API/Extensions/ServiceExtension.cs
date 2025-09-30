@@ -108,6 +108,8 @@ using HRMS_Application.Interfaces.AssignShiftUser;
 using HRMS_Infrastructure.Repositories;
 using HRMS_Application.Services;
 using HRMS_Infrastructure.Interfaces.EmployeeOffboard;
+using HRMS_Application.Interfaces.Approvals;
+using HRMS_Application.Services.Approvals;
 
 namespace HRMS_API.Extensions
 {
@@ -257,7 +259,7 @@ namespace HRMS_API.Extensions
             services.AddScoped<IOffboardTaskRepository, OffboardTaskRepository>();
             services.AddScoped<IOffboardTaskService, OffboardTaskService>();
             services.AddScoped<ILeaveEmailService, LeaveEmailService>();       
-
+            services.AddScoped<IUserManagementApprovals, UserManagementApprovalServices>();
             return services;
         }
 
