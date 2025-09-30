@@ -1,4 +1,5 @@
-﻿using HRMS_Application.Interfaces.UserManagement;
+﻿using HRMS_Application.Interfaces.Auth;
+using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Utilities.JWT;
@@ -28,16 +29,18 @@ namespace HRMS_API.Controllers.UserManagement
         private readonly ILanguageDataService _languageDataService;
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _options;
+        private readonly IUserPermissionValidator _permissionValidator;
         /// <summary>
         /// Initializes a new instance of the LanguageDataController.
         /// </summary>
         /// <param name="languageDataService">Service for language data operations.</param>
         /// <param name="user">Accessor for current user information.</param>
-        public LanguageDataController(ILanguageDataService languageDataService, CurrentUserAccessor user, IOptions<PermissionSettings> options)
+        public LanguageDataController(ILanguageDataService languageDataService, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator permissionValidator)
         {
             _languageDataService = languageDataService;
             _user = user;
             _options = options.Value;
+            _permissionValidator = permissionValidator;
         }
        
 
@@ -59,19 +62,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return Unauthorized("Invalid or missing User ID in token.");
             }
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewUsers))
-            {
-                if (dto.UserId != userId)
-                {
-                    throw new ForbiddenException("You are only allowed to create language data for your own account.");
-                }
-            }
-            else if (!await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers))
-            {
-                throw new ForbiddenException("You do not have permission to create language data.");
-            }
-
-
+            await _permissionValidator.ValidatePermissionAsync(userId, dto.UserId, "language data", "create", ct);
             dto.CreatedBy = userId;
 
             try
@@ -104,18 +95,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return Unauthorized("Invalid or missing User ID in token.");
             }
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewUsers))
-            {
-                if (dto.UserId != userId)
-                {
-                    throw new ForbiddenException("You are only allowed to update language data for your own account.");
-                }
-            }
-            else if (!await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers))
-            {
-                throw new ForbiddenException("You do not have permission to update language data.");
-            }
-
+            await _permissionValidator.ValidatePermissionAsync(userId, dto.UserId, "language data", "update", ct);
 
             dto.EditedBy = userId;
 
@@ -205,18 +185,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return Unauthorized("Invalid user information in token.");
             }
 
-            if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewUsers))
-            {
-                if (userId != loguserId)
-                {
-                    throw new ForbiddenException("You are only allowed to view language data for your own account.");
-                }
-            }
-            else if (!await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageUsers))
-            {
-                throw new ForbiddenException("You do not have permission to view language data.");
-            }
-
+            await _permissionValidator.ValidatePermissionAsync(loguserId, userId??0, "language data", "view", ct);
             var result = await _languageDataService.GetLanguageDataListPagedAsync(
                 searchText,
                 userId,
@@ -230,6 +199,52 @@ namespace HRMS_API.Controllers.UserManagement
                 return NotFound("No language data found matching criteria.");
 
             return Ok(result);
+        }
+        /// <summary>
+        /// Updates the status of a language data record.
+        /// </summary>
+        /// <param name="languageDataId">The unique ID of the language data to update.</param>
+        /// <param name="statusId">The new status ID to assign.</param>
+        /// <param name="ct">Cancellation token for request cancellation.</param>
+        /// <returns>Returns 200 OK if updated, 404 if not found, or 400 for invalid input.</returns>
+        [HttpPut("update-status/{languageDataId}/{statusId}")]
+        public async Task<IActionResult> UpdateLanguageDataStatus(int languageDataId, int statusId, CancellationToken ct)
+        {
+            if (languageDataId <= 0 || statusId <= 0)
+                return BadRequest("Invalid languageDataId or statusId.");
+
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+                return Unauthorized("Invalid user information in token.");
+
+          
+            var languageData = await _languageDataService.GetLanguageDataListAsync(userId,null, languageDataId, null, null);
+            var targetUserId = languageData.Items.ToList().FirstOrDefault()?.UserId ?? 0;
+
+        
+            await _permissionValidator.ValidatePermissionAsync(
+                userId,
+                targetUserId,
+                "language data",
+                "Approve",
+                ct);
+
+            try
+            {
+                var result = await _languageDataService.UpdateLanguageDataStatus(languageDataId, statusId, userId, ct);
+
+                return result
+                    ? Ok("LanguageData status updated successfully.")
+                    : StatusCode(500, "Failed to update language data status.");
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, ex.Message);
+            }
         }
 
     }

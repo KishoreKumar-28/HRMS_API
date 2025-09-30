@@ -8,6 +8,7 @@ using HRMS_Infrastructure.Interfaces.UserManagement;
 using Microsoft.EntityFrameworkCore;
 using SendGrid.Helpers.Mail;
 using System.Text.Json;
+using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
 namespace HRMS_Application.Services.UserManagement;
 
@@ -58,7 +59,7 @@ public class ContactAddressService : IContactAddressService
 
             totalCount = addresses.Count();
         }
-
+        addresses = addresses.OrderByDescending(a => a.AddressId);
         var result = addresses.Select(a => new ContactAddressDto
         {
             AddressId = a.AddressId,

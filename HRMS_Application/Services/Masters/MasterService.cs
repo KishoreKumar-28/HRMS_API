@@ -2648,6 +2648,186 @@ namespace HRMS_Application.Services.Masters
             return true;
         }
 
+        public async Task<PagedResult<ApproveCheckListDto>> GetApproveCheckListsAsync(
+    short? id,
+    string? name,
+    Guid companyId,
+    int? pageNo = null,
+    int? pageSize = null,
+    CancellationToken ct = default)
+        {
+            AppLogger.Debug($"[Service] Fetching ApproveCheckLists. Id={id}, Name={name}, CompanyId={companyId}, PageNo={pageNo}, PageSize={pageSize}");
+
+            var checkLists = await _masterRepository.GetApproveCheckListsAsync(id, name, companyId, ct);
+
+            var checkListDtos = checkLists.Select(c => new ApproveCheckListDto
+            {
+                ApproveCheckListId = c.ApproveCheckListId,
+                CheckListName = c.CheckListName,
+                IsActive = c.IsActive,
+                CreatedBy = c.CreatedBy,
+                EditedBy = c.EditedBy,
+                CreatedAt = c.CreatedAt,
+                EditedAt = c.EditedAt,
+                ReasonId = c.ReasonId,
+                CompanyId = c.CompanyId
+            });
+
+            int totalCount = checkListDtos.Count();
+
+            if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
+            {
+                var pagedItems = checkListDtos
+                    .Skip((pageNo.Value - 1) * pageSize.Value)
+                    .Take(pageSize.Value);
+
+                AppLogger.Debug($"[Service] Retrieved {pagedItems.Count()} ApproveCheckList(s) out of {totalCount} for CompanyId={companyId}");
+
+                return new PagedResult<ApproveCheckListDto>
+                {
+                    Items = pagedItems,
+                    TotalCount = totalCount,
+                    PageNo = pageNo.Value,
+                    PageSize = pageSize.Value
+                };
+            }
+
+            return new PagedResult<ApproveCheckListDto>
+            {
+                Items = checkListDtos,
+                TotalCount = totalCount,
+                PageNo = 0,
+                PageSize = 0
+            };
+        }
+
+        public async Task AddApproveCheckListAsync(string checkListName, int userId, Guid companyId, CancellationToken ct = default)
+        {
+            Guard.NotNull(checkListName, nameof(checkListName));
+            Guard.Positive(userId, nameof(userId));
+
+            AppLogger.Info($"[Service] Creating ApproveCheckList='{checkListName}' for CompanyId={companyId}, By={userId}");
+
+            var existing = await _masterRepository.GetApproveCheckListsAsync(null, checkListName, companyId, ct);
+            if (existing.Any(c => c.CheckListName.Equals(checkListName, StringComparison.OrdinalIgnoreCase)))
+            {
+                AppLogger.Warn($"[Service] Duplicate ApproveCheckList creation attempt. Name='{checkListName}', CompanyId={companyId}");
+                throw new InvalidOperationException($"ApproveCheckList '{checkListName}' already exists for this company.");
+            }
+
+            var entity = new ApproveCheckList
+            {
+                CheckListName = checkListName,
+                CompanyId = companyId,
+                IsActive = true,
+                CreatedBy = userId,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            entity = await _masterRepository.AddApproveCheckListAsync(entity, ct);
+
+            var auditId = await _auditRepository.AddAsync(
+                nameof(ApproveCheckList),
+                entity.ApproveCheckListId.ToString(),
+                null,
+                entity,
+                "ApproveCheckList Created",
+                userId,
+                ct);
+
+            entity.ReasonId = auditId;
+            await _masterRepository.UpdateApproveCheckListAsync(entity, ct);
+
+            AppLogger.Info($"[Service] ApproveCheckList created successfully. Id={entity.ApproveCheckListId}, CompanyId={companyId}");
+        }
+
+        public async Task<bool> UpdateApproveCheckListAsync(short id, string checkListName, int userId, Guid companyId, CancellationToken ct = default)
+        {
+            Guard.Positive(id, nameof(id));
+            Guard.NotNull(checkListName, nameof(checkListName));
+
+            AppLogger.Info($"[Service] Updating ApproveCheckList Id={id}, NewName='{checkListName}', CompanyId={companyId}, By={userId}");
+
+            var existing = await _masterRepository.GetApproveCheckListsAsync(null, checkListName, companyId, ct);
+            if (existing.Any(c => c.ApproveCheckListId != id && c.CheckListName.Equals(checkListName, StringComparison.OrdinalIgnoreCase)))
+            {
+                AppLogger.Warn($"[Service] Duplicate ApproveCheckList update attempt. Name='{checkListName}', CompanyId={companyId}");
+                throw new InvalidOperationException($"ApproveCheckList '{checkListName}' already exists for this company.");
+            }
+
+            var entity = await _masterRepository.GetApproveCheckListByIdAsync(id, ct);
+            if (entity == null || entity.CompanyId != companyId)
+            {
+                AppLogger.Error($"[Service] ApproveCheckList not found for update. Id={id}, CompanyId={companyId}");
+                throw new InvalidOperationException($"ApproveCheckList with Id {id} not found for update in this company.");
+            }
+
+            var oldValue = entity;
+
+            entity.CheckListName = checkListName;
+            entity.EditedBy = userId;
+            entity.EditedAt = DateTime.UtcNow;
+
+            await _masterRepository.UpdateApproveCheckListAsync(entity, ct);
+
+            var newValue = entity;
+
+            var auditId = await _auditRepository.AddAsync(
+                nameof(ApproveCheckList),
+                entity.ApproveCheckListId.ToString(),
+                oldValue,
+                newValue,
+                "ApproveCheckList Updated",
+                userId,
+                ct);
+
+            entity.ReasonId = auditId;
+            await _masterRepository.UpdateApproveCheckListAsync(entity, ct);
+
+            AppLogger.Info($"[Service] ApproveCheckList updated successfully. Id={id}, CompanyId={companyId}");
+
+            return true;
+        }
+
+        public async Task<bool> DeleteApproveCheckListAsync(short id, int userId, CancellationToken ct = default)
+        {
+            Guard.Positive(id, nameof(id));
+
+            AppLogger.Info($"[Service] Deleting (soft) ApproveCheckList Id={id}, By={userId}");
+
+            var entity = await _masterRepository.GetApproveCheckListByIdAsync(id, ct);
+            if (entity == null)
+            {
+                AppLogger.Error($"[Service] ApproveCheckList not found for deletion. Id={id}");
+                throw new InvalidOperationException($"ApproveCheckList with Id {id} not found for deletion.");
+            }
+
+            var oldValue = entity;
+
+            entity.IsActive = false;
+            entity.EditedBy = userId;
+            entity.EditedAt = DateTime.UtcNow;
+
+            await _masterRepository.UpdateApproveCheckListAsync(entity, ct);
+
+            var newValue = entity;
+
+            var auditId = await _auditRepository.AddAsync(
+                nameof(ApproveCheckList),
+                entity.ApproveCheckListId.ToString(),
+                oldValue,
+                newValue,
+                "ApproveCheckList marked as inactive (soft delete)",
+                userId,
+                ct);
+
+            entity.ReasonId = auditId;
+            await _masterRepository.UpdateApproveCheckListAsync(entity, ct);
+
+            AppLogger.Info($"[Service] ApproveCheckList soft deleted successfully. Id={id}");
+
+            return true;
+        }
 
 
     }
