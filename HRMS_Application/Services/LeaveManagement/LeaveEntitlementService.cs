@@ -29,9 +29,14 @@ namespace HRMS_Application.Services.LeaveManagement
             return await _repository.DeleteLeaveEntitlementAsync(leaveEntitlementId, deletedBy);
         }
 
-        public async Task<IEnumerable<LeaveEntitlementDto>> GetLeaveEntitlementAsync(int empId, int? empTypeId = null, int? leaveTypeId = null)
+        public Task<IEnumerable<LeaveEntitlementDto>> GetExpiringLeaveEntitlementsAsync(int empId, int leaveTypeId, int expiryYear, int expiryMonth)
         {
-            return await _repository.GetLeaveEntitlementAsync(empId, empTypeId, leaveTypeId);
+            throw new NotImplementedException();
+        }
+
+        public async Task<IEnumerable<LeaveEntitlementDto>> GetLeaveEntitlementAsync(int empId, int? empTypeId = null, int? leaveTypeId = null, short? year = null)
+        {
+            return await _repository.GetLeaveEntitlementAsync(empId, empTypeId, leaveTypeId, year);
         }
 
         public async Task<LeaveEntitlementDto> GetLeaveEntitlementByIdAsync(long id)

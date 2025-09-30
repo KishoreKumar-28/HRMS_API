@@ -53,9 +53,10 @@ namespace HRMS_API.Controllers.LeaveManagement
         [HttpGet("filter")]
         public async Task<IActionResult> GetLeaveEntitlement([FromQuery] int empId,
                                                             [FromQuery] int? empTypeId,
-                                                            [FromQuery] int? leaveTypeId)
+                                                            [FromQuery] int? leaveTypeId,
+                                                            [FromQuery] short? year)
         {
-            var leaveEntitlements = await _service.GetLeaveEntitlementAsync(empId, empTypeId, leaveTypeId);
+            var leaveEntitlements = await _service.GetLeaveEntitlementAsync(empId, empTypeId, leaveTypeId, year);
             if (leaveEntitlements == null)
                 return NotFound();
 

@@ -410,7 +410,7 @@ namespace HRMS_Application.Services.LeaveManagement
                                 Year = (short)year,
                                 TotalAllocated = policy.MonthlyCredit,
                                 TotalUsed = 0,
-                              //  LastMonthCredited = month,
+                                LastMonthCredited = month,
                                 CreatedBy = 1, // System user ID
                                 CreatedAt = DateTime.UtcNow,
                                 IsActive = true
@@ -472,7 +472,7 @@ namespace HRMS_Application.Services.LeaveManagement
                         continue;
 
                     // Process each leave policy that has monthly carry forward
-                    foreach (var policy in leavePolicies.Where(p => p.IsMonthlyCarryForward))
+                    foreach (var policy in leavePolicies.Where(p => p.IsMonthlyCredit))
                     {
                         // Get entitlements from previous month
                         int prevYear = year;
@@ -499,9 +499,9 @@ namespace HRMS_Application.Services.LeaveManagement
                                 decimal unusedLeave = Math.Max(0, expiring.TotalAllocated - expiring.TotalUsed);
 
                                 // Apply max carry forward limit if specified
-                                if (policy.MaxMonthlyCarryForward > 0 && unusedLeave > policy.MaxMonthlyCarryForward)
+                                if (policy.MaxCarryForwardInMonths > 0 && unusedLeave > policy.MaxCarryForwardInMonths)
                                 {
-                                    unusedLeave = policy.MaxMonthlyCarryForward;
+                                    unusedLeave = policy.MaxCarryForwardInMonths;
                                 }
 
                                 // If there's leave to carry forward
@@ -603,15 +603,15 @@ namespace HRMS_Application.Services.LeaveManagement
                         var previousEntitlement = previousEntitlements.FirstOrDefault();
 
                         // If there's a previous year entitlement with unused leave
-                        if (previousEntitlement != null && !previousEntitlement.IsYearlyCarryForwardProcessed)
+                        if (previousEntitlement != null && !previousEntitlement.IsActive)
                         {
                             // Calculate unused leave that can be carried forward
                             decimal unusedLeave = Math.Max(0, previousEntitlement.TotalAllocated - previousEntitlement.TotalUsed);
 
                             // Apply max carry forward limit if specified
-                            if (policy.MaxCarryForwardDays > 0 && unusedLeave > policy.MaxCarryForwardDays)
+                            if (policy.MaxCarryForwardInMonths > 0 && unusedLeave > policy.MaxCarryForwardInMonths)
                             {
-                                unusedLeave = policy.MaxCarryForwardDays;
+                                unusedLeave = policy.MaxCarryForwardInMonths;
                             }
 
                             // If there's leave to carry forward
@@ -629,7 +629,7 @@ namespace HRMS_Application.Services.LeaveManagement
                                 {
                                     // Add carried forward amount to current year's allocation
                                     currentEntitlement.TotalAllocated += unusedLeave;
-                                    currentEntitlement.CarriedForward += unusedLeave;
+                                    currentEntitlement.TotalAllocated += unusedLeave; // Carry Forward field
                                     currentEntitlement.EditedBy = 1; // System user ID
                                     currentEntitlement.UpdatedAt = DateTime.UtcNow;
 
@@ -645,7 +645,7 @@ namespace HRMS_Application.Services.LeaveManagement
                                         LeaveTypeId = policy.LeaveTypeId,
                                         Year = (short)year,
                                         TotalAllocated = unusedLeave,
-                                        CarriedForward = unusedLeave,
+                                       // CarriedForward = unusedLeave,
                                         TotalUsed = 0,
                                         CreatedBy = 1, // System user ID
                                         CreatedAt = DateTime.UtcNow,
@@ -656,7 +656,7 @@ namespace HRMS_Application.Services.LeaveManagement
                                 }
 
                                 // Mark previous year's entitlement as processed
-                                previousEntitlement.IsYearlyCarryForwardProcessed = true;
+                             //   previousEntitlement.IsYearlyCarryForwardProcessed = true;
                                 previousEntitlement.EditedBy = 1; // System user ID
                                 previousEntitlement.UpdatedAt = DateTime.UtcNow;
 

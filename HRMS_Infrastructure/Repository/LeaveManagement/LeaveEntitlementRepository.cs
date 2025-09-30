@@ -119,7 +119,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             }
         }
 
-        public async Task<IEnumerable<LeaveEntitlementDto>> GetLeaveEntitlementAsync(int empId, int? empTypeId = null, int? leaveTypeId = null)
+        public async Task<IEnumerable<LeaveEntitlementDto>> GetLeaveEntitlementAsync(int empId, int? empTypeId = null, int? leaveTypeId = null, short? year = null)
         {
             var query = from le in _context.LeaveEntitlements
                         join lt in _context.LeaveTypes on le.LeaveTypeId equals lt.LeaveTypeId into ltJoin
@@ -134,6 +134,10 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
             if (leaveTypeId.HasValue)
                 query = query.Where(x => x.le.LeaveTypeId == leaveTypeId.Value);
+
+            if (year.HasValue)
+                query = query.Where(x => x.le.Year == year.Value);
+
 
             var result = await query.Select(x => new LeaveEntitlementDto
             {
