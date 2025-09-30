@@ -6,6 +6,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using CertCourse = HRMS_Domain.Models.Entity.CertificationCourse;
+
 
 namespace HRMS_Infrastructure.Interfaces.UserManagement
 {
@@ -49,6 +51,11 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
         Task<IEnumerable<EmployeeAchievement>> GetAchievementsAsync(int userId, CancellationToken ct);
 
         Task<(List<EmployeeReference> References, List<EmployeeBankInfo> BankInfos)> GetEmployeeProfileByUserAsync(int userId, CancellationToken ct = default);
+        Task<(IEnumerable<EmployeeQualification> Qualifications,
+      IEnumerable<EmployeeOtherCourse> OtherCourses,
+      IEnumerable<CertCourse> CertificationCourses)>
+    GetEmployeeEducationDetailsAsync(int userId, CancellationToken ct = default);
+
         Task<bool> ExistsNewUserAsync(
     string email,
     string userName,

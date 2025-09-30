@@ -2,7 +2,7 @@
 
 namespace HRMS_Application.Interfaces.EmployeeOffboarding
 {
-    public interface IEmployeeNoticePeriodService
+    public interface INoticePeriodService
     {
         Task<IEnumerable<EmployeeNoticePeriodDto>> GetAllEmployeeNoticePeriodsAsync();
         Task<EmployeeNoticePeriodDto> GetEmployeeNoticePeriodAsync(int empTypeId, int? empNoticeId = null);

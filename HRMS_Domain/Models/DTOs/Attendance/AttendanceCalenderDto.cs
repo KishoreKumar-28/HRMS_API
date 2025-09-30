@@ -25,29 +25,32 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         DateOnly? ToDate);
 
     public sealed record AttendanceListItemDto(
-        long AttendanceId,
-        DateOnly AttendanceDate,
-        string Day,
-        string EmployeeName,
-        string EmpCode,
-        string ShiftName,
-        DateTime? Login,
-        DateTime? Logout,
-        decimal? WorkingHours,
-        decimal? ExtraHours,
-        string Status,
-        string RegularizationStatus,
-        string LeaveStatus);
-
+           long AttendanceId,
+           DateOnly AttendanceDate,
+           string Day,
+           string EmployeeName,
+           string EmployeeCode,
+           string ShiftName,
+           DateTime? CheckInTime,
+           DateTime? CheckOutTime,
+           decimal? WorkingHours,
+           decimal? ExtraHours,
+           string AttendanceStatus,
+           string RegularizationStatus,
+           string LeaveStatus
+       );
     public sealed record AttendanceSummaryDto(
-        int TotalDays,
-        int PresentDays,
-        int AbsentDays,
-        int LeaveDays,
-        int HalfDays,
-        int Holidays,
-        int WeekOffs);
-
+          int UserId,
+          string EmployeeName,
+          string EmployeeCode,
+          int TotalDays,
+          int PresentDays,
+          int AbsentDays,
+          int LeaveDays,
+          int HalfDays,
+          int HolidayDays,
+          int WeekOffDays
+      );
     public sealed record WorkScheduleDto(
         DateOnly WeekStart,
         DateOnly WeekEnd,

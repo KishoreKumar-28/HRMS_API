@@ -104,5 +104,21 @@ namespace HRMS_API.Controllers
 
             return Ok("Event deleted successfully");
         }
+
+        [HttpGet("{companyId:guid}")]
+        public async Task<IActionResult> GetWhatsNew(Guid companyId, CancellationToken ct)
+        {
+            var TokenCompanyId = _user.CompanyId();
+
+            if(companyId == Guid.Empty || companyId != TokenCompanyId)
+            {
+                AppLogger.Warn($"[Controller] Unauthorized GetWhatsNew attempt for Company={companyId}");
+                return Unauthorized("Invalid company information in token");
+            }
+
+
+            var result = await _service.GetWhatsNewAsync(companyId, ct);
+            return Ok(result);
+        }
     }
 }

@@ -100,10 +100,9 @@ namespace HRMS_Application.Services.Reimbursement
             });
         }
 
-        // Get pending reimbursements for the given user role
-        public async Task<IEnumerable<ReimbursementDto>> GetPendingReimbursementsAsync(int userId, string role, CancellationToken cancellationToken = default)
+        public async Task<IEnumerable<ReimbursementDto>> GetPendingReimbursementsAsync(int userId, CancellationToken cancellationToken = default)
         {
-            var reimbursements = await _repository.GetPendingReimbursementsAsync(userId, role, cancellationToken);
+            var reimbursements = await _repository.GetPendingReimbursementsAsync(userId, cancellationToken);
 
             return reimbursements.Select(entity => new ReimbursementDto
             {
@@ -130,9 +129,6 @@ namespace HRMS_Application.Services.Reimbursement
             await _repository.DeleteAsync(id, cancellationToken);
         }
 
-        public Task<IEnumerable<ReimbursementDto>> GetPendingReimbursementsAsync(int userId, int role, CancellationToken cancellationToken = default)
-        {
-            throw new NotImplementedException();
-        }
+        
     }
 }

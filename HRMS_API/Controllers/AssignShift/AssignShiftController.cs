@@ -5,6 +5,7 @@ using HRMS_Domain.Utilities.Logging;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using OfficeOpenXml;
 
 namespace HRMS_API.Controllers.AssignShiftController
 {
@@ -30,41 +31,35 @@ namespace HRMS_API.Controllers.AssignShiftController
         public async Task<IActionResult> Add([FromBody] AssignShiftDto dto, CancellationToken cancellationToken = default)
         {
             if (dto == null)
-            {
-                AppLogger.Warn($"[Controller] AddAssignShift failed: dto is null. User={_user.UserIdInt()}");
                 return BadRequest("Request body is empty.");
-            }
 
             var userId = _user.UserIdInt();
             if (userId <= 0)
-            {
-                AppLogger.Warn("[Controller] AddAssignShift unauthorized: invalid user in token.");
-                return Unauthorized("Invalid user information in token.");
-            }
+                return Unauthorized("Invalid user.");
+
+            dto.FromDate = dto.FromDate.ToUniversalTime().Date;
+            dto.ToDate = dto.ToDate.ToUniversalTime().Date;
+
+            if (dto.FromDate > dto.ToDate)
+                return BadRequest("FromDate must be earlier than or equal to ToDate.");
 
             try
             {
-                dto.ShiftDate = dto.ShiftDate.ToUniversalTime(); // Ensure UTC
                 await _service.AddAssignShift(dto, userId, cancellationToken);
-
-                AppLogger.Info($"[Controller] AssignShift added for User={dto.UserId}, Shift={dto.ShiftId}, Date={dto.ShiftDate:yyyy-MM-dd}, By HR Manager={userId}");
-
-                return StatusCode(StatusCodes.Status201Created, new { message = "Shift assigned successfully." });
+                return StatusCode(StatusCodes.Status201Created, new { message = "Shifts assigned successfully." });
             }
             catch (ArgumentException ex)
             {
-                AppLogger.Warn($"[Controller] AddAssignShift bad request: {ex.Message}");
                 return BadRequest(ex.Message);
             }
             catch (InvalidOperationException ex)
             {
-                AppLogger.Warn($"[Controller] AddAssignShift conflict: {ex.Message}");
                 return Conflict(ex.Message);
             }
             catch (Exception ex)
             {
-                AppLogger.Error($"[Controller] AddAssignShift error: {ex.Message}", ex);
-                return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while assigning shift.");
+                AppLogger.Error("[AssignShift/Add] Unexpected error", ex);
+                return StatusCode(StatusCodes.Status500InternalServerError, "Error while assigning shift.");
             }
         }
 
@@ -74,101 +69,120 @@ namespace HRMS_API.Controllers.AssignShiftController
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Update([FromBody] UpdateAssignShiftDto dto, CancellationToken cancellationToken = default)
         {
-            var loggedInUserId = _user.UserIdInt();
-            if (loggedInUserId <= 0)
-            {
-                AppLogger.Warn("[Controller] UpdateAssignShift unauthorized: invalid user in token.");
-                return Unauthorized("Invalid user information in token.");
-            }
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+                return Unauthorized("Invalid user.");
 
             if (dto == null || dto.UserId <= 0 || dto.ShiftId <= 0 || dto.ShiftDate == default)
-            {
-                AppLogger.Warn("[Controller] UpdateAssignShift failed: invalid request body.");
-                return BadRequest("Invalid input data. Please provide valid user ID, shift ID, and shift date.");
-            }
+                return BadRequest("Invalid input.");
 
             try
             {
-                dto.ShiftDate = dto.ShiftDate.ToUniversalTime(); // Ensure UTC
-                await _service.UpdateAssignShift(dto, loggedInUserId, cancellationToken);
-
-                AppLogger.Info($"[Controller] AssignShift updated for User={dto.UserId}, Shift={dto.ShiftId}, Date={dto.ShiftDate:yyyy-MM-dd}, By HR Manager={loggedInUserId}");
-
+                dto.ShiftDate = dto.ShiftDate.ToUniversalTime();
+                await _service.UpdateAssignShift(dto, userId, cancellationToken);
                 return Ok(new { message = "Shift updated successfully." });
             }
             catch (KeyNotFoundException ex)
             {
-                AppLogger.Warn($"[Controller] UpdateAssignShift not found: {ex.Message}");
                 return NotFound(new { message = ex.Message });
-            }
-            catch (ArgumentException ex)
-            {
-                AppLogger.Warn($"[Controller] UpdateAssignShift bad request: {ex.Message}");
-                return BadRequest(new { message = ex.Message });
             }
             catch (Exception ex)
             {
-                AppLogger.Error($"[Controller] UpdateAssignShift error: {ex.Message}", ex);
-                return StatusCode(StatusCodes.Status500InternalServerError, new { message = "An error occurred while updating the shift." });
+                AppLogger.Error("[AssignShift/Update] Unexpected error", ex);
+                return StatusCode(StatusCodes.Status500InternalServerError, "Error updating shift.");
             }
         }
 
         [HttpGet]
         [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Get([FromQuery] int? assignShiftId, CancellationToken cancellationToken = default)
         {
-            var data = await _service.GetAssignShifts(assignShiftId, cancellationToken);
-
-            if (data == null || !data.Any())
+            try
             {
-                AppLogger.Warn($"[Controller] GetAssignShift returned no records. AssignShiftId={assignShiftId}");
+                var data = await _service.GetAssignShifts(assignShiftId, cancellationToken);
+
                 return Ok(new
                 {
                     Success = true,
-                    Message = "No records found.",
-                    Data = new List<object>()
+                    Message = data.Any() ? "Records retrieved successfully." : "No records found.",
+                    Data = data
                 });
             }
-
-            AppLogger.Info($"[Controller] GetAssignShift retrieved {data.Count()} record(s). AssignShiftId={assignShiftId}");
-
-            return Ok(new
+            catch (Exception ex)
             {
-                Success = true,
-                Message = "Records retrieved successfully.",
-                Data = data
-            });
+                AppLogger.Error("[AssignShift/Get] Unexpected error", ex);
+                return StatusCode(StatusCodes.Status500InternalServerError, "Error fetching data.");
+            }
         }
 
         [HttpDelete]
         [Authorize(Roles = "HR Manager")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Delete([FromQuery] int assignShiftId, CancellationToken cancellationToken = default)
         {
             if (assignShiftId <= 0)
-            {
-                AppLogger.Warn("[Controller] DeleteAssignShift failed: invalid assignShiftId.");
                 return BadRequest("Invalid AssignShiftId.");
-            }
 
             var userId = _user.UserIdInt();
             if (userId <= 0)
+                return Unauthorized("Invalid user.");
+
+            try
             {
-                AppLogger.Warn("[Controller] DeleteAssignShift unauthorized: invalid user in token.");
-                return Unauthorized("Invalid user information in token.");
+                await _service.DeleteAssignShift(assignShiftId, userId, cancellationToken);
+                return NoContent();
             }
-
-            await _service.DeleteAssignShift(assignShiftId, userId, cancellationToken);
-
-            AppLogger.Info($"[Controller] AssignShift {assignShiftId} deleted by HR Manager={userId}");
-
-            return NoContent();
+            catch (Exception ex)
+            {
+                AppLogger.Error("[AssignShift/Delete] Unexpected error", ex);
+                return StatusCode(StatusCodes.Status500InternalServerError, "Error deleting shift.");
+            }
         }
+
+        [HttpPost("upload-excel")]
+        [Authorize(Roles = "HR Manager")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> UploadExcel([FromForm] UploadExcelDto uploadDto, CancellationToken cancellationToken = default)
+        {
+            if (uploadDto.File == null || uploadDto.File.Length == 0)
+                return BadRequest("No file uploaded.");
+
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+                return Unauthorized("Invalid user.");
+
+            try
+            {
+                await _service.BulkUploadAssignShiftsFromExcelFile(uploadDto, userId, cancellationToken);
+
+                return Ok(new
+                {
+                    message = "Shifts imported successfully."
+                });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error("[Excel Upload] Unexpected error", ex);
+                return StatusCode(StatusCodes.Status500InternalServerError, "Error processing Excel file.");
+            }
+        }
+
     }
 }

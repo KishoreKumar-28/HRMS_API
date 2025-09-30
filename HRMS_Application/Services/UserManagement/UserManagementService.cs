@@ -1,10 +1,12 @@
 ﻿using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Context;
+using HRMS_Domain.Models.DTOs.CertificationCourse;
 using HRMS_Domain.Models.DTOs.EmployeeBank;
 using HRMS_Domain.Models.DTOs.EmployeeReference;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Audit;
@@ -12,14 +14,7 @@ using HRMS_Infrastructure.Interfaces.Auth;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using HRMS_Infrastructure.Repository.UserManagement;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.ComponentModel.Design;
-using System.Linq;
-using System.Text;
-using System.Text.Json;
-using System.Threading.Tasks;
-using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
+
 
 namespace HRMS_Application.Services.UserManagement
 {
@@ -797,6 +792,89 @@ namespace HRMS_Application.Services.UserManagement
                 BankInfos = bankInfoDtos
             };
         }
+        public async Task<EmployeeEducationDetailsDto> GetEmployeeEducationDetailsAsync(int userId, CancellationToken ct = default)
+        {
+           // _logger.LogDebug("[Service] Fetching EmployeeEducationDetails for UserId={UserId}", userId);
 
+            var (qualifications, otherCourses, certifications) = await _userManagement.GetEmployeeEducationDetailsAsync(userId, ct);
+
+            var dto = new EmployeeEducationDetailsDto
+            {
+                Qualifications = qualifications.Select(q => new EmployeeQualificationDto
+                {
+                    QualificationId = q.QualificationId,
+                    UserId = q.UserId,
+                    Qualification = q.Qualification,
+                    Specialization = q.Specialization,
+                    University = q.University,
+                    Institute = q.Institute,
+                    MediumOfInstruction = q.MediumOfInstruction,
+                    YearOfPassing = q.YearOfPassing,
+                    CourseType = q.CourseType,
+                    StatusId = q.StatusId,
+                    StatusName = q.Status?.StatusAction,
+                    CourseAppraisal = q.CourseAppraisal,
+                    IsActive = q.IsActive,
+                    CreatedBy = q.CreatedBy,
+                    CreatedByName = q.CreatedByNavigation?.UserName,
+                    EditedBy = q.EditedBy,
+                    EditedByName = q.EditedByNavigation?.UserName,
+                    CreatedAt = q.CreatedAt,
+                    EditedAt = q.EditedAt,
+                    ReasonId = q.ReasonId
+                }),
+
+                OtherCourses = otherCourses.Select(c => new EmployeeOtherCourseDto
+                {
+                    CourseId = c.CourseId,
+                    UserId = c.UserId,
+                    Qualification = c.Qualification,
+                    Institute = c.Institute,
+                    YearOfPassing = c.YearOfPassing,
+                    CourseAppraisal = c.CourseAppraisal,
+                    StatusId = c.StatusId,
+                    StatusName = c.StatusNavigation?.StatusAction,
+                    IsActive = c.IsActive,
+                    CreatedBy = c.CreatedBy,
+                    CreatedByName = c.CreatedByNavigation?.UserName,
+                    EditedBy = c.EditedBy,
+                    EditedByName = c.EditedByNavigation?.UserName,
+                    CreatedAt = c.CreatedAt,
+                    EditedAt = c.EditedAt,
+                    ReasonId = c.ReasonId,
+                    IsOtherCourse = c.IsOtherCourse
+                }),
+
+                CertificationCourses = certifications.Select(c => new CertificationCourseGetDto
+                {
+                    CourseId = c.CourseId,
+                    CertificationCourseName = c.CertificationCourseName,
+                    IsCertification = c.IsCertification,
+                    Institute = c.Institute,
+                    InstituteName = c.InstituteName,
+                    ValidUpto = c.ValidUpto,
+                    YearOfPassing = c.YearOfPassing,
+                    CourseAppraisal = c.CourseAppraisal,
+                    StatusId = c.StatusId,
+                    StatusName = c.StatusNavigation?.StatusAction,
+                    CreatedAt = c.CreatedAt,
+                    EditedAt = c.EditedAt,
+                    IsActive = c.IsActive,
+                    CreatedByName = c.CreatedByNavigation?.UserName,
+                    EditedByName = c.EditedByNavigation?.UserName,
+                    UserName = c.User?.UserName
+                })
+            };
+
+            AppLogger.Debug(
+                $"[Service] Retrieved {dto.Qualifications.Count()} qualifications, " +
+                $"{dto.OtherCourses.Count()} other courses, " +
+                $"{dto.CertificationCourses.Count()} certifications for UserId={userId}"
+            );
+
+
+            return dto;
+        }
     }
 }
+

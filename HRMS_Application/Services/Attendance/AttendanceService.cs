@@ -38,13 +38,11 @@ namespace HRMS_Application.Services.Attendance
             }
             else if (canViewBranch)
             {
-                var branchId = me.BranchId();
-                qry = qry.Where(a => a.User.BranchId == branchId);
+                qry = qry.Where(a => a.User.BranchId == me.BranchId());
             }
             else if (canViewAll)
             {
-                var companyId = me.CompanyId();
-                qry = qry.Where(a => a.User.CompanyId == companyId);
+                qry = qry.Where(a => a.User.CompanyId == me.CompanyId());
             }
 
             if (req.FromDate.HasValue)
@@ -53,33 +51,43 @@ namespace HRMS_Application.Services.Attendance
             if (req.ToDate.HasValue)
                 qry = qry.Where(a => a.AttendanceDate <= req.ToDate.Value);
 
+            var page = req.Page <= 0 ? 1 : req.Page;
+            var pageSize = req.PageSize <= 0 ? 25 : req.PageSize;
+
             var total = await qry.CountAsync(ct);
 
             var items = await qry
                 .OrderByDescending(a => a.AttendanceDate)
-                .Skip((req.Page - 1) * req.PageSize)
-                .Take(req.PageSize)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
                 .Select(a => new AttendanceListItemDto(
                     a.AttendanceId,
                     a.AttendanceDate,
                     a.AttendanceDate.DayOfWeek.ToString(),
                     a.User.UserName,
-                    a.User.EmployeeCode,
+                    a.User.EmployeeCode ?? "N/A",
                     a.User.AssignShiftUsers.OrderByDescending(s => s.ShiftDate).FirstOrDefault()!.Shift.ShiftName,
                     a.CheckInTime,
                     a.CheckOutTime,
                     a.WorkingHours,
-                    a.TotalHours - a.WorkingHours ?? 0,
+                    (a.TotalHours ?? 0) - (a.WorkingHours ?? 0),
                     a.AttendanceStatus.StatusCode,
-                    a.AttendanceRegularizations.OrderByDescending(r => r.CreatedAt).Select(r => r.Status.StatusCode).FirstOrDefault() ?? "N/A",
-                    "" // leave status can be joined if required
+                    a.AttendanceRegularizations
+                        .OrderByDescending(r => r.CreatedAt)
+                        .Select(r => r.Status.StatusCode)
+                        .FirstOrDefault() ?? "N/A",
+                    a.User.LeaveTransactionEmps
+                        .Where(l => l.FromDate <= a.AttendanceDate && l.ToDate >= a.AttendanceDate)
+                        .OrderByDescending(l => l.CreatedAt)
+                        .Select(l => LeaveStatusConstants.ToDisplayText(l.LeaveStatus))
+                        .FirstOrDefault() ?? "N/A"
                 ))
                 .ToListAsync(ct);
 
-            return new PagedResult<AttendanceListItemDto>(req.Page, req.PageSize, total, items);
+            return new PagedResult<AttendanceListItemDto>(page, pageSize, total, items);
         }
 
-        public async Task<AttendanceSummaryDto> GetSummaryAsync(
+        public async Task<List<AttendanceSummaryDto>> GetSummaryAsync(
             int? userId,
             int? year,
             int? month,
@@ -105,10 +113,12 @@ namespace HRMS_Application.Services.Attendance
             {
                 qry = qry.Where(a => a.User.CompanyId == me.CompanyId());
             }
+            else
+            {
+                qry = qry.Where(a => a.UserId == me.UserIdInt());
+            }
 
-            DateOnly start;
-            DateOnly end;
-
+            DateOnly start, end;
             if (year.HasValue && month.HasValue)
             {
                 start = new DateOnly(year.Value, month.Value, 1);
@@ -128,17 +138,23 @@ namespace HRMS_Application.Services.Attendance
 
             qry = qry.Where(a => a.AttendanceDate >= start && a.AttendanceDate <= end);
 
-            var list = await qry.Include(a => a.AttendanceStatus).ToListAsync(ct);
+            var grouped = await qry
+                .GroupBy(a => new { a.UserId, a.User.UserName, a.User.EmployeeCode })
+                .Select(g => new AttendanceSummaryDto(
+                    g.Key.UserId,
+                    g.Key.UserName,
+                    g.Key.EmployeeCode ?? "N/A",
+                    g.Count(),
+                    g.Count(a => a.AttendanceStatus.StatusCode == AttendanceConstants.Present),
+                    g.Count(a => a.AttendanceStatus.StatusCode == AttendanceConstants.Absent),
+                    g.Count(a => a.AttendanceStatus.StatusCode == AttendanceConstants.Leave),
+                    g.Count(a => a.AttendanceStatus.StatusCode == AttendanceConstants.FirstHalf || a.AttendanceStatus.StatusCode == AttendanceConstants.SecondHalf),
+                    g.Count(a => a.AttendanceStatus.StatusCode == AttendanceConstants.Holiday),
+                    g.Count(a => a.AttendanceStatus.StatusCode == AttendanceConstants.WeekOff)
+                ))
+                .ToListAsync(ct);
 
-            return new AttendanceSummaryDto(
-                list.Count,
-                list.Count(a => a.AttendanceStatus.StatusCode == "PRESENT"),
-                list.Count(a => a.AttendanceStatus.StatusCode == "ABSENT"),
-                list.Count(a => a.AttendanceStatus.StatusCode == "LEAVE"),
-                list.Count(a => a.AttendanceStatus.StatusCode is "FIRST_HALF" or "SECOND_HALF"),
-                list.Count(a => a.AttendanceStatus.StatusCode == "HOLIDAY"),
-                list.Count(a => a.AttendanceStatus.StatusCode == "WEEK_OFF")
-            );
+            return grouped;
         }
         public async Task<AttendanceCalendarDto> GetCalendarAsync(
     int userId, int year, int month, CancellationToken ct)
@@ -185,7 +201,7 @@ namespace HRMS_Application.Services.Attendance
                 {
                     status = AttendanceConstants.Holiday;
                 }
-                else if (shift != null && shift.Shift.ShiftCode == "WO")
+                else if (shift != null && shift.Shift.ShiftCode == AttendanceConstants.WeekOffCode)
                 {
                     status = AttendanceConstants.WeekOff;
                 }

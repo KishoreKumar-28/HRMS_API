@@ -16,12 +16,15 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly ILeavePolicyService _leavePolicyService;
         private readonly ILeaveEntitlementService _leaveEntitlementService;
         private readonly ILeaveTransactionService _leaveTransactionService;
-        public LeaveManagerService(HRMSDbContext context, IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService, ILeaveTransactionService leaveTransactionService)
+        private readonly ILeaveEmailService _leaveEmailService;
+
+        public LeaveManagerService(HRMSDbContext context, IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService, ILeaveTransactionService leaveTransactionService, ILeaveEmailService leaveEmailService)
         {
             _userManagementService = userManagementService;
             _leavePolicyService = leavePolicyService;
             _leaveEntitlementService = leaveEntitlementService;
             _leaveTransactionService = leaveTransactionService;
+            _leaveEmailService = leaveEmailService;
         }
 
 
@@ -104,10 +107,12 @@ namespace HRMS_Application.Services.LeaveManagement
             };
 
             await _leaveTransactionService.CreateLeaveTransactionAsync(leaveTransaction);
-            // TODO: Notify the employee and their manager about the leave application.
 
             // 4. Return success or failure status.
             var result = LeaveValidationResult.Valid();
+
+            // Notify the employee's reporting manager on the leave application.
+            await _leaveEmailService.SendLeaveResponse(leaveTransaction);
 
             return result;
         }
@@ -238,11 +243,12 @@ namespace HRMS_Application.Services.LeaveManagement
                     return true;
                 }
 
-                // TODO: Notify employee
+                // Notify employee's manager
+                await _leaveEmailService.SendForApproval(leaveTransaction);
+
                 return true;
             }
 
-            // TODO: 4. Notify the employee about the approval of their leave.
             return false;
         }
 
@@ -258,7 +264,9 @@ namespace HRMS_Application.Services.LeaveManagement
                 leaveTransaction.StatusChangedBy = rejectedBy;
                 await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
-                // TODO: Notify employee
+                // Notify
+                await _leaveEmailService.SendLeaveResponse(leaveTransaction);
+                
                 return true;
             }
 

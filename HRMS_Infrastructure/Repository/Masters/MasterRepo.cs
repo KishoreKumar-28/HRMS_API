@@ -29,6 +29,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             if (!string.IsNullOrWhiteSpace(name))
                 query = query.Where(r => r.RoleName.Contains(name));
+            query = query.OrderByDescending(r => r.CreatedAt);
 
             return await query.ToListAsync(ct);
         }
@@ -70,6 +71,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             if (!string.IsNullOrWhiteSpace(name))
                 query = query.Where(c => c.CountryName.Contains(name));
+            query = query.OrderByDescending(c => c.CreatedAt);
 
             return await query.ToListAsync(ct);
         }
@@ -108,6 +110,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             if (!string.IsNullOrWhiteSpace(name))
                 query = query.Where(s => s.StateName.Contains(name));
+            query = query.OrderByDescending(c => c.CreatedAt);
 
             return await query.ToListAsync(ct);
         }
@@ -146,6 +149,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             if (!string.IsNullOrWhiteSpace(name))
                 query = query.Where(c => c.CityName.Contains(name));
+            query = query.OrderByDescending(c => c.CreatedAt);
 
             return await query.ToListAsync(ct);
         }
@@ -185,6 +189,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             if (!string.IsNullOrWhiteSpace(name))
                 query = query.Where(d => d.DepartmentName.Contains(name));
+            query = query.OrderByDescending(c => c.CreatedAt);
 
             return await query.ToListAsync(ct);
         }
@@ -223,6 +228,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             if (!string.IsNullOrWhiteSpace(name))
                 query = query.Where(d => d.DesignationName.Contains(name));
+            query = query.OrderByDescending(c => c.CreatedAt);
 
             return await query.ToListAsync(ct);
         }
@@ -262,6 +268,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             if (!string.IsNullOrWhiteSpace(name))
                 query = query.Where(l => l.LanguageName.Contains(name));
+            query = query.OrderByDescending(c => c.CreatedAt);
 
             return await query.ToListAsync(ct);
         }
@@ -301,6 +308,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             if (!string.IsNullOrWhiteSpace(name))
                 query = query.Where(t => t.TeamName.Contains(name));
+            query = query.OrderByDescending(c => c.CreatedAt);
 
             return await query.ToListAsync(ct);
         }
@@ -338,6 +346,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             if (isActive.HasValue)
                 query = query.Where(s => s.IsActive == isActive.Value);
+            query = query.OrderByDescending(c => c.CreatedAt);
 
             return await query.ToListAsync(ct);
         }
@@ -376,6 +385,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 query = query.Where(a => a.TypeName.ToLower().Contains(typeName.ToLower()));
 
             query = query.Where(a => a.IsActive);
+            query = query.OrderByDescending(c => c.CreatedAt);
 
             return await query.ToListAsync(ct);
         }
@@ -413,6 +423,8 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             if (id.HasValue)
                 return await query.Where(m => m.MenuId == id.Value).ToListAsync(ct);
+            query = query.OrderByDescending(c => c.CreatedAt);
+
 
             return await query.ToListAsync(ct);
         }
@@ -449,8 +461,9 @@ namespace HRMS_Infrastructure.Repository.Masters
 
                 if (roleId.HasValue)
                     query = query.Where(mt => mt.RoleId == roleId.Value);
+            query = query.OrderByDescending(c => c.CreatedAt);
 
-                return await query.ToListAsync(ct);
+            return await query.ToListAsync(ct);
             }
         public async Task<IEnumerable<GetMenusDto>> GetMenusByIdsAsync(IEnumerable<int> menuIds, CancellationToken ct = default)
         {
@@ -515,6 +528,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             var query = _context.Set<MasterMetum>().AsQueryable();
             if (id.HasValue) query = query.Where(m => m.MasterId == id.Value);
             if (!string.IsNullOrWhiteSpace(name)) query = query.Where(m => m.MasterName.Contains(name));
+            query = query.OrderByDescending(c => c.CreatedAt);
             return await query.ToListAsync(ct);
         }
 
@@ -529,6 +543,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             if (!string.IsNullOrWhiteSpace(name))
                 query = query.Where(s => s.ShiftTypeName.Contains(name));
+            query = query.OrderByDescending(c => c.CreatedAt);
 
             return await query.ToListAsync(ct);
         }

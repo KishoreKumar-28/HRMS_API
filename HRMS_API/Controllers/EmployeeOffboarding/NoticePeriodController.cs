@@ -3,7 +3,7 @@ using HRMS_Domain.Models.DTOs.EmployeeOffboarding;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Mvc;
 
-namespace HRMS_API.Controllers.EmpoyeeOffboarding
+namespace HRMS_API.Controllers.EmployeeOffboarding
 {
     /// <summary>
     /// Controller for managing Employee Notice Period.
@@ -13,14 +13,14 @@ namespace HRMS_API.Controllers.EmpoyeeOffboarding
     [ApiController]
     public class NoticePeriodController : ControllerBase
     {
-        private readonly IEmployeeNoticePeriodService _service;
+        private readonly INoticePeriodService _service;
         private readonly CurrentUserAccessor _user;
 
         /// <summary>
         /// Initializes a new instance of the EmployeeNoticePeriodController class.
         /// </summary>
         /// <param name="service">Service for employee notice period business logic.</param>
-        public NoticePeriodController(IEmployeeNoticePeriodService service, CurrentUserAccessor user)
+        public NoticePeriodController(INoticePeriodService service, CurrentUserAccessor user)
         {
             _service = service;
             _user = user;

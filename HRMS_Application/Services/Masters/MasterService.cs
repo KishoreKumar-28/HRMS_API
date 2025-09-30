@@ -1917,14 +1917,15 @@ namespace HRMS_Application.Services.Masters
                 throw new ArgumentException("MenuName cannot be null or empty.", nameof(menuDto.MenuName));
             }
 
-            // Check for duplicates
+            
             var existingMenus = await _masterRepository.GetMenusAsync(null, ct);
             if (existingMenus.Any(m =>
                 m.MenuName.Equals(menuDto.MenuName, StringComparison.OrdinalIgnoreCase) &&
-                m.MenuParentId == menuDto.ParentId))
+                m.MenuParentId == menuDto.ParentId &&
+                m.IsActive)) 
             {
                 AppLogger.Warn($"[Service] Duplicate menu '{menuDto.MenuName}' detected under ParentId {menuDto.ParentId}");
-                throw new InvalidOperationException($"A menu with name '{menuDto.MenuName}' already exists under the same parent.");
+                throw new InvalidOperationException($"A menu with name '{menuDto.MenuName}' already exists.");
             }
 
             var entity = new Menu
@@ -1937,13 +1938,10 @@ namespace HRMS_Application.Services.Masters
                 CreatedAt = DateTime.UtcNow
             };
 
-            // Use TransactionScope instead of _context transaction
             using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
 
-            // Add menu
             await _masterRepository.AddAsync(entity, ct);
 
-            // Prepare audit
             var auditDto = new
             {
                 entity.MenuId,
@@ -2228,45 +2226,49 @@ namespace HRMS_Application.Services.Masters
         }
 
 
-
-        public async Task<bool> DeleteMenuTransactionAsync(long id, int userId, CancellationToken ct = default)
+        public async Task<bool> DeleteMenuTransactionsByRoleAsync(short roleId, int userId, CancellationToken ct = default)
         {
-            AppLogger.Debug($"Deleting MenuTransaction {id} by user {userId}");
+            AppLogger.Debug($"Deleting MenuTransactions for RoleId {roleId} by user {userId}");
 
-            if (id <= 0) throw new ArgumentException("Id must be greater than 0.", nameof(id));
+            if (roleId <= 0) throw new ArgumentException("RoleId must be greater than 0.", nameof(roleId));
 
-            var entities = await _masterRepository.GetAsync(id, null, ct);
-            var entity = entities.FirstOrDefault(mt => mt.IsActive);
+            var entities = await _masterRepository.GetAsync(null, roleId, ct);
+            var activeEntities = entities.Where(mt => mt.IsActive).ToList();
 
-            if (entity == null)
+            if (!activeEntities.Any())
             {
-                AppLogger.Warn($"MenuTransaction {id} not found for delete.");
-                throw new InvalidOperationException($"MenuTransaction with Id {id} not found.");
+                AppLogger.Warn($"No active MenuTransactions found for RoleId {roleId}.");
+                throw new InvalidOperationException($"No active MenuTransactions found for RoleId {roleId}.");
             }
 
-            var oldValue = entity.MenuId;
-            entity.IsActive = false;
-            entity.EditedBy = userId;
-            entity.EditedAt = DateTime.UtcNow;
+            foreach (var entity in activeEntities)
+            {
+                var oldValue = entity.MenuId;
 
-            await _masterRepository.UpdateAsync(entity, ct);
+                entity.IsActive = false;
+                entity.EditedBy = userId;
+                entity.EditedAt = DateTime.UtcNow;
 
-            var auditId = await _auditRepository.AddAsync(
-                nameof(MenuTransaction),
-                entity.MenuTransactionId.ToString(),
-                oldValue,
-                entity,
-                reasonText: "Menu Transaction marked inactive (soft delete)",
-                userId,
-                ct
-            );
+                await _masterRepository.UpdateAsync(entity, ct);
 
-            entity.ReasonId = auditId;
-            await _masterRepository.UpdateAsync(entity, ct);
+                var auditId = await _auditRepository.AddAsync(
+                    nameof(MenuTransaction),
+                    entity.MenuTransactionId.ToString(),
+                    oldValue,
+                    entity,
+                    reasonText: $"Menu Transaction for RoleId {roleId} marked inactive (soft delete)",
+                    userId,
+                    ct
+                );
 
-            AppLogger.Info($"MenuTransaction {id} soft deleted successfully.");
+                entity.ReasonId = auditId;
+                await _masterRepository.UpdateAsync(entity, ct);
+            }
+
+            AppLogger.Info($"MenuTransactions for RoleId {roleId} soft deleted successfully.");
             return true;
         }
+
 
         public async Task<PagedResult<MasterMetaDto>> GetMasterMetaAsync(
      short? id = null,
