@@ -25,8 +25,7 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
 
         public async Task AddCoreSkill(CoreSkillsDto dto, int userId, CancellationToken ct = default)
         {         
-            Guard.Positive(userId, nameof(userId));
-
+            
             // Fetch Pending status dynamically
             var pendingStatus = await _repo.GetStatusByActionAsync("Pending", ct)
                                 ?? throw new InvalidOperationException("Pending status not configured in the database.");

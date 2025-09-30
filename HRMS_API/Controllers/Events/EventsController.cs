@@ -120,5 +120,30 @@ namespace HRMS_API.Controllers
             var result = await _service.GetWhatsNewAsync(companyId, ct);
             return Ok(result);
         }
+
+        /// <summary>
+        /// Get detailed leave report (Casual, Sick, Comp Off) for a user
+        /// </summary>
+        /// <param name="userId">The UserId of the employee</param>
+        /// <param name="ct">Cancellation token</param>
+        [HttpGet("{userId:int}")]
+        public async Task<IActionResult> GetEventsWhatsNewLeaveReport(int userId, CancellationToken ct)
+        {
+            try
+            {
+                var tokenUser = _user.UserIdInt();
+                if (userId <= 0 || userId != tokenUser)
+                {
+                    AppLogger.Warn($"[Controller] Unauthorized GetEventsWhatsNewLeaveReport attempt for User={userId}");
+                    return Unauthorized("Invalid user information in token");
+                }
+                var result = await _service.GetUserLeaveReportAsync(userId, ct);
+                return Ok(result);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
+        }
     }
 }
