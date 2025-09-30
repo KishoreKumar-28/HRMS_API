@@ -22,8 +22,9 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         int PageSize,
         int? UserId,
         DateOnly? FromDate,
-        DateOnly? ToDate);
-
+        DateOnly? ToDate,
+        string? EmployeeCode = null,
+        string? SearchText = null);
     public sealed record AttendanceListItemDto(
            long AttendanceId,
            DateOnly AttendanceDate,
@@ -51,6 +52,15 @@ namespace HRMS_Domain.Models.DTOs.Attendance
           int HolidayDays,
           int WeekOffDays
       );
+    public sealed record AttendanceSummaryRequestDto(
+       int? UserId,
+       int? Year,
+       int? Month,
+       DateOnly? FromDate,
+       DateOnly? ToDate,
+       string? EmployeeCode,
+       string? SearchText
+   );
     public sealed record WorkScheduleDto(
         DateOnly WeekStart,
         DateOnly WeekEnd,

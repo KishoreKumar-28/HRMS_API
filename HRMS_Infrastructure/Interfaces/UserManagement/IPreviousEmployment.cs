@@ -20,5 +20,6 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
         Task UpdateAsync(PreviousEmployment entity, CancellationToken ct);
         Task<PreviousEmployment?> GetByIdAsync(int id, CancellationToken ct);
         Task DeleteAsync(EmployeeFamily entity, CancellationToken ct = default);
+        Task<List<PreviousEmployment>> GetByUserIdAsync(int userId, CancellationToken ct);
     }
 }

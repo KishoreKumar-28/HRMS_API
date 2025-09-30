@@ -83,5 +83,14 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             _context.EmployeeFamilies.Update(entity);
             await _context.SaveChangesAsync(ct);
         }
+        public async Task<List<PreviousEmployment>> GetByUserIdAsync(int userId, CancellationToken ct)
+        {
+            return await _context.PreviousEmployments
+                .Include(p => p.Role)
+                .Include(p => p.Designation)
+                .Where(p => p.UserId == userId && p.IsActive == true)
+                .OrderBy(p => p.FromDate)
+                .ToListAsync(ct);
+        }
     }
 }

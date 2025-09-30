@@ -64,9 +64,18 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
         public async Task<User?> GetByIdAsync(int userId, CancellationToken ct)
         {
-            return await _hRMSDbContext.Users.FindAsync(new object[] { userId }, ct);
+            return await _hRMSDbContext.Users
+                .Include(u => u.Department)
+                .Include(u => u.Designation)
+                .Include(u => u.Role)
+                .Include(u => u.ReportingToNavigation)
+                .Include(u => u.Company)
+                .Include(u => u.Branch).ThenInclude(u => u.BranchAddresses)
+                .Include(u => u.Team)
+                .Include(u => u.EmpType)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(u => u.UserId == userId, ct);
         }
-
         public async Task<bool> ExistsAsync(string email, string userName, string? employeeCode, CancellationToken ct)
         {
             return await _hRMSDbContext.Users.AnyAsync(u =>
