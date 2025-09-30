@@ -80,13 +80,17 @@ namespace HRMS_API.Controllers
 
         [HttpGet("get-all")]
         [Authorize(Roles = "HR,HR Manager")]
-        public async Task<IActionResult> GetAllEvents(CancellationToken cancellationToken = default)
+        public async Task<IActionResult> GetAllEvents(
+        [FromQuery] bool? isActive,
+        [FromQuery] string? title,
+        CancellationToken cancellationToken = default)
         {
-            var events = await _service.GetAllEvents(cancellationToken);
+            var events = await _service.GetAllEvents(isActive, title, cancellationToken);
 
             AppLogger.Info($"[Controller] Retrieved {events.Count()} events by User={_user.UserIdInt()}");
             return Ok(events);
         }
+
 
         [HttpDelete("delete/{id}")]
         [Authorize(Roles = "HR,HR Manager")]

@@ -157,16 +157,15 @@ namespace HRMS_Application.Services.Events
             };
         }
 
-        public async Task<IEnumerable<EventDto>> GetAllEvents(CancellationToken cancellationToken = default)
+        public async Task<IEnumerable<EventDto>> GetAllEvents(bool? isActive, string? title, CancellationToken cancellationToken = default)
         {
-            var currentCompanyId = _currentUser.CompanyId();
-            var entities = await _repo.GetAllEvents(cancellationToken);
+            var currentCompanyId = (Guid)_currentUser.CompanyId();
 
-            var filtered = entities.Where(e => e.CompanyId == currentCompanyId);
+            var entities = await _repo.GetAllEvents(currentCompanyId, isActive, title, cancellationToken);
 
-            AppLogger.Info($"[Service] Events retrieved for Company={currentCompanyId} (Count={filtered.Count()})");
+            AppLogger.Info($"[Service] Events retrieved for Company={currentCompanyId} (Count={entities.Count()})");
 
-            return filtered.Select(entity => new EventDto
+            return entities.Select(entity => new EventDto
             {
                 EventId = entity.EventId,
                 CompanyId = entity.CompanyId,
@@ -181,5 +180,7 @@ namespace HRMS_Application.Services.Events
                 IsActive = entity.IsActive ?? true
             });
         }
+
+
     }
 }
