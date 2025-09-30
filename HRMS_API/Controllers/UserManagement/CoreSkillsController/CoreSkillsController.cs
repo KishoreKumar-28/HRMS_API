@@ -3,6 +3,7 @@ using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.CoreSkills;
 using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Validation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -175,11 +176,16 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         public async Task<IActionResult> GetCoreSkill([FromQuery] int? skillId, [FromQuery] int? targetUserId, [FromQuery] string? searchText, [FromQuery] int? pageNo =1 , int? pageSize = 10,  CancellationToken cancellationToken = default)
         {
+            if (skillId.HasValue)
+            {
+                Guard.Positive(skillId.Value, nameof(skillId));
+            }            
+
             var callerUserId = _user.UserIdInt();
 
             if (callerUserId <= 0)
             {
-                return Unauthorized("Invalid user information in token.");
+                return Unauthorized("Invalid user information in token.");                
             }
 
             // HR flow → ManageCoreSkills

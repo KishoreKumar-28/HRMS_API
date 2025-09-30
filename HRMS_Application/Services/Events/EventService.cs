@@ -212,15 +212,14 @@ namespace HRMS_Application.Services.Events
 
             if (!reports.Any())
                 throw new KeyNotFoundException($"No leave entitlements found for user {userId}");
-
-            // Normalize: group by leave type (case-insensitive)
+            
             var normalizedReports = reports
                 .GroupBy(r => r.LeaveTypeName.Trim().ToLower())
                 .Select(g => new WhatsNewLeaveReportDto
                 {
                     UserId = g.First().UserId,
                     UserName = g.First().UserName,
-                    LeaveTypeName = g.First().LeaveTypeName,  // keep DB casing
+                    LeaveTypeName = g.First().LeaveTypeName, 
                     TotalAllocated = g.Sum(x => x.TotalAllocated),
                     TotalUsed = g.Sum(x => x.TotalUsed)
                 })
