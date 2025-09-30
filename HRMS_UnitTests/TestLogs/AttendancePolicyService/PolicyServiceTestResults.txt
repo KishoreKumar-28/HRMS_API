@@ -486,3 +486,51 @@ Timestamp   : 2025-09-22 17:09:30
 Input Data  : {"PolicyId":7}
 --------------------------------------------------
 
+--------------------------------------------------
+Test Method : DeletePolicyAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-30 12:05:47
+Input Data  : {"PolicyId":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : ListPoliciesAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-30 12:05:48
+Input Data  : {"Active":true}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreatePolicyAsync_ShouldPass
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-30 12:05:49
+Input Data  : {"PolicyName":"Policy_8c4c20b47de04e18a4dff3893fee5cb4","Description":"Standard working hours policy","StandardWorkingHours":8,"MinWorkingHours":6,"MaxWorkingHours":12,"BreakTime":1,"IsBreakDeductible":true,"GracePeriodMinutes":15,"MaxLateAllowedMinutes":60,"EarlyGoingAllowedMinutes":30,"OvertimeStartsAfter":8,"OvertimeMultiplier":1.5,"MaxOvertimeHours":4,"WeekendOvertimeMultiplier":2,"HolidayOvertimeMultiplier":2.5,"HalfDayThresholdHours":4,"EffectiveFrom":"2025-09-30","EffectiveTo":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : ActivatePolicyAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-30 12:05:50
+Input Data  : {"PolicyId":16}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdatePolicyAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-30 12:05:51
+Input Data  : {"PolicyName":"Updated_405e38d1-3278-4c0c-b94e-1083dca8a819","Description":"Updated test policy","IsActive":true,"EffectiveFrom":"2025-09-30","EffectiveTo":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetPolicyAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-09-30 12:05:51
+Input Data  : {"PolicyId":16}
+--------------------------------------------------
+
