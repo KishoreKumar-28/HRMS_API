@@ -49,7 +49,7 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
 
             if (dto.UserId == 0)
             {
-                return NotFound("UserId cannot be 0.");
+                return BadRequest("UserId cannot be 0.");
             }
 
             if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, cancellationToken))
