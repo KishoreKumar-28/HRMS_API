@@ -264,7 +264,7 @@ namespace HRMS_API.Extensions
             services.AddScoped<IOffboardTaskRepository, OffboardTaskRepository>();
             services.AddScoped<IOffboardTaskService, OffboardTaskService>();
             services.AddScoped<ILeaveEmailService, LeaveEmailService>();
-            services.AddHostedService<LeaveSchedulerBackgroundService>();
+            services.AddHostedService<LeaveBackgroundService>();
 
 
             return services;

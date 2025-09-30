@@ -4,17 +4,17 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace HRMS_Application.Services.LeaveManagement
 {
-    public class LeaveSchedulerBackgroundService : Microsoft.Extensions.Hosting.BackgroundService
+    public class LeaveBackgroundService : Microsoft.Extensions.Hosting.BackgroundService
     {
         private readonly IServiceProvider _services;
-        public LeaveSchedulerBackgroundService(IServiceProvider services)
+        public LeaveBackgroundService(IServiceProvider services)
         {
             _services = services;
         }
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
-            AppLogger.Info("LeaveSchedulerBackgroundService started.");
+            AppLogger.Info("LeaveBackgroundService started.");
 
             while (!stoppingToken.IsCancellationRequested)
             {
