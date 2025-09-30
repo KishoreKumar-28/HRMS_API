@@ -81,7 +81,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 if (leavePolicy == null)
                     return false;
 
-                var reason = new AuditLog
+                var auditLog = new AuditLog
                 {
                     TableName = _context.Model.FindEntityType(typeof(LeavePolicy))?.GetTableName(),
                     RecordId = leavePolicyId.ToString(),
@@ -96,14 +96,18 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 leavePolicy.IsActive = false;
                 leavePolicy.UpdatedAt = DateTime.UtcNow;
                 leavePolicy.EditedBy = deletedBy;
-                leavePolicy.AuditId = reason.AuditId;
 
                 // Update Reason with new value
-                reason.NewValue = JsonSerializer.Serialize(leavePolicy);
+                auditLog.NewValue = JsonSerializer.Serialize(leavePolicy);
 
-                _context.AuditLogs.Add(reason);
+                _context.AuditLogs.Add(auditLog);
                 _context.LeavePolicies.Update(leavePolicy);
 
+                await _context.SaveChangesAsync();
+
+                // Update Audit Id with the generated AuditId
+                leavePolicy.AuditId = auditLog.AuditId;
+                _context.LeavePolicies.Update(leavePolicy);
                 await _context.SaveChangesAsync();
 
                 await transaction.CommitAsync();
@@ -203,7 +207,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 var oldValue = JsonSerializer.Serialize(leavePolicy);
                 var newValue = JsonSerializer.Serialize(leavePolicyDto);
 
-                var reason = new AuditLog
+                var auditLog = new AuditLog
                 {
                     TableName = _context.Model.FindEntityType(typeof(LeavePolicy))?.GetTableName(),
                     RecordId = leavePolicy.EmpTypeId.ToString(),
@@ -223,18 +227,17 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 leavePolicy.IsMonthlyCredit = leavePolicyDto.IsMonthlyCredit;
                 leavePolicy.MonthlyCredit = leavePolicyDto.MonthlyCredit;
 
-                leavePolicy.AuditId = reason.AuditId;
                 leavePolicy.EditedBy = leavePolicyDto.EditedBy;
                 leavePolicy.UpdatedAt = DateTime.UtcNow;
                 leavePolicy.IsActive = leavePolicyDto.IsActive;
 
                 _context.LeavePolicies.Update(leavePolicy);
-                _context.AuditLogs.Add(reason);
+                _context.AuditLogs.Add(auditLog);
 
                 await _context.SaveChangesAsync();
 
-                // Update Reason with the generated AuditId
-                leavePolicy.AuditId = reason.AuditId;
+                // Update with the generated AuditId
+                leavePolicy.AuditId = auditLog.AuditId;
                 _context.LeavePolicies.Update(leavePolicy);
                 await _context.SaveChangesAsync();
 
