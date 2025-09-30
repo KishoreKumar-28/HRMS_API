@@ -13,10 +13,13 @@ namespace HRMS_Infrastructure.Interfaces.Event
         Task AddEvent(HRMS_Domain.Models.Entity.Event entity, CancellationToken cancellationToken = default);
         Task UpdateEvent(HRMS_Domain.Models.Entity.Event entity, CancellationToken cancellationToken = default);
         Task<HRMS_Domain.Models.Entity.Event?> GetEventById(int eventId, CancellationToken cancellationToken = default);
-        Task<IEnumerable<HRMS_Domain.Models.Entity.Event>> GetAllEvents(CancellationToken cancellationToken = default);
+        Task<IEnumerable<HRMS_Domain.Models.Entity.Event>> GetAllEvents(
+            Guid companyId, bool? isActive, string? title, CancellationToken cancellationToken = default);
         Task DeleteEvent(int eventId, CancellationToken cancellationToken = default);
 
         //Events what's new 
         Task<List<VwWhatsNew>> GetEventsByCompanyAsync(Guid companyId, CancellationToken ct = default);
+
+        Task<List<WhatsNewLeaveReportDto>> GetLeaveReportByUserAsync(int userId, CancellationToken ct = default);
     }
 }

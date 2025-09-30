@@ -225,7 +225,6 @@ namespace HRMS_Application.Services.AssignShiftUser
             await _repo.UpdateMultipleAssignShifts(shiftsToAdd, cancellationToken);
         }
 
-
         public async Task UpdateAssignShift(UpdateAssignShiftDto dto, int userId, CancellationToken cancellationToken = default)
         {
             var shiftDateUtc = dto.ShiftDate.ToUniversalTime().Date;

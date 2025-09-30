@@ -3,6 +3,7 @@ using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.CoreSkills;
 using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Validation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -38,25 +39,37 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> AddCoreSkill([FromBody] CoreSkillsDto dto, CancellationToken cancellationToken = default)
-        {           
+        {
+            
             var userId = _user.UserIdInt();
             if (userId <= 0)
             {
                 return Unauthorized("Invalid user information in token.");
             }
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
+            if (dto.UserId == 0)
             {
-                if (dto.UserId == userId)
-                {
-                    await _service.AddCoreSkill(dto, userId);
-                }
+                return BadRequest("UserId cannot be 0.");
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
+
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, cancellationToken))
+            {
+                if (dto.UserId != userId)
+                {
+                    return NotFound($"User {dto.UserId} not found or not accessible.");
+                }
+
+                await _service.AddCoreSkill(dto, userId);
+                return StatusCode(StatusCodes.Status201Created);
+            }
+
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
             {
                 await _service.AddCoreSkill(dto, userId);
-            }            
-            return StatusCode(StatusCodes.Status201Created);
+                return StatusCode(StatusCodes.Status201Created);
+            }
+
+            return Forbid();
         }
               
 
@@ -175,11 +188,16 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         public async Task<IActionResult> GetCoreSkill([FromQuery] int? skillId, [FromQuery] int? targetUserId, [FromQuery] string? searchText, [FromQuery] int? pageNo =1 , int? pageSize = 10,  CancellationToken cancellationToken = default)
         {
+            if (skillId.HasValue)
+            {
+                Guard.Positive(skillId.Value, nameof(skillId));
+            }            
+
             var callerUserId = _user.UserIdInt();
 
             if (callerUserId <= 0)
             {
-                return Unauthorized("Invalid user information in token.");
+                return Unauthorized("Invalid user information in token.");                
             }
 
             // HR flow → ManageCoreSkills
