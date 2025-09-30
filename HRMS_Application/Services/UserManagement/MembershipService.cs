@@ -265,7 +265,7 @@ namespace HRMS_Application.Services.UserManagement
             if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
             {
                 memberships = await query
-                    .OrderBy(m => m.MembershipId)
+                    .OrderByDescending(m => m.MembershipId)
                     .Skip((pageNo.Value - 1) * pageSize.Value)
                     .Take(pageSize.Value)
                     .ToListAsync(ct);
@@ -273,7 +273,7 @@ namespace HRMS_Application.Services.UserManagement
             else
             {
                 memberships = await query
-                    .OrderBy(m => m.MembershipId)
+                    .OrderByDescending(m => m.MembershipId)
                     .ToListAsync(ct);
             }
 
@@ -333,5 +333,43 @@ namespace HRMS_Application.Services.UserManagement
             };
         }
 
+        public async Task<bool> UpdateMembershipStatus(int membershipId, int statusId, int userId, CancellationToken ct = default)
+        {
+            Guard.Positive(membershipId, nameof(membershipId));
+            Guard.Positive(statusId, nameof(statusId));
+
+            var entity = await _membership.GetByIdAsync(membershipId, ct)
+                        ?? throw new KeyNotFoundException($"Membership {membershipId} not found.");
+            var statusExists = await _statusRepository.ExistsAsync(statusId, ct);
+            if (!statusExists)
+                throw new ArgumentException($"Status with ID {statusId} not found.", nameof(statusId));
+            if (entity.StatusId == statusId)
+            {
+                AppLogger.Info($"Membership.UpdateMembershipStatus | No change needed - Status already {statusId} for Id={membershipId}");
+                return true; // No update needed
+            }
+            var oldStatusId = entity.StatusId;
+            var oldValue = JsonSerializer.Serialize(ToAuditObject(entity));
+            entity.StatusId = statusId;
+            entity.EditedBy = userId;
+            entity.EditedAt = DateTime.UtcNow;
+
+            await _membership.UpdateAsync(entity, ct);
+            var auditMessage = $"Membership status changed from {oldStatusId?.ToString() ?? "null"} to {statusId}";
+            var auditId = await _audit.AddAsync(
+               TableConstants.Membership,
+                entity.MembershipId.ToString(),
+                oldValue,
+                ToAuditObject(entity),
+                auditMessage,
+                userId,
+                ct);
+
+            entity.ReasonId = auditId;
+            await _membership.UpdateAsync(entity, ct);
+
+            AppLogger.Info($"Membership.UpdateMembershipStatus | Id={membershipId} Status={statusId} User={userId}");
+            return true;
+        }
     }
 }

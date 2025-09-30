@@ -14,6 +14,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
+    public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
+
     public virtual DbSet<AssignShift> AssignShifts { get; set; }
 
     public virtual DbSet<AttendanceDevice> AttendanceDevices { get; set; }
@@ -212,6 +214,23 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.EditedBy)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_role_editedby");
+        });
+
+        modelBuilder.Entity<ApproveCheckList>(entity =>
+        {
+            entity.HasKey(e => e.ApproveCheckListId).HasName("ApproveCheckList_pkey");
+
+            entity.ToTable("ApproveCheckList");
+
+            entity.Property(e => e.ApproveCheckListId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CheckListName).HasMaxLength(100);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.Company).WithMany(p => p.ApproveCheckLists)
+                .HasForeignKey(d => d.CompanyId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_approvechecklist_company");
         });
 
         modelBuilder.Entity<AssignShift>(entity =>

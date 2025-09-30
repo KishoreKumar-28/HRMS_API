@@ -27,6 +27,10 @@ namespace HRMS_Infrastructure.Repository.StatusRepo
         {
             return await _context.Statuses.FirstOrDefaultAsync(s => s.StatusAction == action, cancellationToken);
         }
-
+        public async Task<bool> ExistsAsync(int statusId, CancellationToken ct = default)
+        {
+            return await _context.Statuses
+                .AnyAsync(s => s.StatusId == statusId, ct);
+        }
     }
 }
