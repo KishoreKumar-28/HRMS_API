@@ -55,6 +55,7 @@ namespace HRMS_Domain.Configuration
         public string ViewPolicies { get; set; } = string.Empty;
         public string ManagePolicies { get; set; } = string.Empty;
         public string ApplyLeave { get; set; } = string.Empty;
+        public string ApproveLeave { get; set; } = string.Empty;
         public string ViewLeave { get; set; } = string.Empty;
         public string ViewTeamLeave { get; set; } = string.Empty;
         public string ReviewLeave { get; set; } = string.Empty;

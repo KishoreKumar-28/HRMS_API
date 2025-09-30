@@ -83,9 +83,14 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <param name="id">Leave Transaction Id.</param>
         /// <returns>HTTP 200</returns>
         [HttpPost("{id}/approve")]
-        public async Task<IActionResult> ApproveLeave(long id)
+        public async Task<IActionResult> ApproveLeave(long id, CancellationToken ct)
         {
             int userId = _user.UserIdInt();
+
+            var canApprove = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ApproveLeave, ct);
+
+            if (!canApprove)
+                return Forbid();
 
             await _leaveManagerService.ApproveLeave(id, userId);
             return Ok();
