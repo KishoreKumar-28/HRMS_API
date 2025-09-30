@@ -175,7 +175,7 @@ namespace HRMS_Application.Services.UserManagement
             if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
             {
                 medicals = await query
-                    .OrderBy(m => m.MedicalId)
+                    .OrderByDescending(m => m.MedicalId)
                     .Skip((pageNo.Value - 1) * pageSize.Value)
                     .Take(pageSize.Value)
                     .ToListAsync(ct);
@@ -183,7 +183,7 @@ namespace HRMS_Application.Services.UserManagement
             else
             {
                 medicals = await query
-                    .OrderBy(m => m.MedicalId)
+                    .OrderByDescending(m => m.MedicalId)
                     .ToListAsync(ct);
             }
 

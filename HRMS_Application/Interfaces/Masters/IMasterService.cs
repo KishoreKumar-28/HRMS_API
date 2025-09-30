@@ -159,6 +159,30 @@ namespace HRMS_Application.Interfaces.Masters
         Task<bool> UpdateShiftTypeAsync(int id, string shiftTypeName, int userId, CancellationToken ct = default);
         Task<bool> DeleteShiftTypeAsync(int id, int userId, CancellationToken ct = default);
         Task<IEnumerable<MenusDto>> GetMenusAsyncs(int? menuId, CancellationToken ct = default);
+        Task<PagedResult<ApproveCheckListDto>> GetApproveCheckListsAsync(
+            short? id,
+            string? name,
+            Guid companyId,
+            int? pageNo = null,
+            int? pageSize = null,
+            CancellationToken ct = default);
 
+        Task AddApproveCheckListAsync(
+            string checkListName, 
+            int userId,
+            Guid companyId,
+            CancellationToken ct = default);
+
+        Task<bool> UpdateApproveCheckListAsync(
+            short id,
+            string checkListName,   
+            int userId,
+            Guid companyId,
+            CancellationToken ct = default);
+
+        Task<bool> DeleteApproveCheckListAsync(
+            short id,
+            int userId,
+            CancellationToken ct = default);
     }
 }

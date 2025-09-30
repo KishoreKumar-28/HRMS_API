@@ -22,7 +22,12 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
  bool? isActive = null,
  CancellationToken ct = default);
         Task<User?> GetByIdAsync(int userId, CancellationToken ct);
-        Task<bool> ExistsAsync(string email, string userName, string? employeeCode, CancellationToken ct);
+        Task<bool> ExistsAsync(
+    string email,
+    string userName,
+    string employeeCode,
+    int? excludeUserId = null,  
+    CancellationToken ct = default);
         Task<int> AddAsync(User entity, CancellationToken ct);
         Task UpdateAsync(User entity, CancellationToken ct);
 
@@ -44,7 +49,11 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
         Task<IEnumerable<EmployeeAchievement>> GetAchievementsAsync(int userId, CancellationToken ct);
 
         Task<(List<EmployeeReference> References, List<EmployeeBankInfo> BankInfos)> GetEmployeeProfileByUserAsync(int userId, CancellationToken ct = default);
-
+        Task<bool> ExistsNewUserAsync(
+    string email,
+    string userName,
+    string employeeCode,
+    CancellationToken ct = default);
     }
     
 }

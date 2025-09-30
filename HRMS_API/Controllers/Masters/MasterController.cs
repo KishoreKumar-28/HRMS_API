@@ -1659,6 +1659,145 @@ namespace HRMS_API.Controllers.Masters
             return NoContent();
         }
 
+        [Authorize]
+        [HttpGet("ApproveCheckLists")]
+        public async Task<ActionResult<PagedResult<ApproveCheckListDto>>> GetApproveCheckLists(
+    [FromQuery] short? id,
+    [FromQuery] string? name,
+    [FromQuery] int? pageNo,
+    [FromQuery] int? pageSize,
+    CancellationToken ct)
+        {
+            AppLogger.Info($"Fetching ApproveCheckLists. Id={id}, Name={name}, PageNo={pageNo}, PageSize={pageSize}");
+
+            var companyIdClaim = User.FindFirst("companyid")?.Value;
+            if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
+            {
+                AppLogger.Warn("Invalid or missing Company ID in token.");
+                return Unauthorized("Invalid or missing Company ID in token.");
+            }
+
+            var result = await _masterService.GetApproveCheckListsAsync(id, name, companyId, pageNo, pageSize, ct);
+
+            if (!result.Items.Any())
+            {
+                AppLogger.Warn("No ApproveCheckLists found for the given criteria.");
+                return Ok(new PagedResult<ApproveCheckListDto>
+                {
+                    Items = new List<ApproveCheckListDto>(),
+                    TotalCount = 0,
+                    PageNo = pageNo ?? 0,
+                    PageSize = pageSize ?? 0
+                });
+            }
+
+            AppLogger.Debug($"Fetched {result.Items.Count()} ApproveCheckList(s). TotalCount={result.TotalCount}");
+
+            return Ok(result);
+        }
+
+        [Authorize]
+        [HttpPost("ApproveCheckLists")]
+        public async Task<IActionResult> AddApproveCheckList(
+            [FromQuery] string checkListName,
+           
+            CancellationToken ct)
+        {
+            AppLogger.Info($"Adding new ApproveCheckList: {checkListName}");
+
+            if (string.IsNullOrEmpty(checkListName))
+            {
+                AppLogger.Warn("CheckListName is null or empty.");
+                return BadRequest("CheckListName should not be null or empty.");
+            }
+
+            if (!int.TryParse(_user.UserId, out int userId))
+            {
+                AppLogger.Warn("Invalid or missing User ID in token.");
+                return Unauthorized("Invalid or missing User ID in token.");
+            }
+
+            var companyIdClaim = User.FindFirst("companyid")?.Value;
+            if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
+            {
+                AppLogger.Warn("Invalid or missing Company ID in token.");
+                return Unauthorized("Invalid or missing Company ID in token.");
+            }
+
+            await _masterService.AddApproveCheckListAsync(checkListName, userId, companyId, ct);
+
+            AppLogger.Info($"ApproveCheckList '{checkListName}' added successfully by UserId={userId}.");
+            return StatusCode(StatusCodes.Status201Created);
+        }
+
+        [Authorize]
+        [HttpPut("ApproveCheckLists")]
+        public async Task<IActionResult> UpdateApproveCheckList(
+            [FromQuery] short id,
+            [FromQuery] string checkListName,
+           
+            CancellationToken ct)
+        {
+            AppLogger.Info($"Updating ApproveCheckList Id={id}, NewName={checkListName}");
+
+            if (string.IsNullOrWhiteSpace(checkListName))
+            {
+                AppLogger.Warn("CheckListName is null or empty.");
+                return BadRequest("CheckListName should not be null or empty.");
+            }
+
+            if (!int.TryParse(_user.UserId, out int userId))
+            {
+                AppLogger.Warn("Invalid or missing User ID in token.");
+                return Unauthorized("Invalid or missing User ID in token.");
+            }
+
+            var companyIdClaim = User.FindFirst("companyid")?.Value;
+            if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
+            {
+                AppLogger.Warn("Invalid or missing Company ID in token.");
+                return Unauthorized("Invalid or missing Company ID in token.");
+            }
+
+            var result = await _masterService.UpdateApproveCheckListAsync(id, checkListName, userId, companyId, ct);
+            if (!result)
+            {
+                AppLogger.Warn($"ApproveCheckList Id={id} not found for update.");
+                return NotFound();
+            }
+
+            AppLogger.Info($"ApproveCheckList Id={id} updated successfully by UserId={userId}.");
+            return Ok();
+        }
+
+        [Authorize]
+        [HttpDelete("ApproveCheckLists")]
+        public async Task<IActionResult> DeleteApproveCheckList([FromQuery] short id, CancellationToken ct)
+        {
+            AppLogger.Info($"Deleting ApproveCheckList Id={id}");
+
+            if (id <= 0)
+            {
+                AppLogger.Warn("Invalid ApproveCheckList Id for deletion.");
+                return BadRequest("Id must be greater than 0.");
+            }
+
+            if (!int.TryParse(_user.UserId, out int userId))
+            {
+                AppLogger.Warn("Invalid or missing User ID in token.");
+                return Unauthorized("Invalid or missing User ID in token.");
+            }
+
+            var deleted = await _masterService.DeleteApproveCheckListAsync(id, userId, ct);
+            if (!deleted)
+            {
+                AppLogger.Warn($"ApproveCheckList Id={id} not found for deletion.");
+                return NotFound();
+            }
+
+            AppLogger.Info($"ApproveCheckList Id={id} soft-deleted successfully by UserId={userId}.");
+            return NoContent();
+        }
 
 
 

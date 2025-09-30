@@ -1,8 +1,10 @@
 ﻿using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
+using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.StatusRepo;
 using HRMS_Infrastructure.Interfaces.UserManagement;
@@ -242,13 +244,13 @@ namespace HRMS_Application.Services.UserManagement
             if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
             {
                 query = query
-                    .OrderBy(l => l.LanguageDataId)
+                    .OrderByDescending(l => l.LanguageDataId)
                     .Skip((pageNo.Value - 1) * pageSize.Value)
                     .Take(pageSize.Value);
             }
             else
             {
-                query = query.OrderBy(l => l.LanguageDataId);
+                query = query.OrderByDescending(l => l.LanguageDataId);
             }
 
             var languageData = await query.ToListAsync(ct);
@@ -303,6 +305,60 @@ namespace HRMS_Application.Services.UserManagement
                 PageNo = pageNo,
                 PageSize = pageSize
             };
+        }
+        public async Task<bool> UpdateLanguageDataStatus(
+    int languageDataId,
+    int statusId,
+    int userId,
+    CancellationToken ct = default)
+        {
+            Guard.Positive(languageDataId, nameof(languageDataId));
+            Guard.Positive(statusId, nameof(statusId));
+
+       
+            var entity = await _languageDataRepo.GetByIdAsync(languageDataId, ct)
+                         ?? throw new KeyNotFoundException($"LanguageData {languageDataId} not found.");
+
+           
+            var statusExists = await _statusRepository.ExistsAsync(statusId, ct);
+            if (!statusExists)
+                throw new ArgumentException($"Status with ID {statusId} not found.", nameof(statusId));
+
+       
+            if (entity.StatusId == statusId)
+            {
+                AppLogger.Info($"LanguageData.UpdateLanguageDataStatus | No change needed - Status already {statusId} for Id={languageDataId}");
+                return true;
+            }
+
+           
+            var oldStatusId = entity.StatusId;
+            var oldValue = JsonSerializer.Serialize(ToAuditObject(entity));
+
+           
+            entity.StatusId = statusId;
+            entity.EditedBy = userId;
+            entity.EditedAt = DateTime.UtcNow;
+
+            await _languageDataRepo.UpdateAsync(entity, ct);
+
+            // 🔹 6. Audit log
+            var auditMessage = $"LanguageData status changed from {oldStatusId?.ToString() ?? "null"} to {statusId}";
+            var auditId = await _auditRepository.AddAsync(
+                nameof(LanguageDatum),
+                entity.LanguageDataId.ToString(),
+                oldValue,
+                ToAuditObject(entity),
+                auditMessage,
+                userId,
+                ct);
+
+            // 🔹 7. Save ReasonId with audit reference
+            entity.ReasonId = auditId;
+            await _languageDataRepo.UpdateAsync(entity, ct);
+
+            AppLogger.Info($"LanguageData.UpdateLanguageDataStatus | Id={languageDataId} Status={statusId} User={userId}");
+            return true;
         }
 
     }
