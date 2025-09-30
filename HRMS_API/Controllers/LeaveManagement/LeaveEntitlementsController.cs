@@ -49,6 +49,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <param name="empId">Employee ID.</param>
         /// <param name="empTypeId">Employee type ID.</param>
         /// <param name="leaveTypeId">Leave Type ID.</param>
+        /// <param name="year">Year of entitlement.</param>
         /// <returns>HTTP 200 with LeaveEntitlementDto list if found, otherwise HTTP 404.</returns>
         [HttpGet("filter")]
         public async Task<IActionResult> GetLeaveEntitlement([FromQuery] int empId,

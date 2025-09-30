@@ -19,6 +19,7 @@
         public decimal TotalAllocated { get; set; }
 
         public decimal TotalUsed { get; set; }
+        public short LastMonthCredited { get; set; }
 
         public bool IsActive { get; set; }
 

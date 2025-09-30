@@ -24,7 +24,7 @@ namespace HRMS_Application.Interfaces.LeaveManagement
         /// <param name="year">The year to process credits for.</param>
         /// <param name="month">The month to process credits for.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
-        Task ProcessMonthlyCreditsAsync(int year, int month, CancellationToken cancellationToken);
+        Task ProcessMonthlyCreditsAsync(int year, short month, CancellationToken cancellationToken);
 
         /// <summary>
         /// Processes monthly leave carry forward for all eligible employees.
@@ -32,7 +32,7 @@ namespace HRMS_Application.Interfaces.LeaveManagement
         /// <param name="year">The year to process for.</param>
         /// <param name="month">The month to process for.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
-        Task ProcessMonthlyCarryForwardAsync(int year, int month, CancellationToken cancellationToken);
+        Task ProcessMonthlyCarryForwardAsync(int year, short month, CancellationToken cancellationToken);
 
         /// <summary>
         /// Processes yearly leave carry forward for all eligible employees.

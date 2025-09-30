@@ -348,7 +348,7 @@ namespace HRMS_Application.Services.LeaveManagement
         }
 
         /// <inheritdoc/>
-        public async Task ProcessMonthlyCreditsAsync(int year, int month, CancellationToken cancellationToken)
+        public async Task ProcessMonthlyCreditsAsync(int year, short month, CancellationToken cancellationToken)
         {
             if (cancellationToken.IsCancellationRequested)
                 return;
@@ -445,7 +445,7 @@ namespace HRMS_Application.Services.LeaveManagement
         }
 
         /// <inheritdoc/>
-        public async Task ProcessMonthlyCarryForwardAsync(int year, int month, CancellationToken cancellationToken)
+        public async Task ProcessMonthlyCarryForwardAsync(int year, short month, CancellationToken cancellationToken)
         {
             if (cancellationToken.IsCancellationRequested)
                 return;
@@ -544,7 +544,7 @@ namespace HRMS_Application.Services.LeaveManagement
                                     }
 
                                     // Mark previous month's entitlement as processed for carry forward
-                                    expiring.IsCarryForwardProcessed = true;
+                                   // expiring.IsCarryForwardProcessed = true;
                                     expiring.EditedBy = 1; // System user ID
                                     expiring.UpdatedAt = DateTime.UtcNow;
 
