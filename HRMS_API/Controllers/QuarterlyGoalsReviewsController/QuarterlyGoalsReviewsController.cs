@@ -1,10 +1,13 @@
 ﻿using HRMS_Application.Interfaces.QuarterlyGoalsReviews;
 using HRMS_Application.Services.QuarterlyGoalsReview;
+using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.QuarterlyGoalsReview;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+using System.Threading;
 
 namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
 {
@@ -15,38 +18,48 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
     {
         private readonly IQuarterlyGoalsReviewsService _service;
         private readonly CurrentUserAccessor _user;
+        private readonly PermissionSettings _options;
 
-        public QuarterlyGoalsReviewsController(IQuarterlyGoalsReviewsService service, CurrentUserAccessor user)
+
+        public QuarterlyGoalsReviewsController(IQuarterlyGoalsReviewsService service, CurrentUserAccessor user, IOptions<PermissionSettings> options)
         {
             _service = service;
             _user = user;
+            _options = options.Value;
         }
 
-        [HttpPost("goal")]
+        /// <summary>
+        /// Create Goal Review 
+        /// </summary>
+        [HttpPost("goal/review")]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> CreateGoal([FromBody] QuarterlyGoalDto dto, CancellationToken ct)
+        public async Task<IActionResult> CreateGoalReview([FromBody] QuarterlyGoalReviewDto dto, CancellationToken ct)
         {
-            await _service.CreateGoalAsync(dto, ct);
+            await _service.CreateGoalAndReviewAsync(dto, ct);
             return StatusCode(StatusCodes.Status201Created);
         }
 
-        [HttpPost("review")]
-        [ProducesResponseType(StatusCodes.Status201Created)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> CreateReview([FromBody] QuarterlyReviewDto dto, CancellationToken ct)
-        {
-            await _service.CreateReviewAsync(dto, ct);
-            return StatusCode(StatusCodes.Status201Created);
-        }
-
-        [HttpGet]
+        /// <summary>
+        /// Get company goals and reviews for user
+        /// </summary>
+        
+        [HttpGet("{userId:int}")]
         public async Task<IActionResult> GetCompanyGoalsAndReviews(int userId, CancellationToken ct)
         {
+            var tokenUserId = _user.UserIdInt();
+            if (tokenUserId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
+
+            if (!await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn) || tokenUserId != userId)
+            {
+                return Forbid("You are not allowed to view other users' goals and reviews.");
+            }
+
             var (goals, reviews) = await _service.GetCurrentYearGoalsAndReviewsAsync(userId, ct);
             
             if (!goals.Any() && !reviews.Any())
@@ -75,6 +88,30 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
             await _service.AddGoalKraAsync(dto, userId, ct);
 
             return StatusCode(StatusCodes.Status201Created, "Goal KRA created successfully (Pending with Manager).");
+        }
+
+
+
+        /// <summary>
+        /// KRA Review approve and reject for the reporting manager
+        /// </summary>
+
+        [HttpPost("{kraId:int}/review")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> ReviewGoalKra(
+            int kraId,
+            [FromQuery] string action,
+            CancellationToken ct)
+        {
+            var managerUserId = _user.UserIdInt();
+
+            await _service.ReviewGoalKraAsync(kraId, managerUserId, action, ct);
+
+            return Ok(new { Message = $"Goal KRA {action} successfully." });
         }
 
 
