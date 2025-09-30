@@ -1,4 +1,5 @@
-﻿using HRMS_Domain.Context;
+﻿using HRMS_Domain.Constants;
+using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.Attendance;
@@ -70,7 +71,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
         public async Task MarkAttendanceAsPresentAsync(long attendanceId, int updatedBy, CancellationToken ct)
         {
             var att = await _db.DailyAttendances.FirstAsync(a => a.AttendanceId == attendanceId, ct);
-            var presentId = await GetStatusIdAsync("PRESENT", ct);
+            var presentId = await GetStatusIdAsync(AttendanceConstants.Present, ct);
 
             att.AttendanceStatusId = presentId;
             att.EditedBy = updatedBy;
@@ -81,26 +82,77 @@ namespace HRMS_Infrastructure.Repository.Attendance
         }
 
         public async Task<IReadOnlyList<PendingRegularizationDto>> GetPendingAttendancesForUserAsync(
-            int userId, CancellationToken ct)
+            int userId, DateOnly from, DateOnly to, CancellationToken ct)
         {
-            var qry = from att in _db.DailyAttendances
-                      join policy in _db.EmployeeAttendancePolicies on att.UserId equals policy.UserId
-                      join status in _db.AttendanceStatusMasters on att.AttendanceStatusId equals status.StatusId
-                      where att.UserId == userId
-                            && att.IsActive
-                            && policy.IsActive
-                            && status.StatusCode == "ABSENT"
-                            && !_db.AttendanceRegularizations
-                                   .Any(r => r.AttendanceId == att.AttendanceId && r.UserId == userId && r.IsActive)
-                      select new PendingRegularizationDto(
-                          att.AttendanceId,
-                          att.AttendanceDate,
-                          att.WorkingHours,
-                          policy.Policy.MinWorkingHours,
-                          status.StatusCode
-                      );
+            var policy = await _db.EmployeeAttendancePolicies
+                .Include(p => p.Policy)
+                .FirstOrDefaultAsync(p => p.UserId == userId && p.IsActive, ct);
 
-            return await qry.ToListAsync(ct);
+            if (policy == null)
+                return new List<PendingRegularizationDto>();
+
+            var qryAbsent = _db.DailyAttendances
+                .Include(att => att.AttendanceStatus)
+                .Where(att => att.UserId == userId
+                              && att.AttendanceDate >= from
+                              && att.AttendanceDate <= to
+                              && att.IsActive
+                              && att.AttendanceStatus.StatusCode == AttendanceConstants.Absent
+                              && !_db.AttendanceRegularizations
+                                     .Any(r => r.AttendanceId == att.AttendanceId
+                                            && r.UserId == userId
+                                            && r.IsActive))
+                .Select(att => new PendingRegularizationDto(
+                    att.AttendanceId,
+                    att.AttendanceDate,
+                    att.WorkingHours,
+                    policy.Policy.MinWorkingHours,
+                    att.AttendanceStatus.StatusCode
+                ));
+
+            var result = await qryAbsent.ToListAsync(ct);
+
+            var allDates = Enumerable.Range(0, to.DayNumber - from.DayNumber + 1)
+                                     .Select(offset => from.AddDays(offset));
+
+            var existingDates = await _db.DailyAttendances
+                .Where(a => a.UserId == userId && a.AttendanceDate >= from && a.AttendanceDate <= to)
+                .Select(a => a.AttendanceDate)
+                .ToListAsync(ct);
+
+            var missingDates = allDates.Except(existingDates);
+
+            var missingDtos = missingDates.Select(d => new PendingRegularizationDto(
+                0, 
+                d,
+                null,
+                policy.Policy.MinWorkingHours,
+                "NO_RECORD"
+            ));
+
+            result.AddRange(missingDtos);
+
+            return result.OrderBy(r => r.AttendanceDate).ToList();
         }
+
+        public async Task<DailyAttendance> InsertDailyAsync(DailyAttendance entity, CancellationToken ct)
+        {
+            _db.DailyAttendances.Add(entity);
+            await _db.SaveChangesAsync(ct);
+            return entity;
+        }
+
+        public async Task<AttendanceRegularization?> GetWithUserAsync(long id, CancellationToken ct)
+        {
+            return await _db.AttendanceRegularizations
+                .Include(r => r.User)
+                .FirstOrDefaultAsync(r => r.RegularizationId == id, ct);
+        }
+        public Task<DailyAttendance?> GetDailyAsync(int userId, DateOnly date, CancellationToken ct)
+        {
+            return _db.DailyAttendances
+                .FirstOrDefaultAsync(d => d.UserId == userId && d.AttendanceDate == date, ct);
+        }
+
     }
 }

@@ -219,5 +219,32 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             return (references, bankInfos);
 
         }
+        public async Task<(IEnumerable<EmployeeQualification>, IEnumerable<EmployeeOtherCourse>, IEnumerable<CertificationCourse>)>
+        GetEmployeeEducationDetailsAsync(int userId, CancellationToken ct = default)
+        {
+            var qualifications = await _hRMSDbContext.EmployeeQualifications
+                .Where(q => q.UserId == userId)
+                .Include(q => q.Status)
+                .Include(q => q.CreatedByNavigation)
+                .Include(q => q.EditedByNavigation)
+                .ToListAsync(ct);
+
+            var otherCourses = await _hRMSDbContext.EmployeeOtherCourses
+                .Where(c => c.UserId == userId)
+                .Include(c => c.StatusNavigation)
+                .Include(c => c.CreatedByNavigation)
+                .Include(c => c.EditedByNavigation)
+                .ToListAsync(ct);
+
+            var certificationCourses = await _hRMSDbContext.CertificationCourses
+                .Where(c => c.UserId == userId)
+                .Include(c => c.StatusNavigation)
+                .Include(c => c.CreatedByNavigation)
+                .Include(c => c.EditedByNavigation)
+                .Include(c => c.User)
+                .ToListAsync(ct);
+
+            return (qualifications, otherCourses, certificationCourses);
+        }
     }
 }
