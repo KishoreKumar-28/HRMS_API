@@ -74,6 +74,38 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 (!string.IsNullOrEmpty(employeeCode) && u.EmployeeCode == employeeCode), ct);
         }
 
+        public async Task<bool> ExistsAsync(
+    string email,
+    string userName,
+    string employeeCode,
+    int? excludeUserId = null,  
+    CancellationToken ct = default)
+        {
+            var query = _hRMSDbContext.Users
+                .Where(u => u.Email == email || u.UserName == userName || u.EmployeeCode == employeeCode);
+
+            // Exclude the current user from the check
+            if (excludeUserId.HasValue)
+            {
+                query = query.Where(u => u.UserId != excludeUserId.Value);
+            }
+
+            return await query.AnyAsync(ct);
+        }
+        public async Task<bool> ExistsNewUserAsync(
+    string email,
+    string userName,
+    string employeeCode,
+    CancellationToken ct = default)
+        {
+            // 🔹 Check if any existing user already has this email, username, or employee code
+            return await _hRMSDbContext.Users
+                .AnyAsync(u =>
+                    u.Email == email ||
+                    u.UserName == userName ||
+                    u.EmployeeCode == employeeCode,
+                    ct);
+        }
         public async Task<int> AddAsync(User entity, CancellationToken ct)
         {
             _hRMSDbContext.Users.Add(entity);

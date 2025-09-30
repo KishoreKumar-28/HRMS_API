@@ -14,6 +14,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
+    public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
+
     public virtual DbSet<AssignShift> AssignShifts { get; set; }
 
     public virtual DbSet<AttendanceDevice> AttendanceDevices { get; set; }
@@ -180,7 +182,11 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<Team> Teams { get; set; }
 
+    public virtual DbSet<TempWhatsNew> TempWhatsNews { get; set; }
+
     public virtual DbSet<User> Users { get; set; }
+
+    public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
 
     public virtual DbSet<WeekSchedule> WeekSchedules { get; set; }
 
@@ -208,6 +214,23 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.EditedBy)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_role_editedby");
+        });
+
+        modelBuilder.Entity<ApproveCheckList>(entity =>
+        {
+            entity.HasKey(e => e.ApproveCheckListId).HasName("ApproveCheckList_pkey");
+
+            entity.ToTable("ApproveCheckList");
+
+            entity.Property(e => e.ApproveCheckListId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CheckListName).HasMaxLength(100);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.Company).WithMany(p => p.ApproveCheckLists)
+                .HasForeignKey(d => d.CompanyId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_approvechecklist_company");
         });
 
         modelBuilder.Entity<AssignShift>(entity =>
@@ -1420,9 +1443,7 @@ public partial class HRMSDbContext : DbContext
             entity.ToTable("GoalKRA");
 
             entity.Property(e => e.Kraid).HasColumnName("KRAId");
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("now()")
-                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.KraTitle).HasMaxLength(255);
@@ -2572,6 +2593,21 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_role_editedby");
         });
 
+        modelBuilder.Entity<TempWhatsNew>(entity =>
+        {
+            entity
+                .HasNoKey()
+                .ToTable("temp_whats_new", "pg_temp_34");
+
+            entity.Property(e => e.Designation).HasColumnName("designation");
+            entity.Property(e => e.Eventdata).HasColumnName("eventdata");
+            entity.Property(e => e.ExtraInfo).HasColumnName("extra_info");
+            entity.Property(e => e.Profileimage).HasColumnName("profileimage");
+            entity.Property(e => e.Section).HasColumnName("section");
+            entity.Property(e => e.Userid).HasColumnName("userid");
+            entity.Property(e => e.Username).HasColumnName("username");
+        });
+
         modelBuilder.Entity<User>(entity =>
         {
             entity.HasKey(e => e.UserId).HasName("Users_pkey");
@@ -2663,6 +2699,22 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.WeekScheduleId)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_users_week");
+        });
+
+        modelBuilder.Entity<VwWhatsNew>(entity =>
+        {
+            entity
+                .HasNoKey()
+                .ToView("vw_whats_new");
+
+            entity.Property(e => e.Designation)
+                .HasMaxLength(50)
+                .HasColumnName("designation");
+            entity.Property(e => e.Eventdata).HasColumnName("eventdata");
+            entity.Property(e => e.ExtraInfo).HasColumnName("extra_info");
+            entity.Property(e => e.ProfileImage).HasMaxLength(500);
+            entity.Property(e => e.Section).HasColumnName("section");
+            entity.Property(e => e.UserName).HasColumnType("character varying");
         });
 
         modelBuilder.Entity<WeekSchedule>(entity =>

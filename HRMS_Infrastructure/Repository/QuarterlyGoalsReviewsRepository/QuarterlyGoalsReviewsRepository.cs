@@ -49,6 +49,30 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
                        r.YearRange == yearRange, cancellationToken);
         }
 
+        public async Task<QuarterlyGoal?> GetGoalByQuarterAndYearAsync(int qId, string yearRange, CancellationToken ct = default)
+        {
+            return await _context.QuarterlyGoals
+                .FirstOrDefaultAsync(g => g.Qid == qId && g.YearRange == yearRange, ct);
+        }
+
+        public async Task<QuarterlyReview?> GetReviewByQuarterAndYearAsync(int qId, string yearRange, CancellationToken ct = default)
+        {
+            return await _context.QuarterlyReviews
+                .FirstOrDefaultAsync(r => r.Qid == qId && r.YearRange == yearRange, ct);
+        }
+
+        public async Task UpdateGoal(QuarterlyGoal entity, CancellationToken ct = default)
+        {
+            _context.QuarterlyGoals.Update(entity);
+            await _context.SaveChangesAsync(ct);
+        }
+
+        public async Task UpdateReviews(QuarterlyReview entity, CancellationToken ct = default)
+        {
+            _context.QuarterlyReviews.Update(entity);
+            await _context.SaveChangesAsync(ct);
+        }
+
         public async Task<(IEnumerable<QuarterlyGoal> Goals, IEnumerable<QuarterlyReview> Reviews, 
             IEnumerable<GoalKra> Kras, string CompanyName)> GetCurrentYearGoalsAndReviewsAsync(int userId, CancellationToken cancellationToken = default)
         {
@@ -114,6 +138,29 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
             return await _context.Statuses
                 .AsNoTracking()
                 .FirstOrDefaultAsync(s => s.StatusAction == action && s.IsActive == true, ct);
+        }
+
+        public async Task<GoalKra?> GetGoalKraByIdAsync(int kraId, CancellationToken ct = default)
+        {
+            return await _context.GoalKras
+                .FirstOrDefaultAsync(k => k.Kraid == kraId && k.IsActive == true, ct);
+        }
+
+        public async Task<User?> GetUserWithManagerAsync(int userId, CancellationToken ct = default)
+        {
+            return await _context.Users
+                .Select(u => new User
+                {
+                    UserId = u.UserId,
+                    ReportingTo = u.ReportingTo 
+                })
+                .FirstOrDefaultAsync(u => u.UserId == userId, ct);
+        }
+
+        public async Task UpdateGoalKraAsync(GoalKra entity, CancellationToken ct = default)
+        {
+            _context.GoalKras.Update(entity);
+            await _context.SaveChangesAsync(ct);
         }
     }
 }

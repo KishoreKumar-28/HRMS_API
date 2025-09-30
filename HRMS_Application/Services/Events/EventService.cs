@@ -181,6 +181,26 @@ namespace HRMS_Application.Services.Events
             });
         }
 
+        public async Task<Dictionary<string, List<WhatsNewDto>>> GetWhatsNewAsync(Guid companyId, CancellationToken ct = default)
+        {
+            if(companyId == Guid.Empty)
+                throw new ArgumentException("Invalid companyId");
 
+            var entities = await _repo.GetEventsByCompanyAsync(companyId, ct);
+
+            var mapped = entities.Select(x => new WhatsNewDto
+            {
+                Section = x.Section,
+                UserName = x.UserName,
+                ProfileImage = x.ProfileImage,
+                Designation = x.Designation,
+                EventDate = x.Eventdata,
+                ExtraInfo = x.ExtraInfo
+            }).ToList();
+
+            return mapped
+                .GroupBy(x => x.Section)
+                .ToDictionary(g => g.Key, g => g.ToList());
+        }
     }
 }

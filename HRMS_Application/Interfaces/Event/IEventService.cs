@@ -1,4 +1,5 @@
 ﻿using HRMS_Domain.Models.DTOs.Events;
+using HRMS_Domain.Models.Entity;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -17,5 +18,8 @@ namespace HRMS_Application.Interfaces.Event
         Task<IEnumerable<EventDto>> GetAllEvents(bool? isActive, string? title, CancellationToken cancellationToken = default);
 
         Task DeleteEvent(int eventId, int userId, CancellationToken cancellationToken = default);
+
+        //Events what's new
+        Task<Dictionary<string, List<WhatsNewDto>>> GetWhatsNewAsync(Guid companyId, CancellationToken ct = default);
     }
 }

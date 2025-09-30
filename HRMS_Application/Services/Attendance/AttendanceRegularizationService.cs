@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.Attendance;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
@@ -32,50 +33,100 @@ namespace HRMS_Application.Services.Attendance
         }
 
         public async Task<PagedResult<RegularizationListItemDto>> ListAsync(
-            RegularizationListRequestDto req,
-            CurrentUserAccessor me,
-            CancellationToken ct)
+               RegularizationListRequestDto req,
+               CurrentUserAccessor me,
+               CancellationToken ct)
         {
-            var permissions = me.Permissions.ToList();
             var uid = me.UserIdInt();
+            if (uid <= 0)
+                throw new UnauthorizedAccessException("Invalid user.");
+
+            var canViewAll = await me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationView, ct);
+            var canViewTeam = await me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationViewTeam, ct);
+            var canViewOwn = await me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationViewOwn, ct);
+
+            if (!canViewAll && !canViewTeam && !canViewOwn)
+                throw new UnauthorizedAccessException("You do not have permission to view regularizations.");
+
             IQueryable<AttendanceRegularization> qry = await _repo.QueryAsync(ct);
 
-            if (permissions.Contains(_permissions.Attendance.RegularizationView))
+            // Permission scope
+            if (canViewAll)
             {
-                // HR/Admin – full data
                 if (req.DepartmentId.HasValue)
                     qry = qry.Where(r => r.User.DepartmentId == req.DepartmentId);
-
                 if (req.DesignationId.HasValue)
                     qry = qry.Where(r => r.User.DesignationId == req.DesignationId);
             }
-            else if (permissions.Contains(_permissions.Attendance.RegularizationViewTeam))
+            else if (canViewTeam)
             {
-                // Manager – only direct reports
                 qry = qry.Where(r => r.User.ReportingTo == uid);
             }
-            else if (permissions.Contains(_permissions.Attendance.RegularizationViewOwn))
+            else if (canViewOwn)
             {
-                // Employee – only own
                 qry = qry.Where(r => r.UserId == uid);
             }
-            else
+
+            // Extra filters
+            if (req.UserId.HasValue)
             {
-                throw new UnauthorizedAccessException("You do not have permission to view regularizations.");
+                if (canViewOwn && req.UserId.Value != uid && !canViewAll && !canViewTeam)
+                    throw new UnauthorizedAccessException("You can only view your own regularizations.");
+
+                qry = qry.Where(r => r.UserId == req.UserId.Value);
             }
 
+            if (req.RegularizationId.HasValue)
+                qry = qry.Where(r => r.RegularizationId == req.RegularizationId.Value);
+
+            // Shared filters (status, month, search, sort, paging)
             return await ApplyFiltersAsync(qry, req, ct);
         }
+        public async Task<RegularizationListItemDto?> GetByIdAsync(
+    long regularizationId, int requesterId,
+    bool canViewAll, bool canViewTeam, bool canViewOwn,
+    CancellationToken ct)
+        {
+            var entity = await _repo.GetWithUserAsync(regularizationId, ct);
+            if (entity == null) return null;
+
+            // Ownership / team check
+            if (canViewOwn && !canViewAll && !canViewTeam && entity.UserId != requesterId)
+                throw new UnauthorizedAccessException("You can only view your own records.");
+
+            if (canViewTeam && !canViewAll && entity.User.ReportingTo != requesterId)
+                throw new UnauthorizedAccessException("You can only view your team’s records.");
+
+            return new RegularizationListItemDto(
+                entity.RegularizationId,
+                entity.AttendanceDate,
+                entity.User.UserName,
+                entity.User.Department?.DepartmentName ?? "",
+                entity.User.Designation?.DesignationName ?? "",
+                entity.RegularizationType.RegularizationTypeName,
+                entity.Status.StatusCode,
+                entity.Remarks,
+                entity.ReviewerComments,
+                entity.CreatedAt,
+                entity.ReviewedAt
+            );
+        }
+
         public async Task<IReadOnlyList<PendingRegularizationDto>> ListPendingAttendancesAsync(
-                   CurrentUserAccessor me, CancellationToken ct)
+            CurrentUserAccessor me, CancellationToken ct,
+            DateOnly? from = null, DateOnly? to = null)
         {
             Guard.Positive(me.UserIdInt(), nameof(me.UserId));
             AppLogger.Info($"[Service] Fetching pending attendances | User={me.UserIdInt()}");
 
-            var list = await _repo.GetPendingAttendancesForUserAsync(me.UserIdInt(), ct);
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var rangeFrom = from ?? today.AddDays(-30);
+            var rangeTo = to ?? today;
+
+            var list = await _repo.GetPendingAttendancesForUserAsync(me.UserIdInt(), rangeFrom, rangeTo, ct);
 
             await _audit.AddAsync("DailyAttendance", "PENDING_REG_LIST", null,
-                new { me.UserId }, "[LIST_PENDING_REGULARIZATION]", me.UserIdInt(), ct);
+                new { me.UserId, from = rangeFrom, to = rangeTo }, "[LIST_PENDING_REGULARIZATION]", me.UserIdInt(), ct);
 
             return list;
         }
@@ -84,14 +135,37 @@ namespace HRMS_Application.Services.Attendance
                    AttendanceRegularizationCreateDto dto, int createdBy, CancellationToken ct)
         {
             Guard.NotNull(dto, nameof(dto));
-            Guard.Positive(dto.AttendanceId, nameof(dto.AttendanceId));
 
-            var pendingId = await _repo.GetStatusIdAsync("PENDING", ct);
+            var pendingId = await _repo.GetStatusIdAsync(AttendanceConstants.Pending, ct);
             var reviewerId = await _repo.GetReviewerForUserAsync(createdBy, ct);
 
+            DailyAttendance? daily = await _repo.GetDailyAsync(createdBy, dto.AttendanceDate, ct);
+            if (daily == null)
+            {
+                // Get Absent status
+                var absentId = await _repo.GetStatusIdAsync(AttendanceConstants.Absent, ct);
+
+                daily = new DailyAttendance
+                {
+                    UserId = createdBy,
+                    AttendanceDate = dto.AttendanceDate,
+                    CheckInTime = null,
+                    CheckOutTime = null,
+                    TotalHours = null,
+                    WorkingHours = null,
+                    BreakHours = null,
+                    AttendanceStatusId = absentId, 
+                    IsActive = true,
+                    CreatedBy = createdBy,
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                daily = await _repo.InsertDailyAsync(daily, ct);
+            }
             var entity = new AttendanceRegularization
             {
-                AttendanceId = dto.AttendanceId,
+                AttendanceId = daily.AttendanceId,
+                AttendanceDate = dto.AttendanceDate,
                 UserId = createdBy,
                 RegularizationTypeId = dto.RegularizationTypeId,
                 Remarks = dto.Remarks,
@@ -103,6 +177,7 @@ namespace HRMS_Application.Services.Attendance
             };
 
             entity = await _repo.CreateAsync(entity, ct);
+
             await _audit.AddAsync("AttendanceRegularization", entity.RegularizationId.ToString(), null,
                 MapToAuditDto(entity), "[APPLY] Attendance Regularization", createdBy, ct);
 
@@ -115,13 +190,13 @@ namespace HRMS_Application.Services.Attendance
            CancellationToken ct,
            bool restrictToTeam = false)
         {
-            var entity = await _repo.GetAsync(dto.RegularizationId, ct)
+            var entity = await _repo.GetWithUserAsync(dto.RegularizationId, ct)
                 ?? throw new InvalidOperationException("Regularization not found");
 
             if (restrictToTeam && entity.User.ReportingTo != reviewerUserId)
                 throw new UnauthorizedAccessException("You can only review your team’s regularization requests.");
 
-            var newStatus = dto.Approve ? "APPROVED" : "REJECTED";
+            var newStatus = dto.Approve ? AttendanceConstants.Approved : AttendanceConstants.Rejected;
             entity.StatusId = await _repo.GetStatusIdAsync(newStatus, ct);
             entity.ReviewerUserId = reviewerUserId;
             entity.ReviewerComments = dto.ReviewerComments;
@@ -130,9 +205,12 @@ namespace HRMS_Application.Services.Attendance
             entity.EditedAt = DateTime.UtcNow;
 
             if (dto.Approve)
+            {
                 await _repo.MarkAttendanceAsPresentAsync(entity.AttendanceId, reviewerUserId, ct);
+            }
 
             entity = await _repo.UpdateAsync(entity, ct);
+
             await _audit.AddAsync("AttendanceRegularization", entity.RegularizationId.ToString(), null,
                 MapToAuditDto(entity), "[REVIEW] Attendance Regularization", reviewerUserId, ct);
 
@@ -152,7 +230,7 @@ namespace HRMS_Application.Services.Attendance
             if (restrictToTeam && items.Any(r => r.User.ReportingTo != reviewerUserId))
                 throw new UnauthorizedAccessException("Some records are not in your team. Bulk review denied.");
 
-            var newStatus = dto.Approve ? "APPROVED" : "REJECTED";
+            var newStatus = dto.Approve ? AttendanceConstants.Approved : AttendanceConstants.Rejected;
             var newStatusId = await _repo.GetStatusIdAsync(newStatus, ct);
 
             foreach (var e in items)

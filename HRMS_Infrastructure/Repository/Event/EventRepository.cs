@@ -1,5 +1,6 @@
 ﻿using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Events;
+using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.Event;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -63,6 +64,14 @@ namespace HRMS_Infrastructure.Repository.Event
                 _context.Events.Remove(entity);
                 await _context.SaveChangesAsync(cancellationToken);
             }
+        }
+
+        public async Task<List<VwWhatsNew>> GetEventsByCompanyAsync(Guid companyId, CancellationToken ct = default)
+        {
+            return await _context.Set<VwWhatsNew>()
+            .Where(x => x.CompanyId == companyId)
+            .AsNoTracking()
+            .ToListAsync(ct);
         }
     }
 }
