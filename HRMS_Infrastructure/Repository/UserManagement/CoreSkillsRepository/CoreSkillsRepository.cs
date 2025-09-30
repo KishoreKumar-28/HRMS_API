@@ -12,8 +12,13 @@ namespace HRMS_Infrastructure.Repository.UserManagement.CoreSkillsRepository
 
         public async Task<CoreSkill?> GetByIdAsync(int skillId, CancellationToken ct = default)
             => await _db.CoreSkills.FirstOrDefaultAsync(c => c.SkillId == skillId && c.IsActive == true, ct);
-     
-       
+
+        public async Task<Status?> GetStatusById(int statusId, CancellationToken ct = default)
+        {
+            return await _db.Statuses
+                .AsNoTracking()
+                .FirstOrDefaultAsync(s => s.StatusId == statusId && s.IsActive, ct);
+        }
         public async Task<Status?> GetStatusByActionAsync(string action, CancellationToken ct = default)
         {
             return await _db.Statuses
