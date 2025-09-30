@@ -11,13 +11,5 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         public decimal DefaultRequiredHours { get; set; } = 8.0m;  
         public decimal MinHalfDayHours { get; set; } = 4.0m; 
         public int GraceMinutes { get; set; } = 15;  
-
-        public Dictionary<string, string> StatusCodeMap { get; set; } = new()
-        {
-            ["Present"] = "PRESENT",
-            ["Absent"] = "ABSENT",
-            ["FirstHalf"] = "FIRST_HALF",
-            ["SecondHalf"] = "SECOND_HALF"
-        };
     }
 }

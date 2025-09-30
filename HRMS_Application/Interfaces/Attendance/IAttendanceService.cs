@@ -18,7 +18,7 @@ namespace HRMS_Application.Interfaces.Attendance
             bool canViewBranch,
             bool canViewOwn);
 
-        Task<AttendanceSummaryDto> GetSummaryAsync(
+        Task<List<AttendanceSummaryDto>> GetSummaryAsync(
             int? userId,
             int? year,
             int? month,

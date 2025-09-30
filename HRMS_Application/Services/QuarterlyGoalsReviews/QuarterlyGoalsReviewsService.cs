@@ -25,39 +25,62 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             _audit = audit;
         }
 
-        // add the Goal for the company
-        public async Task CreateGoalAsync(QuarterlyGoalDto dto, CancellationToken ct = default)
+        // add the Goal and Review for the company
+        public async Task CreateGoalAndReviewAsync(QuarterlyGoalReviewDto dto, CancellationToken ct = default)
         {
             Guard.NotNull(dto, nameof(dto));
-            var entity = new QuarterlyGoal
+            
+            var existingGoal = await _repo.GetGoalByQuarterAndYearAsync(dto.Qid, dto.YearRange, ct);
+            
+            if (existingGoal != null)
             {
-                Qid = dto.Qid,
-                GoalTitle = dto.GoalTitle,
-                YearRange = dto.YearRange,
-                IsActive = true,
-                CreatedBy = dto.CreatedBy,
-                CreatedAt = DateTime.UtcNow
-            };
-
-            await _repo.AddGoal(entity, ct);
+                existingGoal.EditedBy = dto.CreatedBy;
+                existingGoal.EditedAt = DateTime.UtcNow;
+                existingGoal.IsActive = true;
+                await _repo.UpdateGoal(existingGoal, ct);
+            }
+            
+            else
+            {
+                var goal = new QuarterlyGoal
+                {
+                    Qid = dto.Qid,
+                    GoalTitle = dto.GoalTitle,
+                    YearRange = dto.YearRange,
+                    IsActive = true,
+                    CreatedBy = dto.CreatedBy,
+                    CreatedAt = DateTime.UtcNow
+                };
+                
+                await _repo.AddGoal(goal, ct);
+            }
+            
+            var existingReview = await _repo.GetReviewByQuarterAndYearAsync(dto.Qid, dto.YearRange, ct);
+            
+            if (existingReview != null)
+            {
+                existingReview.EditedBy = dto.CreatedBy;
+                existingReview.EditedAt = DateTime.UtcNow;
+                existingReview.IsActive = true;
+                
+                await _repo.UpdateReviews(existingReview, ct);
+            }
+            
+            else
+            {
+                var review = new QuarterlyReview
+                {
+                    Qid = dto.Qid,
+                    ReviewTitle = dto.ReviewTitle,
+                    YearRange = dto.YearRange,
+                    IsActive = true,
+                    CreatedBy = dto.CreatedBy,
+                    CreatedAt = DateTime.UtcNow
+                };
+                await _repo.AddReviews(review, ct);
+            }                                  
         }
 
-
-        public async Task CreateReviewAsync(QuarterlyReviewDto dto, CancellationToken ct = default)
-        {
-            Guard.NotNull(dto, nameof(dto));
-            var entity = new QuarterlyReview
-            {
-                Qid = dto.Qid,
-                ReviewTitle = dto.ReviewTitle,
-                YearRange = dto.YearRange,
-                IsActive = true,
-                CreatedBy = dto.CreatedBy,
-                CreatedAt = DateTime.UtcNow
-            };
-
-            await _repo.AddReviews(entity, ct);
-        }
 
         public async Task<(IEnumerable<QuarterlyGoalGetDto> Goals, IEnumerable<QuarterlyReviewGetDto> Reviews)>GetCurrentYearGoalsAndReviewsAsync(int userId, CancellationToken cancellationToken = default)
         {
@@ -142,6 +165,64 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 entity,
                 "Goal KRA created (Pending with Manager)",
                 userId,
+                ct);
+
+        }
+
+        public async Task ReviewGoalKraAsync(int kraId, int managerUserId, string action, CancellationToken ct = default)
+        {
+            var goalKra = await _repo.GetGoalKraByIdAsync(kraId, ct)
+                ?? throw new KeyNotFoundException($"GoalKra {kraId} not found.");
+
+
+            var pendingStatus = await _repo.GetStatusByActionAsync("Pending with Manager", ct)
+                ?? throw new InvalidOperationException("Pending with Manager status not configured.");
+
+
+            if (goalKra.StatusId != pendingStatus.StatusId)
+                throw new InvalidOperationException("GoalKra is not in Pending with Manager status.");
+
+            var user = await _repo.GetUserWithManagerAsync(goalKra.UserId, ct)
+                ?? throw new KeyNotFoundException($"User {goalKra.UserId} not found.");
+
+            if (user.ReportingTo != managerUserId)
+                throw new UnauthorizedAccessException("Only the reporting manager can review this KRA.");
+
+            Status? newStatus;
+            string auditMessage;
+
+            if (action.Equals("Approve", StringComparison.OrdinalIgnoreCase))
+            {
+                newStatus = await _repo.GetStatusByActionAsync("Completed", ct)
+                    ?? throw new InvalidOperationException("Completed status not configured.");
+                auditMessage = "Goal KRA approved (Completed)";
+            }
+
+            else if (action.Equals("Reject", StringComparison.OrdinalIgnoreCase))
+            {
+                newStatus = await _repo.GetStatusByActionAsync("Rejected by Manager", ct)
+                    ?? throw new InvalidOperationException("Rejected status not configured.");
+                auditMessage = "Goal KRA rejected by Manager";
+            }
+
+            else
+            {
+                throw new ArgumentException("Invalid action. Must be Approve or Reject.");
+            }
+
+            goalKra.StatusId = newStatus.StatusId;  
+            goalKra.EditedBy = managerUserId;
+            goalKra.EditedAt = DateTime.UtcNow;
+
+            await _repo.UpdateGoalKraAsync(goalKra, ct);
+
+            await _audit.AddAsync(
+                TableConstants.GoalKra,
+                goalKra.Kraid.ToString(),
+                null,
+                goalKra,
+                auditMessage,
+                managerUserId,
                 ct);
 
         }

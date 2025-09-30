@@ -109,6 +109,8 @@ using HRMS_Infrastructure.Repository.UserManagement.EmployeeBankInfoRepository;
 using HRMS_Infrastructure.Repository.UserManagement.EmployeeReferenceRepository;
 using HRMS_Infrastructure.Repository.UserManagement.IdentificationRepository;
 using Microsoft.AspNetCore.Authorization;
+
+using HRMS_Infrastructure.Interfaces.EmployeeOffboard;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
@@ -259,6 +261,9 @@ namespace HRMS_API.Extensions
             services.AddScoped<IEmployeePreOfferDocumentService, EmployeePreOfferDocumentService>();
             services.AddScoped<IdentificationRepo, IdentificationDetailRepo>();
             services.AddScoped<IdentificationDetailsService, IdentificationDetailService>();
+            services.AddScoped<IOffboardTaskRepository, OffboardTaskRepository>();
+            services.AddScoped<IOffboardTaskService, OffboardTaskService>();
+            services.AddScoped<ILeaveEmailService, LeaveEmailService>();       
 
             return services;
         }

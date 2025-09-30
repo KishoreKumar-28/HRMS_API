@@ -33,9 +33,6 @@ namespace HRMS_Domain.Utilities.JWT
         public IEnumerable<string> Roles =>
             User?.FindAll(ClaimTypes.Role).Select(c => c.Value) ?? Enumerable.Empty<string>();
 
-        public IEnumerable<string> Permissions =>
-            User?.FindAll(JwtClaims.Permission).Select(c => c.Value) ?? Enumerable.Empty<string>();
-
         public int UserIdInt()
         {
             if (string.IsNullOrWhiteSpace(UserId))

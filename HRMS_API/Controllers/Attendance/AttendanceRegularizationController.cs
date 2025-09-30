@@ -60,20 +60,43 @@ namespace HRMS_API.Controllers.Attendance
         /// <response code="403">If the user does not have <c>attendance.regularization.view</c> permission.</response>
         [HttpGet]
         public async Task<ActionResult<PagedResult<RegularizationListItemDto>>> GetRegularizations(
-            [FromQuery] RegularizationListRequestDto req, CancellationToken ct)
+            [FromQuery] RegularizationListRequestDto req,
+            CancellationToken ct)
         {
             var uid = _me.UserIdInt();
+
             var canViewAll = await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationView, ct);
             var canViewTeam = await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationViewTeam, ct);
             var canViewOwn = await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationViewOwn, ct);
 
             if (!canViewAll && !canViewTeam && !canViewOwn)
-                throw new SecurityException("You do not have permission to view regularization records.");
+                return Forbid();
 
-            AppLogger.Info($"[Regularization] Get list | User={uid}, Page={req.Page}, PageSize={req.PageSize}");
+            if (req.RegularizationId.HasValue)
+            {
+                var record = await _svc.GetByIdAsync(
+                    (int)req.RegularizationId, uid,
+                    canViewAll, canViewTeam, canViewOwn, ct
+                );
+                if (record == null)
+                    return Ok(new PagedResult<RegularizationListItemDto>(req.Page, req.PageSize, 0, new List<RegularizationListItemDto>()));
 
-            var result = await _svc.ListAsync(req, _me, ct);
-            return Ok(result);
+                return Ok(new PagedResult<RegularizationListItemDto>(
+                    req.Page, req.PageSize, 1, new List<RegularizationListItemDto> { record }
+                ));
+            }
+
+            if (uid != null)
+            {
+                if (canViewOwn && !canViewAll && !canViewTeam && req.UserId != uid)
+                    return Forbid();
+
+                var list = await _svc.ListAsync(req,_me, ct);
+                return Ok(list);
+            }
+
+            var all = await _svc.ListAsync(req, _me, ct);
+            return Ok(all);
         }
 
         /// <summary>
@@ -85,7 +108,10 @@ namespace HRMS_API.Controllers.Attendance
         /// <response code="200">Pending attendance records returned successfully.</response>
         /// <response code="403">If the user does not have <c>attendance.regularization.view.own</c> permission.</response>
         [HttpGet("my/pending-attendances")]
-        public async Task<ActionResult<IReadOnlyList<PendingRegularizationDto>>> GetPendingAttendances(CancellationToken ct)
+        public async Task<ActionResult<IReadOnlyList<PendingRegularizationDto>>> GetPendingAttendances(
+            [FromQuery] DateOnly? from,
+            [FromQuery] DateOnly? to,
+            CancellationToken ct)
         {
             var uid = _me.UserIdInt();
             if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationViewOwn, ct))
@@ -93,10 +119,9 @@ namespace HRMS_API.Controllers.Attendance
 
             AppLogger.Info($"[Regularization] Get pending attendances | User={uid}");
 
-            var list = await _svc.ListPendingAttendancesAsync(_me, ct);
+            var list = await _svc.ListPendingAttendancesAsync(_me, ct, from, to);
             return Ok(list);
         }
-
         /// <summary>
         /// Employee applies for a new regularization request.  
         /// </summary>

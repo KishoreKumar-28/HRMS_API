@@ -42,6 +42,7 @@ namespace HRMS_Domain.Models.DTOs.Attendance
     /// </summary>
     public sealed record AttendanceRegularizationCreateDto(
         long AttendanceId,
+        DateOnly AttendanceDate,
         int RegularizationTypeId,
         string Remarks
     );
@@ -76,6 +77,8 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         string? Status = null,
         int? DepartmentId = null,
         int? DesignationId = null,
+        int? UserId = null,
+        int? RegularizationId = null,
         string? SortBy = "Date",
         string? SortDir = "asc"
     );

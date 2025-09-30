@@ -169,7 +169,7 @@ namespace HRMS_Application.Services.UserManagement
             var normalizedEmail = Guard.Normalize(dto.Email)?.ToLowerInvariant();
             var normalizedEmployeeCode = Guard.Normalize(dto.EmployeeCode);
 
-            if (await _userManagement.ExistsAsync(normalizedEmail, normalizedUserName, normalizedEmployeeCode, ct))
+            if (await _userManagement.ExistsNewUserAsync(normalizedEmail, normalizedUserName, normalizedEmployeeCode, ct))
                 throw new InvalidOperationException("User already exists.");
 
             if (string.IsNullOrWhiteSpace(normalizedUserName))
@@ -223,7 +223,7 @@ namespace HRMS_Application.Services.UserManagement
             var normalizedEmail = Guard.Normalize(dto.Email)?.ToLowerInvariant();
             var normalizedEmployeeCode = Guard.Normalize(dto.EmployeeCode);
 
-            if (await _userManagement.ExistsAsync(normalizedEmail, normalizedUserName, normalizedEmployeeCode, ct))
+            if (await _userManagement.ExistsAsync(normalizedEmail, normalizedUserName, normalizedEmployeeCode,dto.UserId, ct))
                 throw new InvalidOperationException("User already exists.");
 
             if (string.IsNullOrWhiteSpace(normalizedUserName))
@@ -320,7 +320,7 @@ namespace HRMS_Application.Services.UserManagement
             {
 
                 users = await userslist
-                    .OrderBy(u => u.UserId)
+                    .OrderByDescending(u => u.UserId)
                     .Skip((pageNo.Value - 1) * pageSize.Value)
                     .Take(pageSize.Value)
                     .ToListAsync(ct);
@@ -329,7 +329,7 @@ namespace HRMS_Application.Services.UserManagement
             {
 
                 users = await userslist
-                   .OrderBy(u => u.UserId)
+                   .OrderByDescending(u => u.UserId)
                    .ToListAsync(ct);
             }
 

@@ -5,6 +5,7 @@ using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 using HRMS_Application.Interfaces.Attendance;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Logging;
@@ -19,12 +20,6 @@ namespace HRMS_Application.Services.Attendance
         private readonly IAttendanceLocationRepository _locationRepository;
         private readonly AttendanceRulesOptions _rules;
 
-        private const string ModeWeb = "WEB_PORTAL";
-        private const string PTCheckIn = "CHECK_IN";
-        private const string PTCheckOut = "CHECK_OUT";
-        private const string PTBreakOut = "BREAK_OUT";
-        private const string PTBreakIn = "BREAK_IN";
-
         public AttendancePunchService(
             IAttendancePunchRepository repo,
             IOptionsSnapshot<AttendanceRulesOptions> rules,
@@ -38,25 +33,25 @@ namespace HRMS_Application.Services.Attendance
         public Task<PunchResultDto> CheckInAsync(int uid, PunchRequestDto dto, CancellationToken ct)
         {
             AppLogger.Info($"AttendancePunchService.CheckInAsync | User={uid}");
-            return PunchAndProcessAsync(uid, PTCheckIn, dto, ct);
+            return PunchAndProcessAsync(uid, AttendanceConstants.PTCheckIn, dto, ct);
         }
 
         public Task<PunchResultDto> BreakOutAsync(int uid, PunchRequestDto dto, CancellationToken ct)
         {
             AppLogger.Info($"AttendancePunchService.BreakOutAsync | User={uid}");
-            return PunchAndProcessAsync(uid, PTBreakOut, dto, ct);
+            return PunchAndProcessAsync(uid, AttendanceConstants.PTCheckOut, dto, ct);
         }
 
         public Task<PunchResultDto> BreakInAsync(int uid, PunchRequestDto dto, CancellationToken ct)
         {
             AppLogger.Info($"AttendancePunchService.BreakInAsync | User={uid}");
-            return PunchAndProcessAsync(uid, PTBreakIn, dto, ct);
+            return PunchAndProcessAsync(uid, AttendanceConstants.PTBreakIn, dto, ct);
         }
 
         public Task<PunchResultDto> CheckOutAsync(int uid, PunchRequestDto dto, CancellationToken ct)
         {
             AppLogger.Info($"AttendancePunchService.CheckOutAsync | User={uid}");
-            return PunchAndProcessAsync(uid, PTCheckOut, dto, ct);
+            return PunchAndProcessAsync(uid, AttendanceConstants.PTBreakOut, dto, ct);
         }
 
         public async Task<IReadOnlyList<PunchOutDto>> GetMyDayTimelineAsync(int uid, DateOnly date, CancellationToken ct)
@@ -91,7 +86,7 @@ namespace HRMS_Application.Services.Attendance
             await ValidateFlowAsync(uid, punchTypeCode, today, ct);
 
             var typeId = await _repo.GetPunchTypeIdByCodeAsync(punchTypeCode, ct);
-            var modeId = await _repo.GetPunchModeIdByCodeAsync(ModeWeb, ct);
+            var modeId = await _repo.GetPunchModeIdByCodeAsync(AttendanceConstants.ModeWeb, ct);
 
             var resolvedLocId = await ResolveAndValidateLocationAsync(dto.LocationId, dto.Latitude, dto.Longitude, ct);
 
@@ -118,7 +113,7 @@ namespace HRMS_Application.Services.Attendance
             AppLogger.Info($"PunchAndProcessAsync completed | User={uid} PunchId={entity.PunchId}");
 
             return new PunchResultDto(
-                new PunchOutDto(entity.PunchId, entity.UserId, entity.PunchDateTime, punchTypeCode, ModeWeb),
+                new PunchOutDto(entity.PunchId, entity.UserId, entity.PunchDateTime, punchTypeCode, AttendanceConstants.ModeWeb),
                 summary
             );
         }
@@ -127,25 +122,45 @@ namespace HRMS_Application.Services.Attendance
         {
             var punches = await _repo.ListDayPunchesAsync(uid, date, ct);
 
-            bool hasIn = punches.Any(x => x.PunchType!.PunchTypeCode == PTCheckIn);
-            bool hasOut = punches.Any(x => x.PunchType!.PunchTypeCode == PTCheckOut);
+            bool hasIn = punches.Any(x => x.PunchType!.PunchTypeCode == AttendanceConstants.PTCheckIn);
+            bool hasOut = punches.Any(x => x.PunchType!.PunchTypeCode == AttendanceConstants.PTCheckOut);
             bool openBreak = IsOpenBreak(punches);
 
             AppLogger.Info($"ValidateFlowAsync | User={uid} Type={typeCode} HasIn={hasIn} HasOut={hasOut} OpenBreak={openBreak}");
 
             switch (typeCode)
             {
-                case PTCheckIn:
+                case AttendanceConstants.PTCheckIn:
                     if (hasIn) throw new InvalidOperationException("Already checked in. Check out before another check-in.");
                     break;
-                case PTBreakOut:
-                    if (!hasIn) throw new InvalidOperationException("Break out not allowed before check-in.");
-                    if (openBreak) throw new InvalidOperationException("Break already open. Do break-in first.");
-                    break;
-                case PTBreakIn:
+                case AttendanceConstants.PTCheckOut:
+                    {
+                        if (!hasIn)
+                            throw new InvalidOperationException("Check-out not allowed before check-in.");
+
+                        if (openBreak)
+                            throw new InvalidOperationException("Close the open break before check-out.");
+
+                        var shift = await _repo.GetAssignedShiftAsync(uid, date, ct);
+                        if (shift is not null && shift.CrossMidnight)
+                        {
+                            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+                            if (today != date && today != date.AddDays(1))
+                                throw new InvalidOperationException("Night shift checkout must happen on same or next day.");
+                        }
+                        else
+                        {
+                            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+                            if (today != date)
+                                throw new InvalidOperationException("Day shift checkout must happen on the same day.");
+                        }
+
+                        break;
+                    }
+                case AttendanceConstants.PTBreakIn:
                     if (!openBreak) throw new InvalidOperationException("No open break to close.");
                     break;
-                case PTCheckOut:
+                case AttendanceConstants.PTBreakOut:
                     if (!hasIn) throw new InvalidOperationException("Check-out not allowed before check-in.");
                     if (hasOut) throw new InvalidOperationException("Already checked out.");
                     if (openBreak) throw new InvalidOperationException("Close the open break before check-out.");
@@ -155,8 +170,8 @@ namespace HRMS_Application.Services.Attendance
 
         private static bool IsOpenBreak(IEnumerable<AttendancePunch> punches)
         {
-            var outs = punches.Count(p => p.PunchType!.PunchTypeCode == PTBreakOut);
-            var ins = punches.Count(p => p.PunchType!.PunchTypeCode == PTBreakIn);
+            var outs = punches.Count(p => p.PunchType!.PunchTypeCode == AttendanceConstants.PTBreakOut);
+            var ins = punches.Count(p => p.PunchType!.PunchTypeCode == AttendanceConstants.PTBreakIn);
             return outs > ins;
         }
 
@@ -166,12 +181,12 @@ namespace HRMS_Application.Services.Attendance
 
             var punches = await _repo.ListDayPunchesAsync(uid, date, ct);
 
-            DateTime? checkIn = punches.Where(p => p.PunchType!.PunchTypeCode == PTCheckIn)
+            DateTime? checkIn = punches.Where(p => p.PunchType!.PunchTypeCode == AttendanceConstants.PTCheckIn)
                                        .OrderBy(p => p.PunchDateTime)
                                        .Select(p => (DateTime?)p.PunchDateTime)
                                        .FirstOrDefault();
 
-            DateTime? checkOut = punches.Where(p => p.PunchType!.PunchTypeCode == PTCheckOut)
+            DateTime? checkOut = punches.Where(p => p.PunchType!.PunchTypeCode == AttendanceConstants.PTCheckOut)
                                         .OrderByDescending(p => p.PunchDateTime)
                                         .Select(p => (DateTime?)p.PunchDateTime)
                                         .FirstOrDefault();
@@ -181,8 +196,8 @@ namespace HRMS_Application.Services.Attendance
             foreach (var p in punches.OrderBy(p => p.PunchDateTime))
             {
                 var code = p.PunchType!.PunchTypeCode;
-                if (code == PTBreakOut && open is null) open = p.PunchDateTime;
-                else if (code == PTBreakIn && open is not null) { breakPairs.Add((open.Value, p.PunchDateTime)); open = null; }
+                if (code == AttendanceConstants.PTCheckOut && open is null) open = p.PunchDateTime;
+                else if (code == AttendanceConstants.PTCheckIn && open is not null) { breakPairs.Add((open.Value, p.PunchDateTime)); open = null; }
             }
             var breakHours = Math.Round((decimal)breakPairs.Sum(b => (b.end - b.start).TotalMinutes) / 60m, 2);
 
@@ -290,7 +305,7 @@ namespace HRMS_Application.Services.Attendance
             CancellationToken ct)
         {
             if (!checkIn.HasValue || !checkOut.HasValue || workingHours is null || workingHours <= 0m)
-                return _rules.StatusCodeMap["Absent"];
+                return AttendanceConstants.Absent;
 
             var shift = await _repo.GetAssignedShiftAsync(uid, date, ct);
 
@@ -299,7 +314,7 @@ namespace HRMS_Application.Services.Attendance
                 : _rules.DefaultRequiredHours;
 
             if (workingHours >= required)
-                return _rules.StatusCodeMap["Present"];
+                return AttendanceConstants.Present;
 
             var grace = TimeSpan.FromMinutes(_rules.GraceMinutes);
             DateTime mid;
@@ -324,13 +339,13 @@ namespace HRMS_Application.Services.Attendance
             if (workingHours >= Math.Max(1m, _rules.MinHalfDayHours))
             {
                 if (checkOut.Value <= mid + grace)
-                    return _rules.StatusCodeMap["FirstHalf"];
+                    return AttendanceConstants.FirstHalf;
 
                 if (checkIn.Value >= mid - grace)
-                    return _rules.StatusCodeMap["SecondHalf"];
+                    return AttendanceConstants.SecondHalf;
             }
 
-            return _rules.StatusCodeMap["Absent"];
+            return AttendanceConstants.Absent;
         }
 
         private static DateTime Combine(DateOnly d, TimeSpan t) =>

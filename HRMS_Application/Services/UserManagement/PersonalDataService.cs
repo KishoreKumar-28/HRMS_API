@@ -237,13 +237,13 @@ namespace HRMS_Application.Services.UserManagement
             if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
             {
                 query = query
-                    .OrderBy(p => p.PersonalId)
+                    .OrderByDescending(p => p.PersonalId)
                     .Skip((pageNo.Value - 1) * pageSize.Value)
                     .Take(pageSize.Value);
             }
             else
             {
-                query = query.OrderBy(p => p.PersonalId);
+                query = query.OrderByDescending(p => p.PersonalId);
             }
 
             var personals = await query.ToListAsync(ct);
