@@ -20,5 +20,10 @@ namespace HRMS_Application.Interfaces.UserManagement
         Task<bool> CreateEmployeeFamilyAsync(EmployeeFamilyInDto dto, int userIdFromToken, CancellationToken ct = default);
         Task<bool> UpdateEmployeeFamilyAsync(EmployeeFamilyUpdateDto dto, int userIdFromToken, CancellationToken ct = default);
         Task<bool> DeleteEmployeeFamilyAsync(int familyId, int deletedBy, string reasonText, CancellationToken ct = default);
+        Task UpdateEmployeeFamilyStatus(
+    int familyId,
+    int statusId,
+    int userId,
+    CancellationToken cancellationToken = default);
     }
 }

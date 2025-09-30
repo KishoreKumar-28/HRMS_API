@@ -1,4 +1,5 @@
 ﻿using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
@@ -7,6 +8,7 @@ using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using HRMS_Infrastructure.Repository.Audit;
+using HRMS_Infrastructure.Repository.UserManagement;
 using Microsoft.EntityFrameworkCore;
 using System.Collections.Generic;
 using System.Text.Json;
@@ -256,5 +258,115 @@ namespace HRMS_Application.Services.UserManagement
 
             return true;
         }
+        public async Task UpdatePreviousEmploymentStatus(
+    int employmentId,
+    int statusId,
+    int userId,
+    CancellationToken cancellationToken = default)
+        {
+            if (employmentId <= 0)
+                throw new ArgumentException("Invalid employment ID.", nameof(employmentId));
+
+            if (statusId <= 0)
+                throw new ArgumentException("Invalid status ID.", nameof(statusId));
+
+            var employment = await _repo.GetByIdAsync(employmentId, cancellationToken);
+
+            if (employment == null)
+                throw new KeyNotFoundException("Previous employment record not found.");
+
+            var newStatus = await _repo.GetStatusById(statusId, cancellationToken)
+                ?? throw new ArgumentException($"Status ID '{statusId}' not found in the database.");
+
+            var pendingStatus = await _repo.GetStatusByAction("Pending", cancellationToken);
+            var approvedStatus = await _repo.GetStatusByAction("Approved", cancellationToken);
+            var rejectedStatus = await _repo.GetStatusByAction("Rejected", cancellationToken);
+
+            if (pendingStatus == null || approvedStatus == null || rejectedStatus == null)
+                throw new Exception("Required statuses (Pending/Approved/Rejected) are not properly configured in the database.");
+
+            // Status transition validation
+            if (employment.StatusId == pendingStatus.StatusId &&
+                (newStatus.StatusId == approvedStatus.StatusId || newStatus.StatusId == rejectedStatus.StatusId))
+            {
+                // Pending → Approved / Rejected
+            }
+            else if (employment.StatusId == rejectedStatus.StatusId && newStatus.StatusId == approvedStatus.StatusId)
+            {
+                // Rejected → Approved
+            }
+            else if (employment.StatusId == newStatus.StatusId)
+            {
+                throw new InvalidOperationException("The record is already in the requested status.");
+            }
+            else
+            {
+                throw new InvalidOperationException(
+                    $"Invalid status transition from {employment.StatusId} to {newStatus.StatusId}.");
+            }
+
+            // Old value (audit log)
+            var oldValue = JsonSerializer.Serialize(new
+            {
+                employment.Id,
+                employment.UserId,
+                employment.CompanyName,
+                employment.FromDate,
+                employment.ToDate,
+                employment.RoleId,
+                employment.DesignationId,
+                employment.Salary,
+                employment.FunctionalArea,
+                employment.Location,
+                employment.StatusId,
+                employment.CreatedAt,
+                employment.EditedAt,
+                employment.EditedBy
+            });
+
+            // Update
+            employment.StatusId = newStatus.StatusId;
+            employment.EditedBy = userId;
+            employment.EditedAt = DateTime.UtcNow;
+
+            // New value (audit log)
+            var newValue = JsonSerializer.Serialize(new
+            {
+                employment.Id,
+                employment.UserId,
+                employment.CompanyName,
+                employment.FromDate,
+                employment.ToDate,
+                employment.RoleId,
+                employment.DesignationId,
+                employment.Salary,
+                employment.FunctionalArea,
+                employment.Location,
+                employment.StatusId,
+                employment.CreatedAt,
+                employment.EditedAt,
+                employment.EditedBy
+            });
+
+            // Audit log
+            await _auditRepo.AddAsync(
+                TableConstants.PreviousEmployment,
+                employment.Id.ToString(),
+                oldValue,
+                newValue,
+                $"{newStatus.StatusAction} Previous Employment Record",
+                userId);
+            await _repo.UpdatePreviousEmploymentStatus(
+                employmentId, statusId, userId, cancellationToken);
+        }
+        public async Task<Status?> GetStatusById(int statusId, CancellationToken cancellationToken)
+        {
+            return await _context.Statuses.FirstOrDefaultAsync(s => s.StatusId == statusId, cancellationToken);
+        }
+        public async Task<Status?> GetStatusByAction(string action, CancellationToken cancellationToken)
+        {
+            return await _context.Statuses.FirstOrDefaultAsync(s => s.StatusAction == action, cancellationToken);
+        }
+
     }
 }
