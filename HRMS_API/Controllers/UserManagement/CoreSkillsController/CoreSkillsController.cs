@@ -39,25 +39,37 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> AddCoreSkill([FromBody] CoreSkillsDto dto, CancellationToken cancellationToken = default)
-        {           
+        {
+            
             var userId = _user.UserIdInt();
             if (userId <= 0)
             {
                 return Unauthorized("Invalid user information in token.");
             }
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
+            if (dto.UserId == 0)
             {
-                if (dto.UserId == userId)
-                {
-                    await _service.AddCoreSkill(dto, userId);
-                }
+                return NotFound("UserId cannot be 0.");
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
+
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, cancellationToken))
+            {
+                if (dto.UserId != userId)
+                {
+                    return NotFound($"User {dto.UserId} not found or not accessible.");
+                }
+
+                await _service.AddCoreSkill(dto, userId);
+                return StatusCode(StatusCodes.Status201Created);
+            }
+
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
             {
                 await _service.AddCoreSkill(dto, userId);
-            }            
-            return StatusCode(StatusCodes.Status201Created);
+                return StatusCode(StatusCodes.Status201Created);
+            }
+
+            return Forbid();
         }
               
 
