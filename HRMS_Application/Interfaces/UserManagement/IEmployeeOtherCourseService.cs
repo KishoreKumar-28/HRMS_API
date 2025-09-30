@@ -12,11 +12,11 @@ namespace HRMS_Application.Interfaces.UserManagement
     public interface IEmployeeOtherCourseService
     {
         Task<PagedResult<EmployeeOtherCourseDto>> GetEmployeeOtherCoursesAsync(
-      int loggedInUserId,         
+      int loggedInUserId,
       int? userId = null,
-      int? employeeOtherCourseId = null,  
+      int? employeeOtherCourseId = null,
       bool? isActive = null,
-      string? searchText = null,        
+      string? searchText = null,
       int pageNo = 1,
       int pageSize = 10,
       CancellationToken ct = default);
@@ -36,5 +36,11 @@ namespace HRMS_Application.Interfaces.UserManagement
             int deletedBy,
             string reasonText,
             CancellationToken ct = default);
+
+    Task UpdateEmployeeOtherCourseStatus(
+     int courseId,
+     int statusId,
+     int userId,
+     CancellationToken cancellationToken = default);
     }
 }

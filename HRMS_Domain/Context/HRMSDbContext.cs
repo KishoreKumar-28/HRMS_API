@@ -106,6 +106,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<Hrallocation> Hrallocations { get; set; }
 
+    public virtual DbSet<IdentificationDetail> IdentificationDetails { get; set; }
+
     public virtual DbSet<Interview> Interviews { get; set; }
 
     public virtual DbSet<Language> Languages { get; set; }
@@ -1533,6 +1535,43 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.Mrf).WithMany(p => p.Hrallocations)
                 .HasForeignKey(d => d.Mrfid)
                 .HasConstraintName("fk_mrf");
+        });
+
+        modelBuilder.Entity<IdentificationDetail>(entity =>
+        {
+            entity.HasKey(e => e.IdentificationId).HasName("IdentificationDetails_pkey");
+
+            entity.Property(e => e.AadharFileName).HasMaxLength(255);
+            entity.Property(e => e.AadharNo).HasMaxLength(20);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.ElectionCardNo).HasMaxLength(50);
+            entity.Property(e => e.Esino)
+                .HasMaxLength(50)
+                .HasColumnName("ESINo");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.NameAsPerAadhar).HasMaxLength(255);
+            entity.Property(e => e.NameAsPerPanNo).HasMaxLength(255);
+            entity.Property(e => e.NationalPopulationRegister).HasMaxLength(50);
+            entity.Property(e => e.PanFileName).HasMaxLength(255);
+            entity.Property(e => e.PanNo).HasMaxLength(20);
+            entity.Property(e => e.Pfno)
+                .HasMaxLength(50)
+                .HasColumnName("PFNo");
+            entity.Property(e => e.RationCardNo).HasMaxLength(50);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.IdentificationDetailCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_IdentificationDetails_CreatedBy");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.IdentificationDetailEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .HasConstraintName("FK_IdentificationDetails_EditedBy");
+
+            entity.HasOne(d => d.User).WithMany(p => p.IdentificationDetailUsers)
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_IdentificationDetails_User");
         });
 
         modelBuilder.Entity<Interview>(entity =>
