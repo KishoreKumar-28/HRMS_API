@@ -184,6 +184,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<User> Users { get; set; }
 
+    public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
+
     public virtual DbSet<WeekSchedule> WeekSchedules { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -2678,6 +2680,22 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.WeekScheduleId)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_users_week");
+        });
+
+        modelBuilder.Entity<VwWhatsNew>(entity =>
+        {
+            entity
+                .HasNoKey()
+                .ToView("vw_whats_new");
+
+            entity.Property(e => e.Designation)
+                .HasMaxLength(50)
+                .HasColumnName("designation");
+            entity.Property(e => e.Eventdata).HasColumnName("eventdata");
+            entity.Property(e => e.ExtraInfo).HasColumnName("extra_info");
+            entity.Property(e => e.ProfileImage).HasMaxLength(500);
+            entity.Property(e => e.Section).HasColumnName("section");
+            entity.Property(e => e.UserName).HasColumnType("character varying");
         });
 
         modelBuilder.Entity<WeekSchedule>(entity =>
