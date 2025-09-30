@@ -15,11 +15,11 @@ public partial class EmployeePreOfferDocument
 
     public int? EditedBy { get; set; }
 
-    public DateTime? CreatedAt { get; set; }
+    public DateTime CreatedAt { get; set; }
 
     public DateTime? EditedAt { get; set; }
 
-    public bool? IsActive { get; set; }
+    public bool IsActive { get; set; }
 
     public int? ApproverStatus { get; set; }
 

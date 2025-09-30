@@ -136,6 +136,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<OffboardApproval> OffboardApprovals { get; set; }
 
+    public virtual DbSet<OffboardTask> OffboardTasks { get; set; }
+
     public virtual DbSet<PassportDatum> PassportData { get; set; }
 
     public virtual DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
@@ -1418,9 +1420,7 @@ public partial class HRMSDbContext : DbContext
             entity.ToTable("GoalKRA");
 
             entity.Property(e => e.Kraid).HasColumnName("KRAId");
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("now()")
-                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.KraTitle).HasMaxLength(255);
@@ -1964,6 +1964,19 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsActive).HasDefaultValue(true);
         });
 
+        modelBuilder.Entity<OffboardTask>(entity =>
+        {
+            entity.HasKey(e => e.TaskId).HasName("OffboardTasks_pkey");
+
+            entity.Property(e => e.TaskId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.IsCompleted).HasDefaultValue(false);
+            entity.Property(e => e.TaskType)
+                .HasMaxLength(200)
+                .HasColumnName("Task Type");
+        });
+
         modelBuilder.Entity<PassportDatum>(entity =>
         {
             entity.HasKey(e => e.PassportId).HasName("PassportData_pkey");
@@ -2331,8 +2344,6 @@ public partial class HRMSDbContext : DbContext
 
             entity.ToTable("ReimbursementApproval");
 
-            entity.Property(e => e.ReimbursementApprovalId).ValueGeneratedNever();
-            entity.Property(e => e.Comments).HasMaxLength(500);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.Status)
                 .HasMaxLength(50)

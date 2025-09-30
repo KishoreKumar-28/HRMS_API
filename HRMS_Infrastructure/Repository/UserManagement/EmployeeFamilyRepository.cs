@@ -88,5 +88,32 @@ namespace HRMS_Infrastructure.Repository.UserManagement
         {
             return await _context.EmployeeFamilies.FirstOrDefaultAsync(f => f.FamilyId == familyId, ct);
         }
+       
+        public async Task UpdateEmployeeFamilyStatus(int familyId, int statusId, int userId, CancellationToken cancellationToken = default)
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+
+            var family = await _context.EmployeeFamilies.FirstOrDefaultAsync(f => f.FamilyId == familyId, cancellationToken);
+
+            if (family == null)
+                throw new KeyNotFoundException("Employee family record not found.");
+
+            family.StatusId = statusId;
+            family.EditedBy = userId;
+            family.EditedAt = DateTime.UtcNow;
+
+            _context.EmployeeFamilies.Update(family);
+            await _context.SaveChangesAsync(cancellationToken);
+
+            await transaction.CommitAsync(cancellationToken);
+        }
+        public async Task<Status?> GetStatusById(int statusId, CancellationToken cancellationToken)
+        {
+            return await _context.Statuses.FirstOrDefaultAsync(s => s.StatusId == statusId, cancellationToken);
+        }
+        public async Task<Status?> GetStatusByAction(string action, CancellationToken cancellationToken)
+        {
+            return await _context.Statuses.FirstOrDefaultAsync(s => s.StatusAction == action, cancellationToken);
+        }
     }
 }

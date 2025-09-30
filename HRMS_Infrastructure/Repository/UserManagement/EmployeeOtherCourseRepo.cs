@@ -3,6 +3,7 @@ using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using Microsoft.EntityFrameworkCore;
+using SendGrid.Helpers.Mail;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -75,6 +76,37 @@ namespace HRMS_Infrastructure.Repository.UserManagement
         {
             _hRMSDbContext.EmployeeOtherCourses.Remove(entity);
             await _hRMSDbContext.SaveChangesAsync(ct);
+        }
+        public async Task UpdateEmployeeOtherCourseStatus(
+    int courseId,
+    int statusId,
+    int userId,
+    CancellationToken cancellationToken = default)
+        {
+            await using var transaction = await _hRMSDbContext.Database.BeginTransactionAsync(cancellationToken);
+
+            var course = await _hRMSDbContext.EmployeeOtherCourses
+                .FirstOrDefaultAsync(c => c.CourseId == courseId, cancellationToken);
+
+            if (course == null)
+                throw new KeyNotFoundException("Employee other course record not found.");
+
+            course.StatusId = statusId;
+            course.EditedBy = userId;
+            course.EditedAt = DateTime.UtcNow;
+
+            _hRMSDbContext.EmployeeOtherCourses.Update(course);
+            await _hRMSDbContext.SaveChangesAsync(cancellationToken);
+
+            await transaction.CommitAsync(cancellationToken);
+        }
+        public async Task<Status?> GetStatusById(int statusId, CancellationToken cancellationToken)
+        {
+            return await _hRMSDbContext.Statuses.FirstOrDefaultAsync(s => s.StatusId == statusId, cancellationToken);
+        }
+        public async Task<Status?> GetStatusByAction(string action, CancellationToken cancellationToken)
+        {
+            return await _hRMSDbContext.Statuses.FirstOrDefaultAsync(s => s.StatusAction == action, cancellationToken);
         }
     }
 }
