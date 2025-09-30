@@ -161,5 +161,44 @@ namespace HRMS_API.Controllers.UserManagement
 
             return Ok(result);
         }
+
+        /// <summary>
+        /// Updates the status of a membership.
+        /// </summary>
+        /// <param name="membershipId">The unique ID of the membership to update.</param>
+        /// <param name="statusId">The new status ID to assign.</param>
+        /// <param name="ct">Cancellation token for request cancellation.</param>
+        /// <returns>Returns 200 OK if updated, 404 if not found, or 400 for invalid input.</returns>
+        [HttpPut("update-status/{membershipId}/{statusId}")]
+        public async Task<IActionResult> UpdateMembershipStatus(int membershipId, int statusId, CancellationToken ct)
+        {
+            if (membershipId <= 0 || statusId <= 0)
+                return BadRequest("Invalid membershipId or statusId.");
+
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+                return Unauthorized("Invalid user information in token.");
+            var membership = await _membershipService.GetMembershipListAsync(null, membershipId, null, ct);
+            var membershipUserId = membership.FirstOrDefault()?.UserId;
+            await _permissionValidator.ValidatePermissionAsync(userId, membershipUserId ?? 0, "membership data", "Approve", ct);
+
+            try
+            {
+                var result = await _membershipService.UpdateMembershipStatus(membershipId, statusId, userId, ct);
+
+                return result
+                    ? Ok("Membership status updated successfully.")
+                    : StatusCode(500, "Failed to update membership status.");
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, ex.Message);
+            }
+        }
+
     }
 }

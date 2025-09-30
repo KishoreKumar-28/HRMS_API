@@ -8,19 +8,18 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
 {
        public class EmployeePreOfferDocumentDto
         {
-            public int EmployeeDocumentId { get; set; } // optional for Create
-         
-            public int DocumentTypeId { get; set; }     // required
-            public string? DocumentTypeName { get; set; } // for display purposes
-            public string? FilePath { get; set; }       // URL or storage path
+            public int EmployeeDocumentId { get; set; } 
+            public int DocumentTypeId { get; set; }    
+            public string? DocumentTypeName { get; set; } 
+            public string? FilePath { get; set; }     
             public int? ApproverStatusId { get; set; }
-            public string? ApproverStatusName { get; set; }// Pending / Provided / Approved etc.
-        public int? CreatedBy { get; set; }         // optional, auto-filled
-            public int? EditedBy { get; set; }          // optional, auto-filled
-            public DateTime? CreatedAt { get; set; }    // optional, auto-filled
-            public DateTime? EditedAt { get; set; }     // optional, auto-filled
-            public bool? IsActive { get; set; }         // optional, default true
-        }
+            public string? ApproverStatusName { get; set; }
+            public int CreatedBy { get; set; }         
+            public int? EditedBy { get; set; }        
+            public DateTime CreatedAt { get; set; }   
+            public DateTime? EditedAt { get; set; }     
+            public bool IsActive { get; set; }       
+       }
     public class EmployeePreOfferInDocumentDto
     {
       

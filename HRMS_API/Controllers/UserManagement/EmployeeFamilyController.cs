@@ -179,10 +179,10 @@ namespace HRMS_API.Controllers.UserManagement
                 return Unauthorized("Invalid or missing User ID in token.");
 
             var result = await _employeeFamilyService.UpdateEmployeeFamilyAsync(dto, userIdFromToken, ct);
-                return result
-                    ? Ok("Employee family record updated successfully.")
-                    : StatusCode(500, "Update failed.");
-           
+            return result
+                ? Ok("Employee family record updated successfully.")
+                : StatusCode(500, "Update failed.");
+
         }
 
         /// <summary>
@@ -209,19 +209,47 @@ namespace HRMS_API.Controllers.UserManagement
             if (!int.TryParse(_user.UserId, out int userIdFromToken))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-                if (await _user.HasPermissionAsync(userIdFromToken, _options.UserManagement.ManageHr, ct) ||
-                    await _user.HasPermissionAsync(userIdFromToken, _options.UserManagement.ViewOwn, ct))
-                {
-                    var result = await _employeeFamilyService.DeleteEmployeeFamilyAsync(id, userIdFromToken, reason, ct);
-                    return result
-                        ? Ok("Employee family record deleted successfully.")
-                        : StatusCode(500, "Delete failed.");
-                }
-
-                return Forbid("You do not have permission to delete employee family records.");
+            if (await _user.HasPermissionAsync(userIdFromToken, _options.UserManagement.ManageHr, ct) ||
+                await _user.HasPermissionAsync(userIdFromToken, _options.UserManagement.ViewOwn, ct))
+            {
+                var result = await _employeeFamilyService.DeleteEmployeeFamilyAsync(id, userIdFromToken, reason, ct);
+                return result
+                    ? Ok("Employee family record deleted successfully.")
+                    : StatusCode(500, "Delete failed.");
             }
-           
+
+            return Forbid("You do not have permission to delete employee family records.");
         }
 
+        /// <summary>
+        ///  Approves  an employee family record by ID.
+        /// </summary>
+        // HR use
+        [HttpPatch("EmployeeFamily/status")]
+        [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> UpdateEmployeeFamilyStatus(
+            [FromQuery] int familyId,
+            [FromQuery] int statusId,
+            CancellationToken cancellationToken = default)
+        {
+            if (statusId <= 0)
+                return BadRequest("Invalid statusId.");
+
+            var userId = _user.UserIdInt();
+
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
+            {
+                await _employeeFamilyService.UpdateEmployeeFamilyStatus(familyId, statusId, userId, cancellationToken);
+            }
+
+            return Ok();
+        }
+
+
     }
+}
 

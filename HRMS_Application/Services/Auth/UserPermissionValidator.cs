@@ -21,28 +21,40 @@ namespace HRMS_Application.Services.Auth
             _user = user;
             _options = options.Value;
         }
-        public async Task ValidatePermissionAsync(int currentUserId, int targetUserId, string resourceName, string action, CancellationToken ct = default)
+        public async Task ValidatePermissionAsync(
+    int currentUserId,
+    int targetUserId,
+    string resourceName,
+    string action,
+    CancellationToken ct = default)
         {
            
             if (_user.Roles.Contains("Super Admin"))
                 return;
 
-          
             if (await _user.HasPermissionAsync(currentUserId, _options.UserManagement.ViewUsers))
             {
+                if (action.Equals("Approve", StringComparison.OrdinalIgnoreCase)
+                    && targetUserId == currentUserId)
+                {
+                    throw new ForbiddenException(
+                        $"You are not allowed to {action} your own {resourceName}.");
+                }
+
                 if (targetUserId != currentUserId)
                 {
-                    throw new ForbiddenException($"You are only allowed to {action} {resourceName} for your own account.");
+                    throw new ForbiddenException(
+                        $"You are only allowed to {action} {resourceName} for your own account.");
                 }
                 return;
             }
-
-          
+      
             if (await _user.HasPermissionAsync(currentUserId, _options.UserManagement.ManageUsers))
                 return;
 
-          
-            throw new ForbiddenException($"You do not have permission to {action} {resourceName}.");
+            throw new ForbiddenException(
+                $"You do not have permission to {action} {resourceName}.");
         }
+
     }
 }

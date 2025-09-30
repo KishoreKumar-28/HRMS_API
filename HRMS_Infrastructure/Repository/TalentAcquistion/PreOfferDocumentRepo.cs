@@ -11,10 +11,10 @@ using System.Threading.Tasks;
 
 namespace HRMS_Infrastructure.Repository.TalentAcquistion
 {
-    public class EmployeePreOfferDocumentRepo : IEmployeePreOfferDocumentData
+    public class IdentificationDetailsRepository : IEmployeePreOfferDocumentData
     {
         private readonly HRMSDbContext _context;
-        public EmployeePreOfferDocumentRepo(HRMSDbContext context)
+        public IdentificationDetailsRepository(HRMSDbContext context)
         {
             _context = context;
         }

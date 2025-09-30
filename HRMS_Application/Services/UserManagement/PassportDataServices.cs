@@ -272,7 +272,7 @@ namespace HRMS_Application.Services.UserManagement
             {
                 
                 passports = await query
-                    .OrderBy(p => p.PassportId)
+                    .OrderByDescending(p => p.PassportId)
                     .Skip((pageNo.Value - 1) * pageSize.Value)
                     .Take(pageSize.Value)
                     .ToListAsync(ct);
@@ -281,7 +281,7 @@ namespace HRMS_Application.Services.UserManagement
             {
                
                 passports = await query
-                    .OrderBy(p => p.PassportId)
+                    .OrderByDescending(p => p.PassportId)
                     .ToListAsync(ct);
             }
 
