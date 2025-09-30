@@ -145,7 +145,10 @@ namespace HRMS_Infrastructure.Repository.Attendance
         public async Task<AttendanceRegularization?> GetWithUserAsync(long id, CancellationToken ct)
         {
             return await _db.AttendanceRegularizations
-                .Include(r => r.User)
+                .Include(r => r.User).ThenInclude(u => u.Department)
+                .Include(r => r.User).ThenInclude(u => u.Designation)
+                .Include(r => r.Status)
+                .Include(r => r.RegularizationType)
                 .FirstOrDefaultAsync(r => r.RegularizationId == id, ct);
         }
         public Task<DailyAttendance?> GetDailyAsync(int userId, DateOnly date, CancellationToken ct)

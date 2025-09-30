@@ -22,7 +22,7 @@ namespace HRMS_Application.Services.Attendance
 
         public AttendancePunchService(
             IAttendancePunchRepository repo,
-            IOptionsSnapshot<AttendanceRulesOptions> rules,
+            IOptions<AttendanceRulesOptions> rules,
             IAttendanceLocationRepository locationRepository)
         {
             _repo = repo;
@@ -39,7 +39,7 @@ namespace HRMS_Application.Services.Attendance
         public Task<PunchResultDto> BreakOutAsync(int uid, PunchRequestDto dto, CancellationToken ct)
         {
             AppLogger.Info($"AttendancePunchService.BreakOutAsync | User={uid}");
-            return PunchAndProcessAsync(uid, AttendanceConstants.PTCheckOut, dto, ct);
+            return PunchAndProcessAsync(uid, AttendanceConstants.PTBreakOut, dto, ct);
         }
 
         public Task<PunchResultDto> BreakInAsync(int uid, PunchRequestDto dto, CancellationToken ct)
@@ -51,7 +51,7 @@ namespace HRMS_Application.Services.Attendance
         public Task<PunchResultDto> CheckOutAsync(int uid, PunchRequestDto dto, CancellationToken ct)
         {
             AppLogger.Info($"AttendancePunchService.CheckOutAsync | User={uid}");
-            return PunchAndProcessAsync(uid, AttendanceConstants.PTBreakOut, dto, ct);
+            return PunchAndProcessAsync(uid, AttendanceConstants.PTCheckOut, dto, ct);
         }
 
         public async Task<IReadOnlyList<PunchOutDto>> GetMyDayTimelineAsync(int uid, DateOnly date, CancellationToken ct)
@@ -60,7 +60,7 @@ namespace HRMS_Application.Services.Attendance
             AppLogger.Info($"AttendancePunchService.GetMyDayTimelineAsync | User={uid} Date={date}");
             var punches = await _repo.ListDayPunchesAsync(uid, date, ct);
             return punches.Select(p => new PunchOutDto(
-                p.PunchId, p.UserId, p.PunchDateTime,
+                p.PunchId, p.UserId, ToUtc(p.PunchDateTime),
                 p.PunchType!.PunchTypeCode, p.PunchMode!.PunchModeCode
             )).ToList();
         }
@@ -94,7 +94,7 @@ namespace HRMS_Application.Services.Attendance
             {
                 UserId = uid,
                 PunchDate = today,
-                PunchDateTime = nowUtc,
+                PunchDateTime = ToUtc(nowUtc),
                 PunchTypeId = typeId,
                 PunchModeId = modeId,
                 LocationId = resolvedLocId,
@@ -113,7 +113,7 @@ namespace HRMS_Application.Services.Attendance
             AppLogger.Info($"PunchAndProcessAsync completed | User={uid} PunchId={entity.PunchId}");
 
             return new PunchResultDto(
-                new PunchOutDto(entity.PunchId, entity.UserId, entity.PunchDateTime, punchTypeCode, AttendanceConstants.ModeWeb),
+                new PunchOutDto(entity.PunchId, entity.UserId, ToUtc(entity.PunchDateTime), punchTypeCode, AttendanceConstants.ModeWeb),
                 summary
             );
         }
@@ -161,9 +161,9 @@ namespace HRMS_Application.Services.Attendance
                     if (!openBreak) throw new InvalidOperationException("No open break to close.");
                     break;
                 case AttendanceConstants.PTBreakOut:
-                    if (!hasIn) throw new InvalidOperationException("Check-out not allowed before check-in.");
+                    if (!hasIn) throw new InvalidOperationException("Break-out not allowed before check-in.");
                     if (hasOut) throw new InvalidOperationException("Already checked out.");
-                    if (openBreak) throw new InvalidOperationException("Close the open break before check-out.");
+                    if (openBreak) throw new InvalidOperationException("Close the open break before new break-out.");
                     break;
             }
         }
@@ -183,12 +183,12 @@ namespace HRMS_Application.Services.Attendance
 
             DateTime? checkIn = punches.Where(p => p.PunchType!.PunchTypeCode == AttendanceConstants.PTCheckIn)
                                        .OrderBy(p => p.PunchDateTime)
-                                       .Select(p => (DateTime?)p.PunchDateTime)
+                                       .Select(p => (DateTime?)ToUtc(p.PunchDateTime))
                                        .FirstOrDefault();
 
             DateTime? checkOut = punches.Where(p => p.PunchType!.PunchTypeCode == AttendanceConstants.PTCheckOut)
                                         .OrderByDescending(p => p.PunchDateTime)
-                                        .Select(p => (DateTime?)p.PunchDateTime)
+                                        .Select(p => (DateTime?)ToUtc(p.PunchDateTime))
                                         .FirstOrDefault();
 
             var breakPairs = new List<(DateTime start, DateTime end)>();
@@ -196,8 +196,12 @@ namespace HRMS_Application.Services.Attendance
             foreach (var p in punches.OrderBy(p => p.PunchDateTime))
             {
                 var code = p.PunchType!.PunchTypeCode;
-                if (code == AttendanceConstants.PTCheckOut && open is null) open = p.PunchDateTime;
-                else if (code == AttendanceConstants.PTCheckIn && open is not null) { breakPairs.Add((open.Value, p.PunchDateTime)); open = null; }
+                if (code == AttendanceConstants.PTBreakOut && open is null) open = ToUtc(p.PunchDateTime);
+                else if (code == AttendanceConstants.PTBreakIn && open is not null)
+                {
+                    breakPairs.Add((open.Value, ToUtc(p.PunchDateTime)));
+                    open = null;
+                }
             }
             var breakHours = Math.Round((decimal)breakPairs.Sum(b => (b.end - b.start).TotalMinutes) / 60m, 2);
 
@@ -219,8 +223,8 @@ namespace HRMS_Application.Services.Attendance
                 CreatedBy = uid
             };
 
-            daily.CheckInTime = checkIn;
-            daily.CheckOutTime = checkOut;
+            daily.CheckInTime = checkIn.HasValue ? ToUtc(checkIn.Value) : null;
+            daily.CheckOutTime = checkOut.HasValue ? ToUtc(checkOut.Value) : null;
             daily.TotalHours = totalHours;
             daily.WorkingHours = workingHours;
             daily.BreakHours = breakHours;
@@ -238,6 +242,7 @@ namespace HRMS_Application.Services.Attendance
                 daily.AttendanceStatusId
             );
         }
+
         private async Task<int?> ResolveAndValidateLocationAsync(
             int? locationId, decimal? lat, decimal? lon, CancellationToken ct)
         {
@@ -265,7 +270,7 @@ namespace HRMS_Application.Services.Attendance
             if (lat is null || lon is null)
                 return null;
 
-            var allLocations = await _locationRepository.ListAsync(true,null,ct);
+            var allLocations = await _locationRepository.ListAsync(true, null, ct);
             foreach (var loc in allLocations.Where(l => l.IsGeoFencingEnabled && l.Latitude != null && l.Longitude != null))
             {
                 var distanceMeters = HaversineMeters(
@@ -282,7 +287,6 @@ namespace HRMS_Application.Services.Attendance
             throw new InvalidOperationException("No valid attendance location found for given coordinates.");
         }
 
-
         // helper
         private static double HaversineMeters(double lat1, double lon1, double lat2, double lon2)
         {
@@ -297,7 +301,6 @@ namespace HRMS_Application.Services.Attendance
             var c = 2 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a));
             return R * c;
         }
-
 
         private async Task<string> DetermineStatusCodeAsync(
             int uid, DateOnly date,
@@ -321,8 +324,8 @@ namespace HRMS_Application.Services.Attendance
 
             if (shift is not null)
             {
-                var start = Combine(date, shift.StartTime);
-                var end = Combine(date, shift.EndTime);
+                var start = ToUtc(Combine(date, shift.StartTime));
+                var end = ToUtc(Combine(date, shift.EndTime));
 
                 if (shift.CrossMidnight || end <= start)
                     end = end.AddDays(1);
@@ -349,7 +352,12 @@ namespace HRMS_Application.Services.Attendance
         }
 
         private static DateTime Combine(DateOnly d, TimeSpan t) =>
-            new DateTime(d.Year, d.Month, d.Day, t.Hours, t.Minutes, t.Seconds, DateTimeKind.Utc);
-
+            DateTime.SpecifyKind(new DateTime(d.Year, d.Month, d.Day, t.Hours, t.Minutes, t.Seconds), DateTimeKind.Utc);
+        private static DateTime ToUtc(DateTime dt)
+        {
+            if (dt.Kind == DateTimeKind.Utc) return dt;
+            if (dt.Kind == DateTimeKind.Unspecified) return DateTime.SpecifyKind(dt, DateTimeKind.Utc);
+            return dt.ToUniversalTime();
+        }
     }
 }
