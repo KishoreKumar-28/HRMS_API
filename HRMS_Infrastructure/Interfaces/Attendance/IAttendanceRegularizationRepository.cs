@@ -19,6 +19,9 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
         Task<int> GetStatusIdAsync(string statusCode, CancellationToken ct);
         Task<int?> GetReviewerForUserAsync(int userId, CancellationToken ct);
         Task MarkAttendanceAsPresentAsync(long attendanceId, int updatedBy, CancellationToken ct);
-        Task<IReadOnlyList<PendingRegularizationDto>> GetPendingAttendancesForUserAsync(int userId, CancellationToken ct);
+        Task<IReadOnlyList<PendingRegularizationDto>> GetPendingAttendancesForUserAsync(int userId, DateOnly from, DateOnly to, CancellationToken ct);
+        Task<DailyAttendance> InsertDailyAsync(DailyAttendance entity, CancellationToken ct);
+        Task<AttendanceRegularization?> GetWithUserAsync(long id, CancellationToken ct);
+        Task<DailyAttendance?> GetDailyAsync(int userId, DateOnly date, CancellationToken ct);
     }
 }

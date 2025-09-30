@@ -21,7 +21,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
         {
             _db = db;
             _me = me;
-        } 
+        }
 
         public Task<IQueryable<DailyAttendance>> QueryDailyAttendanceAsync(CancellationToken ct)
         {
@@ -29,13 +29,17 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 _db.DailyAttendances
                    .AsNoTracking()
                    .Include(a => a.User)
-                   .ThenInclude(u => u.AssignShiftUsers)
-                   .ThenInclude(s => s.Shift)
+                       .ThenInclude(u => u.AssignShiftUsers)
+                       .ThenInclude(s => s.Shift)
                    .Include(a => a.AttendanceStatus)
                    .Include(a => a.AttendanceRegularizations)
+                       .ThenInclude(r => r.Status)
+                   .Include(a => a.User)               
+                       .ThenInclude(u => u.LeaveTransactionEmps) 
                    .AsQueryable()
             );
         }
+
         public async Task<IReadOnlyList<AssignShift>> GetAssignedShiftsAsync(int userId, DateOnly from, DateOnly to, CancellationToken ct)
         {
             var fromDateTime = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
