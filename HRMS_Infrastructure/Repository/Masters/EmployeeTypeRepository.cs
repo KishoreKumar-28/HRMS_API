@@ -77,7 +77,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 if (empType == null)
                     return false;
 
-                var reason = new AuditLog
+                var auditLog = new AuditLog
                 {
                     TableName = _context.Model.FindEntityType(typeof(EmployeeType))?.GetTableName(),
                     RecordId = employeeTypeId.ToString(),
@@ -92,14 +92,18 @@ namespace HRMS_Infrastructure.Repository.Masters
                 empType.IsActive = false;
                 empType.UpdatedAt = DateTime.UtcNow;
                 empType.EditedBy = deletedBy;
-                empType.AuditId = reason.AuditId;
 
-                // Update Reason with new value
-                reason.NewValue = JsonSerializer.Serialize(empType);
+                // Update Audit Log with new value
+                auditLog.NewValue = JsonSerializer.Serialize(empType);
 
-                _context.AuditLogs.Add(reason);
+                _context.AuditLogs.Add(auditLog);
                 _context.EmployeeTypes.Update(empType);
 
+                await _context.SaveChangesAsync();
+
+                // Update Audit Log with the generated AuditId
+                empType.AuditId = auditLog.AuditId;
+                _context.EmployeeTypes.Update(empType);
                 await _context.SaveChangesAsync();
 
                 await transaction.CommitAsync();
@@ -162,7 +166,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 var oldValue = JsonSerializer.Serialize(empType);
                 var newValue = JsonSerializer.Serialize(employeeTypeDto);
 
-                var reason = new AuditLog
+                var auditLog = new AuditLog
                 {
                     TableName = _context.Model.FindEntityType(typeof(EmployeeType))?.GetTableName(),
                     RecordId = empType.EmpTypeId.ToString(),
@@ -176,17 +180,16 @@ namespace HRMS_Infrastructure.Repository.Masters
                 // Apply updates
                 empType.EmpTypeName = employeeTypeDto.EmpTypeName.Trim();
                 empType.IsActive = employeeTypeDto.IsActive;
-                empType.AuditId = reason.AuditId;
                 empType.EditedBy = employeeTypeDto.EditedBy;
                 empType.UpdatedAt = DateTime.UtcNow;
 
                 _context.EmployeeTypes.Update(empType);
-                _context.AuditLogs.Add(reason);
+                _context.AuditLogs.Add(auditLog);
 
                 await _context.SaveChangesAsync();
 
-                // Update Reason with the generated ReasonId
-                empType.AuditId = reason.AuditId;
+                // Update Audit Log with the generated AuditId
+                empType.AuditId = auditLog.AuditId;
                 _context.EmployeeTypes.Update(empType);
                 await _context.SaveChangesAsync();
 
