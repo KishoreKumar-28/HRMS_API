@@ -61,5 +61,25 @@ namespace HRMS_Infrastructure.Repository.Event
             .AsNoTracking()
             .ToListAsync(ct);
         }
+
+        // what's new you leave report 
+        public async Task<List<WhatsNewLeaveReportDto>> GetLeaveReportByUserAsync(int userId, CancellationToken ct = default)
+        {
+            var query =
+            from le in _context.LeaveEntitlements
+            join lt in _context.LeaveTypes on le.LeaveTypeId equals lt.LeaveTypeId
+            join u in _context.Users on le.EmpId equals u.UserId
+            where le.EmpId == userId && le.IsActive == true && lt.IsActive == true && u.IsActive == true
+            select new WhatsNewLeaveReportDto
+            {
+                LeaveTypeName = lt.LeaveTypeName,
+                TotalAllocated = le.TotalAllocated,
+                TotalUsed = le.TotalUsed,
+                UserId = u.UserId,
+                UserName = u.UserName
+            };
+
+            return await query.AsNoTracking().ToListAsync(ct);
+        }
     }
 }

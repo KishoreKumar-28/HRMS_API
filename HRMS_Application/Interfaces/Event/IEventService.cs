@@ -21,5 +21,7 @@ namespace HRMS_Application.Interfaces.Event
 
         //Events what's new
         Task<Dictionary<string, List<WhatsNewDto>>> GetWhatsNewAsync(Guid companyId, CancellationToken ct = default);
+
+        Task<WhatsNewUserLeaveReportDto> GetUserLeaveReportAsync(int userId, CancellationToken ct = default);
     }
 }

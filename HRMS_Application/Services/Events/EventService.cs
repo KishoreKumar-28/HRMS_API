@@ -203,5 +203,34 @@ namespace HRMS_Application.Services.Events
                 .GroupBy(x => x.Section)
                 .ToDictionary(g => g.Key, g => g.ToList());
         }
+
+        // what's new you leave report 
+
+        public async Task<WhatsNewUserLeaveReportDto> GetUserLeaveReportAsync(int userId, CancellationToken ct = default)
+        {
+            var reports = await _repo.GetLeaveReportByUserAsync(userId, ct);
+
+            if (!reports.Any())
+                throw new KeyNotFoundException($"No leave entitlements found for user {userId}");
+
+            // Normalize: group by leave type (case-insensitive)
+            var normalizedReports = reports
+                .GroupBy(r => r.LeaveTypeName.Trim().ToLower())
+                .Select(g => new WhatsNewLeaveReportDto
+                {
+                    UserId = g.First().UserId,
+                    UserName = g.First().UserName,
+                    LeaveTypeName = g.First().LeaveTypeName,  // keep DB casing
+                    TotalAllocated = g.Sum(x => x.TotalAllocated),
+                    TotalUsed = g.Sum(x => x.TotalUsed)
+                })
+                .ToList();
+
+            return new WhatsNewUserLeaveReportDto
+            {                
+                LeaveReports = normalizedReports.OrderBy(r => r.LeaveTypeName).ToList()
+            };
+        }
+
     }
 }
