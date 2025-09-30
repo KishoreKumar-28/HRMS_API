@@ -26,5 +26,6 @@ namespace HRMS_Domain.Constants
         public const string EmployeeOtherCourse = "EmployeeOtherCourse";
         public const string EmployeeQualification = "EmployeeQualification";
         public const string PreviousEmployment = "PreviousEmployments";
+        public const string IdentificationDetails = "IdentificationDetails";
     }
 }
