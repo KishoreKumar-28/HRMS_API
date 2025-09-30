@@ -571,6 +571,62 @@ namespace HRMS_Infrastructure.Repository.Masters
             await _context.SaveChangesAsync(ct);
         }
 
+        public async Task<IEnumerable<ApproveCheckList>> GetApproveCheckListsAsync(
+    short? id,
+    string? name,
+    Guid companyId,
+    CancellationToken ct = default)
+        {
+            var query = _context.ApproveCheckLists
+                .Where(c => c.IsActive && c.CompanyId == companyId)
+                .AsQueryable();
+
+            if (id.HasValue)
+                query = query.Where(c => c.ApproveCheckListId == id.Value);
+
+            if (!string.IsNullOrWhiteSpace(name))
+                query = query.Where(c => c.CheckListName.Contains(name));
+
+            return await query.ToListAsync(ct);
+        }
+
+        public async Task<ApproveCheckList?> GetApproveCheckListByIdAsync(
+            short id,
+            CancellationToken ct = default)
+        {
+            return await _context.ApproveCheckLists.FindAsync(new object[] { id }, ct);
+        }
+
+        public async Task<ApproveCheckList> AddApproveCheckListAsync(
+            ApproveCheckList checkList,
+            CancellationToken ct = default)
+        {
+            if (checkList == null)
+                throw new ArgumentNullException(nameof(checkList));
+
+            await _context.ApproveCheckLists.AddAsync(checkList, ct);
+            await _context.SaveChangesAsync(ct);
+
+            return checkList;
+        }
+
+        public async Task UpdateApproveCheckListAsync(
+            ApproveCheckList checkList,
+            CancellationToken ct = default)
+        {
+            _context.ApproveCheckLists.Update(checkList);
+            await _context.SaveChangesAsync(ct);
+        }
+
+        public async Task DeleteApproveCheckListAsync(
+            ApproveCheckList checkList,
+            CancellationToken ct = default)
+        {
+           
+            _context.ApproveCheckLists.Update(checkList);
+            await _context.SaveChangesAsync(ct);
+        }
+
     }
 
 }

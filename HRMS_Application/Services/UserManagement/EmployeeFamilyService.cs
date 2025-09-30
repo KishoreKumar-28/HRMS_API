@@ -1,16 +1,17 @@
 ﻿using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
-using HRMS_Domain.Utilities.Pagination;
 using HRMS_Domain.Utilities.Logging;
+using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using Microsoft.EntityFrameworkCore;
 using System.Collections.Generic;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Text.Json;
 
 namespace HRMS_Application.Services.UserManagement
 {
@@ -217,5 +218,96 @@ namespace HRMS_Application.Services.UserManagement
 
             return true;
         }
+        public async Task UpdateEmployeeFamilyStatus(
+     int familyId,
+     int statusId,
+     int userId,
+     CancellationToken cancellationToken = default)
+        {
+            if (familyId <= 0)
+                throw new ArgumentException("Invalid family ID.", nameof(familyId));
+
+            if (statusId <= 0)
+                throw new ArgumentException("Invalid status ID.", nameof(statusId));
+
+            var family = await _repo.GetByIdAsync(familyId, cancellationToken);
+
+            if (family == null)
+                throw new KeyNotFoundException("Employee family record not found.");
+
+            var newStatus = await _repo.GetStatusById(statusId, cancellationToken)
+                ?? throw new ArgumentException($"Status ID '{statusId}' not found in the database.");
+
+            var pendingStatus = await _repo.GetStatusByAction("Pending", cancellationToken);
+            var approvedStatus = await _repo.GetStatusByAction("Approved", cancellationToken);
+            var rejectedStatus = await _repo.GetStatusByAction("Rejected", cancellationToken);
+
+            if (pendingStatus == null || approvedStatus == null || rejectedStatus == null)
+                throw new Exception("Required statuses (Pending/Approved/Rejected) are not properly configured in the database.");
+
+            // Validate allowed transitions
+            if (family.StatusId == pendingStatus.StatusId &&
+                (newStatus.StatusId == approvedStatus.StatusId || newStatus.StatusId == rejectedStatus.StatusId))
+            {
+                // Pending → Approved / Rejected
+            }
+            else if (family.StatusId == rejectedStatus.StatusId && newStatus.StatusId == approvedStatus.StatusId)
+            {
+                // Rejected → Approved
+            }
+            else if (family.StatusId == newStatus.StatusId)
+            {
+                throw new InvalidOperationException("The record is already in the requested status.");
+            }
+            else
+            {
+                throw new InvalidOperationException(
+                    $"Invalid status transition from {family.StatusId} to {newStatus.StatusId}.");
+            }
+
+            // Create a lightweight object for audit logging (no navigation properties → no cycles)
+            var oldValue = JsonSerializer.Serialize(new
+            {
+                family.FamilyId,
+                family.UserId,
+                family.Relationship,
+                family.MemberName,
+                family.StatusId,
+                family.CreatedAt,
+                family.EditedAt,
+                family.EditedBy
+            });
+
+            // Update entity
+            family.StatusId = newStatus.StatusId;
+            family.EditedBy = userId;
+            family.EditedAt = DateTime.UtcNow;
+
+            var newValue = JsonSerializer.Serialize(new
+            {
+                family.FamilyId,
+                family.UserId,
+                family.Relationship,
+                family.MemberName,
+                family.StatusId,
+                family.CreatedAt,
+                family.EditedAt,
+                family.EditedBy
+            });
+
+            // Audit log
+            await _auditRepository.AddAsync(
+                TableConstants.EmployeeFamily,
+                family.FamilyId.ToString(),
+                oldValue,
+                newValue,
+                $"{newStatus.StatusAction} Employee Family Record",
+                userId);
+
+            // Save status update
+            await _repo.UpdateEmployeeFamilyStatus(familyId, statusId, userId, cancellationToken);
+        }
+
+
     }
 }

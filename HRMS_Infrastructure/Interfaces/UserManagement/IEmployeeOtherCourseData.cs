@@ -24,5 +24,12 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
         Task UpdateAsync(EmployeeOtherCourse entity, CancellationToken ct = default);
 
         Task DeleteAsync(EmployeeOtherCourse entity, CancellationToken ct = default);
+        Task<Status?> GetStatusByAction(string action, CancellationToken cancellationToken);
+        Task<Status?> GetStatusById(int statusId, CancellationToken cancellationToken);
+        Task UpdateEmployeeOtherCourseStatus(
+    int courseId,
+    int statusId,
+    int userId,
+    CancellationToken cancellationToken = default);
     }
 }

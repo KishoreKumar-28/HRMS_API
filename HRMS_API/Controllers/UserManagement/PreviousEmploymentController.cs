@@ -167,5 +167,34 @@ namespace HRMS_API.Controllers.UserManagement
                 return StatusCode(500, ex.Message);
             }
         }
+        /// <summary>
+        /// Approves or rejects a previous employment record by ID.
+        /// </summary>
+        /// HR use
+        [HttpPatch("PreviousEmployment/status")]
+        [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> UpdatePreviousEmploymentStatus(
+            [FromQuery] int employmentId,
+            [FromQuery] int statusId,
+            CancellationToken cancellationToken = default)
+        {
+            if (statusId <= 0)
+                return BadRequest("Invalid statusId.");
+
+            var userId = _user.UserIdInt();
+
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
+            {
+                await _previousEmploymentService.UpdatePreviousEmploymentStatus(
+                    employmentId, statusId, userId, cancellationToken);
+            }
+
+            return Ok();
+        }
+
     }
 }

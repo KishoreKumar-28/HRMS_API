@@ -166,13 +166,13 @@ namespace HRMS_Application.Services.UserManagement
             if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
             {
                 query = query
-                    .OrderBy(m => m.MaritalInfoId)
+                    .OrderByDescending(m => m.MaritalInfoId)
                     .Skip((pageNo.Value - 1) * pageSize.Value)
                     .Take(pageSize.Value);
             }
             else
             {
-                query = query.OrderBy(m => m.MaritalInfoId);
+                query = query.OrderByDescending(m => m.MaritalInfoId);
             }
 
             var entities = await query.ToListAsync(ct);

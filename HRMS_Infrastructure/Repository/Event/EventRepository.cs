@@ -1,5 +1,6 @@
 ﻿using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Events;
+using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.Event;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -38,10 +39,22 @@ namespace HRMS_Infrastructure.Repository.Event
                 .FirstOrDefaultAsync(e => e.EventId == eventId, cancellationToken);
         }
 
-        public async Task<IEnumerable<HRMS_Domain.Models.Entity.Event>> GetAllEvents(CancellationToken cancellationToken = default)
+        public async Task<IEnumerable<HRMS_Domain.Models.Entity.Event>> GetAllEvents(Guid companyId, bool? isActive, string? title, CancellationToken cancellationToken = default)
         {
-            return await _context.Events.ToListAsync(cancellationToken);
+            var query = _context.Events.AsQueryable();
+
+            query = query.Where(e => e.CompanyId == companyId);
+
+            if (isActive.HasValue)
+                query = query.Where(e => (e.IsActive ?? true) == isActive.Value);
+
+            if (!string.IsNullOrWhiteSpace(title))
+                query = query.Where(e => e.Title != null && e.Title.Contains(title));
+
+            return await query.ToListAsync(cancellationToken);
         }
+
+
 
         public async Task DeleteEvent(int eventId, CancellationToken cancellationToken = default)
         {
@@ -51,6 +64,34 @@ namespace HRMS_Infrastructure.Repository.Event
                 _context.Events.Remove(entity);
                 await _context.SaveChangesAsync(cancellationToken);
             }
+        }
+
+        public async Task<List<VwWhatsNew>> GetEventsByCompanyAsync(Guid companyId, CancellationToken ct = default)
+        {
+            return await _context.Set<VwWhatsNew>()
+            .Where(x => x.CompanyId == companyId)
+            .AsNoTracking()
+            .ToListAsync(ct);
+        }
+
+        // what's new you leave report 
+        public async Task<List<WhatsNewLeaveReportDto>> GetLeaveReportByUserAsync(int userId, CancellationToken ct = default)
+        {
+            var query =
+            from le in _context.LeaveEntitlements
+            join lt in _context.LeaveTypes on le.LeaveTypeId equals lt.LeaveTypeId
+            join u in _context.Users on le.EmpId equals u.UserId
+            where le.EmpId == userId && le.IsActive == true && lt.IsActive == true && u.IsActive == true
+            select new WhatsNewLeaveReportDto
+            {
+                LeaveTypeName = lt.LeaveTypeName,
+                TotalAllocated = le.TotalAllocated,
+                TotalUsed = le.TotalUsed,
+                UserId = u.UserId,
+                UserName = u.UserName
+            };
+
+            return await query.AsNoTracking().ToListAsync(ct);
         }
     }
 }

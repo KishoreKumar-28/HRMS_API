@@ -275,13 +275,12 @@ namespace HRMS_API.Controllers.UserManagement
         [HttpGet("educational-details")]
         [Authorize]
         [ProducesResponseType(StatusCodes.Status200OK)]
-        public async Task<IActionResult> GetEmployeeEducationDetails(CancellationToken ct)
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> GetEmployeeEducationDetails([FromQuery] int userId, CancellationToken ct)
         {
-           
-            var userId = _user.UserIdInt();
             if (userId <= 0)
             {
-                return Unauthorized("Invalid user information in token.");
+                return BadRequest("Invalid userId.");
             }
 
             var result = await _userManagementService.GetEmployeeEducationDetailsAsync(userId, ct);

@@ -11,5 +11,6 @@ namespace HRMS_Infrastructure.Interfaces.StatusRepo
     {
         Task<Status?> GetStatusById(int statusId, CancellationToken cancellationToken);
         Task<Status?> GetStatusByAction(string action, CancellationToken cancellationToken);
+        Task<bool> ExistsAsync(int statusId, CancellationToken ct = default);
     }
 }

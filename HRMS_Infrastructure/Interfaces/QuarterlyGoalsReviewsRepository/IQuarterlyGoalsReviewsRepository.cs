@@ -12,6 +12,12 @@ namespace HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository
         Task<bool> GoalsExists(int qId, Guid companyId, string yearRange, CancellationToken cancellationToken = default);
         Task AddGoal(QuarterlyGoal goal, CancellationToken cancellationToken = default);
 
+        Task<QuarterlyGoal?> GetGoalByQuarterAndYearAsync(int qId, string yearRange, CancellationToken ct = default);
+        Task<QuarterlyReview?> GetReviewByQuarterAndYearAsync(int qId, string yearRange, CancellationToken ct = default);
+
+        Task UpdateGoal(QuarterlyGoal entity, CancellationToken ct = default);
+        Task UpdateReviews(QuarterlyReview entity, CancellationToken ct = default);
+
         // Reviews 
         Task<bool> ReviewsExists(int qId, Guid companyId, string yearRange, CancellationToken cancellationToken = default);
         Task AddReviews(QuarterlyReview review, CancellationToken cancellationToken = default);
@@ -19,5 +25,8 @@ namespace HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository
         Task<(IEnumerable<QuarterlyGoal> Goals, IEnumerable<QuarterlyReview> Reviews, IEnumerable<GoalKra> Kras, string CompanyName)> GetCurrentYearGoalsAndReviewsAsync(int userId, CancellationToken cancellationToken = default);
         Task AddGoalKraAsync(GoalKra entity, CancellationToken ct = default);
         Task<Status?> GetStatusByActionAsync(string action, CancellationToken ct = default);
+        Task<GoalKra?> GetGoalKraByIdAsync(int kraId, CancellationToken ct = default);
+        Task<User?> GetUserWithManagerAsync(int userId, CancellationToken ct = default);
+        Task UpdateGoalKraAsync(GoalKra entity, CancellationToken ct = default);
     }
 }
