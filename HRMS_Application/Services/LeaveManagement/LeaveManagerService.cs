@@ -346,5 +346,20 @@ namespace HRMS_Application.Services.LeaveManagement
             }
             return 0.0m;
         }
+
+        public Task ProcessMonthlyCreditsAsync(int year, int month, CancellationToken cancellationToken)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task ProcessMonthlyCarryForwardAsync(int year, int month, CancellationToken cancellationToken)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task ProcessYearlyCarryForwardAsync(int year, CancellationToken cancellationToken)
+        {
+            throw new NotImplementedException();
+        }
     }
 }
