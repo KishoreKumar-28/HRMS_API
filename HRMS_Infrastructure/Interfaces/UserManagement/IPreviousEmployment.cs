@@ -27,6 +27,6 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
     CancellationToken cancellationToken = default);
         Task<Status?> GetStatusById(int statusId, CancellationToken cancellationToken);
         Task<Status?> GetStatusByAction(string action, CancellationToken cancellationToken);
-       
+        Task<List<PreviousEmployment>> GetByUserIdAsync(int userId, CancellationToken ct);
     }
 }

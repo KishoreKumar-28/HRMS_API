@@ -217,8 +217,6 @@ namespace HRMS_API.Extensions
             services.AddScoped<IReimbursementService, ReimbursementService>(); 
             services.AddScoped<IReimbursementApprovalRepository, ReimbursementApprovalRepository>();
             services.AddScoped<IReimbursementApprovalService, ReimbursementApprovalService>();
-
-
             services.AddScoped<ILeaveManagerService, LeaveManagerService>();
             services.AddScoped<IMRFRepo, MrfMasterRepository>();
             services.AddScoped<IMRFService, MRFService>();
@@ -263,6 +261,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IEmployeePreOfferDocumentService, EmployeePreOfferDocumentService>();
             services.AddScoped<IdentificationRepo, IdentificationDetailRepo>();
             services.AddScoped<IdentificationDetailsService, IdentificationDetailService>();
+            services.AddScoped<IProfileCompletionRepo, ProfileCompletionRepo>();
+            services.AddScoped<IProfileCompletionService, ProfileCompletionService>();
             services.AddScoped<IOffboardTaskRepository, OffboardTaskRepository>();
             services.AddScoped<IOffboardTaskService, OffboardTaskService>();
             services.AddScoped<ILeaveEmailService, LeaveEmailService>();       

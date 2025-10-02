@@ -5,7 +5,7 @@ namespace HRMS_Domain.Models.Entity;
 
 public partial class AttendanceRegularization
 {
-    public int RegularizationId { get; set; }
+    public long RegularizationId { get; set; }
 
     public long AttendanceId { get; set; }
 

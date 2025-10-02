@@ -185,8 +185,6 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<Team> Teams { get; set; }
 
-    public virtual DbSet<TempWhatsNew> TempWhatsNews { get; set; }
-
     public virtual DbSet<User> Users { get; set; }
 
     public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
@@ -2632,21 +2630,6 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.EditedBy)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_role_editedby");
-        });
-
-        modelBuilder.Entity<TempWhatsNew>(entity =>
-        {
-            entity
-                .HasNoKey()
-                .ToTable("temp_whats_new", "pg_temp_34");
-
-            entity.Property(e => e.Designation).HasColumnName("designation");
-            entity.Property(e => e.Eventdata).HasColumnName("eventdata");
-            entity.Property(e => e.ExtraInfo).HasColumnName("extra_info");
-            entity.Property(e => e.Profileimage).HasColumnName("profileimage");
-            entity.Property(e => e.Section).HasColumnName("section");
-            entity.Property(e => e.Userid).HasColumnName("userid");
-            entity.Property(e => e.Username).HasColumnName("username");
         });
 
         modelBuilder.Entity<User>(entity =>

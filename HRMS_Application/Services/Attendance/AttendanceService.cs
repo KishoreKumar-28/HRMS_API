@@ -45,6 +45,20 @@ namespace HRMS_Application.Services.Attendance
                 qry = qry.Where(a => a.User.CompanyId == me.CompanyId());
             }
 
+            if (!string.IsNullOrWhiteSpace(req.EmployeeCode))
+            {
+                qry = qry.Where(a => a.User.EmployeeCode != null &&
+                                     a.User.EmployeeCode.Equals(req.EmployeeCode));
+            }
+
+            if (!string.IsNullOrWhiteSpace(req.SearchText))
+            {
+                qry = qry.Where(a =>
+                    (a.User.UserName != null && EF.Functions.ILike(a.User.UserName, $"%{req.SearchText}%")) ||
+                    (a.User.EmployeeCode != null && EF.Functions.ILike(a.User.EmployeeCode, $"%{req.SearchText}%"))
+                );
+            }
+
             if (req.FromDate.HasValue)
                 qry = qry.Where(a => a.AttendanceDate >= req.FromDate.Value);
 
@@ -86,13 +100,8 @@ namespace HRMS_Application.Services.Attendance
 
             return new PagedResult<AttendanceListItemDto>(page, pageSize, total, items);
         }
-
         public async Task<List<AttendanceSummaryDto>> GetSummaryAsync(
-            int? userId,
-            int? year,
-            int? month,
-            DateOnly? from,
-            DateOnly? to,
+            AttendanceSummaryRequestDto req,
             CurrentUserAccessor me,
             CancellationToken ct,
             bool canViewAll,
@@ -101,9 +110,9 @@ namespace HRMS_Application.Services.Attendance
         {
             var qry = await _repo.QueryDailyAttendanceAsync(ct);
 
-            if (userId.HasValue)
+            if (req.UserId.HasValue)
             {
-                qry = qry.Where(a => a.UserId == userId.Value);
+                qry = qry.Where(a => a.UserId == req.UserId.Value);
             }
             else if (canViewBranch)
             {
@@ -118,16 +127,33 @@ namespace HRMS_Application.Services.Attendance
                 qry = qry.Where(a => a.UserId == me.UserIdInt());
             }
 
-            DateOnly start, end;
-            if (year.HasValue && month.HasValue)
+            // filter by employee code
+            if (!string.IsNullOrWhiteSpace(req.EmployeeCode))
             {
-                start = new DateOnly(year.Value, month.Value, 1);
+                qry = qry.Where(a => a.User.EmployeeCode != null &&
+                                     a.User.EmployeeCode.Contains(req.EmployeeCode));
+            }
+
+            // search by name or employee code
+            if (!string.IsNullOrWhiteSpace(req.SearchText))
+            {
+                qry = qry.Where(a =>
+                    (a.User.UserName != null && EF.Functions.ILike(a.User.UserName, $"%{req.SearchText}%")) ||
+                    (a.User.EmployeeCode != null && EF.Functions.ILike(a.User.EmployeeCode, $"%{req.SearchText}%"))
+                );
+            }
+
+            // date filters
+            DateOnly start, end;
+            if (req.Year.HasValue && req.Month.HasValue)
+            {
+                start = new DateOnly(req.Year.Value, req.Month.Value, 1);
                 end = start.AddMonths(1).AddDays(-1);
             }
-            else if (from.HasValue && to.HasValue)
+            else if (req.FromDate.HasValue && req.ToDate.HasValue)
             {
-                start = from.Value;
-                end = to.Value;
+                start = req.FromDate.Value;
+                end = req.ToDate.Value;
             }
             else
             {
