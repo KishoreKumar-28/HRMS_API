@@ -3,6 +3,7 @@ using HRMS_Application.Interfaces.Auth;
 using HRMS_Application.Interfaces.Masters;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.Approvals;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
@@ -71,6 +72,42 @@ namespace HRMS_API.Controllers.Approvals
             {
                 AppLogger.Error($"Approvals.UpdateChecklistStatus | Error: {ex.Message}", ex);
                 return StatusCode(500, new { Error = ex.Message });
+            }
+        }
+
+        /// <summary>
+        /// Get all pending approvals across all checklists.
+        /// </summary>
+        /// <param name="ct">CancellationToken</param>
+        /// <returns>List of pending approvals</returns>
+        [HttpGet("pending")]
+        public async Task<ActionResult<List<PendingApprovalDto>>> GetAllPendingApprovals(CancellationToken ct)
+        {
+            try
+            {
+                var results = await _approvalService.GetAllPendingApprovalsAsync(ct);
+
+                if (!results.Any())
+                {
+                    return Ok(new
+                    {
+                        Success = true,
+                        Message = "No pending approvals found.",
+                        Items = new List<PendingApprovalDto>()
+                    });
+                }
+
+                return Ok(new
+                {
+                    Success = true,
+                    TotalCount = results.Count,
+                    Items = results
+                });
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Approvals.GetAllPendingApprovals | {ex.Message}", ex);
+                return StatusCode(500, new { Success = false, Error = ex.Message });
             }
         }
     }

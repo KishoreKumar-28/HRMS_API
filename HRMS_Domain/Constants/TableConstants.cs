@@ -22,5 +22,10 @@ namespace HRMS_Domain.Constants
         public const string Membership = "Membership";
         public const string QuarterMaster = "QuarterMaster";
         public const string GoalKra = "GoalKra";
+        public const string EmployeeFamily = "EmployeeFamily";
+        public const string EmployeeOtherCourse = "EmployeeOtherCourse";
+        public const string EmployeeQualification = "EmployeeQualification";
+        public const string PreviousEmployment = "PreviousEmployments";
+        public const string IdentificationDetails = "IdentificationDetails";
     }
 }

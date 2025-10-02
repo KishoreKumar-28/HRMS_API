@@ -237,6 +237,33 @@ namespace HRMS_API.Controllers.UserManagement
 
             return Forbid("You do not have permission to delete this record.");
         }
+        /// <summary>
+        /// Approves or rejects an employee other course record by ID.
+        /// </summary>
+        /// HR use
+        [HttpPatch("EmployeeOtherCourse/status")]
+        [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> UpdateEmployeeOtherCourseStatus(
+            [FromQuery] int courseId,
+            [FromQuery] int statusId,
+            CancellationToken cancellationToken = default)
+        {
+            if (statusId <= 0)
+                return BadRequest("Invalid statusId.");
+
+            var userId = _user.UserIdInt();
+
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
+            {
+                await _employeeOtherCourseService.UpdateEmployeeOtherCourseStatus(courseId, statusId, userId, cancellationToken);
+            }
+
+            return Ok();
+        }
 
     }
 }

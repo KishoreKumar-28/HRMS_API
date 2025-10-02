@@ -19,6 +19,13 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
         Task<EmployeeQualification?> GetByIdAsync(int qualificationId, CancellationToken ct = default);
         Task AddAsync(EmployeeQualification entity, CancellationToken ct = default);
         Task UpdateAsync(EmployeeQualification entity, CancellationToken ct = default);
-        Task DeleteAsync(EmployeeQualification entity, CancellationToken ct = default); // <-- Delete method
+        Task DeleteAsync(EmployeeQualification entity, CancellationToken ct = default);
+        Task UpdateEmployeeQualificationStatus(
+    int qualificationId,
+    int statusId,
+    int userId,
+    CancellationToken cancellationToken = default);
+        Task<Status?> GetStatusById(int statusId, CancellationToken cancellationToken);
+        Task<Status?> GetStatusByAction(string action, CancellationToken cancellationToken);
     }
 }

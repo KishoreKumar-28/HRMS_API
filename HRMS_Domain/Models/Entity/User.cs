@@ -243,6 +243,12 @@ public partial class User
 
     public virtual ICollection<Hrallocation> HrallocationEditedByNavigations { get; set; } = new List<Hrallocation>();
 
+    public virtual ICollection<IdentificationDetail> IdentificationDetailCreatedByNavigations { get; set; } = new List<IdentificationDetail>();
+
+    public virtual ICollection<IdentificationDetail> IdentificationDetailEditedByNavigations { get; set; } = new List<IdentificationDetail>();
+
+    public virtual ICollection<IdentificationDetail> IdentificationDetailUsers { get; set; } = new List<IdentificationDetail>();
+
     public virtual ICollection<Interview> InterviewCreatedByNavigations { get; set; } = new List<Interview>();
 
     public virtual ICollection<Interview> InterviewEditedByNavigations { get; set; } = new List<Interview>();

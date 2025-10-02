@@ -22,7 +22,7 @@ namespace HRMS_API.Controllers.MRF
         }
         [HttpGet("list")]
         public async Task<IActionResult> GetMrfMasters(
-     CancellationToken ct, int? mrfId = null, bool? isActive = null, int pageNo = 1, int pageSize = 10)
+       CancellationToken ct, int? mrfId = null, bool? isActive = null, int pageNo = 1, int pageSize = 10)
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid or missing User ID in token.");
@@ -59,7 +59,7 @@ namespace HRMS_API.Controllers.MRF
             return result ? Ok("MRF deleted successfully.") : StatusCode(500, "Failed to delete MRF.");
         }
 
-    [Authorize (Policy="mrf.approve")]
+    
         [HttpPost("approve/{mrfId}")]
         public async Task<IActionResult> ApproveMrf(int mrfId, CancellationToken ct)
         {
@@ -69,7 +69,7 @@ namespace HRMS_API.Controllers.MRF
             await _service.UpdateMrfStatusAsync(mrfId, true, loggedInUserId, ct);
             return Ok(new { Message = "MRF approved successfully." });
         }
-        [Authorize(Policy = "mrf.reject")]
+    
         [HttpPost("reject/{mrfId}")]
         public async Task<IActionResult> RejectMrf(int mrfId, CancellationToken ct)
         {

@@ -28,6 +28,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 .Include(q => q.CreatedByNavigation)
                 .Include(q => q.EditedByNavigation)
                 .Include(q => q.Status)  // Include Status
+                .Include(q=>q.User) // Include User
                 .AsQueryable();
 
             if (userId.HasValue)
@@ -69,6 +70,37 @@ namespace HRMS_Infrastructure.Repository.UserManagement
         {
             _context.EmployeeQualifications.Update(entity); // soft delete handled in service
             await _context.SaveChangesAsync(ct);
+        }
+        public async Task UpdateEmployeeQualificationStatus(
+    int qualificationId,
+    int statusId,
+    int userId,
+    CancellationToken cancellationToken = default)
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+
+            var qualification = await _context.EmployeeQualifications
+                .FirstOrDefaultAsync(q => q.QualificationId == qualificationId, cancellationToken);
+
+            if (qualification == null)
+                throw new KeyNotFoundException("Employee qualification record not found.");
+
+            qualification.StatusId = statusId;
+            qualification.EditedBy = userId;
+            qualification.EditedAt = DateTime.UtcNow;
+
+            _context.EmployeeQualifications.Update(qualification);
+            await _context.SaveChangesAsync(cancellationToken);
+
+            await transaction.CommitAsync(cancellationToken);
+        }
+        public async Task<Status?> GetStatusById(int statusId, CancellationToken cancellationToken)
+        {
+            return await _context.Statuses.FirstOrDefaultAsync(s => s.StatusId == statusId, cancellationToken);
+        }
+        public async Task<Status?> GetStatusByAction(string action, CancellationToken cancellationToken)
+        {
+            return await _context.Statuses.FirstOrDefaultAsync(s => s.StatusAction == action, cancellationToken);
         }
     }
 }

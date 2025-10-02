@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 
 namespace HRMS_Domain.Models.DTOs.Approvals
 {
+
     public class UpdateChecklistStatusRequest
     {
         public int ChecklistId { get; set; }
