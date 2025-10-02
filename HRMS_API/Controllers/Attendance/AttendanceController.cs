@@ -127,11 +127,7 @@ namespace HRMS_API.Controllers.Attendance
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<ActionResult<List<AttendanceSummaryDto>>> GetSummary(
-            [FromQuery] int? userId,
-            [FromQuery] int? year,
-            [FromQuery] int? month,
-            [FromQuery] DateOnly? from,
-            [FromQuery] DateOnly? to,
+            [FromQuery] AttendanceSummaryRequestDto req,
             CancellationToken ct)
         {
             var uid = _me.UserIdInt();
@@ -145,13 +141,12 @@ namespace HRMS_API.Controllers.Attendance
 
             if (canViewOwn && !canViewAll && !canViewBranch)
             {
-                if (userId.HasValue && userId.Value != uid)
+                if (req.UserId.HasValue && req.UserId.Value != uid)
                     throw new SecurityException("Employees can only view their own summary.");
-                userId = uid;
+                req = req with { UserId = uid };
             }
 
-            var result = await _svc.GetSummaryAsync(
-                userId, year, month, from, to, _me, ct, canViewAll, canViewBranch, canViewOwn);
+            var result = await _svc.GetSummaryAsync(req, _me, ct, canViewAll, canViewBranch, canViewOwn);
 
             return Ok(result);
         }
