@@ -40,8 +40,8 @@ public partial class IdentificationDetail
     public DateTime? EditedAt { get; set; }
 
     public bool IsActive { get; set; }
-    public long? ReasonId { get; set; }
 
+    public long? ReasonId { get; set; }
 
     public virtual User CreatedByNavigation { get; set; } = null!;
 
