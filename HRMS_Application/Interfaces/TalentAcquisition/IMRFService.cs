@@ -12,13 +12,13 @@ namespace HRMS_Application.Interfaces.TalentAcquisition
     {
         Task<PagedResult<MrfMasterDto>> GetMrfMastersAsync(
             int? mrfId, bool? isActive, int pageNo, int pageSize, CancellationToken ct);
-        Task UpdateMrfStatusAsync(int mrfId, bool isApproved, int loggedInUserId, CancellationToken ct);
+        Task UpdateMrfStatusAsync(int mrfId, int statusId, int loggedInUserId, CancellationToken ct);
         Task<bool> CreateMrfMasterAsync(MrfMasterInDto dto, int loggedInUserId, CancellationToken ct);
 
         Task<bool> UpdateMrfMasterAsync(UpdateMrfMasterInDto dto, int loggedInUserId, CancellationToken ct);
 
         Task<bool> DeleteMrfMasterAsync(int mrfId, int loggedInUserId, CancellationToken ct);
-        Task<IEnumerable<MrfMasterDto>> GetApprovedMrfByHrvpAndCeoAsync(CancellationToken ct = default);
+        Task<IEnumerable<MrfMasterDto>> GetAllMrfsWithHrvpAndCeoStatusAsync(CancellationToken ct = default);
         Task<IEnumerable<MrfMasterDto>> GetApprovedMrfByCeoAsync(CancellationToken ct = default);
     }
 }
