@@ -23,6 +23,10 @@ public partial class AuditLog
 
     public virtual ICollection<EmployeeType> EmployeeTypes { get; set; } = new List<EmployeeType>();
 
+    public virtual ICollection<LeaveEntitlement> LeaveEntitlements { get; set; } = new List<LeaveEntitlement>();
+
+    public virtual ICollection<LeavePolicy> LeavePolicies { get; set; } = new List<LeavePolicy>();
+
     public virtual ICollection<LeaveTransaction> LeaveTransactions { get; set; } = new List<LeaveTransaction>();
 
     public virtual ICollection<LeaveType> LeaveTypes { get; set; } = new List<LeaveType>();

@@ -122,6 +122,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<LanguageDatum> LanguageData { get; set; }
 
+    public virtual DbSet<LeaveEntitlement> LeaveEntitlements { get; set; }
+
     public virtual DbSet<LeavePolicy> LeavePolicies { get; set; }
 
     public virtual DbSet<LeaveTransaction> LeaveTransactions { get; set; }
@@ -1681,6 +1683,7 @@ public partial class HRMSDbContext : DbContext
             entity.HasKey(e => e.IdentificationId).HasName("IdentificationDetails_pkey");
 
             entity.Property(e => e.AadharFileName).HasMaxLength(255);
+            entity.Property(e => e.AadharFileUrl).HasMaxLength(500);
             entity.Property(e => e.AadharNo).HasMaxLength(20);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.ElectionCardNo).HasMaxLength(50);
@@ -1692,6 +1695,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.NameAsPerPanNo).HasMaxLength(255);
             entity.Property(e => e.NationalPopulationRegister).HasMaxLength(50);
             entity.Property(e => e.PanFileName).HasMaxLength(255);
+            entity.Property(e => e.PanFileUrl).HasMaxLength(500);
             entity.Property(e => e.PanNo).HasMaxLength(20);
             entity.Property(e => e.Pfno)
                 .HasMaxLength(50)
@@ -1816,6 +1820,44 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_langdata_user");
         });
 
+        modelBuilder.Entity<LeaveEntitlement>(entity =>
+        {
+            entity.HasKey(e => e.LeaveEntitlementId).HasName("LeaveEntitlement_pkey");
+
+            entity.ToTable("LeaveEntitlement");
+
+            entity.Property(e => e.LeaveEntitlementId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.Balance).HasPrecision(4, 1);
+            entity.Property(e => e.CarryForward).HasPrecision(4, 1);
+            entity.Property(e => e.CarryForwardExpiry).HasPrecision(4, 1);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.IsExpired).HasDefaultValue(false);
+            entity.Property(e => e.LastCreditedMonth).HasMaxLength(50);
+            entity.Property(e => e.MonthAllocation).HasPrecision(4, 1);
+            entity.Property(e => e.TotalAllocated).HasPrecision(4, 1);
+            entity.Property(e => e.TotalUsed).HasPrecision(4, 1);
+
+            entity.HasOne(d => d.Audit).WithMany(p => p.LeaveEntitlements)
+                .HasForeignKey(d => d.AuditId)
+                .HasConstraintName("fk_leaveentitlement_audit");
+
+            entity.HasOne(d => d.Emp).WithMany(p => p.LeaveEntitlements)
+                .HasForeignKey(d => d.EmpId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_leaveentitlement_user");
+
+            entity.HasOne(d => d.EmpType).WithMany(p => p.LeaveEntitlements)
+                .HasForeignKey(d => d.EmpTypeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_leaveentitlement_emptype");
+
+            entity.HasOne(d => d.LeaveType).WithMany(p => p.LeaveEntitlements)
+                .HasForeignKey(d => d.LeaveTypeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_leaveentitlement_leavetype");
+        });
+
         modelBuilder.Entity<LeavePolicy>(entity =>
         {
             entity.HasKey(e => e.LeavePolicyId).HasName("LeavePolicy_pkey");
@@ -1832,6 +1874,20 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsMonthlyCredit).HasDefaultValue(false);
             entity.Property(e => e.MonthlyCredit).HasPrecision(4, 1);
             entity.Property(e => e.YearlyLeaveLimit).HasPrecision(4, 1);
+
+            entity.HasOne(d => d.Audit).WithMany(p => p.LeavePolicies)
+                .HasForeignKey(d => d.AuditId)
+                .HasConstraintName("fk_leavepolicy_audit");
+
+            entity.HasOne(d => d.EmpType).WithMany(p => p.LeavePolicies)
+                .HasForeignKey(d => d.EmpTypeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_leavepolicy_emptype");
+
+            entity.HasOne(d => d.LeaveType).WithMany(p => p.LeavePolicies)
+                .HasForeignKey(d => d.LeaveTypeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_leavepolicy_leavetype");
         });
 
         modelBuilder.Entity<LeaveTransaction>(entity =>
