@@ -265,6 +265,17 @@ namespace HRMS_API.Extensions
             services.AddScoped<IProfileCompletionService, ProfileCompletionService>();
             services.AddScoped<IOffboardTaskRepository, OffboardTaskRepository>();
             services.AddScoped<IOffboardTaskService, OffboardTaskService>();
+            services.AddScoped<ILeaveEmailService, LeaveEmailService>();
+            services.AddHostedService<LeaveBackgroundService>();
+
+
+            services.AddScoped<IEventsOptionService, EventsOptionService>();
+            services.AddScoped<IEventsOptionRepository, EventsOptionRepository>();
+            services.AddScoped<IEventTemplateRepository, EventTemplateRepository>();
+            services.AddScoped<IEventTemplateService, EventTemplateService>();
+
+            services.AddScoped<IEventGreetingRepository, EventGreetingRepository>();
+            services.AddScoped<IEventGreetingService, EventGreetingService>();
             services.AddScoped<ILeaveEmailService, LeaveEmailService>();       
             services.AddScoped<IUserManagementApprovals, UserManagementApprovalServices>();
             return services;

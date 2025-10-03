@@ -49,13 +49,15 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <param name="empId">Employee ID.</param>
         /// <param name="empTypeId">Employee type ID.</param>
         /// <param name="leaveTypeId">Leave Type ID.</param>
+        /// <param name="year">Year of entitlement.</param>
         /// <returns>HTTP 200 with LeaveEntitlementDto list if found, otherwise HTTP 404.</returns>
         [HttpGet("filter")]
         public async Task<IActionResult> GetLeaveEntitlement([FromQuery] int empId,
                                                             [FromQuery] int? empTypeId,
-                                                            [FromQuery] int? leaveTypeId)
+                                                            [FromQuery] int? leaveTypeId,
+                                                            [FromQuery] short? year)
         {
-            var leaveEntitlements = await _service.GetLeaveEntitlementAsync(empId, empTypeId, leaveTypeId);
+            var leaveEntitlements = await _service.GetLeaveEntitlementAsync(empId, empTypeId, leaveTypeId, year);
             if (leaveEntitlements == null)
                 return NotFound();
 

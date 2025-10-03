@@ -84,6 +84,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             _context.EmployeeFamilies.Update(entity);
             await _context.SaveChangesAsync(ct);
         }
+
         public async Task UpdatePreviousEmploymentStatus(
     int employmentId,
     int statusId,

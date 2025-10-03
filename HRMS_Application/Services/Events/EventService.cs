@@ -202,6 +202,21 @@ namespace HRMS_Application.Services.Events
                 .GroupBy(x => x.Section)
                 .ToDictionary(g => g.Key, g => g.ToList());
         }
+        public async Task<WhatsNewDto?> GetWhatsNewByUserAsync(int userId, string section, Guid companyId, CancellationToken ct = default)
+        {
+            var entity = await _repo.GetEventByUserAsync(userId, section, companyId, ct);
+            if (entity == null) return null;
+
+            return new WhatsNewDto
+            {
+                Section = entity.Section,
+                UserName = entity.UserName,
+                ProfileImage = entity.ProfileImage,
+                Designation = entity.Designation,
+                EventDate = entity.Eventdata,
+                ExtraInfo = entity.ExtraInfo
+            };
+        }
 
         // what's new you leave report 
 

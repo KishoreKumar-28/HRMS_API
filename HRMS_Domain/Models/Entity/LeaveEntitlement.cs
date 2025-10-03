@@ -31,6 +31,8 @@ public partial class LeaveEntitlement
 
     public long? AuditId { get; set; }
 
+    public short LastMonthCredited { get; set; }
+
     public virtual AuditLog? Audit { get; set; }
 
     public virtual User Emp { get; set; } = null!;
