@@ -13,13 +13,17 @@ public partial class LeavePolicy
 
     public decimal YearlyLeaveLimit { get; set; }
 
-    public bool IsCarryForward { get; set; }
-
-    public short MaxCarryForwardInMonths { get; set; }
-
     public bool IsMonthlyCredit { get; set; }
 
-    public decimal MonthlyCredit { get; set; }
+    public decimal? MonthlyCredit { get; set; }
+
+    public string CarryForwardType { get; set; } = null!;
+
+    public short? CarryForwardExpiry { get; set; }
+
+    public string ExpiryType { get; set; } = null!;
+
+    public short? ExpiryPeriod { get; set; }
 
     public bool IsActive { get; set; }
 
@@ -32,10 +36,4 @@ public partial class LeavePolicy
     public DateTime? UpdatedAt { get; set; }
 
     public long? AuditId { get; set; }
-
-    public virtual AuditLog? Audit { get; set; }
-
-    public virtual EmployeeType EmpType { get; set; } = null!;
-
-    public virtual LeaveType LeaveType { get; set; } = null!;
 }
