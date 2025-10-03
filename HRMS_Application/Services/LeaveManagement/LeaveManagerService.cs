@@ -32,16 +32,37 @@ namespace HRMS_Application.Services.LeaveManagement
         {
             // 1. Fetch employee details using employeeId.
             var employee = await _userManagementService.GetUserListAsync(userId: creditLeaveRequest.EmpId);
-            var employeeDetails = employee.FirstOrDefault();
+            var employeeDetails = employee.FirstOrDefault() ?? throw new Exception("Employee not found");
+            
+            if (!(employeeDetails.IsActive ?? false))
+            {
+                throw new Exception("Employee is inactive and not eligible for leave crediting");
+            }
 
-            // Validation: TO DO
-            // 1. Employee Type Not Found
-            // 2. Employee already has leave entitlements for the current year.
-            // 3. Employee is inactive or not eligible for leave crediting.
-            // 4. Employee Type lacks associated leave policies.
+            // Check if employee type exists
+            if (!employeeDetails.EmpTypeId.HasValue || employeeDetails.EmpTypeId.Value <= 0)
+            {
+                throw new Exception("Employee type not found or not assigned");
+            }
 
-            // 2. Determine leave entitlements based on employee type.
-            var leavePolicy = await _leavePolicyService.GetLeavePolicyAsync(empTypeId: employeeDetails.EmpTypeId ?? 0) ?? throw new Exception("Employee Type missing");
+            // Check if the employee already has all leave entitlements for the current year based on the leave policies associated.
+            var existingEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(
+                empId: employeeDetails.UserId,
+                year: (short)DateTime.UtcNow.Year
+            );
+
+            if (existingEntitlements != null && existingEntitlements.Any())
+            {
+                throw new Exception($"Employee already has leave entitlements for the year {DateTime.UtcNow.Year}");
+            }
+
+            // Check if employee type has associated leave policies
+            var leavePolicy = await _leavePolicyService.GetLeavePolicyAsync(empTypeId: employeeDetails.EmpTypeId.Value);
+
+            if (leavePolicy == null || !leavePolicy.Any())
+            {
+                throw new Exception("No leave policies found for the employee type");
+            }
 
             // 3. For Each Leave Policy for the EmployeeType Create or update leave entitlement records in the database.
             foreach (var policy in leavePolicy)
