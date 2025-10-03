@@ -31,6 +31,8 @@ public partial class Branch
 
     public virtual User? CreatedByNavigation { get; set; }
 
+    public virtual ICollection<DataReimbursement> DataReimbursements { get; set; } = new List<DataReimbursement>();
+
     public virtual User? EditedByNavigation { get; set; }
 
     public virtual ICollection<EventFeedback> EventFeedbacks { get; set; } = new List<EventFeedback>();
@@ -39,7 +41,13 @@ public partial class Branch
 
     public virtual ICollection<Holiday> Holidays { get; set; } = new List<Holiday>();
 
+    public virtual ICollection<LocalConveyance> LocalConveyances { get; set; } = new List<LocalConveyance>();
+
+    public virtual ICollection<MobileBillReimbursement> MobileBillReimbursements { get; set; } = new List<MobileBillReimbursement>();
+
     public virtual ICollection<PasswordResetToken> PasswordResetTokens { get; set; } = new List<PasswordResetToken>();
+
+    public virtual ICollection<ReAllocationAllowane> ReAllocationAllowanes { get; set; } = new List<ReAllocationAllowane>();
 
     public virtual ICollection<ReimbursementApproval> ReimbursementApprovals { get; set; } = new List<ReimbursementApproval>();
 

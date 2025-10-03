@@ -1,0 +1,49 @@
+﻿using System;
+using System.Collections.Generic;
+
+namespace HRMS_Domain.Models.Entity;
+
+public partial class MobileBillReimbursement
+{
+    public int MobileBillReimbursementId { get; set; }
+
+    public int UserId { get; set; }
+
+    public Guid CompanyId { get; set; }
+
+    public short BranchId { get; set; }
+
+    public decimal Amount { get; set; }
+
+    public decimal? TotalAmount { get; set; }
+
+    public string? BillNo { get; set; }
+
+    public DateOnly? BillDate { get; set; }
+
+    public DateOnly? BillPeriod { get; set; }
+
+    public string? DocumentUrl { get; set; }
+
+    public string? Description { get; set; }
+
+    public string Status { get; set; } = null!;
+
+    public DateTime CreatedAt { get; set; }
+
+    public int CreatedBy { get; set; }
+
+    public DateTime? EditedAt { get; set; }
+
+    public int? EditedBy { get; set; }
+
+    public virtual Branch Branch { get; set; } = null!;
+
+    public virtual Company Company { get; set; } = null!;
+
+    public virtual User CreatedByNavigation { get; set; } = null!;
+
+    public virtual User? EditedByNavigation { get; set; }
+
+    public virtual User User { get; set; } = null!;
+}
