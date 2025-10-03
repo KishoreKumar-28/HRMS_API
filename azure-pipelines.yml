@@ -201,20 +201,22 @@ stages:
           inputs:
             command: 'publish'
             publishWebProjects: true
-            arguments: '--configuration $(buildConfiguration) --output $(Build.ArtifactStagingDirectory)/publish'
+            arguments: '--configuration $(buildConfiguration) --output $(Build.ArtifactStagingDirectory)/publish_output'
 
-        # Zip ONLY the contents of publish folder
+        # Zip ONLY the contents of publish_output folder
         - task: PowerShell@2
           displayName: 'Create ZIP of Published Build'
           inputs:
             targetType: 'inline'
             pwsh: false
             script: |
-              $source = "$(Build.ArtifactStagingDirectory)/publish/*"
+              $source = "$(Build.ArtifactStagingDirectory)/publish_output/*"
               $destination = "$(Build.ArtifactStagingDirectory)/s.zip"
               if (Test-Path $destination) { Remove-Item $destination -Force }
               Compress-Archive -Path $source -DestinationPath $destination
               Write-Output "✅ Created artifact: $destination"
+              Write-Output "Contents of publish_output:"
+              Get-ChildItem -Path "$(Build.ArtifactStagingDirectory)/publish_output" -Recurse
 
         - task: PublishBuildArtifacts@1
           displayName: 'Publish Artifacts'
