@@ -208,6 +208,7 @@ stages:
           displayName: 'Create ZIP of Published Build'
           inputs:
             targetType: 'inline'
+            pwsh: false
             script: |
               $source = "$(Build.ArtifactStagingDirectory)/publish/*"
               $destination = "$(Build.ArtifactStagingDirectory)/s.zip"
@@ -246,6 +247,7 @@ stages:
                 displayName: 'Extract and Deploy WebApp to IIS'
                 inputs:
                   targetType: 'inline'
+                  pwsh: false
                   script: |
                     Write-Output "=== 🚀 Starting Deployment ==="
                     
@@ -283,7 +285,7 @@ stages:
                     $zip.Dispose()
 
                     Write-Output "✅ Extracted files in staging:"
-                    Get-ChildItem -Path $stagingPath -Recurse
+                    Get-ChildItem -Path $stagingPath -Recurse | Select-Object FullName
 
                     if (!(Test-Path "${stagingPath}\web.config")) {
                       Write-Warning "⚠️ web.config missing in staging!"
