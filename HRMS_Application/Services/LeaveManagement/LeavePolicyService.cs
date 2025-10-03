@@ -17,6 +17,26 @@ namespace HRMS_Application.Services.LeaveManagement
 
         public async Task<LeavePolicyDto> CreateLeavePolicyAsync(LeavePolicyDto leavePolicyDto)
         {
+            // Validation: Validate employee type and leave type exist in the system
+            var empTypeExists = await _context.EmployeeTypes.FindAsync(leavePolicyDto.EmpTypeId);
+            if (empTypeExists == null)
+            {
+                throw new KeyNotFoundException("The specified employee type does not exist.");
+            }
+            
+            var leaveTypeExists = await _context.LeaveTypes.FindAsync(leavePolicyDto.LeaveTypeId);
+            if (leaveTypeExists == null)
+            {
+                throw new KeyNotFoundException("The specified leave type does not exist.");
+            }
+
+            // Validation: Check if a leave policy already exists for the given employee type and leave type
+            var existingPolicy = await _repository.GetLeavePolicyAsync(leavePolicyDto.EmpTypeId, leavePolicyDto.LeaveTypeId);
+            if (existingPolicy != null && existingPolicy.Any())
+            {
+                throw new InvalidOperationException("A leave policy already exists for the given employee type and leave type.");
+            }
+
             var createdEntity = await _repository.CreateLeavePolicyAsync(leavePolicyDto);
 
             return createdEntity;
@@ -45,6 +65,19 @@ namespace HRMS_Application.Services.LeaveManagement
 
         public async Task<LeavePolicyDto> UpdateLeavePolicyAsync(LeavePolicyDto leavePolicyDto)
         {
+            // Validation: Validate employee type and leave type exist in the system
+            var empTypeExists = await _context.EmployeeTypes.FindAsync(leavePolicyDto.EmpTypeId);
+            if (empTypeExists == null)
+            {
+                throw new KeyNotFoundException("The specified employee type does not exist.");
+            }
+
+            var leaveTypeExists = await _context.LeaveTypes.FindAsync(leavePolicyDto.LeaveTypeId);
+            if (leaveTypeExists == null)
+            {
+                throw new KeyNotFoundException("The specified leave type does not exist.");
+            }
+
             var updatedEntity = await _repository.UpdateLeavePolicyAsync(leavePolicyDto);
 
             return updatedEntity;
