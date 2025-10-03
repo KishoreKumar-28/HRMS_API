@@ -56,5 +56,20 @@ namespace HRMS_Application.Services.Auth
                 $"You do not have permission to {action} {resourceName}.");
         }
 
+        public async Task ValidateUserManagementAdmin(
+    int currentUserId,
+    CancellationToken ct = default)
+        {
+
+            if (_user.Roles.Contains("Super Admin"))
+                return;
+
+            if (await _user.HasPermissionAsync(currentUserId, _options.UserManagement.ManageUsers))
+                return;
+
+            throw new ForbiddenException(
+                $"You do not have permission to access this resource.");
+        }
+
     }
 }

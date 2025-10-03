@@ -91,21 +91,18 @@ namespace HRMS_Infrastructure.Interfaces.Masters
             string? name,
             Guid companyId,
             CancellationToken ct = default);
-
         Task<ApproveCheckList?> GetApproveCheckListByIdAsync(
             short id,
             CancellationToken ct = default);
-
         Task<ApproveCheckList> AddApproveCheckListAsync(
             ApproveCheckList checkList,
             CancellationToken ct = default);
-
         Task UpdateApproveCheckListAsync(
             ApproveCheckList checkList,
             CancellationToken ct = default);
-
         Task DeleteApproveCheckListAsync(
             ApproveCheckList checkList,
             CancellationToken ct = default);
+        Task<ApproveCheckList> GetApproveCheckListByAction(string action, CancellationToken cancellationToken);
     }
 }

@@ -141,5 +141,9 @@ namespace HRMS_Application.Services.HierarchyChart
                 DesignationName = user.Designation?.DesignationName
             };
         }
+        public async Task<List<UserCardDto>> GetAllUsersAsync(int? departmentId = null, CancellationToken ct = default)
+        {
+            return await _userHierarchyRepo.GetAllUsersAsync(departmentId, ct);
+        }
     }
 }

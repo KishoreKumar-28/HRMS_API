@@ -626,7 +626,10 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.ApproveCheckLists.Update(checkList);
             await _context.SaveChangesAsync(ct);
         }
-
+        public async Task<ApproveCheckList> GetApproveCheckListByAction(string action, CancellationToken cancellationToken)
+        {
+            return await _context.ApproveCheckLists.FirstOrDefaultAsync(s => s.CheckListName == action, cancellationToken);
+        }
     }
 
 }

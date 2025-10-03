@@ -6,6 +6,8 @@ using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
+using HRMS_Infrastructure.Interfaces.Masters;
+using HRMS_Infrastructure.Interfaces.StatusRepo;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using HRMS_Infrastructure.Repository.UserManagement;
 using Microsoft.EntityFrameworkCore;
@@ -21,11 +23,15 @@ namespace HRMS_Application.Services.UserManagement
         private readonly IEmployeeQualificationData _repo;
         private readonly HRMSDbContext _context;
         private readonly IAuditRepository _auditRepository;
-        public EmployeeQualificationService(IEmployeeQualificationData employeeQualificationRepo, HRMSDbContext hRMSDbContext, IAuditRepository auditRepository)
+        private readonly IStatusRepository _statusRepository;
+        private readonly IMasterRepo _masterRepo;
+        public EmployeeQualificationService(IEmployeeQualificationData employeeQualificationRepo, HRMSDbContext hRMSDbContext, IAuditRepository auditRepository,IStatusRepository statusRepository, IMasterRepo masterRepo)
         {
             _repo = employeeQualificationRepo;
             _context = hRMSDbContext;
             _auditRepository = auditRepository;
+            _statusRepository = statusRepository;
+            _masterRepo = masterRepo;
         }
 
         public async Task<PagedResult<EmployeeQualificationDto>> GetEmployeeQualificationsAsync(
@@ -324,6 +330,37 @@ namespace HRMS_Application.Services.UserManagement
                 userId);
             await _repo.UpdateEmployeeQualificationStatus(
                 qualificationId, statusId, userId, cancellationToken);
+        }
+
+        public async Task<List<PendingApprovalDto>> GetPendingEmployeeQualificationsAsync(CancellationToken ct = default)
+        {
+            // 1. Fetch "Pending" status
+            var statusObj = await _statusRepository.GetStatusByAction("Pending", ct);
+
+            // 2. Fetch checklist metadata for Employee Qualification
+            var checkListObj = await _masterRepo.GetApproveCheckListByAction("Academy Qualification", ct);
+
+            // 3. Query all records (paged, similar to your repo pattern)
+            var (pendingList,count) = await _repo.GetAsync(null, null, 1, 500, ct);
+
+            // 4. Filter only Pending and order
+            var pendingRecords = pendingList
+                .Where(eq => eq.StatusId == statusObj.StatusId)
+                .OrderByDescending(eq => eq.QualificationId);
+
+            // 5. Map to PendingApprovalDto
+            return pendingRecords.Select(eq => new PendingApprovalDto
+            {
+                RecordId = eq.QualificationId,
+                CreatedDate = (DateTime)eq.CreatedAt,
+                ChecklistId = checkListObj.ApproveCheckListId,
+                ChecklistName = checkListObj.CheckListName,
+                UserId = (int)eq.UserId,
+                EmployeeCode = eq.User?.EmployeeCode ?? string.Empty,
+                EmployeeName = eq.User?.UserName ?? string.Empty,
+                StatusId = (int)eq.StatusId,
+                StatusName = eq.Status?.StatusAction ?? string.Empty
+            }).ToList();
         }
 
     }

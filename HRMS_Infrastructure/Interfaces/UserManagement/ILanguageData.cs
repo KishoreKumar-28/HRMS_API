@@ -23,4 +23,5 @@ public interface ILanguageData
    int? userId,
    int? languageDataId,
    bool? isActive);
+  
 }
