@@ -1833,29 +1833,9 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.IsExpired).HasDefaultValue(false);
-            entity.Property(e => e.LastCreditedMonth).HasMaxLength(50);
             entity.Property(e => e.MonthAllocation).HasPrecision(4, 1);
             entity.Property(e => e.TotalAllocated).HasPrecision(4, 1);
             entity.Property(e => e.TotalUsed).HasPrecision(4, 1);
-
-            entity.HasOne(d => d.Audit).WithMany(p => p.LeaveEntitlements)
-                .HasForeignKey(d => d.AuditId)
-                .HasConstraintName("fk_leaveentitlement_audit");
-
-            entity.HasOne(d => d.Emp).WithMany(p => p.LeaveEntitlements)
-                .HasForeignKey(d => d.EmpId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_leaveentitlement_user");
-
-            entity.HasOne(d => d.EmpType).WithMany(p => p.LeaveEntitlements)
-                .HasForeignKey(d => d.EmpTypeId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_leaveentitlement_emptype");
-
-            entity.HasOne(d => d.LeaveType).WithMany(p => p.LeaveEntitlements)
-                .HasForeignKey(d => d.LeaveTypeId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_leaveentitlement_leavetype");
         });
 
         modelBuilder.Entity<LeavePolicy>(entity =>

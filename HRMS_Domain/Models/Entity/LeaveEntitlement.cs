@@ -19,7 +19,7 @@ public partial class LeaveEntitlement
 
     public short Year { get; set; }
 
-    public string LastCreditedMonth { get; set; } = null!;
+    public short LastCreditedMonth { get; set; }
 
     public decimal TotalUsed { get; set; }
 
@@ -46,12 +46,4 @@ public partial class LeaveEntitlement
     public DateTime? UpdatedAt { get; set; }
 
     public long? AuditId { get; set; }
-
-    public virtual AuditLog? Audit { get; set; }
-
-    public virtual User Emp { get; set; } = null!;
-
-    public virtual EmployeeType EmpType { get; set; } = null!;
-
-    public virtual LeaveType LeaveType { get; set; } = null!;
 }
