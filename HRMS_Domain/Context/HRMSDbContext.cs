@@ -98,6 +98,10 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<EventFeedback> EventFeedbacks { get; set; }
 
+    public virtual DbSet<EventGreeting> EventGreetings { get; set; }
+
+    public virtual DbSet<EventTemplate> EventTemplates { get; set; }
+
     public virtual DbSet<EventType> EventTypes { get; set; }
 
     public virtual DbSet<EventsOption> EventsOptions { get; set; }
@@ -185,6 +189,8 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<RolePermission> RolePermissions { get; set; }
 
     public virtual DbSet<Shift> Shifts { get; set; }
+
+    public virtual DbSet<ShiftAllowane> ShiftAllowanes { get; set; }
 
     public virtual DbSet<ShiftType> ShiftTypes { get; set; }
 
@@ -1464,6 +1470,65 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.User).WithMany(p => p.EventFeedbacks)
                 .HasForeignKey(d => d.UserId)
                 .HasConstraintName("fk_feedbacks_user");
+        });
+
+        modelBuilder.Entity<EventGreeting>(entity =>
+        {
+            entity.HasKey(e => e.GreetingId).HasName("EventGreeting_pkey");
+
+            entity.ToTable("EventGreeting");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.RecipientUser).WithMany(p => p.EventGreetingRecipientUsers)
+                .HasForeignKey(d => d.RecipientUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_greeting_recipient");
+
+            entity.HasOne(d => d.SenderUser).WithMany(p => p.EventGreetingSenderUsers)
+                .HasForeignKey(d => d.SenderUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_greeting_sender");
+
+            entity.HasOne(d => d.Template).WithMany(p => p.EventGreetings)
+                .HasForeignKey(d => d.TemplateId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_greeting_template");
+        });
+
+        modelBuilder.Entity<EventTemplate>(entity =>
+        {
+            entity.HasKey(e => e.TemplateId).HasName("EventTemplate_pkey");
+
+            entity.ToTable("EventTemplate");
+
+            entity.HasIndex(e => new { e.EventsOptionId, e.CompanyId }, "idx_eventtemplate_option_company");
+
+            entity.HasIndex(e => new { e.EventsOptionId, e.CompanyId, e.TemplateName }, "uq_eventtemplate").IsUnique();
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.PreviewImageUrl).HasMaxLength(500);
+            entity.Property(e => e.TemplateName).HasMaxLength(150);
+
+            entity.HasOne(d => d.Company).WithMany(p => p.EventTemplates)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("fk_eventtemplate_company");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.EventTemplateCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_eventtemplate_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.EventTemplateEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_eventtemplate_editedby");
+
+            entity.HasOne(d => d.EventsOption).WithMany(p => p.EventTemplates)
+                .HasForeignKey(d => d.EventsOptionId)
+                .HasConstraintName("fk_eventtemplate_eventsoption");
         });
 
         modelBuilder.Entity<EventType>(entity =>
@@ -2750,6 +2815,53 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.ShiftTypeId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("fk_shift_shifttype");
+        });
+
+        modelBuilder.Entity<ShiftAllowane>(entity =>
+        {
+            entity.HasKey(e => e.MobileBillReimbursementId).HasName("ShiftAllowane_pkey");
+
+            entity.ToTable("ShiftAllowane");
+
+            entity.Property(e => e.MobileBillReimbursementId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.Amount).HasPrecision(18, 2);
+            entity.Property(e => e.BillNo).HasMaxLength(50);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.Description).HasMaxLength(500);
+            entity.Property(e => e.DocumentUrl).HasMaxLength(500);
+            entity.Property(e => e.Status)
+                .HasMaxLength(50)
+                .HasDefaultValueSql("'Pending'::character varying");
+            entity.Property(e => e.TotalAmount).HasPrecision(18, 2);
+
+            entity.HasOne(d => d.Branch).WithMany(p => p.ShiftAllowanes)
+                .HasForeignKey(d => d.BranchId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_reimbursement_branch");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.ShiftAllowanes)
+                .HasForeignKey(d => d.CompanyId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_reimbursement_company");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.ShiftAllowaneCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_reimbursement_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.ShiftAllowaneEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .HasConstraintName("fk_reimbursement_editedby");
+
+            entity.HasOne(d => d.StatusNavigation).WithMany(p => p.ShiftAllowanes)
+                .HasForeignKey(d => d.StatusId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_reimbursement_status");
+
+            entity.HasOne(d => d.User).WithMany(p => p.ShiftAllowaneUsers)
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_reimbursement_user");
         });
 
         modelBuilder.Entity<ShiftType>(entity =>

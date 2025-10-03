@@ -231,6 +231,14 @@ public partial class User
 
     public virtual ICollection<EventFeedback> EventFeedbacks { get; set; } = new List<EventFeedback>();
 
+    public virtual ICollection<EventGreeting> EventGreetingRecipientUsers { get; set; } = new List<EventGreeting>();
+
+    public virtual ICollection<EventGreeting> EventGreetingSenderUsers { get; set; } = new List<EventGreeting>();
+
+    public virtual ICollection<EventTemplate> EventTemplateCreatedByNavigations { get; set; } = new List<EventTemplate>();
+
+    public virtual ICollection<EventTemplate> EventTemplateEditedByNavigations { get; set; } = new List<EventTemplate>();
+
     public virtual ICollection<Event> Events { get; set; } = new List<Event>();
 
     public virtual ICollection<EventsOption> EventsOptionCreatedByNavigations { get; set; } = new List<EventsOption>();
@@ -412,6 +420,12 @@ public partial class User
     public virtual ICollection<RolePermission> RolePermissionEditedByNavigations { get; set; } = new List<RolePermission>();
 
     public virtual Shift? Shift { get; set; }
+
+    public virtual ICollection<ShiftAllowane> ShiftAllowaneCreatedByNavigations { get; set; } = new List<ShiftAllowane>();
+
+    public virtual ICollection<ShiftAllowane> ShiftAllowaneEditedByNavigations { get; set; } = new List<ShiftAllowane>();
+
+    public virtual ICollection<ShiftAllowane> ShiftAllowaneUsers { get; set; } = new List<ShiftAllowane>();
 
     public virtual ICollection<Shift> ShiftCreatedByNavigations { get; set; } = new List<Shift>();
 

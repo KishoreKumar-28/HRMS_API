@@ -21,6 +21,8 @@ public partial class MobileBillReimbursement
 
     public DateOnly? BillDate { get; set; }
 
+    public int StatusId { get; set; }
+
     public DateOnly? BillPeriod { get; set; }
 
     public string? DocumentUrl { get; set; }
@@ -44,6 +46,8 @@ public partial class MobileBillReimbursement
     public virtual User CreatedByNavigation { get; set; } = null!;
 
     public virtual User? EditedByNavigation { get; set; }
+
+    public virtual Status StatusNavigation { get; set; } = null!;
 
     public virtual User User { get; set; } = null!;
 }

@@ -28,4 +28,6 @@ public partial class EventsOption
     public virtual User CreatedByNavigation { get; set; } = null!;
 
     public virtual User? EditedByNavigation { get; set; }
+
+    public virtual ICollection<EventTemplate> EventTemplates { get; set; } = new List<EventTemplate>();
 }

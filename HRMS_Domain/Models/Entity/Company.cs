@@ -41,6 +41,8 @@ public partial class Company
 
     public virtual ICollection<EventFeedback> EventFeedbacks { get; set; } = new List<EventFeedback>();
 
+    public virtual ICollection<EventTemplate> EventTemplates { get; set; } = new List<EventTemplate>();
+
     public virtual ICollection<EventType> EventTypes { get; set; } = new List<EventType>();
 
     public virtual ICollection<Event> Events { get; set; } = new List<Event>();
@@ -66,6 +68,8 @@ public partial class Company
     public virtual ICollection<Reimbursement> Reimbursements { get; set; } = new List<Reimbursement>();
 
     public virtual ICollection<Role> Roles { get; set; } = new List<Role>();
+
+    public virtual ICollection<ShiftAllowane> ShiftAllowanes { get; set; } = new List<ShiftAllowane>();
 
     public virtual ICollection<Team> Teams { get; set; } = new List<Team>();
 

@@ -267,6 +267,13 @@ namespace HRMS_API.Extensions
             services.AddHostedService<LeaveBackgroundService>();
 
 
+            services.AddScoped<IEventsOptionService, EventsOptionService>();
+            services.AddScoped<IEventsOptionRepository, EventsOptionRepository>();
+            services.AddScoped<IEventTemplateRepository, EventTemplateRepository>();
+            services.AddScoped<IEventTemplateService, EventTemplateService>();
+
+            services.AddScoped<IEventGreetingRepository, EventGreetingRepository>();
+            services.AddScoped<IEventGreetingService, EventGreetingService>();
             return services;
         }
 
