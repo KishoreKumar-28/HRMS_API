@@ -16,7 +16,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             _context = context;
         }
 
-        public async Task<LeavePolicy> CreateLeavePolicyAsync(LeavePolicyDto leavePolicyDto)
+        public async Task<LeavePolicyDto> CreateLeavePolicyAsync(LeavePolicyDto leavePolicyDto)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
@@ -63,7 +63,9 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
                 await transaction.CommitAsync();
 
-                return leavePolicy;
+                var createdRecord = await GetLeavePolicyByIdAsync(leavePolicyDto.LeavePolicyId);
+
+                return createdRecord ?? new();
             }
             catch
             {
@@ -176,7 +178,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                         .ToListAsync();
         }
 
-        public async Task<LeavePolicyDto> GetLeavePolicyByIdAsync(int leavePolicyId)
+        public async Task<LeavePolicyDto> GetLeavePolicyByIdAsync(long leavePolicyId)
         {
             return await _context.LeavePolicies
                                    .Where(lp => lp.LeavePolicyId == leavePolicyId)
@@ -202,7 +204,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                                    .FirstOrDefaultAsync() ?? new();
         }
 
-        public async Task<LeavePolicy> UpdateLeavePolicyAsync(LeavePolicyDto leavePolicyDto)
+        public async Task<LeavePolicyDto> UpdateLeavePolicyAsync(LeavePolicyDto leavePolicyDto)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync();
 
@@ -253,7 +255,9 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
                 await transaction.CommitAsync();
 
-                return leavePolicy;
+                var updatedRecord = await GetLeavePolicyByIdAsync(leavePolicyDto.LeavePolicyId);
+
+                return updatedRecord ?? new();
             }
             catch
             {

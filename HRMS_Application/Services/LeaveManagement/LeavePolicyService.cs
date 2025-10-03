@@ -19,23 +19,7 @@ namespace HRMS_Application.Services.LeaveManagement
         {
             var createdEntity = await _repository.CreateLeavePolicyAsync(leavePolicyDto);
 
-            return new LeavePolicyDto
-            {
-                LeavePolicyId = createdEntity.LeavePolicyId,
-                EmpTypeId = createdEntity.EmpTypeId,
-                LeaveTypeId = createdEntity.LeaveTypeId,
-                YearlyLeaveLimit = createdEntity.YearlyLeaveLimit,
-                IsCarryForward = createdEntity.IsCarryForward,
-                MaxCarryForwardInMonths = createdEntity.MaxCarryForwardInMonths,
-                IsMonthlyCredit = createdEntity.IsMonthlyCredit,
-                MonthlyCredit = createdEntity.MonthlyCredit,
-                IsActive = createdEntity.IsActive,
-                CreatedBy = createdEntity.CreatedBy,
-                EditedBy = createdEntity.EditedBy,
-                CreatedAt = createdEntity.CreatedAt,
-                UpdatedAt = createdEntity.UpdatedAt,
-                AuditId = createdEntity.AuditId
-            };
+            return createdEntity;
         }
 
         public async Task<bool> DeleteLeavePolicyAsync(int leavePolicyId, int deletedBy)
@@ -63,22 +47,7 @@ namespace HRMS_Application.Services.LeaveManagement
         {
             var updatedEntity = await _repository.UpdateLeavePolicyAsync(leavePolicyDto);
 
-            return new LeavePolicyDto
-            {
-                LeavePolicyId = updatedEntity.LeavePolicyId,
-                EmpTypeId = updatedEntity.EmpTypeId,
-                LeaveTypeId = updatedEntity.LeaveTypeId,
-                YearlyLeaveLimit = updatedEntity.YearlyLeaveLimit,
-                IsCarryForward = updatedEntity.IsCarryForward,
-                MaxCarryForwardInMonths = updatedEntity.MaxCarryForwardInMonths,
-                IsMonthlyCredit = updatedEntity.IsMonthlyCredit,
-                MonthlyCredit = updatedEntity.MonthlyCredit,
-                IsActive = updatedEntity.IsActive,
-                CreatedBy = updatedEntity.CreatedBy,
-                EditedBy = updatedEntity.EditedBy,
-                UpdatedAt = updatedEntity.UpdatedAt,
-                AuditId = updatedEntity.AuditId
-            };
+            return updatedEntity;
         }
     }
 }
