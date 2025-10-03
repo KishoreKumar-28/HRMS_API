@@ -151,8 +151,8 @@ pool:
 variables:
   buildConfiguration: 'Release'
   dotnetVersion: '9.0.x'
-  deployPath: 'C:\inetpub\wwwroot\HRMS\API'   # IIS deployment path
-  stagingPath: 'C:\inetpub\wwwroot\HRMS\Staging'  # Temporary staging folder
+  deployPath: 'C:\inetpub\wwwroot\HRMS\API'
+  stagingPath: 'C:\inetpub\wwwroot\HRMS\Staging'
 
 stages:
 # ===================== BUILD =====================
@@ -160,7 +160,6 @@ stages:
   displayName: 'Build and Publish Application'
   jobs:
     - job: Build
-      displayName: 'Build and Publish'
       steps:
         - task: UseDotNet@2
           displayName: 'Install .NET 9 SDK'
@@ -194,12 +193,18 @@ stages:
               !**/HRMS_UnitTests/*.csproj
             arguments: '--configuration $(buildConfiguration) --collect "Code Coverage"'
 
+        # ✅ Publish API Project with IIS web.config
         - task: DotNetCoreCLI@2
           displayName: 'Publish HRMS_API Project'
           inputs:
             command: 'publish'
-            projects: '**/HRMS_API.csproj'   # 👈 Adjust path to your API project
-            arguments: '--configuration $(buildConfiguration) --output $(Build.ArtifactStagingDirectory)/publish_output'
+            projects: '**/HRMS_API.csproj'
+            arguments: >
+              --configuration $(buildConfiguration)
+              --runtime win-x64
+              --self-contained false
+              /p:UseAppHost=false
+              --output $(Build.ArtifactStagingDirectory)/publish_output
 
         - task: PowerShell@2
           displayName: 'Create ZIP of Published Build'
@@ -227,7 +232,6 @@ stages:
   displayName: 'Deploy to Windows VM'
   jobs:
     - deployment: DeployToVM
-      displayName: 'Deploy WebApp to Windows VM'
       environment:
         name: 'HRMS_Dev'
         resourceName: 'KTPL'
@@ -237,7 +241,6 @@ stages:
           deploy:
             steps:
               - task: DownloadBuildArtifacts@0
-                displayName: 'Download Build Artifacts'
                 inputs:
                   buildType: 'current'
                   artifactName: 'drop'
@@ -256,20 +259,16 @@ stages:
                     $extractPath = "$(deployPath)"
                     $stagingPath = "$(stagingPath)"
 
-                    Write-Output "Looking for ZIP at: $zipFilePath"
                     if (!(Test-Path $zipFilePath)) {
                       throw "❌ ZIP file not found at $zipFilePath"
                     }
 
                     if (Test-Path $stagingPath) {
-                      Write-Output "Cleaning old staging files..."
                       Remove-Item -Recurse -Force "$stagingPath\*"
                     } else {
-                      Write-Output "Creating staging folder: ${stagingPath}"
                       New-Item -ItemType Directory -Path $stagingPath -Force | Out-Null
                     }
 
-                    Write-Output "Extracting package to staging..."
                     Add-Type -AssemblyName System.IO.Compression.FileSystem
                     $zip = [System.IO.Compression.ZipFile]::OpenRead($zipFilePath)
                     foreach ($entry in $zip.Entries) {
@@ -296,21 +295,14 @@ stages:
                       throw "❌ HRMS DLL missing in staging! Build may have failed."
                     }
 
-                    Write-Output "Stopping IIS..."
                     Stop-Service -Name W3SVC -Force
-
                     if (Test-Path $extractPath) {
-                      Write-Output "Cleaning old IIS files from ${extractPath}"
                       Remove-Item -Recurse -Force "$extractPath\*"
                     } else {
-                      Write-Output "Creating IIS folder: ${extractPath}"
                       New-Item -ItemType Directory -Path $extractPath -Force | Out-Null
                     }
 
-                    Write-Output "Copying files from staging to IIS path..."
                     Copy-Item -Path "$stagingPath\*" -Destination $extractPath -Recurse -Force
-
-                    Write-Output "Starting IIS..."
                     Start-Service -Name W3SVC
 
                     Write-Output "=== ✅ Deployment Completed Successfully ==="
