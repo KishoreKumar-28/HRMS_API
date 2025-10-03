@@ -142,68 +142,77 @@
 #                 IISReset /Restart
 #                 Write-Host "Deployment completed successfully."
 
-
 trigger:
-- master
+  - master
 
 pool:
   vmImage: 'windows-latest'
 
 variables:
   buildConfiguration: 'Release'
-  dotnetVersion: '9.0.x'  # Change this to match your project
+  dotnetVersion: '9.0.x'
+  deployPath: 'C:\inetpub\wwwroot\HRMS\API'   # IIS deployment path
 
 stages:
+# ===================== BUILD =====================
 - stage: Build
   displayName: 'Build and Publish Application'
   jobs:
   - job: Build
     displayName: 'Build and Publish'
     steps:
+    # Install .NET 9.0 SDK
     - task: UseDotNet@2
-      displayName: 'Install .NET 9.0'
+      displayName: 'Install .NET 9 SDK'
       inputs:
         packageType: 'sdk'
         version: '$(dotnetVersion)'
-        installationPath: $(Agent.ToolsDirectory)/dotnet
 
     - task: DotNetCoreCLI@2
-      displayName: 'Restore Dependencies'
+      displayName: 'Restore Dependencies (excluding HRMS_UnitTests)'
       inputs:
         command: 'restore'
-        projects: '**/*.csproj'
+        projects: |
+          **/*.csproj
+          !**/HRMS_UnitTests/*.csproj
 
     - task: DotNetCoreCLI@2
-      displayName: 'Build Solution (Exclude UnitTests)'
+      displayName: 'Build Solution (excluding HRMS_UnitTests)'
       inputs:
         command: 'build'
         projects: |
           **/*.csproj
-          !**/*UnitTests.csproj   # Exclude HRMS_UnitTests
+          !**/HRMS_UnitTests/*.csproj
         arguments: '--configuration $(buildConfiguration)'
 
+    # Optional — run tests except HRMS_UnitTests
     - task: DotNetCoreCLI@2
-      displayName: 'Run Tests (Only UnitTests)'
+      displayName: 'Run Tests (excluding HRMS_UnitTests)'
       inputs:
         command: 'test'
-        projects: '**/*UnitTests.csproj'
+        projects: |
+          **/*Tests.csproj
+          !**/HRMS_UnitTests/*.csproj
         arguments: '--configuration $(buildConfiguration) --collect "Code Coverage"'
 
     - task: DotNetCoreCLI@2
-      displayName: 'Publish Application (Exclude UnitTests)'
+      displayName: 'Publish Application'
       inputs:
         command: 'publish'
-        projects: |
-          **/*.csproj
-          !**/*UnitTests.csproj   # Exclude HRMS_UnitTests
+        publishWebProjects: true
         arguments: '--configuration $(buildConfiguration) --output $(Build.ArtifactStagingDirectory)/publish'
 
+    # Zip ONLY the contents of publish folder (no nested publish folder inside)
     - task: PowerShell@2
       displayName: 'Create ZIP of Published Build'
       inputs:
         targetType: 'inline'
         script: |
-          Compress-Archive -Path "$(Build.ArtifactStagingDirectory)/publish/*" -DestinationPath "$(Build.ArtifactStagingDirectory)/s.zip"
+          $source = "$(Build.ArtifactStagingDirectory)/publish/*"
+          $destination = "$(Build.ArtifactStagingDirectory)/s.zip"
+          if (Test-Path $destination) { Remove-Item $destination -Force }
+          Compress-Archive -Path $source -DestinationPath $destination
+          Write-Host "Created artifact: $destination"
 
     - task: PublishBuildArtifacts@1
       displayName: 'Publish Artifacts'
@@ -211,7 +220,7 @@ stages:
         pathToPublish: '$(Build.ArtifactStagingDirectory)/s.zip'
         artifactName: 'drop'
 
-
+# ===================== DEPLOY =====================
 - stage: Deploy
   displayName: 'Deploy to Windows VM'
   jobs:
@@ -219,7 +228,7 @@ stages:
     displayName: 'Deploy WebApp to Windows VM'
     environment:
       name: 'HRMS_Dev'
-      resourceName: 'KTPL'  # Ensure this matches the VM name in the environment
+      resourceName: 'KTPL'
       resourceType: 'virtualMachine'
     strategy:
       runOnce:
@@ -239,54 +248,32 @@ stages:
               script: |
                 Write-Host "Deploying WebApp to Windows VM"
                 
-                # Define paths
                 $zipFilePath = "$(Pipeline.Workspace)\drop\s.zip"
-                $extractPath = "C:\inetpub\wwwroot\HRMS\API"
+                $extractPath = "$(deployPath)"
 
-                # Ensure the ZIP file exists
-                if (!(Test-Path ${zipFilePath})) {
-                  Write-Host "ERROR: ZIP file not found!"
+                if (!(Test-Path $zipFilePath)) {
+                  Write-Error "ZIP file not found at $zipFilePath"
                   exit 1
                 }
 
-                # Stop IIS before deleting files
                 Write-Host "Stopping IIS..."
                 Stop-Service -Name W3SVC -Force
-                
-                # Remove old files but preserve wwwroot folder
-                if (Test-Path ${extractPath}) {
-                  Write-Host "Cleaning old files (except wwwroot)..."
-                  $items = Get-ChildItem -Path ${extractPath}
-                  foreach ($item in $items) {
-                    if ($item.Name -eq "wwwroot") {
-                      Write-Host "Preserved: $($item.FullName)"
-                    } else {
-                      Write-Host "Deleted: $($item.FullName)"
-                      Remove-Item -Recurse -Force $item.FullName
-                    }
-                  }
+
+                if (Test-Path $extractPath) {
+                  Write-Host "Cleaning old files..."
+                  Remove-Item -Recurse -Force "$extractPath\*" 
                 } else {
-                  New-Item -ItemType Directory -Path ${extractPath} -Force
+                  New-Item -ItemType Directory -Path $extractPath -Force | Out-Null
                 }
 
-                # Extract the published ZIP
                 Write-Host "Extracting build package..."
                 Add-Type -AssemblyName System.IO.Compression.FileSystem
-                [System.IO.Compression.ZipFile]::ExtractToDirectory(${zipFilePath}, ${extractPath})
+                [System.IO.Compression.ZipFile]::ExtractToDirectory($zipFilePath, $extractPath, $true) # allow overwrite
 
-                # Handle nested s.zip if present
-                $innerZip = Get-ChildItem -Path ${extractPath} -Filter "s.zip" -Recurse | Select-Object -ExpandProperty FullName
-                if ($innerZip) {
-                  Write-Host "Extracting inner s.zip..."
-                  [System.IO.Compression.ZipFile]::ExtractToDirectory($innerZip, ${extractPath})
-                  Remove-Item -Force $innerZip  # Clean up inner ZIP
-                }
+                Write-Host "Deployment files in $extractPath:"
+                Get-ChildItem -Path $extractPath -Recurse
 
-                # Display extracted files for verification
-                Write-Host "Final extracted files in ${extractPath}:"
-                Get-ChildItem -Path ${extractPath} -Recurse
-
-                # Restart IIS to apply changes
-                IISReset /Restart
+                Write-Host "Starting IIS..."
+                Start-Service -Name W3SVC
 
                 Write-Host "Deployment completed successfully."
