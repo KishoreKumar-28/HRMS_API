@@ -193,12 +193,12 @@ stages:
               !**/HRMS_UnitTests/*.csproj
             arguments: '--configuration $(buildConfiguration) --collect "Code Coverage"'
 
-        # ✅ Publish API Project with IIS web.config
+        # ✅ Publish API project explicitly with IIS-ready config
         - task: DotNetCoreCLI@2
           displayName: 'Publish HRMS_API Project'
           inputs:
             command: 'publish'
-            projects: '**/HRMS_API.csproj'
+            projects: '**/HRMS_API.csproj'   # 👈 adjust path if needed
             arguments: >
               --configuration $(buildConfiguration)
               --runtime win-x64
@@ -232,6 +232,7 @@ stages:
   displayName: 'Deploy to Windows VM'
   jobs:
     - deployment: DeployToVM
+      displayName: 'Deploy WebApp to Windows VM'
       environment:
         name: 'HRMS_Dev'
         resourceName: 'KTPL'
@@ -241,6 +242,7 @@ stages:
           deploy:
             steps:
               - task: DownloadBuildArtifacts@0
+                displayName: 'Download Build Artifacts'
                 inputs:
                   buildType: 'current'
                   artifactName: 'drop'
@@ -286,14 +288,15 @@ stages:
                     Write-Output "✅ Extracted files in staging:"
                     Get-ChildItem -Path $stagingPath -Recurse | Select-Object FullName
 
-                    if (!(Test-Path "${stagingPath}\web.config")) {
-                      throw "❌ web.config missing in staging! Build may have failed."
-                    }
+                    # ✅ Recursive web.config check
+                    $webConfig = Get-ChildItem -Path $stagingPath -Filter "web.config" -Recurse | Select-Object -First 1
+                    if (-not $webConfig) { throw "❌ web.config missing in staging! Build may have failed." }
+                    else { Write-Output "✅ Found web.config at $($webConfig.FullName)" }
 
+                    # ✅ Recursive DLL check
                     $dll = Get-ChildItem -Path $stagingPath -Filter "HRMS*.dll" -Recurse | Select-Object -First 1
-                    if (!$dll) {
-                      throw "❌ HRMS DLL missing in staging! Build may have failed."
-                    }
+                    if (-not $dll) { throw "❌ HRMS DLL missing in staging! Build may have failed." }
+                    else { Write-Output "✅ Found DLL: $($dll.FullName)" }
 
                     Stop-Service -Name W3SVC -Force
                     if (Test-Path $extractPath) {
