@@ -152,6 +152,7 @@ variables:
   buildConfiguration: 'Release'
   dotnetVersion: '9.0.x'
   deployPath: 'C:\inetpub\wwwroot\HRMS\API'   # IIS deployment path
+  stagingPath: 'C:\inetpub\wwwroot\HRMS\Staging'  # Temporary staging folder
 
 stages:
 # ===================== BUILD =====================
@@ -212,7 +213,7 @@ stages:
           $destination = "$(Build.ArtifactStagingDirectory)/s.zip"
           if (Test-Path $destination) { Remove-Item $destination -Force }
           Compress-Archive -Path $source -DestinationPath $destination
-          Write-Host "Created artifact: $destination"
+          Write-Output "✅ Created artifact: $destination"
 
     - task: PublishBuildArtifacts@1
       displayName: 'Publish Artifacts'
@@ -246,45 +247,61 @@ stages:
             inputs:
               targetType: 'inline'
               script: |
-                Write-Host "Deploying WebApp to Windows VM"
+                Write-Output "=== 🚀 Starting Deployment ==="
                 
                 $zipFilePath = "$(Pipeline.Workspace)\drop\s.zip"
                 $extractPath = "$(deployPath)"
+                $stagingPath = "$(stagingPath)"
 
+                Write-Output "Looking for ZIP at: $zipFilePath"
                 if (!(Test-Path $zipFilePath)) {
-                  Write-Error "ZIP file not found at $zipFilePath"
+                  Write-Error "❌ ZIP file not found at $zipFilePath"
                   exit 1
                 }
 
-                Write-Host "Stopping IIS..."
+                # Prepare staging folder
+                if (Test-Path $stagingPath) {
+                  Write-Output "Cleaning old staging files..."
+                  Remove-Item -Recurse -Force "$stagingPath\*"
+                } else {
+                  Write-Output "Creating staging folder: ${stagingPath}"
+                  New-Item -ItemType Directory -Path $stagingPath -Force | Out-Null
+                }
+
+                Write-Output "Extracting package to staging..."
+                Add-Type -AssemblyName System.IO.Compression.FileSystem
+                [System.IO.Compression.ZipFile]::ExtractToDirectory($zipFilePath, $stagingPath, $true)
+
+                Write-Output "✅ Extracted files in staging:"
+                Get-ChildItem -Path $stagingPath -Recurse
+
+                # Sanity checks
+                if (!(Test-Path "${stagingPath}\web.config")) {
+                  Write-Warning "⚠️ web.config missing in staging!"
+                }
+                $dll = Get-ChildItem -Path $stagingPath -Filter "HRMS*.dll" -Recurse | Select-Object -First 1
+                if ($dll) {
+                  Write-Output "✅ Found DLL: $($dll.FullName)"
+                } else {
+                  Write-Warning "⚠️ HRMS DLL missing in staging!"
+                }
+
+                Write-Output "Stopping IIS..."
                 Stop-Service -Name W3SVC -Force
 
+                # Clean target IIS folder
                 if (Test-Path $extractPath) {
-                  Write-Host "Cleaning old files..."
-                  Remove-Item -Recurse -Force "$extractPath\*" 
+                  Write-Output "Cleaning old IIS files from ${extractPath}"
+                  Remove-Item -Recurse -Force "$extractPath\*"
                 } else {
+                  Write-Output "Creating IIS folder: ${extractPath}"
                   New-Item -ItemType Directory -Path $extractPath -Force | Out-Null
                 }
 
-                Write-Host "Extracting build package..."
-                Add-Type -AssemblyName System.IO.Compression.FileSystem
-                [System.IO.Compression.ZipFile]::ExtractToDirectory($zipFilePath, $extractPath, $true) # allow overwrite
+                Write-Output "Copying files from staging to IIS path..."
+                Copy-Item -Path "$stagingPath\*" -Destination $extractPath -Recurse -Force
 
-                Write-Host "Deployment files in ${extractPath}:"
-                Get-ChildItem -Path $extractPath -Recurse
-
-                # ✅ Sanity check: ensure key files exist
-                if (!(Test-Path "${extractPath}\web.config")) {
-                  Write-Warning "web.config is missing from deployment output!"
-                }
-                $dll = Get-ChildItem -Path $extractPath -Filter "HRMS*.dll" -Recurse | Select-Object -First 1
-                if (!$dll) {
-                  Write-Warning "HRMS DLL not found in deployment output!"
-                } else {
-                  Write-Host "Found main DLL: $($dll.FullName)"
-                }
-
-                Write-Host "Starting IIS..."
+                Write-Output "Starting IIS..."
                 Start-Service -Name W3SVC
 
-                Write-Host "Deployment completed successfully."
+                Write-Output "=== ✅ Deployment Completed Successfully ==="
