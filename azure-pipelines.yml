@@ -142,106 +142,6 @@
 #                 IISReset /Restart
 #                 Write-Host "Deployment completed successfully."
 
-trigger:
-  - master
-
-pool:
-  vmImage: 'windows-latest'
-
-variables:
-  buildConfiguration: 'Release'
-  dotnetVersion: '9.0.x'
-  deployPath: 'C:\inetpub\wwwroot\HRMS\API'   # IIS deployment path
-  stagingPath: 'C:\inetpub\wwwroot\HRMS\Staging'  # Temporary staging folder
-
-stages:
-# ===================== BUILD =====================
-- stage: Build
-  displayName: 'Build and Publish Application'
-  jobs:
-  - job: Build
-    displayName: 'Build and Publish'
-    steps:
-    # Install .NET 9.0 SDK
-    - task: UseDotNet@2
-      displayName: 'Install .NET 9 SDK'
-      inputs:
-        packageType: 'sdk'
-        version: '$(dotnetVersion)'
-
-    - task: DotNetCoreCLI@2
-      displayName: 'Restore Dependencies (excluding HRMS_UnitTests)'
-      inputs:
-        command: 'restore'
-        projects: |
-          **/*.csproj
-          !**/HRMS_UnitTests/*.csproj
-
-    - task: DotNetCoreCLI@2
-      displayName: 'Build Solution (excluding HRMS_UnitTests)'
-      inputs:
-        command: 'build'
-        projects: |
-          **/*.csproj
-          !**/HRMS_UnitTests/*.csproj
-        arguments: '--configuration $(buildConfiguration)'
-
-    # Optional — run tests except HRMS_UnitTests
-    - task: DotNetCoreCLI@2
-      displayName: 'Run Tests (excluding HRMS_UnitTests)'
-      inputs:
-        command: 'test'
-        projects: |
-          **/*Tests.csproj
-          !**/HRMS_UnitTests/*.csproj
-        arguments: '--configuration $(buildConfiguration) --collect "Code Coverage"'
-
-    - task: DotNetCoreCLI@2
-      displayName: 'Publish Application'
-      inputs:
-        command: 'publish'
-        publishWebProjects: true
-        arguments: '--configuration $(buildConfiguration) --output $(Build.ArtifactStagingDirectory)/publish'
-
-    # Zip ONLY the contents of publish folder
-    - task: PowerShell@2
-      displayName: 'Create ZIP of Published Build'
-      inputs:
-        targetType: 'inline'
-        script: |
-          $source = "$(Build.ArtifactStagingDirectory)/publish/*"
-          $destination = "$(Build.ArtifactStagingDirectory)/s.zip"
-          if (Test-Path $destination) { Remove-Item $destination -Force }
-          Compress-Archive -Path $source -DestinationPath $destination
-          Write-Output "✅ Created artifact: $destination"
-
-    - task: PublishBuildArtifacts@1
-      displayName: 'Publish Artifacts'
-      inputs:
-        pathToPublish: '$(Build.ArtifactStagingDirectory)/s.zip'
-        artifactName: 'drop'
-
-# ===================== DEPLOY =====================
-- stage: Deploy
-  displayName: 'Deploy to Windows VM'
-  jobs:
-  - deployment: DeployToVM
-    displayName: 'Deploy WebApp to Windows VM'
-    environment:
-      name: 'HRMS_Dev'
-      resourceName: 'KTPL'
-      resourceType: 'virtualMachine'
-    strategy:
-      runOnce:
-        deploy:
-          steps:
-          - task: DownloadBuildArtifacts@0
-            displayName: 'Download Build Artifacts'
-            inputs:
-              buildType: 'current'
-              artifactName: 'drop'
-              downloadPath: '$(Pipeline.Workspace)'
-
           - task: PowerShell@2
             displayName: 'Extract and Deploy WebApp to IIS'
             inputs:
@@ -259,7 +159,6 @@ stages:
                   exit 1
                 }
 
-                # Prepare staging folder
                 if (Test-Path $stagingPath) {
                   Write-Output "Cleaning old staging files..."
                   Remove-Item -Recurse -Force "$stagingPath\*"
@@ -268,17 +167,28 @@ stages:
                   New-Item -ItemType Directory -Path $stagingPath -Force | Out-Null
                 }
 
-                Write-Output "Extracting package to staging..."
+                Write-Output "Extracting package to staging (overwrite mode)..."
                 Add-Type -AssemblyName System.IO.Compression.FileSystem
-                [System.IO.Compression.ZipFile]::ExtractToDirectory($zipFilePath, $stagingPath, $true)
+                $zip = [System.IO.Compression.ZipFile]::OpenRead($zipFilePath)
+                foreach ($entry in $zip.Entries) {
+                    $targetPath = Join-Path $stagingPath $entry.FullName
+                    if ([string]::IsNullOrEmpty($entry.Name)) {
+                        New-Item -ItemType Directory -Path $targetPath -Force | Out-Null
+                    } else {
+                        $folder = Split-Path $targetPath
+                        if (!(Test-Path $folder)) { New-Item -ItemType Directory -Path $folder -Force | Out-Null }
+                        $entry.ExtractToFile($targetPath, $true)
+                    }
+                }
+                $zip.Dispose()
 
                 Write-Output "✅ Extracted files in staging:"
                 Get-ChildItem -Path $stagingPath -Recurse
 
-                # Sanity checks
                 if (!(Test-Path "${stagingPath}\web.config")) {
                   Write-Warning "⚠️ web.config missing in staging!"
                 }
+
                 $dll = Get-ChildItem -Path $stagingPath -Filter "HRMS*.dll" -Recurse | Select-Object -First 1
                 if ($dll) {
                   Write-Output "✅ Found DLL: $($dll.FullName)"
@@ -289,7 +199,6 @@ stages:
                 Write-Output "Stopping IIS..."
                 Stop-Service -Name W3SVC -Force
 
-                # Clean target IIS folder
                 if (Test-Path $extractPath) {
                   Write-Output "Cleaning old IIS files from ${extractPath}"
                   Remove-Item -Recurse -Force "$extractPath\*"
