@@ -279,7 +279,7 @@ stages:
                         } else {
                             $folder = Split-Path $targetPath
                             if (!(Test-Path $folder)) { New-Item -ItemType Directory -Path $folder -Force | Out-Null }
-                            $entry.ExtractToFile($targetPath, $true)
+                            [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $targetPath, $true)
                         }
                     }
                     $zip.Dispose()
