@@ -196,11 +196,12 @@ stages:
               !**/HRMS_UnitTests/*.csproj
             arguments: '--configuration $(buildConfiguration) --collect "Code Coverage"'
 
+        # ✅ Explicit publish of your API project (replace path if needed)
         - task: DotNetCoreCLI@2
-          displayName: 'Publish Application'
+          displayName: 'Publish HRMS_API Project'
           inputs:
             command: 'publish'
-            publishWebProjects: true
+            projects: '**/HRMS_API.csproj'
             arguments: '--configuration $(buildConfiguration) --output $(Build.ArtifactStagingDirectory)/publish_output'
 
         # Zip ONLY the contents of publish_output folder
@@ -271,7 +272,7 @@ stages:
                       New-Item -ItemType Directory -Path $stagingPath -Force | Out-Null
                     }
 
-                    Write-Output "Extracting package to staging (overwrite mode)..."
+                    Write-Output "Extracting package to staging..."
                     Add-Type -AssemblyName System.IO.Compression.FileSystem
                     $zip = [System.IO.Compression.ZipFile]::OpenRead($zipFilePath)
                     foreach ($entry in $zip.Entries) {
@@ -290,14 +291,14 @@ stages:
                     Get-ChildItem -Path $stagingPath -Recurse | Select-Object FullName
 
                     if (!(Test-Path "${stagingPath}\web.config")) {
-                      Write-Warning "⚠️ web.config missing in staging!"
+                      Write-Error "❌ web.config missing in staging! Build may have failed."
+                      exit 1
                     }
 
                     $dll = Get-ChildItem -Path $stagingPath -Filter "HRMS*.dll" -Recurse | Select-Object -First 1
-                    if ($dll) {
-                      Write-Output "✅ Found DLL: $($dll.FullName)"
-                    } else {
-                      Write-Warning "⚠️ HRMS DLL missing in staging!"
+                    if (!$dll) {
+                      Write-Error "❌ HRMS DLL missing in staging! Build may have failed."
+                      exit 1
                     }
 
                     Write-Output "Stopping IIS..."
