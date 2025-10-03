@@ -15,6 +15,7 @@ namespace HRMS_Domain.Configuration
         public UserManagementPermissions UserManagement { get; set; } = new();
         public GlobalMasterPermissions GlobalMasters { get; set; } = new();
 
+        public MRFPermissions MRFPermissions { get; set; } = new();
     }
 
     public class AttendancePermissions
@@ -41,6 +42,12 @@ namespace HRMS_Domain.Configuration
         public string GlobalManageMasters { get; set; } = string.Empty;
 
     }
+    public class MRFPermissions
+    {
+        public string MRFManage{ get; set; } = string.Empty;
+        public string MRFView { get; set; } = string.Empty;
+
+    }
     public class UserManagementPermissions
     {
         public string ViewUsers { get; set; } = string.Empty;
@@ -50,3 +57,4 @@ namespace HRMS_Domain.Configuration
     }
 
 }
+

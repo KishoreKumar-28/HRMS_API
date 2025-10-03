@@ -11,13 +11,13 @@ public partial class MrfstatusHistory
 
     public int StatusId { get; set; }
 
-    public int ApprovedBy { get; set; }
+    public int? ApprovedBy { get; set; }
 
     public DateTime? ActionDate { get; set; }
 
     public int CreatedBy { get; set; }
 
-    public DateTime? CreatedAt { get; set; }
+    public DateTime CreatedAt { get; set; }
 
     public int? EditedBy { get; set; }
 
@@ -25,7 +25,7 @@ public partial class MrfstatusHistory
 
     public int? ReasonId { get; set; }
 
-    public bool? IsActive { get; set; }
+    public bool IsActive { get; set; }
 
     public virtual User ApprovedByNavigation { get; set; } = null!;
 
