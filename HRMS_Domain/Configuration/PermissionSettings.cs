@@ -14,6 +14,7 @@ namespace HRMS_Domain.Configuration
         public AttendancePermissions Attendance { get; set; } = new();
         public UserManagementPermissions UserManagement { get; set; } = new();
         public GlobalMasterPermissions GlobalMasters { get; set; } = new();
+        public LeavePermissions LeaveManagement { get; set; } = new();
 
         public MRFPermissions MRFPermissions { get; set; } = new();
     }
@@ -54,6 +55,21 @@ namespace HRMS_Domain.Configuration
         public string ManageUsers { get; set; } = string.Empty;
         public string ManageHr { get; set; } = string.Empty;
         public string ViewOwn { get; set; } = string.Empty;
+    }
+
+    public class LeavePermissions
+    {
+        public string ViewPolicies { get; set; } = string.Empty;
+        public string ManagePolicies { get; set; } = string.Empty;
+        public string ApplyLeave { get; set; } = string.Empty;
+        public string ApproveLeave { get; set; } = string.Empty;
+        public string ViewLeave { get; set; } = string.Empty;
+        public string ViewTeamLeave { get; set; } = string.Empty;
+        public string ReviewLeave { get; set; } = string.Empty;
+        public string ReviewTeamLeave { get; set; } = string.Empty;
+        public string ManageLeaveTypes { get; set; } = string.Empty;
+        public string ManageLeaveAllocations { get; set; } = string.Empty;
+        public string ViewLeaveAllocations { get; set; } = string.Empty;
     }
 
 }

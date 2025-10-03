@@ -92,7 +92,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
         public async Task<AssignedShiftDto?> GetAssignedShiftAsync(int userId, DateOnly date, CancellationToken ct = default)
         {
-            var shiftDateTimeStart = date.ToDateTime(TimeOnly.MinValue);
+            var shiftDateTimeStart = DateTime.SpecifyKind(date.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
             var shiftDateTimeEnd = shiftDateTimeStart.AddDays(1);
 
             var raw = await _db.AssignShifts

@@ -82,7 +82,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 if (leaveEntitlement == null)
                     return false;
 
-                var reason = new AuditLog
+                var auditLog = new AuditLog
                 {
                     TableName = _context.Model.FindEntityType(typeof(LeaveEntitlement))?.GetTableName(),
                     RecordId = leaveEntitlementId.ToString(),
@@ -97,14 +97,18 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 leaveEntitlement.IsActive = false;
                 leaveEntitlement.UpdatedAt = DateTime.UtcNow;
                 leaveEntitlement.EditedBy = deletedBy;
-                leaveEntitlement.AuditId = reason.AuditId;
 
                 // Update Reason with new value
-                reason.NewValue = JsonSerializer.Serialize(leaveEntitlement);
+                auditLog.NewValue = JsonSerializer.Serialize(leaveEntitlement);
 
-                _context.AuditLogs.Add(reason);
+                _context.AuditLogs.Add(auditLog);
                 _context.LeaveEntitlements.Update(leaveEntitlement);
 
+                await _context.SaveChangesAsync();
+
+                // Update Audit Id with the generated AuditId
+                leaveEntitlement.AuditId = auditLog.AuditId;
+                _context.LeaveEntitlements.Update(leaveEntitlement);
                 await _context.SaveChangesAsync();
 
                 await transaction.CommitAsync();
@@ -119,7 +123,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             }
         }
 
-        public async Task<IEnumerable<LeaveEntitlementDto>> GetLeaveEntitlementAsync(int empId, int? empTypeId = null, int? leaveTypeId = null)
+        public async Task<IEnumerable<LeaveEntitlementDto>> GetLeaveEntitlementAsync(int empId, int? empTypeId = null, int? leaveTypeId = null, short? year = null)
         {
             var query = from le in _context.LeaveEntitlements
                         join lt in _context.LeaveTypes on le.LeaveTypeId equals lt.LeaveTypeId into ltJoin
@@ -134,6 +138,10 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
             if (leaveTypeId.HasValue)
                 query = query.Where(x => x.le.LeaveTypeId == leaveTypeId.Value);
+
+            if (year.HasValue)
+                query = query.Where(x => x.le.Year == year.Value);
+
 
             var result = await query.Select(x => new LeaveEntitlementDto
             {
@@ -200,7 +208,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 var oldValue = JsonSerializer.Serialize(leaveEntitlement);
                 var newValue = JsonSerializer.Serialize(leaveEntitlementDto);
 
-                var reason = new AuditLog
+                var auditLog = new AuditLog
                 {
                     TableName = _context.Model.FindEntityType(typeof(LeaveEntitlement))?.GetTableName(),
                     RecordId = leaveEntitlement.LeaveEntitlementId.ToString(),
@@ -219,18 +227,17 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 leaveEntitlement.TotalAllocated = leaveEntitlementDto.TotalAllocated;
                 leaveEntitlement.TotalUsed = leaveEntitlementDto.TotalUsed;
 
-                leaveEntitlement.AuditId = reason.AuditId;
                 leaveEntitlement.EditedBy = leaveEntitlementDto.EditedBy;
                 leaveEntitlement.UpdatedAt = DateTime.UtcNow;
                 leaveEntitlement.IsActive = leaveEntitlementDto.IsActive;
 
                 _context.LeaveEntitlements.Update(leaveEntitlement);
-                _context.AuditLogs.Add(reason);
+                _context.AuditLogs.Add(auditLog);
 
                 await _context.SaveChangesAsync();
 
-                // Update Reason with the generated AuditId
-                leaveEntitlement.AuditId = reason.AuditId;
+                // Update Audit Id with the generated AuditId
+                leaveEntitlement.AuditId = auditLog.AuditId;
                 _context.LeaveEntitlements.Update(leaveEntitlement);
                 await _context.SaveChangesAsync();
 

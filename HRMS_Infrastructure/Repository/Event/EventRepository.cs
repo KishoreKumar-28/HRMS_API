@@ -74,6 +74,16 @@ namespace HRMS_Infrastructure.Repository.Event
             .ToListAsync(ct);
         }
 
+        public async Task<VwWhatsNew?> GetEventByUserAsync(int userId, string section, Guid companyId, CancellationToken ct = default)
+        {
+            return await _context.Set<VwWhatsNew>()
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.UserId == userId
+                                       && x.Section == section
+                                       && x.CompanyId == companyId, ct);
+        }
+
+
         // what's new you leave report 
         public async Task<List<WhatsNewLeaveReportDto>> GetLeaveReportByUserAsync(int userId, CancellationToken ct = default)
         {

@@ -1,0 +1,88 @@
+--------------------------------------------------
+Test Method : PunchFlow_ShouldPass_CheckIn
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-30 12:08:24
+Input Data  : {"LocationId":null,"Latitude":null,"Longitude":null,"IpAddress":null,"Notes":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : PunchFlow_ShouldPass_CheckIn
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-30 12:15:10
+Input Data  : {"LocationId":null,"Latitude":null,"Longitude":null,"IpAddress":null,"Notes":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : PunchFlow_ShouldPass_BreakOut
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-30 12:15:11
+Input Data  : {"LocationId":null,"Latitude":null,"Longitude":null,"IpAddress":null,"Notes":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : PunchFlow_ShouldPass_BreakIn
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-30 12:15:11
+Input Data  : {"LocationId":null,"Latitude":null,"Longitude":null,"IpAddress":null,"Notes":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : PunchFlow_ShouldPass_CheckIn
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-30 12:20:36
+Input Data  : {"LocationId":null,"Latitude":null,"Longitude":null,"IpAddress":null,"Notes":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : PunchFlow_ShouldPass_BreakOut
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-30 12:20:36
+Input Data  : {"LocationId":null,"Latitude":null,"Longitude":null,"IpAddress":null,"Notes":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : PunchFlow_ShouldPass_BreakIn
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-30 12:20:36
+Input Data  : {"LocationId":null,"Latitude":null,"Longitude":null,"IpAddress":null,"Notes":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : PunchFlow_ShouldPass_CheckIn
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-30 12:32:48
+Input Data  : {"LocationId":null,"Latitude":null,"Longitude":null,"IpAddress":null,"Notes":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : PunchFlow_ShouldPass_BreakOut
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-30 12:32:48
+Input Data  : {"LocationId":null,"Latitude":null,"Longitude":null,"IpAddress":null,"Notes":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : PunchFlow_ShouldPass_BreakIn
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-30 12:32:49
+Input Data  : {"LocationId":null,"Latitude":null,"Longitude":null,"IpAddress":null,"Notes":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : PunchFlow_ShouldPass_CheckOut
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-09-30 12:32:50
+Input Data  : {"LocationId":null,"Latitude":null,"Longitude":null,"IpAddress":null,"Notes":null}
+--------------------------------------------------
+

@@ -112,6 +112,8 @@ using Microsoft.AspNetCore.Authorization;
 using HRMS_Infrastructure.Interfaces.EmployeeOffboard;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using HRMS_Application.Interfaces.Approvals;
+using HRMS_Application.Services.Approvals;
 
 namespace HRMS_API.Extensions
 {
@@ -262,8 +264,19 @@ namespace HRMS_API.Extensions
             services.AddScoped<IProfileCompletionService, ProfileCompletionService>();
             services.AddScoped<IOffboardTaskRepository, OffboardTaskRepository>();
             services.AddScoped<IOffboardTaskService, OffboardTaskService>();
-            services.AddScoped<ILeaveEmailService, LeaveEmailService>();       
+            services.AddScoped<ILeaveEmailService, LeaveEmailService>();
+            services.AddHostedService<LeaveBackgroundService>();
 
+
+            services.AddScoped<IEventsOptionService, EventsOptionService>();
+            services.AddScoped<IEventsOptionRepository, EventsOptionRepository>();
+            services.AddScoped<IEventTemplateRepository, EventTemplateRepository>();
+            services.AddScoped<IEventTemplateService, EventTemplateService>();
+
+            services.AddScoped<IEventGreetingRepository, EventGreetingRepository>();
+            services.AddScoped<IEventGreetingService, EventGreetingService>();
+            services.AddScoped<ILeaveEmailService, LeaveEmailService>();       
+            services.AddScoped<IUserManagementApprovals, UserManagementApprovalServices>();
             return services;
         }
 

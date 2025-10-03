@@ -36,6 +36,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 .Include(p => p.Role)
                 .Include(p => p.Designation)
                 .Include(p => p.Status) 
+                .Include(p => p.User)
                 .AsQueryable();
 
             if (userId.HasValue)
@@ -83,6 +84,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             _context.EmployeeFamilies.Update(entity);
             await _context.SaveChangesAsync(ct);
         }
+
         public async Task UpdatePreviousEmploymentStatus(
     int employmentId,
     int statusId,
@@ -113,6 +115,15 @@ namespace HRMS_Infrastructure.Repository.UserManagement
         public async Task<Status?> GetStatusByAction(string action, CancellationToken cancellationToken)
         {
             return await _context.Statuses.FirstOrDefaultAsync(s => s.StatusAction == action, cancellationToken);
+        }
+        public async Task<List<PreviousEmployment>> GetByUserIdAsync(int userId, CancellationToken ct)
+        {
+            return await _context.PreviousEmployments
+                .Include(p => p.Role)
+                .Include(p => p.Designation)
+                .Where(p => p.UserId == userId && p.IsActive == true)
+                .OrderBy(p => p.FromDate)
+                .ToListAsync(ct);
         }
     }
 }

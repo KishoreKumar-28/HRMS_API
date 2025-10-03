@@ -6,6 +6,7 @@ using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Audit;
+using HRMS_Infrastructure.Interfaces.Masters;
 using HRMS_Infrastructure.Interfaces.StatusRepo;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using HRMS_Infrastructure.Repository.Audit;
@@ -21,11 +22,13 @@ namespace HRMS_Application.Services.UserManagement
         private readonly IMembership _membership;
         private readonly IAuditRepository _audit;
         private readonly IStatusRepository _statusRepository;
-        public MembershipService(IMembership membership, IAuditRepository audit, IStatusRepository statusRepository)
+        private readonly IMasterRepo _masterRepo;
+        public MembershipService(IMembership membership, IAuditRepository audit, IStatusRepository statusRepository,IMasterRepo masterRepo)
         {
             _membership = membership;
             _audit = audit;
             _statusRepository = statusRepository;
+            _masterRepo = masterRepo;
         }
 
         public async Task<IEnumerable<MembershipDto>> GetMembershipListAsync(
@@ -370,6 +373,29 @@ namespace HRMS_Application.Services.UserManagement
 
             AppLogger.Info($"Membership.UpdateMembershipStatus | Id={membershipId} Status={statusId} User={userId}");
             return true;
+        }
+
+        public async Task<List<PendingApprovalDto>> GetPendingMembershipsAsync(CancellationToken ct = default)
+        {
+            var statusObj = await _statusRepository.GetStatusByAction("Pending", ct);
+            var checkListObj = await _masterRepo.GetApproveCheckListByAction("Membership", ct);
+            var pendingList = await _membership.GetMembershipDataQueryable(null, null, null, null)
+                .Where(l => l.StatusId == statusObj.StatusId)
+                .OrderByDescending(l => l.MembershipId)
+                .ToListAsync(ct);
+
+            return pendingList.Select(l => new PendingApprovalDto
+            {
+                RecordId = l.MembershipId,
+                CreatedDate = (DateTime)l.CreatedAt,
+                ChecklistId = checkListObj.ApproveCheckListId,
+                ChecklistName = checkListObj.CheckListName,
+                UserId = (int)l.UserId,
+                EmployeeCode = l.User?.EmployeeCode ?? string.Empty,
+                EmployeeName = l.User?.UserName ?? string.Empty,
+                StatusId = (int)l.StatusId,
+                StatusName = l.StatusNavigation?.StatusAction ?? string.Empty
+            }).ToList();
         }
     }
 }

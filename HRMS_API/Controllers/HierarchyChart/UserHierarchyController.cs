@@ -1,4 +1,5 @@
 ﻿using HRMS_Application.Interfaces.HierarchyChart;
+using HRMS_Domain.Models.DTOs.HierarchyChart;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -77,6 +78,19 @@ namespace HRMS_API.Controllers.HierarchyChart
                 return NotFound($"No teams or users found for userId={userId}");
 
             return Ok(result);
+        }
+        /// <summary>
+        /// Gets all users, optionally filtered by department.
+        /// </summary>
+        /// <param name="departmentId">Optional departmentId to filter users.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>List of UserCardDto</returns>
+        [HttpGet("all")]
+        public async Task<List<UserCardDto>> GetAllUsersAsync(
+            [FromQuery] int? departmentId = null,
+            CancellationToken ct = default)
+        {
+            return await _userHierarchyService.GetAllUsersAsync(departmentId, ct);
         }
     }
 }
