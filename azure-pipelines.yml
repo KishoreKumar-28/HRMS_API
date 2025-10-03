@@ -162,7 +162,6 @@ stages:
     - job: Build
       displayName: 'Build and Publish'
       steps:
-        # Install .NET 9.0 SDK
         - task: UseDotNet@2
           displayName: 'Install .NET 9 SDK'
           inputs:
@@ -170,7 +169,7 @@ stages:
             version: '$(dotnetVersion)'
 
         - task: DotNetCoreCLI@2
-          displayName: 'Restore Dependencies (excluding HRMS_UnitTests)'
+          displayName: 'Restore Dependencies'
           inputs:
             command: 'restore'
             projects: |
@@ -178,7 +177,7 @@ stages:
               !**/HRMS_UnitTests/*.csproj
 
         - task: DotNetCoreCLI@2
-          displayName: 'Build Solution (excluding HRMS_UnitTests)'
+          displayName: 'Build Solution'
           inputs:
             command: 'build'
             projects: |
@@ -186,9 +185,8 @@ stages:
               !**/HRMS_UnitTests/*.csproj
             arguments: '--configuration $(buildConfiguration)'
 
-        # Optional — run tests except HRMS_UnitTests
         - task: DotNetCoreCLI@2
-          displayName: 'Run Tests (excluding HRMS_UnitTests)'
+          displayName: 'Run Tests'
           inputs:
             command: 'test'
             projects: |
@@ -196,21 +194,20 @@ stages:
               !**/HRMS_UnitTests/*.csproj
             arguments: '--configuration $(buildConfiguration) --collect "Code Coverage"'
 
-        # ✅ Explicit publish of your API project (replace path if needed)
         - task: DotNetCoreCLI@2
           displayName: 'Publish HRMS_API Project'
           inputs:
             command: 'publish'
-            projects: '**/HRMS_API.csproj'
+            projects: '**/HRMS_API.csproj'   # 👈 Adjust path to your API project
             arguments: '--configuration $(buildConfiguration) --output $(Build.ArtifactStagingDirectory)/publish_output'
 
-        # Zip ONLY the contents of publish_output folder
         - task: PowerShell@2
           displayName: 'Create ZIP of Published Build'
           inputs:
             targetType: 'inline'
             pwsh: false
             script: |
+              $ErrorActionPreference = "Stop"
               $source = "$(Build.ArtifactStagingDirectory)/publish_output/*"
               $destination = "$(Build.ArtifactStagingDirectory)/s.zip"
               if (Test-Path $destination) { Remove-Item $destination -Force }
@@ -252,6 +249,7 @@ stages:
                   targetType: 'inline'
                   pwsh: false
                   script: |
+                    $ErrorActionPreference = "Stop"
                     Write-Output "=== 🚀 Starting Deployment ==="
                     
                     $zipFilePath = "$(Pipeline.Workspace)\drop\s.zip"
@@ -260,8 +258,7 @@ stages:
 
                     Write-Output "Looking for ZIP at: $zipFilePath"
                     if (!(Test-Path $zipFilePath)) {
-                      Write-Error "❌ ZIP file not found at $zipFilePath"
-                      exit 1
+                      throw "❌ ZIP file not found at $zipFilePath"
                     }
 
                     if (Test-Path $stagingPath) {
@@ -291,14 +288,12 @@ stages:
                     Get-ChildItem -Path $stagingPath -Recurse | Select-Object FullName
 
                     if (!(Test-Path "${stagingPath}\web.config")) {
-                      Write-Error "❌ web.config missing in staging! Build may have failed."
-                      exit 1
+                      throw "❌ web.config missing in staging! Build may have failed."
                     }
 
                     $dll = Get-ChildItem -Path $stagingPath -Filter "HRMS*.dll" -Recurse | Select-Object -First 1
                     if (!$dll) {
-                      Write-Error "❌ HRMS DLL missing in staging! Build may have failed."
-                      exit 1
+                      throw "❌ HRMS DLL missing in staging! Build may have failed."
                     }
 
                     Write-Output "Stopping IIS..."
