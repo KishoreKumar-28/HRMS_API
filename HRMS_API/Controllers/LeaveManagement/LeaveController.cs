@@ -1,9 +1,11 @@
 ﻿using HRMS_Application.Interfaces.LeaveManagement;
+using HRMS_Domain.Configuration;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace HRMS_API.Controllers.LeaveManagement
 {
@@ -17,16 +19,19 @@ namespace HRMS_API.Controllers.LeaveManagement
     {
         private readonly ILeaveManagerService _leaveManagerService;
         private readonly CurrentUserAccessor _user;
+        private readonly PermissionSettings _permissions;
 
         /// <summary>
         /// Initializes a new instance of the LeaveController class.
         /// </summary>
         /// <param name="leaveManagerService">Service for managing leave.</param>
         /// <param name="user">API User.</param>
-        public LeaveController(ILeaveManagerService leaveManagerService, CurrentUserAccessor user)
+        /// <param name="permissions">Configured permission settings.</param>
+        public LeaveController(ILeaveManagerService leaveManagerService, CurrentUserAccessor user, IOptions<PermissionSettings> permissions)
         {
             _leaveManagerService = leaveManagerService;
             _user = user;
+            _permissions = permissions.Value;
         }
 
         /// <summary>
@@ -53,14 +58,19 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// </summary>
         /// <returns>HTTP 200</returns>
         [HttpPost("apply")]
-        public async Task<IActionResult> ApplyLeave([FromBody] ApplyLeaveRequest applyLeaveRequest)
+        public async Task<IActionResult> ApplyLeave([FromBody] ApplyLeaveRequest applyLeaveRequest, CancellationToken ct)
         {
+
+            var userId = _user.UserIdInt();
+            var canApply = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ApplyLeave, ct);
+
+            if (!canApply)
+                return Forbid();
+
             if (applyLeaveRequest == null)
             {
                 return BadRequest("ApplyLeaveRequest cannot be null.");
             }
-
-            var userId = _user.UserIdInt();
 
             var result = await _leaveManagerService.ApplyLeave(applyLeaveRequest, userId);
 
@@ -73,9 +83,14 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <param name="id">Leave Transaction Id.</param>
         /// <returns>HTTP 200</returns>
         [HttpPost("{id}/approve")]
-        public async Task<IActionResult> ApproveLeave(long id)
+        public async Task<IActionResult> ApproveLeave(long id, CancellationToken ct)
         {
             int userId = _user.UserIdInt();
+
+            var canApprove = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ApproveLeave, ct);
+
+            if (!canApprove)
+                return Forbid();
 
             await _leaveManagerService.ApproveLeave(id, userId);
             return Ok();

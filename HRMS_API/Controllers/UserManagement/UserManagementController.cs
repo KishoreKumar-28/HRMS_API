@@ -286,6 +286,7 @@ namespace HRMS_API.Controllers.UserManagement
             var result = await _userManagementService.GetEmployeeEducationDetailsAsync(userId, ct);
             return Ok(result);
         }
+
         [HttpGet("{userId:int}/portfolio")]
         public async Task<IActionResult> GetPortfolio(int userId, CancellationToken ct)
         {

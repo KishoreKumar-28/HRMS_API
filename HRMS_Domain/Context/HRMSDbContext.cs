@@ -2141,7 +2141,6 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.BillNo).HasMaxLength(50);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.Description).HasMaxLength(500);
-            entity.Property(e => e.DocumentUrl).HasMaxLength(500);
             entity.Property(e => e.Status)
                 .HasMaxLength(50)
                 .HasDefaultValueSql("'Pending'::character varying");
@@ -2165,11 +2164,6 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.MobileBillReimbursementEditedByNavigations)
                 .HasForeignKey(d => d.EditedBy)
                 .HasConstraintName("fk_reimbursement_editedby");
-
-            entity.HasOne(d => d.StatusNavigation).WithMany(p => p.MobileBillReimbursements)
-                .HasForeignKey(d => d.StatusId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_reimbursement_status");
 
             entity.HasOne(d => d.User).WithMany(p => p.MobileBillReimbursementUsers)
                 .HasForeignKey(d => d.UserId)
