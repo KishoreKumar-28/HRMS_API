@@ -202,7 +202,7 @@ stages:
         publishWebProjects: true
         arguments: '--configuration $(buildConfiguration) --output $(Build.ArtifactStagingDirectory)/publish'
 
-    # Zip ONLY the contents of publish folder (no nested publish folder inside)
+    # Zip ONLY the contents of publish folder
     - task: PowerShell@2
       displayName: 'Create ZIP of Published Build'
       inputs:
@@ -270,8 +270,19 @@ stages:
                 Add-Type -AssemblyName System.IO.Compression.FileSystem
                 [System.IO.Compression.ZipFile]::ExtractToDirectory($zipFilePath, $extractPath, $true) # allow overwrite
 
-                Write-Host "Deployment files in $extractPath:"
+                Write-Host "Deployment files in ${extractPath}:"
                 Get-ChildItem -Path $extractPath -Recurse
+
+                # ✅ Sanity check: ensure key files exist
+                if (!(Test-Path "${extractPath}\web.config")) {
+                  Write-Warning "web.config is missing from deployment output!"
+                }
+                $dll = Get-ChildItem -Path $extractPath -Filter "HRMS*.dll" -Recurse | Select-Object -First 1
+                if (!$dll) {
+                  Write-Warning "HRMS DLL not found in deployment output!"
+                } else {
+                  Write-Host "Found main DLL: $($dll.FullName)"
+                }
 
                 Write-Host "Starting IIS..."
                 Start-Service -Name W3SVC
