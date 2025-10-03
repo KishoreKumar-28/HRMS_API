@@ -9,6 +9,7 @@ using HRMS_Infrastructure.Interfaces.Audit;
 
 using HRMS_Infrastructure.Interfaces.UserManagement.IdentificationDetail;
 using System.Text.Json;
+using System.Xml;
 
 namespace HRMS_Application.Services.UserManagement.Identification
 {
@@ -31,9 +32,11 @@ namespace HRMS_Application.Services.UserManagement.Identification
             {
                 UserId = dto.UserId,
                 PanNo = dto.PanNo,
+                PanFileUrl=dto.PanFileUrl,
                 NameAsPerPanNo = dto.NameAsPerPanNo,
                 PanFileName = dto.PanFileName,
                 AadharNo = dto.AadharNo,
+                AadharFileUrl=dto.AadharFileUrl,
                 NameAsPerAadhar = dto.NameAsPerAadhar,
                 AadharFileName = dto.AadharFileName,
                 Pfno = dto.Pfno,
@@ -73,6 +76,8 @@ namespace HRMS_Application.Services.UserManagement.Identification
                 entity.NameAsPerAadhar,
                 entity.AadharFileName,
                 entity.Pfno,
+                entity.PanFileUrl,
+                entity.AadharFileUrl,
                 entity.Esino,
                 entity.ElectionCardNo,
                 entity.RationCardNo,
@@ -88,6 +93,8 @@ namespace HRMS_Application.Services.UserManagement.Identification
             entity.NameAsPerPanNo = dto.NameAsPerPanNo;
             entity.PanFileName = dto.PanFileName;
             entity.AadharNo = dto.AadharNo;
+            entity.AadharFileUrl = dto.AadharFileUrl;
+            entity.PanFileUrl = dto.PanFileUrl;
             entity.NameAsPerAadhar = dto.NameAsPerAadhar;
             entity.AadharFileName = dto.AadharFileName;
             entity.Pfno = dto.Pfno;
@@ -111,6 +118,8 @@ namespace HRMS_Application.Services.UserManagement.Identification
                 entity.AadharNo,
                 entity.NameAsPerAadhar,
                 entity.AadharFileName,
+                entity.PanFileUrl,
+                entity.AadharFileUrl,
                 entity.Pfno,
                 entity.Esino,
                 entity.ElectionCardNo,
@@ -159,6 +168,8 @@ namespace HRMS_Application.Services.UserManagement.Identification
                 entity.AadharFileName,
                 entity.Pfno,
                 entity.Esino,
+                entity.PanFileUrl,
+                entity.AadharFileUrl,
                 entity.ElectionCardNo,
                 entity.RationCardNo,
                 entity.NationalPopulationRegister,
@@ -188,6 +199,8 @@ namespace HRMS_Application.Services.UserManagement.Identification
                 entity.AadharFileName,
                 entity.Pfno,
                 entity.Esino,
+                entity.PanFileUrl,
+                entity.AadharFileUrl,
                 entity.ElectionCardNo,
                 entity.RationCardNo,
                 entity.NationalPopulationRegister,
@@ -247,6 +260,8 @@ namespace HRMS_Application.Services.UserManagement.Identification
                 IdentificationId = d.IdentificationId,
                 UserId = d.UserId,
                 PanNo = d.PanNo,
+                PanFileUrl=d.PanFileUrl,
+                AadharFileUrl=d.AadharFileUrl,
                 NameAsPerPanNo = d.NameAsPerPanNo,
                 PanFileName = d.PanFileName,
                 AadharNo = d.AadharNo,
