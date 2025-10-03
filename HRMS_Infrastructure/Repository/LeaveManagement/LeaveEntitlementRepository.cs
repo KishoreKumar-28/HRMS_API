@@ -29,7 +29,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     TotalAllocated = leaveEntitlementDto.TotalAllocated,
                     MonthAllocation = leaveEntitlementDto.MonthAllocation,
                     Year = leaveEntitlementDto.Year,
-                    LastCreditedMonth = DateTime.UtcNow.Month.ToString(), // Current Month 
+                    LastCreditedMonth = (short)DateTime.UtcNow.Month, // Current Month 
                     TotalUsed = leaveEntitlementDto.TotalUsed,
                     Balance = leaveEntitlementDto.Balance,
                     IsExpired = leaveEntitlementDto.IsExpired,
