@@ -50,8 +50,6 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             return role;
         }
-
-
         public async Task UpdateRoleAsync(Role role, CancellationToken ct = default)
         {
             _context.Roles.Update(role);
@@ -361,6 +359,18 @@ namespace HRMS_Infrastructure.Repository.Masters
             await _context.Set<Shift>().AddAsync(shift, ct);
             await _context.SaveChangesAsync(ct);
             return shift;
+        }
+        public async Task<IEnumerable<Shift>> GetShiftsAsync(int? shiftId, string shiftName, CancellationToken ct = default)
+        {
+            var query = _context.Shifts.AsQueryable();
+
+            if (shiftId.HasValue)
+                query = query.Where(s => s.ShiftId == shiftId.Value);
+
+            if (!string.IsNullOrEmpty(shiftName))
+                query = query.Where(s => s.ShiftName == shiftName);
+
+            return await query.ToListAsync(ct);
         }
 
         public async Task UpdateShiftAsync(Shift shift, CancellationToken ct = default)

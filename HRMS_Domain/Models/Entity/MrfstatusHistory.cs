@@ -7,8 +7,6 @@ public partial class MrfstatusHistory
 {
     public int HistoryId { get; set; }
 
-    public int Mrfid { get; set; }
-
     public int StatusId { get; set; }
 
     public int? ApprovedBy { get; set; }
@@ -27,13 +25,15 @@ public partial class MrfstatusHistory
 
     public bool IsActive { get; set; }
 
-    public virtual User ApprovedByNavigation { get; set; } = null!;
+    public int? Mrfid { get; set; }
+
+    public virtual User? ApprovedByNavigation { get; set; }
 
     public virtual User CreatedByNavigation { get; set; } = null!;
 
     public virtual User? EditedByNavigation { get; set; }
 
-    public virtual Mrfmaster Mrf { get; set; } = null!;
+    public virtual Mrfmaster? Mrf { get; set; }
 
     public virtual Status Status { get; set; } = null!;
 }
