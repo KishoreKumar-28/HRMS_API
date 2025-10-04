@@ -6,6 +6,7 @@ using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Audit;
+using HRMS_Infrastructure.Interfaces.Masters;
 using HRMS_Infrastructure.Interfaces.StatusRepo;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using Microsoft.EntityFrameworkCore;
@@ -18,11 +19,13 @@ namespace HRMS_Application.Services.UserManagement
         private readonly ILanguageData _languageDataRepo;
         private readonly IAuditRepository _auditRepository;
         private readonly IStatusRepository _statusRepository;
-        public LanguageDataService(ILanguageData languageDataRepo, IAuditRepository auditRepository, IStatusRepository statusRepository)
+        private readonly IMasterRepo _masterRepo;
+        public LanguageDataService(ILanguageData languageDataRepo, IAuditRepository auditRepository, IStatusRepository statusRepository,IMasterRepo masterRepo)
         {
             _languageDataRepo = languageDataRepo;
             _auditRepository = auditRepository;
             _statusRepository = statusRepository;
+            _masterRepo = masterRepo;
         }
 
         public async Task<PagedResult<LanguageDataDto>> GetLanguageDataListAsync(
@@ -359,6 +362,28 @@ namespace HRMS_Application.Services.UserManagement
 
             AppLogger.Info($"LanguageData.UpdateLanguageDataStatus | Id={languageDataId} Status={statusId} User={userId}");
             return true;
+        }
+        public async Task<List<PendingApprovalDto>> GetPendingLanguageDataAsync(CancellationToken ct = default)
+        {
+            var statusObj = await _statusRepository.GetStatusByAction("Pending", ct);
+            var checkListObj = await _masterRepo.GetApproveCheckListByAction("Language Skills", ct);
+            var pendingList = await _languageDataRepo.GetLanguageDataQueryable(null, null, null, null)
+                .Where(l => l.StatusId == statusObj.StatusId)
+                .OrderByDescending(l => l.LanguageDataId)
+                .ToListAsync(ct);
+
+            return pendingList.Select(l => new PendingApprovalDto
+            {
+                RecordId = l.LanguageDataId,
+                CreatedDate = (DateTime)l.CreatedAt,
+                ChecklistId = checkListObj.ApproveCheckListId, 
+                ChecklistName = checkListObj.CheckListName,
+                UserId = l.UserId,
+                EmployeeCode = l.User?.EmployeeCode ?? string.Empty,
+                EmployeeName = l.User?.UserName ?? string.Empty,
+                StatusId = (int)l.StatusId,
+                StatusName = l.Status?.StatusAction ?? string.Empty
+            }).ToList();
         }
 
     }

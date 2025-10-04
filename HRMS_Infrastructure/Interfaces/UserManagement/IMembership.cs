@@ -18,5 +18,6 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
         IQueryable<Membership> GetMembershipDataQueryable(string? searchText = null, int? userId = null, int? membershipId = null, bool? isActive = null);
         Task<IEnumerable<Membership>> GetByUserIdAsync(int userId, CancellationToken ct = default);
         Task<int> SaveChangesAsync(CancellationToken ct = default);
+        IQueryable<Membership> GetPendingLanguageDataQueryable();
     }
 }

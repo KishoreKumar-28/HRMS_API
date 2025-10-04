@@ -544,7 +544,13 @@ namespace HRMS_Application.Services.UserManagement
                 UserName = user.UserName,
                 EmployeeCode = user.EmployeeCode,
                 Email = user.Email,
-
+                Branch=user.Branch?.BranchName,
+                CompanyName= user.Company?.Name,
+                Designation = user.Designation?.DesignationName,
+                Department = user.Department?.DepartmentName,
+                Team = user.Team?.TeamName,
+                Role=user.Role?.RoleName,
+                ProfileImage = user.ProfileImage,
                 PersonalData = personalList?
                     .Where(p => p.IsActive == true)
                     .OrderByDescending(p => p.EditedAt ?? p.CreatedAt)

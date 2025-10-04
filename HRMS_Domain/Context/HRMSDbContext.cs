@@ -1,7 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
 
 namespace HRMS_Domain.Context;
 
@@ -11,7 +12,7 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
-
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
@@ -208,6 +209,7 @@ public partial class HRMSDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -1683,6 +1685,7 @@ public partial class HRMSDbContext : DbContext
             entity.HasKey(e => e.IdentificationId).HasName("IdentificationDetails_pkey");
 
             entity.Property(e => e.AadharFileName).HasMaxLength(255);
+            entity.Property(e => e.AadharFileUrl).HasMaxLength(500);
             entity.Property(e => e.AadharNo).HasMaxLength(20);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.ElectionCardNo).HasMaxLength(50);
@@ -1694,6 +1697,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.NameAsPerPanNo).HasMaxLength(255);
             entity.Property(e => e.NationalPopulationRegister).HasMaxLength(50);
             entity.Property(e => e.PanFileName).HasMaxLength(255);
+            entity.Property(e => e.PanFileUrl).HasMaxLength(500);
             entity.Property(e => e.PanNo).HasMaxLength(20);
             entity.Property(e => e.Pfno)
                 .HasMaxLength(50)
@@ -1714,7 +1718,6 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_IdentificationDetails_User");
         });
-
         modelBuilder.Entity<Interview>(entity =>
         {
             entity.HasKey(e => e.InterviewId).HasName("Interview_pkey");
@@ -2216,7 +2219,6 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasOne(d => d.ApprovedByNavigation).WithMany(p => p.MrfstatusHistoryApprovedByNavigations)
                 .HasForeignKey(d => d.ApprovedBy)
-                .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("MRFStatusHistory_ApprovedBy_fkey");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.MrfstatusHistoryCreatedByNavigations)
@@ -2230,7 +2232,8 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasOne(d => d.Mrf).WithMany(p => p.MrfstatusHistories)
                 .HasForeignKey(d => d.Mrfid)
-                .HasConstraintName("MRFStatusHistory_MRFId_fkey");
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_mrfstatushistory_mrf");
 
             entity.HasOne(d => d.Status).WithMany(p => p.MrfstatusHistories)
                 .HasForeignKey(d => d.StatusId)

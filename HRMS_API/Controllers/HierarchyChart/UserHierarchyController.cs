@@ -1,4 +1,5 @@
 ﻿using HRMS_Application.Interfaces.HierarchyChart;
+using HRMS_Domain.Models.DTOs.HierarchyChart;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -43,6 +44,20 @@ namespace HRMS_API.Controllers.HierarchyChart
             return Ok(result);
         }
         /// <summary>
+        /// Get user hierarchy for the given userId (user and their direct reports).
+        /// </summary>
+        [HttpGet("{userId}")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> GetUserHierarchy(int userId, CancellationToken ct)
+        {
+            var hierarchy = await _userHierarchyService.GetHierarchyAsync(userId, ct);
+            if (hierarchy == null)
+                return NotFound($"User hierarchy not found for userId={userId}");
+
+            return Ok(hierarchy);
+        }
+        /// <summary>
         /// Gets all users under the given user's manager, grouped team-wise.
         /// If the given user is also a manager, their own team reports are included too.
         /// </summary>
@@ -63,6 +78,19 @@ namespace HRMS_API.Controllers.HierarchyChart
                 return NotFound($"No teams or users found for userId={userId}");
 
             return Ok(result);
+        }
+        /// <summary>
+        /// Gets all users, optionally filtered by department.
+        /// </summary>
+        /// <param name="departmentId">Optional departmentId to filter users.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>List of UserCardDto</returns>
+        [HttpGet("all")]
+        public async Task<List<UserCardDto>> GetAllUsersAsync(
+            [FromQuery] int? departmentId = null,
+            CancellationToken ct = default)
+        {
+            return await _userHierarchyService.GetAllUsersAsync(departmentId, ct);
         }
     }
 }

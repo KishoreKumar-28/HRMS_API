@@ -1,5 +1,6 @@
 ﻿using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.HierarchyChart;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.HierarchyChart;
 using Microsoft.EntityFrameworkCore;
@@ -90,5 +91,53 @@ namespace HRMS_Infrastructure.Repository.HierarchyChart
                 .Where(u => u.ReportingTo == managerId)
                 .ToListAsync(ct);
         }
+
+        public async Task<List<UserCardDto>> GetAllUsersAsync(int? departmentId = null, CancellationToken ct = default)
+        {
+            var query = _hRMSDbContext.Users
+                .Include(u => u.Department)
+                .Include(u => u.Team)
+                .Include(u => u.Designation)
+                .Include(u => u.ContactAddressUsers).ThenInclude(ca => ca.Country)
+                .AsQueryable();
+
+            if (departmentId.HasValue)
+                query = query.Where(u => u.DepartmentId == departmentId.Value);
+
+            var users = await query.ToListAsync(ct);
+
+            return users.Select(u => new UserCardDto
+            {
+                UserId = u.UserId,
+                UserName = u.UserName,
+                EmployeeCode = u.EmployeeCode,
+                DepartmentName = u.Department?.DepartmentName,
+                TeamName = u.Team?.TeamName,
+                DesignationName = u.Designation?.DesignationName,
+                Country = u.ContactAddressUsers != null
+            ? u.ContactAddressUsers.FirstOrDefault()?.Country?.CountryName ?? "N/A"
+            : "N/A",
+                YearsOfExperience = u.JoiningDate.HasValue
+    ? GetYearsOfExperience(u.JoiningDate.Value.ToDateTime(TimeOnly.MinValue))
+    : "N/A",
+               ProfilePictureUrl = u.ProfileImage
+            }).ToList();
+        }
+
+        private string GetYearsOfExperience(DateTime joiningDate)
+        {
+            var today = DateTime.UtcNow;
+            var totalMonths = ((today.Year - joiningDate.Year) * 12) + today.Month - joiningDate.Month;
+
+          
+            if (today.Day < joiningDate.Day)
+                totalMonths--;
+
+            var years = totalMonths / 12;
+            var months = totalMonths % 12;
+
+            return $"{years}.{months} years";
+        }
+
     }
 }
