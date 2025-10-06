@@ -2,6 +2,7 @@
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Cryptography.Xml;
 
 namespace HRMS_Infrastructure.Repository.UserManagement
 {
@@ -96,7 +97,43 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                             && !string.IsNullOrEmpty(u.ProfileImage))
                 .FirstOrDefaultAsync(ct);
         }
-
+        public async Task<PassportDatum?> GetPassportDetailsAsync(int userId, CancellationToken ct = default)
+        {
+            return await _context.PassportData
+                .Where(m => m.UserId == userId && m.IsActive == true)
+                .FirstOrDefaultAsync(ct);
+        }
+        public async Task<DrivingDatum?> GetDrivingDataDetailsAsync(int userId, CancellationToken ct = default)
+        {
+            return await _context.DrivingData
+                .Where(m => m.UserId == userId && m.IsActive == true)
+                .FirstOrDefaultAsync(ct);
+        }
+        public async Task<Membership?> GetMembershipDetailsAsync(int userId, CancellationToken ct = default)
+        {
+            return await _context.Memberships
+                .Where(m => m.UserId == userId && m.IsActive == true)
+                .FirstOrDefaultAsync(ct);
+        }
+        public async Task<EmployeeOtherCourse?> GetEmployeeOtherCourseAsync(int userId, CancellationToken ct = default)
+        {
+            return await _context.EmployeeOtherCourses
+                .Where(m => m.UserId == userId && m.IsActive == true)
+                .FirstOrDefaultAsync(ct);
+        }
+        public async Task<CertificationCourse?> GetCertificationCourse(int userId, CancellationToken ct = default)
+        {
+            return await _context.CertificationCourses
+                .Where(m => m.UserId == userId && m.IsActive == true)
+                .FirstOrDefaultAsync(ct);
+        }
+        public async Task<EmployeeAchievement?> GetEmployeeAcheievemnts(int userId, CancellationToken ct = default)
+        {
+            return await _context.EmployeeAchievements
+                .Where(m => m.UserId == userId && m.IsActive == true)
+                .FirstOrDefaultAsync(ct);
+        }
+        
     }
 
 
