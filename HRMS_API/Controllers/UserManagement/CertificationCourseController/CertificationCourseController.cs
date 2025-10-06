@@ -38,28 +38,40 @@ namespace HRMS_API.Controllers.CertificationCourseController
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> AddCertificate([FromBody] CertificationCourseDto dto, CancellationToken cancellationToken = default)
         {
-
-            var userId = _user.UserIdInt();
-            if (userId <= 0 || dto.UserId <= 0)
+            var tokenUserId = _user.UserIdInt();
+            if (tokenUserId <= 0)
             {
                 return Unauthorized("Invalid user information in token.");
-            }           
-            if(await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
+            }
+
+            if (dto.UserId <= 0)
             {
-                if(dto.UserId == userId)
+                return BadRequest("UserId is required in the request body.");
+            }
+
+            if (await _user.HasPermissionAsync(tokenUserId, _options.UserManagement.ViewOwn))
+            {
+                if (dto.UserId != tokenUserId)
                 {
-                    await _service.AddCertificationCourse(dto, userId);
-                }                
+                    return Forbid("You are not allowed to add certifications for other users.");
+                }
+
+                await _service.AddCertificationCourse(dto, tokenUserId);
             }
-            else if(await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
+            else if (await _user.HasPermissionAsync(tokenUserId, _options.UserManagement.ManageHr))
             {
-                await _service.AddCertificationCourse(dto, userId);
+                await _service.AddCertificationCourse(dto, tokenUserId);
             }
-                
+            else
+            {
+                return Forbid("You do not have permission to perform this action.");
+            }
+
             return StatusCode(StatusCodes.Status201Created);
         }
 
-        
+
+
         /// <summary>
         /// Update certificate by own User as well as Hr 
         /// </summary>

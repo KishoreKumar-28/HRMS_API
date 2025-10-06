@@ -60,7 +60,7 @@ namespace HRMS_Application.Services.Events
             if (eventsOptionsId <= 0 || string.IsNullOrWhiteSpace(eventOptionName))
                 throw new ValidationException("EventsOptionId and EventOptionName are required.");
 
-            var entity = await _repository.GetByIdAsync(eventsOptionsId, ct)
+            var entity = await _repository.GetByIdAsync(eventsOptionsId, companyId, ct)
                 ?? throw new KeyNotFoundException("EventsOption not found.");
 
             if (entity.CompanyId != companyId)
@@ -117,7 +117,7 @@ namespace HRMS_Application.Services.Events
         {
             if (eventsOptionId.HasValue && eventsOptionId.Value > 0)
             {
-                var entity = await _repository.GetByIdAsync(eventsOptionId.Value, ct);
+                var entity = await _repository.GetByIdAsync(eventsOptionId.Value, companyId, ct);
                 if (entity == null)
                     return Enumerable.Empty<EventsOptionGetDto>();
 
@@ -159,7 +159,7 @@ namespace HRMS_Application.Services.Events
             if (companyId == Guid.Empty || eventsOptionId <= 0)
                 throw new ValidationException("CompanyId and EventsOptionId are required.");
 
-            var entity = await _repository.GetByIdAsync(eventsOptionId, ct)
+            var entity = await _repository.GetByIdAsync(eventsOptionId, companyId, ct)
                 ?? throw new KeyNotFoundException("EventsOption not found.");
 
             if (entity.CompanyId != companyId)
