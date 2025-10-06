@@ -287,5 +287,34 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
             return (qualifications, otherCourses, certificationCourses);
         }
+
+
+        public async Task<List<(User User, string DepartmentName, short DepartmentId)>> GetUsersHierarchyAsync(
+            Guid companyId,
+            CancellationToken ct = default)
+        {
+            return await _hRMSDbContext.Users
+                .AsNoTracking()
+                .Include(u => u.Department)
+                .Include(u => u.Designation)
+                .Where(u => u.CompanyId == companyId && u.IsActive == true)
+                .Select(u => new ValueTuple<User, string, short>(
+                    new User
+                    {
+                        UserId = u.UserId,
+                        UserName = u.UserName,
+                        EmployeeCode = u.EmployeeCode,
+                        DesignationId = u.DesignationId,
+                        Designation = u.Designation,
+                        ReportingTo = u.ReportingTo,
+                        ProfileImage = u.ProfileImage,
+                        DepartmentId = u.DepartmentId
+                    },
+                    u.Department != null ? u.Department.DepartmentName : null,
+                    u.Department != null ? u.Department.DepartmentId : (short)0
+                ))
+                .ToListAsync(ct);
+        }
+
     }
 }
