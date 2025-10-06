@@ -30,6 +30,15 @@ namespace HRMS_Application.Services.LeaveManagement
 
         public async Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest, int createdBy)
         {
+            if (creditLeaveRequest == null)
+            {
+                throw new ArgumentNullException(nameof(creditLeaveRequest), "CreditLeaveRequest cannot be null.");
+            }
+            if (creditLeaveRequest.EmpId <= 0)
+            {
+                throw new ArgumentNullException("Invalid Employee ID.", nameof(creditLeaveRequest.EmpId));
+            }
+
             // 1. Fetch employee details using employeeId.
             var employee = await _userManagementService.GetUserListAsync(userId: creditLeaveRequest.EmpId);
             var employeeDetails = employee.FirstOrDefault() ?? throw new Exception("Employee not found");
@@ -45,17 +54,6 @@ namespace HRMS_Application.Services.LeaveManagement
                 throw new Exception("Employee type not found or not assigned");
             }
 
-            // Check if the employee already has all leave entitlements for the current year based on the leave policies associated.
-            var existingEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(
-                empId: employeeDetails.UserId,
-                year: (short)DateTime.UtcNow.Year
-            );
-
-            if (existingEntitlements != null && existingEntitlements.Any())
-            {
-                throw new Exception($"Employee already has leave entitlements for the year {DateTime.UtcNow.Year}");
-            }
-
             // Check if employee type has associated leave policies
             var leavePolicy = await _leavePolicyService.GetLeavePolicyAsync(empTypeId: employeeDetails.EmpTypeId.Value);
 
@@ -64,9 +62,20 @@ namespace HRMS_Application.Services.LeaveManagement
                 throw new Exception("No leave policies found for the employee type");
             }
 
+            // Check if the employee already has all leave entitlements for the current year based on the leave policies associated.
+            var existingEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(
+                empId: employeeDetails.UserId,
+                year: (short)DateTime.UtcNow.Year
+            );
+
             // 3. For Each Leave Policy for the EmployeeType Create or update leave entitlement records in the database.
             foreach (var policy in leavePolicy)
             {
+                if (existingEntitlements?.Any(e => e.LeaveTypeId == policy.LeaveTypeId && e.Year == DateTime.UtcNow.Year) == true)
+                {
+                    continue; 
+                }
+
                 // Create new entitlement
                 var newEntitlementDto = new LeaveEntitlementDto
                 {
@@ -75,19 +84,26 @@ namespace HRMS_Application.Services.LeaveManagement
                     LeaveTypeId = policy.LeaveTypeId,
                     Year = (short)DateTime.UtcNow.Year,
                     TotalAllocated = policy.YearlyLeaveLimit,
-                    TotalUsed = 0,
+                    MonthAllocation = policy.MonthlyCredit,
+                    LastCreditedMonth = (short)DateTime.UtcNow.Month,
+                    TotalUsed = 0.0m,
+                    Balance = policy.YearlyLeaveLimit + (policy.MonthlyCredit ?? 0.0m) - 0.0m,
+                    IsExpired = false,
+                    ExpiresOn = null,
+                    IsCarryForwardExpired = null,
+                    CarryForward = null,
+                    CarryForwardExpiry = null,
                     CreatedBy = createdBy,
                     CreatedAt = DateTime.UtcNow,
                     IsActive = true
                 };
+
                 await _leaveEntitlementService.CreateLeaveEntitlementAsync(newEntitlementDto);
             }
 
             // 4. Return the leave entitlement details
             var employeeEntitlement = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId: employeeDetails.UserId);
             return [.. employeeEntitlement];
-
-            // TODO: 5. Notify the employee about their updated leave entitlements
         }
 
         public async Task<LeaveValidationResult> ApplyLeave(ApplyLeaveRequest applyLeaveRequest, int createdBy)

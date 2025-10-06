@@ -6,13 +6,14 @@ using HRMS_Domain.Models.Request;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
-
+using Microsoft.AspNetCore.Authorization;
 namespace HRMS_API.Controllers.LeaveManagement
 {
     /// <summary>
     /// Controller for managing Leave.
     /// Provides endpoints to manage leave for employees.
     /// </summary>
+    [Authorize]
     [Route("api/[controller]")]
     [ApiController]
     public class LeaveController : ControllerBase
