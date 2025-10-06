@@ -190,6 +190,9 @@ namespace HRMS_Application.Services.Events
 
             var mapped = entities.Select(x => new WhatsNewDto
             {
+
+                EventsOptionId = x.EventsOptionId,
+                TemplateId = x.TemplateId,
                 Section = x.Section,
                 UserName = x.UserName,
                 ProfileImage = x.ProfileImage,
@@ -202,6 +205,7 @@ namespace HRMS_Application.Services.Events
                 .GroupBy(x => x.Section)
                 .ToDictionary(g => g.Key, g => g.ToList());
         }
+
         public async Task<WhatsNewDto?> GetWhatsNewByUserAsync(int userId, string section, Guid companyId, CancellationToken ct = default)
         {
             var entity = await _repo.GetEventByUserAsync(userId, section, companyId, ct);

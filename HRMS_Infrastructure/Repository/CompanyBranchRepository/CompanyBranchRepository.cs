@@ -69,7 +69,8 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchRepository
             var totalCount = await query.CountAsync();
 
             var branches = await query
-                .OrderBy(b => b.BranchName)
+                .OrderByDescending(c => c.CreatedAt)
+                .ThenByDescending(c => c.EditedAt)
                 .Skip((pageNo - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync();

@@ -31,10 +31,10 @@ namespace HRMS_Infrastructure.Repository.Event
             await _db.SaveChangesAsync(ct);
         }
 
-        public async Task<EventsOption?> GetByIdAsync(short id, CancellationToken ct = default)
+        public async Task<EventsOption?> GetByIdAsync(short id, Guid companyId, CancellationToken ct = default)
         {
             return await _db.EventsOptions.Include(e => e.CreatedByNavigation).Include(e => e.EditedByNavigation)
-                .FirstOrDefaultAsync(e => e.EventsOptionId == id && e.IsActive, ct);
+                .FirstOrDefaultAsync(e => e.EventsOptionId == id && e.CompanyId == companyId && e.IsActive, ct);
         }
 
         public async Task<List<EventsOption>> GetAllAsync(Guid companyId, CancellationToken ct = default)

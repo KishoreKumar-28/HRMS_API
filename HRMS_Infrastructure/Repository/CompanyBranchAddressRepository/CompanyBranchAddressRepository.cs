@@ -67,12 +67,13 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchAddressRepository
             }
 
             var totalCount = await query.CountAsync(cancellationToken);
-
+            
             var branchAddresses = await query
-                .OrderBy(ba => ba.BranchAddressId)
+                .OrderByDescending(c => c.CreatedAt)
+                .ThenByDescending(c => c.EditedAt)
                 .Skip((pageNo - 1) * pageSize)
                 .Take(pageSize)
-                .ToListAsync(cancellationToken);
+                .ToListAsync();
 
             return (branchAddresses, totalCount);
         }

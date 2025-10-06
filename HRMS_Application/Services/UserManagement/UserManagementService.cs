@@ -206,7 +206,7 @@ namespace HRMS_Application.Services.UserManagement
             };
 
             var userId = await _userManagement.AddAsync(user, ct);
-            var auditId = await _auditRepository.AddAsync(nameof(User), userId.ToString(), null, user, "Created new user", dto.CreatedBy.Value, ct);
+            var auditId = await _auditRepository.AddAsync(nameof(User), userId.ToString(), null, ToDto(user), "Created new user", dto.CreatedBy.Value, ct);
             user.ReasonId = auditId;
             await _userManagement.UpdateAsync(user, ct);
             return true;
@@ -238,10 +238,10 @@ namespace HRMS_Application.Services.UserManagement
             user.UserName = normalizedUserName;
             user.Email = normalizedEmail;
             user.EmployeeCode = normalizedEmployeeCode;
-            if (!string.IsNullOrWhiteSpace(dto.Password))
-            {
-                user.Password = BCrypt.Net.BCrypt.HashPassword(dto.Password);
-            }
+            //if (!string.IsNullOrWhiteSpace(dto.Password))
+            //{
+            //    user.Password = BCrypt.Net.BCrypt.HashPassword(dto.Password);
+            //}
             user.CompanyId = dto.CompanyId;
             user.RoleId = dto.RoleId;
             user.BranchId = dto.BranchId;
@@ -266,7 +266,7 @@ namespace HRMS_Application.Services.UserManagement
             await _userManagement.UpdateAsync(user, ct);
 
             var auditId = await _auditRepository.AddAsync(nameof(User), user.UserId.ToString(),
-            oldUserSnapshot, user, dto.ReasonToEdit ?? "Updated user", dto.EditedBy.Value, ct);
+            ToDto(oldUserSnapshot), ToDto(user), dto.ReasonToEdit ?? "Updated user", dto.EditedBy.Value, ct);
             user.ReasonId = auditId;
             await _userManagement.UpdateAsync(user, ct);
             return true;
@@ -286,7 +286,7 @@ namespace HRMS_Application.Services.UserManagement
             await _userManagement.UpdateAsync(user, ct);
 
             var auditId = await _auditRepository.AddAsync(nameof(User), user.UserId.ToString(),
-            oldUserSnapshot, user, reasonText ?? "Soft deleted user", deletedBy, ct);
+            ToDto(oldUserSnapshot), ToDto(user), reasonText ?? "Soft deleted user", deletedBy, ct);
             user.ReasonId = auditId;
             await _userManagement.UpdateAsync(user, ct);
 
@@ -505,7 +505,7 @@ namespace HRMS_Application.Services.UserManagement
             if (user == null)
                 throw new KeyNotFoundException("User not found.");
 
-            var oldUserSnapshot = user;
+            var oldUserSnapshot = ToDto(user);
 
             user.ProfileImage = profileImageUrl;
             user.EditedAt = DateTime.UtcNow;
@@ -516,7 +516,7 @@ namespace HRMS_Application.Services.UserManagement
                 nameof(User),
                 user.UserId.ToString(),
                 oldUserSnapshot,
-                user,
+                ToDto(user),
                 "Profile image updated",
                 user.UserId,
                 ct);
@@ -1182,6 +1182,40 @@ namespace HRMS_Application.Services.UserManagement
 
             return ceos;
         }
+
+        
+            public UserMapperDto ToDto(User user)
+            {
+                if (user == null)
+                    throw new ArgumentNullException(nameof(user));
+
+                return new UserMapperDto
+                {
+                    UserId = user.UserId,
+                    UserName = user.UserName,
+                    Email = user.Email,
+                    EmployeeCode = user.EmployeeCode,
+                    RoleId = user.RoleId,
+                    RoleName = user.Role?.RoleName ?? string.Empty,
+                    BranchId = user.BranchId,
+                    BranchName = user.Branch?.BranchName ?? string.Empty,
+                    DepartmentId = user.DepartmentId,
+                    DepartmentName = user.Department?.DepartmentName ?? string.Empty,
+                    DesignationId = user.DesignationId,
+                    DesignationName = user.Designation?.DesignationName ?? string.Empty,
+                    TeamId = user.TeamId,
+                    TeamName = user.Team?.TeamName ?? string.Empty,
+                    IsActive = user.IsActive,
+                    CreatedAt = user.CreatedAt,
+                    EditedAt = user.EditedAt,
+                    JoiningDate = user.JoiningDate,
+                    CompanyName = user.Company?.Name ?? string.Empty,
+                    ProfileImage = user.ProfileImage
+                };
+            }
+
+           
+        
 
 
     }

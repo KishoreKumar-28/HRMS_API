@@ -1,7 +1,10 @@
 ﻿using HRMS_Application.Interfaces.TalentAcquisition;
+using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.TalentAcquisition;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+using System.Security;
 
 namespace HRMS_API.Controllers.Talent_Acquistion
 {
@@ -11,11 +14,13 @@ namespace HRMS_API.Controllers.Talent_Acquistion
     {
         private readonly IHRAllocationService _service;
         private readonly CurrentUserAccessor _user;
+        private readonly PermissionSettings _options;
 
-        public HRAllocationController(IHRAllocationService service, CurrentUserAccessor user)
+        public HRAllocationController(IHRAllocationService service, CurrentUserAccessor user, IOptions<PermissionSettings> options)
         {
             _service = service;
             _user = user;
+            _options = options.Value;
         }
 
         [HttpGet("get-all")]
@@ -27,6 +32,11 @@ namespace HRMS_API.Controllers.Talent_Acquistion
             int pageSize = 10,
             CancellationToken ct = default)
         {
+            if (!int.TryParse(_user.UserId, out int loggedInUserId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            if (!await _user.HasPermissionAsync(loggedInUserId, _options.HRAllocations.AllocationView, ct))
+                throw new SecurityException("You do not have permission.");
             var result = await _service.GetAllocationListAsync(pageNo, pageSize, mrfId, allocatedTo, isActive, ct);
             return Ok(result);
         }
@@ -36,7 +46,8 @@ namespace HRMS_API.Controllers.Talent_Acquistion
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid user information in token.");
-
+            if (!await _user.HasPermissionAsync(loggedInUserId, _options.HRAllocations.AllocationManage, ct))
+                throw new SecurityException("You do not have permission.");
             var result = await _service.CreateAllocationAsync(dto, loggedInUserId, ct);
             return result ? Ok("HR Allocation created successfully.") : StatusCode(500, "Failed to create HR Allocation.");
         }
@@ -46,7 +57,8 @@ namespace HRMS_API.Controllers.Talent_Acquistion
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid user information in token.");
-
+            if (!await _user.HasPermissionAsync(loggedInUserId, _options.HRAllocations.AllocationManage, ct))
+                throw new SecurityException("You do not have permission.");
             var result = await _service.UpdateAllocationAsync(dto, loggedInUserId, ct);
             return result ? Ok("HR Allocation updated successfully.") : StatusCode(500, "Failed to update HR Allocation.");
         }
@@ -56,17 +68,19 @@ namespace HRMS_API.Controllers.Talent_Acquistion
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid user information in token.");
-
+            if (!await _user.HasPermissionAsync(loggedInUserId, _options.HRAllocations.AllocationManage, ct))
+                throw new SecurityException("You do not have permission.");
             var result = await _service.DeleteAllocationAsync(allocationId, loggedInUserId, ct);
             return result ? Ok("HR Allocation deleted successfully.") : StatusCode(500, "Failed to delete HR Allocation.");
         }
         [HttpGet("my-allocations")]
         public async Task<IActionResult> GetAllocationsForUser(
-      int pageNo = 1, int pageSize = 10, string? searchText = null, CancellationToken ct = default)
+         int pageNo = 1, int pageSize = 10, string? searchText = null, CancellationToken ct = default)
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid user information in token.");
-
+            if (!await _user.HasPermissionAsync(loggedInUserId, _options.HRAllocations.AllocationHrView, ct))
+                throw new SecurityException("You do not have permission.");
             var result = await _service.GetAllocationsForUserAsync(loggedInUserId, pageNo, pageSize, searchText, ct);
 
             if (!result.Items.Any())
