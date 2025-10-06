@@ -24,12 +24,12 @@ namespace HRMS_Application.Services.LeaveManagement
                     using var scope = _services.CreateScope();
                     var leaveService = scope.ServiceProvider.GetRequiredService<ILeaveManagerService>();
 
-                    if (now.Day == 1)
+                    if (now.Day == 6)
                     {
                         AppLogger.Info($"Running monthly leave credit for {now.Month}/{now.Year}");
 
                         await leaveService.ProcessMonthlyCreditsAsync(now.Year, (short)now.Month, stoppingToken);
-                        await leaveService.ProcessMonthlyCarryForwardAsync(now.Year, (short)now.Month, stoppingToken);
+                       // await leaveService.ProcessMonthlyCarryForwardAsync(now.Year, (short)now.Month, stoppingToken);
                     }
 
                     if (now.Month == 12 && now.Day == 31)
