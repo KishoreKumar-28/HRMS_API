@@ -1,6 +1,8 @@
 ﻿using HRMS_Application.Interfaces.CompanyBranchAddressService;
+using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.Companies;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -12,10 +14,12 @@ namespace HRMS_API.Controllers.CompanyBranchAddressController
     {
         private readonly ICompanyBranchAddressService _service;
         private readonly CurrentUserAccessor _user;
-        public CompanyBranchAddressController(ICompanyBranchAddressService service, CurrentUserAccessor user)
+        private readonly PermissionSettings _options;
+        public CompanyBranchAddressController(ICompanyBranchAddressService service, CurrentUserAccessor user, PermissionSettings options)
         {
             _service = service;
             _user = user;
+            _options = options;
         }
 
         [HttpPost]
@@ -34,6 +38,12 @@ namespace HRMS_API.Controllers.CompanyBranchAddressController
             if (userId <= 0)
             {
                 return Unauthorized("Invalid user information in token.");
+            }
+
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters))
+            {
+                AppLogger.Warn($"User {userId} attempted to add a company without permission.");
+                return Forbid("You do not have permission to manage company master data.");
             }
 
             var companyId = _user.CompanyId();
@@ -60,6 +70,12 @@ namespace HRMS_API.Controllers.CompanyBranchAddressController
             if (userId <= 0)
             {
                 return Unauthorized("Invalid user information in token.");
+            }
+
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters))
+            {
+                AppLogger.Warn($"User {userId} attempted to add a company without permission.");
+                return Forbid("You do not have permission to manage company master data.");
             }
 
             var companyId = _user.CompanyId();
@@ -114,6 +130,12 @@ namespace HRMS_API.Controllers.CompanyBranchAddressController
             if (userId <= 0)
             {
                 return Unauthorized("Invalid user information in token.");
+            }
+
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters))
+            {
+                AppLogger.Warn($"User {userId} attempted to add a company without permission.");
+                return Forbid("You do not have permission to manage company master data.");
             }
 
             var companyId = _user.CompanyId();

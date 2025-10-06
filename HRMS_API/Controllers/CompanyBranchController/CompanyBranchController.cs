@@ -1,21 +1,27 @@
 ﻿using HRMS_Application.Interfaces.CompanyBranch;
+using HRMS_Domain.Configuration;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HRMS_API.Controllers.CompanyBranchController
 {
+    [Authorize]
     [Route("api/[controller]")]
     [ApiController]
     public class CompanyBranchController : ControllerBase
     {
         private readonly ICompanyBranchService _service;
         private readonly CurrentUserAccessor _user;
+        private readonly PermissionSettings _options;
 
-        public CompanyBranchController(ICompanyBranchService service, CurrentUserAccessor user)
+        public CompanyBranchController(ICompanyBranchService service, CurrentUserAccessor user, PermissionSettings options)
         {
             _service = service;
             _user = user;
+            _options = options;
         }
 
         [HttpGet]
@@ -40,14 +46,23 @@ namespace HRMS_API.Controllers.CompanyBranchController
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Add([FromQuery] string branchName, CancellationToken cancellationToken = default)
         {
+            AppLogger.Info($"Attempting to add branchName: {branchName}");
             if (String.IsNullOrEmpty(branchName))
             {
+                AppLogger.Warn("Branch name is null or empty.");
                 return BadRequest("Invalid branch data.");
             }
             var userId = _user.UserIdInt();
             if (userId <= 0)
             {
+                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid user information in token.");
+            }
+
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters))
+            {
+                AppLogger.Warn($"User {userId} attempted to add a company without permission.");
+                return Forbid("You do not have permission to manage company master data.");
             }
 
             var companyId = _user.CompanyId();
@@ -76,6 +91,12 @@ namespace HRMS_API.Controllers.CompanyBranchController
                 return Unauthorized("Invalid user information in token.");
             }
 
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters))
+            {
+                AppLogger.Warn($"User {userId} attempted to add a company without permission.");
+                return Forbid("You do not have permission to manage company master data.");
+            }
+
             var companyId = _user.CompanyId();
             if (companyId == Guid.Empty)
             {
@@ -101,7 +122,11 @@ namespace HRMS_API.Controllers.CompanyBranchController
             {
                 return Unauthorized("Invalid user information in token.");
             }
-
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters))
+            {
+                AppLogger.Warn($"User {userId} attempted to add a company without permission.");
+                return Forbid("You do not have permission to manage company master data.");
+            }
             var companyId = _user.CompanyId();
             if (companyId == Guid.Empty)
             {
