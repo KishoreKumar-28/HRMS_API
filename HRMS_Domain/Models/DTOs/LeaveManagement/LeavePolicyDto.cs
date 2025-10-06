@@ -10,13 +10,17 @@
 
         public decimal YearlyLeaveLimit { get; set; }
 
-        public bool IsCarryForward { get; set; }
-
-        public short MaxCarryForwardInMonths { get; set; }
-
         public bool IsMonthlyCredit { get; set; }
 
-        public decimal MonthlyCredit { get; set; }
+        public decimal? MonthlyCredit { get; set; }
+
+        public string CarryForwardType { get; set; } = null!;
+
+        public short? CarryForwardExpiry { get; set; }
+
+        public string ExpiryType { get; set; } = null!;
+
+        public short? ExpiryPeriod { get; set; }
 
         public bool IsActive { get; set; }
 

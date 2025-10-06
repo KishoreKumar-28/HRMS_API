@@ -13,11 +13,27 @@ public partial class LeaveEntitlement
 
     public int EmpTypeId { get; set; }
 
-    public short Year { get; set; }
-
     public decimal TotalAllocated { get; set; }
 
+    public decimal? MonthAllocation { get; set; }
+
+    public short Year { get; set; }
+
+    public short LastCreditedMonth { get; set; }
+
     public decimal TotalUsed { get; set; }
+
+    public decimal Balance { get; set; }
+
+    public bool IsExpired { get; set; }
+
+    public DateTime? ExpiresOn { get; set; }
+
+    public bool? IsCarryForwardExpired { get; set; }
+
+    public decimal? CarryForward { get; set; }
+
+    public decimal? CarryForwardExpiry { get; set; }
 
     public bool IsActive { get; set; }
 
@@ -30,14 +46,4 @@ public partial class LeaveEntitlement
     public DateTime? UpdatedAt { get; set; }
 
     public long? AuditId { get; set; }
-
-    public short LastMonthCredited { get; set; }
-
-    public virtual AuditLog? Audit { get; set; }
-
-    public virtual User Emp { get; set; } = null!;
-
-    public virtual EmployeeType EmpType { get; set; } = null!;
-
-    public virtual LeaveType LeaveType { get; set; } = null!;
 }

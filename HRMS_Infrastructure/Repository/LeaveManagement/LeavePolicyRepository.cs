@@ -16,7 +16,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             _context = context;
         }
 
-        public async Task<LeavePolicy> CreateLeavePolicyAsync(LeavePolicyDto leavePolicyDto)
+        public async Task<LeavePolicyDto> CreateLeavePolicyAsync(LeavePolicyDto leavePolicyDto)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
@@ -26,10 +26,12 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     EmpTypeId = leavePolicyDto.EmpTypeId,
                     LeaveTypeId = leavePolicyDto.LeaveTypeId,
                     YearlyLeaveLimit = leavePolicyDto.YearlyLeaveLimit,
-                    IsCarryForward = leavePolicyDto.IsCarryForward,
-                    MaxCarryForwardInMonths = leavePolicyDto.MaxCarryForwardInMonths,
                     IsMonthlyCredit = leavePolicyDto.IsMonthlyCredit,
                     MonthlyCredit = leavePolicyDto.MonthlyCredit,
+                    CarryForwardType = leavePolicyDto.CarryForwardType,
+                    CarryForwardExpiry = leavePolicyDto.CarryForwardExpiry,
+                    ExpiryType = leavePolicyDto.ExpiryType,
+                    ExpiryPeriod = leavePolicyDto.ExpiryPeriod,
                     CreatedBy = leavePolicyDto.CreatedBy,
                     CreatedAt = DateTime.UtcNow,
                     IsActive = leavePolicyDto.IsActive
@@ -61,7 +63,9 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
                 await transaction.CommitAsync();
 
-                return leavePolicy;
+                var createdRecord = await GetLeavePolicyByIdAsync(leavePolicy.LeavePolicyId);
+
+                return createdRecord ?? new();
             }
             catch
             {
@@ -71,7 +75,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             }
         }
 
-        public async Task<bool> DeleteLeavePolicyAsync(int leavePolicyId, int deletedBy)
+        public async Task<bool> DeleteLeavePolicyAsync(long leavePolicyId, int deletedBy)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync();
 
@@ -131,10 +135,12 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                            EmpTypeId = lt.EmpTypeId,
                            LeaveTypeId = lt.LeaveTypeId,
                            YearlyLeaveLimit = lt.YearlyLeaveLimit,
-                           IsCarryForward = lt.IsCarryForward,
-                           MaxCarryForwardInMonths = lt.MaxCarryForwardInMonths,
                            IsMonthlyCredit = lt.IsMonthlyCredit,
                            MonthlyCredit = lt.MonthlyCredit,
+                           CarryForwardType = lt.CarryForwardType,
+                           CarryForwardExpiry = lt.CarryForwardExpiry,
+                           ExpiryType = lt.ExpiryType,
+                           ExpiryPeriod = lt.ExpiryPeriod,
                            IsActive = lt.IsActive,
                            CreatedBy = lt.CreatedBy,
                            EditedBy = lt.EditedBy,
@@ -149,17 +155,19 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
         {
             return await _context.LeavePolicies.Where(lp =>
                         (!empTypeId.HasValue || lp.EmpTypeId == empTypeId) &&
-                        (!leaveTypeId.HasValue || lp.LeaveTypeId == leaveTypeId))   
+                        (!leaveTypeId.HasValue || lp.LeaveTypeId == leaveTypeId))
                         .Select(lt => new LeavePolicyDto
                         {
                             LeavePolicyId = lt.LeavePolicyId,
                             EmpTypeId = lt.EmpTypeId,
                             LeaveTypeId = lt.LeaveTypeId,
                             YearlyLeaveLimit = lt.YearlyLeaveLimit,
-                            IsCarryForward = lt.IsCarryForward,
-                            MaxCarryForwardInMonths = lt.MaxCarryForwardInMonths,
                             IsMonthlyCredit = lt.IsMonthlyCredit,
                             MonthlyCredit = lt.MonthlyCredit,
+                            CarryForwardType = lt.CarryForwardType,
+                            CarryForwardExpiry = lt.CarryForwardExpiry,
+                            ExpiryType = lt.ExpiryType,
+                            ExpiryPeriod = lt.ExpiryPeriod,
                             IsActive = lt.IsActive,
                             CreatedBy = lt.CreatedBy,
                             EditedBy = lt.EditedBy,
@@ -170,7 +178,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                         .ToListAsync();
         }
 
-        public async Task<LeavePolicyDto> GetLeavePolicyByIdAsync(int leavePolicyId)
+        public async Task<LeavePolicyDto> GetLeavePolicyByIdAsync(long leavePolicyId)
         {
             return await _context.LeavePolicies
                                    .Where(lp => lp.LeavePolicyId == leavePolicyId)
@@ -180,10 +188,12 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                                        EmpTypeId = lt.EmpTypeId,
                                        LeaveTypeId = lt.LeaveTypeId,
                                        YearlyLeaveLimit = lt.YearlyLeaveLimit,
-                                       IsCarryForward = lt.IsCarryForward,
-                                       MaxCarryForwardInMonths = lt.MaxCarryForwardInMonths,
                                        IsMonthlyCredit = lt.IsMonthlyCredit,
                                        MonthlyCredit = lt.MonthlyCredit,
+                                       CarryForwardType = lt.CarryForwardType,
+                                       CarryForwardExpiry = lt.CarryForwardExpiry,
+                                       ExpiryType = lt.ExpiryType,
+                                       ExpiryPeriod = lt.ExpiryPeriod,
                                        IsActive = lt.IsActive,
                                        CreatedBy = lt.CreatedBy,
                                        EditedBy = lt.EditedBy,
@@ -194,7 +204,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                                    .FirstOrDefaultAsync() ?? new();
         }
 
-        public async Task<LeavePolicy> UpdateLeavePolicyAsync(LeavePolicyDto leavePolicyDto)
+        public async Task<LeavePolicyDto> UpdateLeavePolicyAsync(LeavePolicyDto leavePolicyDto)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync();
 
@@ -222,10 +232,12 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 leavePolicy.EmpTypeId = leavePolicyDto.EmpTypeId;
                 leavePolicy.LeaveTypeId = leavePolicyDto.LeaveTypeId;
                 leavePolicy.YearlyLeaveLimit = leavePolicyDto.YearlyLeaveLimit;
-                leavePolicy.IsCarryForward = leavePolicyDto.IsCarryForward;
-                leavePolicy.MaxCarryForwardInMonths = leavePolicyDto.MaxCarryForwardInMonths;
                 leavePolicy.IsMonthlyCredit = leavePolicyDto.IsMonthlyCredit;
                 leavePolicy.MonthlyCredit = leavePolicyDto.MonthlyCredit;
+                leavePolicy.CarryForwardType = leavePolicyDto.CarryForwardType;
+                leavePolicy.CarryForwardExpiry = leavePolicyDto.CarryForwardExpiry;
+                leavePolicy.ExpiryType = leavePolicyDto.ExpiryType;
+                leavePolicy.ExpiryPeriod = leavePolicyDto.ExpiryPeriod;
 
                 leavePolicy.EditedBy = leavePolicyDto.EditedBy;
                 leavePolicy.UpdatedAt = DateTime.UtcNow;
@@ -243,7 +255,9 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
                 await transaction.CommitAsync();
 
-                return leavePolicy;
+                var updatedRecord = await GetLeavePolicyByIdAsync(leavePolicyDto.LeavePolicyId);
+
+                return updatedRecord ?? new();
             }
             catch
             {

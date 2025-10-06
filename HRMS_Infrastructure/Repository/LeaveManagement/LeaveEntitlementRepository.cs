@@ -26,9 +26,17 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     EmpId = leaveEntitlementDto.EmpId,
                     LeaveTypeId = leaveEntitlementDto.LeaveTypeId,
                     EmpTypeId = leaveEntitlementDto.EmpTypeId,
-                    Year = leaveEntitlementDto.Year,
                     TotalAllocated = leaveEntitlementDto.TotalAllocated,
+                    MonthAllocation = leaveEntitlementDto.MonthAllocation,
+                    Year = leaveEntitlementDto.Year,
+                    LastCreditedMonth = (short)DateTime.UtcNow.Month, // Current Month 
                     TotalUsed = leaveEntitlementDto.TotalUsed,
+                    Balance = leaveEntitlementDto.Balance,
+                    IsExpired = leaveEntitlementDto.IsExpired,
+                    ExpiresOn = leaveEntitlementDto.ExpiresOn,
+                    IsCarryForwardExpired = leaveEntitlementDto.IsCarryForwardExpired,
+                    CarryForward = leaveEntitlementDto.CarryForward,
+                    CarryForwardExpiry = leaveEntitlementDto.CarryForwardExpiry,
                     CreatedBy = leaveEntitlementDto.CreatedBy,
                     CreatedAt = DateTime.UtcNow,
                     IsActive = leaveEntitlementDto.IsActive,
@@ -151,9 +159,17 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 LeaveTypeName = x.lt != null ? x.lt.LeaveTypeName : string.Empty,
                 EmpTypeId = x.le.EmpTypeId,
                 EmpTypeName = x.et != null ? x.et.EmpTypeName : string.Empty,
-                Year = x.le.Year,
                 TotalAllocated = x.le.TotalAllocated,
+                MonthAllocation = x.le.MonthAllocation,
+                Year = x.le.Year,
+                LastCreditedMonth = x.le.LastCreditedMonth,
                 TotalUsed = x.le.TotalUsed,
+                Balance = x.le.Balance,
+                IsExpired = x.le.IsExpired,
+                ExpiresOn = x.le.ExpiresOn,
+                IsCarryForwardExpired = x.le.IsCarryForwardExpired,
+                CarryForward = x.le.CarryForward,
+                CarryForwardExpiry = x.le.CarryForwardExpiry,
                 IsActive = x.le.IsActive,
                 CreatedBy = x.le.CreatedBy,
                 EditedBy = x.le.EditedBy,
@@ -181,9 +197,17 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                                     LeaveTypeName = lt != null ? lt.LeaveTypeName : string.Empty,
                                     EmpTypeId = le.EmpTypeId,
                                     EmpTypeName = et != null ? et.EmpTypeName : string.Empty,
-                                    Year = le.Year,
                                     TotalAllocated = le.TotalAllocated,
+                                    MonthAllocation = le.MonthAllocation,
+                                    Year = le.Year,
+                                    LastCreditedMonth = le.LastCreditedMonth,
                                     TotalUsed = le.TotalUsed,
+                                    Balance = le.Balance,
+                                    IsExpired = le.IsExpired,
+                                    ExpiresOn = le.ExpiresOn,
+                                    IsCarryForwardExpired = le.IsCarryForwardExpired,
+                                    CarryForward = le.CarryForward,
+                                    CarryForwardExpiry = le.CarryForwardExpiry,
                                     IsActive = le.IsActive,
                                     CreatedBy = le.CreatedBy,
                                     EditedBy = le.EditedBy,
@@ -226,6 +250,15 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 leaveEntitlement.Year = leaveEntitlementDto.Year;
                 leaveEntitlement.TotalAllocated = leaveEntitlementDto.TotalAllocated;
                 leaveEntitlement.TotalUsed = leaveEntitlementDto.TotalUsed;
+                leaveEntitlement.MonthAllocation = leaveEntitlementDto.MonthAllocation;
+                leaveEntitlement.LastCreditedMonth = leaveEntitlementDto.LastCreditedMonth;
+                leaveEntitlement.Balance = leaveEntitlementDto.Balance;
+                leaveEntitlement.IsExpired = leaveEntitlementDto.IsExpired;
+                leaveEntitlement.ExpiresOn = leaveEntitlementDto.ExpiresOn;
+                leaveEntitlement.IsCarryForwardExpired = leaveEntitlementDto.IsCarryForwardExpired;
+                leaveEntitlement.CarryForward = leaveEntitlementDto.CarryForward;
+                leaveEntitlement.CarryForwardExpiry = leaveEntitlementDto.CarryForwardExpiry;
+
 
                 leaveEntitlement.EditedBy = leaveEntitlementDto.EditedBy;
                 leaveEntitlement.UpdatedAt = DateTime.UtcNow;

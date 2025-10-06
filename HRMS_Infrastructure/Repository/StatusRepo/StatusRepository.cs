@@ -36,10 +36,12 @@ namespace HRMS_Infrastructure.Repository.StatusRepo
 
         public async Task<List<PendingApprovalDto>> GetAllPendingApprovalsAsync(CancellationToken ct = default)
         {
+            /* Throwing Error so commented on 03/10/2025
             return  await _context.PendingApprovals
      .FromSqlRaw("SELECT * FROM fn_get_all_pending_approvals()")
      .ToListAsync(ct);
-         
+         */
+            return new();
         }
     }
 }
