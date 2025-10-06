@@ -57,14 +57,14 @@ namespace HRMS_API.Controllers.Approvals
                     return Unauthorized("Invalid user information in token.");
                 }
                 await _permissionValidator.ValidateUserManagementAdmin(userId, ct);
-                var result = await _approvalService.UpdateChecklistStatusAsync(request, userId, ct);
+                await _approvalService.UpdateChecklistStatusAsync(request, userId, ct);
                 Guid comId= _user.CompanyId();
                 var record = _masterService.GetApproveCheckListsAsync((short)request.ChecklistId, null, comId);
                 return Ok(new
                 {
-                    Success = result,
-                    Message = result
-                        ? $"Checklist {record.Result.Items.FirstOrDefault().CheckListName} record {request.RecordId} updated successfully."
+                    Success = true,
+                    Message = true
+                        ? $"Checklist {record.Result.Items.FirstOrDefault().CheckListName} record {request.RecordIds.Count()} updated successfully."
                         : "No changes were applied."
                 });
             }
