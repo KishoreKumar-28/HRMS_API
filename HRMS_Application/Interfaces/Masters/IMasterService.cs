@@ -21,19 +21,19 @@ namespace HRMS_Application.Interfaces.Masters
         Task AddRoleAsync(string roleName, int userId, Guid companyId, CancellationToken ct = default);
         Task<bool> UpdateRoleAsync(short id, string roleName, int userId, Guid companyId, CancellationToken ct = default);
         Task<bool> DeleteRoleAsync(short id, int userId, CancellationToken ct = default);
-        Task<PagedResult<Country>> GetCountriesAsync(
-        short? id,
-        string? name,
-        int? pageNo = null,
-        int? pageSize = null,
-        CancellationToken ct = default);
+        Task<PagedResult<CountryDto>> GetCountriesAsync(
+    short? id,
+    string? name,
+    int? pageNo = null,
+    int? pageSize = null,
+    CancellationToken ct = default);
 
         Task AddCountryAsync(string countryName, int userId, CancellationToken ct = default);
 
         Task<bool> UpdateCountryAsync(short id, string countryName, int userId, CancellationToken ct = default);
 
         Task<bool> DeleteCountryAsync(short id, int userId, CancellationToken ct = default);
-        Task<PagedResult<State>> GetStatesAsync(
+        Task<PagedResult<StateDto>> GetStatesAsync(
       short? id,
       string? name,
       int? pageNo = null,
@@ -42,22 +42,22 @@ namespace HRMS_Application.Interfaces.Masters
         Task AddStateAsync(string stateName, int userId, CancellationToken ct = default);
         Task<bool> UpdateStateAsync(short id, string stateName, int userId, CancellationToken ct = default);
         Task<bool> DeleteStateAsync(short id, int userId, CancellationToken ct = default);
-        Task<PagedResult<City>> GetCitiesAsync(
-     short? id,
-     string? name,
-     int? pageNo = null,
-     int? pageSize = null,
-     CancellationToken ct = default);
-        Task AddCityAsync(string cityName, int userId, CancellationToken ct = default);
-        Task<bool> UpdateCityAsync(short id, string cityName, int userId, CancellationToken ct = default);
-        Task<bool> DeleteCityAsync(short id, int userId, CancellationToken ct = default);
-        Task<PagedResult<Department>> GetDepartmentsAsync(
-      Guid companyId,
+    Task<PagedResult<CityDto>> GetCitiesAsync(
       short? id,
       string? name,
       int? pageNo = null,
       int? pageSize = null,
       CancellationToken ct = default);
+        Task AddCityAsync(string cityName, int userId, CancellationToken ct = default);
+        Task<bool> UpdateCityAsync(short id, string cityName, int userId, CancellationToken ct = default);
+        Task<bool> DeleteCityAsync(short id, int userId, CancellationToken ct = default);
+        Task<PagedResult<DepartmentDto>> GetDepartmentsAsync(
+        Guid companyId,
+        short? id,
+        string? name,
+        int? pageNo = null,
+        int? pageSize = null,
+        CancellationToken ct = default);
 
         Task AddDepartmentAsync(Guid companyId, string departmentName, int userId, CancellationToken ct = default);
 
@@ -65,13 +65,13 @@ namespace HRMS_Application.Interfaces.Masters
 
         Task<bool> DeleteDepartmentAsync(Guid companyId, short id, int userId, CancellationToken ct = default);
 
-        Task<PagedResult<Designation>> GetDesignationsAsync(
-   Guid companyId,
-   short? id,
-   string? name,
-   int? pageNo = null,
-   int? pageSize = null,
-   CancellationToken ct = default);
+        Task<PagedResult<DesignationDto>> GetDesignationsAsync(
+       Guid companyId,
+       short? id,
+       string? name,
+       int? pageNo = null,
+       int? pageSize = null,
+       CancellationToken ct = default);
 
             Task AddDesignationAsync(
                 Guid companyId,
@@ -92,7 +92,7 @@ namespace HRMS_Application.Interfaces.Masters
                 int userId,
                 CancellationToken ct = default);
 
-        Task<PagedResult<Language>> GetLanguagesAsync(
+        Task<PagedResult<LanguageDto>> GetLanguagesAsync(
       short? id,
       string? name,
       int? pageNo = null,
@@ -101,13 +101,13 @@ namespace HRMS_Application.Interfaces.Masters
         Task AddLanguageAsync(string languageName, int userId, CancellationToken ct = default);
         Task<bool> UpdateLanguageAsync(short id, string languageName, int userId, CancellationToken ct = default);
         Task<bool> DeleteLanguageAsync(short id, int userId, CancellationToken ct = default);
-        Task<PagedResult<Team>> GetTeamsAsync(
-     Guid companyId,
-     short? id,
-     string? name,
-     int? pageNo = null,
-     int? pageSize = null,
-     CancellationToken ct = default);
+        Task<PagedResult<TeamDto>> GetTeamsAsync(
+      Guid companyId,
+      short? id,
+      string? name,
+      int? pageNo = null,
+      int? pageSize = null,
+      CancellationToken ct = default);
 
         Task AddTeamAsync(Guid companyId, string teamName, int userId, CancellationToken ct = default);
 
@@ -123,12 +123,12 @@ namespace HRMS_Application.Interfaces.Masters
         Task<bool> CreateShiftAsync(ShiftInDto dto, int userIdFromToken, CancellationToken ct = default);
         Task<bool> UpdateShiftAsync(ShiftUpdateDto dto, int userIdFromToken, CancellationToken ct = default);
         Task<bool> DeleteShiftAsync(int shiftId, int deletedBy, string reasonText, CancellationToken ct = default);
-        Task<PagedResult<AchievementType>> GetAchievementTypesAsync(
-       int? id = null,
-       string? typeName = null,
-       int? pageNo = null,
-       int? pageSize = null,
-       CancellationToken ct = default);
+        Task<PagedResult<AchievementTypeDto>> GetAchievementTypesAsync(
+      int? id = null,
+      string? name = null,
+      int? pageNo = null,
+      int? pageSize = null,
+      CancellationToken ct = default);
     Task AddAchievementTypeAsync(string typeName, int userId, CancellationToken ct = default);
     Task<bool> UpdateAchievementTypeAsync(int id, string typeName, int userId, CancellationToken ct = default);
     Task<bool> DeleteAchievementTypeAsync(int id, int userId, CancellationToken ct = default);
@@ -149,12 +149,12 @@ namespace HRMS_Application.Interfaces.Masters
         Task AddMasterMetaAsync(MasterMetaInDto dto, int userId, CancellationToken ct = default);
         Task<bool> UpdateMasterMetaAsync(short id, MasterMetaInDto dto, int userId, CancellationToken ct = default);
         Task<bool> DeleteMasterMetaAsync(short id, int userId, CancellationToken ct = default);
-        Task<PagedResult<ShiftType>> GetShiftTypesAsync(
-      int? id = null,
-      string? name = null,
-      int? pageNo = null,
-      int? pageSize = null,
-      CancellationToken ct = default);
+        Task<PagedResult<ShiftTypeDto>> GetShiftTypesAsync(
+       int? id = null,
+       string? name = null,
+       int? pageNo = null,
+       int? pageSize = null,
+       CancellationToken ct = default);
         Task AddShiftTypeAsync(string shiftTypeName, int userId, CancellationToken ct = default);
         Task<bool> UpdateShiftTypeAsync(int id, string shiftTypeName, int userId, CancellationToken ct = default);
         Task<bool> DeleteShiftTypeAsync(int id, int userId, CancellationToken ct = default);

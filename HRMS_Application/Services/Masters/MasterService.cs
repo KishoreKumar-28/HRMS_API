@@ -93,8 +93,9 @@ namespace HRMS_Application.Services.Masters
 
             AppLogger.Info($"[Service] Creating Role='{roleName}' for CompanyId={companyId}, By={userId}");
 
+            // Check for duplicates in app level
             var existingRoles = await _masterRepository.GetRolesAsync(null, roleName, companyId, ct);
-            if (existingRoles.Any(r => r.RoleName.Equals(roleName, StringComparison.OrdinalIgnoreCase)))
+            if (existingRoles.Any())
             {
                 AppLogger.Warn($"[Service] Duplicate Role creation attempt. Role='{roleName}', CompanyId={companyId}");
                 throw new InvalidOperationException($"Role '{roleName}' already exists for this company.");
@@ -109,8 +110,10 @@ namespace HRMS_Application.Services.Masters
                 CreatedAt = DateTime.UtcNow
             };
 
+            // Insert into DB
             role = await _masterRepository.AddRoleAsync(role, ct);
 
+            // Create audit
             var auditId = await _auditRepository.AddAsync(
                 nameof(Role),
                 role.RoleId.ToString(),
@@ -120,11 +123,13 @@ namespace HRMS_Application.Services.Masters
                 userId,
                 ct);
 
+            // Update role with ReasonId
             role.ReasonId = auditId;
             await _masterRepository.UpdateRoleAsync(role, ct);
 
             AppLogger.Info($"[Service] Role created successfully. RoleId={role.RoleId}, CompanyId={companyId}");
         }
+
 
         public async Task<bool> UpdateRoleAsync(short id, string roleName, int userId, Guid companyId, CancellationToken ct = default)
         {
@@ -215,30 +220,43 @@ namespace HRMS_Application.Services.Masters
         }
 
 
-        public async Task<PagedResult<Country>> GetCountriesAsync(
-      short? id,
-      string? name,
-      int? pageNo = null,
-      int? pageSize = null,
-      CancellationToken ct = default)
+        public async Task<PagedResult<CountryDto>> GetCountriesAsync(
+     short? id,
+     string? name,
+     int? pageNo = null,
+     int? pageSize = null,
+     CancellationToken ct = default)
         {
             AppLogger.Debug($"[Service] Fetching Countries. Id={id}, Name={name}, PageNo={pageNo}, PageSize={pageSize}");
 
-            // Always fetch all countries first
+            // Fetch from repository
             var countries = await _masterRepository.GetCountriesAsync(id, name, ct);
-
             int totalCount = countries.Count();
+
+            // Map entities to DTOs
+            var countryDtos = countries.Select(c => new CountryDto
+            {
+                CountryId = c.CountryId,
+                CountryName = c.CountryName,
+                IsActive = c.IsActive,
+                CreatedBy = c.CreatedBy,
+                EditedBy = c.EditedBy,
+                CreatedAt = c.CreatedAt,
+                EditedAt = c.EditedAt,
+                ReasonId = c.ReasonId
+            }).ToList();
 
             // If pagination params are provided, apply Skip/Take
             if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
             {
-                var pagedItems = countries
+                var pagedItems = countryDtos
                     .Skip((pageNo.Value - 1) * pageSize.Value)
-                    .Take(pageSize.Value);
+                    .Take(pageSize.Value)
+                    .ToList();
 
-                AppLogger.Debug($"[Service] Retrieved {pagedItems.Count()} country(ies) out of {totalCount}");
+                AppLogger.Debug($"[Service] Retrieved {pagedItems.Count} country(ies) out of {totalCount}");
 
-                return new PagedResult<Country>
+                return new PagedResult<CountryDto>
                 {
                     Items = pagedItems,
                     TotalCount = totalCount,
@@ -250,14 +268,15 @@ namespace HRMS_Application.Services.Masters
             // No pagination → return everything
             AppLogger.Debug($"[Service] Retrieved all {totalCount} country(ies) without pagination");
 
-            return new PagedResult<Country>
+            return new PagedResult<CountryDto>
             {
-                Items = countries,
+                Items = countryDtos,
                 TotalCount = totalCount,
                 PageNo = 0,
                 PageSize = 0
             };
         }
+
 
         public async Task AddCountryAsync(string countryName, int userId, CancellationToken ct = default)
         {
@@ -388,29 +407,43 @@ namespace HRMS_Application.Services.Masters
         }
 
 
-        public async Task<PagedResult<State>> GetStatesAsync(
-    short? id,
-    string? name,
-    int? pageNo = null,
-    int? pageSize = null,
-    CancellationToken ct = default)
+        public async Task<PagedResult<StateDto>> GetStatesAsync(
+     short? id,
+     string? name,
+     int? pageNo = null,
+     int? pageSize = null,
+     CancellationToken ct = default)
         {
             AppLogger.Debug($"[Service] Fetching States. Id={id}, Name={name}, PageNo={pageNo}, PageSize={pageSize}");
 
             var states = await _masterRepository.GetStatesAsync(id, name, ct);
-
             int totalCount = states.Count();
+
+            // Map entities to DTOs
+            var stateDtos = states.Select(s => new StateDto
+            {
+                StateId = s.StateId,
+                StateName = s.StateName,
+               
+                IsActive = s.IsActive,
+                CreatedBy = s.CreatedBy,
+                EditedBy = s.EditedBy,
+                CreatedAt = s.CreatedAt,
+                EditedAt = s.EditedAt,
+                ReasonId = s.ReasonId
+            }).ToList();
 
             // Apply pagination if provided
             if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
             {
-                var pagedItems = states
+                var pagedItems = stateDtos
                     .Skip((pageNo.Value - 1) * pageSize.Value)
-                    .Take(pageSize.Value);
+                    .Take(pageSize.Value)
+                    .ToList();
 
-                AppLogger.Debug($"[Service] Retrieved {pagedItems.Count()} state(s) out of {totalCount}");
+                AppLogger.Debug($"[Service] Retrieved {pagedItems.Count} state(s) out of {totalCount}");
 
-                return new PagedResult<State>
+                return new PagedResult<StateDto>
                 {
                     Items = pagedItems,
                     TotalCount = totalCount,
@@ -422,9 +455,9 @@ namespace HRMS_Application.Services.Masters
             // No pagination → return all
             AppLogger.Debug($"[Service] Retrieved all {totalCount} state(s) without pagination");
 
-            return new PagedResult<State>
+            return new PagedResult<StateDto>
             {
-                Items = states,
+                Items = stateDtos,
                 TotalCount = totalCount,
                 PageNo = 0,
                 PageSize = 0
@@ -559,7 +592,7 @@ namespace HRMS_Application.Services.Masters
         }
 
 
-        public async Task<PagedResult<City>> GetCitiesAsync(
+        public async Task<PagedResult<CityDto>> GetCitiesAsync(
      short? id,
      string? name,
      int? pageNo = null,
@@ -569,19 +602,33 @@ namespace HRMS_Application.Services.Masters
             AppLogger.Debug($"[Service] Fetching Cities. Id={id}, Name={name}, PageNo={pageNo}, PageSize={pageSize}");
 
             var cities = await _masterRepository.GetCitiesAsync(id, name, ct);
-
             int totalCount = cities.Count();
+
+            // Map entities to DTOs
+            var cityDtos = cities.Select(c => new CityDto
+            {
+                CityId = c.CityId,
+                CityName = c.CityName,
+             
+                IsActive = c.IsActive,
+                CreatedBy = c.CreatedBy,
+                EditedBy = c.EditedBy,
+                CreatedAt = c.CreatedAt,
+                EditedAt = c.EditedAt,
+                ReasonId = c.ReasonId
+            }).ToList();
 
             // Apply pagination if provided
             if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
             {
-                var pagedItems = cities
+                var pagedItems = cityDtos
                     .Skip((pageNo.Value - 1) * pageSize.Value)
-                    .Take(pageSize.Value);
+                    .Take(pageSize.Value)
+                    .ToList();
 
-                AppLogger.Debug($"[Service] Retrieved {pagedItems.Count()} city(ies) out of {totalCount}");
+                AppLogger.Debug($"[Service] Retrieved {pagedItems.Count} city(ies) out of {totalCount}");
 
-                return new PagedResult<City>
+                return new PagedResult<CityDto>
                 {
                     Items = pagedItems,
                     TotalCount = totalCount,
@@ -593,9 +640,9 @@ namespace HRMS_Application.Services.Masters
             // No pagination → return all
             AppLogger.Debug($"[Service] Retrieved all {totalCount} city(ies) without pagination");
 
-            return new PagedResult<City>
+            return new PagedResult<CityDto>
             {
-                Items = cities,
+                Items = cityDtos,
                 TotalCount = totalCount,
                 PageNo = 0,
                 PageSize = 0
@@ -730,32 +777,47 @@ namespace HRMS_Application.Services.Masters
             return true;
         }
 
-        public async Task<PagedResult<Department>> GetDepartmentsAsync(
-     Guid companyId,
-     short? id,
-     string? name,
-     int? pageNo = null,
-     int? pageSize = null,
-     CancellationToken ct = default)
+        public async Task<PagedResult<DepartmentDto>> GetDepartmentsAsync(
+       Guid companyId,
+       short? id,
+       string? name,
+       int? pageNo = null,
+       int? pageSize = null,
+       CancellationToken ct = default)
         {
             AppLogger.Debug($"[Service] Fetching Departments. CompanyId={companyId}, Id={id}, Name={name}, PageNo={pageNo}, PageSize={pageSize}");
 
             var departments = await _masterRepository.GetDepartmentsAsync(id, name, ct);
 
             // Filter by CompanyId
-            var filtered = departments.Where(d => d.CompanyId == companyId);
+            var filtered = departments.Where(d => d.CompanyId == companyId).ToList();
             int totalCount = filtered.Count();
+
+            // Map entities to DTOs
+            var departmentDtos = filtered.Select(d => new DepartmentDto
+            {
+                DepartmentId = d.DepartmentId,
+                DepartmentName = d.DepartmentName,
+                CompanyId = d.CompanyId,
+                IsActive = d.IsActive,
+                CreatedBy = d.CreatedBy,
+                EditedBy = d.EditedBy,
+                CreatedAt = d.CreatedAt,
+                EditedAt = d.EditedAt,
+                ReasonId = d.ReasonId
+            }).ToList();
 
             // Apply pagination if provided
             if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
             {
-                var pagedItems = filtered
+                var pagedItems = departmentDtos
                     .Skip((pageNo.Value - 1) * pageSize.Value)
-                    .Take(pageSize.Value);
+                    .Take(pageSize.Value)
+                    .ToList();
 
-                AppLogger.Debug($"[Service] Retrieved {pagedItems.Count()} department(s) out of {totalCount} for CompanyId={companyId}");
+                AppLogger.Debug($"[Service] Retrieved {pagedItems.Count} department(s) out of {totalCount} for CompanyId={companyId}");
 
-                return new PagedResult<Department>
+                return new PagedResult<DepartmentDto>
                 {
                     Items = pagedItems,
                     TotalCount = totalCount,
@@ -767,14 +829,15 @@ namespace HRMS_Application.Services.Masters
             // No pagination → return all
             AppLogger.Debug($"[Service] Retrieved all {totalCount} department(s) for CompanyId={companyId}");
 
-            return new PagedResult<Department>
+            return new PagedResult<DepartmentDto>
             {
-                Items = filtered,
+                Items = departmentDtos,
                 TotalCount = totalCount,
                 PageNo = 0,
                 PageSize = 0
             };
         }
+
 
 
         public async Task AddDepartmentAsync(Guid companyId, string departmentName, int userId, CancellationToken ct = default)
@@ -912,32 +975,47 @@ namespace HRMS_Application.Services.Masters
 
         // ------------------ DESIGNATION ------------------
 
-        public async Task<PagedResult<Designation>> GetDesignationsAsync(
-     Guid companyId,
-     short? id,
-     string? name,
-     int? pageNo = null,
-     int? pageSize = null,
-     CancellationToken ct = default)
+        public async Task<PagedResult<DesignationDto>> GetDesignationsAsync(
+      Guid companyId,
+      short? id,
+      string? name,
+      int? pageNo = null,
+      int? pageSize = null,
+      CancellationToken ct = default)
         {
             AppLogger.Debug($"[Service] Fetching Designations. CompanyId={companyId}, Id={id}, Name={name}, PageNo={pageNo}, PageSize={pageSize}");
 
             var designations = await _masterRepository.GetDesignationsAsync(id, name, ct);
 
             // Filter only active designations for the company
-            var filtered = designations.Where(d => d.CompanyId == companyId && d.IsActive);
+            var filtered = designations.Where(d => d.CompanyId == companyId && d.IsActive).ToList();
             int totalCount = filtered.Count();
+
+            // Map entities to DTOs
+            var designationDtos = filtered.Select(d => new DesignationDto
+            {
+                DesignationId = d.DesignationId,
+                DesignationName = d.DesignationName,
+                CompanyId = d.CompanyId,
+                IsActive = d.IsActive,
+                CreatedBy = d.CreatedBy,
+                EditedBy = d.EditedBy,
+                CreatedAt = d.CreatedAt,
+                EditedAt = d.EditedAt,
+                ReasonId = d.ReasonId
+            }).ToList();
 
             // Apply pagination if provided
             if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
             {
-                var pagedItems = filtered
+                var pagedItems = designationDtos
                     .Skip((pageNo.Value - 1) * pageSize.Value)
-                    .Take(pageSize.Value);
+                    .Take(pageSize.Value)
+                    .ToList();
 
-                AppLogger.Debug($"[Service] Retrieved {pagedItems.Count()} designation(s) out of {totalCount} for CompanyId={companyId}");
+                AppLogger.Debug($"[Service] Retrieved {pagedItems.Count} designation(s) out of {totalCount} for CompanyId={companyId}");
 
-                return new PagedResult<Designation>
+                return new PagedResult<DesignationDto>
                 {
                     Items = pagedItems,
                     TotalCount = totalCount,
@@ -949,9 +1027,9 @@ namespace HRMS_Application.Services.Masters
             // No pagination → return all
             AppLogger.Debug($"[Service] Retrieved all {totalCount} designation(s) for CompanyId={companyId} without pagination");
 
-            return new PagedResult<Designation>
+            return new PagedResult<DesignationDto>
             {
-                Items = filtered,
+                Items = designationDtos,
                 TotalCount = totalCount,
                 PageNo = 0,
                 PageSize = 0
@@ -1090,7 +1168,7 @@ namespace HRMS_Application.Services.Masters
             return true;
         }
 
-        public async Task<PagedResult<Language>> GetLanguagesAsync(
+        public async Task<PagedResult<LanguageDto>> GetLanguagesAsync(
      short? id,
      string? name,
      int? pageNo = null,
@@ -1102,16 +1180,30 @@ namespace HRMS_Application.Services.Masters
             var languages = await _masterRepository.GetLanguagesAsync(id, name, ct);
             int totalCount = languages.Count();
 
+            // Map entities to DTOs
+            var languageDtos = languages.Select(l => new LanguageDto
+            {
+                LanguageId = l.LanguageId,
+                LanguageName = l.LanguageName,
+                IsActive = l.IsActive,
+                CreatedBy = l.CreatedBy,
+                EditedBy = l.EditedBy,
+                CreatedAt = l.CreatedAt,
+                EditedAt = l.EditedAt,
+                ReasonId = l.ReasonId
+            }).ToList();
+
             // Apply pagination if provided
             if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
             {
-                var pagedItems = languages
+                var pagedItems = languageDtos
                     .Skip((pageNo.Value - 1) * pageSize.Value)
-                    .Take(pageSize.Value);
+                    .Take(pageSize.Value)
+                    .ToList();
 
-                AppLogger.Debug($"[Service] Retrieved {pagedItems.Count()} language(s) out of {totalCount}");
+                AppLogger.Debug($"[Service] Retrieved {pagedItems.Count} language(s) out of {totalCount}");
 
-                return new PagedResult<Language>
+                return new PagedResult<LanguageDto>
                 {
                     Items = pagedItems,
                     TotalCount = totalCount,
@@ -1119,16 +1211,19 @@ namespace HRMS_Application.Services.Masters
                     PageSize = pageSize.Value
                 };
             }
+
+            // No pagination → return all
             AppLogger.Debug($"[Service] Retrieved all {totalCount} language(s) without pagination");
 
-            return new PagedResult<Language>
+            return new PagedResult<LanguageDto>
             {
-                Items = languages,
+                Items = languageDtos,
                 TotalCount = totalCount,
                 PageNo = 0,
                 PageSize = 0
             };
         }
+
 
 
         public async Task AddLanguageAsync(string languageName, int userId, CancellationToken ct = default)
@@ -1259,7 +1354,7 @@ namespace HRMS_Application.Services.Masters
         }
 
 
-        public async Task<PagedResult<Team>> GetTeamsAsync(
+        public async Task<PagedResult<TeamDto>> GetTeamsAsync(
      Guid companyId,
      short? id,
      string? name,
@@ -1270,19 +1365,36 @@ namespace HRMS_Application.Services.Masters
             AppLogger.Info($"[Service] Fetching Teams for CompanyId={companyId}, Id={id}, Name={name}, PageNo={pageNo}, PageSize={pageSize}");
 
             var teams = await _masterRepository.GetTeamsAsync(id, name, ct);
-            var filtered = teams.Where(t => t.CompanyId == companyId && t.IsActive);
+
+            // Filter only active teams for the company
+            var filtered = teams.Where(t => t.CompanyId == companyId && t.IsActive).ToList();
             int totalCount = filtered.Count();
 
-           
+            // Map entities to DTOs
+            var teamDtos = filtered.Select(t => new TeamDto
+            {
+                TeamId = t.TeamId,
+                TeamName = t.TeamName,
+                CompanyId = t.CompanyId,
+                IsActive = t.IsActive,
+                CreatedBy = t.CreatedBy,
+                EditedBy = t.EditedBy,
+                CreatedAt = t.CreatedAt,
+                EditedAt = t.EditedAt,
+                ReasonId = t.ReasonId
+            }).ToList();
+
+            // Apply pagination if provided
             if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
             {
-                var pagedItems = filtered
+                var pagedItems = teamDtos
                     .Skip((pageNo.Value - 1) * pageSize.Value)
-                    .Take(pageSize.Value);
+                    .Take(pageSize.Value)
+                    .ToList();
 
-                AppLogger.Debug($"[Service] Retrieved {pagedItems.Count()} team(s) out of {totalCount} for CompanyId={companyId}");
+                AppLogger.Debug($"[Service] Retrieved {pagedItems.Count} team(s) out of {totalCount} for CompanyId={companyId}");
 
-                return new PagedResult<Team>
+                return new PagedResult<TeamDto>
                 {
                     Items = pagedItems,
                     TotalCount = totalCount,
@@ -1291,17 +1403,18 @@ namespace HRMS_Application.Services.Masters
                 };
             }
 
-          
+            // No pagination → return all
             AppLogger.Debug($"[Service] Retrieved all {totalCount} team(s) for CompanyId={companyId} without pagination");
 
-            return new PagedResult<Team>
+            return new PagedResult<TeamDto>
             {
-                Items = filtered,
+                Items = teamDtos,
                 TotalCount = totalCount,
                 PageNo = 0,
                 PageSize = 0
             };
         }
+
 
         public async Task AddTeamAsync(Guid companyId, string teamName, int userId, CancellationToken ct = default)
         {
@@ -1531,7 +1644,18 @@ namespace HRMS_Application.Services.Masters
 
         public async Task<bool> CreateShiftAsync(ShiftInDto dto, int userId, CancellationToken ct = default)
         {
+            Guard.NotNull(dto, nameof(dto));
+            Guard.Positive(userId, nameof(userId));
+
             AppLogger.Info($"[Service] Creating Shift. Code={dto.ShiftCode}, Name={dto.ShiftName}, UserId={userId}");
+
+            // 🔍 Check for duplicate shift by name (and maybe company if multi-tenant)
+            var existingShifts = await _masterRepository.GetShiftsAsync(null, dto.ShiftName, ct);
+            if (existingShifts.Any())
+            {
+                AppLogger.Warn($"[Service] Duplicate Shift creation attempt. Name='{dto.ShiftName}', UserId={userId}");
+                throw new InvalidOperationException($"Shift '{dto.ShiftName}' already exists.");
+            }
 
             var entity = new Shift
             {
@@ -1551,7 +1675,7 @@ namespace HRMS_Application.Services.Masters
                 CreatedAt = DateTime.UtcNow
             };
 
-            // Transaction scope instead of DbContext
+            // Transaction scope
             using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
 
             // Save entity
@@ -1678,7 +1802,7 @@ namespace HRMS_Application.Services.Masters
         }
 
 
-        public async Task<PagedResult<AchievementType>> GetAchievementTypesAsync(
+        public async Task<PagedResult<AchievementTypeDto>> GetAchievementTypesAsync(
      int? id = null,
      string? name = null,
      int? pageNo = null,
@@ -1688,19 +1812,32 @@ namespace HRMS_Application.Services.Masters
             AppLogger.Info($"[Service] Fetching AchievementTypes. Id={id}, Name={name}, PageNo={pageNo}, PageSize={pageSize}");
 
             var achievementTypes = await _masterRepository.GetAchievementTypesAsync(id, name, ct);
-
             int totalCount = achievementTypes.Count();
 
-           
+            // Map entities to DTOs
+            var achievementTypeDtos = achievementTypes.Select(a => new AchievementTypeDto
+            {
+                AchievementTypeId = a.AchievementTypeId,
+                AchievementTypeName = a.TypeName,
+                IsActive = a.IsActive,
+                CreatedBy = a.CreatedBy,
+                EditedBy = a.EditedBy,
+                CreatedAt = a.CreatedAt,
+                EditedAt = a.EditedAt,
+                ReasonId = a.ReasonId
+            }).ToList();
+
+            // Apply pagination if provided
             if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
             {
-                var pagedItems = achievementTypes
+                var pagedItems = achievementTypeDtos
                     .Skip((pageNo.Value - 1) * pageSize.Value)
-                    .Take(pageSize.Value);
+                    .Take(pageSize.Value)
+                    .ToList();
 
-                AppLogger.Info($"[Service] Retrieved {pagedItems.Count()} AchievementTypes out of {totalCount}");
+                AppLogger.Info($"[Service] Retrieved {pagedItems.Count} AchievementTypes out of {totalCount}");
 
-                return new PagedResult<AchievementType>
+                return new PagedResult<AchievementTypeDto>
                 {
                     Items = pagedItems,
                     TotalCount = totalCount,
@@ -1709,12 +1846,12 @@ namespace HRMS_Application.Services.Masters
                 };
             }
 
-          
+            // No pagination → return all
             AppLogger.Info($"[Service] Retrieved all {totalCount} AchievementTypes without pagination");
 
-            return new PagedResult<AchievementType>
+            return new PagedResult<AchievementTypeDto>
             {
-                Items = achievementTypes,
+                Items = achievementTypeDtos,
                 TotalCount = totalCount,
                 PageNo = 0,
                 PageSize = 0
@@ -2469,7 +2606,7 @@ namespace HRMS_Application.Services.Masters
             AppLogger.Info($"MasterMeta {id} soft deleted successfully.");
             return true;
         }
-        public async Task<PagedResult<ShiftType>> GetShiftTypesAsync(
+        public async Task<PagedResult<ShiftTypeDto>> GetShiftTypesAsync(
      int? id = null,
      string? name = null,
      int? pageNo = null,
@@ -2481,16 +2618,30 @@ namespace HRMS_Application.Services.Masters
             var shiftTypes = await _masterRepository.GetShiftTypesAsync(id, name, ct);
             int totalCount = shiftTypes.Count();
 
+            // Map entities to DTOs
+            var dtos = shiftTypes.Select(s => new ShiftTypeDto
+            {
+                ShiftTypeId = s.ShiftTypeId,
+                ShiftTypeName = s.ShiftTypeName,
+                IsActive = s.IsActive,
+                CreatedBy = s.CreatedBy,
+                EditedBy = s.EditedBy,
+                CreatedAt = s.CreatedAt,
+                EditedAt = s.EditedAt,
+                ReasonId = s.ReasonId
+            }).ToList();
+
+            // Apply pagination if provided
             if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
             {
-                var pagedItems = shiftTypes
+                var pagedItems = dtos
                     .Skip((pageNo.Value - 1) * pageSize.Value)
                     .Take(pageSize.Value)
                     .ToList();
 
                 AppLogger.Info($"Retrieved {pagedItems.Count} ShiftTypes out of {totalCount}");
 
-                return new PagedResult<ShiftType>
+                return new PagedResult<ShiftTypeDto>
                 {
                     Items = pagedItems,
                     TotalCount = totalCount,
@@ -2499,16 +2650,18 @@ namespace HRMS_Application.Services.Masters
                 };
             }
 
+            // No pagination → return all
             AppLogger.Info($"Retrieved all {totalCount} ShiftTypes without pagination");
 
-            return new PagedResult<ShiftType>
+            return new PagedResult<ShiftTypeDto>
             {
-                Items = shiftTypes,
+                Items = dtos,
                 TotalCount = totalCount,
                 PageNo = 0,
                 PageSize = 0
             };
         }
+
 
         public async Task AddShiftTypeAsync(string shiftTypeName, int userId, CancellationToken ct = default)
         {

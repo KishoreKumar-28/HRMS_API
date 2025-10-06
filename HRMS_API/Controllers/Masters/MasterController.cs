@@ -205,7 +205,7 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
       
-        public async Task<ActionResult<PagedResult<Country>>> GetCountries(
+        public async Task<ActionResult<PagedResult<CountryDto>>> GetCountries(
           [FromQuery] short? id,
           [FromQuery] string? name,
           [FromQuery] int? pageNo,
@@ -338,7 +338,7 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<ActionResult<PagedResult<State>>> GetStates(
+        public async Task<ActionResult<PagedResult<StateDto>>> GetStates(
             [FromQuery] short? id,
             [FromQuery] string? name,
             [FromQuery] int? pageNo,
@@ -448,7 +448,7 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<ActionResult<PagedResult<City>>> GetCities(
+        public async Task<ActionResult<PagedResult<CityDto>>> GetCities(
             [FromQuery] short? id,
             [FromQuery] string? name,
             [FromQuery] int? pageNo,
@@ -553,7 +553,7 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<ActionResult<PagedResult<Department>>> GetDepartments(
+        public async Task<ActionResult<PagedResult<DepartmentDto>>> GetDepartments(
             [FromQuery] short? id,
             [FromQuery] string? name,
             [FromQuery] int? pageNo,
@@ -685,7 +685,7 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<ActionResult<PagedResult<Designation>>> GetDesignations(
+        public async Task<ActionResult<PagedResult<DesignationDto>>> GetDesignations(
             [FromQuery] short? id,
             [FromQuery] string? name,
             [FromQuery] int? pageNo,
@@ -818,7 +818,7 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<ActionResult<PagedResult<Language>>> GetLanguages(
+        public async Task<ActionResult<PagedResult<LanguageDto>>> GetLanguages(
             [FromQuery] short? id,
             [FromQuery] string? name,
             [FromQuery] int? pageNo,
@@ -935,7 +935,7 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<ActionResult<PagedResult<Team>>> GetTeams(
+        public async Task<ActionResult<PagedResult<TeamDto>>> GetTeams(
             [FromQuery] short? id,
             [FromQuery] string? name,
             [FromQuery] int? pageNo,
@@ -1184,7 +1184,7 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<ActionResult<PagedResult<AchievementType>>> GetAchievementTypes(
+        public async Task<ActionResult<PagedResult<AchievementTypeDto>>> GetAchievementTypes(
             [FromQuery] int? id,
             [FromQuery] string? name,
             [FromQuery] int? pageNo,
@@ -1739,7 +1739,7 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<ActionResult<PagedResult<ShiftType>>> GetShiftTypes(
+        public async Task<ActionResult<PagedResult<ShiftTypeDto>>> GetShiftTypes(
             [FromQuery] int? id,
             [FromQuery] string? name,
             [FromQuery] int? pageNo,

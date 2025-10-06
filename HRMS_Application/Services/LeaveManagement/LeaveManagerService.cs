@@ -30,22 +30,52 @@ namespace HRMS_Application.Services.LeaveManagement
 
         public async Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest, int createdBy)
         {
+            if (creditLeaveRequest == null)
+            {
+                throw new ArgumentNullException(nameof(creditLeaveRequest), "CreditLeaveRequest cannot be null.");
+            }
+            if (creditLeaveRequest.EmpId <= 0)
+            {
+                throw new ArgumentNullException("Invalid Employee ID.", nameof(creditLeaveRequest.EmpId));
+            }
+
             // 1. Fetch employee details using employeeId.
             var employee = await _userManagementService.GetUserListAsync(userId: creditLeaveRequest.EmpId);
-            var employeeDetails = employee.FirstOrDefault();
+            var employeeDetails = employee.FirstOrDefault() ?? throw new Exception("Employee not found");
+            
+            if (!(employeeDetails.IsActive ?? false))
+            {
+                throw new Exception("Employee is inactive and not eligible for leave crediting");
+            }
 
-            // Validation: TO DO
-            // 1. Employee Type Not Found
-            // 2. Employee already has leave entitlements for the current year.
-            // 3. Employee is inactive or not eligible for leave crediting.
-            // 4. Employee Type lacks associated leave policies.
+            // Check if employee type exists
+            if (!employeeDetails.EmpTypeId.HasValue || employeeDetails.EmpTypeId.Value <= 0)
+            {
+                throw new Exception("Employee type not found or not assigned");
+            }
 
-            // 2. Determine leave entitlements based on employee type.
-            var leavePolicy = await _leavePolicyService.GetLeavePolicyAsync(empTypeId: employeeDetails.EmpTypeId ?? 0) ?? throw new Exception("Employee Type missing");
+            // Check if employee type has associated leave policies
+            var leavePolicy = await _leavePolicyService.GetLeavePolicyAsync(empTypeId: employeeDetails.EmpTypeId.Value);
+
+            if (leavePolicy == null || !leavePolicy.Any())
+            {
+                throw new Exception("No leave policies found for the employee type");
+            }
+
+            // Check if the employee already has all leave entitlements for the current year based on the leave policies associated.
+            var existingEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(
+                empId: employeeDetails.UserId,
+                year: (short)DateTime.UtcNow.Year
+            );
 
             // 3. For Each Leave Policy for the EmployeeType Create or update leave entitlement records in the database.
             foreach (var policy in leavePolicy)
             {
+                if (existingEntitlements?.Any(e => e.LeaveTypeId == policy.LeaveTypeId && e.Year == DateTime.UtcNow.Year) == true)
+                {
+                    continue; 
+                }
+
                 // Create new entitlement
                 var newEntitlementDto = new LeaveEntitlementDto
                 {
@@ -54,19 +84,26 @@ namespace HRMS_Application.Services.LeaveManagement
                     LeaveTypeId = policy.LeaveTypeId,
                     Year = (short)DateTime.UtcNow.Year,
                     TotalAllocated = policy.YearlyLeaveLimit,
-                    TotalUsed = 0,
+                    MonthAllocation = policy.MonthlyCredit,
+                    LastCreditedMonth = (short)DateTime.UtcNow.Month,
+                    TotalUsed = 0.0m,
+                    Balance = policy.YearlyLeaveLimit + (policy.MonthlyCredit ?? 0.0m) - 0.0m,
+                    IsExpired = false,
+                    ExpiresOn = null,
+                    IsCarryForwardExpired = null,
+                    CarryForward = null,
+                    CarryForwardExpiry = null,
                     CreatedBy = createdBy,
                     CreatedAt = DateTime.UtcNow,
                     IsActive = true
                 };
+
                 await _leaveEntitlementService.CreateLeaveEntitlementAsync(newEntitlementDto);
             }
 
             // 4. Return the leave entitlement details
             var employeeEntitlement = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId: employeeDetails.UserId);
             return [.. employeeEntitlement];
-
-            // TODO: 5. Notify the employee about their updated leave entitlements
         }
 
         public async Task<LeaveValidationResult> ApplyLeave(ApplyLeaveRequest applyLeaveRequest, int createdBy)
@@ -393,7 +430,7 @@ namespace HRMS_Application.Services.LeaveManagement
                             e.Year == year);
 
                         // Check if the credit for this month has already been applied
-                        if (entitlement?.LastMonthCredited >= month && entitlement.Year == year)
+                        if (entitlement?.LastCreditedMonth >= month && entitlement.Year == year)
                         {
                             // Already credited for this month, skip
                             continue;
@@ -408,9 +445,9 @@ namespace HRMS_Application.Services.LeaveManagement
                                 EmpTypeId = employee.EmpTypeId.Value,
                                 LeaveTypeId = policy.LeaveTypeId,
                                 Year = (short)year,
-                                TotalAllocated = policy.MonthlyCredit,
+                                TotalAllocated = policy.MonthlyCredit ?? 0.0m,
                                 TotalUsed = 0,
-                                LastMonthCredited = month,
+                                LastCreditedMonth = month,
                                 CreatedBy = 1, // System user ID
                                 CreatedAt = DateTime.UtcNow,
                                 IsActive = true
@@ -422,8 +459,8 @@ namespace HRMS_Application.Services.LeaveManagement
                         else
                         {
                             // Update existing entitlement
-                            entitlement.TotalAllocated += policy.MonthlyCredit;
-                            entitlement.LastMonthCredited = month;
+                            entitlement.TotalAllocated += policy.MonthlyCredit ?? 0.0m;
+                            entitlement.LastCreditedMonth = month;
                             entitlement.EditedBy = 1; // System user ID
                             entitlement.UpdatedAt = DateTime.UtcNow;
 
@@ -497,12 +534,6 @@ namespace HRMS_Application.Services.LeaveManagement
                             {
                                 // Calculate unused leave that can be carried forward
                                 decimal unusedLeave = Math.Max(0, expiring.TotalAllocated - expiring.TotalUsed);
-
-                                // Apply max carry forward limit if specified
-                                if (policy.MaxCarryForwardInMonths > 0 && unusedLeave > policy.MaxCarryForwardInMonths)
-                                {
-                                    unusedLeave = policy.MaxCarryForwardInMonths;
-                                }
 
                                 // If there's leave to carry forward
                                 if (unusedLeave > 0)
@@ -592,7 +623,7 @@ namespace HRMS_Application.Services.LeaveManagement
                         continue;
 
                     // Process each leave policy that allows yearly carry forward
-                    foreach (var policy in leavePolicies.Where(p => p.IsCarryForward))
+                    foreach (var policy in leavePolicies.Where(p => p.CarryForwardType == LeaveConstants.CarryForward_Yearly.ToString()))
                     {
                         // Get previous year's entitlement
                         var previousEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(
@@ -607,12 +638,6 @@ namespace HRMS_Application.Services.LeaveManagement
                         {
                             // Calculate unused leave that can be carried forward
                             decimal unusedLeave = Math.Max(0, previousEntitlement.TotalAllocated - previousEntitlement.TotalUsed);
-
-                            // Apply max carry forward limit if specified
-                            if (policy.MaxCarryForwardInMonths > 0 && unusedLeave > policy.MaxCarryForwardInMonths)
-                            {
-                                unusedLeave = policy.MaxCarryForwardInMonths;
-                            }
 
                             // If there's leave to carry forward
                             if (unusedLeave > 0)
@@ -645,7 +670,7 @@ namespace HRMS_Application.Services.LeaveManagement
                                         LeaveTypeId = policy.LeaveTypeId,
                                         Year = (short)year,
                                         TotalAllocated = unusedLeave,
-                                       // CarriedForward = unusedLeave,
+                                        CarryForward = unusedLeave,
                                         TotalUsed = 0,
                                         CreatedBy = 1, // System user ID
                                         CreatedAt = DateTime.UtcNow,

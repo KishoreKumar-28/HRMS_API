@@ -18,7 +18,8 @@ namespace HRMS_Domain.Models.DTOs.IdentificationDetail
         public string AadharNo { get; set; } = null!;
         public string NameAsPerAadhar { get; set; } = null!;
         public string? AadharFileName { get; set; }
-
+        public string? AadharFileUrl { get; set; }
+        public string? PanFileUrl { get; set; }
         public string? Pfno { get; set; }
         public string? Esino { get; set; }
         public string? ElectionCardNo { get; set; }
@@ -35,6 +36,8 @@ namespace HRMS_Domain.Models.DTOs.IdentificationDetail
         public string? NameAsPerPanNo { get; set; }
         public string? PanFileName { get; set; }
         public string? AadharNo { get; set; }
+        public string? AadharFileUrl { get; set; }
+        public string? PanFileUrl { get; set; }
         public string? NameAsPerAadhar { get; set; }
         public string? AadharFileName { get; set; }
         public string? Pfno { get; set; }
@@ -57,7 +60,8 @@ namespace HRMS_Domain.Models.DTOs.IdentificationDetail
         public string AadharNo { get; set; } = null!;
         public string NameAsPerAadhar { get; set; } = null!;
         public string? AadharFileName { get; set; }
-
+        public string? AadharFileUrl { get; set; }
+        public string? PanFileUrl { get; set; }
         public string? Pfno { get; set; }
         public string? Esino { get; set; }
         public string? ElectionCardNo { get; set; }

@@ -43,7 +43,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <param name="id">Leave Policy ID.</param>
         /// <returns>HTTP 200 with LeavePolicyDto if found, otherwise HTTP 404.</returns>
         [HttpGet("{id}")]
-        public async Task<IActionResult> GetById(int id)
+        public async Task<IActionResult> GetById(long id)
         {
             var leavePolicy = await _service.GetLeavePolicyByIdAsync(id);
             if (leavePolicy == null)
@@ -104,7 +104,7 @@ namespace HRMS_API.Controllers.LeaveManagement
             if (leavePolicyDto == null)
                 return BadRequest();
 
-            var leavePolicy = await _service.GetLeavePolicyByIdAsync((int)leavePolicyDto.LeavePolicyId);
+            var leavePolicy = await _service.GetLeavePolicyByIdAsync(leavePolicyDto.LeavePolicyId);
             if (leavePolicy == null)
                 return NotFound();
 
@@ -121,7 +121,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <param name="id">Leave policy ID.</param>
         /// <returns>HTTP 204 on success, HTTP 404 if not found.</returns>
         [HttpDelete("{id}")]
-        public async Task<IActionResult> Delete(int id)
+        public async Task<IActionResult> Delete(long id)
         {
             var leavePolicy = await _service.GetLeavePolicyByIdAsync(id);
             if (leavePolicy == null)

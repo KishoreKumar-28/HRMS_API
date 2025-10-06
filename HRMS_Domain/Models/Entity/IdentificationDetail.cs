@@ -43,6 +43,10 @@ public partial class IdentificationDetail
 
     public long? ReasonId { get; set; }
 
+    public string? PanFileUrl { get; set; }
+
+    public string? AadharFileUrl { get; set; }
+
     public virtual User CreatedByNavigation { get; set; } = null!;
 
     public virtual User? EditedByNavigation { get; set; }

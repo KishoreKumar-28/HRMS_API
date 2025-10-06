@@ -50,8 +50,7 @@ namespace HRMS_Application.Services.MRF
                 RequestedByName = m.RequestedByNavigation?.UserName,
                 CreatedByName = m.CreatedByNavigation?.UserName,
                 EditedByName = m.EditedByNavigation?.UserName,
-            
-                CurrentStatus = m.MrfstatusHistories
+                CurrentStatusName = m.MrfstatusHistories
                     .OrderByDescending(h => h.CreatedAt)
                     .FirstOrDefault()?.Status?.StatusAction
             });
@@ -81,9 +80,7 @@ namespace HRMS_Application.Services.MRF
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true
             };
-
             await _repo.SaveAsync(entity, ct);
-
             var auditId = await _auditRepository.AddAsync(
                 nameof(Mrfmaster), entity.Mrfid.ToString(),
                 null, JsonSerializer.Serialize(entity),
@@ -91,6 +88,17 @@ namespace HRMS_Application.Services.MRF
 
             entity.ReasonId = auditId;
             await _repo.UpdateAsync(entity, ct);
+            var history = new MrfstatusHistory
+            {
+                Mrfid = entity.Mrfid,
+                StatusId = 3,                
+                ActionDate = DateTime.UtcNow,
+                CreatedBy = loggedInUserId,
+                CreatedAt = DateTime.UtcNow,
+                IsActive = true
+            };
+
+            await _repo.SaveAsync(history, ct);
             var ceo = await _repo.GetCeoUserAsync(ct);
             if (ceo == null)
             {
@@ -103,18 +111,21 @@ namespace HRMS_Application.Services.MRF
                 Console.WriteLine("[MRF] CEO email is empty, skipping email.");
                 return true;
             }
+
             string frontendUrl = _resetOpt.BaseUrl;
             string Base64UrlEncode(string input)
             {
                 return Convert.ToBase64String(Encoding.UTF8.GetBytes(input))
-                    .TrimEnd('=')       
-                    .Replace('+', '-')  
-                    .Replace('/', '_'); 
+                    .TrimEnd('=')
+                    .Replace('+', '-')
+                    .Replace('/', '_');
             }
-            string encodedMrfId = Base64UrlEncode(entity.Mrfid.ToString());   
+
+            string encodedMrfId = Base64UrlEncode(entity.Mrfid.ToString());
             string approveUrl = $"{frontendUrl}/url?data={encodedMrfId}";
             string rejectUrl = $"{frontendUrl}/url?data={encodedMrfId}";
-           string bodyHtml = $@"
+
+            string bodyHtml = $@"
         <h3>New MRF Request</h3>
         <p><b>Position:</b> {entity.PositionName}</p>
         <p><b>No. of Positions:</b> {entity.NoOfPositions}</p>
@@ -136,24 +147,26 @@ namespace HRMS_Application.Services.MRF
             catch (Exception ex)
             {
                 Console.WriteLine($"[MRF] Failed to send email: {ex.Message}");
-                throw; 
+                throw;
             }
 
             return true;
         }
-        public async Task UpdateMrfStatusAsync(int mrfId, bool isApproved, int loggedInUserId, CancellationToken ct)
+
+        public async Task UpdateMrfStatusAsync(int mrfId, int statusId, int loggedInUserId, CancellationToken ct)
         {
             var mrf = await _repo.GetByIdAsync(mrfId, ct);
             if (mrf == null)
                 throw new Exception("MRF not found.");
-          
+
             mrf.EditedBy = loggedInUserId;
             mrf.EditedAt = DateTime.UtcNow;
             await _repo.UpdateAsync(mrf, ct);
+
             var history = new MrfstatusHistory
             {
                 Mrfid = mrfId,
-                StatusId = isApproved ? 4: 5, 
+                StatusId = statusId,   
                 ApprovedBy = loggedInUserId,
                 ActionDate = DateTime.UtcNow,
                 CreatedBy = loggedInUserId,
@@ -161,8 +174,9 @@ namespace HRMS_Application.Services.MRF
                 IsActive = true
             };
 
-            await _repo.SaveAsync(history, ct); 
+            await _repo.SaveAsync(history, ct);
         }
+
         public async Task<bool> UpdateMrfMasterAsync(UpdateMrfMasterInDto dto, int loggedInUserId, CancellationToken ct)
         {
             var entity = await _repo.GetByIdAsync(dto.MrfId, ct)
@@ -218,50 +232,91 @@ namespace HRMS_Application.Services.MRF
 
             return true;
         }
-        public async Task<IEnumerable<MrfMasterDto>> GetApprovedMrfByHrvpAndCeoAsync(CancellationToken ct = default)
+        public async Task<IEnumerable<MrfMasterDto>> GetAllMrfsWithHrvpAndCeoStatusAsync(CancellationToken ct = default)
         {
-            var items = await _repo.GetApprovedMrfByHrvpAndCeoAsync(ct);
+            var mrfs = await _repo.GetAllMrfsWithStatusHistoriesAsync(ct);
 
-            return items.Select(m => new MrfMasterDto
+            return mrfs.Select(mrf =>
             {
-                MrfId = m.Mrfid,
-                Mrfnumber= m.Mrfnumber,
-                ReqDate = m.ReqDate,
-                PositionName = m.PositionName,
-                NoOfPositions = m.NoOfPositions,
-                Justification = m.Justification,
-                RequiredBy = m.RequiredBy,
-                IsBudgeted = m.IsBudgeted,
-                CreatedAt = m.CreatedAt,
-                EditedAt = m.EditedAt,
-                IsActive = m.IsActive,
-                RequestedByName = m.RequestedByNavigation?.UserName,
-                CreatedByName = m.CreatedByNavigation?.UserName,
-                EditedByName = m.EditedByNavigation?.UserName
+               
+                var latestCeoStatus = mrf.MrfstatusHistories
+                    .Where(h => h.IsActive == true && h.ApprovedByNavigation?.Role?.RoleName == "CEO")
+                    .OrderByDescending(h => h.ActionDate)
+                    .FirstOrDefault();
+
+            
+                var latestHrvpStatus = mrf.MrfstatusHistories
+                    .Where(h => h.IsActive == true && h.ApprovedByNavigation?.Role?.RoleName == "HRVP")
+                    .OrderByDescending(h => h.ActionDate)
+                    .FirstOrDefault();
+
+                return new MrfMasterDto
+                {
+                    MrfId = mrf.Mrfid,
+                    Mrfnumber = mrf.Mrfnumber,
+                    ReqDate = mrf.ReqDate,
+                    PositionName = mrf.PositionName,
+                    NoOfPositions = mrf.NoOfPositions,
+                    Justification = mrf.Justification,
+                    RequiredBy = mrf.RequiredBy,
+                    IsBudgeted = mrf.IsBudgeted,
+                    CreatedAt = mrf.CreatedAt,
+                    EditedAt = mrf.EditedAt,
+                    IsActive = mrf.IsActive,
+                    RequestedByName = mrf.RequestedByNavigation?.UserName,
+                    CreatedByName = mrf.CreatedByNavigation?.UserName,
+                    EditedByName = mrf.EditedByNavigation?.UserName,
+                    CurrentStatus = latestHrvpStatus?.StatusId ?? 0,
+                    CurrentStatusName = latestHrvpStatus?.Status?.StatusAction ?? "Pending"
+                };
             }).ToList();
         }
+
+
         public async Task<IEnumerable<MrfMasterDto>> GetApprovedMrfByCeoAsync(CancellationToken ct = default)
         {
             var items = await _repo.GetApprovedMrfByCeoAsync(ct);
 
-            return items.Select(m => new MrfMasterDto
+            return items.Select(m =>
             {
-                MrfId = m.Mrfid,
-                Mrfnumber = m.Mrfnumber,
-                ReqDate = m.ReqDate,
-                PositionName = m.PositionName,
-                NoOfPositions = m.NoOfPositions,
-                Justification = m.Justification,
-                RequiredBy = m.RequiredBy,
-                IsBudgeted = m.IsBudgeted,
-                CreatedAt = m.CreatedAt,
-                EditedAt = m.EditedAt,
-                IsActive = m.IsActive,
-                RequestedByName = m.RequestedByNavigation?.UserName,
-                CreatedByName = m.CreatedByNavigation?.UserName,
-                EditedByName = m.EditedByNavigation?.UserName
+                // Get the latest active CEO status if exists
+                MrfstatusHistory latestCeoStatus = null;
+                if (m.MrfstatusHistories != null && m.MrfstatusHistories.Any())
+                {
+                    latestCeoStatus = m.MrfstatusHistories
+                        .Where(h => h.IsActive == true && h.ApprovedByNavigation != null
+                                    && h.ApprovedByNavigation.Role != null
+                                    && h.ApprovedByNavigation.Role.RoleName == "CEO")
+                        .OrderByDescending(h => h.CreatedAt)
+                        .FirstOrDefault();
+                }
+
+                return new MrfMasterDto
+                {
+                    MrfId = m.Mrfid,
+                    Mrfnumber = m.Mrfnumber,
+                    ReqDate = m.ReqDate,
+                    PositionName = m.PositionName,
+                    NoOfPositions = m.NoOfPositions,
+                    Justification = m.Justification,
+                    RequiredBy = m.RequiredBy,
+                    IsBudgeted = m.IsBudgeted,
+                    CreatedAt = m.CreatedAt,
+                    EditedAt = m.EditedAt,
+                    IsActive = m.IsActive,
+                    RequestedByName = m.RequestedByNavigation?.UserName,
+                    CreatedByName = m.CreatedByNavigation?.UserName,
+                    EditedByName = m.EditedByNavigation?.UserName,
+                    CurrentStatus = latestCeoStatus?.StatusId ?? 0,
+                    CurrentStatusName = latestCeoStatus?.Status?.StatusAction ?? "Pending"
+                };
             }).ToList();
         }
+
+
+
+
+
 
     }
 }

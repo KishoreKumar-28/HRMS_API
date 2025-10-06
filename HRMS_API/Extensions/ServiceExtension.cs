@@ -116,6 +116,7 @@ using HRMS_Infrastructure.Repository.UserManagement.EmployeeBankInfoRepository;
 using HRMS_Infrastructure.Repository.UserManagement.EmployeeReferenceRepository;
 using HRMS_Infrastructure.Repository.UserManagement.IdentificationRepository;
 using Microsoft.AspNetCore.Authorization;
+using HRMS_Infrastructure.Interfaces.EmployeeOffboard;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
