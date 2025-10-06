@@ -478,46 +478,6 @@ namespace HRMS_Application.Services.LeaveManagement
                             await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
                             employeeUpdated = true;
                         }
-                    }
-
-                    // JOB2: Unentitled Employees Allocation
-                    // Include logic to identify and allocate leaves for employees not yet mapped to any entitlement or who missed allocation runs.
-                    // This can be done by checking if the employee has any entitlements for the current year.
-                    if (!employeeUpdated)
-                    {
-                        foreach (var policy in leavePolicies)
-                        {
-                            var entitlement = currentEntitlements.FirstOrDefault(e =>
-                                e.LeaveTypeId == policy.LeaveTypeId &&
-                                e.Year == (short)year);
-                            if (entitlement == null)
-                            {
-                                // Create new entitlement if none exists for this year
-                                entitlement = new LeaveEntitlementDto
-                                {
-                                    EmpId = employee.UserId,
-                                    EmpTypeId = employee.EmpTypeId ?? 0,
-                                    LeaveTypeId = policy.LeaveTypeId,
-                                    Year = (short)year,
-                                    TotalAllocated = policy.YearlyLeaveLimit,
-                                    MonthAllocation = policy.IsMonthlyCredit ? policy.MonthlyCredit : 0.0m,
-                                    LastCreditedMonth = policy.IsMonthlyCredit ? month : (short)0,
-                                    TotalUsed = 0.0m,
-                                    Balance = policy.YearlyLeaveLimit + (policy.IsMonthlyCredit ? (policy.MonthlyCredit ?? 0.0m) : 0.0m) - 0.0m,
-                                    IsExpired = false,
-                                    ExpiresOn = null,
-                                    IsCarryForwardExpired = null,
-                                    CarryForward = null,
-                                    CarryForwardExpiry = null,
-                                    CreatedBy = 1,
-                                    CreatedAt = DateTime.UtcNow,
-                                    IsActive = true
-                                };
-                                await _leaveEntitlementService.CreateLeaveEntitlementAsync(entitlement);
-                                employeeUpdated = true;
-                            }
-                        }
-                    }
 
                     if (employeeUpdated)
                         processedCount++;
