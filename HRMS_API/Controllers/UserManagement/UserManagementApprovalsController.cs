@@ -81,11 +81,21 @@ namespace HRMS_API.Controllers.Approvals
         /// <param name="ct">CancellationToken</param>
         /// <returns>List of pending approvals</returns>
         [HttpGet("pending")]
-        public async Task<ActionResult<List<PendingApprovalDto>>> GetAllPendingApprovals(CancellationToken ct)
+        public async Task<ActionResult<List<PendingApprovalDto>>> GetAllPendingApprovals(string? searchText = null,
+     int? pageNo = null,
+     int? pageSize = null, CancellationToken ct=default)
         {
             try
             {
-                var results = await _approvalService.GetAllPendingApprovalsAsync(ct);
+                var userId = _user.UserIdInt();
+                if (userId <= 0)
+                {
+                    return Unauthorized("Invalid user information in token.");
+                }
+                var companyId = _user.CompanyId();
+                var results = await _approvalService.GetAllPendingApprovalsAsync(companyId, searchText, pageNo, pageSize,ct);
+
+                var totalResults = await _approvalService.GetAllPendingApprovalsAsync(companyId, searchText, null, null, ct);
 
                 if (!results.Any())
                 {
@@ -100,7 +110,9 @@ namespace HRMS_API.Controllers.Approvals
                 return Ok(new
                 {
                     Success = true,
-                    TotalCount = results.Count,
+                    TotalCount = totalResults.Count,
+                    PageNo=pageNo,
+                    PageSize=pageSize,
                     Items = results
                 });
             }

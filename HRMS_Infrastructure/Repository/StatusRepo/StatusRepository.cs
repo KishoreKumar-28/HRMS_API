@@ -20,6 +20,15 @@ namespace HRMS_Infrastructure.Repository.StatusRepo
         {
             _context = context;
         }
+        public async Task<List<Status>> GetActiveStatusesAsync(CancellationToken cancellationToken = default)
+        {
+            return await _context.Statuses
+                .AsNoTracking()
+                .Where(s => s.IsActive)            
+                .OrderBy(s => s.StatusId)
+                .ToListAsync(cancellationToken);
+        }
+
         public async Task<Status?> GetStatusById(int statusId, CancellationToken cancellationToken)
         {
             return await _context.Statuses.FirstOrDefaultAsync(s => s.StatusId == statusId, cancellationToken);
@@ -34,12 +43,6 @@ namespace HRMS_Infrastructure.Repository.StatusRepo
                 .AnyAsync(s => s.StatusId == statusId, ct);
         }
 
-        public async Task<List<PendingApprovalDto>> GetAllPendingApprovalsAsync(CancellationToken ct = default)
-        {
-            return  await _context.PendingApprovals
-     .FromSqlRaw("SELECT * FROM fn_get_all_pending_approvals()")
-     .ToListAsync(ct);
-         
-        }
+       
     }
 }

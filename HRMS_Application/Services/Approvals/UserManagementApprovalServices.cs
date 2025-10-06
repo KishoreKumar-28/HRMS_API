@@ -10,6 +10,7 @@ using HRMS_Application.Services.UserManagement.EmployeeAchievementService;
 using HRMS_Domain.Models.DTOs.Approvals;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Utilities.Validation;
+using HRMS_Infrastructure.Interfaces.Approvals;
 using HRMS_Infrastructure.Interfaces.StatusRepo;
 using System;
 using System.Collections.Generic;
@@ -34,6 +35,7 @@ namespace HRMS_Application.Services.Approvals
         private readonly IEmployeeReferenceService _referenceService;
         private readonly IPreviousEmploymentService _previousEmploymentService;
         private readonly IStatusRepository _statusRepository;
+        private readonly IUserManagementApprovalRepository _userManagementApprovalRepository;
         public UserManagementApprovalServices(
             IEmployeeAchievementService employeeAchievementService,
             IEmployeeQualificationService employeeQualificationService,
@@ -46,7 +48,8 @@ namespace HRMS_Application.Services.Approvals
             IEmployeeOtherCourseService employeeOtherCourseService,
             IEmployeeReferenceService referenceService,
             IPreviousEmploymentService previousEmploymentService,
-            IStatusRepository statusRepository)
+            IStatusRepository statusRepository,
+            IUserManagementApprovalRepository userManagementApprovalRepository)
         {
             _employeeAchievementService= employeeAchievementService;
             _employeeQualificationService = employeeQualificationService;
@@ -60,6 +63,7 @@ namespace HRMS_Application.Services.Approvals
             _referenceService = referenceService;
             _previousEmploymentService = previousEmploymentService;
             _statusRepository = statusRepository;
+            _userManagementApprovalRepository= userManagementApprovalRepository;
         }
         public async Task<bool> UpdateChecklistStatusAsync(UpdateChecklistStatusRequest request, int UserId, CancellationToken ct = default)
         {
@@ -109,37 +113,15 @@ namespace HRMS_Application.Services.Approvals
                     throw new NotSupportedException($"ChecklistId {request.ChecklistId} is not supported.");
             }
         }
-        public async Task<List<PendingApprovalDto>> GetAllPendingApprovalsAsync(CancellationToken ct = default)
+        public async Task<List<PendingApprovalDto>> GetAllPendingApprovalsAsync(
+    Guid companyId,
+    string? searchText = null,
+    int? pageNo = null,
+    int? pageSize = null,
+    CancellationToken ct = default)
         {
-            //var results = new List<PendingApprovalDto>();
-
-            ////// 1. Achievements
-            ////var achievements = await _employeeAchievementService.GetPendingApprovalsAsync(ct);
-            ////results.AddRange(achievements);
-
-            //// 2. Academy Qualification
-            //var qualifications = await _employeeQualificationService.GetPendingEmployeeQualificationsAsync(ct);
-            //results.AddRange(qualifications);
-
-            //// 3. Bank Info
-            //// 4. Certification Course
-            //// 5. Core Skills
-            //// 6. Family Info
-            //// 7. Membership
-            //var membership = await _membershipService.GetPendingMembershipsAsync(ct);
-            //results.AddRange(membership);
-            //// 8. Language Data
-            //var language = await _languageDataService.GetPendingLanguageDataAsync(ct);
-            //results.AddRange(language);
-            //// 9. Other Courses
-            //// 10. References
-            //// 11. Previous Employment
-            //var previousEmployment = await _previousEmploymentService.GetPendingPreviousEmploymentsAsync(ct);
-            //results.AddRange(previousEmployment);
-
-            //return results.OrderBy(r => r.CreatedDate).ToList();
-
-            return await _statusRepository.GetAllPendingApprovalsAsync(ct);
+            
+            return await _userManagementApprovalRepository.GetAllPendingApprovalsAsync(companyId, searchText, pageNo, pageSize, ct);    
         }
 
     }
