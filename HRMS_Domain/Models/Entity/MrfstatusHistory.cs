@@ -7,15 +7,17 @@ public partial class MrfstatusHistory
 {
     public int HistoryId { get; set; }
 
+    public int Mrfid { get; set; }
+
     public int StatusId { get; set; }
 
-    public int? ApprovedBy { get; set; }
+    public int ApprovedBy { get; set; }
 
     public DateTime? ActionDate { get; set; }
 
     public int CreatedBy { get; set; }
 
-    public DateTime CreatedAt { get; set; }
+    public DateTime? CreatedAt { get; set; }
 
     public int? EditedBy { get; set; }
 
@@ -23,17 +25,15 @@ public partial class MrfstatusHistory
 
     public int? ReasonId { get; set; }
 
-    public bool IsActive { get; set; }
+    public bool? IsActive { get; set; }
 
-    public int? Mrfid { get; set; }
-
-    public virtual User? ApprovedByNavigation { get; set; }
+    public virtual User ApprovedByNavigation { get; set; } = null!;
 
     public virtual User CreatedByNavigation { get; set; } = null!;
 
     public virtual User? EditedByNavigation { get; set; }
 
-    public virtual Mrfmaster? Mrf { get; set; }
+    public virtual Mrfmaster Mrf { get; set; } = null!;
 
     public virtual Status Status { get; set; } = null!;
 }

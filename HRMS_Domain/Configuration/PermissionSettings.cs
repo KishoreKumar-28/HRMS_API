@@ -14,7 +14,6 @@ namespace HRMS_Domain.Configuration
         public AttendancePermissions Attendance { get; set; } = new();
         public UserManagementPermissions UserManagement { get; set; } = new();
         public GlobalMasterPermissions GlobalMasters { get; set; } = new();
-        public Reimbursement ReimbursementMasters { get; set; } = new();
 
     }
 
@@ -37,7 +36,7 @@ namespace HRMS_Domain.Configuration
         public string GlobalManageMasters { get; set; } = string.Empty;
 
     }
-    public class GlobalMasterPermissions
+    public class  GlobalMasterPermissions
     {
         public string GlobalManageMasters { get; set; } = string.Empty;
 
@@ -49,14 +48,5 @@ namespace HRMS_Domain.Configuration
         public string ManageHr { get; set; } = string.Empty;
         public string ViewOwn { get; set; } = string.Empty;
     }
-    public class Reimbursement
-    {
-        public string ApproveAsManager { get; set; } = string.Empty;
-        public string ApproveAsHR { get; set; } = string.Empty;
-        public string ApproveAsFinance { get; set; } = string.Empty;
-        public string ViewReimbursements { get; set; } = string.Empty;
-    }
-
-
 
 }

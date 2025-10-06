@@ -91,9 +91,6 @@ namespace HRMS_Domain.Utilities.JWT
 
             return int.TryParse(rep, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id) ? id : null;
         }
-
-
-
         public async Task<bool> HasPermissionAsync(int userId, string requiredPermission, CancellationToken ct = default)
         {
             if (Roles.Contains("Super Admin"))

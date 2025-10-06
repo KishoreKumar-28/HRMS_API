@@ -108,7 +108,6 @@ using HRMS_Application.Interfaces.AssignShiftUser;
 using HRMS_Infrastructure.Repositories;
 using HRMS_Application.Services;
 using HRMS_Infrastructure.Interfaces.EmployeeOffboard;
-using HRMS_Infrastructure.Repositories.Reimbursement;
 
 namespace HRMS_API.Extensions
 {
@@ -211,8 +210,7 @@ namespace HRMS_API.Extensions
             services.AddScoped<IReimbursementService, ReimbursementService>(); 
             services.AddScoped<IReimbursementApprovalRepository, ReimbursementApprovalRepository>();
             services.AddScoped<IReimbursementApprovalService, ReimbursementApprovalService>();
-            services.AddScoped < IMobileBillReimbursementRepository, MobileBillReimbursementRepository>();
-            services.AddScoped<IMobileBillReimbursementService, MobileBillReimbursementService>();
+
 
             services.AddScoped<ILeaveManagerService, LeaveManagerService>();
             services.AddScoped<IMRFRepo, MrfMasterRepository>();
