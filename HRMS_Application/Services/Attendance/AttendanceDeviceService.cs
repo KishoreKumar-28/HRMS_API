@@ -1,46 +1,34 @@
 ﻿using HRMS_Application.Interfaces.Attendance;
-using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Attendance;
-using HRMS_Infrastructure.Interfaces.Audit;
 
 namespace HRMS_Application.Services.Attendance
 {
     public sealed class AttendanceDeviceService : IAttendanceDeviceService
     {
         private readonly IAttendanceDeviceRepository _repo;
-        private readonly IAuditRepository _audit;
-        private readonly HRMSDbContext _db;
 
-        public AttendanceDeviceService(
-            IAttendanceDeviceRepository repo,
-            IAuditRepository audit,
-            HRMSDbContext db)
+        public AttendanceDeviceService(IAttendanceDeviceRepository repo)
         {
             _repo = repo;
-            _audit = audit;
-            _db = db;
         }
 
         public async Task<IReadOnlyList<AttendanceDeviceOutDto>> ListAsync(bool? isActive, string? q, CancellationToken ct = default)
         {
-            AppLogger.Debug($"[Service] Listing Devices. IsActive={isActive}, Query={q}");
+            AppLogger.Info($"AttendanceDeviceService.ListAsync | IsActive={isActive}, Query={q}");
             var list = await _repo.ListAsync(isActive, q, ct);
 
-            return list.Select(e => new AttendanceDeviceOutDto(
-                e.DeviceId, e.DeviceName, e.DeviceTypeId, e.IsActive)).ToList();
+            return list.Select(e =>
+                new AttendanceDeviceOutDto(e.DeviceId, e.DeviceName, e.DeviceTypeId, e.IsActive)).ToList();
         }
 
         public async Task<AttendanceDeviceOutDto?> GetAsync(int id, CancellationToken ct = default)
         {
             Guard.Positive(id, nameof(id));
-            AppLogger.Debug($"[Service] Fetching Device Id={id}");
-
             var entity = await _repo.GetAsync(id, ct);
-
             return entity is null
                 ? null
                 : new AttendanceDeviceOutDto(entity.DeviceId, entity.DeviceName, entity.DeviceTypeId, entity.IsActive);
@@ -54,25 +42,21 @@ namespace HRMS_Application.Services.Attendance
             Guard.Name(dto.DeviceName, 100, nameof(dto.DeviceName));
             Guard.Positive(dto.DeviceTypeId, nameof(dto.DeviceTypeId));
 
-            AppLogger.Info($"[Service] Creating Device={dto.DeviceName}, By={createdBy}");
+            var deviceName = dto.DeviceName.Trim();
+
+            if (await _repo.ExistsByNameAsync(deviceName, null, ct))
+                throw new InvalidOperationException("Active record with same Device Name already exists.");
 
             var entity = new AttendanceDevice
             {
-                DeviceName = dto.DeviceName,
+                DeviceName = deviceName,
                 DeviceTypeId = dto.DeviceTypeId,
                 IsActive = dto.IsActive,
                 CreatedBy = createdBy,
                 CreatedAt = DateTime.UtcNow
             };
 
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
-            entity = await _repo.CreateAsync(entity, ct);
-
-            await _audit.AddAsync("AttendanceDevice", entity.DeviceId.ToString(),
-                null, entity, $"[CREATE] {reasonText.Trim()}", createdBy, ct);
-
-            await tx.CommitAsync(ct);
-
+            entity = await _repo.CreateAsync(entity, reasonText, createdBy, ct);
             return new AttendanceDeviceOutDto(entity.DeviceId, entity.DeviceName, entity.DeviceTypeId, entity.IsActive);
         }
 
@@ -85,25 +69,28 @@ namespace HRMS_Application.Services.Attendance
             Guard.Name(dto.DeviceName, 100, nameof(dto.DeviceName));
             Guard.Positive(dto.DeviceTypeId, nameof(dto.DeviceTypeId));
 
-            AppLogger.Info($"[Service] Updating Device Id={id}, By={editedBy}");
+            var deviceName = dto.DeviceName.Trim();
 
             var entity = await _repo.GetAsync(id, ct) ?? throw new InvalidOperationException("Device not found.");
-            var old = new { entity.DeviceId, entity.DeviceName, entity.DeviceTypeId, entity.IsActive };
 
-            entity.DeviceName = dto.DeviceName;
+            if (await _repo.ExistsByNameAsync(deviceName, id, ct))
+                throw new InvalidOperationException("Active record with same Device Name already exists.");
+
+            var old = new AttendanceDevice
+            {
+                DeviceId = entity.DeviceId,
+                DeviceName = entity.DeviceName,
+                DeviceTypeId = entity.DeviceTypeId,
+                IsActive = entity.IsActive
+            };
+
+            entity.DeviceName = deviceName;
             entity.DeviceTypeId = dto.DeviceTypeId;
             entity.IsActive = dto.IsActive;
             entity.EditedBy = editedBy;
             entity.EditedAt = DateTime.UtcNow;
 
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
-            entity = await _repo.UpdateAsync(entity, ct);
-
-            await _audit.AddAsync("AttendanceDevice", entity.DeviceId.ToString(),
-                old, entity, $"[UPDATE] {reasonText.Trim()}", editedBy, ct);
-
-            await tx.CommitAsync(ct);
-
+            entity = await _repo.UpdateAsync(old, entity, reasonText, editedBy, ct);
             return new AttendanceDeviceOutDto(entity.DeviceId, entity.DeviceName, entity.DeviceTypeId, entity.IsActive);
         }
 
@@ -113,23 +100,14 @@ namespace HRMS_Application.Services.Attendance
             Guard.Positive(editedBy, nameof(editedBy));
             Guard.Reason(reasonText);
 
-            AppLogger.Info($"[Service] Activating Device Id={id}, Active={active}, By={editedBy}");
-
             var entity = await _repo.GetAsync(id, ct) ?? throw new InvalidOperationException("Device not found.");
-            var old = new { entity.DeviceId, entity.IsActive };
+            var old = new AttendanceDevice { DeviceId = entity.DeviceId, IsActive = entity.IsActive };
 
             entity.IsActive = active;
             entity.EditedBy = editedBy;
             entity.EditedAt = DateTime.UtcNow;
 
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
-            await _repo.UpdateAsync(entity, ct);
-
-            await _audit.AddAsync("AttendanceDevice", entity.DeviceId.ToString(),
-                old, new { entity.DeviceId, entity.IsActive },
-                $"[ACTIVATE] {reasonText.Trim()}", editedBy, ct);
-
-            await tx.CommitAsync(ct);
+            await _repo.ActivateAsync(old, entity, reasonText, editedBy, ct);
         }
 
         public async Task DeleteAsync(int id, int editedBy, string reasonText, CancellationToken ct = default)
@@ -138,24 +116,16 @@ namespace HRMS_Application.Services.Attendance
             Guard.Positive(editedBy, nameof(editedBy));
             Guard.Reason(reasonText);
 
-            AppLogger.Warn($"[Service] Deleting Device Id={id}, By={editedBy}");
-
             var entity = await _repo.GetAsync(id, ct) ?? throw new InvalidOperationException("Device not found.");
             if (!entity.IsActive) return;
 
-            var old = new { entity.DeviceId, entity.IsActive };
+            var old = new AttendanceDevice { DeviceId = entity.DeviceId, IsActive = entity.IsActive };
+
             entity.IsActive = false;
             entity.EditedBy = editedBy;
             entity.EditedAt = DateTime.UtcNow;
 
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
-            await _repo.DeleteAsync(entity, ct);
-
-            await _audit.AddAsync("AttendanceDevice", entity.DeviceId.ToString(),
-                old, new { entity.DeviceId, entity.IsActive },
-                $"[DELETE] {reasonText.Trim()}", editedBy, ct);
-
-            await tx.CommitAsync(ct);
+            await _repo.DeleteAsync(old, entity, reasonText, editedBy, ct);
         }
     }
 }

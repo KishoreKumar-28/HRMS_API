@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
 
@@ -205,13 +206,14 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
 
     public virtual DbSet<WeekSchedule> WeekSchedules { get; set; }
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
-
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder.Entity<AchievementType>(entity =>
         {
             entity.HasKey(e => e.AchievementTypeId).HasName("AchievementTypes_pkey");
@@ -1716,7 +1718,6 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_IdentificationDetails_User");
         });
-
         modelBuilder.Entity<Interview>(entity =>
         {
             entity.HasKey(e => e.InterviewId).HasName("Interview_pkey");
@@ -2181,11 +2182,6 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.ReportingHeadStatus).WithMany(p => p.MobileBillReimbursementReportingHeadStatuses)
                 .HasForeignKey(d => d.ReportingHeadStatusId)
                 .HasConstraintName("fk_reportinghead_statusid");
-
-            entity.HasOne(d => d.Status).WithMany(p => p.MobileBillReimbursementStatuses)
-                .HasForeignKey(d => d.StatusId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_reimbursement_status");
 
             entity.HasOne(d => d.User).WithMany(p => p.MobileBillReimbursementUsers)
                 .HasForeignKey(d => d.UserId)

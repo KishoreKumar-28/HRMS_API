@@ -94,6 +94,17 @@ namespace HRMS_Infrastructure.Repository.UserManagement
         {
             return await _hRMSDbContext.SaveChangesAsync(ct);
         }
+        public IQueryable<Membership> GetPendingLanguageDataQueryable()
+        {
+            var query = _hRMSDbContext.Memberships
+                .AsNoTracking()
+                .Include(l => l.User)
+                .Include(l => l.CreatedByNavigation)
+                .Include(l => l.EditedByNavigation)
+                .Include(l => l.Status)              
+                .AsQueryable();
 
+            return query;
+        }
     }
 }

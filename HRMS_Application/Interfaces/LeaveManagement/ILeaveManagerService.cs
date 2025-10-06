@@ -17,5 +17,28 @@ namespace HRMS_Application.Interfaces.LeaveManagement
         Task<PagedResult<LeaveTransactionDto>> GetLeaveHistory(LeaveHistoryQuery query);
         Task<decimal> GetLeaveBalance(int empId, int leaveTypeId);
         Task<decimal> CalculateLeaveDays(DateOnly fromDate, int fromLeaveDayPart, DateOnly toDate, int? toLeaveDayPart);
+
+        /// <summary>
+        /// Processes monthly leave credits for all eligible employees.
+        /// </summary>
+        /// <param name="year">The year to process credits for.</param>
+        /// <param name="month">The month to process credits for.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        Task ProcessMonthlyCreditsAsync(int year, short month, CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Processes monthly leave carry forward for all eligible employees.
+        /// </summary>
+        /// <param name="year">The year to process for.</param>
+        /// <param name="month">The month to process for.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        Task ProcessMonthlyCarryForwardAsync(int year, short month, CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Processes yearly leave carry forward for all eligible employees.
+        /// </summary>
+        /// <param name="year">The year to process carry forward for.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        Task ProcessYearlyCarryForwardAsync(int year, CancellationToken cancellationToken);
     }
 }

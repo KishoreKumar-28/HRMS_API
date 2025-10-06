@@ -7,16 +7,19 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Collections.Generic;
+using HRMS_Infrastructure.Interfaces.StatusRepo;
 
 namespace HRMS_Infrastructure.Repository.UserManagement
 {
     public class LanguageDataRepo : ILanguageData
     {
         private readonly HRMSDbContext _dbContext;
+       
 
         public LanguageDataRepo(HRMSDbContext dbContext)
         {
             _dbContext = dbContext;
+         
         }
 
         public async Task<(IEnumerable<LanguageDatum> LanguageData, int TotalCount)> GetLanguageDataListAsync(
@@ -115,6 +118,6 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
             return query;
         }
-
+        
     }
 }

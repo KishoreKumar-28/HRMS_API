@@ -544,7 +544,13 @@ namespace HRMS_Application.Services.UserManagement
                 UserName = user.UserName,
                 EmployeeCode = user.EmployeeCode,
                 Email = user.Email,
-
+                Branch=user.Branch?.BranchName,
+                CompanyName= user.Company?.Name,
+                Designation = user.Designation?.DesignationName,
+                Department = user.Department?.DepartmentName,
+                Team = user.Team?.TeamName,
+                Role=user.Role?.RoleName,
+                ProfileImage = user.ProfileImage,
                 PersonalData = personalList?
                     .Where(p => p.IsActive == true)
                     .OrderByDescending(p => p.EditedAt ?? p.CreatedAt)
@@ -999,6 +1005,185 @@ namespace HRMS_Application.Services.UserManagement
         }
             };
         }
+
+        //public async Task<CompanyHierarchyDto> GetCompanyEmployeeArchitectureHierarchyAsync(
+        //  Guid companyId,
+        //  CancellationToken ct = default)
+        //{
+        //    var data = await _userManagement.GetUsersHierarchyAsync(companyId, ct);
+
+        //    // Convert to DTOs
+        //    var usersDto = data.Select(d => new UserHierarchyDto
+        //    {
+        //        UserId = d.User.UserId,
+        //        UserName = d.User.UserName,
+        //        EmployeeCode = d.User.EmployeeCode ?? "",
+        //        Designation = d.User.Designation?.DesignationName ?? "",
+        //        ProfileImage = d.User.ProfileImage,
+        //        ReportingTo = d.User.ReportingTo,
+        //    }).ToList();
+
+        //    // Dictionary for fast lookup
+        //    var dict = usersDto.ToDictionary(u => u.UserId);
+        //    foreach (var user in usersDto)
+        //    {
+        //        if (user.ReportingTo.HasValue && dict.ContainsKey(user.ReportingTo.Value))
+        //        {
+        //            dict[user.ReportingTo.Value].Reports.Add(user);
+        //        }
+        //    }
+
+        //    // 1️⃣ Pick CEOs (no ReportingTo)
+        //    var ceos = usersDto
+        //        .Where(u => !u.ReportingTo.HasValue)
+        //        .ToList();
+
+        //    // 2️⃣ Group remaining by department
+        //    var deptGroups = data
+        //        .Where(x => x.User.ReportingTo.HasValue) // exclude CEOs from department roots
+        //        .GroupBy(x => new { x.DepartmentId, x.DepartmentName });
+
+        //    var deptResult = new List<ArchitectureView>();
+        //    foreach (var dept in deptGroups)
+        //    {
+        //        var deptUsers = dept.Select(d => dict[d.User.UserId]).ToList();
+
+        //        // Roots in this department
+        //        var roots = deptUsers.Where(u =>
+        //            !u.ReportingTo.HasValue || !deptUsers.Any(x => x.UserId == u.ReportingTo)).ToList();
+
+        //        deptResult.Add(new ArchitectureView
+        //        {
+        //            DepartmentId = dept.Key.DepartmentId,
+        //            DepartmentName = dept.Key.DepartmentName ?? string.Empty,
+        //            Users = roots
+        //        });
+        //    }
+
+        //    // 3️⃣ Return final combined structure
+        //    return new CompanyHierarchyDto
+        //    {
+        //        Ceos = ceos,
+        //        Departments = deptResult
+        //    };
+        //}
+
+
+        //    public async Task<CompanyHierarchyDto> GetCompanyEmployeeArchitectureHierarchyAsync(
+        //Guid companyId,
+        //CancellationToken ct = default)
+        //    {
+        //        var data = await _userManagement.GetUsersHierarchyAsync(companyId, ct);
+
+        //        // Convert to DTOs
+        //        var usersDto = data.Select(d => new UserHierarchyDto
+        //        {
+        //            UserId = d.User.UserId,
+        //            UserName = d.User.UserName,
+        //            EmployeeCode = d.User.EmployeeCode ?? "",
+        //            Designation = d.User.Designation?.DesignationName ?? "",
+        //            ProfileImage = d.User.ProfileImage,
+        //            ReportingTo = d.User.ReportingTo,
+        //        }).ToList();
+
+        //        // Dictionary for fast lookup
+        //        var dict = usersDto.ToDictionary(u => u.UserId);
+        //        foreach (var user in usersDto)
+        //        {
+        //            if (user.ReportingTo.HasValue && dict.ContainsKey(user.ReportingTo.Value))
+        //            {
+        //                dict[user.ReportingTo.Value].Reports.Add(user);
+        //            }
+        //        }
+
+        //        // 1️⃣ Pick CEOs (no ReportingTo)
+        //        var ceos = usersDto
+        //            .Where(u => !u.ReportingTo.HasValue)
+        //            .ToList();
+
+        //        // Collect all IDs under CEO tree (to avoid duplication in departments)
+        //        var ceoTreeIds = new HashSet<int>();
+        //        var stack = new Stack<UserHierarchyDto>(ceos);
+        //        while (stack.Count > 0)
+        //        {
+        //            var node = stack.Pop();
+        //            if (!ceoTreeIds.Contains(node.UserId))
+        //            {
+        //                ceoTreeIds.Add(node.UserId);
+        //                foreach (var child in node.Reports)
+        //                    stack.Push(child);
+        //            }
+        //        }
+
+        //        // 2️⃣ Group remaining by department, excluding users already under CEO
+        //        var deptGroups = data
+        //            .Where(x => !ceoTreeIds.Contains(x.User.UserId)) // ✅ exclude CEO tree members
+        //            .GroupBy(x => new { x.DepartmentId, x.DepartmentName });
+
+        //        var deptResult = new List<ArchitectureView>();
+        //        foreach (var dept in deptGroups)
+        //        {
+        //            var deptUsers = dept.Select(d => dict[d.User.UserId]).ToList();
+
+        //            // Roots in this department
+        //            var roots = deptUsers.Where(u =>
+        //                !u.ReportingTo.HasValue || !deptUsers.Any(x => x.UserId == u.ReportingTo)).ToList();
+
+        //            deptResult.Add(new ArchitectureView
+        //            {
+        //                DepartmentId = dept.Key.DepartmentId,
+        //                DepartmentName = dept.Key.DepartmentName ?? string.Empty,
+        //                Users = roots
+        //            });
+        //        }
+
+        //        // 3️⃣ Return final combined structure
+        //        return new CompanyHierarchyDto
+        //        {
+        //            Ceos = ceos,
+        //            Departments = deptResult
+        //        };
+        //    }
+
+
+        public async Task<List<UserHierarchyDto>> GetCompanyEmployeeArchitectureHierarchyAsync(
+    Guid companyId,
+    CancellationToken ct = default)
+        {
+            var data = await _userManagement.GetUsersHierarchyAsync(companyId, ct);
+
+            // Convert to DTOs
+            var usersDto = data.Select(d => new UserHierarchyDto
+            {
+                UserId = d.User.UserId,
+                UserName = d.User.UserName,
+                EmployeeCode = d.User.EmployeeCode ?? "",
+                Designation = d.User.Designation?.DesignationName ?? "",
+                ProfileImage = d.User.ProfileImage,
+                ReportingTo = d.User.ReportingTo,
+            }).ToList();
+
+            // Dictionary for fast lookup
+            var dict = usersDto.ToDictionary(u => u.UserId);
+
+            // Build parent-child relationships
+            foreach (var user in usersDto)
+            {
+                if (user.ReportingTo.HasValue && dict.ContainsKey(user.ReportingTo.Value))
+                {
+                    dict[user.ReportingTo.Value].Reports.Add(user);
+                }
+            }
+
+            // ✅ Only return CEO roots
+            var ceos = usersDto
+                .Where(u => !u.ReportingTo.HasValue)
+                .ToList();
+
+            return ceos;
+        }
+
+
     }
 }
 

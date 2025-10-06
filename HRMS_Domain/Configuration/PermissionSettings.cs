@@ -14,7 +14,9 @@ namespace HRMS_Domain.Configuration
         public AttendancePermissions Attendance { get; set; } = new();
         public UserManagementPermissions UserManagement { get; set; } = new();
         public GlobalMasterPermissions GlobalMasters { get; set; } = new();
-
+        public LeavePermissions LeaveManagement { get; set; } = new();
+        public MRFPermissions MRFPermissions { get; set; } = new();
+        public HRAllocations HRAllocations { get; set; } = new();
     }
 
     public class AttendancePermissions
@@ -41,6 +43,19 @@ namespace HRMS_Domain.Configuration
         public string GlobalManageMasters { get; set; } = string.Empty;
 
     }
+    public class MRFPermissions
+    {
+        public string MRFManage{ get; set; } = string.Empty;
+        public string MRFView { get; set; } = string.Empty;
+
+    }
+    public class HRAllocations
+    {
+        public string AllocationManage { get; set; } = string.Empty;
+        public string AllocationView { get; set; } = string.Empty;
+        public string AllocationHrView { get; set; } = string.Empty;
+
+    }
     public class UserManagementPermissions
     {
         public string ViewUsers { get; set; } = string.Empty;
@@ -49,4 +64,20 @@ namespace HRMS_Domain.Configuration
         public string ViewOwn { get; set; } = string.Empty;
     }
 
+    public class LeavePermissions
+    {
+        public string ViewPolicies { get; set; } = string.Empty;
+        public string ManagePolicies { get; set; } = string.Empty;
+        public string ApplyLeave { get; set; } = string.Empty;
+        public string ApproveLeave { get; set; } = string.Empty;
+        public string ViewLeave { get; set; } = string.Empty;
+        public string ViewTeamLeave { get; set; } = string.Empty;
+        public string ReviewLeave { get; set; } = string.Empty;
+        public string ReviewTeamLeave { get; set; } = string.Empty;
+        public string ManageLeaveTypes { get; set; } = string.Empty;
+        public string ManageLeaveAllocations { get; set; } = string.Empty;
+        public string ViewLeaveAllocations { get; set; } = string.Empty;
+    }
+
 }
+

@@ -1,25 +1,19 @@
 ﻿using HRMS_Application.Interfaces.Attendance;
-using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Attendance;
-using HRMS_Infrastructure.Interfaces.Audit;
 
 namespace HRMS_Application.Services.Attendance
 {
     public sealed class PunchTypeService : IPunchTypeService
     {
         private readonly IPunchTypeRepository _repo;
-        private readonly IAuditRepository _audit;
-        private readonly HRMSDbContext _db;
 
-        public PunchTypeService(IPunchTypeRepository repo, IAuditRepository audit, HRMSDbContext db)
+        public PunchTypeService(IPunchTypeRepository repo)
         {
             _repo = repo;
-            _audit = audit;
-            _db = db;
         }
 
         public async Task<IReadOnlyList<PunchTypeOutDto>> ListAsync(bool? isActive, string? q, CancellationToken ct = default)
@@ -34,8 +28,6 @@ namespace HRMS_Application.Services.Attendance
         public async Task<PunchTypeOutDto?> GetAsync(int id, CancellationToken ct = default)
         {
             Guard.Positive(id, nameof(id));
-            AppLogger.Info($"PunchTypeService.GetAsync | Id={id}");
-
             var entity = await _repo.GetAsync(id, ct);
             return entity is null ? null :
                 new PunchTypeOutDto(entity.PunchTypeId, entity.PunchTypeCode, entity.PunchTypeName, entity.IsEntry, entity.IsActive);
@@ -49,24 +41,23 @@ namespace HRMS_Application.Services.Attendance
             Guard.Code(dto.PunchTypeCode, 20, nameof(dto.PunchTypeCode));
             Guard.Name(dto.PunchTypeName, 100, nameof(dto.PunchTypeName));
 
-            AppLogger.Info($"PunchTypeService.CreateAsync | Code={dto.PunchTypeCode} Name={dto.PunchTypeName} User={createdBy}");
+            var code = dto.PunchTypeCode.Trim().ToUpperInvariant();
+            var name = dto.PunchTypeName.Trim();
+
+            if (await _repo.ExistsByCodeOrNameAsync(code, name, null, ct))
+                throw new InvalidOperationException("Active record with same PunchType Code or Name already exists.");
 
             var entity = new PunchTypeMaster
             {
-                PunchTypeCode = dto.PunchTypeCode,
-                PunchTypeName = dto.PunchTypeName,
+                PunchTypeCode = code,
+                PunchTypeName = name,
                 IsEntry = dto.IsEntry,
                 IsActive = dto.IsActive,
                 CreatedBy = createdBy,
                 CreatedAt = DateTime.UtcNow
             };
 
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
-            entity = await _repo.CreateAsync(entity, ct);
-
-            await _audit.AddAsync("PunchTypeMaster", entity.PunchTypeId.ToString(),
-                null, entity, $"[CREATE] {reasonText.Trim()}", createdBy, ct);
-            await tx.CommitAsync(ct);
+            entity = await _repo.CreateAsync(entity, reasonText, createdBy, ct);
 
             return new PunchTypeOutDto(entity.PunchTypeId, entity.PunchTypeCode, entity.PunchTypeName, entity.IsEntry, entity.IsActive);
         }
@@ -79,24 +70,28 @@ namespace HRMS_Application.Services.Attendance
             Guard.Reason(reasonText);
             Guard.Name(dto.PunchTypeName, 100, nameof(dto.PunchTypeName));
 
-            AppLogger.Info($"PunchTypeService.UpdateAsync | Id={id} Name={dto.PunchTypeName} User={editedBy}");
+            var name = dto.PunchTypeName.Trim();
 
             var entity = await _repo.GetAsync(id, ct) ?? throw new InvalidOperationException("PunchType not found.");
-            var old = new { entity.PunchTypeId, entity.PunchTypeName, entity.IsEntry, entity.IsActive };
 
-            entity.PunchTypeName = dto.PunchTypeName;
+            if (await _repo.ExistsByCodeOrNameAsync(entity.PunchTypeCode, name, id, ct))
+                throw new InvalidOperationException("Active record with same PunchType Name already exists.");
+
+            var old = new PunchTypeMaster
+            {
+                PunchTypeId = entity.PunchTypeId,
+                PunchTypeName = entity.PunchTypeName,
+                IsEntry = entity.IsEntry,
+                IsActive = entity.IsActive
+            };
+
+            entity.PunchTypeName = name;
             entity.IsEntry = dto.IsEntry;
             entity.IsActive = dto.IsActive;
             entity.EditedBy = editedBy;
             entity.EditedAt = DateTime.UtcNow;
 
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
-            entity = await _repo.UpdateAsync(entity, ct);
-
-            await _audit.AddAsync("PunchTypeMaster", entity.PunchTypeId.ToString(), old, entity,
-                $"[UPDATE] {reasonText.Trim()}", editedBy, ct);
-            await tx.CommitAsync(ct);
-
+            entity = await _repo.UpdateAsync(old, entity, reasonText, editedBy, ct);
             return new PunchTypeOutDto(entity.PunchTypeId, entity.PunchTypeCode, entity.PunchTypeName, entity.IsEntry, entity.IsActive);
         }
 
@@ -106,21 +101,14 @@ namespace HRMS_Application.Services.Attendance
             Guard.Positive(editedBy, nameof(editedBy));
             Guard.Reason(reasonText);
 
-            AppLogger.Info($"PunchTypeService.ActivateAsync | Id={id} Active={active} User={editedBy}");
-
             var entity = await _repo.GetAsync(id, ct) ?? throw new InvalidOperationException("PunchType not found.");
-            var old = new { entity.PunchTypeId, entity.IsActive };
+            var old = new PunchTypeMaster { PunchTypeId = entity.PunchTypeId, IsActive = entity.IsActive };
 
             entity.IsActive = active;
             entity.EditedBy = editedBy;
             entity.EditedAt = DateTime.UtcNow;
 
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
-            await _repo.UpdateAsync(entity, ct);
-
-            await _audit.AddAsync("PunchTypeMaster", entity.PunchTypeId.ToString(), old,
-                new { entity.PunchTypeId, entity.IsActive }, $"[ACTIVATE] {reasonText.Trim()}", editedBy, ct);
-            await tx.CommitAsync(ct);
+            await _repo.ActivateAsync(old, entity, reasonText, editedBy, ct);
         }
 
         public async Task DeleteAsync(int id, int editedBy, string reasonText, CancellationToken ct = default)
@@ -129,22 +117,16 @@ namespace HRMS_Application.Services.Attendance
             Guard.Positive(editedBy, nameof(editedBy));
             Guard.Reason(reasonText);
 
-            AppLogger.Warn($"PunchTypeService.DeleteAsync | Id={id} User={editedBy}");
-
             var entity = await _repo.GetAsync(id, ct) ?? throw new InvalidOperationException("PunchType not found.");
             if (!entity.IsActive) return;
 
-            var old = new { entity.PunchTypeId, entity.IsActive };
+            var old = new PunchTypeMaster { PunchTypeId = entity.PunchTypeId, IsActive = entity.IsActive };
+
             entity.IsActive = false;
             entity.EditedBy = editedBy;
             entity.EditedAt = DateTime.UtcNow;
 
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
-            await _repo.DeleteAsync(entity, ct);
-
-            await _audit.AddAsync("PunchTypeMaster", entity.PunchTypeId.ToString(), old,
-                new { entity.PunchTypeId, entity.IsActive }, $"[DELETE] {reasonText.Trim()}", editedBy, ct);
-            await tx.CommitAsync(ct);
+            await _repo.DeleteAsync(old, entity, reasonText, editedBy, ct);
         }
     }
 }

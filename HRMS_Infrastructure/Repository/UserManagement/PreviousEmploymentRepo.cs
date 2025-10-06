@@ -36,6 +36,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 .Include(p => p.Role)
                 .Include(p => p.Designation)
                 .Include(p => p.Status) 
+                .Include(p => p.User)
                 .AsQueryable();
 
             if (userId.HasValue)
@@ -83,6 +84,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             _context.EmployeeFamilies.Update(entity);
             await _context.SaveChangesAsync(ct);
         }
+
         public async Task UpdatePreviousEmploymentStatus(
     int employmentId,
     int statusId,

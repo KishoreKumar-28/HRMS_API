@@ -67,6 +67,30 @@ namespace HRMS_Application.Services.HierarchyChart
 
             return parentDto;
         }
+        public async Task<UserHierarchyDto?> GetHierarchyAsync(int userId, CancellationToken ct = default)
+        {
+            // Get the user
+            var user = await _userHierarchyRepo.GetByIdAsync(userId, ct);
+            if (user == null)
+                return null;
+
+            // Map current user
+            var userDto = MapToDto(user);
+
+            // Fetch direct reports (reporting-to list)
+            var directReports = await _userHierarchyRepo.GetDirectReportsAsync(user.UserId, ct);
+            userDto.DirectReports = directReports.Select(MapToDto).ToList();
+
+            // Optionally: fetch one more level down for each direct report
+            foreach (var report in userDto.DirectReports)
+            {
+                var downReports = await _userHierarchyRepo.GetDirectReportsAsync(report.UserId, ct);
+                report.DirectReports = downReports.Select(MapToDto).ToList();
+            }
+
+            return userDto;
+        }
+
         public async Task<ManagerTeamResponseDto?> GetManagerAndTeamsAsync(int userId, CancellationToken ct = default)
         {
             var user = await _userHierarchyRepo.GetByIdAsync(userId, ct);
@@ -140,6 +164,10 @@ namespace HRMS_Application.Services.HierarchyChart
                 DesignationId = user.DesignationId,
                 DesignationName = user.Designation?.DesignationName
             };
+        }
+        public async Task<List<UserCardDto>> GetAllUsersAsync(int? departmentId = null, CancellationToken ct = default)
+        {
+            return await _userHierarchyRepo.GetAllUsersAsync(departmentId, ct);
         }
     }
 }

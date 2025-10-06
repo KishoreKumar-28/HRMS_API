@@ -884,7 +884,13 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public string? UserName { get; set; } = string.Empty;
         public string? EmployeeCode { get; set; } = string.Empty;
         public string? Email { get; set; } = string.Empty;
-
+        public string? Role { get; set; } = string.Empty;
+        public string? Designation { get; set; } = string.Empty;
+        public string? Department { get; set; } = string.Empty;
+        public string? CompanyName { get; set; } = string.Empty;
+        public string? Branch { get; set; } = string.Empty;
+        public string? Team { get; set; } = string.Empty;
+        public string? ProfileImage { get; set; } = string.Empty;
         public List<PersonalDataDto> PersonalData { get; set; } = new();
         public List<DrivingDataDto> DrivingData { get; set; } = new();
         public List<MedicalDataDto> MedicalData { get; set; } = new();

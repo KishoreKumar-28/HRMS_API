@@ -61,6 +61,10 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
     string userName,
     string employeeCode,
     CancellationToken ct = default);
+
+        Task<List<(User User, string DepartmentName, short DepartmentId)>> GetUsersHierarchyAsync(
+            Guid companyId,
+            CancellationToken ct = default);
     }
     
 }

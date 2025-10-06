@@ -3,6 +3,7 @@ using HRMS_Domain.Configuration;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -286,6 +287,7 @@ namespace HRMS_API.Controllers.UserManagement
             var result = await _userManagementService.GetEmployeeEducationDetailsAsync(userId, ct);
             return Ok(result);
         }
+
         [HttpGet("{userId:int}/portfolio")]
         public async Task<IActionResult> GetPortfolio(int userId, CancellationToken ct)
         {
@@ -315,6 +317,23 @@ namespace HRMS_API.Controllers.UserManagement
 
             return Ok(dto);
         }
+
+        [HttpGet("company-Employee-Architecture-hierarchy")]
+        public async Task<IActionResult> GetCompanyHierarchy(Guid companyId, CancellationToken ct)
+        {
+            var TokenCompanyId = _user.CompanyId();
+
+            if (companyId == Guid.Empty || companyId != TokenCompanyId)
+            {
+                AppLogger.Warn($"[Controller] Unauthorized GetWhatsNew attempt for Company={companyId}");
+                return Unauthorized("Invalid company information in token");
+            }
+
+            var result = await _userManagementService.GetCompanyEmployeeArchitectureHierarchyAsync(companyId, ct);
+            return Ok(result);
+        }
+
+
 
     }
 

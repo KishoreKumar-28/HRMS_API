@@ -20,6 +20,8 @@ namespace HRMS_Infrastructure.Interfaces.Event
         //Events what's new 
         Task<List<VwWhatsNew>> GetEventsByCompanyAsync(Guid companyId, CancellationToken ct = default);
 
+        Task<VwWhatsNew?> GetEventByUserAsync(int userId, string section, Guid companyId, CancellationToken ct = default);
+
         Task<List<WhatsNewLeaveReportDto>> GetLeaveReportByUserAsync(int userId, CancellationToken ct = default);
     }
 }

@@ -31,5 +31,6 @@ namespace HRMS_Application.Interfaces.UserManagement
      int statusId,
      int userId,
      CancellationToken cancellationToken = default);
+        Task<List<PendingApprovalDto>> GetPendingPreviousEmploymentsAsync(CancellationToken ct = default);
     }
 }

@@ -12,8 +12,10 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
     {
         Task<IReadOnlyList<AttendanceDevice>> ListAsync(bool? isActive, string? q, CancellationToken ct = default);
         Task<AttendanceDevice?> GetAsync(int id, CancellationToken ct = default);
-        Task<AttendanceDevice> CreateAsync(AttendanceDevice entity, CancellationToken ct = default);
-        Task<AttendanceDevice> UpdateAsync(AttendanceDevice entity, CancellationToken ct = default);
-        Task DeleteAsync(AttendanceDevice entity, CancellationToken ct = default);
+        Task<bool> ExistsByNameAsync(string deviceName, int? excludeId = null, CancellationToken ct = default);
+        Task<AttendanceDevice> CreateAsync(AttendanceDevice entity, string reason, int userId, CancellationToken ct = default);
+        Task<AttendanceDevice> UpdateAsync(AttendanceDevice oldEntity, AttendanceDevice newEntity, string reason, int userId, CancellationToken ct = default);
+        Task ActivateAsync(AttendanceDevice oldEntity, AttendanceDevice newEntity, string reason, int userId, CancellationToken ct = default);
+        Task DeleteAsync(AttendanceDevice oldEntity, AttendanceDevice newEntity, string reason, int userId, CancellationToken ct = default);
     }
 }

@@ -28,6 +28,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 .Include(q => q.CreatedByNavigation)
                 .Include(q => q.EditedByNavigation)
                 .Include(q => q.Status)  // Include Status
+                .Include(q=>q.User) // Include User
                 .AsQueryable();
 
             if (userId.HasValue)

@@ -6,11 +6,14 @@ using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
+using HRMS_Infrastructure.Interfaces.Masters;
+using HRMS_Infrastructure.Interfaces.StatusRepo;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using HRMS_Infrastructure.Repository.Audit;
 using HRMS_Infrastructure.Repository.UserManagement;
 using Microsoft.EntityFrameworkCore;
 using System.Collections.Generic;
+using System.Drawing.Printing;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
@@ -24,12 +27,15 @@ namespace HRMS_Application.Services.UserManagement
         private readonly IPreviousEmployment _repo;
         private readonly IAuditRepository _auditRepo;
        private readonly HRMSDbContext _context;
-
-        public PreviousEmploymentService(IPreviousEmployment previousEmploymentRepo, IAuditRepository auditRepository, HRMSDbContext context)
+        private readonly IStatusRepository _statusRepository;
+        private readonly IMasterRepo _masterRepo;
+        public PreviousEmploymentService(IPreviousEmployment previousEmploymentRepo, IAuditRepository auditRepository, HRMSDbContext context,IStatusRepository statusRepository,IMasterRepo masterRepo)
         {
             _repo = previousEmploymentRepo;
             _auditRepo = auditRepository;
            _context = context;
+            _statusRepository = statusRepository;
+            _masterRepo = masterRepo;
         }
 
         public async Task<PagedResult<PreviousEmploymentDto>> GetPreviousEmploymentsAsync(
@@ -366,6 +372,36 @@ namespace HRMS_Application.Services.UserManagement
         public async Task<Status?> GetStatusByAction(string action, CancellationToken cancellationToken)
         {
             return await _context.Statuses.FirstOrDefaultAsync(s => s.StatusAction == action, cancellationToken);
+        }
+
+        public async Task<List<PendingApprovalDto>> GetPendingPreviousEmploymentsAsync(CancellationToken ct = default)
+        {
+            // 1. Fetch "Pending" status
+            var statusObj = await _statusRepository.GetStatusByAction("Pending", ct);
+
+            // 2. Fetch checklist metadata for Previous Employment
+            var checkListObj = await _masterRepo.GetApproveCheckListByAction("Previous Employment", ct);
+
+            // 3. Query all records with Status = Pending
+            var (pendingList, count) = await _repo.GetAsync(null, null, null, null, 1, 500, ct);
+            var pendingRecords = pendingList
+                .Where(pe => pe.StatusId == statusObj.StatusId)
+                .OrderByDescending(pe => pe.Id);
+                
+
+            // 4. Map to PendingApprovalDto
+            return pendingRecords.Select(pe => new PendingApprovalDto
+            {
+                RecordId = pe.Id,
+                CreatedDate = (DateTime)pe.CreatedAt,
+                ChecklistId = checkListObj.ApproveCheckListId,
+                ChecklistName = checkListObj.CheckListName,
+                UserId = (int)pe.UserId,
+                EmployeeCode = pe.User?.EmployeeCode ?? string.Empty,
+                EmployeeName = pe.User?.UserName ?? string.Empty,
+                StatusId = (int)pe.StatusId,
+                StatusName = pe.Status?.StatusAction ?? string.Empty
+            }).ToList();
         }
 
     }
