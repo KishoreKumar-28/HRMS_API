@@ -24,7 +24,7 @@ namespace HRMS_Application.Services.LeaveManagement
                     using var scope = _services.CreateScope();
                     var leaveService = scope.ServiceProvider.GetRequiredService<ILeaveManagerService>();
 
-                    if (now.Day == 6)
+                    if (now.Day == 1)
                     {
                         AppLogger.Info($"Running monthly leave credit for {now.Month}/{now.Year}");
 
