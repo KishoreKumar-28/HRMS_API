@@ -62,10 +62,12 @@ namespace HRMS_API.Controllers.LeaveManagement
         {
 
             var userId = _user.UserIdInt();
+            /*
             var canApply = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ApplyLeave, ct);
 
             if (!canApply)
                 return Forbid();
+            */
 
             if (applyLeaveRequest == null)
             {
@@ -87,10 +89,12 @@ namespace HRMS_API.Controllers.LeaveManagement
         {
             int userId = _user.UserIdInt();
 
+            /*
             var canApprove = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ApproveLeave, ct);
 
             if (!canApprove)
                 return Forbid();
+            */
 
             await _leaveManagerService.ApproveLeave(id, userId);
             return Ok();
