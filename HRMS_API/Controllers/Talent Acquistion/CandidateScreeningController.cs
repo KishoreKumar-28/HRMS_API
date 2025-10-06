@@ -74,13 +74,13 @@ namespace HRMS_API.Controllers.TalentAcquisition
         [HttpGet("get-pending-candidate-list")]
 
         public async Task<IActionResult> GetPendingCandidateList(
-    CancellationToken ct,
-    int? candidateId = null,
-    int? mrfId = null,
-    bool? isActive = null,
-    string? searchText = null,
-    int pageNo = 1,
-    int pageSize = 10)
+        CancellationToken ct,
+        int? candidateId = null,
+        int? mrfId = null,
+        bool? isActive = null,
+        string? searchText = null,
+        int pageNo = 1,
+        int pageSize = 10)
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid user in token.");
