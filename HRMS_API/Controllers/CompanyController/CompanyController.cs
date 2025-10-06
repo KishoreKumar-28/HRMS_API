@@ -8,12 +8,13 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
 using System.Runtime.CompilerServices;
 
 namespace HRMS_API.Controllers.CompanyController
-{
-    [Authorize]
+{    
     [Route("api/[controller]")]
+    [Authorize]
     [ApiController]
     public class CompanyController : ControllerBase
     {
@@ -21,11 +22,11 @@ namespace HRMS_API.Controllers.CompanyController
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _options;
 
-        public CompanyController(ICompanyService service, CurrentUserAccessor user, PermissionSettings options)
+        public CompanyController(ICompanyService service, CurrentUserAccessor user, IOptions<PermissionSettings> options)
         {
             _service = service;
             _user = user;
-            _options = options;
+            _options = options.Value;
         }
 
         [HttpGet]

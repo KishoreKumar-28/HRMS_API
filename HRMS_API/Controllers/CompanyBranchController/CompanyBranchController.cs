@@ -5,11 +5,12 @@ using HRMS_Domain.Utilities.Logging;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace HRMS_API.Controllers.CompanyBranchController
 {
-    [Authorize]
     [Route("api/[controller]")]
+    [Authorize]
     [ApiController]
     public class CompanyBranchController : ControllerBase
     {
@@ -17,11 +18,11 @@ namespace HRMS_API.Controllers.CompanyBranchController
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _options;
 
-        public CompanyBranchController(ICompanyBranchService service, CurrentUserAccessor user, PermissionSettings options)
+        public CompanyBranchController(ICompanyBranchService service, CurrentUserAccessor user, IOptions<PermissionSettings> options)
         {
             _service = service;
             _user = user;
-            _options = options;
+            _options = options.Value;
         }
 
         [HttpGet]
