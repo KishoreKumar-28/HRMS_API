@@ -234,19 +234,17 @@ namespace HRMS_Application.Services.MRF
         }
         public async Task<IEnumerable<MrfMasterDto>> GetAllMrfsWithHrvpAndCeoStatusAsync(CancellationToken ct = default)
         {
-            var mrfs = await _repo.GetAllMrfsWithStatusHistoriesAsync(ct);
+            var mrfs = await _repo.GetApprovedMrfByHrvpAndCeoAsync(ct);
 
             return mrfs.Select(mrf =>
             {
-               
                 var latestCeoStatus = mrf.MrfstatusHistories
-                    .Where(h => h.IsActive == true && h.ApprovedByNavigation?.Role?.RoleName == "CEO")
+                    .Where(h => h.IsActive && h.ApprovedByNavigation?.Role?.RoleName == "CEO")
                     .OrderByDescending(h => h.ActionDate)
                     .FirstOrDefault();
 
-            
                 var latestHrvpStatus = mrf.MrfstatusHistories
-                    .Where(h => h.IsActive == true && h.ApprovedByNavigation?.Role?.RoleName == "HRVP")
+                    .Where(h => h.IsActive && h.ApprovedByNavigation?.Role?.RoleName == "HRVP")
                     .OrderByDescending(h => h.ActionDate)
                     .FirstOrDefault();
 
@@ -266,11 +264,15 @@ namespace HRMS_Application.Services.MRF
                     RequestedByName = mrf.RequestedByNavigation?.UserName,
                     CreatedByName = mrf.CreatedByNavigation?.UserName,
                     EditedByName = mrf.EditedByNavigation?.UserName,
-                    CurrentStatus = latestHrvpStatus?.StatusId ?? 0,
-                    CurrentStatusName = latestHrvpStatus?.Status?.StatusAction ?? "Pending"
+                    CurrentStatus = latestHrvpStatus?.StatusId ?? latestCeoStatus?.StatusId ?? 0,
+                    CurrentStatusName = latestHrvpStatus?.Status?.StatusAction
+                                        ?? latestHrvpStatus?.Status?.StatusAction
+                                        ?? "Pending"
                 };
             }).ToList();
         }
+
+
 
 
         public async Task<IEnumerable<MrfMasterDto>> GetApprovedMrfByCeoAsync(CancellationToken ct = default)

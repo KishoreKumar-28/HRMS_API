@@ -1,4 +1,5 @@
 ﻿using HRMS_Domain.Models.DTOs.CertificationCourse;
+using HRMS_Domain.Models.Entity;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -8,6 +9,40 @@ using System.Threading.Tasks;
 
 namespace HRMS_Domain.Models.DTOs.UserManagement
 {
+   
+
+
+    public sealed class UserMapperDto
+    {
+        public int UserId { get; set; }
+        public string UserName { get; set; } = string.Empty;
+        public string? Email { get; set; }
+        public string? EmployeeCode { get; set; }
+
+        public short? RoleId { get; set; }
+        public string? RoleName { get; set; }
+
+        public short? BranchId { get; set; }
+        public string? BranchName { get; set; }
+
+        public short? DepartmentId { get; set; }
+        public string? DepartmentName { get; set; }
+
+        public short? DesignationId { get; set; }
+        public string? DesignationName { get; set; }
+
+        public short? TeamId { get; set; }
+        public string? TeamName { get; set; }
+
+        public bool? IsActive { get; set; }
+        public DateTime? CreatedAt { get; set; }
+        public DateTime? EditedAt { get; set; }
+        public DateOnly? JoiningDate { get; set; }
+
+        public string? CompanyName { get; set; }
+        public string? ProfileImage { get; set; }
+    }
+
     public class UserDto
     {
 

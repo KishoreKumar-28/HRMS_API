@@ -147,8 +147,6 @@ namespace HRMS_Application.Services.TalentAcquisition
                 AllocatedTo = a.AllocatedTo,
                 CreatedAt = a.CreatedAt,
                 IsActive = a.IsActive,
-
-                // From MRF Master
                 Mrfnumber = a.Mrf.Mrfnumber,
                 ReqDate = a.Mrf.ReqDate,
                 PositionName = a.Mrf.PositionName,
