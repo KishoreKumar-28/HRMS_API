@@ -3,11 +3,13 @@ using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.Companies;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HRMS_API.Controllers.CompanyBranchAddressController
 {
+    [Authorize]
     [Route("api/[controller]")]
     [ApiController]
     public class CompanyBranchAddressController : ControllerBase
