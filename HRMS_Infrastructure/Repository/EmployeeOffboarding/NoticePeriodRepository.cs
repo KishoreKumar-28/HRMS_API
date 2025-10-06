@@ -56,7 +56,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
 
                 await transaction.CommitAsync();
 
-                var createdDto = await GetEmployeeNoticePeriodAsync(employeeNoticePeriodDto.EmpNoticeId);
+                var createdDto = await GetEmployeeNoticePeriodAsync(employeeNoticePeriod.EmpNoticeId);
                 return createdDto;
             }
             catch
