@@ -42,7 +42,7 @@ namespace HRMS_Application.Services.LeaveManagement
             return createdEntity;
         }
 
-        public async Task<bool> DeleteLeavePolicyAsync(int leavePolicyId, int deletedBy)
+        public async Task<bool> DeleteLeavePolicyAsync(long leavePolicyId, int deletedBy)
         {
             // TODO: Allow delete only if leave policy is not in use
             return await _repository.DeleteLeavePolicyAsync(leavePolicyId, deletedBy);
@@ -58,7 +58,7 @@ namespace HRMS_Application.Services.LeaveManagement
             return await _repository.GetLeavePolicyAsync(empTypeId, leaveTypeId);
         }
 
-        public async Task<LeavePolicyDto> GetLeavePolicyByIdAsync(int leavePolicyId)
+        public async Task<LeavePolicyDto> GetLeavePolicyByIdAsync(long leavePolicyId)
         {
             return await _repository.GetLeavePolicyByIdAsync(leavePolicyId);
         }

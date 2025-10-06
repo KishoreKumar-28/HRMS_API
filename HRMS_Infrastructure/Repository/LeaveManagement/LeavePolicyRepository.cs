@@ -63,7 +63,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
                 await transaction.CommitAsync();
 
-                var createdRecord = await GetLeavePolicyByIdAsync(leavePolicyDto.LeavePolicyId);
+                var createdRecord = await GetLeavePolicyByIdAsync(leavePolicy.LeavePolicyId);
 
                 return createdRecord ?? new();
             }
@@ -75,7 +75,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             }
         }
 
-        public async Task<bool> DeleteLeavePolicyAsync(int leavePolicyId, int deletedBy)
+        public async Task<bool> DeleteLeavePolicyAsync(long leavePolicyId, int deletedBy)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync();
 
