@@ -12,12 +12,10 @@ namespace HRMS_API.Controllers.Reimbursement
     public class MasterReimbursementController : ControllerBase
     {
         private readonly IMasterReimbursementService _service;
-        private readonly CurrentUserAccessor _user;
 
-        public MasterReimbursementController(IMasterReimbursementService service, CurrentUserAccessor user)
+        public MasterReimbursementController(IMasterReimbursementService service)
         {
             _service = service;
-            _user = user;
         }
 
         // Create ReimbursementMaster
@@ -25,47 +23,44 @@ namespace HRMS_API.Controllers.Reimbursement
         [Authorize(Roles = "HR,HR Manager")]
         public async Task<IActionResult> Create([FromBody] ReimbursementMasterDto dto, CancellationToken cancellationToken)
         {
-            var userId = _user.UserIdInt();
-            var id = await _service.CreateAsync(dto, userId, cancellationToken);
+            var id = await _service.CreateAsync(dto, cancellationToken);
             return StatusCode(StatusCodes.Status201Created, new { ReimbursementMasterId = id });
         }
 
         // Get ReimbursementMaster by Id
         [HttpGet("get/{id}")]
         [Authorize]
-        public async Task<IActionResult> GetById(int id, [FromQuery] Guid companyId, CancellationToken cancellationToken)
+        public async Task<IActionResult> GetById(int id, CancellationToken cancellationToken)
         {
-            var result = await _service.GetByIdAsync(id, companyId, cancellationToken);
+            var result = await _service.GetByIdAsync(id, cancellationToken);
             if (result == null) return NotFound("ReimbursementMaster not found");
             return Ok(result);
         }
 
-        // Get all ReimbursementMasters by CompanyId
+        // Get all ReimbursementMasters
         [HttpGet("get-all")]
         [Authorize]
-        public async Task<IActionResult> GetAll([FromQuery] Guid companyId, CancellationToken cancellationToken)
+        public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
         {
-            var result = await _service.GetAllAsync(companyId, cancellationToken);
+            var result = await _service.GetAllAsync(cancellationToken);
             return Ok(result);
         }
 
         // Update ReimbursementMaster
         [HttpPut("update/{id}")]
         [Authorize(Roles = "HR,HR Manager")]
-        public async Task<IActionResult> Update(int id, [FromBody] ReimbursementMasterDto dto, [FromQuery] Guid companyId, CancellationToken cancellationToken)
+        public async Task<IActionResult> Update(int id, [FromBody] ReimbursementMasterDto dto, CancellationToken cancellationToken)
         {
-            var userId = _user.UserIdInt();
-            await _service.UpdateAsync(id, dto, companyId, userId, cancellationToken);
+            await _service.UpdateAsync(id, dto, cancellationToken);
             return Ok("Updated successfully");
         }
 
         // Soft Delete ReimbursementMaster
         [HttpDelete("delete/{id}")]
         [Authorize(Roles = "HR,HR Manager")]
-        public async Task<IActionResult> Delete(int id, [FromQuery] Guid companyId, CancellationToken cancellationToken)
+        public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
         {
-            var userId = _user.UserIdInt();
-            await _service.DeleteAsync(id, companyId, userId, cancellationToken);
+            await _service.DeleteAsync(id, cancellationToken);
             return Ok("Soft Deleted successfully");
         }
     }
