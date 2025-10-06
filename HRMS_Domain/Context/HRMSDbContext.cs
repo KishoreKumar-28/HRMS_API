@@ -1716,7 +1716,6 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_IdentificationDetails_User");
         });
-
         modelBuilder.Entity<Interview>(entity =>
         {
             entity.HasKey(e => e.InterviewId).HasName("Interview_pkey");

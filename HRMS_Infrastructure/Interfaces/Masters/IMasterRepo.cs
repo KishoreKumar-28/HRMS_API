@@ -59,6 +59,7 @@ namespace HRMS_Infrastructure.Interfaces.Masters
         Task<IEnumerable<Shift>> GetShiftsAsync(int? shiftId = null, bool? isActive = null, CancellationToken ct = default);
         Task<Shift?> GetShiftByIdAsync(int shiftId, CancellationToken ct = default);
         Task<Shift> AddShiftAsync(Shift shift, CancellationToken ct = default);
+        Task<IEnumerable<Shift>> GetShiftsAsync(int? shiftId, string shiftName, CancellationToken ct = default);
         Task UpdateShiftAsync(Shift shift, CancellationToken ct = default);
         Task DeleteShiftAsync(Shift shift, CancellationToken ct = default);
         Task<IEnumerable<AchievementType>> GetAchievementTypesAsync(int? id = null, string? typeName = null, CancellationToken ct = default);
