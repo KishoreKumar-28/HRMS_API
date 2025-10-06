@@ -17,28 +17,32 @@ namespace HRMS_Application.Services.LeaveManagement
 
         public async Task<LeavePolicyDto> CreateLeavePolicyAsync(LeavePolicyDto leavePolicyDto)
         {
+            // Validation: Validate employee type and leave type exist in the system
+            var empTypeExists = await _context.EmployeeTypes.FindAsync(leavePolicyDto.EmpTypeId);
+            if (empTypeExists == null)
+            {
+                throw new KeyNotFoundException("The specified employee type does not exist.");
+            }
+            
+            var leaveTypeExists = await _context.LeaveTypes.FindAsync(leavePolicyDto.LeaveTypeId);
+            if (leaveTypeExists == null)
+            {
+                throw new KeyNotFoundException("The specified leave type does not exist.");
+            }
+
+            // Validation: Check if a leave policy already exists for the given employee type and leave type
+            var existingPolicy = await _repository.GetLeavePolicyAsync(leavePolicyDto.EmpTypeId, leavePolicyDto.LeaveTypeId);
+            if (existingPolicy != null && existingPolicy.Any())
+            {
+                throw new InvalidOperationException("A leave policy already exists for the given employee type and leave type.");
+            }
+
             var createdEntity = await _repository.CreateLeavePolicyAsync(leavePolicyDto);
 
-            return new LeavePolicyDto
-            {
-                LeavePolicyId = createdEntity.LeavePolicyId,
-                EmpTypeId = createdEntity.EmpTypeId,
-                LeaveTypeId = createdEntity.LeaveTypeId,
-                YearlyLeaveLimit = createdEntity.YearlyLeaveLimit,
-                IsCarryForward = createdEntity.IsCarryForward,
-                MaxCarryForwardInMonths = createdEntity.MaxCarryForwardInMonths,
-                IsMonthlyCredit = createdEntity.IsMonthlyCredit,
-                MonthlyCredit = createdEntity.MonthlyCredit,
-                IsActive = createdEntity.IsActive,
-                CreatedBy = createdEntity.CreatedBy,
-                EditedBy = createdEntity.EditedBy,
-                CreatedAt = createdEntity.CreatedAt,
-                UpdatedAt = createdEntity.UpdatedAt,
-                AuditId = createdEntity.AuditId
-            };
+            return createdEntity;
         }
 
-        public async Task<bool> DeleteLeavePolicyAsync(int leavePolicyId, int deletedBy)
+        public async Task<bool> DeleteLeavePolicyAsync(long leavePolicyId, int deletedBy)
         {
             // TODO: Allow delete only if leave policy is not in use
             return await _repository.DeleteLeavePolicyAsync(leavePolicyId, deletedBy);
@@ -54,31 +58,29 @@ namespace HRMS_Application.Services.LeaveManagement
             return await _repository.GetLeavePolicyAsync(empTypeId, leaveTypeId);
         }
 
-        public async Task<LeavePolicyDto> GetLeavePolicyByIdAsync(int leavePolicyId)
+        public async Task<LeavePolicyDto> GetLeavePolicyByIdAsync(long leavePolicyId)
         {
             return await _repository.GetLeavePolicyByIdAsync(leavePolicyId);
         }
 
         public async Task<LeavePolicyDto> UpdateLeavePolicyAsync(LeavePolicyDto leavePolicyDto)
         {
+            // Validation: Validate employee type and leave type exist in the system
+            var empTypeExists = await _context.EmployeeTypes.FindAsync(leavePolicyDto.EmpTypeId);
+            if (empTypeExists == null)
+            {
+                throw new KeyNotFoundException("The specified employee type does not exist.");
+            }
+
+            var leaveTypeExists = await _context.LeaveTypes.FindAsync(leavePolicyDto.LeaveTypeId);
+            if (leaveTypeExists == null)
+            {
+                throw new KeyNotFoundException("The specified leave type does not exist.");
+            }
+
             var updatedEntity = await _repository.UpdateLeavePolicyAsync(leavePolicyDto);
 
-            return new LeavePolicyDto
-            {
-                LeavePolicyId = updatedEntity.LeavePolicyId,
-                EmpTypeId = updatedEntity.EmpTypeId,
-                LeaveTypeId = updatedEntity.LeaveTypeId,
-                YearlyLeaveLimit = updatedEntity.YearlyLeaveLimit,
-                IsCarryForward = updatedEntity.IsCarryForward,
-                MaxCarryForwardInMonths = updatedEntity.MaxCarryForwardInMonths,
-                IsMonthlyCredit = updatedEntity.IsMonthlyCredit,
-                MonthlyCredit = updatedEntity.MonthlyCredit,
-                IsActive = updatedEntity.IsActive,
-                CreatedBy = updatedEntity.CreatedBy,
-                EditedBy = updatedEntity.EditedBy,
-                UpdatedAt = updatedEntity.UpdatedAt,
-                AuditId = updatedEntity.AuditId
-            };
+            return updatedEntity;
         }
     }
 }

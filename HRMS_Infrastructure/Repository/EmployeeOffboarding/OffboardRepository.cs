@@ -190,7 +190,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
 
                 await transaction.CommitAsync();
 
-                var updatedDto = await GetByIdAsync(employeeOffboardDto.OffboardId);
+                var updatedDto = await GetByIdAsync(employeeOffboard.OffboardId);
 
                 return updatedDto;
             }

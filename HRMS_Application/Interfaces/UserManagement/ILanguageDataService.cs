@@ -25,5 +25,6 @@ namespace HRMS_Application.Interfaces.UserManagement
     int statusId,
     int userId,
     CancellationToken ct = default);
+        Task<List<PendingApprovalDto>> GetPendingLanguageDataAsync(CancellationToken ct = default);
     }
 }

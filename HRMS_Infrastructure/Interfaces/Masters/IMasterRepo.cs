@@ -59,6 +59,7 @@ namespace HRMS_Infrastructure.Interfaces.Masters
         Task<IEnumerable<Shift>> GetShiftsAsync(int? shiftId = null, bool? isActive = null, CancellationToken ct = default);
         Task<Shift?> GetShiftByIdAsync(int shiftId, CancellationToken ct = default);
         Task<Shift> AddShiftAsync(Shift shift, CancellationToken ct = default);
+        Task<IEnumerable<Shift>> GetShiftsAsync(int? shiftId, string shiftName, CancellationToken ct = default);
         Task UpdateShiftAsync(Shift shift, CancellationToken ct = default);
         Task DeleteShiftAsync(Shift shift, CancellationToken ct = default);
         Task<IEnumerable<AchievementType>> GetAchievementTypesAsync(int? id = null, string? typeName = null, CancellationToken ct = default);
@@ -91,21 +92,18 @@ namespace HRMS_Infrastructure.Interfaces.Masters
             string? name,
             Guid companyId,
             CancellationToken ct = default);
-
         Task<ApproveCheckList?> GetApproveCheckListByIdAsync(
             short id,
             CancellationToken ct = default);
-
         Task<ApproveCheckList> AddApproveCheckListAsync(
             ApproveCheckList checkList,
             CancellationToken ct = default);
-
         Task UpdateApproveCheckListAsync(
             ApproveCheckList checkList,
             CancellationToken ct = default);
-
         Task DeleteApproveCheckListAsync(
             ApproveCheckList checkList,
             CancellationToken ct = default);
+        Task<ApproveCheckList> GetApproveCheckListByAction(string action, CancellationToken cancellationToken);
     }
 }

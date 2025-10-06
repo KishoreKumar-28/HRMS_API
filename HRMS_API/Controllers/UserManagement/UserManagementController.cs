@@ -1,10 +1,14 @@
 ﻿using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Domain.Configuration;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+using SendGrid.Helpers.Errors.Model;
 using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
 namespace HRMS_API.Controllers.UserManagement
@@ -23,14 +27,16 @@ namespace HRMS_API.Controllers.UserManagement
     {
         private readonly IUserManagementService _userManagementService;
         private readonly CurrentUserAccessor _user;
+        private readonly PermissionSettings _options;
         /// <summary>
         /// Initializes a new instance of the UserManagementController.
         /// </summary>
         /// <param name="userManagementService">Service for user management operations.</param>
-        public UserManagementController(IUserManagementService userManagementService , CurrentUserAccessor user)
+        public UserManagementController(IUserManagementService userManagementService , CurrentUserAccessor user, IOptions<PermissionSettings> options)
         {
             _userManagementService = userManagementService;
             _user = user;
+            _options = options.Value;
         }
         /// <summary>
         /// Retrieves a list of users filtered by optional parameters.
@@ -270,18 +276,65 @@ namespace HRMS_API.Controllers.UserManagement
         [HttpGet("educational-details")]
         [Authorize]
         [ProducesResponseType(StatusCodes.Status200OK)]
-        public async Task<IActionResult> GetEmployeeEducationDetails(CancellationToken ct)
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> GetEmployeeEducationDetails([FromQuery] int userId, CancellationToken ct)
         {
-           
-            var userId = _user.UserIdInt();
             if (userId <= 0)
             {
-                return Unauthorized("Invalid user information in token.");
+                return BadRequest("Invalid userId.");
             }
 
             var result = await _userManagementService.GetEmployeeEducationDetailsAsync(userId, ct);
             return Ok(result);
         }
+
+        [HttpGet("{userId:int}/portfolio")]
+        public async Task<IActionResult> GetPortfolio(int userId, CancellationToken ct)
+        {
+            var logUserId = _user.UserIdInt();
+            if (logUserId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
+
+            if (await _user.HasPermissionAsync(logUserId, _options.UserManagement.ViewUsers))
+            {
+                if (userId != logUserId)
+                {
+                    throw new ForbiddenException("You are only allowed to view your own portfolio.");
+                }
+            }
+            else if (!await _user.HasPermissionAsync(logUserId, _options.UserManagement.ManageUsers))
+            {
+                throw new ForbiddenException("You do not have permission to view employee portfolios.");
+            }
+
+            var dto = await _userManagementService.GetPortfolioAsync(userId, ct);
+            if (dto == null)
+            {
+                return NotFound($"Employee {userId} not found.");
+            }
+
+            return Ok(dto);
+        }
+
+        [HttpGet("company-Employee-Architecture-hierarchy")]
+        public async Task<IActionResult> GetCompanyHierarchy(Guid companyId, CancellationToken ct)
+        {
+            var TokenCompanyId = _user.CompanyId();
+
+            if (companyId == Guid.Empty || companyId != TokenCompanyId)
+            {
+                AppLogger.Warn($"[Controller] Unauthorized GetWhatsNew attempt for Company={companyId}");
+                return Unauthorized("Invalid company information in token");
+            }
+
+            var result = await _userManagementService.GetCompanyEmployeeArchitectureHierarchyAsync(companyId, ct);
+            return Ok(result);
+        }
+
+
+
     }
 
 }

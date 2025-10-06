@@ -26,9 +26,17 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     EmpId = leaveEntitlementDto.EmpId,
                     LeaveTypeId = leaveEntitlementDto.LeaveTypeId,
                     EmpTypeId = leaveEntitlementDto.EmpTypeId,
-                    Year = leaveEntitlementDto.Year,
                     TotalAllocated = leaveEntitlementDto.TotalAllocated,
+                    MonthAllocation = leaveEntitlementDto.MonthAllocation,
+                    Year = leaveEntitlementDto.Year,
+                    LastCreditedMonth = (short)DateTime.UtcNow.Month, // Current Month 
                     TotalUsed = leaveEntitlementDto.TotalUsed,
+                    Balance = leaveEntitlementDto.Balance,
+                    IsExpired = leaveEntitlementDto.IsExpired,
+                    ExpiresOn = leaveEntitlementDto.ExpiresOn,
+                    IsCarryForwardExpired = leaveEntitlementDto.IsCarryForwardExpired,
+                    CarryForward = leaveEntitlementDto.CarryForward,
+                    CarryForwardExpiry = leaveEntitlementDto.CarryForwardExpiry,
                     CreatedBy = leaveEntitlementDto.CreatedBy,
                     CreatedAt = DateTime.UtcNow,
                     IsActive = leaveEntitlementDto.IsActive,
@@ -82,7 +90,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 if (leaveEntitlement == null)
                     return false;
 
-                var reason = new AuditLog
+                var auditLog = new AuditLog
                 {
                     TableName = _context.Model.FindEntityType(typeof(LeaveEntitlement))?.GetTableName(),
                     RecordId = leaveEntitlementId.ToString(),
@@ -97,14 +105,18 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 leaveEntitlement.IsActive = false;
                 leaveEntitlement.UpdatedAt = DateTime.UtcNow;
                 leaveEntitlement.EditedBy = deletedBy;
-                leaveEntitlement.AuditId = reason.AuditId;
 
                 // Update Reason with new value
-                reason.NewValue = JsonSerializer.Serialize(leaveEntitlement);
+                auditLog.NewValue = JsonSerializer.Serialize(leaveEntitlement);
 
-                _context.AuditLogs.Add(reason);
+                _context.AuditLogs.Add(auditLog);
                 _context.LeaveEntitlements.Update(leaveEntitlement);
 
+                await _context.SaveChangesAsync();
+
+                // Update Audit Id with the generated AuditId
+                leaveEntitlement.AuditId = auditLog.AuditId;
+                _context.LeaveEntitlements.Update(leaveEntitlement);
                 await _context.SaveChangesAsync();
 
                 await transaction.CommitAsync();
@@ -119,7 +131,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             }
         }
 
-        public async Task<IEnumerable<LeaveEntitlementDto>> GetLeaveEntitlementAsync(int empId, int? empTypeId = null, int? leaveTypeId = null)
+        public async Task<IEnumerable<LeaveEntitlementDto>> GetLeaveEntitlementAsync(int empId, int? empTypeId = null, int? leaveTypeId = null, short? year = null)
         {
             var query = from le in _context.LeaveEntitlements
                         join lt in _context.LeaveTypes on le.LeaveTypeId equals lt.LeaveTypeId into ltJoin
@@ -135,6 +147,10 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             if (leaveTypeId.HasValue)
                 query = query.Where(x => x.le.LeaveTypeId == leaveTypeId.Value);
 
+            if (year.HasValue)
+                query = query.Where(x => x.le.Year == year.Value);
+
+
             var result = await query.Select(x => new LeaveEntitlementDto
             {
                 LeaveEntitlementId = x.le.LeaveEntitlementId,
@@ -143,9 +159,17 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 LeaveTypeName = x.lt != null ? x.lt.LeaveTypeName : string.Empty,
                 EmpTypeId = x.le.EmpTypeId,
                 EmpTypeName = x.et != null ? x.et.EmpTypeName : string.Empty,
-                Year = x.le.Year,
                 TotalAllocated = x.le.TotalAllocated,
+                MonthAllocation = x.le.MonthAllocation,
+                Year = x.le.Year,
+                LastCreditedMonth = x.le.LastCreditedMonth,
                 TotalUsed = x.le.TotalUsed,
+                Balance = x.le.Balance,
+                IsExpired = x.le.IsExpired,
+                ExpiresOn = x.le.ExpiresOn,
+                IsCarryForwardExpired = x.le.IsCarryForwardExpired,
+                CarryForward = x.le.CarryForward,
+                CarryForwardExpiry = x.le.CarryForwardExpiry,
                 IsActive = x.le.IsActive,
                 CreatedBy = x.le.CreatedBy,
                 EditedBy = x.le.EditedBy,
@@ -173,9 +197,17 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                                     LeaveTypeName = lt != null ? lt.LeaveTypeName : string.Empty,
                                     EmpTypeId = le.EmpTypeId,
                                     EmpTypeName = et != null ? et.EmpTypeName : string.Empty,
-                                    Year = le.Year,
                                     TotalAllocated = le.TotalAllocated,
+                                    MonthAllocation = le.MonthAllocation,
+                                    Year = le.Year,
+                                    LastCreditedMonth = le.LastCreditedMonth,
                                     TotalUsed = le.TotalUsed,
+                                    Balance = le.Balance,
+                                    IsExpired = le.IsExpired,
+                                    ExpiresOn = le.ExpiresOn,
+                                    IsCarryForwardExpired = le.IsCarryForwardExpired,
+                                    CarryForward = le.CarryForward,
+                                    CarryForwardExpiry = le.CarryForwardExpiry,
                                     IsActive = le.IsActive,
                                     CreatedBy = le.CreatedBy,
                                     EditedBy = le.EditedBy,
@@ -200,7 +232,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 var oldValue = JsonSerializer.Serialize(leaveEntitlement);
                 var newValue = JsonSerializer.Serialize(leaveEntitlementDto);
 
-                var reason = new AuditLog
+                var auditLog = new AuditLog
                 {
                     TableName = _context.Model.FindEntityType(typeof(LeaveEntitlement))?.GetTableName(),
                     RecordId = leaveEntitlement.LeaveEntitlementId.ToString(),
@@ -218,19 +250,27 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 leaveEntitlement.Year = leaveEntitlementDto.Year;
                 leaveEntitlement.TotalAllocated = leaveEntitlementDto.TotalAllocated;
                 leaveEntitlement.TotalUsed = leaveEntitlementDto.TotalUsed;
+                leaveEntitlement.MonthAllocation = leaveEntitlementDto.MonthAllocation;
+                leaveEntitlement.LastCreditedMonth = leaveEntitlementDto.LastCreditedMonth;
+                leaveEntitlement.Balance = leaveEntitlementDto.Balance;
+                leaveEntitlement.IsExpired = leaveEntitlementDto.IsExpired;
+                leaveEntitlement.ExpiresOn = leaveEntitlementDto.ExpiresOn;
+                leaveEntitlement.IsCarryForwardExpired = leaveEntitlementDto.IsCarryForwardExpired;
+                leaveEntitlement.CarryForward = leaveEntitlementDto.CarryForward;
+                leaveEntitlement.CarryForwardExpiry = leaveEntitlementDto.CarryForwardExpiry;
 
-                leaveEntitlement.AuditId = reason.AuditId;
+
                 leaveEntitlement.EditedBy = leaveEntitlementDto.EditedBy;
                 leaveEntitlement.UpdatedAt = DateTime.UtcNow;
                 leaveEntitlement.IsActive = leaveEntitlementDto.IsActive;
 
                 _context.LeaveEntitlements.Update(leaveEntitlement);
-                _context.AuditLogs.Add(reason);
+                _context.AuditLogs.Add(auditLog);
 
                 await _context.SaveChangesAsync();
 
-                // Update Reason with the generated AuditId
-                leaveEntitlement.AuditId = reason.AuditId;
+                // Update Audit Id with the generated AuditId
+                leaveEntitlement.AuditId = auditLog.AuditId;
                 _context.LeaveEntitlements.Update(leaveEntitlement);
                 await _context.SaveChangesAsync();
 

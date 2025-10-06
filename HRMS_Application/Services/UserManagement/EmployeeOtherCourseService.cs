@@ -1,17 +1,18 @@
 ﻿using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
-using HRMS_Infrastructure.Interfaces.Audit;
-using HRMS_Domain.Utilities.Pagination;
 using HRMS_Domain.Utilities.Logging;
+using HRMS_Domain.Utilities.Pagination;
+using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using Microsoft.EntityFrameworkCore;
 using System;
-using System.Text.Json;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace HRMS_Application.Services.UserManagement
@@ -251,5 +252,97 @@ namespace HRMS_Application.Services.UserManagement
             await transaction.CommitAsync(ct);
             return true;
         }
+        public async Task UpdateEmployeeOtherCourseStatus(
+    int courseId,
+    int statusId,
+    int userId,
+    CancellationToken cancellationToken = default)
+        {
+            if (courseId <= 0)
+                throw new ArgumentException("Invalid course ID.", nameof(courseId));
+
+            if (statusId <= 0)
+                throw new ArgumentException("Invalid status ID.", nameof(statusId));
+
+            var course = await _employeeOtherCourseRepo.GetByIdAsync(courseId, cancellationToken);
+
+            if (course == null)
+                throw new KeyNotFoundException("Employee other course record not found.");
+
+            var newStatus = await _employeeOtherCourseRepo.GetStatusById(statusId, cancellationToken)
+                ?? throw new ArgumentException($"Status ID '{statusId}' not found in the database.");
+
+            var pendingStatus = await _employeeOtherCourseRepo.GetStatusByAction("Pending", cancellationToken);
+            var approvedStatus = await _employeeOtherCourseRepo.GetStatusByAction("Approved", cancellationToken);
+            var rejectedStatus = await _employeeOtherCourseRepo.GetStatusByAction("Rejected", cancellationToken);
+
+            if (pendingStatus == null || approvedStatus == null || rejectedStatus == null)
+                throw new Exception("Required statuses (Pending/Approved/Rejected) are not properly configured in the database.");
+
+            // Validate allowed transitions
+            if (course.StatusId == pendingStatus.StatusId &&
+                (newStatus.StatusId == approvedStatus.StatusId || newStatus.StatusId == rejectedStatus.StatusId))
+            {
+                // Pending → Approved / Rejected
+            }
+            else if (course.StatusId == rejectedStatus.StatusId && newStatus.StatusId == approvedStatus.StatusId)
+            {
+                // Rejected → Approved
+            }
+            else if (course.StatusId == newStatus.StatusId)
+            {
+                throw new InvalidOperationException("The record is already in the requested status.");
+            }
+            else
+            {
+                throw new InvalidOperationException(
+                    $"Invalid status transition from {course.StatusId} to {newStatus.StatusId}.");
+            }
+
+            // Create a lightweight object for audit logging (no navigation properties → no cycles)
+            var oldValue = JsonSerializer.Serialize(new
+            {
+                course.CourseId,
+                course.UserId,
+                course.Qualification,
+                course.Institute,
+                course.YearOfPassing,
+                course.StatusId,
+                course.CreatedAt,
+                course.EditedAt,
+                course.EditedBy
+            });
+
+            // Update entity
+            course.StatusId = newStatus.StatusId;
+            course.EditedBy = userId;
+            course.EditedAt = DateTime.UtcNow;
+
+            var newValue = JsonSerializer.Serialize(new
+            {
+                course.CourseId,
+                course.UserId,
+                course.Qualification,
+                course.Institute,
+                course.YearOfPassing,
+                course.StatusId,
+                course.CreatedAt,
+                course.EditedAt,
+                course.EditedBy
+            });
+
+            // Audit log
+            await _auditRepository.AddAsync(
+                TableConstants.EmployeeOtherCourse,
+                course.CourseId.ToString(),
+                oldValue,
+                newValue,
+                $"{newStatus.StatusAction} Employee Other Course Record",
+                userId);
+
+            // Save status update
+            await _employeeOtherCourseRepo.UpdateEmployeeOtherCourseStatus(courseId, statusId, userId, cancellationToken);
+        }
+
     }
 }

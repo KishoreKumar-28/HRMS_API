@@ -25,8 +25,7 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
 
         public async Task AddCoreSkill(CoreSkillsDto dto, int userId, CancellationToken ct = default)
         {         
-            Guard.Positive(userId, nameof(userId));
-
+            
             // Fetch Pending status dynamically
             var pendingStatus = await _repo.GetStatusByActionAsync("Pending", ct)
                                 ?? throw new InvalidOperationException("Pending status not configured in the database.");
@@ -133,34 +132,66 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
         // hr
         public async Task UpdateCoreSkillStatus(int skillId, int statusId, int userId, CancellationToken ct = default)
         {
-            Guard.Positive(skillId, nameof(skillId));
-            Guard.Positive(statusId, nameof(statusId));
+            if (skillId <= 0)
+                throw new ArgumentException("Invalid skill ID.", nameof(skillId));
 
-            var entity = await _repo.GetByIdAsync(skillId, ct)
-                         ?? throw new KeyNotFoundException("Core Skill not found.");
+            if (statusId <= 0)
+                throw new ArgumentException("Invalid status ID.", nameof(statusId));
 
-            var oldValue = entity;
+            var skill = await _repo.GetByIdAsync(skillId, ct)
+                        ?? throw new KeyNotFoundException("Core Skill not found.");
 
-            entity.StatusId = statusId;
-            entity.EditedBy = userId;
-            entity.EditedAt = DateTime.UtcNow;
+            var newStatus = await _repo.GetStatusById(statusId, ct)
+                ?? throw new ArgumentException($"Status ID '{statusId}' not found in the database.");
 
-            await _repo.UpdateAsync(entity, ct);
+            var pendingStatus = await _repo.GetStatusByActionAsync("Pending", ct);
+            var approvedStatus = await _repo.GetStatusByActionAsync("Approved", ct);
+            var rejectedStatus = await _repo.GetStatusByActionAsync("Rejected", ct);
+
+            if (pendingStatus == null || approvedStatus == null || rejectedStatus == null)
+            {
+                throw new Exception("Required statuses (Pending/Approved/Rejected) are not properly configured in the database.");
+            }
+            
+            if (skill.StatusId == pendingStatus.StatusId &&
+                (newStatus.StatusId == approvedStatus.StatusId || newStatus.StatusId == rejectedStatus.StatusId))
+            {
+                // Pending → Approved / Rejected (valid)
+            }
+            else if (skill.StatusId == newStatus.StatusId)
+            {
+                throw new InvalidOperationException("The skill is already in the requested status.");
+            }
+            else
+            {
+                throw new InvalidOperationException(
+                    $"Invalid status transition from {skill.StatusId} to {newStatus.StatusId}.");
+            }
+
+            var oldValue = JsonSerializer.Serialize(skill);
+
+            skill.StatusId = newStatus.StatusId;
+            skill.EditedBy = userId;
+            skill.EditedAt = DateTime.UtcNow;
+
+            var newValue = JsonSerializer.Serialize(skill);
 
             var auditId = await _audit.AddAsync(
                 TableConstants.CoreSkills,
-                entity.SkillId.ToString(),
+                skill.SkillId.ToString(),
                 oldValue,
-                entity,
-                $"Core Skill Status Updated to {statusId}",
+                newValue,
+                $"{newStatus.StatusAction} Core Skill",
                 userId,
                 ct);
 
-            entity.ReasonId = auditId;
-            await _repo.UpdateAsync(entity, ct);
+            skill.ReasonId = auditId;
 
-            AppLogger.Info($"CoreSkillsService.UpdateCoreSkillStatus | Id={skillId} Status={statusId} User={userId}");
+            await _repo.UpdateAsync(skill, ct);
+
+            AppLogger.Info($"CoreSkillsService.UpdateCoreSkillStatus | Id={skillId} → Status={newStatus.StatusId} by User={userId}");
         }
+
 
         // hr       
         public async Task<PagedResult<CoreSkillsGetDto>> GetCoreSkillsAsync(

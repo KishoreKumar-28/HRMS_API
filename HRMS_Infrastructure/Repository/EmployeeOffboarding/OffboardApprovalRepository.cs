@@ -25,7 +25,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                 {
                     ApprovalId = offboardApprovalDto.ApprovalId,
                     OffboardId = offboardApprovalDto.OffboardId,
-                    ApproverId = offboardApprovalDto.ApproverId,
+                    ApproverId = (int)offboardApprovalDto.ApproverId,
                     ApproverRole = offboardApprovalDto.ApproverRole,
                     Decision = offboardApprovalDto.Decision,
                     Remarks = offboardApprovalDto.Remarks,
@@ -156,7 +156,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                 };
 
                 offboardApproval.OffboardId = offboardApprovalDto.OffboardId;
-                offboardApproval.ApproverId = offboardApprovalDto.ApproverId;
+                offboardApproval.ApproverId = (int)offboardApprovalDto.ApproverId;
                 offboardApproval.ApproverRole = offboardApprovalDto.ApproverRole;
                 offboardApproval.Decision = offboardApprovalDto.Decision;
                 offboardApproval.Remarks = offboardApprovalDto.Remarks;
@@ -179,7 +179,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
 
                 await transaction.CommitAsync();
 
-                var updatedDto = await GetByIdAsync(offboardApprovalDto.ApprovalId);
+                var updatedDto = await GetByIdAsync(offboardApproval.ApprovalId);
 
                 return updatedDto;
             }

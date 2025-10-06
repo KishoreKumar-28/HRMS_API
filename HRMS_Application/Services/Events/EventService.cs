@@ -157,16 +157,15 @@ namespace HRMS_Application.Services.Events
             };
         }
 
-        public async Task<IEnumerable<EventDto>> GetAllEvents(CancellationToken cancellationToken = default)
+        public async Task<IEnumerable<EventDto>> GetAllEvents(bool? isActive, string? title, CancellationToken cancellationToken = default)
         {
-            var currentCompanyId = _currentUser.CompanyId();
-            var entities = await _repo.GetAllEvents(cancellationToken);
+            var currentCompanyId = (Guid)_currentUser.CompanyId();
 
-            var filtered = entities.Where(e => e.CompanyId == currentCompanyId);
+            var entities = await _repo.GetAllEvents(currentCompanyId, isActive, title, cancellationToken);
 
-            AppLogger.Info($"[Service] Events retrieved for Company={currentCompanyId} (Count={filtered.Count()})");
+            AppLogger.Info($"[Service] Events retrieved for Company={currentCompanyId} (Count={entities.Count()})");
 
-            return filtered.Select(entity => new EventDto
+            return entities.Select(entity => new EventDto
             {
                 EventId = entity.EventId,
                 CompanyId = entity.CompanyId,
@@ -203,5 +202,48 @@ namespace HRMS_Application.Services.Events
                 .GroupBy(x => x.Section)
                 .ToDictionary(g => g.Key, g => g.ToList());
         }
+        public async Task<WhatsNewDto?> GetWhatsNewByUserAsync(int userId, string section, Guid companyId, CancellationToken ct = default)
+        {
+            var entity = await _repo.GetEventByUserAsync(userId, section, companyId, ct);
+            if (entity == null) return null;
+
+            return new WhatsNewDto
+            {
+                Section = entity.Section,
+                UserName = entity.UserName,
+                ProfileImage = entity.ProfileImage,
+                Designation = entity.Designation,
+                EventDate = entity.Eventdata,
+                ExtraInfo = entity.ExtraInfo
+            };
+        }
+
+        // what's new you leave report 
+
+        public async Task<WhatsNewUserLeaveReportDto> GetUserLeaveReportAsync(int userId, CancellationToken ct = default)
+        {
+            var reports = await _repo.GetLeaveReportByUserAsync(userId, ct);
+
+            if (!reports.Any())
+                throw new KeyNotFoundException($"No leave entitlements found for user {userId}");
+            
+            var normalizedReports = reports
+                .GroupBy(r => r.LeaveTypeName.Trim().ToLower())
+                .Select(g => new WhatsNewLeaveReportDto
+                {
+                    UserId = g.First().UserId,
+                    UserName = g.First().UserName,
+                    LeaveTypeName = g.First().LeaveTypeName, 
+                    TotalAllocated = g.Sum(x => x.TotalAllocated),
+                    TotalUsed = g.Sum(x => x.TotalUsed)
+                })
+                .ToList();
+
+            return new WhatsNewUserLeaveReportDto
+            {                
+                LeaveReports = normalizedReports.OrderBy(r => r.LeaveTypeName).ToList()
+            };
+        }
+
     }
 }

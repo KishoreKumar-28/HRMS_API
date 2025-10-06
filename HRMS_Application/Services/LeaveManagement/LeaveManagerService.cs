@@ -6,6 +6,7 @@ using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Models.Result;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 
 namespace HRMS_Application.Services.LeaveManagement
@@ -27,25 +28,54 @@ namespace HRMS_Application.Services.LeaveManagement
             _leaveEmailService = leaveEmailService;
         }
 
-
         public async Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest, int createdBy)
         {
+            if (creditLeaveRequest == null)
+            {
+                throw new ArgumentNullException(nameof(creditLeaveRequest), "CreditLeaveRequest cannot be null.");
+            }
+            if (creditLeaveRequest.EmpId <= 0)
+            {
+                throw new ArgumentNullException("Invalid Employee ID.", nameof(creditLeaveRequest.EmpId));
+            }
+
             // 1. Fetch employee details using employeeId.
             var employee = await _userManagementService.GetUserListAsync(userId: creditLeaveRequest.EmpId);
-            var employeeDetails = employee.FirstOrDefault();
+            var employeeDetails = employee.FirstOrDefault() ?? throw new Exception("Employee not found");
+            
+            if (!(employeeDetails.IsActive ?? false))
+            {
+                throw new Exception("Employee is inactive and not eligible for leave crediting");
+            }
 
-            // Validation: TO DO
-            // 1. Employee Type Not Found
-            // 2. Employee already has leave entitlements for the current year.
-            // 3. Employee is inactive or not eligible for leave crediting.
-            // 4. Employee Type lacks associated leave policies.
+            // Check if employee type exists
+            if (!employeeDetails.EmpTypeId.HasValue || employeeDetails.EmpTypeId.Value <= 0)
+            {
+                throw new Exception("Employee type not found or not assigned");
+            }
 
-            // 2. Determine leave entitlements based on employee type.
-            var leavePolicy = await _leavePolicyService.GetLeavePolicyAsync(empTypeId: employeeDetails.EmpTypeId ?? 0) ?? throw new Exception("Employee Type missing");
+            // Check if employee type has associated leave policies
+            var leavePolicy = await _leavePolicyService.GetLeavePolicyAsync(empTypeId: employeeDetails.EmpTypeId.Value);
+
+            if (leavePolicy == null || !leavePolicy.Any())
+            {
+                throw new Exception("No leave policies found for the employee type");
+            }
+
+            // Check if the employee already has all leave entitlements for the current year based on the leave policies associated.
+            var existingEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(
+                empId: employeeDetails.UserId,
+                year: (short)DateTime.UtcNow.Year
+            );
 
             // 3. For Each Leave Policy for the EmployeeType Create or update leave entitlement records in the database.
             foreach (var policy in leavePolicy)
             {
+                if (existingEntitlements?.Any(e => e.LeaveTypeId == policy.LeaveTypeId && e.Year == DateTime.UtcNow.Year) == true)
+                {
+                    continue; 
+                }
+
                 // Create new entitlement
                 var newEntitlementDto = new LeaveEntitlementDto
                 {
@@ -54,19 +84,26 @@ namespace HRMS_Application.Services.LeaveManagement
                     LeaveTypeId = policy.LeaveTypeId,
                     Year = (short)DateTime.UtcNow.Year,
                     TotalAllocated = policy.YearlyLeaveLimit,
-                    TotalUsed = 0,
+                    MonthAllocation = policy.MonthlyCredit,
+                    LastCreditedMonth = (short)DateTime.UtcNow.Month,
+                    TotalUsed = 0.0m,
+                    Balance = policy.YearlyLeaveLimit + (policy.MonthlyCredit ?? 0.0m) - 0.0m,
+                    IsExpired = false,
+                    ExpiresOn = null,
+                    IsCarryForwardExpired = null,
+                    CarryForward = null,
+                    CarryForwardExpiry = null,
                     CreatedBy = createdBy,
                     CreatedAt = DateTime.UtcNow,
                     IsActive = true
                 };
+
                 await _leaveEntitlementService.CreateLeaveEntitlementAsync(newEntitlementDto);
             }
 
             // 4. Return the leave entitlement details
             var employeeEntitlement = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId: employeeDetails.UserId);
             return [.. employeeEntitlement];
-
-            // TODO: 5. Notify the employee about their updated leave entitlements
         }
 
         public async Task<LeaveValidationResult> ApplyLeave(ApplyLeaveRequest applyLeaveRequest, int createdBy)
@@ -266,7 +303,7 @@ namespace HRMS_Application.Services.LeaveManagement
 
                 // Notify
                 await _leaveEmailService.SendLeaveResponse(leaveTransaction);
-                
+
                 return true;
             }
 
@@ -345,6 +382,320 @@ namespace HRMS_Application.Services.LeaveManagement
                     return firstDay + lastDay;
             }
             return 0.0m;
+        }
+
+        /// <inheritdoc/>
+        public async Task ProcessMonthlyCreditsAsync(int year, short month, CancellationToken cancellationToken)
+        {
+            if (cancellationToken.IsCancellationRequested)
+                return;
+
+            try
+            {
+                AppLogger.Info($"Starting monthly leave credit processing for {month}/{year}");
+                
+                // Get all active employees
+                var employees = await _userManagementService.GetUserListAsync(IsActive: true);  
+                if (!employees.Any())
+                    return;
+
+                int processedCount = 0;
+                
+                foreach (var employee in employees)
+                {
+                    if (cancellationToken.IsCancellationRequested)
+                        break;
+
+                    // Skip employees without an employee type
+                    if (!employee.EmpTypeId.HasValue)
+                        continue;
+
+                    // Get leave policies for this employee type
+                    var leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(empTypeId: employee.EmpTypeId.Value);
+                    if (leavePolicies == null || !leavePolicies.Any())
+                        continue;
+
+                    // Get current year entitlements for this employee
+                    var currentEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(
+                        empId: employee.UserId);
+                      //  year: (short)year);
+
+                    bool employeeUpdated = false;
+
+                    foreach (var policy in leavePolicies.Where(p => p.IsMonthlyCredit && p.MonthlyCredit > 0))
+                    {
+                        // Find the entitlement for this leave type
+                        var entitlement = currentEntitlements.FirstOrDefault(e => 
+                            e.LeaveTypeId == policy.LeaveTypeId && 
+                            e.Year == year);
+
+                        // Check if the credit for this month has already been applied
+                        if (entitlement?.LastCreditedMonth >= month && entitlement.Year == year)
+                        {
+                            // Already credited for this month, skip
+                            continue;
+                        }
+
+                        if (entitlement == null)
+                        {
+                            // Create new entitlement if none exists for this year
+                            entitlement = new LeaveEntitlementDto
+                            {
+                                EmpId = employee.UserId,
+                                EmpTypeId = employee.EmpTypeId.Value,
+                                LeaveTypeId = policy.LeaveTypeId,
+                                Year = (short)year,
+                                TotalAllocated = policy.MonthlyCredit ?? 0.0m,
+                                TotalUsed = 0,
+                                LastCreditedMonth = month,
+                                CreatedBy = 1, // System user ID
+                                CreatedAt = DateTime.UtcNow,
+                                IsActive = true
+                            };
+
+                            await _leaveEntitlementService.CreateLeaveEntitlementAsync(entitlement);
+                            employeeUpdated = true;
+                        }
+                        else
+                        {
+                            // Update existing entitlement
+                            entitlement.TotalAllocated += policy.MonthlyCredit ?? 0.0m;
+                            entitlement.LastCreditedMonth = month;
+                            entitlement.EditedBy = 1; // System user ID
+                            entitlement.UpdatedAt = DateTime.UtcNow;
+
+                            await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
+                            employeeUpdated = true;
+                        }
+                    }
+                    
+                    if (employeeUpdated)
+                        processedCount++;
+                }
+                
+                AppLogger.Info($"Completed monthly leave credit processing for {month}/{year}. Updated {processedCount} employees.");
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Error in ProcessMonthlyCreditsAsync: {ex.Message}", ex);
+            }
+        }
+
+        /// <inheritdoc/>
+        public async Task ProcessMonthlyCarryForwardAsync(int year, short month, CancellationToken cancellationToken)
+        {
+            if (cancellationToken.IsCancellationRequested)
+                return;
+
+            try
+            {
+                // Get all active employees
+                var employees = await _userManagementService.GetUserListAsync(IsActive: true);
+                if (!employees.Any())
+                    return;
+
+                foreach (var employee in employees)
+                {
+                    if (cancellationToken.IsCancellationRequested)
+                        break;
+
+                    // Skip employees without an employee type
+                    if (!employee.EmpTypeId.HasValue)
+                        continue;
+
+                    // Get leave policies for this employee type
+                    var leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(empTypeId: employee.EmpTypeId.Value);
+                    if (leavePolicies == null || !leavePolicies.Any())
+                        continue;
+
+                    // Process each leave policy that has monthly carry forward
+                    foreach (var policy in leavePolicies.Where(p => p.IsMonthlyCredit))
+                    {
+                        // Get entitlements from previous month
+                        int prevYear = year;
+                        int prevMonth = month - 1;
+
+                        if (prevMonth <= 0)
+                        {
+                            prevMonth = 12;
+                            prevYear--;
+                        }
+
+                        // Check if there's an expiring leave balance
+                        var expiringEntitlements = await _leaveEntitlementService.GetExpiringLeaveEntitlementsAsync(
+                            empId: employee.UserId,
+                            leaveTypeId: policy.LeaveTypeId,
+                            expiryYear: prevYear,
+                            expiryMonth: prevMonth);
+
+                        if (expiringEntitlements != null && expiringEntitlements.Any())
+                        {
+                            foreach (var expiring in expiringEntitlements)
+                            {
+                                // Calculate unused leave that can be carried forward
+                                decimal unusedLeave = Math.Max(0, expiring.TotalAllocated - expiring.TotalUsed);
+
+                                // If there's leave to carry forward
+                                if (unusedLeave > 0)
+                                {
+                                    // Get current year's entitlement
+                                    var currentEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(
+                                        empId: employee.UserId,
+                                        leaveTypeId: policy.LeaveTypeId,
+                                        year: (short)year);
+
+                                    var currentEntitlement = currentEntitlements.FirstOrDefault();
+
+                                    if (currentEntitlement != null)
+                                    {
+                                        // Add carried forward amount to current year's allocation
+                                        currentEntitlement.TotalAllocated += unusedLeave;
+                                        currentEntitlement.EditedBy = 1; // System user ID
+                                        currentEntitlement.UpdatedAt = DateTime.UtcNow;
+
+                                        await _leaveEntitlementService.UpdateLeaveEntitlementAsync(currentEntitlement);
+                                    }
+                                    else
+                                    {
+                                        // Create new entitlement for current year if none exists
+                                        var newEntitlement = new LeaveEntitlementDto
+                                        {
+                                            EmpId = employee.UserId,
+                                            EmpTypeId = employee.EmpTypeId.Value,
+                                            LeaveTypeId = policy.LeaveTypeId,
+                                            Year = (short)year,
+                                            TotalAllocated = unusedLeave,
+                                            TotalUsed = 0,
+                                            CreatedBy = 1, // System user ID
+                                            CreatedAt = DateTime.UtcNow,
+                                            IsActive = true
+                                        };
+
+                                        await _leaveEntitlementService.CreateLeaveEntitlementAsync(newEntitlement);
+                                    }
+
+                                    // Mark previous month's entitlement as processed for carry forward
+                                   // expiring.IsCarryForwardProcessed = true;
+                                    expiring.EditedBy = 1; // System user ID
+                                    expiring.UpdatedAt = DateTime.UtcNow;
+
+                                    await _leaveEntitlementService.UpdateLeaveEntitlementAsync(expiring);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                // Log exception
+                System.Diagnostics.Debug.WriteLine($"Error in ProcessMonthlyCarryForwardAsync: {ex.Message}");
+            }
+        }
+
+        /// <inheritdoc/>
+        public async Task ProcessYearlyCarryForwardAsync(int year, CancellationToken cancellationToken)
+        {
+            if (cancellationToken.IsCancellationRequested)
+                return;
+
+            try
+            {
+                int previousYear = year - 1;
+
+                // Get all active employees
+                var employees = await _userManagementService.GetUserListAsync(IsActive: true);
+                if (!employees.Any())
+                    return;
+
+                foreach (var employee in employees)
+                {
+                    if (cancellationToken.IsCancellationRequested)
+                        break;
+
+                    // Skip employees without an employee type
+                    if (!employee.EmpTypeId.HasValue)
+                        continue;
+
+                    // Get leave policies for this employee type
+                    var leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(empTypeId: employee.EmpTypeId.Value);
+                    if (leavePolicies == null || !leavePolicies.Any())
+                        continue;
+
+                    // Process each leave policy that allows yearly carry forward
+                    foreach (var policy in leavePolicies.Where(p => p.CarryForwardType == LeaveConstants.CarryForward_Yearly.ToString()))
+                    {
+                        // Get previous year's entitlement
+                        var previousEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(
+                            empId: employee.UserId,
+                            leaveTypeId: policy.LeaveTypeId,
+                            year: (short)previousYear);
+
+                        var previousEntitlement = previousEntitlements.FirstOrDefault();
+
+                        // If there's a previous year entitlement with unused leave
+                        if (previousEntitlement != null && !previousEntitlement.IsActive)
+                        {
+                            // Calculate unused leave that can be carried forward
+                            decimal unusedLeave = Math.Max(0, previousEntitlement.TotalAllocated - previousEntitlement.TotalUsed);
+
+                            // If there's leave to carry forward
+                            if (unusedLeave > 0)
+                            {
+                                // Get current year's entitlement
+                                var currentEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(
+                                    empId: employee.UserId,
+                                    leaveTypeId: policy.LeaveTypeId,
+                                    year: (short)year);
+
+                                var currentEntitlement = currentEntitlements.FirstOrDefault();
+
+                                if (currentEntitlement != null)
+                                {
+                                    // Add carried forward amount to current year's allocation
+                                    currentEntitlement.TotalAllocated += unusedLeave;
+                                    currentEntitlement.TotalAllocated += unusedLeave; // Carry Forward field
+                                    currentEntitlement.EditedBy = 1; // System user ID
+                                    currentEntitlement.UpdatedAt = DateTime.UtcNow;
+
+                                    await _leaveEntitlementService.UpdateLeaveEntitlementAsync(currentEntitlement);
+                                }
+                                else
+                                {
+                                    // Create new entitlement for current year if none exists
+                                    var newEntitlement = new LeaveEntitlementDto
+                                    {
+                                        EmpId = employee.UserId,
+                                        EmpTypeId = employee.EmpTypeId.Value,
+                                        LeaveTypeId = policy.LeaveTypeId,
+                                        Year = (short)year,
+                                        TotalAllocated = unusedLeave,
+                                        CarryForward = unusedLeave,
+                                        TotalUsed = 0,
+                                        CreatedBy = 1, // System user ID
+                                        CreatedAt = DateTime.UtcNow,
+                                        IsActive = true
+                                    };
+
+                                    await _leaveEntitlementService.CreateLeaveEntitlementAsync(newEntitlement);
+                                }
+
+                                // Mark previous year's entitlement as processed
+                             //   previousEntitlement.IsYearlyCarryForwardProcessed = true;
+                                previousEntitlement.EditedBy = 1; // System user ID
+                                previousEntitlement.UpdatedAt = DateTime.UtcNow;
+
+                                await _leaveEntitlementService.UpdateLeaveEntitlementAsync(previousEntitlement);
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                // Log exception
+                System.Diagnostics.Debug.WriteLine($"Error in ProcessYearlyCarryForwardAsync: {ex.Message}");
+            }
         }
     }
 }

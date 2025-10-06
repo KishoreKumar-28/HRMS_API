@@ -151,6 +151,12 @@ public partial class User
 
     public virtual ICollection<DailyAttendance> DailyAttendanceUsers { get; set; } = new List<DailyAttendance>();
 
+    public virtual ICollection<DataReimbursement> DataReimbursementCreatedByNavigations { get; set; } = new List<DataReimbursement>();
+
+    public virtual ICollection<DataReimbursement> DataReimbursementEditedByNavigations { get; set; } = new List<DataReimbursement>();
+
+    public virtual ICollection<DataReimbursement> DataReimbursementUsers { get; set; } = new List<DataReimbursement>();
+
     public virtual Department? Department { get; set; }
 
     public virtual ICollection<Department> DepartmentCreatedByNavigations { get; set; } = new List<Department>();
@@ -225,7 +231,19 @@ public partial class User
 
     public virtual ICollection<EventFeedback> EventFeedbacks { get; set; } = new List<EventFeedback>();
 
+    public virtual ICollection<EventGreeting> EventGreetingRecipientUsers { get; set; } = new List<EventGreeting>();
+
+    public virtual ICollection<EventGreeting> EventGreetingSenderUsers { get; set; } = new List<EventGreeting>();
+
+    public virtual ICollection<EventTemplate> EventTemplateCreatedByNavigations { get; set; } = new List<EventTemplate>();
+
+    public virtual ICollection<EventTemplate> EventTemplateEditedByNavigations { get; set; } = new List<EventTemplate>();
+
     public virtual ICollection<Event> Events { get; set; } = new List<Event>();
+
+    public virtual ICollection<EventsOption> EventsOptionCreatedByNavigations { get; set; } = new List<EventsOption>();
+
+    public virtual ICollection<EventsOption> EventsOptionEditedByNavigations { get; set; } = new List<EventsOption>();
 
     public virtual ICollection<GoalKra> GoalKraCreatedByNavigations { get; set; } = new List<GoalKra>();
 
@@ -242,6 +260,12 @@ public partial class User
     public virtual ICollection<Hrallocation> HrallocationCreatedByNavigations { get; set; } = new List<Hrallocation>();
 
     public virtual ICollection<Hrallocation> HrallocationEditedByNavigations { get; set; } = new List<Hrallocation>();
+
+    public virtual ICollection<IdentificationDetail> IdentificationDetailCreatedByNavigations { get; set; } = new List<IdentificationDetail>();
+
+    public virtual ICollection<IdentificationDetail> IdentificationDetailEditedByNavigations { get; set; } = new List<IdentificationDetail>();
+
+    public virtual ICollection<IdentificationDetail> IdentificationDetailUsers { get; set; } = new List<IdentificationDetail>();
 
     public virtual ICollection<Interview> InterviewCreatedByNavigations { get; set; } = new List<Interview>();
 
@@ -269,11 +293,15 @@ public partial class User
 
     public virtual ICollection<Language> LanguageEditedByNavigations { get; set; } = new List<Language>();
 
-    public virtual ICollection<LeaveEntitlement> LeaveEntitlements { get; set; } = new List<LeaveEntitlement>();
-
     public virtual ICollection<LeaveTransaction> LeaveTransactionEmps { get; set; } = new List<LeaveTransaction>();
 
     public virtual ICollection<LeaveTransaction> LeaveTransactionStatusChangedByNavigations { get; set; } = new List<LeaveTransaction>();
+
+    public virtual ICollection<LocalConveyance> LocalConveyanceCreatedByNavigations { get; set; } = new List<LocalConveyance>();
+
+    public virtual ICollection<LocalConveyance> LocalConveyanceEditedByNavigations { get; set; } = new List<LocalConveyance>();
+
+    public virtual ICollection<LocalConveyance> LocalConveyanceUsers { get; set; } = new List<LocalConveyance>();
 
     public virtual ICollection<MaritalDatum> MaritalDatumCreatedByNavigations { get; set; } = new List<MaritalDatum>();
 
@@ -300,6 +328,12 @@ public partial class User
     public virtual ICollection<MenuTransaction> MenuTransactionCreatedByNavigations { get; set; } = new List<MenuTransaction>();
 
     public virtual ICollection<MenuTransaction> MenuTransactionEditedByNavigations { get; set; } = new List<MenuTransaction>();
+
+    public virtual ICollection<MobileBillReimbursement> MobileBillReimbursementCreatedByNavigations { get; set; } = new List<MobileBillReimbursement>();
+
+    public virtual ICollection<MobileBillReimbursement> MobileBillReimbursementEditedByNavigations { get; set; } = new List<MobileBillReimbursement>();
+
+    public virtual ICollection<MobileBillReimbursement> MobileBillReimbursementUsers { get; set; } = new List<MobileBillReimbursement>();
 
     public virtual ICollection<Mrfmaster> MrfmasterCreatedByNavigations { get; set; } = new List<Mrfmaster>();
 
@@ -357,6 +391,12 @@ public partial class User
 
     public virtual ICollection<QuarterlyReview> QuarterlyReviewEditedByNavigations { get; set; } = new List<QuarterlyReview>();
 
+    public virtual ICollection<ReAllocationAllowane> ReAllocationAllowaneCreatedByNavigations { get; set; } = new List<ReAllocationAllowane>();
+
+    public virtual ICollection<ReAllocationAllowane> ReAllocationAllowaneEditedByNavigations { get; set; } = new List<ReAllocationAllowane>();
+
+    public virtual ICollection<ReAllocationAllowane> ReAllocationAllowaneUsers { get; set; } = new List<ReAllocationAllowane>();
+
     public virtual ICollection<RegularizationTypeMaster> RegularizationTypeMasterCreatedByNavigations { get; set; } = new List<RegularizationTypeMaster>();
 
     public virtual ICollection<RegularizationTypeMaster> RegularizationTypeMasterEditedByNavigations { get; set; } = new List<RegularizationTypeMaster>();
@@ -378,6 +418,12 @@ public partial class User
     public virtual ICollection<RolePermission> RolePermissionEditedByNavigations { get; set; } = new List<RolePermission>();
 
     public virtual Shift? Shift { get; set; }
+
+    public virtual ICollection<ShiftAllowane> ShiftAllowaneCreatedByNavigations { get; set; } = new List<ShiftAllowane>();
+
+    public virtual ICollection<ShiftAllowane> ShiftAllowaneEditedByNavigations { get; set; } = new List<ShiftAllowane>();
+
+    public virtual ICollection<ShiftAllowane> ShiftAllowaneUsers { get; set; } = new List<ShiftAllowane>();
 
     public virtual ICollection<Shift> ShiftCreatedByNavigations { get; set; } = new List<Shift>();
 

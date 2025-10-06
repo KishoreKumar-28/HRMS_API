@@ -1,8 +1,9 @@
 ﻿using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Pagination;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using HRMS_Domain.Utilities.Pagination;
 
 namespace HRMS_Application.Interfaces.UserManagement
 {
@@ -25,5 +26,11 @@ namespace HRMS_Application.Interfaces.UserManagement
         Task<bool> UpdatePreviousEmploymentAsync(PreviousEmploymentUpdateDto dto, int userIdFromToken, CancellationToken ct = default);
 
         Task<bool> DeletePreviousEmploymentAsync(int id, int deletedBy, string reasonText, CancellationToken ct = default);
+        Task UpdatePreviousEmploymentStatus(
+     int employmentId,
+     int statusId,
+     int userId,
+     CancellationToken cancellationToken = default);
+        Task<List<PendingApprovalDto>> GetPendingPreviousEmploymentsAsync(CancellationToken ct = default);
     }
 }

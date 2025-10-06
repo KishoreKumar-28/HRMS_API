@@ -32,6 +32,10 @@ namespace HRMS_Application.Interfaces.UserManagement
 
         Task<EmployeeProfileOthersDto> GetEmployeeProfileAsync(int userId, CancellationToken ct = default);
         Task<EmployeeEducationDetailsDto> GetEmployeeEducationDetailsAsync(int userId, CancellationToken ct = default);
+        Task<EmployeePortfolioDto?> GetPortfolioAsync(int userId, CancellationToken ct);
+        Task<List<UserHierarchyDto>> GetCompanyEmployeeArchitectureHierarchyAsync(
+            Guid companyId,
+            CancellationToken ct = default);
 
     }
 }

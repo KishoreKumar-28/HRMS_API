@@ -1,10 +1,14 @@
 ﻿
 
 using HRMS_Application.Interfaces.TalentAcquisition;
+using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.TalentAcquisition;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+using System.Security;
 
 namespace HRMS_API.Controllers.MRF
 {
@@ -14,15 +18,17 @@ namespace HRMS_API.Controllers.MRF
     {
         private readonly IMRFService _service;
         private readonly CurrentUserAccessor _user;
+        private readonly PermissionSettings _options;
 
-        public MrfMasterController(IMRFService service, CurrentUserAccessor user)
+        public MrfMasterController(IMRFService service, CurrentUserAccessor user,IOptions<PermissionSettings> options)
         {
             _service = service;
             _user = user;
+            _options = options.Value;
         }
         [HttpGet("list")]
         public async Task<IActionResult> GetMrfMasters(
-     CancellationToken ct, int? mrfId = null, bool? isActive = null, int pageNo = 1, int pageSize = 10)
+       CancellationToken ct, int? mrfId = null, bool? isActive = null, int pageNo = 1, int pageSize = 10)
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid or missing User ID in token.");
@@ -30,7 +36,6 @@ namespace HRMS_API.Controllers.MRF
             var result = await _service.GetMrfMastersAsync(mrfId, isActive, pageNo, pageSize, ct);
             return Ok(result);
         }
-
         [HttpPost("create")]
         public async Task<IActionResult> Create([FromBody] MrfMasterInDto dto, CancellationToken ct)
         {
@@ -58,43 +63,43 @@ namespace HRMS_API.Controllers.MRF
             var result = await _service.DeleteMrfMasterAsync(mrfId, loggedInUserId, ct);
             return result ? Ok("MRF deleted successfully.") : StatusCode(500, "Failed to delete MRF.");
         }
-
-    [Authorize (Policy="mrf.approve")]
-        [HttpPost("approve/{mrfId}")]
-        public async Task<IActionResult> ApproveMrf(int mrfId, CancellationToken ct)
+        [HttpPost("status/update")]
+        public async Task<IActionResult> UpdateMrfStatus([FromQuery] int mrfId, [FromQuery] int statusId, CancellationToken ct)
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            await _service.UpdateMrfStatusAsync(mrfId, true, loggedInUserId, ct);
-            return Ok(new { Message = "MRF approved successfully." });
-        }
-        [Authorize(Policy = "mrf.reject")]
-        [HttpPost("reject/{mrfId}")]
-        public async Task<IActionResult> RejectMrf(int mrfId, CancellationToken ct)
-        {
-            if (!int.TryParse(_user.UserId, out int loggedInUserId))
-                return Unauthorized("Invalid or missing User ID in token.");
+            if (!await _user.HasPermissionAsync(loggedInUserId, _options.MRFPermissions.MRFManage, ct))
+                throw new SecurityException("You do not have permission.");
 
-            await _service.UpdateMrfStatusAsync(mrfId, false, loggedInUserId, ct);
-            return Ok(new { Message = "MRF rejected successfully." });
+            await _service.UpdateMrfStatusAsync(mrfId, statusId, loggedInUserId, ct);
+
+            return Ok(new { Message = $"MRF {mrfId} updated with status {statusId} successfully." });
         }
         [HttpGet("approved/hrvp")]
         public async Task<IActionResult> GetApprovedByHrvpAndCeo(CancellationToken ct = default)
         {
-            var result = await _service.GetApprovedMrfByHrvpAndCeoAsync(ct);
+            if (!int.TryParse(_user.UserId, out int loggedInUserId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            if (!await _user.HasPermissionAsync(loggedInUserId, _options.MRFPermissions.MRFView, ct))
+                throw new SecurityException("You do not have permission.");
+
+            var result = await _service.GetAllMrfsWithHrvpAndCeoStatusAsync(ct);
 
             if (!result.Any())
-                return NotFound("No MRFs approved by both HRVP and CEO.");
+                return NotFound("No MRFs found.");
 
             return Ok(result);
         }
+
         [HttpGet("approved-mrf-ceo")]
         public async Task<IActionResult> GetApprovedMrfByCeo(CancellationToken ct)
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid or missing User ID in token.");
-
+            if (!await _user.HasPermissionAsync(loggedInUserId, _options.MRFPermissions.MRFView, ct))
+                throw new SecurityException("You do not have permission.");
             var result = await _service.GetApprovedMrfByCeoAsync(ct);
             return Ok(result);
         }

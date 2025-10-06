@@ -4,6 +4,7 @@ using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Models.DTOs.TalentAcquisition;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
@@ -20,14 +21,16 @@ namespace HRMS_Application.Services.TalentAcquisition
         private readonly ICandidateScreeningRepo _candidateRepo;
         private readonly IAuditRepository _auditRepo;
         private readonly CurrentUserAccessor _currentUser;
-      private readonly IUserManagementService _userManagementService;
+        private readonly IUserManagementService _userManagementService;
+        private readonly IEmailSender _emailSender;
 
-        public CandidateScreeningService(ICandidateScreeningRepo candidateRepo, IAuditRepository auditRepo, CurrentUserAccessor currentUser, IUserManagementService userManagementService)
+        public CandidateScreeningService(ICandidateScreeningRepo candidateRepo, IAuditRepository auditRepo, CurrentUserAccessor currentUser, IUserManagementService userManagementService, IEmailSender emailSender)
         {
             _candidateRepo = candidateRepo;
             _auditRepo = auditRepo;
             _currentUser = currentUser;
             _userManagementService = userManagementService;
+            _emailSender = emailSender;
         }
 
         public async Task<PagedResult<CandidateScreeningDto>> GetCandidateListAsync(
@@ -344,13 +347,12 @@ namespace HRMS_Application.Services.TalentAcquisition
         }
 
         public async Task<ApprovalResponse> ApproveWholeCandidateAsync(
-     int loggedInUserId,
-     CandidateWholeApprovalRequest request,
-     CancellationToken ct = default)
+    int loggedInUserId,
+    CandidateWholeApprovalRequest request,
+    CancellationToken ct = default)
         {
             var candidate = await _candidateRepo.GetByIdAsync(request.CandidateId, ct);
             if (candidate == null)
-
                 return new ApprovalResponse { Success = false, Message = "Candidate not found" };
 
             if (candidate.IsSelected.HasValue)
@@ -367,17 +369,21 @@ namespace HRMS_Application.Services.TalentAcquisition
             candidate.EditedAt = DateTime.UtcNow;
 
             User? userToCreate = null;
+            string? plainPassword = null;
 
             if (request.IsSelelected == true)
             {
                 var companyId = _currentUser.CompanyId();
-                var hashedPassword = BCrypt.Net.BCrypt.HashPassword("Welcome@123");
+
+                // Generate default password
+                plainPassword = "Welcome@123";
+                var hashedPassword = BCrypt.Net.BCrypt.HashPassword(plainPassword);
 
                 userToCreate = new User
                 {
                     UserName = candidate.CandidateName,
                     Email = candidate.EmailId,
-                    DepartmentId=candidate.DepartmentId,
+                    DepartmentId = candidate.DepartmentId,
                     Password = hashedPassword,
                     EmpTypeId = 7,
                     CompanyId = companyId,
@@ -392,12 +398,33 @@ namespace HRMS_Application.Services.TalentAcquisition
 
             var result = await _candidateRepo.ApproveWholeCandidateAsync(candidate, userToCreate, ct);
 
+            
+            if (request.IsSelelected == true && userToCreate != null && !string.IsNullOrWhiteSpace(candidate.EmailId))
+            {
+                string subject = "Offer Letter - HRMS System";
+                string bodyHtml = $@"
+            <p>Dear {candidate.CandidateName},</p>
+            <p>Congratulations! We are pleased to inform you that you have been selected.</p>
+            <p>Your HRMS login details are:</p>
+            <ul>
+                <li><b>Username:</b> {userToCreate.Email}</li>
+                <li><b>Password:</b> {plainPassword}</li>
+            </ul>
+            <p>Please change your password after logging in for the first time.</p>
+            <br/>
+            <p>Best Regards,</p>
+            <p>HR Team</p>";
+
+                await _emailSender.SendEmailAsync(candidate.EmailId, subject, bodyHtml, ct);
+            }
+
             return new ApprovalResponse
             {
                 Success = result,
                 Message = request.IsSelelected ? "Candidate approved successfully" : "Candidate rejected successfully"
             };
         }
+
 
 
 

@@ -10,6 +10,7 @@ namespace HRMS_Infrastructure.Interfaces.HierarchyChart
 {
     public interface IUserHierarchy
     {
+        Task<List<UserCardDto>> GetAllUsersAsync(int? departmentId = null, CancellationToken ct = default);
         Task<User?> GetByIdAsync(int userId, CancellationToken ct = default);
         Task<List<User>> GetDirectReportsAsync(int managerId, CancellationToken ct = default);
     }

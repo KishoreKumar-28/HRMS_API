@@ -6,7 +6,7 @@
 
         public long OffboardId { get; set; }
 
-        public int? ApproverId { get; set; }
+        public int ApproverId { get; set; }
 
         public string ApproverRole { get; set; } = null!;
 

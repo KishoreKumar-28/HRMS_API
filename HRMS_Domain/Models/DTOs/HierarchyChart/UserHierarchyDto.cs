@@ -50,4 +50,17 @@ namespace HRMS_Domain.Models.DTOs.HierarchyChart
 
         public List<TeamWiseUserDto> Teams { get; set; } = new();
     }
+
+    public class UserCardDto
+    {
+        public int UserId { get; set; }
+        public string UserName { get; set; } = string.Empty;
+        public string EmployeeCode { get; set; } = string.Empty;
+        public string? DepartmentName { get; set; }
+        public string? TeamName { get; set; }
+        public string? DesignationName { get; set; }
+        public string? Country { get; set; }
+        public string YearsOfExperience { get; set; } = string.Empty;
+        public string? ProfilePictureUrl { get; set; }
+    }
 }

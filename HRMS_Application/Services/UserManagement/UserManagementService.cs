@@ -23,21 +23,24 @@ namespace HRMS_Application.Services.UserManagement
         private readonly CurrentUserAccessor _currentUser;
         private readonly IUserManagement _userManagement;
         private readonly IAuditRepository _auditRepository;
-   
+
         private readonly IPersonalData _personalDataRepo;
         private readonly IDrivingData _drivingDataRepo;
         private readonly IMedicalData _medicalDataRepo;
         private readonly IPassportData _passportDataRepo;
-        public UserManagementService(IUserManagement userManagement, IAuditRepository auditRepository, CurrentUserAccessor currentUser, IPersonalData personalDataRepo, IDrivingData drivingDataRepo, IMedicalData medicalDataRepo, IPassportData passportDataRepo)
+        private readonly IPreviousEmployment _experienceRepo;
+
+        public UserManagementService(IUserManagement userManagement, IAuditRepository auditRepository, CurrentUserAccessor currentUser, IPersonalData personalDataRepo, IDrivingData drivingDataRepo, IMedicalData medicalDataRepo, IPassportData passportDataRepo, IPreviousEmployment experienceRepo)
         {
             _userManagement = userManagement;
             _auditRepository = auditRepository;
             _currentUser = currentUser;
-          
+
             _personalDataRepo = personalDataRepo;
             _drivingDataRepo = drivingDataRepo;
             _medicalDataRepo = medicalDataRepo;
             _passportDataRepo = passportDataRepo;
+            _experienceRepo = experienceRepo;
         }
         public static void ValidateUserInputDtoDetails(UserInDto dto)
         {
@@ -309,11 +312,11 @@ namespace HRMS_Application.Services.UserManagement
             var totalCount = await userslist.CountAsync(ct);
 
 
-         //   var users = await userslist
-         //.OrderBy(u => u.UserId) 
-         //.Skip((pageNo - 1) * pageSize)
-         //.Take(pageSize)
-         //.ToListAsync(ct);
+            //   var users = await userslist
+            //.OrderBy(u => u.UserId) 
+            //.Skip((pageNo - 1) * pageSize)
+            //.Take(pageSize)
+            //.ToListAsync(ct);
 
             List<User> users;
             if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
@@ -354,8 +357,8 @@ namespace HRMS_Application.Services.UserManagement
                 UserName = u.UserName,
                 Email = u.Email,
                 EmployeeCode = u.EmployeeCode,
-                CompanyId=u.CompanyId,
-                CompanyName=u.Company?.Name,
+                CompanyId = u.CompanyId,
+                CompanyName = u.Company?.Name,
                 RoleId = u.RoleId,
                 RoleName = u.Role?.RoleName,
                 BranchId = u.BranchId,
@@ -514,8 +517,8 @@ namespace HRMS_Application.Services.UserManagement
                 user.UserId.ToString(),
                 oldUserSnapshot,
                 user,
-                "Profile image updated",   
-                user.UserId,               
+                "Profile image updated",
+                user.UserId,
                 ct);
 
             user.ReasonId = auditId;
@@ -541,7 +544,13 @@ namespace HRMS_Application.Services.UserManagement
                 UserName = user.UserName,
                 EmployeeCode = user.EmployeeCode,
                 Email = user.Email,
-
+                Branch=user.Branch?.BranchName,
+                CompanyName= user.Company?.Name,
+                Designation = user.Designation?.DesignationName,
+                Department = user.Department?.DepartmentName,
+                Team = user.Team?.TeamName,
+                Role=user.Role?.RoleName,
+                ProfileImage = user.ProfileImage,
                 PersonalData = personalList?
                     .Where(p => p.IsActive == true)
                     .OrderByDescending(p => p.EditedAt ?? p.CreatedAt)
@@ -674,9 +683,9 @@ namespace HRMS_Application.Services.UserManagement
                     MobileNo = contact.MobileNo,
 
                     PermanentAddress = contact.PermanentAddress,
-                    PermanentCity = contact.PermanentCity?.CityName?? contact.PermanentCityOthers,
+                    PermanentCity = contact.PermanentCity?.CityName ?? contact.PermanentCityOthers,
                     PermanentPinCode = contact.PermanentPinCode,
-                    PermanentState = contact.PermanentState?.StateName?? string.Empty,
+                    PermanentState = contact.PermanentState?.StateName ?? string.Empty,
                     PermanentCountry = contact.PermanentCountry?.CountryName ?? string.Empty
                 },
                 FamilyMembers = family.Select(f => new FamilyMemberGetDto
@@ -794,7 +803,7 @@ namespace HRMS_Application.Services.UserManagement
         }
         public async Task<EmployeeEducationDetailsDto> GetEmployeeEducationDetailsAsync(int userId, CancellationToken ct = default)
         {
-           // _logger.LogDebug("[Service] Fetching EmployeeEducationDetails for UserId={UserId}", userId);
+            // _logger.LogDebug("[Service] Fetching EmployeeEducationDetails for UserId={UserId}", userId);
 
             var (qualifications, otherCourses, certifications) = await _userManagement.GetEmployeeEducationDetailsAsync(userId, ct);
 
@@ -875,6 +884,306 @@ namespace HRMS_Application.Services.UserManagement
 
             return dto;
         }
+        public async Task<EmployeePortfolioDto?> GetPortfolioAsync(int userId, CancellationToken ct)
+        {
+            var user = await _userManagement.GetByIdAsync(userId, ct);
+            if (user == null) return null;
+
+            var personalData = await _personalDataRepo.GetByUserIdAsync(userId, ct);
+            var dob = personalData?
+                .Where(p => p.IsActive == true && p.Dob.HasValue)
+                .OrderByDescending(p => p.EditedAt ?? p.CreatedAt)
+                .Select(p => p.Dob.Value)
+                .FirstOrDefault();
+
+            DateOnly? retirementDate = dob != null
+                ? DateOnly.FromDateTime((DateTime)dob).AddYears(60)
+                : (DateOnly?)null;
+
+            var prevEmployments = await _experienceRepo.GetAsync(userId: userId, ct: ct);
+            var employmentList = prevEmployments.PreviousEmployments.ToList();
+
+            double prevExpDays = employmentList.Sum(pe =>
+            {
+                var from = pe.FromDate;
+                var to = pe.ToDate ?? DateTime.UtcNow;
+                return (to - from).TotalDays;
+            });
+
+            var joinDate = user.JoiningDate?.ToDateTime(TimeOnly.MinValue) ?? DateTime.UtcNow;
+            double currentExpDays = (DateTime.UtcNow - joinDate).TotalDays;
+            if (currentExpDays < 0) currentExpDays = 0;
+
+            double totalExpDays = prevExpDays + currentExpDays;
+
+            string FormatExp(double days) =>
+                $"{Math.Floor(days / 365)} Year(s) {Math.Floor((days % 365) / 30)} Month(s)";
+
+            var branchAddress = user.Branch?.BranchAddresses
+                .Where(b => b.IsActive == true)
+                .OrderByDescending(b => b.EditedAt ?? b.CreatedAt)
+                .FirstOrDefault();
+
+            string? fullAddress = branchAddress != null
+                ? string.Join(", ", new[] {
+        branchAddress.Address,
+        branchAddress.City?.CityName,
+        branchAddress.State?.StateName,
+        branchAddress.Country?.CountryName,
+        branchAddress.Pincode?.ToString()
+                  }.Where(s => !string.IsNullOrWhiteSpace(s)))
+                : null;
+
+
+            return new EmployeePortfolioDto
+            {
+                PersonalInfo = new PersonalInfoDto
+                {
+                    UserId = user.UserId,
+                    EmployeeCode = user.EmployeeCode,
+                    FullName = user.UserName,
+                    DateOfJoining = user.JoiningDate ?? DateOnly.FromDateTime(DateTime.UtcNow),
+                    DateOfRetirement = retirementDate,
+                    EmploymentStatus = user.IsProbation
+                                        ? $"Probation (w.e.f {user.JoiningDate})"
+                                        : $"Permanent (w.e.f {user.ConfirmedDate})"
+                },
+                CurrentJobInfo = new CurrentJobInfoDto
+                {
+                    DateOfJoining = user.JoiningDate,
+                    LegalEntity = user.Company?.Name,
+                    Department = user.Department?.DepartmentName,
+                    Role = user.Role?.RoleName,
+                    Designation = user.Designation?.DesignationName,
+                    HubLocation = user.Branch?.BranchName,
+                    EmploymentStatus = user.IsProbation
+                                        ? $"Probation (w.e.f {user.JoiningDate})"
+                                        : $"Permanent (w.e.f {user.ConfirmedDate})",
+                    ReportingManager = user.ReportingTo.HasValue
+                        ? new ManagerInfoDto
+                        {
+                            ManagerId = user.ReportingTo.Value,
+                            ManagerName = user.ReportingToNavigation?.UserName
+                        }
+                        : null,
+                    CompanyAddress = fullAddress
+                },
+                ExperienceSummary = new ExperienceSummaryDto
+                {
+                    CurrentExperience = FormatExp(currentExpDays),
+                    PreviousExperience = FormatExp(prevExpDays),
+                    TotalExperience = FormatExp(totalExpDays),
+                    GroupExperience = FormatExp(totalExpDays),
+                    TraineeStart = user.JoiningDate,
+                    PermanentStart = user.ConfirmedDate,
+                    DateOfJoiningGroup = user.JoiningDate,
+                    NoticePeriod = "90 Days"
+                },
+                PreviousEmployment = employmentList.Select(p => new PreviousEmploymentGetDto
+                {
+                    Company = p.CompanyName,
+                    Role = p.Role?.RoleName,
+                    From = DateOnly.FromDateTime(p.FromDate),
+                    To = p.ToDate.HasValue ? DateOnly.FromDateTime(p.ToDate.Value) : null,
+                    Location = p.Location ?? "N/A",
+                    FunctionalArea = p.FunctionalArea ?? "N/A",
+                    LastCTC = p.Salary
+                }).ToList(),
+                JobTracking = new List<JobTrackingDto>
+        {
+            new JobTrackingDto
+            {
+                EffectiveFrom = user.JoiningDate ?? DateOnly.FromDateTime(DateTime.UtcNow),
+                ReasonForMovement = "New Hire",
+                LegalEntity = user.Company?.Name,
+                Department = user.Department?.DepartmentName,
+                Role = user.Role?.RoleName,
+                Designation = user.Designation?.DesignationName,
+                HubLocation = user.Branch?.BranchName,
+                EmploymentStatus = user.IsProbation ? "Probation" : "Permanent"
+            }
+        }
+            };
+        }
+
+        //public async Task<CompanyHierarchyDto> GetCompanyEmployeeArchitectureHierarchyAsync(
+        //  Guid companyId,
+        //  CancellationToken ct = default)
+        //{
+        //    var data = await _userManagement.GetUsersHierarchyAsync(companyId, ct);
+
+        //    // Convert to DTOs
+        //    var usersDto = data.Select(d => new UserHierarchyDto
+        //    {
+        //        UserId = d.User.UserId,
+        //        UserName = d.User.UserName,
+        //        EmployeeCode = d.User.EmployeeCode ?? "",
+        //        Designation = d.User.Designation?.DesignationName ?? "",
+        //        ProfileImage = d.User.ProfileImage,
+        //        ReportingTo = d.User.ReportingTo,
+        //    }).ToList();
+
+        //    // Dictionary for fast lookup
+        //    var dict = usersDto.ToDictionary(u => u.UserId);
+        //    foreach (var user in usersDto)
+        //    {
+        //        if (user.ReportingTo.HasValue && dict.ContainsKey(user.ReportingTo.Value))
+        //        {
+        //            dict[user.ReportingTo.Value].Reports.Add(user);
+        //        }
+        //    }
+
+        //    // 1️⃣ Pick CEOs (no ReportingTo)
+        //    var ceos = usersDto
+        //        .Where(u => !u.ReportingTo.HasValue)
+        //        .ToList();
+
+        //    // 2️⃣ Group remaining by department
+        //    var deptGroups = data
+        //        .Where(x => x.User.ReportingTo.HasValue) // exclude CEOs from department roots
+        //        .GroupBy(x => new { x.DepartmentId, x.DepartmentName });
+
+        //    var deptResult = new List<ArchitectureView>();
+        //    foreach (var dept in deptGroups)
+        //    {
+        //        var deptUsers = dept.Select(d => dict[d.User.UserId]).ToList();
+
+        //        // Roots in this department
+        //        var roots = deptUsers.Where(u =>
+        //            !u.ReportingTo.HasValue || !deptUsers.Any(x => x.UserId == u.ReportingTo)).ToList();
+
+        //        deptResult.Add(new ArchitectureView
+        //        {
+        //            DepartmentId = dept.Key.DepartmentId,
+        //            DepartmentName = dept.Key.DepartmentName ?? string.Empty,
+        //            Users = roots
+        //        });
+        //    }
+
+        //    // 3️⃣ Return final combined structure
+        //    return new CompanyHierarchyDto
+        //    {
+        //        Ceos = ceos,
+        //        Departments = deptResult
+        //    };
+        //}
+
+
+        //    public async Task<CompanyHierarchyDto> GetCompanyEmployeeArchitectureHierarchyAsync(
+        //Guid companyId,
+        //CancellationToken ct = default)
+        //    {
+        //        var data = await _userManagement.GetUsersHierarchyAsync(companyId, ct);
+
+        //        // Convert to DTOs
+        //        var usersDto = data.Select(d => new UserHierarchyDto
+        //        {
+        //            UserId = d.User.UserId,
+        //            UserName = d.User.UserName,
+        //            EmployeeCode = d.User.EmployeeCode ?? "",
+        //            Designation = d.User.Designation?.DesignationName ?? "",
+        //            ProfileImage = d.User.ProfileImage,
+        //            ReportingTo = d.User.ReportingTo,
+        //        }).ToList();
+
+        //        // Dictionary for fast lookup
+        //        var dict = usersDto.ToDictionary(u => u.UserId);
+        //        foreach (var user in usersDto)
+        //        {
+        //            if (user.ReportingTo.HasValue && dict.ContainsKey(user.ReportingTo.Value))
+        //            {
+        //                dict[user.ReportingTo.Value].Reports.Add(user);
+        //            }
+        //        }
+
+        //        // 1️⃣ Pick CEOs (no ReportingTo)
+        //        var ceos = usersDto
+        //            .Where(u => !u.ReportingTo.HasValue)
+        //            .ToList();
+
+        //        // Collect all IDs under CEO tree (to avoid duplication in departments)
+        //        var ceoTreeIds = new HashSet<int>();
+        //        var stack = new Stack<UserHierarchyDto>(ceos);
+        //        while (stack.Count > 0)
+        //        {
+        //            var node = stack.Pop();
+        //            if (!ceoTreeIds.Contains(node.UserId))
+        //            {
+        //                ceoTreeIds.Add(node.UserId);
+        //                foreach (var child in node.Reports)
+        //                    stack.Push(child);
+        //            }
+        //        }
+
+        //        // 2️⃣ Group remaining by department, excluding users already under CEO
+        //        var deptGroups = data
+        //            .Where(x => !ceoTreeIds.Contains(x.User.UserId)) // ✅ exclude CEO tree members
+        //            .GroupBy(x => new { x.DepartmentId, x.DepartmentName });
+
+        //        var deptResult = new List<ArchitectureView>();
+        //        foreach (var dept in deptGroups)
+        //        {
+        //            var deptUsers = dept.Select(d => dict[d.User.UserId]).ToList();
+
+        //            // Roots in this department
+        //            var roots = deptUsers.Where(u =>
+        //                !u.ReportingTo.HasValue || !deptUsers.Any(x => x.UserId == u.ReportingTo)).ToList();
+
+        //            deptResult.Add(new ArchitectureView
+        //            {
+        //                DepartmentId = dept.Key.DepartmentId,
+        //                DepartmentName = dept.Key.DepartmentName ?? string.Empty,
+        //                Users = roots
+        //            });
+        //        }
+
+        //        // 3️⃣ Return final combined structure
+        //        return new CompanyHierarchyDto
+        //        {
+        //            Ceos = ceos,
+        //            Departments = deptResult
+        //        };
+        //    }
+
+
+        public async Task<List<UserHierarchyDto>> GetCompanyEmployeeArchitectureHierarchyAsync(
+    Guid companyId,
+    CancellationToken ct = default)
+        {
+            var data = await _userManagement.GetUsersHierarchyAsync(companyId, ct);
+
+            // Convert to DTOs
+            var usersDto = data.Select(d => new UserHierarchyDto
+            {
+                UserId = d.User.UserId,
+                UserName = d.User.UserName,
+                EmployeeCode = d.User.EmployeeCode ?? "",
+                Designation = d.User.Designation?.DesignationName ?? "",
+                ProfileImage = d.User.ProfileImage,
+                ReportingTo = d.User.ReportingTo,
+            }).ToList();
+
+            // Dictionary for fast lookup
+            var dict = usersDto.ToDictionary(u => u.UserId);
+
+            // Build parent-child relationships
+            foreach (var user in usersDto)
+            {
+                if (user.ReportingTo.HasValue && dict.ContainsKey(user.ReportingTo.Value))
+                {
+                    dict[user.ReportingTo.Value].Reports.Add(user);
+                }
+            }
+
+            // ✅ Only return CEO roots
+            var ceos = usersDto
+                .Where(u => !u.ReportingTo.HasValue)
+                .ToList();
+
+            return ceos;
+        }
+
+
     }
 }
 

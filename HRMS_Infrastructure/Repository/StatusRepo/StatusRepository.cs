@@ -1,4 +1,5 @@
 ﻿using HRMS_Domain.Context;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 
 using HRMS_Infrastructure.Interfaces.StatusRepo;
@@ -31,6 +32,16 @@ namespace HRMS_Infrastructure.Repository.StatusRepo
         {
             return await _context.Statuses
                 .AnyAsync(s => s.StatusId == statusId, ct);
+        }
+
+        public async Task<List<PendingApprovalDto>> GetAllPendingApprovalsAsync(CancellationToken ct = default)
+        {
+            /* Throwing Error so commented on 03/10/2025
+            return  await _context.PendingApprovals
+     .FromSqlRaw("SELECT * FROM fn_get_all_pending_approvals()")
+     .ToListAsync(ct);
+         */
+            return new();
         }
     }
 }

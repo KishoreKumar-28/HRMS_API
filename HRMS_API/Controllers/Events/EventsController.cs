@@ -80,13 +80,17 @@ namespace HRMS_API.Controllers
 
         [HttpGet("get-all")]
         [Authorize(Roles = "HR,HR Manager")]
-        public async Task<IActionResult> GetAllEvents(CancellationToken cancellationToken = default)
+        public async Task<IActionResult> GetAllEvents(
+        [FromQuery] bool? isActive,
+        [FromQuery] string? title,
+        CancellationToken cancellationToken = default)
         {
-            var events = await _service.GetAllEvents(cancellationToken);
+            var events = await _service.GetAllEvents(isActive, title, cancellationToken);
 
             AppLogger.Info($"[Controller] Retrieved {events.Count()} events by User={_user.UserIdInt()}");
             return Ok(events);
         }
+
 
         [HttpDelete("delete/{id}")]
         [Authorize(Roles = "HR,HR Manager")]
@@ -119,6 +123,61 @@ namespace HRMS_API.Controllers
 
             var result = await _service.GetWhatsNewAsync(companyId, ct);
             return Ok(result);
+        }
+
+        /// <summary>
+        /// Get detail of a specific WhatsNew event by UserId and Section
+        /// </summary>
+        [HttpGet("{companyId:guid}/{userId:int}/{section}")]
+        public async Task<ActionResult<WhatsNewDto>> GetWhatsNewDetail(Guid companyId, int userId, string section, CancellationToken ct)
+        {
+
+            var TokenCompanyId = _user.CompanyId();
+
+            if (companyId == Guid.Empty || companyId != TokenCompanyId)
+            {
+                AppLogger.Warn($"[Controller] Unauthorized GetWhatsNew attempt for Company={companyId}");
+                return Unauthorized("Invalid company information in token");
+            }
+
+            var TokenUserId = _user.UserIdInt();
+            if (userId <= 0 || userId != TokenUserId)
+            {
+                AppLogger.Warn($"[Controller] Unauthorized DeleteEvent attempt for Event={userId}");
+                return Unauthorized("Invalid user information in token");
+            }
+
+            var result = await _service.GetWhatsNewByUserAsync(userId, section, companyId, ct);
+
+            if (result == null)
+                return NotFound($"No event found for UserId {userId} in section {section}");
+
+            return Ok(result);
+        }
+
+        /// <summary>
+        /// Get detailed leave report (Casual, Sick, Comp Off) for a user
+        /// </summary>
+        /// <param name="userId">The UserId of the employee</param>
+        /// <param name="ct">Cancellation token</param>
+        [HttpGet("{userId:int}")]
+        public async Task<IActionResult> GetEventsWhatsNewLeaveReport(int userId, CancellationToken ct)
+        {
+            try
+            {
+                var tokenUser = _user.UserIdInt();
+                if (userId <= 0 || userId != tokenUser)
+                {
+                    AppLogger.Warn($"[Controller] Unauthorized GetEventsWhatsNewLeaveReport attempt for User={userId}");
+                    return Unauthorized("Invalid user information in token");
+                }
+                var result = await _service.GetUserLeaveReportAsync(userId, ct);
+                return Ok(result);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
         }
     }
 }

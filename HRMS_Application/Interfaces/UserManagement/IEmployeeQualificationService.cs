@@ -22,5 +22,11 @@ namespace HRMS_Application.Interfaces.UserManagement
         Task<bool> CreateEmployeeQualificationAsync(EmployeeQualificationInDto dto, int userId, CancellationToken ct = default);
         Task<bool> UpdateEmployeeQualificationAsync(EmployeeQualificationUpdateDto dto, int userId, CancellationToken ct = default);
         Task<bool> DeleteEmployeeQualificationAsync(int qualificationId, int deletedBy, string reasonText, CancellationToken ct = default);
+        Task UpdateEmployeeQualificationStatus(
+    int qualificationId,
+    int statusId,
+    int userId,
+    CancellationToken cancellationToken = default);
+        Task<List<PendingApprovalDto>> GetPendingEmployeeQualificationsAsync(CancellationToken ct = default);
     }
 }

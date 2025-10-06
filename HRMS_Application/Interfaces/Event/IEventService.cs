@@ -15,11 +15,14 @@ namespace HRMS_Application.Interfaces.Event
 
         Task<EventDto?> GetEventById(int eventId, CancellationToken cancellationToken = default);
 
-        Task<IEnumerable<EventDto>> GetAllEvents(CancellationToken cancellationToken = default);
+        Task<IEnumerable<EventDto>> GetAllEvents(bool? isActive, string? title, CancellationToken cancellationToken = default);
 
         Task DeleteEvent(int eventId, int userId, CancellationToken cancellationToken = default);
 
         //Events what's new
         Task<Dictionary<string, List<WhatsNewDto>>> GetWhatsNewAsync(Guid companyId, CancellationToken ct = default);
+        Task<WhatsNewDto?> GetWhatsNewByUserAsync(int userId, string section, Guid companyId, CancellationToken ct = default);
+
+        Task<WhatsNewUserLeaveReportDto> GetUserLeaveReportAsync(int userId, CancellationToken ct = default);
     }
 }
