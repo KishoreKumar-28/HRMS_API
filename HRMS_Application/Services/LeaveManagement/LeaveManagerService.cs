@@ -479,11 +479,12 @@ namespace HRMS_Application.Services.LeaveManagement
                             employeeUpdated = true;
                         }
 
-                    if (employeeUpdated)
-                        processedCount++;
-                }
+                        if (employeeUpdated)
+                            processedCount++;
+                    }
 
-                AppLogger.Info($"Completed monthly leave credit processing for {month}/{year}. Updated {processedCount} employees.");
+                    AppLogger.Info($"Completed monthly leave credit processing for {month}/{year}. Updated {processedCount} employees.");
+                }
             }
             catch (Exception ex)
             {
@@ -519,7 +520,7 @@ namespace HRMS_Application.Services.LeaveManagement
                         continue;
 
                     // Process each leave policy that has monthly carry forward
-                    foreach (var policy in leavePolicies.Where(p => p.IsMonthlyCredit))
+                    foreach (var policy in leavePolicies.Where(p => p.CarryForwardType == LeaveConstants.ToCarryForwardDisplayText(LeaveConstants.CarryForward_Monthly)))
                     {
                         // Get entitlements from previous month
                         int prevYear = year;
