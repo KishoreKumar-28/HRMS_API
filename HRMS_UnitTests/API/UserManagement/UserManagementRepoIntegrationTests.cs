@@ -224,7 +224,7 @@ namespace HRMS_UnitTests.Application.UserManagement
                 throw new KeyNotFoundException($"User with ID {userId} not found in Dev DB");
             }
 
-            var dto = new UserInDto
+            var dto = new UserUpdateInDto
             {
                 UserId = userId,
                 UserName = newUserName,
