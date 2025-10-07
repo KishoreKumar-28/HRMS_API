@@ -14,7 +14,6 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Xunit;
-using HRMS_Infrastructure.Repository.Masters;
 
 namespace HRMS_UnitTests.Application.UserManagement
 {
@@ -70,8 +69,7 @@ namespace HRMS_UnitTests.Application.UserManagement
             var repo = new MembershipRepo(_dbContext);
             var auditRepo = new AuditRepository(_dbContext);
             var statusRepo = new StatusRepository(_dbContext);
-            var masterRepo = new MasterRepo(_dbContext, auditRepo);
-            _membershipService = new MembershipService(repo, auditRepo, statusRepo, masterRepo);
+            _membershipService = new MembershipService(repo, auditRepo, statusRepo);
         }
 
         private async Task LogResult(string testName, bool passed, object inputData, int statusCode, string? errorMessage = null)

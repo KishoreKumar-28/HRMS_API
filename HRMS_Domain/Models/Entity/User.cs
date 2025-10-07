@@ -333,6 +333,12 @@ public partial class User
 
     public virtual ICollection<MobileBillReimbursement> MobileBillReimbursementEditedByNavigations { get; set; } = new List<MobileBillReimbursement>();
 
+    public virtual ICollection<MobileBillReimbursement> MobileBillReimbursementFinanceApprovedByNavigations { get; set; } = new List<MobileBillReimbursement>();
+
+    public virtual ICollection<MobileBillReimbursement> MobileBillReimbursementHrmanagerApprovedByNavigations { get; set; } = new List<MobileBillReimbursement>();
+
+    public virtual ICollection<MobileBillReimbursement> MobileBillReimbursementReportingHeadApprovedByNavigations { get; set; } = new List<MobileBillReimbursement>();
+
     public virtual ICollection<MobileBillReimbursement> MobileBillReimbursementUsers { get; set; } = new List<MobileBillReimbursement>();
 
     public virtual ICollection<Mrfmaster> MrfmasterCreatedByNavigations { get; set; } = new List<Mrfmaster>();

@@ -141,7 +141,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public int ReportingTo { get; set; }
 
-        public short WeekScheduleId { get; set; }
+        public short? WeekScheduleId { get; set; } = 0;
 
         public short ShiftId { get; set; }
 
@@ -165,6 +165,54 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int? EmpTypeId { get; set; }
     }
 
+    public class UserUpdateInDto
+    {
+        public int UserId { get; set; }
+
+        public string UserName { get; set; }
+
+        public string Email { get; set; }
+
+        public string? Password { get; set; }
+
+        public string EmployeeCode { get; set; }
+
+        public Guid CompanyId { get; set; }
+        public short RoleId { get; set; }
+
+        public short BranchId { get; set; }
+
+        public short DepartmentId { get; set; }
+
+        public short TeamId { get; set; }
+
+        public short DesignationId { get; set; }
+
+        public int ReportingTo { get; set; }
+
+        public short? WeekScheduleId { get; set; } = 1;
+
+        public short ShiftId { get; set; }
+
+        public bool IsActive { get; set; } = true;
+
+        public int? CreatedBy { get; set; }
+
+        public int? EditedBy { get; set; }
+        public string? ReasonToEdit { get; set; }
+        public bool? IsProbation { get; set; } = false;
+
+        public bool? IsConfirmed { get; set; } = false;
+
+        public DateOnly? ConfirmedDate { get; set; } = null;
+
+        public DateOnly? RelievedDate { get; set; } = null;
+
+        public int? ProbationMonths { get; set; }
+
+        public DateOnly? JoiningDate { get; set; }
+        public int? EmpTypeId { get; set; }
+    }
     public partial class PersonalDatumInDto
     {
         public int PersonalId { get; set; }
