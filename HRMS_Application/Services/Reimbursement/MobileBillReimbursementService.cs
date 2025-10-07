@@ -3,6 +3,7 @@ using HRMS_Domain.Models.DTOs.Reimbursement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Email;
 using HRMS_Infrastructure.Interfaces.Reimbursement;
+using System.Linq;
 
 namespace HRMS_Application.Services.Reimbursement
 {
@@ -21,8 +22,17 @@ namespace HRMS_Application.Services.Reimbursement
         {
             if (dto == null) throw new ArgumentNullException(nameof(dto));
 
-            if (dto.Amount > 600)
-                throw new InvalidOperationException("Reimbursement amount cannot exceed 600.");
+            if (dto.Amount <= 0)
+                throw new ArgumentException("Amount must be greater than zero.", nameof(dto.Amount));
+
+            if (string.IsNullOrWhiteSpace(dto.BillNo))
+                throw new ArgumentException("Bill number is required.", nameof(dto.BillNo));
+
+            if (string.IsNullOrWhiteSpace(dto.DocumentUrl))
+                throw new ArgumentException("Document URL is required.", nameof(dto.DocumentUrl));
+
+            if (string.IsNullOrWhiteSpace(dto.Description))
+                throw new ArgumentException("Description is required.", nameof(dto.Description));
 
             int statusId = await _repository.GetStatusIdByNameAsync("PendingDeptHead", cancellationToken);
 
@@ -32,11 +42,11 @@ namespace HRMS_Application.Services.Reimbursement
                 CompanyId = companyId,
                 BranchId = branchId,
                 Amount = dto.Amount,
-                BillNo = dto.BillNo,
+                BillNo = dto.BillNo.Trim(),
                 BillDate = dto.BillDate,
                 BillPeriod = dto.BillPeriod,
-                DocumentUrl = dto.DocumentUrl,
-                Description = dto.Description,
+                DocumentUrl = dto.DocumentUrl.Trim(),
+                Description = dto.Description.Trim(),
                 StatusId = statusId,
                 CreatedAt = DateTime.UtcNow,
                 CreatedBy = userId
@@ -44,7 +54,6 @@ namespace HRMS_Application.Services.Reimbursement
 
             var reimbursementId = await _repository.CreateAsync(entity, cancellationToken);
 
-            // Notify Reporting Manager
             var creator = await _repository.GetUserByIdAsync(userId, cancellationToken);
             if (creator?.ReportingTo != null)
             {
@@ -99,8 +108,49 @@ namespace HRMS_Application.Services.Reimbursement
         public async Task<IEnumerable<MobileBillReimbursementDto>> GetAllAsync(Guid companyId, CancellationToken cancellationToken = default)
         {
             var entities = await _repository.GetAllAsync(companyId, cancellationToken);
-            return entities.Select(MapToDto);
+
+            
+            var allStatusIds = entities.Select(e => e.StatusId).Distinct();
+            var allFinanceStatusIds = entities
+                .Where(e => e.FinanceStatusId.HasValue)
+                .Select(e => e.FinanceStatusId!.Value)
+                .Distinct();
+
+            var uniqueStatusIds = allStatusIds.Concat(allFinanceStatusIds).Distinct();
+
+            var statusNameDict = new Dictionary<int, string>();
+
+            foreach (var id in uniqueStatusIds)
+            {
+                try
+                {
+                    var name = await _repository.GetStatusNameByIdAsync(id, cancellationToken);
+                    statusNameDict[id] = name;
+                }
+                catch
+                {
+                    statusNameDict[id] = "Unknown";
+                }
+            }
+
+            return entities.Select(x => new MobileBillReimbursementDto
+            {
+                MobileBillReimbursementId = x.MobileBillReimbursementId,
+                Amount = x.Amount,
+                BillNo = x.BillNo,
+                BillDate = (DateOnly)x.BillDate,
+                BillPeriod = (DateOnly)x.BillPeriod,
+                Description = x.Description,
+                DocumentUrl = x.DocumentUrl,
+                ApprovalStatus = statusNameDict.TryGetValue(x.StatusId, out var approvalStatus) ? approvalStatus : "Unknown",
+                FinanceStatus = x.FinanceStatusId.HasValue && statusNameDict.TryGetValue(x.FinanceStatusId.Value, out var financeStatus)
+                    ? financeStatus
+                    : "Unknown"
+            });
         }
+
+
+
 
         public async Task DeleteAsync(int id, Guid companyId, int userId, CancellationToken cancellationToken = default)
         {
@@ -136,7 +186,6 @@ namespace HRMS_Application.Services.Reimbursement
                     entity.ReportingHeadStatusId = await _repository.GetStatusIdByNameAsync("Approved", cancellationToken);
                     entity.StatusId = await _repository.GetStatusIdByNameAsync("PendingHR", cancellationToken);
 
-                    // Notify HR Manager
                     var hrManager = await _repository.GetUserByRoleAsync("HRManager", cancellationToken);
                     if (hrManager != null)
                     {
@@ -157,7 +206,6 @@ namespace HRMS_Application.Services.Reimbursement
                     entity.HrmanagerStatusId = await _repository.GetStatusIdByNameAsync("Approved", cancellationToken);
                     entity.StatusId = await _repository.GetStatusIdByNameAsync("PendingFinance", cancellationToken);
 
-                    // Notify Finance Manager
                     var financeManager = await _repository.GetUserByRoleAsync("FinanceManager", cancellationToken);
                     if (financeManager != null)
                     {

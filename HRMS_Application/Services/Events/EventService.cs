@@ -38,7 +38,6 @@ namespace HRMS_Application.Services.Events
                 UserId = userId,
                 Title = dto.Title,
                 Description = dto.Description,
-                EventType = dto.EventType,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true,
@@ -77,7 +76,6 @@ namespace HRMS_Application.Services.Events
 
             existing.Title = dto.Title;
             existing.Description = dto.Description;
-            existing.EventType = dto.EventType;
             existing.MediaUrl = dto.MediaUrl;
             existing.EditedBy = userId;
             existing.EditedAt = DateTime.UtcNow;
@@ -143,17 +141,10 @@ namespace HRMS_Application.Services.Events
 
             return new EventDto
             {
-                EventId = entity.EventId,
-                CompanyId = entity.CompanyId,
-                BranchId = (short)entity.BranchId,
-                UserId = entity.UserId ?? 0,
                 Title = entity.Title,
                 Description = entity.Description,
-                EventType = entity.EventType,
                 MediaUrl = entity.MediaUrl,
                 IsActive = entity.IsActive ?? true,
-                CreatedBy = (int)entity.CreatedBy,
-                CreatedAt = (DateTime)entity.CreatedAt,
             };
         }
 
@@ -167,15 +158,9 @@ namespace HRMS_Application.Services.Events
 
             return entities.Select(entity => new EventDto
             {
-                EventId = entity.EventId,
-                CompanyId = entity.CompanyId,
-                BranchId = (short)entity.BranchId,
-                CreatedBy = (int)entity.CreatedBy,
-                UserId = entity.UserId ?? 0,
+               
                 Title = entity.Title,
                 Description = entity.Description,
-                EventType = entity.EventType,
-                CreatedAt = (DateTime)entity.CreatedAt,
                 MediaUrl = entity.MediaUrl,
                 IsActive = entity.IsActive ?? true
             });
@@ -225,7 +210,6 @@ namespace HRMS_Application.Services.Events
             };
         }
 
-        // what's new you leave report 
 
         public async Task<WhatsNewUserLeaveReportDto> GetUserLeaveReportAsync(int userId, CancellationToken ct = default)
         {
