@@ -15,8 +15,6 @@ public partial class MobileBillReimbursement
 
     public decimal Amount { get; set; }
 
-    public decimal? TotalAmount { get; set; }
-
     public string? BillNo { get; set; }
 
     public DateOnly? BillDate { get; set; }
@@ -29,8 +27,6 @@ public partial class MobileBillReimbursement
 
     public string? Description { get; set; }
 
-    public string Status { get; set; } = null!;
-
     public DateTime CreatedAt { get; set; }
 
     public int CreatedBy { get; set; }
@@ -38,6 +34,18 @@ public partial class MobileBillReimbursement
     public DateTime? EditedAt { get; set; }
 
     public int? EditedBy { get; set; }
+
+    public int? ReportingHeadApprovedBy { get; set; }
+
+    public int? HrmanagerApprovedBy { get; set; }
+
+    public int? FinanceApprovedBy { get; set; }
+
+    public int? ReportingHeadStatusId { get; set; }
+
+    public int? HrmanagerStatusId { get; set; }
+
+    public int? FinanceStatusId { get; set; }
 
     public virtual Branch Branch { get; set; } = null!;
 
@@ -47,7 +55,19 @@ public partial class MobileBillReimbursement
 
     public virtual User? EditedByNavigation { get; set; }
 
-    public virtual Status StatusNavigation { get; set; } = null!;
+    public virtual User? FinanceApprovedByNavigation { get; set; }
+
+    public virtual Status? FinanceStatus { get; set; }
+
+    public virtual User? HrmanagerApprovedByNavigation { get; set; }
+
+    public virtual Status? HrmanagerStatus { get; set; }
+
+    public virtual User? ReportingHeadApprovedByNavigation { get; set; }
+
+    public virtual Status? ReportingHeadStatus { get; set; }
+
+    public virtual Status Status { get; set; } = null!;
 
     public virtual User User { get; set; } = null!;
 }

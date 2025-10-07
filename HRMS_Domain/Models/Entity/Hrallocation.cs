@@ -21,7 +21,11 @@ public partial class Hrallocation
 
     public bool IsActive { get; set; }
 
+    public Guid? CompanyId { get; set; }
+
     public virtual User AllocatedToNavigation { get; set; } = null!;
+
+    public virtual Company? Company { get; set; }
 
     public virtual User CreatedByNavigation { get; set; } = null!;
 

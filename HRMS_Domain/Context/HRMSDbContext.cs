@@ -256,26 +256,36 @@ public partial class HRMSDbContext : DbContext
             entity.ToTable("AssignShift");
 
             entity.Property(e => e.AssignShiftId).UseIdentityAlwaysColumn();
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.ShiftDate).HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+            entity.HasOne(d => d.Branch).WithMany(p => p.AssignShifts)
+                .HasForeignKey(d => d.BranchId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_assignshift_branch");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.AssignShifts)
+                .HasForeignKey(d => d.CompanyId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_assignshift_company");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.AssignShiftCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
-                .OnDelete(DeleteBehavior.SetNull)
+                .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_assignshift_createdby");
 
             entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.AssignShiftEditedByNavigations)
                 .HasForeignKey(d => d.EditedBy)
-                .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_assignshift_editedby");
 
             entity.HasOne(d => d.Shift).WithMany(p => p.AssignShifts)
                 .HasForeignKey(d => d.ShiftId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_assignshift_shift");
 
             entity.HasOne(d => d.User).WithMany(p => p.AssignShiftUsers)
                 .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_assignshift_user");
         });
 
@@ -1664,6 +1674,10 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.AllocatedTo)
                 .HasConstraintName("fk_allocatedto_user");
 
+            entity.HasOne(d => d.Company).WithMany(p => p.Hrallocations)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("fk_hrallocation_company");
+
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.HrallocationCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
                 .HasConstraintName("fk_createdby_user");
@@ -1716,6 +1730,7 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_IdentificationDetails_User");
         });
+
         modelBuilder.Entity<Interview>(entity =>
         {
             entity.HasKey(e => e.InterviewId).HasName("Interview_pkey");
@@ -2131,10 +2146,12 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.Description).HasMaxLength(500);
             entity.Property(e => e.DocumentUrl).HasMaxLength(500);
-            entity.Property(e => e.Status)
-                .HasMaxLength(50)
-                .HasDefaultValueSql("'Pending'::character varying");
-            entity.Property(e => e.TotalAmount).HasPrecision(18, 2);
+            entity.Property(e => e.FinanceStatusId).HasDefaultValue(3);
+            entity.Property(e => e.HrmanagerApprovedBy).HasColumnName("HRManagerApprovedBy");
+            entity.Property(e => e.HrmanagerStatusId)
+                .HasDefaultValue(3)
+                .HasColumnName("HRManagerStatusId");
+            entity.Property(e => e.ReportingHeadStatusId).HasDefaultValue(3);
 
             entity.HasOne(d => d.Branch).WithMany(p => p.MobileBillReimbursements)
                 .HasForeignKey(d => d.BranchId)
@@ -2155,7 +2172,31 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.EditedBy)
                 .HasConstraintName("fk_reimbursement_editedby");
 
-            entity.HasOne(d => d.StatusNavigation).WithMany(p => p.MobileBillReimbursements)
+            entity.HasOne(d => d.FinanceApprovedByNavigation).WithMany(p => p.MobileBillReimbursementFinanceApprovedByNavigations)
+                .HasForeignKey(d => d.FinanceApprovedBy)
+                .HasConstraintName("fk_finance_approvedby");
+
+            entity.HasOne(d => d.FinanceStatus).WithMany(p => p.MobileBillReimbursementFinanceStatuses)
+                .HasForeignKey(d => d.FinanceStatusId)
+                .HasConstraintName("fk_finance_statusid");
+
+            entity.HasOne(d => d.HrmanagerApprovedByNavigation).WithMany(p => p.MobileBillReimbursementHrmanagerApprovedByNavigations)
+                .HasForeignKey(d => d.HrmanagerApprovedBy)
+                .HasConstraintName("fk_hr_manager_approvedby");
+
+            entity.HasOne(d => d.HrmanagerStatus).WithMany(p => p.MobileBillReimbursementHrmanagerStatuses)
+                .HasForeignKey(d => d.HrmanagerStatusId)
+                .HasConstraintName("fk_hrmanager_statusid");
+
+            entity.HasOne(d => d.ReportingHeadApprovedByNavigation).WithMany(p => p.MobileBillReimbursementReportingHeadApprovedByNavigations)
+                .HasForeignKey(d => d.ReportingHeadApprovedBy)
+                .HasConstraintName("fk_reporting_head_approvedby");
+
+            entity.HasOne(d => d.ReportingHeadStatus).WithMany(p => p.MobileBillReimbursementReportingHeadStatuses)
+                .HasForeignKey(d => d.ReportingHeadStatusId)
+                .HasConstraintName("fk_reportinghead_statusid");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.MobileBillReimbursementStatuses)
                 .HasForeignKey(d => d.StatusId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_reimbursement_status");
@@ -2181,6 +2222,10 @@ public partial class HRMSDbContext : DbContext
                 .HasMaxLength(50)
                 .HasColumnName("MRFNumber");
             entity.Property(e => e.PositionName).HasMaxLength(200);
+
+            entity.HasOne(d => d.Company).WithMany(p => p.Mrfmasters)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("FK_MRFMaster_Company");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.MrfmasterCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)

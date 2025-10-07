@@ -20,4 +20,8 @@ public partial class VwWhatsNew
     public DateOnly? Eventdata { get; set; }
 
     public string? ExtraInfo { get; set; }
+
+    public short? EventsOptionId { get; set; }
+
+    public int? TemplateId { get; set; }
 }
