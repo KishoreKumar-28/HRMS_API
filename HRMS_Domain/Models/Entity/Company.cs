@@ -23,6 +23,8 @@ public partial class Company
 
     public virtual ICollection<ApproveCheckList> ApproveCheckLists { get; set; } = new List<ApproveCheckList>();
 
+    public virtual ICollection<AssignShift> AssignShifts { get; set; } = new List<AssignShift>();
+
     public virtual ICollection<AttendancePolicy> AttendancePolicies { get; set; } = new List<AttendancePolicy>();
 
     public virtual ICollection<BranchAddress> BranchAddresses { get; set; } = new List<BranchAddress>();
@@ -51,9 +53,13 @@ public partial class Company
 
     public virtual ICollection<Holiday> Holidays { get; set; } = new List<Holiday>();
 
+    public virtual ICollection<Hrallocation> Hrallocations { get; set; } = new List<Hrallocation>();
+
     public virtual ICollection<LocalConveyance> LocalConveyances { get; set; } = new List<LocalConveyance>();
 
     public virtual ICollection<MobileBillReimbursement> MobileBillReimbursements { get; set; } = new List<MobileBillReimbursement>();
+
+    public virtual ICollection<Mrfmaster> Mrfmasters { get; set; } = new List<Mrfmaster>();
 
     public virtual ICollection<PasswordResetToken> PasswordResetTokens { get; set; } = new List<PasswordResetToken>();
 

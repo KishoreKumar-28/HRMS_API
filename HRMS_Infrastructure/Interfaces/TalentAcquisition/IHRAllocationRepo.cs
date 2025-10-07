@@ -10,14 +10,16 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
 {
     public interface IHRAllocationRepo
     {
-       
+
         Task<(IEnumerable<Hrallocation> Allocations, int TotalCount)> GetAllocationListAsync(
-            int? mrfId = null,
-            int? allocatedTo = null,
-            bool? isActive = null,
-            int pageNo = 1,
-            int pageSize = 10,
-            CancellationToken ct = default);
+      Guid companyId,
+      int? allocationId = null,  // New filter
+      int? mrfId = null,
+      int? allocatedTo = null,
+      bool? isActive = null,
+      int pageNo = 1,
+      int pageSize = 10,
+      CancellationToken ct = default);
 
         Task<Hrallocation?> GetByIdAsync(int allocationId, CancellationToken ct = default);
 

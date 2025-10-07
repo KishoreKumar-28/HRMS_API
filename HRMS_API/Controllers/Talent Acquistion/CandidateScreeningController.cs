@@ -1,8 +1,11 @@
 ﻿using HRMS_Application.Interfaces.TalentAcquisition;
+using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.TalentAcquisition;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+using System.Security;
 
 namespace HRMS_API.Controllers.TalentAcquisition
 {
@@ -12,11 +15,12 @@ namespace HRMS_API.Controllers.TalentAcquisition
     {
         private readonly ICandidateScreeningService _service;
         private readonly CurrentUserAccessor _user;
-
-        public CandidateScreeningController(ICandidateScreeningService service, CurrentUserAccessor user)
+        private readonly PermissionSettings _options;
+        public CandidateScreeningController(ICandidateScreeningService service, CurrentUserAccessor user, IOptions<PermissionSettings> options)
         {
             _service = service;
             _user = user;
+            _options = options.Value;
         }
 
         [HttpGet("get-all-allocated-candidate")]
@@ -37,16 +41,16 @@ namespace HRMS_API.Controllers.TalentAcquisition
 
             return Ok(result);
         }
- 
-
-
         [HttpPost("create")]
         public async Task<IActionResult> CreateCandidate([FromBody] CandidateScreeningInDto dto, CancellationToken ct)
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
-                return Unauthorized("Invalid user in token.");
+                return Unauthorized("Invalid or missing User ID in token.");
 
-          
+            if (!await _user.HasPermissionAsync(loggedInUserId, _options.CandidateScreenings.CandidateManage, ct))
+                throw new SecurityException("You do not have permission.");
+
+
             var result = await _service.CreateCandidateAsync(dto, loggedInUserId, ct);
             return result ? Ok("Candidate created successfully.") : StatusCode(500, "Failed to create candidate.");
         }
@@ -56,8 +60,9 @@ namespace HRMS_API.Controllers.TalentAcquisition
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid user in token.");
+            if (!await _user.HasPermissionAsync(loggedInUserId, _options.CandidateScreenings.CandidateManage, ct))
+                throw new SecurityException("You do not have permission.");
 
-          
             var result = await _service.UpdateCandidateAsync(dto, loggedInUserId, ct);
             return result ? Ok("Candidate updated successfully.") : StatusCode(500, "Failed to update candidate.");
         }
@@ -105,7 +110,7 @@ namespace HRMS_API.Controllers.TalentAcquisition
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid user in token.");
 
-            var success = await _service.ApproveCandidateAsync(loggedInUserId, request, ct);
+            var success = await _service.ApproveCandidateAsync(loggedInUserId, request, ct);                                                                                                                        
 
             if (!success)
                 return NotFound(new { Message = "Candidate not found" });

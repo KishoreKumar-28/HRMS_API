@@ -71,7 +71,7 @@ namespace HRMS_UnitTests.Application.UserManagement
             var repo = new MembershipRepo(_dbContext);
             var auditRepo = new AuditRepository(_dbContext);
             var statusRepo = new StatusRepository(_dbContext);
-            var masterRepo= new MasterRepo(_dbContext, auditRepo);
+            var masterRepo = new MasterRepo(_dbContext, auditRepo);
             _membershipService = new MembershipService(repo, auditRepo, statusRepo, masterRepo);
         }
 

@@ -3,8 +3,6 @@ using System.ComponentModel.DataAnnotations;
 
 public class AssignShiftDto
 {
-    public int AssignShiftId { get; set; }
-
     [Required]
     public int UserId { get; set; }
 
@@ -17,11 +15,12 @@ public class AssignShiftDto
     [Required]
     public DateTime ToDate { get; set; }
 
+    public string ShiftName { get; set; }
 
 }
 public class AssignShiftExcelDto
 {
-    public string UserName { get; set; }
+    public string EmployeeCode { get; set; }
     public string ShiftName { get; set; }
     public DateTime FromDate { get; set; }
     public DateTime ToDate { get; set; }

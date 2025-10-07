@@ -1,4 +1,5 @@
-﻿using System;
+﻿using HRMS_Domain.Models.DTOs.Companies;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -17,5 +18,6 @@ namespace HRMS_Domain.Models.DTOs.Company
         public bool? IsActive { get; set; }
         public string CreatedByName { get; set; } = string.Empty;
         public string? EditedByName { get; set; }
+        public CompanyBranchAddressGetDto? Address { get; set; }
     }
 }

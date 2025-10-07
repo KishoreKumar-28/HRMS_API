@@ -49,14 +49,21 @@ namespace HRMS_API.Controllers.HierarchyChart
         [HttpGet("{userId}")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
-        public async Task<IActionResult> GetUserHierarchy(int userId, CancellationToken ct)
+        public async Task<IActionResult> GetUserHierarchy(
+     int userId,
+     [FromQuery] string? searchText,
+     [FromQuery] int? pageNo,
+     [FromQuery] int? pageSize,
+     CancellationToken ct)
         {
-            var hierarchy = await _userHierarchyService.GetHierarchyAsync(userId, ct);
-            if (hierarchy == null)
+            var hierarchy = await _userHierarchyService.GetHierarchyAsync(userId, searchText, pageNo, pageSize, ct);
+
+            if (hierarchy == null || !hierarchy.Items.Any())
                 return NotFound($"User hierarchy not found for userId={userId}");
 
             return Ok(hierarchy);
         }
+
         /// <summary>
         /// Gets all users under the given user's manager, grouped team-wise.
         /// If the given user is also a manager, their own team reports are included too.

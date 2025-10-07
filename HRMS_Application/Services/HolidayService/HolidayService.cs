@@ -101,7 +101,7 @@ namespace HRMS_Application.Services.HolidayService
             var entities = await _repo.GetAllAsync(holidayTypeFilter, year, ct);
 
            
-            return entities.Select(h => new HolidaysGetDto
+            var holidayDtos =  entities.Select(h => new HolidaysGetDto
             {
                 HolidayId = h.HolidayId,
                 Year = h.Year,
@@ -113,8 +113,15 @@ namespace HRMS_Application.Services.HolidayService
                 CreatedAt = h.CreatedAt,
                 EditedAt = h.EditedAt,
                 CreatedByName = h.CreatedByNavigation.UserName,
-                EditedByName = h.EditedByNavigation.UserName,
+                EditedByName = h.EditedByNavigation.UserName ?? "N/A",
             });
+
+            var orderedHolidays = holidayDtos
+                .OrderBy(h => h.Date.Month)  
+                .ThenBy(h => h.Date.Day)    
+                .ToList();
+
+            return orderedHolidays;
         }
 
         public async Task DeleteHolidays(short holidayId, int userId, Guid companyId, CancellationToken ct = default)
