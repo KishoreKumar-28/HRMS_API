@@ -17,6 +17,7 @@ namespace HRMS_Domain.Configuration
         public LeavePermissions LeaveManagement { get; set; } = new();
         public MRFPermissions MRFPermissions { get; set; } = new();
         public HRAllocations HRAllocations { get; set; } = new();
+        public Reimbursement Reimbursement { get; set; } = new();
     }
 
     public class AttendancePermissions
@@ -77,6 +78,12 @@ namespace HRMS_Domain.Configuration
         public string ManageLeaveTypes { get; set; } = string.Empty;
         public string ManageLeaveAllocations { get; set; } = string.Empty;
         public string ViewLeaveAllocations { get; set; } = string.Empty;
+    }
+    public class Reimbursement
+    {
+        public string ApproveAsHR { get; set; } = string.Empty;
+        public string ApproveAsManager { get; set; } = string.Empty;
+        public string ApproveAsFinance { get; set; } = string.Empty;
     }
 
 }
