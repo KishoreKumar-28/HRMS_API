@@ -31,60 +31,73 @@ namespace HRMS_API.Controllers.HolidayController
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Add([FromBody] HolidaysDto dto, CancellationToken cancellationToken = default)
+        [HttpPost]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> Add([FromBody] HolidaysDto dto, CancellationToken ct = default)
         {
-            AppLogger.Info($"Attempting to add Holiday: {dto.HolidayName}");
+            AppLogger.Info($"[HolidayController] Attempting to add holiday: {dto.HolidayName}");
 
             if (dto == null)
                 return BadRequest("Invalid holiday data.");
 
+            var tokenCompanyId = _user.CompanyId();
+            var tokenBranchId = (short)_user.BranchId();
             var userId = _user.UserIdInt();
+
             if (userId <= 0)
-            {
                 return Unauthorized("Invalid user information in token.");
-            }
+
+            if (dto.CompayId == Guid.Empty || dto.CompayId != tokenCompanyId)
+                return Unauthorized("Company mismatch between token and request.");
+
+            if (dto.BranchId <= 0 || dto.BranchId != tokenBranchId)
+                return Unauthorized("Branch mismatch between token and request.");
+            
             if (!await _user.HasPermissionAsync(userId, _options.Holidays.HolidayHrManage))
-            {
-                AppLogger.Warn($"User {userId} attempted to add a holiday without permission.");
                 return Forbid("You do not have permission to manage holiday master data.");
-            }
-            var companyId = _user.CompanyId();
-            if(companyId == Guid.Empty)
-            {
-                return BadRequest("companyId not found.");
-            }
-            await _service.AddHoliday(dto, userId, companyId, cancellationToken);
-            return StatusCode(StatusCodes.Status201Created);
+
+            await _service.AddHoliday(dto, userId, ct);
+
+            AppLogger.Info($"[HolidayController] Holiday '{dto.HolidayName}' added successfully by User={userId}");
+            return StatusCode(StatusCodes.Status201Created, "Holiday added successfully.");
         }
 
-        [HttpPut]        
-        [ProducesResponseType(StatusCodes.Status201Created)]
+        [HttpPut]
+        [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Update([FromBody] HolidaysDto dto, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> Update([FromBody] HolidaysDto dto, CancellationToken ct = default)
         {
-            if (dto == null)
-            {
-                throw new ArgumentNullException(nameof(dto));
-            }
+            if (dto == null || dto.HolidayId is null or <= 0)
+                return BadRequest("HolidayId and valid data are required.");
+
+            var tokenCompanyId = _user.CompanyId();
+            var tokenBranchId = (short)_user.BranchId();
             var userId = _user.UserIdInt();
+
             if (userId <= 0)
-            {
                 return Unauthorized("Invalid user information in token.");
-            }
+
+            if (dto.CompayId == Guid.Empty || dto.CompayId != tokenCompanyId)
+                return Unauthorized("Company mismatch between token and request.");
+
+            if (dto.BranchId <= 0 || dto.BranchId != tokenBranchId)
+                return Unauthorized("Branch mismatch between token and request.");
+
             if (!await _user.HasPermissionAsync(userId, _options.Holidays.HolidayHrManage))
-            {
-                AppLogger.Warn($"User {userId} attempted to update a holiday without permission.");
                 return Forbid("You do not have permission to manage holiday master data.");
-            }
-            var companyId = _user.CompanyId();
-            if (companyId == Guid.Empty)
-            {
-                return BadRequest("companyId not found.");
-            }
-            await _service.UpdateHoliday(dto, userId, companyId, cancellationToken);
-            return Ok();
+
+            await _service.UpdateHoliday(dto, userId, ct);
+
+            AppLogger.Info($"[HolidayController] Holiday '{dto.HolidayId}' updated successfully by User={userId}");
+            return Ok("Holiday updated successfully.");
         }
 
         [HttpGet]
@@ -95,7 +108,10 @@ namespace HRMS_API.Controllers.HolidayController
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetHolidayList([FromQuery] string? holidayTypeFilter = null, [FromQuery] int? year = null, CancellationToken cancellationToken = default)
         {
-            var holidays = await _service.GetHolidays(holidayTypeFilter, year, cancellationToken);
+            var companyId = _user.CompanyId();
+            var branchId = (short)_user.BranchId();
+
+            var holidays = await _service.GetHolidays(companyId, branchId, holidayTypeFilter, year, cancellationToken);
             if(holidays == null)
             {
                 return NotFound("No holidays found.");
@@ -104,34 +120,30 @@ namespace HRMS_API.Controllers.HolidayController
         }
 
         [HttpDelete]
-        [Authorize(Roles = "HR Manager")]
-        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Delete([FromQuery] short holidayId, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> Delete(short holidayId, CancellationToken ct = default)
         {
             if (holidayId <= 0)
-            {
-                return BadRequest("Invalid holiday ID.");
-            }
-            var userId = _user.UserIdInt();
-            if (userId <= 0)
-            {
-                return Unauthorized("Invalid user information in token.");
-            }
-            if (!await _user.HasPermissionAsync(userId, _options.Holidays.HolidayHrManage))
-            {
-                AppLogger.Warn($"User {userId} attempted to delete a holiday without permission.");
-                return Forbid("You do not have permission to delete holiday master data.");
-            }
+                return BadRequest("Invalid holidayId.");
 
-            var companyId = _user.CompanyId();
-            if (companyId == Guid.Empty)
-            {
-                return BadRequest("companyId not found.");
-            }
-            await _service.DeleteHolidays(holidayId, userId, companyId, cancellationToken);
+            var tokenCompanyId = _user.CompanyId();
+            var tokenBranchId = (short)_user.BranchId();
+            var userId = _user.UserIdInt();
+
+            if (userId <= 0)
+                return Unauthorized("Invalid user information in token.");
+
+            if (!await _user.HasPermissionAsync(userId, _options.Holidays.HolidayHrManage))
+                return Forbid("You do not have permission to delete holiday master data.");
+
+            await _service.DeleteHolidays(holidayId, userId, tokenCompanyId, tokenBranchId, ct);
+
+            AppLogger.Warn($"[HolidayController] Holiday {holidayId} deleted by User={userId}");
             return NoContent();
         }
     }

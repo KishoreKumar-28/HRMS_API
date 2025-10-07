@@ -9,6 +9,8 @@ public partial class VwWhatsNew
 
     public Guid? CompanyId { get; set; }
 
+    public short? BranchId { get; set; }
+
     public int? UserId { get; set; }
 
     public string? UserName { get; set; }

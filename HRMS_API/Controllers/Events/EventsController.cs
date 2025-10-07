@@ -109,21 +109,45 @@ namespace HRMS_API.Controllers
             return Ok("Event deleted successfully");
         }
 
-        [HttpGet("{companyId:guid}")]
-        public async Task<IActionResult> GetWhatsNew(Guid companyId, CancellationToken ct)
-        {
-            var TokenCompanyId = _user.CompanyId();
 
-            if(companyId == Guid.Empty || companyId != TokenCompanyId)
+        /// <summary>
+        /// Get list of a WhatsNew event by Company and Branch from the token 
+        /// </summary>
+        [HttpGet]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> GetWhatsNew(CancellationToken ct)
+        {
+            var companyId = _user.CompanyId();
+
+            if (companyId == Guid.Empty)
             {
                 AppLogger.Warn($"[Controller] Unauthorized GetWhatsNew attempt for Company={companyId}");
-                return Unauthorized("Invalid company information in token");
+                return Unauthorized("Invalid company information in token.");
             }
 
+            var branchId = (short)_user.BranchId();
 
-            var result = await _service.GetWhatsNewAsync(companyId, ct);
+            if (branchId <= 0)
+            {
+                AppLogger.Warn("[Controller] Missing or invalid BranchId.");
+                return BadRequest("BranchId is mandatory and must be greater than zero.");
+            }
+
+            var result = await _service.GetWhatsNewAsync(companyId, branchId, ct);
+
+            if (result == null || !result.Any())
+            {
+                AppLogger.Info($"No 'What's New' events found for Company={companyId}, Branch={branchId}");
+                return NotFound("No 'What's New' data available for this branch.");
+            }
+
             return Ok(result);
         }
+
 
         /// <summary>
         /// Get detail of a specific WhatsNew event by UserId and Section
