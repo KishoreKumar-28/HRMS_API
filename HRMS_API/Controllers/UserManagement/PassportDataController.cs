@@ -144,17 +144,19 @@ namespace HRMS_API.Controllers.UserManagement
                 return Unauthorized("Invalid user information in token.");
             }
 
-            await _permissionValidator.ValidatePermissionAsync(loguserId, (int)userId, "passport data", "view", ct);
-
+            if (userId.HasValue)
+                await _permissionValidator.ValidatePermissionAsync(loguserId, (int)userId, "passport data", "view", ct);
+            else
+                await _permissionValidator.ValidateUserManagementAdmin(loguserId, ct);
 
             var result = await _passportDataService.GetPassportDataListPagedAsync(
-                searchText,
-                userId,
-                passportId,
-                isActive,
-                pageNo,
-                pageSize,
-                ct);
+                    searchText,
+                    userId,
+                    passportId,
+                    isActive,
+                    pageNo,
+                    pageSize,
+                    ct);
 
             if (result == null || !result.Items.Any())
                 return NotFound("No passport data found matching criteria.");
