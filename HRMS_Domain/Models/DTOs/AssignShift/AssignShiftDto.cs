@@ -15,6 +15,7 @@ public class AssignShiftDto
     [Required]
     public DateTime ToDate { get; set; }
 
+    public string ShiftName { get; set; }
 
 }
 public class AssignShiftExcelDto

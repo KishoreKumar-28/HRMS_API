@@ -108,7 +108,6 @@ namespace HRMS_API.Controllers.AssignShiftController
             if (userId <= 0)
                 return Unauthorized("Invalid user.");
 
-            // Permission check (ViewUsers permission required)
             if (!await _user.HasPermissionAsync(userId, _permissions.UserManagement.ViewUsers, cancellationToken))
                 throw new SecurityException("You do not have permission to view assigned shifts.");
 
