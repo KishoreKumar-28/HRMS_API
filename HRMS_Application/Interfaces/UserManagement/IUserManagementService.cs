@@ -13,7 +13,7 @@ namespace HRMS_Application.Interfaces.UserManagement
     {
         Task<IEnumerable<UserDto>> GetUserListAsync(Guid? companyId=null,int? branchId = null, int? userId = null, string? userName = null, int? departmentId = null, int? teamId = null, int? reportingToId = null, bool? IsActive = null, CancellationToken ct = default);
         Task<bool> CreateUserAsync(UserInDto dto, CancellationToken ct = default);
-        Task<bool> UpdateUserAsync(UserInDto dto, CancellationToken ct = default);
+        Task<bool> UpdateUserAsync(UserUpdateInDto dto, CancellationToken ct = default);
         Task<bool> DeleteUserAsync(int userId, int deletedBy, string reasonText, CancellationToken ct = default);
         Task<PagedResult<UserDto>> GetUserListPagedAsync(
     string? searchText,
