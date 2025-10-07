@@ -101,6 +101,13 @@ namespace HRMS_Application.Services.LeaveManagement
                     }
                 }
 
+                // Set Monthly Allocation if applicable
+                decimal? monthlyAllocation = null;
+                if (policy.IsMonthlyCredit)
+                {
+                    monthlyAllocation = policy.MonthlyCredit;
+                }
+
                 // Create new entitlement
                 var newEntitlementDto = new LeaveEntitlementDto
                 {
@@ -109,7 +116,7 @@ namespace HRMS_Application.Services.LeaveManagement
                     LeaveTypeId = policy.LeaveTypeId,
                     Year = (short)DateTime.UtcNow.Year,
                     TotalAllocated = policy.YearlyLeaveLimit,
-                    MonthAllocation = policy.MonthlyCredit,
+                    MonthAllocation = monthlyAllocation,
                     LastCreditedMonth = (short)DateTime.UtcNow.Month,
                     TotalUsed = 0.0m,
                     Balance = policy.YearlyLeaveLimit + (policy.MonthlyCredit ?? 0.0m) - 0.0m,
