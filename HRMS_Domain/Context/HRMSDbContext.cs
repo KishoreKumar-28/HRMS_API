@@ -1677,6 +1677,10 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.AllocatedTo)
                 .HasConstraintName("fk_allocatedto_user");
 
+            entity.HasOne(d => d.Company).WithMany(p => p.Hrallocations)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("fk_hrallocation_company");
+
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.HrallocationCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
                 .HasConstraintName("fk_createdby_user");
@@ -2221,6 +2225,10 @@ public partial class HRMSDbContext : DbContext
                 .HasMaxLength(50)
                 .HasColumnName("MRFNumber");
             entity.Property(e => e.PositionName).HasMaxLength(200);
+
+            entity.HasOne(d => d.Company).WithMany(p => p.Mrfmasters)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("FK_MRFMaster_Company");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.MrfmasterCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
