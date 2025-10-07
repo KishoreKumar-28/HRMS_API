@@ -1,4 +1,5 @@
-﻿using HRMS_Application.Interfaces.AssignShiftUser;
+﻿using HRMS_Application.Interfaces.Approvals;
+using HRMS_Application.Interfaces.AssignShiftUser;
 using HRMS_Application.Interfaces.AssignShiftUser;
 using HRMS_Application.Interfaces.Attendance;
 using HRMS_Application.Interfaces.Auth;
@@ -15,6 +16,7 @@ using HRMS_Application.Interfaces.Masters;
 using HRMS_Application.Interfaces.QuarterlyGoalsReviews;
 using HRMS_Application.Interfaces.QuarterMasterService;
 using HRMS_Application.Interfaces.Reimbursement;
+using HRMS_Application.Interfaces.StatusService;
 using HRMS_Application.Interfaces.TalentAcquisition;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Interfaces.UserManagement.CertificationCourse;
@@ -24,6 +26,7 @@ using HRMS_Application.Interfaces.UserManagement.EmployeeBankInfoService;
 using HRMS_Application.Interfaces.UserManagement.EmployeeReferenceService;
 using HRMS_Application.Interfaces.UserManagement.IdentificationDetail;
 using HRMS_Application.Services;
+using HRMS_Application.Services.Approvals;
 using HRMS_Application.Services.AssignShiftUser;
 using HRMS_Application.Services.Attendance;
 using HRMS_Application.Services.Auth;
@@ -42,6 +45,7 @@ using HRMS_Application.Services.QuarterlyGoalsReview;
 using HRMS_Application.Services.QuarterlySchedulerService;
 using HRMS_Application.Services.QuarterMasterService;
 using HRMS_Application.Services.Reimbursement;
+using HRMS_Application.Services.StatusService;
 using HRMS_Application.Services.TalentAcquisition;
 using HRMS_Application.Services.UserManagement;
 using HRMS_Application.Services.UserManagement.CertificationCourse;
@@ -53,12 +57,14 @@ using HRMS_Application.Services.UserManagement.Identification;
 using HRMS_Domain.Models.DTOs.Email;
 using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Infrastructure.Interfaces.Approvals;
 using HRMS_Infrastructure.Interfaces.AssignShiftUser;
 using HRMS_Infrastructure.Interfaces.Attendance;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.Auth;
 using HRMS_Infrastructure.Interfaces.CompanyBranchAddressRepository;
 using HRMS_Infrastructure.Interfaces.CompanyBranchRepository;
+using HRMS_Infrastructure.Interfaces.EmployeeOffboard;
 using HRMS_Infrastructure.Interfaces.EmployeeOffboarding;
 using HRMS_Infrastructure.Interfaces.Event;
 using HRMS_Infrastructure.Interfaces.FileUploadRepository;
@@ -80,6 +86,7 @@ using HRMS_Infrastructure.Interfaces.UserManagement.EmployeeReferenceRepository;
 using HRMS_Infrastructure.Interfaces.UserManagement.EmploymentAchievementRepository;
 using HRMS_Infrastructure.Interfaces.UserManagement.IdentificationDetail;
 using HRMS_Infrastructure.Repositories;
+using HRMS_Infrastructure.Repository.Approvals;
 using HRMS_Infrastructure.Repository.AssignShiftRepository;
 using HRMS_Infrastructure.Repository.Attendance;
 using HRMS_Infrastructure.Repository.Audit;
@@ -114,6 +121,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using HRMS_Application.Interfaces.Approvals;
 using HRMS_Application.Services.Approvals;
+using HRMS_Infrastructure.Repositories.Reimbursement;
 
 namespace HRMS_API.Extensions
 {
@@ -216,6 +224,11 @@ namespace HRMS_API.Extensions
             services.AddScoped<IReimbursementService, ReimbursementService>(); 
             services.AddScoped<IReimbursementApprovalRepository, ReimbursementApprovalRepository>();
             services.AddScoped<IReimbursementApprovalService, ReimbursementApprovalService>();
+            services.AddScoped<IMobileBillReimbursementRepository, MobileBillReimbursementRepository>();
+            services.AddScoped<IMobileBillReimbursementService, MobileBillReimbursementService>();
+
+
+
             services.AddScoped<ILeaveManagerService, LeaveManagerService>();
             services.AddScoped<IMRFRepo, MrfMasterRepository>();
             services.AddScoped<IMRFService, MRFService>();
@@ -277,6 +290,11 @@ namespace HRMS_API.Extensions
             services.AddScoped<IEventGreetingService, EventGreetingService>();
             services.AddScoped<ILeaveEmailService, LeaveEmailService>();       
             services.AddScoped<IUserManagementApprovals, UserManagementApprovalServices>();
+            services.AddScoped<IUserManagementApprovalRepository, UserManagementApprovalsRepository>();
+
+            services.AddScoped<IStatusRepository, StatusRepository>();
+            services.AddScoped<IStatusService, StatusService>();
+
             return services;
         }
 

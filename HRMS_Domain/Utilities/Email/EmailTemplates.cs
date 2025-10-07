@@ -184,5 +184,71 @@ namespace HRMS_Domain.Utilities.Email
                         </body>
                         </html>";
         }
+
+
+        public static string BuildReimbursementApprovalEmail(string managerName, string employeeName, string reimbursementAmount, string reimbursementReason, string approvalUrl)
+        {
+            return $@"
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset='UTF-8'>
+      <style>
+        body {{
+          font-family: Arial, sans-serif;
+          background-color: #f4f6f8;
+          margin: 0;
+          padding: 0;
+        }}
+        .container {{
+          max-width: 600px;
+          margin: 20px auto;
+          background: #ffffff;
+          border-radius: 8px;
+          padding: 30px;
+          box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }}
+        h2 {{
+          color: #003459;
+        }}
+        .btn {{
+          display: inline-block;
+          margin: 20px 0;
+          padding: 12px 24px;
+          background-color: #ff7f38;
+          color: #ffffff !important;
+          text-decoration: none;
+          border-radius: 5px;
+          font-weight: bold;
+        }}
+        p {{
+          color: #333333;
+          line-height: 1.6;
+        }}
+        .footer {{
+          margin-top: 30px;
+          font-size: 12px;
+          color: #888888;
+          text-align: center;
+        }}
+      </style>
+    </head>
+    <body>
+      <div class='container'>
+        <h2>Reimbursement Approval Request</h2>
+        <p>Hello <strong>{managerName}</strong>,</p>
+        <p>Employee <strong>{employeeName}</strong> has submitted a reimbursement request with the following details:</p>
+        <p><strong>Amount:</strong> ${reimbursementAmount}<br/>
+           <strong>Reason:</strong> {reimbursementReason}</p>
+        <p>Please review and take action:</p>
+        <p><a href='{approvalUrl}' class='btn'>Review & Approve/Reject</a></p>
+        <div class='footer'>
+          &copy; {DateTime.UtcNow.Year} Kryptos HRMS. All rights reserved.
+        </div>
+      </div>
+    </body>
+    </html>";
+        }
+
     }
 }

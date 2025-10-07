@@ -3,6 +3,7 @@ using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.EmployeeBank;
 using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -39,6 +40,8 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeBankInfoController
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Add([FromBody] EmployeeBankInfoDto dto, CancellationToken cancellationToken = default)
         {
+            AppLogger.Info($"Attempting to add Employee Bank Info for UserId: {dto?.UserId}");
+
             if (dto == null)
             {
                 throw new ArgumentNullException(nameof(dto));
@@ -50,16 +53,26 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeBankInfoController
             }
             if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
             {
-                if (dto.UserId == userId)
+                if (dto.UserId != userId)
                 {
-                    await _service.AddEmployeeBankInfo(dto, userId, cancellationToken);
+                    AppLogger.Warn($"User {userId} attempted to add bank info for another user without permission.");
+                    return Forbid("You do not have permission to add bank info for other employees.");
                 }
+
+                await _service.AddEmployeeBankInfo(dto, userId, cancellationToken);
+                AppLogger.Info($"Employee Bank Info added successfully for user {userId} (self).");
             }
             else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
             {
                 await _service.AddEmployeeBankInfo(dto, userId, cancellationToken);
+                AppLogger.Info($"Employee Bank Info added successfully by HR user {userId} for employee {dto.UserId}.");
             }
-            
+            else
+            {
+                AppLogger.Warn($"User {userId} attempted to add bank info without sufficient permission.");
+                return Forbid("You do not have permission to manage employee bank information.");
+            }
+
             return StatusCode(StatusCodes.Status201Created);
         }
 

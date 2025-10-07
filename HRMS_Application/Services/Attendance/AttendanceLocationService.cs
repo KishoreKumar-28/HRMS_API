@@ -1,33 +1,24 @@
 ﻿using HRMS_Application.Interfaces.Attendance;
-using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Attendance;
-using HRMS_Infrastructure.Interfaces.Audit;
 
 namespace HRMS_Application.Services.Attendance
 {
     public sealed class AttendanceLocationService : IAttendanceLocationService
     {
         private readonly IAttendanceLocationRepository _repo;
-        private readonly IAuditRepository _audit;
-        private readonly HRMSDbContext _db;
 
-        public AttendanceLocationService(
-            IAttendanceLocationRepository repo,
-            IAuditRepository audit,
-            HRMSDbContext db)
+        public AttendanceLocationService(IAttendanceLocationRepository repo)
         {
             _repo = repo;
-            _audit = audit;
-            _db = db;
         }
 
         public async Task<IReadOnlyList<LocationOutDto>> ListAsync(bool? isActive, string? q, CancellationToken ct = default)
         {
-            AppLogger.Debug($"[Service] Listing Locations. IsActive={isActive}, Query={q}");
+            AppLogger.Info($"AttendanceLocationService.ListAsync | IsActive={isActive}, Query={q}");
             var list = await _repo.ListAsync(isActive, q, ct);
 
             return list.Select(e => new LocationOutDto(
@@ -38,15 +29,11 @@ namespace HRMS_Application.Services.Attendance
         public async Task<LocationOutDto?> GetAsync(int id, CancellationToken ct = default)
         {
             Guard.Positive(id, nameof(id));
-            AppLogger.Debug($"[Service] Fetching Location Id={id}");
-
             var entity = await _repo.GetAsync(id, ct);
-
             return entity is null
                 ? null
-                : new LocationOutDto(entity.LocationId, entity.LocationName,
-                    entity.Latitude, entity.Longitude, entity.RadiusMeters,
-                    entity.IsGeoFencingEnabled, entity.IsActive);
+                : new LocationOutDto(entity.LocationId, entity.LocationName, entity.Latitude,
+                    entity.Longitude, entity.RadiusMeters, entity.IsGeoFencingEnabled, entity.IsActive);
         }
 
         public async Task<LocationOutDto> CreateAsync(LocationCreateDto dto, int createdBy, string reasonText, CancellationToken ct = default)
@@ -57,11 +44,14 @@ namespace HRMS_Application.Services.Attendance
             Guard.Name(dto.LocationName, 100, nameof(dto.LocationName));
             Guard.GeoFence(dto.IsGeoFencingEnabled, dto.Latitude, dto.Longitude, dto.RadiusMeters);
 
-            AppLogger.Info($"[Service] Creating Location={dto.LocationName}, By={createdBy}");
+            var name = dto.LocationName.Trim();
+
+            if (await _repo.ExistsByNameAsync(name, null, ct))
+                throw new InvalidOperationException("Active record with same Location Name already exists.");
 
             var entity = new AttendanceLocation
             {
-                LocationName = dto.LocationName,
+                LocationName = name,
                 Latitude = dto.Latitude,
                 Longitude = dto.Longitude,
                 RadiusMeters = dto.RadiusMeters,
@@ -71,17 +61,9 @@ namespace HRMS_Application.Services.Attendance
                 CreatedAt = DateTime.UtcNow
             };
 
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
-            entity = await _repo.CreateAsync(entity, ct);
-
-            await _audit.AddAsync("AttendanceLocations", entity.LocationId.ToString(),
-                null, entity, $"[CREATE] {reasonText.Trim()}", createdBy, ct);
-
-            await tx.CommitAsync(ct);
-
-            return new LocationOutDto(entity.LocationId, entity.LocationName,
-                entity.Latitude, entity.Longitude, entity.RadiusMeters,
-                entity.IsGeoFencingEnabled, entity.IsActive);
+            entity = await _repo.CreateAsync(entity, reasonText, createdBy, ct);
+            return new LocationOutDto(entity.LocationId, entity.LocationName, entity.Latitude,
+                entity.Longitude, entity.RadiusMeters, entity.IsGeoFencingEnabled, entity.IsActive);
         }
 
         public async Task<LocationOutDto> UpdateAsync(int id, LocationUpdateDto dto, int editedBy, string reasonText, CancellationToken ct = default)
@@ -93,12 +75,25 @@ namespace HRMS_Application.Services.Attendance
             Guard.Name(dto.LocationName, 100, nameof(dto.LocationName));
             Guard.GeoFence(dto.IsGeoFencingEnabled, dto.Latitude, dto.Longitude, dto.RadiusMeters);
 
-            AppLogger.Info($"[Service] Updating Location Id={id}, By={editedBy}");
+            var name = dto.LocationName.Trim();
 
             var entity = await _repo.GetAsync(id, ct) ?? throw new InvalidOperationException("Location not found.");
-            var old = new { entity.LocationId, entity.LocationName, entity.Latitude, entity.Longitude, entity.RadiusMeters, entity.IsGeoFencingEnabled, entity.IsActive };
 
-            entity.LocationName = dto.LocationName;
+            if (await _repo.ExistsByNameAsync(name, id, ct))
+                throw new InvalidOperationException("Active record with same Location Name already exists.");
+
+            var old = new AttendanceLocation
+            {
+                LocationId = entity.LocationId,
+                LocationName = entity.LocationName,
+                Latitude = entity.Latitude,
+                Longitude = entity.Longitude,
+                RadiusMeters = entity.RadiusMeters,
+                IsGeoFencingEnabled = entity.IsGeoFencingEnabled,
+                IsActive = entity.IsActive
+            };
+
+            entity.LocationName = name;
             entity.Latitude = dto.Latitude;
             entity.Longitude = dto.Longitude;
             entity.RadiusMeters = dto.RadiusMeters;
@@ -107,17 +102,9 @@ namespace HRMS_Application.Services.Attendance
             entity.EditedBy = editedBy;
             entity.EditedAt = DateTime.UtcNow;
 
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
-            entity = await _repo.UpdateAsync(entity, ct);
-
-            await _audit.AddAsync("AttendanceLocations", entity.LocationId.ToString(),
-                old, entity, $"[UPDATE] {reasonText.Trim()}", editedBy, ct);
-
-            await tx.CommitAsync(ct);
-
-            return new LocationOutDto(entity.LocationId, entity.LocationName,
-                entity.Latitude, entity.Longitude, entity.RadiusMeters,
-                entity.IsGeoFencingEnabled, entity.IsActive);
+            entity = await _repo.UpdateAsync(old, entity, reasonText, editedBy, ct);
+            return new LocationOutDto(entity.LocationId, entity.LocationName, entity.Latitude,
+                entity.Longitude, entity.RadiusMeters, entity.IsGeoFencingEnabled, entity.IsActive);
         }
 
         public async Task ActivateAsync(int id, bool active, int editedBy, string reasonText, CancellationToken ct = default)
@@ -126,23 +113,14 @@ namespace HRMS_Application.Services.Attendance
             Guard.Positive(editedBy, nameof(editedBy));
             Guard.Reason(reasonText);
 
-            AppLogger.Info($"[Service] Activating Location Id={id}, Active={active}, By={editedBy}");
-
             var entity = await _repo.GetAsync(id, ct) ?? throw new InvalidOperationException("Location not found.");
-            var old = new { entity.LocationId, entity.IsActive };
+            var old = new AttendanceLocation { LocationId = entity.LocationId, IsActive = entity.IsActive };
 
             entity.IsActive = active;
             entity.EditedBy = editedBy;
             entity.EditedAt = DateTime.UtcNow;
 
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
-            await _repo.UpdateAsync(entity, ct);
-
-            await _audit.AddAsync("AttendanceLocations", entity.LocationId.ToString(),
-                old, new { entity.LocationId, entity.IsActive },
-                $"[ACTIVATE] {reasonText.Trim()}", editedBy, ct);
-
-            await tx.CommitAsync(ct);
+            await _repo.ActivateAsync(old, entity, reasonText, editedBy, ct);
         }
 
         public async Task DeleteAsync(int id, int editedBy, string reasonText, CancellationToken ct = default)
@@ -151,24 +129,16 @@ namespace HRMS_Application.Services.Attendance
             Guard.Positive(editedBy, nameof(editedBy));
             Guard.Reason(reasonText);
 
-            AppLogger.Warn($"[Service] Deleting Location Id={id}, By={editedBy}");
-
             var entity = await _repo.GetAsync(id, ct) ?? throw new InvalidOperationException("Location not found.");
             if (!entity.IsActive) return;
 
-            var old = new { entity.LocationId, entity.IsActive };
+            var old = new AttendanceLocation { LocationId = entity.LocationId, IsActive = entity.IsActive };
+
             entity.IsActive = false;
             entity.EditedBy = editedBy;
             entity.EditedAt = DateTime.UtcNow;
 
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
-            await _repo.DeleteAsync(entity, ct);
-
-            await _audit.AddAsync("AttendanceLocations", entity.LocationId.ToString(),
-                old, new { entity.LocationId, entity.IsActive },
-                $"[DELETE] {reasonText.Trim()}", editedBy, ct);
-
-            await tx.CommitAsync(ct);
+            await _repo.DeleteAsync(old, entity, reasonText, editedBy, ct);
         }
     }
 }

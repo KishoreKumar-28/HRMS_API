@@ -16,7 +16,6 @@ namespace HRMS_Infrastructure.Interfaces.AssignShiftUser
 
         Task AddMultipleAssignShifts(IEnumerable<AssignShift> shifts, CancellationToken cancellationToken = default);
 
-         //✅ Add this to update ReasonId after audit logs
         Task UpdateMultipleAssignShifts(IEnumerable<AssignShift> shifts, CancellationToken cancellationToken = default);
     }
 }

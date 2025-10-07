@@ -1,9 +1,12 @@
 ﻿using HRMS_Application.Interfaces.HolidayService;
+using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.Holidays;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace HRMS_API.Controllers.HolidayController
 {
@@ -14,25 +17,36 @@ namespace HRMS_API.Controllers.HolidayController
     {
         private readonly IHolidayService _service;
         private readonly CurrentUserAccessor _user;
+        private readonly PermissionSettings _options;
 
-        public HolidayController(IHolidayService service, CurrentUserAccessor user)
+        public HolidayController(IHolidayService service, CurrentUserAccessor user, IOptions<PermissionSettings> options)
         {
             _service = service;
             _user = user;
+            _options = options.Value;
         }
 
-        [HttpPost]
-        [Authorize(Roles = "HR Manager")]
+        [HttpPost]        
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Add([FromBody] HolidaysDto dto, CancellationToken cancellationToken = default)
-        {           
+        {
+            AppLogger.Info($"Attempting to add Holiday: {dto.HolidayName}");
+
+            if (dto == null)
+                return BadRequest("Invalid holiday data.");
+
             var userId = _user.UserIdInt();
             if (userId <= 0)
             {
                 return Unauthorized("Invalid user information in token.");
+            }
+            if (!await _user.HasPermissionAsync(userId, _options.Holidays.HolidayHrManage))
+            {
+                AppLogger.Warn($"User {userId} attempted to add a holiday without permission.");
+                return Forbid("You do not have permission to manage holiday master data.");
             }
             var companyId = _user.CompanyId();
             if(companyId == Guid.Empty)
@@ -43,8 +57,7 @@ namespace HRMS_API.Controllers.HolidayController
             return StatusCode(StatusCodes.Status201Created);
         }
 
-        [HttpPut]
-        [Authorize(Roles = "HR Manager")]
+        [HttpPut]        
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -59,6 +72,11 @@ namespace HRMS_API.Controllers.HolidayController
             if (userId <= 0)
             {
                 return Unauthorized("Invalid user information in token.");
+            }
+            if (!await _user.HasPermissionAsync(userId, _options.Holidays.HolidayHrManage))
+            {
+                AppLogger.Warn($"User {userId} attempted to update a holiday without permission.");
+                return Forbid("You do not have permission to manage holiday master data.");
             }
             var companyId = _user.CompanyId();
             if (companyId == Guid.Empty)
@@ -102,6 +120,12 @@ namespace HRMS_API.Controllers.HolidayController
             {
                 return Unauthorized("Invalid user information in token.");
             }
+            if (!await _user.HasPermissionAsync(userId, _options.Holidays.HolidayHrManage))
+            {
+                AppLogger.Warn($"User {userId} attempted to delete a holiday without permission.");
+                return Forbid("You do not have permission to delete holiday master data.");
+            }
+
             var companyId = _user.CompanyId();
             if (companyId == Guid.Empty)
             {

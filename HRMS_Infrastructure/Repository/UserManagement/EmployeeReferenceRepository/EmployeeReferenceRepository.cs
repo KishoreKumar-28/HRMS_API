@@ -71,20 +71,21 @@ namespace HRMS_Infrastructure.Repository.UserManagement.EmployeeReferenceReposit
 
             var totalCount = await query.CountAsync(ct);
 
+            var orderedQuery = query
+                .OrderByDescending(r => r.EditedAt ?? r.CreatedAt)
+                .ThenByDescending(r => r.CreatedAt);
+
             List<EmployeeReference> items;
             if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
             {
-                items = await query
-                    .OrderByDescending(r => r.CreatedAt)
+                items = await orderedQuery                    
                     .Skip((pageNo.Value - 1) * pageSize.Value)
                     .Take(pageSize.Value)
                     .ToListAsync(ct);
             }
             else
             {
-                items = await query
-                    .OrderByDescending(r => r.CreatedAt)
-                    .ToListAsync(ct);
+                items = await orderedQuery.ToListAsync();
             }
 
             return (items, totalCount);

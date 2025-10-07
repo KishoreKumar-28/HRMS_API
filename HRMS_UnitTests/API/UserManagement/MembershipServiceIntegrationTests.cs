@@ -1,19 +1,21 @@
-﻿//using FluentAssertions;
-//using HRMS_Application.Services.UserManagement;
-//using HRMS_Domain.Context;
-//using HRMS_Domain.Models.DTOs.UserManagement;
-//using HRMS_Infrastructure.Interfaces.StatusRepo;
-//using HRMS_Infrastructure.Repository.StatusRepo;
-//using HRMS_Infrastructure.Repository.Audit;
-//using HRMS_Infrastructure.Repository.UserManagement;
-//using Microsoft.EntityFrameworkCore;
-//using Microsoft.Extensions.Configuration;
-//using System;
-//using System.Collections.Generic;
-//using System.IO;
-//using System.Linq;
-//using System.Threading.Tasks;
-//using Xunit;
+﻿using FluentAssertions;
+using HRMS_Application.Services.UserManagement;
+using HRMS_Domain.Context;
+using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Infrastructure.Interfaces.StatusRepo;
+using HRMS_Infrastructure.Repository.StatusRepo;
+using HRMS_Infrastructure.Repository.Audit;
+using HRMS_Infrastructure.Repository.UserManagement;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using HRMS_Infrastructure.Repository.Masters;
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Xunit;
 
 //namespace HRMS_UnitTests.Application.UserManagement
 //{
@@ -66,11 +68,12 @@
 
 //            _dbContext = new HRMSDbContext(options);
 
-//            var repo = new MembershipRepo(_dbContext);
-//            var auditRepo = new AuditRepository(_dbContext);
-//            var statusRepo = new StatusRepository(_dbContext);
-//            _membershipService = new MembershipService(repo, auditRepo, statusRepo);
-//        }
+            var repo = new MembershipRepo(_dbContext);
+            var auditRepo = new AuditRepository(_dbContext);
+            var statusRepo = new StatusRepository(_dbContext);
+            var masterRepo= new MasterRepo(_dbContext, auditRepo);
+            _membershipService = new MembershipService(repo, auditRepo, statusRepo, masterRepo);
+        }
 
 //        private async Task LogResult(string testName, bool passed, object inputData, int statusCode, string? errorMessage = null)
 //        {

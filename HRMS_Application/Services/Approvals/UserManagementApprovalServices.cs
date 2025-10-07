@@ -9,7 +9,10 @@ using HRMS_Application.Services.UserManagement;
 using HRMS_Application.Services.UserManagement.EmployeeAchievementService;
 using HRMS_Domain.Models.DTOs.Approvals;
 using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Validation;
+using HRMS_Infrastructure.Interfaces.Approvals;
 using HRMS_Infrastructure.Interfaces.StatusRepo;
 using System;
 using System.Collections.Generic;
@@ -34,6 +37,7 @@ namespace HRMS_Application.Services.Approvals
         private readonly IEmployeeReferenceService _referenceService;
         private readonly IPreviousEmploymentService _previousEmploymentService;
         private readonly IStatusRepository _statusRepository;
+        private readonly IUserManagementApprovalRepository _userManagementApprovalRepository;
         public UserManagementApprovalServices(
             IEmployeeAchievementService employeeAchievementService,
             IEmployeeQualificationService employeeQualificationService,
@@ -46,7 +50,8 @@ namespace HRMS_Application.Services.Approvals
             IEmployeeOtherCourseService employeeOtherCourseService,
             IEmployeeReferenceService referenceService,
             IPreviousEmploymentService previousEmploymentService,
-            IStatusRepository statusRepository)
+            IStatusRepository statusRepository,
+            IUserManagementApprovalRepository userManagementApprovalRepository)
         {
             _employeeAchievementService= employeeAchievementService;
             _employeeQualificationService = employeeQualificationService;
@@ -60,86 +65,83 @@ namespace HRMS_Application.Services.Approvals
             _referenceService = referenceService;
             _previousEmploymentService = previousEmploymentService;
             _statusRepository = statusRepository;
+            _userManagementApprovalRepository= userManagementApprovalRepository;
         }
-        public async Task<bool> UpdateChecklistStatusAsync(UpdateChecklistStatusRequest request, int UserId, CancellationToken ct = default)
+        public async Task UpdateChecklistStatusAsync(UpdateChecklistStatusRequest request, int UserId, CancellationToken ct = default)
         {
-            Guard.Positive(request.ChecklistId, nameof(request.ChecklistId));
-            Guard.Positive(request.RecordId, nameof(request.RecordId));
-            Guard.Positive(request.StatusId, nameof(request.StatusId));
-
-            // Validate status exists
-            var statusExists = await _statusRepository.ExistsAsync(request.StatusId, ct);
-            if (!statusExists)
-                throw new ArgumentException($"Status with ID {request.StatusId} not found.", nameof(request.StatusId));
-
-            switch (request.ChecklistId)
+            
+            
+            foreach (var record in request.RecordIds)
             {
-                case 1: // Achievements
-                    await _employeeAchievementService.UpdateEmployeeAchievement(request.RecordId, request.StatusId, UserId, ct);
-                    return true;
-                case 2: // Academy Qualification
-                    await _employeeQualificationService.UpdateEmployeeQualificationStatus(request.RecordId, request.StatusId, UserId, ct);
-                    return true;
-                case 3: // Bank Information
-                    await _employeeBankInfoService.UpdateEmployeeBankStatus(request.RecordId, request.StatusId, UserId, ct);
-                    return true;
-                case 4: // Certification Course
-                    await _certificationCourseService.UpdateCertificationCourseStatus(request.RecordId, request.StatusId, UserId, ct);
-                    return true;
-                case 5: // Core Skills  
-                    await _coreSkillsService.UpdateCoreSkillStatus(request.RecordId, request.StatusId, UserId, ct);
-                    return true;
-                case 6: // Family Info 
-                    await _employeeFamilyService.UpdateEmployeeFamilyStatus(request.RecordId, request.StatusId, UserId, ct);
-                    return true;
-                case 7: // Membership
-                    return await _languageDataService.UpdateLanguageDataStatus(request.RecordId, request.StatusId, UserId, ct);
-                case 8: // Language Data
-                    return await _membershipService.UpdateMembershipStatus(request.RecordId, request.StatusId, UserId, ct);
-                case 9: // OtherCourses
-                    await _employeeOtherCourseService.UpdateEmployeeOtherCourseStatus(request.RecordId, request.StatusId, UserId, ct);
-                    return true;
-                case 10: // References Checklist
-                    await _referenceService.UpdateEmployeeReferenceStatus(request.RecordId, request.StatusId, UserId, ct);
-                    return true;
-                case 11: // Previous Employment
-                    await _previousEmploymentService.UpdatePreviousEmploymentStatus(request.RecordId, request.StatusId, UserId, ct);
-                    return true;
-                default:
-                    throw new NotSupportedException($"ChecklistId {request.ChecklistId} is not supported.");
+                Guard.Positive(record.ChecklistId, nameof(record.ChecklistId));
+                Guard.Positive(request.StatusId, nameof(request.StatusId));
+                if (!await _statusRepository.ExistsAsync(request.StatusId, ct))
+                    throw new ArgumentException($"Status with ID {request.StatusId} not found.", nameof(request.StatusId));
+
+                Guard.Positive(record.RecordId, nameof(record.RecordId));
+
+                switch (record.ChecklistId)
+                {
+                    case 1:
+                        await _employeeAchievementService.UpdateEmployeeAchievement(record.RecordId, request.StatusId, UserId, ct);
+                        break;
+
+                    case 2:
+                        await _employeeQualificationService.UpdateEmployeeQualificationStatus(record.RecordId, request.StatusId, UserId, ct);
+                        break;
+
+                    case 3:
+                        await _employeeBankInfoService.UpdateEmployeeBankStatus(record.RecordId, request.StatusId, UserId, ct);
+                        break;
+
+                    case 4:
+                        await _certificationCourseService.UpdateCertificationCourseStatus(record.RecordId, request.StatusId, UserId, ct);
+                        break;
+
+                    case 5:
+                        await _coreSkillsService.UpdateCoreSkillStatus(record.RecordId, request.StatusId, UserId, ct);
+                        break;
+
+                    case 6:
+                        await _employeeFamilyService.UpdateEmployeeFamilyStatus(record.RecordId, request.StatusId, UserId, ct);
+                        break;
+
+                    case 7:
+                        await _languageDataService.UpdateLanguageDataStatus(record.RecordId, request.StatusId, UserId, ct);
+                        break;
+
+                    case 8:
+                        await _membershipService.UpdateMembershipStatus(record.RecordId, request.StatusId, UserId, ct);
+                        break;
+
+                    case 9:
+                        await _employeeOtherCourseService.UpdateEmployeeOtherCourseStatus(record.RecordId, request.StatusId, UserId, ct);
+                        break;
+
+                    case 10:
+                        await _referenceService.UpdateEmployeeReferenceStatus(record.RecordId, request.StatusId, UserId, ct);
+                        break;
+
+                    case 11:
+                        await _previousEmploymentService.UpdatePreviousEmploymentStatus(record.RecordId, request.StatusId, UserId, ct);
+                        break;
+
+                    default:
+                        throw new NotSupportedException($"ChecklistId {record.ChecklistId} is not supported.");
+                }
             }
+
+            AppLogger.Info($"Checklist updated for {request.RecordIds.Count()} record(s) by User={UserId} to Status={request.StatusId}");
         }
-        public async Task<List<PendingApprovalDto>> GetAllPendingApprovalsAsync(CancellationToken ct = default)
+        public async Task<List<PendingApprovalDto>> GetAllPendingApprovalsAsync(
+    Guid companyId,
+    string? searchText = null,
+    int? pageNo = null,
+    int? pageSize = null,
+    CancellationToken ct = default)
         {
-            //var results = new List<PendingApprovalDto>();
-
-            ////// 1. Achievements
-            ////var achievements = await _employeeAchievementService.GetPendingApprovalsAsync(ct);
-            ////results.AddRange(achievements);
-
-            //// 2. Academy Qualification
-            //var qualifications = await _employeeQualificationService.GetPendingEmployeeQualificationsAsync(ct);
-            //results.AddRange(qualifications);
-
-            //// 3. Bank Info
-            //// 4. Certification Course
-            //// 5. Core Skills
-            //// 6. Family Info
-            //// 7. Membership
-            //var membership = await _membershipService.GetPendingMembershipsAsync(ct);
-            //results.AddRange(membership);
-            //// 8. Language Data
-            //var language = await _languageDataService.GetPendingLanguageDataAsync(ct);
-            //results.AddRange(language);
-            //// 9. Other Courses
-            //// 10. References
-            //// 11. Previous Employment
-            //var previousEmployment = await _previousEmploymentService.GetPendingPreviousEmploymentsAsync(ct);
-            //results.AddRange(previousEmployment);
-
-            //return results.OrderBy(r => r.CreatedDate).ToList();
-
-            return await _statusRepository.GetAllPendingApprovalsAsync(ct);
+            
+            return await _userManagementApprovalRepository.GetAllPendingApprovalsAsync(companyId, searchText, pageNo, pageSize, ct);    
         }
 
     }

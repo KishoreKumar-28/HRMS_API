@@ -57,14 +57,14 @@ namespace HRMS_API.Controllers.Approvals
                     return Unauthorized("Invalid user information in token.");
                 }
                 await _permissionValidator.ValidateUserManagementAdmin(userId, ct);
-                var result = await _approvalService.UpdateChecklistStatusAsync(request, userId, ct);
+                await _approvalService.UpdateChecklistStatusAsync(request, userId, ct);
                 Guid comId= _user.CompanyId();
-                var record = _masterService.GetApproveCheckListsAsync((short)request.ChecklistId, null, comId);
+                //var record = _masterService.GetApproveCheckListsAsync((short)request.ChecklistId, null, comId);
                 return Ok(new
                 {
-                    Success = result,
-                    Message = result
-                        ? $"Checklist {record.Result.Items.FirstOrDefault().CheckListName} record {request.RecordId} updated successfully."
+                    Success = true,
+                    Message = true
+                        ? $"All records ({request.RecordIds.Count()}) updated successfully."
                         : "No changes were applied."
                 });
             }
@@ -81,11 +81,21 @@ namespace HRMS_API.Controllers.Approvals
         /// <param name="ct">CancellationToken</param>
         /// <returns>List of pending approvals</returns>
         [HttpGet("pending")]
-        public async Task<ActionResult<List<PendingApprovalDto>>> GetAllPendingApprovals(CancellationToken ct)
+        public async Task<ActionResult<List<PendingApprovalDto>>> GetAllPendingApprovals(string? searchText = null,
+     int? pageNo = null,
+     int? pageSize = null, CancellationToken ct=default)
         {
             try
             {
-                var results = await _approvalService.GetAllPendingApprovalsAsync(ct);
+                var userId = _user.UserIdInt();
+                if (userId <= 0)
+                {
+                    return Unauthorized("Invalid user information in token.");
+                }
+                var companyId = _user.CompanyId();
+                var results = await _approvalService.GetAllPendingApprovalsAsync(companyId, searchText, pageNo, pageSize,ct);
+
+                var totalResults = await _approvalService.GetAllPendingApprovalsAsync(companyId, searchText, null, null, ct);
 
                 if (!results.Any())
                 {
@@ -100,7 +110,9 @@ namespace HRMS_API.Controllers.Approvals
                 return Ok(new
                 {
                     Success = true,
-                    TotalCount = results.Count,
+                    TotalCount = totalResults.Count,
+                    PageNo=pageNo,
+                    PageSize=pageSize,
                     Items = results
                 });
             }

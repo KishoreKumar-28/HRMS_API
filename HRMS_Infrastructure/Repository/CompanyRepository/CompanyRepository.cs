@@ -77,10 +77,11 @@ namespace HRMS_Infrastructure.Repository.CompanyRepo
             var totalCount = await query.CountAsync();
 
             var companies = await query
-            .OrderBy(c => c.Name)
-            .Skip((pageNo - 1) * pageSize)
-            .Take(pageSize)
-            .ToListAsync();
+                .OrderByDescending(c => c.CreatedAt)
+                .ThenByDescending(c => c.EditedAt) 
+                .Skip((pageNo - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
 
             return (companies, totalCount);
         }

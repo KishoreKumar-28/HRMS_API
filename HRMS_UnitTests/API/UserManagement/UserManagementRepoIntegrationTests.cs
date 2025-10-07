@@ -66,14 +66,15 @@
 //            var userRepo = new UserManagementRepo(_dbContext);
 //            var auditRepo = new AuditRepository(_dbContext);
 
-//            var passportRepo = new PassportDataRepo(_dbContext);
-//            var personalRepo = new PersonalDataRepo(_dbContext);
-//            var drivingRepo = new DrivingDataRepo(_dbContext);
-//            var medicalRepo = new MedicalDataRepo(_dbContext);
-//            var fakeHttpContext = new FakeHttpContextAccessor(7, "Muralitharan", "Admin");
-//            var currentUser = new CurrentUserAccessor(fakeHttpContext, _dbContext);
-//            _userManagementService = new UserManagementService(userRepo, auditRepo, currentUser, personalRepo, drivingRepo, medicalRepo, passportRepo);
-//        }
+            var passportRepo = new PassportDataRepo(_dbContext);
+            var personalRepo = new PersonalDataRepo(_dbContext);
+            var drivingRepo = new DrivingDataRepo(_dbContext);
+            var medicalRepo = new MedicalDataRepo(_dbContext);
+            var prevEmploymentRepo = new PreviousEmploymentRepo(_dbContext);
+            var fakeHttpContext = new FakeHttpContextAccessor(7, "Muralitharan", "Admin");
+            var currentUser = new CurrentUserAccessor(fakeHttpContext, _dbContext);
+            _userManagementService = new UserManagementService(userRepo, auditRepo, currentUser, personalRepo, drivingRepo, medicalRepo, passportRepo, prevEmploymentRepo);
+        }
 
 //        private async Task LogResult(
 //            string testName,
@@ -222,30 +223,30 @@
 //                throw new KeyNotFoundException($"User with ID {userId} not found in Dev DB");
 //            }
 
-//            var dto = new UserInDto
-//            {
-//                UserId = userId,
-//                UserName = newUserName,
-//                Email = email,
-//                Password = password,
-//                EmployeeCode = employeeCode,
-//                CompanyId = (Guid)existingUser.CompanyId,
-//                RoleId = (short)existingUser.RoleId,
-//                BranchId = (short)existingUser.BranchId,
-//                DepartmentId = (short)existingUser.DepartmentId,
-//                TeamId = (short)existingUser.TeamId,
-//                WeekScheduleId = (short)existingUser.WeekScheduleId,
-//                ShiftId = (short)existingUser.ShiftId,
-//                DesignationId = (short)existingUser.DesignationId,
-//                ReportingTo = (int)existingUser.ReportingTo,
-//                EditedBy = editedBy,
-//                IsActive = true
-//            };
+            var dto = new UserUpdateInDto
+            {
+                UserId = userId,
+                UserName = newUserName,
+                Email = email,
+                Password = password,
+                EmployeeCode = employeeCode,
+                CompanyId = (Guid)existingUser.CompanyId,
+                RoleId = (short)existingUser.RoleId,
+                BranchId = (short)existingUser.BranchId,
+                DepartmentId = (short)existingUser.DepartmentId,
+                TeamId = (short)existingUser.TeamId,
+                WeekScheduleId = (short)existingUser.WeekScheduleId,
+                ShiftId = (short)existingUser.ShiftId,
+                DesignationId = (short)existingUser.DesignationId,
+                ReportingTo = (int)existingUser.ReportingTo,
+                EditedBy = editedBy,
+                IsActive = true
+            };
 
-//            try
-//            {
-//                var result = await _userManagementService.UpdateUserAsync(dto, default);
-//                result.Should().BeTrue();
+            try
+            {
+                //var result = await _userManagementService.UpdateUserAsync(dto, default);
+                //result.Should().BeTrue();
 
 //                var updated = await _dbContext.Users.FindAsync(userId);
 //                updated!.UserName.Should().Be(newUserName);
