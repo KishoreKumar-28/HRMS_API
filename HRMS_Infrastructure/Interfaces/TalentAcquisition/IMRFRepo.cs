@@ -19,8 +19,8 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
         Task SaveAsync(Mrfmaster entity, CancellationToken ct);
 
         Task UpdateAsync(Mrfmaster entity, CancellationToken ct);
-        Task<IEnumerable<Mrfmaster>> GetApprovedMrfByHrvpAndCeoAsync(CancellationToken ct = default);
-        Task<IEnumerable<Mrfmaster>> GetApprovedMrfByCeoAsync(CancellationToken ct = default);
+        Task<IEnumerable<Mrfmaster>> GetApprovedMrfByHrvpAndCeoAsync(Guid companyId, CancellationToken ct = default);
+        Task<IEnumerable<Mrfmaster>> GetApprovedMrfByCeoAsync(Guid companyId, CancellationToken ct = default);
         Task<IEnumerable<Mrfmaster>> GetAllMrfsWithStatusHistoriesAsync(CancellationToken ct = default);
     }
 }

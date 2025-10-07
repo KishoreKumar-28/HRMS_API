@@ -1,0 +1,207 @@
+﻿using HRMS_Application.Interfaces.CompanyBranchWithAddress;
+using HRMS_Domain.Constants;
+using HRMS_Domain.Models.DTOs.Companies;
+using HRMS_Domain.Models.DTOs.Company;
+using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Pagination;
+using HRMS_Infrastructure.Interfaces.Audit;
+using HRMS_Infrastructure.Interfaces.CompanyBranchWithAddressRepository;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Text.Json;
+using System.Threading.Tasks;
+
+namespace HRMS_Application.Services.CompanyBranchWithAddress
+{
+    public class CompanyBranchWithAddressService : ICompanyBranchWithAddressService
+    {
+        private readonly ICompanyBranchWithAddressRepository _repository;
+        private readonly IAuditRepository _audit;
+
+        public CompanyBranchWithAddressService(ICompanyBranchWithAddressRepository repository, IAuditRepository audit)
+        {
+            _repository = repository;
+            _audit = audit;
+        }
+    
+        #region ➕ ADD BRANCH WITH MANDATORY ADDRESS
+        public async Task AddBranchWithAddressAsync(BranchAddressDto addressDto, int userId, CancellationToken ct = default)
+        {
+            if (addressDto.CompanyId == Guid.Empty)
+                throw new ArgumentException("Invalid companyId.");
+
+            if (string.IsNullOrWhiteSpace(addressDto.BranchName))
+                throw new ArgumentException("Branch name is required.");
+
+            if (addressDto == null)
+                throw new ArgumentNullException(nameof(addressDto), "BranchAddress is mandatory.");
+
+            if (await _repository.BranchExists(addressDto.BranchName, ct))
+                throw new InvalidOperationException($"The branch '{addressDto.BranchName}' already exists.");
+
+            var branch = new Branch
+            {
+                CompanyId = addressDto.CompanyId,
+                BranchName = addressDto.BranchName.Trim(),
+                CreatedBy = userId,
+                CreatedAt = DateTime.UtcNow,
+                IsActive = true
+            };
+
+            var branchAddress = new BranchAddress
+            {
+                FlatNo = addressDto.FlatNo,
+                BlockName = addressDto.BlockName,
+                Address = addressDto.Address,
+                CityId = addressDto.CityId,
+                StateId = addressDto.StateId,
+                CountryId = addressDto.CountryId,
+                Pincode = addressDto.Pincode,
+                CreatedBy = userId,
+                CreatedAt = DateTime.UtcNow,
+                CompanyId = addressDto.CompanyId,
+                IsActive = true
+            };
+
+            await _repository.AddOrUpdateBranchWithAddressAsync(branch, branchAddress, ct);
+
+            await _audit.AddAsync(
+                TableConstants.Branch,
+                branch.BranchId.ToString(),
+                null,
+                branch,
+                "New Branch Created with Address",
+                userId
+            );
+        }
+        #endregion
+
+        #region ✏️ UPDATE BRANCH AND ADDRESS (Conditional Null Mapping)
+        public async Task UpdateBranchWithAddressAsync(
+            BranchAddressDto addressDto,
+            int userId,
+            CancellationToken ct = default)
+        {
+            if (addressDto == null)
+                throw new ArgumentNullException(nameof(addressDto), "BranchAddressDto cannot be null.");
+
+            // Validate existing data
+            var existingBranch = await _repository.GetBranchById(addressDto.BranchId, ct)
+                ?? throw new KeyNotFoundException("Branch not found.");
+
+            var existingAddress = await _repository.GetAddressByBranchIdAsync(addressDto.BranchId, ct)
+                ?? throw new KeyNotFoundException("Branch address not found.");
+
+            // Keep snapshot before update for audit
+            var oldValue = new { existingBranch, existingAddress };
+
+            // Update Branch (if FE passed new values)
+            if (!string.IsNullOrWhiteSpace(addressDto.BranchName))
+                existingBranch.BranchName = addressDto.BranchName.Trim();
+
+            existingBranch.EditedBy = userId;
+            existingBranch.EditedAt = DateTime.UtcNow;
+
+            // Update BranchAddress (conditionally if FE sent non-null)
+            existingAddress.FlatNo = addressDto.FlatNo ?? existingAddress.FlatNo;
+            existingAddress.BlockName = !string.IsNullOrWhiteSpace(addressDto.BlockName)
+                ? addressDto.BlockName
+                : existingAddress.BlockName;
+            existingAddress.Address = !string.IsNullOrWhiteSpace(addressDto.Address)
+                ? addressDto.Address
+                : existingAddress.Address;
+            existingAddress.CityId = addressDto.CityId ?? existingAddress.CityId;
+            existingAddress.StateId = addressDto.StateId ?? existingAddress.StateId;
+            existingAddress.CountryId = addressDto.CountryId ?? existingAddress.CountryId;
+            existingAddress.Pincode = addressDto.Pincode ?? existingAddress.Pincode;
+
+            existingAddress.EditedBy = userId;
+            existingAddress.EditedAt = DateTime.UtcNow;
+
+            // Transaction-safe save (rollback if failure)
+            await _repository.AddOrUpdateBranchWithAddressAsync(existingBranch, existingAddress, ct);
+
+            // Add audit entry with old/new comparison
+            var newValue = new { existingBranch, existingAddress };
+            await _audit.AddAsync(
+                TableConstants.Branch,
+                addressDto.BranchId.ToString(),
+                oldValue,
+                newValue,
+                "Branch & Address Updated (Conditional Merge)",
+                userId
+            );
+        }
+        #endregion
+
+
+        #region 📦 GET BRANCHES
+        public async Task<PagedResult<BranchGetDto>> GetBranchesAsync(
+            Guid? companyId = null,
+            short? branchId = null,
+            int pageNo = 1,
+            int pageSize = 10,
+            CancellationToken ct = default)
+        {
+            var (branches, totalCount) = await _repository.GetBranchesAsync(companyId, branchId, pageNo, pageSize, ct);
+
+            var result = branches.Select(b => new BranchGetDto
+            {
+                BranchId = b.BranchId,
+                BranchName = b.BranchName,
+                CompanyId = b.CompanyId,
+                CompanyName = b.Company?.Name,
+                CreatedAt = b.CreatedAt,
+                EditedAt = b.EditedAt,
+                CreatedByName = b.CreatedByNavigation?.UserName,
+                EditedByName = b.EditedByNavigation?.UserName,
+                Address = b.BranchAddresses?.Select(a => new CompanyBranchAddressGetDto
+                {
+                    BranchAddressId = a.BranchAddressId,
+                    FlatNo = a.FlatNo,
+                    BlockName = a.BlockName,
+                    Address = a.Address,
+                    City = a.City?.CityName,
+                    State = a.State?.StateName,
+                    Country = a.Country?.CountryName,
+                    Pincode = a.Pincode?.ToString(),
+                    CreatedByName = a.CreatedByNavigation.UserName,
+                    EditedByName = a.EditedByNavigation?.UserName
+                }).FirstOrDefault()
+            });
+
+            return new PagedResult<BranchGetDto>
+            {
+                Items = result,
+                TotalCount = totalCount,
+                PageNo = pageNo,
+                PageSize = pageSize
+            };
+        }
+        #endregion
+
+        #region ❌ DELETE (SOFT DELETE)
+        public async Task DeleteBranchAsync(short branchId, int userId, CancellationToken ct = default)
+        {
+            var branch = await _repository.GetBranchById(branchId, ct)
+                ?? throw new KeyNotFoundException("Branch not found.");
+
+            var address = await _repository.GetAddressByBranchIdAsync(branchId, ct)
+                ?? throw new KeyNotFoundException("BranchAddress not found (mandatory).");
+
+            await _repository.SoftDeleteBranchAsync(branch, address, ct);
+
+            await _audit.AddAsync(
+                TableConstants.Branch,
+                branchId.ToString(),
+                branch,
+                null,
+                "Branch & Address Soft Deleted",
+                userId
+            );
+        }
+        #endregion
+    }
+}

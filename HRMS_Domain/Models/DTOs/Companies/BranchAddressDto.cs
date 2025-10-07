@@ -8,6 +8,9 @@ namespace HRMS_Domain.Models.DTOs.Companies
 {
     public class BranchAddressDto
     {
+        public Guid CompanyId { get; set; }
+        public string BranchName { get; set; }
+
         public short? BranchAddressId { get; set; }
 
         public short BranchId { get; set; }

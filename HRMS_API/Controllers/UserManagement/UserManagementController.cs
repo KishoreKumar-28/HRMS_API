@@ -1,4 +1,5 @@
-﻿using HRMS_Application.Interfaces.UserManagement;
+﻿using HRMS_Application.Interfaces.Auth;
+using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.UserManagement;
@@ -28,15 +29,17 @@ namespace HRMS_API.Controllers.UserManagement
         private readonly IUserManagementService _userManagementService;
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _options;
+        private readonly IUserPermissionValidator _permissionValidator;
         /// <summary>
         /// Initializes a new instance of the UserManagementController.
         /// </summary>
         /// <param name="userManagementService">Service for user management operations.</param>
-        public UserManagementController(IUserManagementService userManagementService , CurrentUserAccessor user, IOptions<PermissionSettings> options)
+        public UserManagementController(IUserManagementService userManagementService , CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator permissionValidator)
         {
             _userManagementService = userManagementService;
             _user = user;
             _options = options.Value;
+            _permissionValidator = permissionValidator;
         }
         /// <summary>
         /// Retrieves a list of users filtered by optional parameters.
@@ -56,6 +59,11 @@ namespace HRMS_API.Controllers.UserManagement
         [HttpGet("get-user-list")]
         public async Task<IActionResult> GetUserListAsync(CancellationToken ct,Guid? companyId=null, int? branchId = null, int? userId = null, string? userName = null, int? departmentId = null, int? teamId = null, int? reportingToId = null, bool? IsActive = null)
         {
+            var loggedUserId = _user.UserIdInt();
+            if (loggedUserId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
             var result = await _userManagementService.GetUserListAsync(companyId,branchId, userId, userName, departmentId, teamId, reportingToId, IsActive, ct);
             if (result == null || !result.Any())
                 return NotFound("No users found matching criteria.");
@@ -72,6 +80,12 @@ namespace HRMS_API.Controllers.UserManagement
         [HttpPost("create")]
         public async Task<IActionResult> CreateUser([FromBody] UserInDto dto, CancellationToken ct)
         {
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
+            await _permissionValidator.ValidateUserManagementAdmin(userId, ct);
             var result = await _userManagementService.CreateUserAsync(dto, ct);
             return result
              ? StatusCode(StatusCodes.Status201Created, "User created successfully.")
@@ -89,6 +103,12 @@ namespace HRMS_API.Controllers.UserManagement
         [HttpPut("update")]
         public async Task<IActionResult> UpdateUser([FromBody] UserUpdateInDto dto, CancellationToken ct)
         {
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
+            await _permissionValidator.ValidateUserManagementAdmin(userId, ct);
             var result = await _userManagementService.UpdateUserAsync(dto, ct);
             return result
             ? Ok("User updated successfully.")
@@ -108,6 +128,12 @@ namespace HRMS_API.Controllers.UserManagement
         [HttpDelete("delete/{userId}")]
         public async Task<IActionResult> DeleteUser(int userId, [FromQuery] int deletedBy, [FromQuery] string reason, CancellationToken ct)
         {
+            var loggedUserId = _user.UserIdInt();
+            if (loggedUserId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
+            await _permissionValidator.ValidateUserManagementAdmin(loggedUserId, ct);
             var result = await _userManagementService.DeleteUserAsync(userId, deletedBy, reason, ct);
             return result
             ? Ok("User deleted successfully.")
@@ -131,6 +157,11 @@ namespace HRMS_API.Controllers.UserManagement
     int? pageNo = null,
             int? pageSize = null)
         {
+            var loggedUserId = _user.UserIdInt();
+            if (loggedUserId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
             var result = await _userManagementService.GetUserListPagedAsync(searchText, pageNo, pageSize, ct);
 
             if (result.Items == null || !result.Items.Any())
@@ -178,6 +209,14 @@ namespace HRMS_API.Controllers.UserManagement
         [HttpPut("update-profile-image/{userId}")]
         public async Task<IActionResult> UpdateUserProfileImage(int userId, [FromQuery] string profileImageUrl, CancellationToken ct)
         {
+            var loggedUserId = _user.UserIdInt();
+            if (loggedUserId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
+
+            await _permissionValidator.ValidatePermissionAsync(loggedUserId, userId, "profile image", "update", ct);
+
             var result = await _userManagementService.UpdateUserProfileImageAsync(userId, profileImageUrl, ct);
 
             return result

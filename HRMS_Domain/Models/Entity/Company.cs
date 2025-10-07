@@ -31,6 +31,8 @@ public partial class Company
 
     public virtual ICollection<Branch> Branches { get; set; } = new List<Branch>();
 
+    public virtual ICollection<CandidateScreening> CandidateScreenings { get; set; } = new List<CandidateScreening>();
+
     public virtual User? CreatedByNavigation { get; set; }
 
     public virtual ICollection<DataReimbursement> DataReimbursements { get; set; } = new List<DataReimbursement>();
@@ -53,9 +55,13 @@ public partial class Company
 
     public virtual ICollection<Holiday> Holidays { get; set; } = new List<Holiday>();
 
+    public virtual ICollection<Hrallocation> Hrallocations { get; set; } = new List<Hrallocation>();
+
     public virtual ICollection<LocalConveyance> LocalConveyances { get; set; } = new List<LocalConveyance>();
 
     public virtual ICollection<MobileBillReimbursement> MobileBillReimbursements { get; set; } = new List<MobileBillReimbursement>();
+
+    public virtual ICollection<Mrfmaster> Mrfmasters { get; set; } = new List<Mrfmaster>();
 
     public virtual ICollection<PasswordResetToken> PasswordResetTokens { get; set; } = new List<PasswordResetToken>();
 

@@ -97,5 +97,100 @@ namespace HRMS_API.Controllers
             await _service.DeleteEvent(id, userId, cancellationToken);
             return Ok("Event deleted successfully");
         }
+
+
+        /// <summary>
+        /// Get list of a WhatsNew event by Company and Branch from the token 
+        /// </summary>
+        [HttpGet]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> GetWhatsNew(CancellationToken ct)
+        {
+            var companyId = _user.CompanyId();
+
+            if (companyId == Guid.Empty)
+            {
+                AppLogger.Warn($"[Controller] Unauthorized GetWhatsNew attempt for Company={companyId}");
+                return Unauthorized("Invalid company information in token.");
+            }
+
+            var branchId = (short)_user.BranchId();
+
+            if (branchId <= 0)
+            {
+                AppLogger.Warn("[Controller] Missing or invalid BranchId.");
+                return BadRequest("BranchId is mandatory and must be greater than zero.");
+            }
+
+            var result = await _service.GetWhatsNewAsync(companyId, branchId, ct);
+
+            if (result == null || !result.Any())
+            {
+                AppLogger.Info($"No 'What's New' events found for Company={companyId}, Branch={branchId}");
+                return NotFound("No 'What's New' data available for this branch.");
+            }
+
+            return Ok(result);
+        }
+
+
+        /// <summary>
+        /// Get detail of a specific WhatsNew event by UserId and Section
+        /// </summary>
+        [HttpGet("{companyId:guid}/{userId:int}/{section}")]
+        public async Task<ActionResult<WhatsNewDto>> GetWhatsNewDetail(Guid companyId, int userId, string section, CancellationToken ct)
+        {
+
+            var TokenCompanyId = _user.CompanyId();
+
+            if (companyId == Guid.Empty || companyId != TokenCompanyId)
+            {
+                AppLogger.Warn($"[Controller] Unauthorized GetWhatsNew attempt for Company={companyId}");
+                return Unauthorized("Invalid company information in token");
+            }
+
+            var TokenUserId = _user.UserIdInt();
+            if (userId <= 0 || userId != TokenUserId)
+            {
+                AppLogger.Warn($"[Controller] Unauthorized DeleteEvent attempt for Event={userId}");
+                return Unauthorized("Invalid user information in token");
+            }
+
+            var result = await _service.GetWhatsNewByUserAsync(userId, section, companyId, ct);
+
+            if (result == null)
+                return NotFound($"No event found for UserId {userId} in section {section}");
+
+            return Ok(result);
+        }
+
+        /// <summary>
+        /// Get detailed leave report (Casual, Sick, Comp Off) for a user
+        /// </summary>
+        /// <param name="userId">The UserId of the employee</param>
+        /// <param name="ct">Cancellation token</param>
+        [HttpGet("{userId:int}")]
+        public async Task<IActionResult> GetEventsWhatsNewLeaveReport(int userId, CancellationToken ct)
+        {
+            try
+            {
+                var tokenUser = _user.UserIdInt();
+                if (userId <= 0 || userId != tokenUser)
+                {
+                    AppLogger.Warn($"[Controller] Unauthorized GetEventsWhatsNewLeaveReport attempt for User={userId}");
+                    return Unauthorized("Invalid user information in token");
+                }
+                var result = await _service.GetUserLeaveReportAsync(userId, ct);
+                return Ok(result);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
+        }
     }
 }

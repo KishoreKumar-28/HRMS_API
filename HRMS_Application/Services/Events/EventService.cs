@@ -166,30 +166,33 @@ namespace HRMS_Application.Services.Events
             });
         }
 
-        public async Task<Dictionary<string, List<WhatsNewDto>>> GetWhatsNewAsync(Guid companyId, CancellationToken ct = default)
+        public async Task<List<WhatsNewDto>> GetWhatsNewAsync(Guid companyId, short branchId, CancellationToken ct = default)
         {
-            if(companyId == Guid.Empty)
-                throw new ArgumentException("Invalid companyId");
+            if (companyId == Guid.Empty)
+                throw new ArgumentException("CompanyId is required.");
 
-            var entities = await _repo.GetEventsByCompanyAsync(companyId, ct);
+            if (branchId <= 0)
+                throw new ArgumentException("BranchId is required and must be greater than zero.");
 
-            var mapped = entities.Select(x => new WhatsNewDto
+            var entities = await _repo.GetEventsByCompanyAndBranchAsync(companyId, branchId, ct);
+
+            if (entities == null || !entities.Any())
+                return new List<WhatsNewDto>();
+
+            return entities.Select(e => new WhatsNewDto
             {
-
-                EventsOptionId = x.EventsOptionId,
-                TemplateId = x.TemplateId,
-                Section = x.Section,
-                UserName = x.UserName,
-                ProfileImage = x.ProfileImage,
-                Designation = x.Designation,
-                EventDate = x.Eventdata,
-                ExtraInfo = x.ExtraInfo
+                EventsOptionId = e.EventsOptionId,
+                TemplateId = e.TemplateId,
+                Section = e.Section,
+                UserName = e.UserName,
+                ProfileImage = e.ProfileImage,
+                Designation = e.Designation,
+                EventDate = e.Eventdata,
+                ExtraInfo = e.ExtraInfo,
+                BranchId = e.BranchId.Value
             }).ToList();
-
-            return mapped
-                .GroupBy(x => x.Section)
-                .ToDictionary(g => g.Key, g => g.ToList());
         }
+
 
         public async Task<WhatsNewDto?> GetWhatsNewByUserAsync(int userId, string section, Guid companyId, CancellationToken ct = default)
         {

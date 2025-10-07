@@ -18,8 +18,11 @@ namespace HRMS_Domain.Configuration
         public MRFPermissions MRFPermissions { get; set; } = new();
         public HRAllocations HRAllocations { get; set; } = new();
         public Reimbursement Reimbursement { get; set; } = new();
-        public HRAllocations CandidateScreenings { get; set; } = new();
+       
         public Holidays Holidays { get; set; } = new();
+        public CandidateScreenings CandidateScreenings { get; set; } = new();
+       
+
     }
 
     public class AttendancePermissions

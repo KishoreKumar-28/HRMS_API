@@ -77,7 +77,7 @@ namespace HRMS_Infrastructure.Repository.MRF
             _context.Mrfmasters.Update(entity);
             await _context.SaveChangesAsync(ct);
         }
-        public async Task<IEnumerable<Mrfmaster>> GetApprovedMrfByHrvpAndCeoAsync(CancellationToken ct = default)
+        public async Task<IEnumerable<Mrfmaster>> GetApprovedMrfByHrvpAndCeoAsync(Guid companyId, CancellationToken ct = default)
         {
             var query = _context.Mrfmasters
                 .Include(m => m.RequestedByNavigation)
@@ -89,22 +89,23 @@ namespace HRMS_Infrastructure.Repository.MRF
                     .ThenInclude(h => h.ApprovedByNavigation)
                         .ThenInclude(u => u.Role)
                 .Where(m =>
-                   
+                    
+                    m.CompanyId == companyId &&
+
                     m.MrfstatusHistories.Any(h =>
                         h.Status.StatusAction == "Approved" &&
                         h.ApprovedByNavigation.Role.RoleName == "CEO" &&
                         h.IsActive)
                 )
                 .Where(m =>
-                    
+                   
                     !m.MrfstatusHistories.Any(h =>
-                        (h.ApprovedByNavigation.Role.RoleName == "HRVP") &&
+                        h.ApprovedByNavigation.Role.RoleName == "HRVP" &&
                         h.IsActive &&
                         (h.Status.StatusAction == "Approved" || h.Status.StatusAction == "Rejected"))
                     ||
-
                     m.MrfstatusHistories.Any(h =>
-                        (h.ApprovedByNavigation.Role.RoleName == "HRVP") &&
+                        h.ApprovedByNavigation.Role.RoleName == "HRVP" &&
                         h.IsActive &&
                         (h.Status.StatusAction == "Approved" || h.Status.StatusAction == "Rejected"))
                 );
@@ -114,7 +115,8 @@ namespace HRMS_Infrastructure.Repository.MRF
 
 
 
-        public async Task<IEnumerable<Mrfmaster>> GetApprovedMrfByCeoAsync(CancellationToken ct = default)
+
+        public async Task<IEnumerable<Mrfmaster>> GetApprovedMrfByCeoAsync(Guid companyId, CancellationToken ct = default)
         {
             return await _context.Mrfmasters
                 .Include(m => m.RequestedByNavigation)
@@ -125,8 +127,10 @@ namespace HRMS_Infrastructure.Repository.MRF
                 .Include(m => m.MrfstatusHistories)
                     .ThenInclude(h => h.ApprovedByNavigation)
                         .ThenInclude(u => u.Role)
+                .Where(m => m.CompanyId == companyId) 
                 .ToListAsync(ct);
         }
+
 
         public async Task<IEnumerable<Mrfmaster>> GetAllMrfsWithStatusHistoriesAsync(CancellationToken ct = default)
         {

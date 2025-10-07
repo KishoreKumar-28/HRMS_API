@@ -4,6 +4,7 @@ using HRMS_Domain.Models.DTOs.Auth;
 using HRMS_Domain.Models.DTOs.TalentAcquisition;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Email;
+using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
@@ -21,12 +22,14 @@ namespace HRMS_Application.Services.MRF
         private readonly IAuditRepository _auditRepository;
         private readonly IEmailSender _emailSender;
         private readonly PasswordResetOptions _resetOpt;
-        public MRFService(IMRFRepo repo, IAuditRepository auditRepository, IEmailSender emailSender, IOptions<PasswordResetOptions> resetOpt)
+        private readonly CurrentUserAccessor _user;
+        public MRFService(IMRFRepo repo, IAuditRepository auditRepository, IEmailSender emailSender, IOptions<PasswordResetOptions> resetOpt, CurrentUserAccessor user)
         {
             _repo = repo;
             _auditRepository = auditRepository;
             _emailSender = emailSender;
             _resetOpt = resetOpt.Value;
+            _user = user;
         }
 
         public async Task<PagedResult<MrfMasterDto>> GetMrfMastersAsync(
@@ -65,7 +68,7 @@ namespace HRMS_Application.Services.MRF
         }
 
 
-        public async Task<bool> CreateMrfMasterAsync(MrfMasterInDto dto, int loggedInUserId, CancellationToken ct)
+        public async Task<bool> CreateMrfMasterAsync(MrfMasterInDto dto, int loggedInUserId,CancellationToken ct)
         {
             var entity = new Mrfmaster
             {
@@ -74,13 +77,16 @@ namespace HRMS_Application.Services.MRF
                 PositionName = dto.PositionName,
                 NoOfPositions = dto.NoOfPositions,
                 Justification = dto.Justification,
+                CompanyId = _user.CompanyId(),        
                 RequiredBy = dto.RequiredBy,
                 IsBudgeted = dto.IsBudgeted,
                 CreatedBy = loggedInUserId,
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true
             };
+
             await _repo.SaveAsync(entity, ct);
+
             var auditId = await _auditRepository.AddAsync(
                 nameof(Mrfmaster), entity.Mrfid.ToString(),
                 null, JsonSerializer.Serialize(entity),
@@ -88,10 +94,11 @@ namespace HRMS_Application.Services.MRF
 
             entity.ReasonId = auditId;
             await _repo.UpdateAsync(entity, ct);
+
             var history = new MrfstatusHistory
             {
                 Mrfid = entity.Mrfid,
-                StatusId = 3,                
+                StatusId = 3,
                 ActionDate = DateTime.UtcNow,
                 CreatedBy = loggedInUserId,
                 CreatedAt = DateTime.UtcNow,
@@ -99,6 +106,7 @@ namespace HRMS_Application.Services.MRF
             };
 
             await _repo.SaveAsync(history, ct);
+
             var ceo = await _repo.GetCeoUserAsync(ct);
             if (ceo == null)
             {
@@ -113,6 +121,7 @@ namespace HRMS_Application.Services.MRF
             }
 
             string frontendUrl = _resetOpt.BaseUrl;
+
             string Base64UrlEncode(string input)
             {
                 return Convert.ToBase64String(Encoding.UTF8.GetBytes(input))
@@ -152,6 +161,7 @@ namespace HRMS_Application.Services.MRF
 
             return true;
         }
+
 
         public async Task UpdateMrfStatusAsync(int mrfId, int statusId, int loggedInUserId, CancellationToken ct)
         {
@@ -232,9 +242,9 @@ namespace HRMS_Application.Services.MRF
 
             return true;
         }
-        public async Task<IEnumerable<MrfMasterDto>> GetAllMrfsWithHrvpAndCeoStatusAsync(CancellationToken ct = default)
+        public async Task<IEnumerable<MrfMasterDto>> GetAllMrfsWithHrvpAndCeoStatusAsync(Guid companyId, CancellationToken ct = default)
         {
-            var mrfs = await _repo.GetApprovedMrfByHrvpAndCeoAsync(ct);
+            var mrfs = await _repo.GetApprovedMrfByHrvpAndCeoAsync(companyId, ct);
 
             return mrfs.Select(mrf =>
             {
@@ -266,7 +276,7 @@ namespace HRMS_Application.Services.MRF
                     EditedByName = mrf.EditedByNavigation?.UserName,
                     CurrentStatus = latestHrvpStatus?.StatusId ?? latestCeoStatus?.StatusId ?? 0,
                     CurrentStatusName = latestHrvpStatus?.Status?.StatusAction
-                                        ?? latestHrvpStatus?.Status?.StatusAction
+                                        ?? latestCeoStatus?.Status?.StatusAction
                                         ?? "Pending"
                 };
             }).ToList();
@@ -275,13 +285,12 @@ namespace HRMS_Application.Services.MRF
 
 
 
-        public async Task<IEnumerable<MrfMasterDto>> GetApprovedMrfByCeoAsync(CancellationToken ct = default)
+        public async Task<IEnumerable<MrfMasterDto>> GetApprovedMrfByCeoAsync(Guid companyId, CancellationToken ct = default)
         {
-            var items = await _repo.GetApprovedMrfByCeoAsync(ct);
+            var items = await _repo.GetApprovedMrfByCeoAsync(companyId, ct);
 
             return items.Select(m =>
             {
-                // Get the latest active CEO status if exists
                 MrfstatusHistory latestCeoStatus = null;
                 if (m.MrfstatusHistories != null && m.MrfstatusHistories.Any())
                 {
@@ -314,6 +323,7 @@ namespace HRMS_Application.Services.MRF
                 };
             }).ToList();
         }
+
 
 
 

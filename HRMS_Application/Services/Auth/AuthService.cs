@@ -181,11 +181,20 @@ namespace HRMS_Application.Services.Auth
             if (!PasswordHelper.Verify(currentPassword, user.Password))
                 throw new UnauthorizedAccessException("Current password is incorrect.");
 
+            if (PasswordHelper.Verify(newPassword, user.Password))
+                throw new InvalidOperationException("New password cannot be the same as the current password.");
+
             var hashed = BCrypt.Net.BCrypt.HashPassword(newPassword);
             await _repo.UpdatePasswordAsync(userId, hashed, ct);
 
-            await _audit.AddAsync("Users", user.UserId.ToString(), new { Password = "*****" }, new { Password = "*****" },
-                $"User changed password from IP={_me.IpAddress}, UA={_me.UserAgent}", user.UserId, ct);
+            await _audit.AddAsync(
+                "Users",
+                user.UserId.ToString(),
+                new { Password = "*****" },
+                new { Password = "*****" },
+                $"User changed password from IP={_me.IpAddress}, UA={_me.UserAgent}",
+                user.UserId,
+                ct);
         }
 
         public async Task ForgotPasswordAsync(string userOrEmail, CancellationToken ct = default)
@@ -217,6 +226,9 @@ namespace HRMS_Application.Services.Auth
 
             if (dbUser.CompanyId != entity.CompanyId || dbUser.BranchId != entity.BranchId)
                 throw new UnauthorizedAccessException("Company/Branch mismatch for password reset.");
+
+            if (PasswordHelper.Verify(newPassword, dbUser.Password))
+                throw new InvalidOperationException("New password cannot be the same as the old password.");
 
             var hashed = BCrypt.Net.BCrypt.HashPassword(newPassword);
             await _repo.UpdatePasswordAsync(entity.UserId, hashed, ct);

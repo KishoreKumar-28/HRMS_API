@@ -1,6 +1,7 @@
 ﻿using HRMS_Application.Interfaces.HierarchyChart;
 using HRMS_Domain.Models.DTOs.HierarchyChart;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.HierarchyChart;
 using System;
 using System.Collections.Generic;
@@ -67,29 +68,73 @@ namespace HRMS_Application.Services.HierarchyChart
 
             return parentDto;
         }
-        public async Task<UserHierarchyDto?> GetHierarchyAsync(int userId, CancellationToken ct = default)
+        public async Task<PagedResult<UserHierarchyDto>> GetHierarchyAsync(
+     int userId,
+     string? searchText = null,
+     int? pageNo = null,
+     int? pageSize = null,
+     CancellationToken ct = default)
         {
-            // Get the user
+            // Get the main user
             var user = await _userHierarchyRepo.GetByIdAsync(userId, ct);
             if (user == null)
-                return null;
+                return new PagedResult<UserHierarchyDto>
+                {
+                    Items = Enumerable.Empty<UserHierarchyDto>(),
+                    TotalCount = 0,
+                    PageNo = pageNo ?? 0,
+                    PageSize = pageSize ?? 0
+                };
 
             // Map current user
             var userDto = MapToDto(user);
 
-            // Fetch direct reports (reporting-to list)
+            // Get direct reports
             var directReports = await _userHierarchyRepo.GetDirectReportsAsync(user.UserId, ct);
-            userDto.DirectReports = directReports.Select(MapToDto).ToList();
 
-            // Optionally: fetch one more level down for each direct report
-            foreach (var report in userDto.DirectReports)
+            // Apply search filter if provided
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                directReports = directReports.Where(dr =>
+                    (!string.IsNullOrEmpty(dr.UserName) && dr.UserName.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+                    (!string.IsNullOrEmpty(dr.Email) && dr.Email.Contains(searchText, StringComparison.OrdinalIgnoreCase))
+                ).ToList();
+            }
+
+            // Convert to DTOs
+            var directReportDtos = directReports.Select(MapToDto).ToList();
+
+            // Fetch one more level down for each direct report
+            foreach (var report in directReportDtos)
             {
                 var downReports = await _userHierarchyRepo.GetDirectReportsAsync(report.UserId, ct);
                 report.DirectReports = downReports.Select(MapToDto).ToList();
             }
 
-            return userDto;
+            int totalCount = directReportDtos.Count;
+
+            // Apply pagination if provided
+            if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
+            {
+                directReportDtos = directReportDtos
+                    .Skip((pageNo.Value - 1) * pageSize.Value)
+                    .Take(pageSize.Value)
+                    .ToList();
+            }
+
+            // Attach paginated results
+            userDto.DirectReports = directReportDtos;
+
+            // Return paginated hierarchy
+            return new PagedResult<UserHierarchyDto>
+            {
+                Items = new List<UserHierarchyDto> { userDto },
+                TotalCount = totalCount,
+                PageNo = pageNo ?? 0,
+                PageSize = pageSize ?? 0
+            };
         }
+
 
         public async Task<ManagerTeamResponseDto?> GetManagerAndTeamsAsync(int userId, CancellationToken ct = default)
         {
@@ -128,7 +173,7 @@ namespace HRMS_Application.Services.HierarchyChart
                 {
                     var teamUsers = new List<ManagerTeamResponseDto>();
 
-                    // 👇 Sequential recursion (one by one, avoids DbContext threading issue)
+                   
                     foreach (var report in group)
                     {
                         var childDto = await BuildUserTreeAsync(report, ct);
