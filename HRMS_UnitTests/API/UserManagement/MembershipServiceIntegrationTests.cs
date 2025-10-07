@@ -8,13 +8,14 @@ using HRMS_Infrastructure.Repository.Audit;
 using HRMS_Infrastructure.Repository.UserManagement;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using HRMS_Infrastructure.Repository.Masters;
+
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Xunit;
-using HRMS_Infrastructure.Repository.Masters;
 
 namespace HRMS_UnitTests.Application.UserManagement
 {

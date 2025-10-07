@@ -87,7 +87,7 @@ namespace HRMS_API.Controllers.UserManagement
         /// </returns>
 
         [HttpPut("update")]
-        public async Task<IActionResult> UpdateUser([FromBody] UserInDto dto, CancellationToken ct)
+        public async Task<IActionResult> UpdateUser([FromBody] UserUpdateInDto dto, CancellationToken ct)
         {
             var result = await _userManagementService.UpdateUserAsync(dto, ct);
             return result

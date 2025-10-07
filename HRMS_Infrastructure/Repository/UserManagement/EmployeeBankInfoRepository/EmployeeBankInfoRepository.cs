@@ -72,20 +72,21 @@ namespace HRMS_Infrastructure.Repository.UserManagement.EmployeeBankInfoReposito
 
             var totalCount = await query.CountAsync(ct);
 
+            var itemsQuery = query
+                .OrderByDescending(b => b.EditedAt ?? b.CreatedAt)
+                .ThenByDescending(b => b.CreatedAt);
+
             List<EmployeeBankInfo> items;
             if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
             {
-                items = await query
-                    .OrderByDescending(b => b.CreatedAt)
+                items = await itemsQuery                    
                     .Skip((pageNo.Value - 1) * pageSize.Value)
                     .Take(pageSize.Value)
                     .ToListAsync(ct);
             }
             else
             {
-                items = await query
-                    .OrderByDescending(b => b.CreatedAt)
-                    .ToListAsync(ct);
+                items = await itemsQuery.ToListAsync();
             }
 
             return (items, totalCount);

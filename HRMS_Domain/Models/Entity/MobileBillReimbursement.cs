@@ -15,8 +15,6 @@ public partial class MobileBillReimbursement
 
     public decimal Amount { get; set; }
 
-    public decimal? TotalAmount { get; set; }
-
     public string? BillNo { get; set; }
 
     public DateOnly? BillDate { get; set; }
@@ -28,8 +26,6 @@ public partial class MobileBillReimbursement
     public string? DocumentUrl { get; set; }
 
     public string? Description { get; set; }
-
-    public string Status { get; set; } = null!;
 
     public DateTime CreatedAt { get; set; }
 
@@ -70,6 +66,8 @@ public partial class MobileBillReimbursement
     public virtual User? ReportingHeadApprovedByNavigation { get; set; }
 
     public virtual Status? ReportingHeadStatus { get; set; }
+
+    public virtual Status Status { get; set; } = null!;
 
     public virtual User User { get; set; } = null!;
 }

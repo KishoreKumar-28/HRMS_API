@@ -3,10 +3,11 @@ using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.AssignShift;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Logging;
+using HRMS_Domain.Utilities.JWT;
 using HRMS_Infrastructure.Interfaces.AssignShiftUser;
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using OfficeOpenXml;
+using System.Text.Json;
 
 namespace HRMS_Application.Services.AssignShiftUser
 {
@@ -14,11 +15,13 @@ namespace HRMS_Application.Services.AssignShiftUser
     {
         private readonly IAssignShiftRepo _repo;
         private readonly HRMSDbContext _context;
+        private readonly CurrentUserAccessor _userAccessor;
 
-        public AssignShiftService(IAssignShiftRepo repository, HRMSDbContext context)
+        public AssignShiftService(IAssignShiftRepo repository, HRMSDbContext context, CurrentUserAccessor userAccessor)
         {
             _repo = repository ?? throw new ArgumentNullException(nameof(repository));
             _context = context ?? throw new ArgumentNullException(nameof(context));
+            _userAccessor = userAccessor ?? throw new ArgumentNullException(nameof(userAccessor));
         }
 
         public async Task AddAssignShift(AssignShiftDto dto, int createdByUserId, CancellationToken cancellationToken = default)
@@ -32,7 +35,6 @@ namespace HRMS_Application.Services.AssignShiftUser
             if (fromDate > toDate)
                 throw new ArgumentException("FromDate must be earlier than or equal to ToDate.");
 
-            // Query directly from DbContext instead of repo
             var existingShifts = await _context.AssignShifts
                 .Where(s => s.UserId == dto.UserId && s.IsActive)
                 .ToListAsync(cancellationToken);
@@ -49,10 +51,12 @@ namespace HRMS_Application.Services.AssignShiftUser
                 {
                     UserId = dto.UserId,
                     ShiftId = dto.ShiftId,
+                    ShiftDate = shiftDate,
                     IsActive = true,
                     CreatedBy = createdByUserId,
                     CreatedAt = DateTime.UtcNow,
-                    ShiftDate = shiftDate
+                    CompanyId = _userAccessor.CompanyId(),
+                    BranchId = (short)_userAccessor.BranchId()
                 };
 
                 await _repo.AddAssignShift(shift, cancellationToken);
@@ -76,153 +80,27 @@ namespace HRMS_Application.Services.AssignShiftUser
             }
         }
 
-        public async Task BulkUploadAssignShiftsFromExcelFile(UploadExcelDto dto, int createdByUserId, CancellationToken cancellationToken = default)
+        public async Task<IEnumerable<AssignShiftDto>> GetAssignShifts(int? assignShiftId = null, CancellationToken cancellationToken = default)
         {
-            ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
+            var query = _context.AssignShifts
+                .Include(x => x.Shift)
+                .Where(x => x.IsActive &&
+                            x.CompanyId == _userAccessor.CompanyId() &&
+                            x.BranchId == _userAccessor.BranchId());
 
-            if (dto.File == null || dto.File.Length == 0)
-                throw new ArgumentException("Excel file is required.");
+            if (assignShiftId.HasValue)
+                query = query.Where(x => x.AssignShiftId == assignShiftId.Value);
 
-            var excelDtos = new List<AssignShiftExcelDto>();
+            var entities = await query.ToListAsync(cancellationToken);
 
-            using (var stream = new MemoryStream())
+            return entities.Select(a => new AssignShiftDto
             {
-                await dto.File.CopyToAsync(stream, cancellationToken);
-                using var package = new ExcelPackage(stream);
-
-                var worksheet = package.Workbook.Worksheets.Count >= 2
-                    ? package.Workbook.Worksheets[1] 
-                    : package.Workbook.Worksheets.FirstOrDefault();
-
-                if (worksheet == null)
-                    throw new InvalidOperationException("No worksheet found in the Excel file.");
-
-                int rowCount = worksheet.Dimension.Rows;
-
-                for (int row = 2; row <= rowCount; row++) 
-                {
-                    var userName = worksheet.Cells[row, 1].Text?.Trim();
-                    var shiftName = worksheet.Cells[row, 2].Text?.Trim();
-                    var fromDateText = worksheet.Cells[row, 3].Text?.Trim();
-                    var toDateText = worksheet.Cells[row, 4].Text?.Trim();
-
-                    if (string.IsNullOrWhiteSpace(userName) || string.IsNullOrWhiteSpace(shiftName))
-                        continue;
-
-                    bool parsedFromDate = DateTime.TryParse(fromDateText, out DateTime fromDate);
-                    bool parsedToDate = DateTime.TryParse(toDateText, out DateTime toDate);
-
-                    if (!parsedFromDate || !parsedToDate)
-                        continue;
-
-                    excelDtos.Add(new AssignShiftExcelDto
-                    {
-                        UserName = userName,
-                        ShiftName = shiftName,
-                        FromDate = fromDate,
-                        ToDate = toDate
-                    });
-                }
-            }
-
-            if (!excelDtos.Any())
-                throw new InvalidOperationException("No valid data found in Excel.");
-
-            var users = await _context.Users
-                .Where(u => u.IsActive==true)
-                .ToDictionaryAsync(u => u.UserName.Trim().ToLower(), u => u.UserId, cancellationToken);
-
-            var shifts = await _context.Shifts
-                .Where(s => s.IsActive)
-                .ToDictionaryAsync(s => s.ShiftName.Trim().ToLower(), s => s.ShiftId, cancellationToken);
-
-            var existingAssignments = await _context.AssignShifts
-                .Where(s => s.IsActive)
-                .ToListAsync(cancellationToken);
-
-            var shiftsToAdd = new List<AssignShift>();
-            var auditLogs = new List<AuditLog>();
-
-            foreach (var dtoRow in excelDtos)
-            {
-                if (!users.TryGetValue(dtoRow.UserName.Trim().ToLower(), out int userId))
-                    continue;
-
-                if (!shifts.TryGetValue(dtoRow.ShiftName.Trim().ToLower(), out short shiftId))
-                    continue;
-
-                var fromDate = dtoRow.FromDate.Date.ToUniversalTime();
-                var toDate = dtoRow.ToDate.Date.ToUniversalTime();
-
-                if (fromDate > toDate)
-                    continue;
-
-                var dateRange = Enumerable.Range(0, (toDate - fromDate).Days + 1)
-                                          .Select(offset => fromDate.AddDays(offset));
-
-                foreach (var date in dateRange)
-                {
-                    var alreadyAssigned = existingAssignments.Any(s =>
-                        s.UserId == userId &&
-                        s.ShiftDate.Date == date.Date);
-
-                    if (alreadyAssigned)
-                        continue;
-
-                    var shift = new AssignShift
-                    {
-                        UserId = userId,
-                        ShiftId = shiftId,
-                        IsActive = true,
-                        CreatedBy = createdByUserId,
-                        CreatedAt = DateTime.UtcNow,
-                        ShiftDate = date
-                    };
-
-                    shiftsToAdd.Add(shift);
-                }
-            }
-
-            if (shiftsToAdd.Count == 0)
-                throw new InvalidOperationException("No new valid shifts to assign.");
-
-            await _repo.AddMultipleAssignShifts(shiftsToAdd, cancellationToken);
-
-            foreach (var shift in shiftsToAdd)
-            {
-                var auditDto = new
-                {
-                    shift.UserId,
-                    shift.ShiftId,
-                    shift.ShiftDate,
-                    shift.IsActive,
-                    shift.CreatedBy,
-                    shift.CreatedAt
-                };
-
-                var log = new AuditLog
-                {
-                    TableName = "AssignShift",
-                    RecordId = shift.AssignShiftId.ToString(),
-                    OldValue = null,
-                    NewValue = JsonSerializer.Serialize(auditDto),
-                    AuditInfo = "Shift Assigned via Excel Upload",
-                    EditBy = createdByUserId,
-                    EditedAt = DateTime.UtcNow
-                };
-
-                auditLogs.Add(log);
-            }
-
-            _context.AuditLogs.AddRange(auditLogs);
-            await _context.SaveChangesAsync(cancellationToken);
-
-            for (int i = 0; i < shiftsToAdd.Count; i++)
-            {
-                shiftsToAdd[i].ReasonId = auditLogs[i].AuditId;
-            }
-
-            await _repo.UpdateMultipleAssignShifts(shiftsToAdd, cancellationToken);
+                UserId = a.UserId,
+                ShiftId = a.ShiftId,
+                FromDate = a.ShiftDate,
+                ToDate = a.ShiftDate,
+                ShiftName = a.Shift?.ShiftName
+            }).ToList();
         }
 
         public async Task UpdateAssignShift(UpdateAssignShiftDto dto, int userId, CancellationToken cancellationToken = default)
@@ -230,7 +108,9 @@ namespace HRMS_Application.Services.AssignShiftUser
             var shiftDateUtc = dto.ShiftDate.ToUniversalTime().Date;
 
             var shift = await _context.AssignShifts
-                .FirstOrDefaultAsync(s => s.UserId == dto.UserId && s.ShiftDate.Date == shiftDateUtc && s.IsActive, cancellationToken);
+                .FirstOrDefaultAsync(s => s.UserId == dto.UserId &&
+                                          s.ShiftDate.Date == shiftDateUtc &&
+                                          s.IsActive, cancellationToken);
 
             if (shift == null)
                 throw new KeyNotFoundException("No active shift found on this date for the user.");
@@ -259,26 +139,6 @@ namespace HRMS_Application.Services.AssignShiftUser
 
             shift.ReasonId = log.AuditId;
             await _repo.UpdateAssignShift(shift, cancellationToken);
-        }
-
-        public async Task<IEnumerable<AssignShiftDto>> GetAssignShifts(int? assignShiftId = null, CancellationToken cancellationToken = default)
-        {
-            // Query directly from context
-            var query = _context.AssignShifts.AsQueryable();
-
-            if (assignShiftId.HasValue)
-                query = query.Where(x => x.AssignShiftId == assignShiftId.Value);
-
-            var entities = await query.ToListAsync(cancellationToken);
-
-            return entities.Select(a => new AssignShiftDto
-            {
-                AssignShiftId = a.AssignShiftId,
-                UserId = a.UserId,
-                ShiftId = a.ShiftId,
-                FromDate = a.ShiftDate,
-                ToDate = a.ShiftDate  // Since each AssignShift is for a single date, FromDate and ToDate are the same here
-            }).ToList();
         }
 
         public async Task DeleteAssignShift(int assignShiftId, int userId, CancellationToken cancellationToken = default)
@@ -312,5 +172,132 @@ namespace HRMS_Application.Services.AssignShiftUser
             entity.ReasonId = log.AuditId;
             await _repo.UpdateAssignShift(entity, cancellationToken);
         }
+
+        public async Task BulkUploadAssignShiftsFromExcelFile(UploadExcelDto dto, int createdByUserId, CancellationToken cancellationToken = default)
+        {
+            ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
+
+            if (dto.File == null || dto.File.Length == 0)
+                throw new ArgumentException("Excel file is required.");
+
+            var excelDtos = new List<AssignShiftExcelDto>();
+
+            using (var stream = new MemoryStream())
+            {
+                await dto.File.CopyToAsync(stream, cancellationToken);
+                using var package = new ExcelPackage(stream);
+
+                var worksheet = package.Workbook.Worksheets.FirstOrDefault();
+                if (worksheet == null)
+                    throw new InvalidOperationException("No worksheet found in the Excel file.");
+
+                int rowCount = worksheet.Dimension.Rows;
+
+                for (int row = 2; row <= rowCount; row++)
+                {
+                    var employeeCode = worksheet.Cells[row, 1].Text?.Trim();
+                    var shiftName = worksheet.Cells[row, 2].Text?.Trim();
+                    var fromDateText = worksheet.Cells[row, 3].Text?.Trim();
+                    var toDateText = worksheet.Cells[row, 4].Text?.Trim();
+
+                    if (string.IsNullOrWhiteSpace(employeeCode) || string.IsNullOrWhiteSpace(shiftName))
+                        continue;
+
+                    if (!DateTime.TryParse(fromDateText, out DateTime fromDate) ||
+                        !DateTime.TryParse(toDateText, out DateTime toDate))
+                        continue;
+
+                    excelDtos.Add(new AssignShiftExcelDto
+                    {
+                        EmployeeCode = employeeCode,
+                        ShiftName = shiftName,
+                        FromDate = fromDate,
+                        ToDate = toDate
+                    });
+                }
+            }
+
+            if (!excelDtos.Any())
+                throw new InvalidOperationException("No valid data found in Excel.");
+
+            var users = await _context.Users
+            .Where(u => u.IsActive == true && !string.IsNullOrWhiteSpace(u.EmployeeCode))
+            .GroupBy(u => u.EmployeeCode.Trim().ToLower())
+            .ToDictionaryAsync(g => g.Key, g => g.First().UserId, cancellationToken);
+
+
+            var shifts = await _context.Shifts
+                .Where(s => s.IsActive)
+                .GroupBy(s => s.ShiftName.Trim().ToLower())
+                .ToDictionaryAsync(g => g.Key, g => g.First().ShiftId, cancellationToken);
+
+            var existingAssignments = await _context.AssignShifts
+                .Where(s => s.IsActive)
+                .ToListAsync(cancellationToken);
+
+            var shiftsToAdd = new List<AssignShift>();
+            var auditLogs = new List<AuditLog>();
+
+            foreach (var dtoRow in excelDtos)
+            {
+                if (!users.TryGetValue(dtoRow.EmployeeCode.Trim().ToLower(), out int userId) ||
+                    !shifts.TryGetValue(dtoRow.ShiftName.Trim().ToLower(), out short shiftId))
+                    continue;
+
+                var fromDate = dtoRow.FromDate.Date.ToUniversalTime();
+                var toDate = dtoRow.ToDate.Date.ToUniversalTime();
+
+                if (fromDate > toDate)
+                    continue;
+
+                var dateRange = Enumerable.Range(0, (toDate - fromDate).Days + 1)
+                                          .Select(offset => fromDate.AddDays(offset));
+
+                foreach (var shiftDate in dateRange)
+                {
+                    if (existingAssignments.Any(s => s.UserId == userId && s.ShiftDate.Date == shiftDate.Date))
+                        continue;
+
+                    var shift = new AssignShift
+                    {
+                        UserId = userId,
+                        ShiftId = shiftId,
+                        ShiftDate = shiftDate,
+                        IsActive = true,
+                        CreatedBy = createdByUserId,
+                        CreatedAt = DateTime.UtcNow,
+                        CompanyId = _userAccessor.CompanyId(),
+                        BranchId = (short)_userAccessor.BranchId()
+                    };
+
+                    shiftsToAdd.Add(shift);
+                }
+            }
+
+            if (shiftsToAdd.Any())
+            {
+                await _context.AssignShifts.AddRangeAsync(shiftsToAdd, cancellationToken);
+                await _context.SaveChangesAsync(cancellationToken);
+
+                foreach (var shift in shiftsToAdd)
+                {
+                    var log = new AuditLog
+                    {
+                        TableName = "AssignShift",
+                        RecordId = shift.AssignShiftId.ToString(),
+                        OldValue = null,
+                        NewValue = JsonSerializer.Serialize(shift),
+                        AuditInfo = "Shift Assigned (Bulk Upload)",
+                        EditBy = createdByUserId,
+                        EditedAt = DateTime.UtcNow
+                    };
+                    auditLogs.Add(log);
+                }
+
+                await _context.AuditLogs.AddRangeAsync(auditLogs, cancellationToken);
+                await _context.SaveChangesAsync(cancellationToken);
+            }
+        }
+
     }
 }

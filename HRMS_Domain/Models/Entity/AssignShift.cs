@@ -9,21 +9,29 @@ public partial class AssignShift
 
     public int UserId { get; set; }
 
+    public Guid CompanyId { get; set; }
+
+    public short BranchId { get; set; }
+
     public short ShiftId { get; set; }
 
-    public bool IsActive { get; set; }
-
-    public int CreatedBy { get; set; }
-
-    public int? EditedBy { get; set; }
-
-    public DateTime CreatedAt { get; set; }
-
-    public DateTime? EditedAt { get; set; }
+    public DateTime ShiftDate { get; set; }
 
     public long? ReasonId { get; set; }
 
-    public DateTime ShiftDate { get; set; }
+    public bool IsActive { get; set; }
+
+    public DateTime CreatedAt { get; set; }
+
+    public int CreatedBy { get; set; }
+
+    public DateTime? EditedAt { get; set; }
+
+    public int? EditedBy { get; set; }
+
+    public virtual Branch Branch { get; set; } = null!;
+
+    public virtual Company Company { get; set; } = null!;
 
     public virtual User CreatedByNavigation { get; set; } = null!;
 

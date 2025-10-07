@@ -78,7 +78,8 @@ namespace HRMS_Infrastructure.Repository.UserManagement.CoreSkillsRepository
             var totalCount = await query.CountAsync(cancellationToken);
 
             var skills = await query
-                .OrderBy(c => c.SkillId)
+                .OrderByDescending(c => c.CreatedAt)
+                .ThenByDescending(c => c.EditedAt)
                 .Skip((pageNo.Value - 1) * pageSize.Value)
                 .Take(pageSize.Value)
                 .ToListAsync(cancellationToken);

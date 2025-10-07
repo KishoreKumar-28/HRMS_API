@@ -17,7 +17,10 @@ namespace HRMS_Domain.Configuration
         public LeavePermissions LeaveManagement { get; set; } = new(); 
         public MRFPermissions MRFPermissions { get; set; } = new();
         public HRAllocations HRAllocations { get; set; } = new();
-        public HRAllocations CandidateScreenings { get; set; } = new();
+        public Reimbursement Reimbursement { get; set; } = new();
+       
+        public Holidays Holidays { get; set; } = new();
+        public CandidateScreenings CandidateScreenings { get; set; } = new();
        
 
     }
@@ -59,6 +62,13 @@ namespace HRMS_Domain.Configuration
         public string AllocationHrView { get; set; } = string.Empty;
 
     }
+    public class Holidays
+    {
+        public string HolidayManage { get; set; } = string.Empty;
+      
+        public string HolidayHrManage { get; set; } = string.Empty;
+
+    }
     public class CandidateScreenings
     {
         public string CandidateManage { get; set; } = string.Empty;
@@ -87,6 +97,12 @@ namespace HRMS_Domain.Configuration
         public string ManageLeaveTypes { get; set; } = string.Empty;
         public string ManageLeaveAllocations { get; set; } = string.Empty;
         public string ViewLeaveAllocations { get; set; } = string.Empty;
+    }
+    public class Reimbursement
+    {
+        public string ApproveAsHR { get; set; } = string.Empty;
+        public string ApproveAsManager { get; set; } = string.Empty;
+        public string ApproveAsFinance { get; set; } = string.Empty;
     }
 
 }
