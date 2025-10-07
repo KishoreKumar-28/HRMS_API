@@ -9,9 +9,14 @@ namespace HRMS_Domain.Models.DTOs.Approvals
 
     public class UpdateChecklistStatusRequest
     {
-        public int ChecklistId { get; set; }
-        //public int RecordId { get; set; }
+        
         public int StatusId { get; set; }
-        public int[] RecordIds { get; set; }
+        public List<RecordsList> RecordIds { get; set; }
+    }
+
+    public class RecordsList
+    {
+        public int ChecklistId { get; set; }
+        public int RecordId { get; set; }
     }
 }

@@ -69,67 +69,69 @@ namespace HRMS_Application.Services.Approvals
         }
         public async Task UpdateChecklistStatusAsync(UpdateChecklistStatusRequest request, int UserId, CancellationToken ct = default)
         {
-            Guard.Positive(request.ChecklistId, nameof(request.ChecklistId));
-            Guard.Positive(request.StatusId, nameof(request.StatusId));
-            if (!await _statusRepository.ExistsAsync(request.StatusId, ct))
-                throw new ArgumentException($"Status with ID {request.StatusId} not found.", nameof(request.StatusId));
             
-            foreach (int recordId in request.RecordIds)
+            
+            foreach (var record in request.RecordIds)
             {
-                Guard.Positive(recordId, nameof(recordId));
+                Guard.Positive(record.ChecklistId, nameof(record.ChecklistId));
+                Guard.Positive(request.StatusId, nameof(request.StatusId));
+                if (!await _statusRepository.ExistsAsync(request.StatusId, ct))
+                    throw new ArgumentException($"Status with ID {request.StatusId} not found.", nameof(request.StatusId));
 
-                switch (request.ChecklistId)
+                Guard.Positive(record.RecordId, nameof(record.RecordId));
+
+                switch (record.ChecklistId)
                 {
                     case 1:
-                        await _employeeAchievementService.UpdateEmployeeAchievement(recordId, request.StatusId, UserId, ct);
+                        await _employeeAchievementService.UpdateEmployeeAchievement(record.RecordId, request.StatusId, UserId, ct);
                         break;
 
                     case 2:
-                        await _employeeQualificationService.UpdateEmployeeQualificationStatus(recordId, request.StatusId, UserId, ct);
+                        await _employeeQualificationService.UpdateEmployeeQualificationStatus(record.RecordId, request.StatusId, UserId, ct);
                         break;
 
                     case 3:
-                        await _employeeBankInfoService.UpdateEmployeeBankStatus(recordId, request.StatusId, UserId, ct);
+                        await _employeeBankInfoService.UpdateEmployeeBankStatus(record.RecordId, request.StatusId, UserId, ct);
                         break;
 
                     case 4:
-                        await _certificationCourseService.UpdateCertificationCourseStatus(recordId, request.StatusId, UserId, ct);
+                        await _certificationCourseService.UpdateCertificationCourseStatus(record.RecordId, request.StatusId, UserId, ct);
                         break;
 
                     case 5:
-                        await _coreSkillsService.UpdateCoreSkillStatus(recordId, request.StatusId, UserId, ct);
+                        await _coreSkillsService.UpdateCoreSkillStatus(record.RecordId, request.StatusId, UserId, ct);
                         break;
 
                     case 6:
-                        await _employeeFamilyService.UpdateEmployeeFamilyStatus(recordId, request.StatusId, UserId, ct);
+                        await _employeeFamilyService.UpdateEmployeeFamilyStatus(record.RecordId, request.StatusId, UserId, ct);
                         break;
 
                     case 7:
-                        await _languageDataService.UpdateLanguageDataStatus(recordId, request.StatusId, UserId, ct);
+                        await _languageDataService.UpdateLanguageDataStatus(record.RecordId, request.StatusId, UserId, ct);
                         break;
 
                     case 8:
-                        await _membershipService.UpdateMembershipStatus(recordId, request.StatusId, UserId, ct);
+                        await _membershipService.UpdateMembershipStatus(record.RecordId, request.StatusId, UserId, ct);
                         break;
 
                     case 9:
-                        await _employeeOtherCourseService.UpdateEmployeeOtherCourseStatus(recordId, request.StatusId, UserId, ct);
+                        await _employeeOtherCourseService.UpdateEmployeeOtherCourseStatus(record.RecordId, request.StatusId, UserId, ct);
                         break;
 
                     case 10:
-                        await _referenceService.UpdateEmployeeReferenceStatus(recordId, request.StatusId, UserId, ct);
+                        await _referenceService.UpdateEmployeeReferenceStatus(record.RecordId, request.StatusId, UserId, ct);
                         break;
 
                     case 11:
-                        await _previousEmploymentService.UpdatePreviousEmploymentStatus(recordId, request.StatusId, UserId, ct);
+                        await _previousEmploymentService.UpdatePreviousEmploymentStatus(record.RecordId, request.StatusId, UserId, ct);
                         break;
 
                     default:
-                        throw new NotSupportedException($"ChecklistId {request.ChecklistId} is not supported.");
+                        throw new NotSupportedException($"ChecklistId {record.ChecklistId} is not supported.");
                 }
             }
 
-            AppLogger.Info($"Checklist {request.ChecklistId} updated for {request.RecordIds.Count()} record(s) by User={UserId} to Status={request.StatusId}");
+            AppLogger.Info($"Checklist updated for {request.RecordIds.Count()} record(s) by User={UserId} to Status={request.StatusId}");
         }
         public async Task<List<PendingApprovalDto>> GetAllPendingApprovalsAsync(
     Guid companyId,
