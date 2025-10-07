@@ -197,5 +197,17 @@ namespace HRMS_API.Controllers.Attendance
             var result = await _svc.GetWorkScheduleAsync(uid, ct);
             return Ok(result);
         }
+        [HttpGet("calendar-roster")]
+        [ProducesResponseType(typeof(List<CalendarRosterDto>), StatusCodes.Status200OK)]
+        public async Task<ActionResult<List<CalendarRosterDto>>> GetCalendarRoster(
+        [FromQuery] int year,
+        [FromQuery] int month,
+        CancellationToken ct)
+        {
+            var uid = _me.UserIdInt();
+            var result = await _svc.GetCalendarRosterAsync(uid, year, month, ct);
+            return Ok(result);
+        }
+
     }
 }

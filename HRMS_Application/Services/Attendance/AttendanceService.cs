@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace HRMS_Application.Services.Attendance
@@ -22,6 +22,7 @@ namespace HRMS_Application.Services.Attendance
             _repo = repo;
         }
 
+        #region Attendance List
         public async Task<PagedResult<AttendanceListItemDto>> GetAttendanceListAsync(
             AttendanceListRequestDto req,
             CurrentUserAccessor me,
@@ -31,75 +32,101 @@ namespace HRMS_Application.Services.Attendance
             bool canViewOwn)
         {
             var qry = await _repo.QueryDailyAttendanceAsync(ct);
+            int currentUserId = me.UserIdInt();
 
-            if (req.UserId.HasValue)
-            {
-                qry = qry.Where(a => a.UserId == req.UserId.Value);
-            }
-            else if (canViewBranch)
-            {
-                qry = qry.Where(a => a.User.BranchId == me.BranchId());
-            }
-            else if (canViewAll)
-            {
+            if (canViewAll)
                 qry = qry.Where(a => a.User.CompanyId == me.CompanyId());
-            }
+            else if (canViewBranch)
+                qry = qry.Where(a => a.User.BranchId == me.BranchId());
+            else if (canViewOwn)
+                qry = qry.Where(a => a.UserId == currentUserId);
+            else
+                throw new UnauthorizedAccessException("You do not have permission to view attendance.");
 
-            if (!string.IsNullOrWhiteSpace(req.EmployeeCode))
+            int userId = req.UserId ?? currentUserId;
+
+            if (req.FromDate == null || req.ToDate == null)
             {
-                qry = qry.Where(a => a.User.EmployeeCode != null &&
-                                     a.User.EmployeeCode.Equals(req.EmployeeCode));
+                var today = DateTime.UtcNow;
+                req = req with
+                {
+                    FromDate = new DateOnly(today.Year, today.Month, 1),
+                    ToDate = new DateOnly(today.Year, today.Month, DateTime.DaysInMonth(today.Year, today.Month))
+                };
             }
 
-            if (!string.IsNullOrWhiteSpace(req.SearchText))
+            var attendances = await _repo.GetDailyAttendanceAsync(userId, req.FromDate.Value, req.ToDate.Value, ct);
+            var shifts = await _repo.GetAssignedShiftsAsync(userId, req.FromDate.Value, req.ToDate.Value, ct);
+            var holidays = await _repo.GetHolidaysAsync(userId, req.FromDate.Value, req.ToDate.Value, ct);
+            var leaves = await _repo.GetLeavesAsync(userId, req.FromDate.Value, req.ToDate.Value, ct);
+
+            var days = new List<AttendanceListItemDto>();
+
+            for (var d = req.FromDate.Value; d <= req.ToDate.Value; d = d.AddDays(1))
             {
-                qry = qry.Where(a =>
-                    (a.User.UserName != null && EF.Functions.ILike(a.User.UserName, $"%{req.SearchText}%")) ||
-                    (a.User.EmployeeCode != null && EF.Functions.ILike(a.User.EmployeeCode, $"%{req.SearchText}%"))
-                );
+                var att = attendances.FirstOrDefault(a => a.AttendanceDate == d);
+                var shift = shifts.FirstOrDefault(s => DateOnly.FromDateTime(s.ShiftDate) == d);
+                var holiday = holidays.FirstOrDefault(h => h.Date == d);
+                var leave = leaves.FirstOrDefault(l => d >= l.FromDate && d <= l.ToDate);
+
+                string status;
+                string regStatus = "N/A";
+                string leaveApproved = "N/A";
+
+                if (att != null)
+                {
+                    status = att.AttendanceStatus.StatusCode;
+                    regStatus = att.AttendanceRegularizations
+                        .OrderByDescending(r => r.CreatedAt)
+                        .Select(r => r.Status.StatusCode)
+                        .FirstOrDefault() ?? "N/A";
+                }
+                else if (leave != null)
+                {
+                    status = AttendanceConstants.Leave;
+                    leaveApproved = LeaveStatusConstants.ToDisplayText(leave.LeaveStatus);
+                }
+                else if (holiday != null)
+                    status = AttendanceConstants.Holiday;
+                else if (shift?.Shift.ShiftCode == AttendanceConstants.WeekOffCode)
+                    status = AttendanceConstants.WeekOff;
+                else if (d > DateOnly.FromDateTime(DateTime.UtcNow))
+                    status = AttendanceConstants.Upcoming;
+                else
+                    status = AttendanceConstants.Absent;
+
+                days.Add(new AttendanceListItemDto(
+                    0,
+                    d,
+                    d.DayOfWeek.ToString(),
+                    att?.User?.UserName ?? me.UserName,
+                    att?.User?.EmployeeCode ?? "N/A",
+                    shift?.Shift?.ShiftName ?? "General Shift",
+                    att?.CheckInTime,
+                    att?.CheckOutTime,
+                    att?.WorkingHours ?? 0,
+                    (att?.TotalHours ?? 0) - (att?.WorkingHours ?? 0),
+                    status,
+                    regStatus,
+                    leaveApproved
+                ));
             }
-
-            if (req.FromDate.HasValue)
-                qry = qry.Where(a => a.AttendanceDate >= req.FromDate.Value);
-
-            if (req.ToDate.HasValue)
-                qry = qry.Where(a => a.AttendanceDate <= req.ToDate.Value);
 
             var page = req.Page <= 0 ? 1 : req.Page;
             var pageSize = req.PageSize <= 0 ? 25 : req.PageSize;
+            var total = days.Count;
 
-            var total = await qry.CountAsync(ct);
-
-            var items = await qry
-                .OrderByDescending(a => a.AttendanceDate)
+            var paged = days
+                .OrderBy(x => x.AttendanceDate)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
-                .Select(a => new AttendanceListItemDto(
-                    a.AttendanceId,
-                    a.AttendanceDate,
-                    a.AttendanceDate.DayOfWeek.ToString(),
-                    a.User.UserName,
-                    a.User.EmployeeCode ?? "N/A",
-                    a.User.AssignShiftUsers.OrderByDescending(s => s.ShiftDate).FirstOrDefault()!.Shift.ShiftName,
-                    a.CheckInTime,
-                    a.CheckOutTime,
-                    a.WorkingHours,
-                    (a.TotalHours ?? 0) - (a.WorkingHours ?? 0),
-                    a.AttendanceStatus.StatusCode,
-                    a.AttendanceRegularizations
-                        .OrderByDescending(r => r.CreatedAt)
-                        .Select(r => r.Status.StatusCode)
-                        .FirstOrDefault() ?? "N/A",
-                    a.User.LeaveTransactionEmps
-                        .Where(l => l.FromDate <= a.AttendanceDate && l.ToDate >= a.AttendanceDate)
-                        .OrderByDescending(l => l.CreatedAt)
-                        .Select(l => LeaveStatusConstants.ToDisplayText(l.LeaveStatus))
-                        .FirstOrDefault() ?? "N/A"
-                ))
-                .ToListAsync(ct);
+                .ToList();
 
-            return new PagedResult<AttendanceListItemDto>(page, pageSize, total, items);
+            return new PagedResult<AttendanceListItemDto>(page, pageSize, total, paged);
         }
+        #endregion
+
+        #region  Attendance Summary
         public async Task<List<AttendanceSummaryDto>> GetSummaryAsync(
             AttendanceSummaryRequestDto req,
             CurrentUserAccessor me,
@@ -109,41 +136,17 @@ namespace HRMS_Application.Services.Attendance
             bool canViewOwn)
         {
             var qry = await _repo.QueryDailyAttendanceAsync(ct);
+            int currentUserId = me.UserIdInt();
 
-            if (req.UserId.HasValue)
-            {
-                qry = qry.Where(a => a.UserId == req.UserId.Value);
-            }
-            else if (canViewBranch)
-            {
-                qry = qry.Where(a => a.User.BranchId == me.BranchId());
-            }
-            else if (canViewAll)
-            {
+            if (canViewAll)
                 qry = qry.Where(a => a.User.CompanyId == me.CompanyId());
-            }
+            else if (canViewBranch)
+                qry = qry.Where(a => a.User.BranchId == me.BranchId());
+            else if (canViewOwn)
+                qry = qry.Where(a => a.UserId == currentUserId);
             else
-            {
-                qry = qry.Where(a => a.UserId == me.UserIdInt());
-            }
+                throw new UnauthorizedAccessException("You do not have permission to view summary data.");
 
-            // filter by employee code
-            if (!string.IsNullOrWhiteSpace(req.EmployeeCode))
-            {
-                qry = qry.Where(a => a.User.EmployeeCode != null &&
-                                     a.User.EmployeeCode.Contains(req.EmployeeCode));
-            }
-
-            // search by name or employee code
-            if (!string.IsNullOrWhiteSpace(req.SearchText))
-            {
-                qry = qry.Where(a =>
-                    (a.User.UserName != null && EF.Functions.ILike(a.User.UserName, $"%{req.SearchText}%")) ||
-                    (a.User.EmployeeCode != null && EF.Functions.ILike(a.User.EmployeeCode, $"%{req.SearchText}%"))
-                );
-            }
-
-            // date filters
             DateOnly start, end;
             if (req.Year.HasValue && req.Month.HasValue)
             {
@@ -165,30 +168,80 @@ namespace HRMS_Application.Services.Attendance
             qry = qry.Where(a => a.AttendanceDate >= start && a.AttendanceDate <= end);
 
             var grouped = await qry
-                .GroupBy(a => new { a.UserId, a.User.UserName, a.User.EmployeeCode })
-                .Select(g => new AttendanceSummaryDto(
-                    g.Key.UserId,
-                    g.Key.UserName,
-                    g.Key.EmployeeCode ?? "N/A",
-                    g.Count(),
-                    g.Count(a => a.AttendanceStatus.StatusCode == AttendanceConstants.Present),
-                    g.Count(a => a.AttendanceStatus.StatusCode == AttendanceConstants.Absent),
-                    g.Count(a => a.AttendanceStatus.StatusCode == AttendanceConstants.Leave),
-                    g.Count(a => a.AttendanceStatus.StatusCode == AttendanceConstants.FirstHalf || a.AttendanceStatus.StatusCode == AttendanceConstants.SecondHalf),
-                    g.Count(a => a.AttendanceStatus.StatusCode == AttendanceConstants.Holiday),
-                    g.Count(a => a.AttendanceStatus.StatusCode == AttendanceConstants.WeekOff)
-                ))
+                .Include(a => a.User)
+                .Include(a => a.AttendanceStatus)
                 .ToListAsync(ct);
 
-            return grouped;
+            var summaries = new List<AttendanceSummaryDto>();
+            var users = grouped.GroupBy(x => new { x.UserId, x.User.UserName, x.User.EmployeeCode });
+
+            foreach (var userGroup in users)
+            {
+                int userId = userGroup.Key.UserId;
+
+                var shifts = await _repo.GetAssignedShiftsAsync(userId, start, end, ct);
+                var holidays = await _repo.GetHolidaysAsync(userId, start, end, ct);
+                var leaves = await _repo.GetLeavesAsync(userId, start, end, ct);
+                var attendances = userGroup.ToList();
+
+                int totalDays = 0, presentDays = 0, absentDays = 0, leaveDays = 0,
+                    halfDays = 0, holidayDays = 0, weekOffDays = 0;
+
+                for (var d = start; d <= end; d = d.AddDays(1))
+                {
+                    totalDays++;
+
+                    var att = attendances.FirstOrDefault(a => a.AttendanceDate == d);
+                    var shift = shifts.FirstOrDefault(s => DateOnly.FromDateTime(s.ShiftDate) == d);
+                    var holiday = holidays.FirstOrDefault(h => h.Date == d);
+                    var leave = leaves.FirstOrDefault(l => d >= l.FromDate && d <= l.ToDate);
+
+                    if (att != null)
+                    {
+                        var status = att.AttendanceStatus.StatusCode;
+                        if (status == AttendanceConstants.Present)
+                            presentDays++;
+                        else if (status == AttendanceConstants.FirstHalf || status == AttendanceConstants.SecondHalf)
+                            halfDays++;
+                        else if (status == AttendanceConstants.Absent)
+                            absentDays++;
+                    }
+                    else if (leave != null)
+                        leaveDays++;
+                    else if (holiday != null)
+                        holidayDays++;
+                    else if (shift != null && shift.Shift.ShiftCode == AttendanceConstants.WeekOffCode)
+                        weekOffDays++;
+                    else
+                        absentDays++;
+                }
+
+                var summary = new AttendanceSummaryDto(
+                    userId,
+                    userGroup.Key.UserName,
+                    userGroup.Key.EmployeeCode ?? "N/A",
+                    totalDays,
+                    presentDays,
+                    absentDays,
+                    leaveDays,
+                    halfDays,
+                    holidayDays,
+                    weekOffDays
+                );
+
+                summaries.Add(summary);
+            }
+
+            return summaries.OrderBy(x => x.EmployeeCode).ToList();
         }
-        public async Task<AttendanceCalendarDto> GetCalendarAsync(
-    int userId, int year, int month, CancellationToken ct)
+        #endregion
+
+        #region  Attendance Calendar
+        public async Task<AttendanceCalendarDto> GetCalendarAsync(int userId, int year, int month, CancellationToken ct)
         {
             var firstDay = new DateOnly(year, month, 1);
             var lastDay = firstDay.AddMonths(1).AddDays(-1);
 
-            // fetch data
             var shifts = await _repo.GetAssignedShiftsAsync(userId, firstDay, lastDay, ct);
             var attendances = await _repo.GetDailyAttendanceAsync(userId, firstDay, lastDay, ct);
             var holidays = await _repo.GetHolidaysAsync(userId, firstDay, lastDay, ct);
@@ -203,58 +256,31 @@ namespace HRMS_Application.Services.Attendance
                 var holiday = holidays.FirstOrDefault(h => h.Date == d);
                 var leave = leaves.FirstOrDefault(l => d >= l.FromDate && d <= l.ToDate);
 
-                string status;
-
-                if (att != null)
-                {
-                    status = att.AttendanceStatus.StatusCode;
-                }
-                else if (leave != null)
-                {
-                    // FirstHalf or SecondHalf logic
-                    if (leave.FromDate == d && leave.FromLeaveDayPart == 1)
-                        status = AttendanceConstants.FirstHalf;
-                    else if (leave.FromDate == d && leave.FromLeaveDayPart == 2)
-                        status = AttendanceConstants.SecondHalf;
-                    else if (leave.ToDate == d && leave.ToLeaveDayPart == 1)
-                        status = AttendanceConstants.FirstHalf;
-                    else if (leave.ToDate == d && leave.ToLeaveDayPart == 2)
-                        status = AttendanceConstants.SecondHalf;
-                    else
-                        status = AttendanceConstants.Leave;
-                }
-                else if (holiday != null)
-                {
-                    status = AttendanceConstants.Holiday;
-                }
-                else if (shift != null && shift.Shift.ShiftCode == AttendanceConstants.WeekOffCode)
-                {
-                    status = AttendanceConstants.WeekOff;
-                }
-                else if (d == DateOnly.FromDateTime(DateTime.UtcNow))
-                {
-                    status = AttendanceConstants.Today;
-                }
-                else
-                {
-                    status = AttendanceConstants.Absent;
-                }
+                string status =
+                    att != null ? att.AttendanceStatus.StatusCode :
+                    leave != null ? AttendanceConstants.Leave :
+                    holiday != null ? AttendanceConstants.Holiday :
+                    shift != null && shift.Shift.ShiftCode == AttendanceConstants.WeekOffCode ? AttendanceConstants.WeekOff :
+                    d == DateOnly.FromDateTime(DateTime.UtcNow) ? AttendanceConstants.Today :
+                    d > DateOnly.FromDateTime(DateTime.UtcNow) ? AttendanceConstants.Upcoming :
+                    AttendanceConstants.Absent;
 
                 days.Add(new AttendanceDayDto(
                     d,
                     d.DayOfWeek.ToString(),
-                    shift?.Shift.ShiftName ?? "NA",
+                    shift?.Shift?.ShiftName ?? "N/A",
                     status));
             }
 
             AppLogger.Info($"[Calendar] Built for User={userId}, Month={month}, Year={year}");
-
             return new AttendanceCalendarDto(userId, month, year, days);
         }
+        #endregion
+
+        #region  Work Schedule
         public async Task<WorkScheduleDto> GetWorkScheduleAsync(int userId, CancellationToken ct)
         {
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
-
             var weekStart = today.AddDays(-(int)today.DayOfWeek);
             var weekEnd = weekStart.AddDays(6);
 
@@ -326,5 +352,55 @@ namespace HRMS_Application.Services.Attendance
 
             return new WorkScheduleDto(weekStart, weekEnd, days);
         }
+        #endregion
+
+        #region  Calendar Roster
+        public async Task<List<CalendarRosterDto>> GetCalendarRosterAsync(int userId, int year, int month, CancellationToken ct)
+        {
+            var first = new DateOnly(year, month, 1);
+            var last = first.AddMonths(1).AddDays(-1);
+
+            var shifts = await _repo.GetAssignedShiftsAsync(userId, first, last, ct);
+            var attendances = await _repo.GetDailyAttendanceAsync(userId, first, last, ct);
+            var holidays = await _repo.GetHolidaysAsync(userId, first, last, ct);
+            var leaves = await _repo.GetLeavesAsync(userId, first, last, ct);
+
+            var list = new List<CalendarRosterDto>();
+
+            for (var d = first; d <= last; d = d.AddDays(1))
+            {
+                var att = attendances.FirstOrDefault(a => a.AttendanceDate == d);
+                var shift = shifts.FirstOrDefault(s => DateOnly.FromDateTime(s.ShiftDate) == d);
+                var holiday = holidays.FirstOrDefault(h => h.Date == d);
+                var leave = leaves.FirstOrDefault(l => d >= l.FromDate && d <= l.ToDate);
+
+                TimeOnly? checkIn = att?.CheckInTime.HasValue == true
+                    ? TimeOnly.FromDateTime(att.CheckInTime.Value)
+                    : null;
+
+                TimeOnly? checkOut = att?.CheckOutTime.HasValue == true
+                    ? TimeOnly.FromDateTime(att.CheckOutTime.Value)
+                    : null;
+
+                string status =
+                    att != null ? att.AttendanceStatus.StatusCode :
+                    leave != null ? AttendanceConstants.Leave :
+                    holiday != null ? AttendanceConstants.Holiday :
+                    shift != null && shift.Shift.ShiftCode == AttendanceConstants.WeekOffCode ? AttendanceConstants.WeekOff :
+                    d > DateOnly.FromDateTime(DateTime.UtcNow) ? AttendanceConstants.Upcoming :
+                    AttendanceConstants.Absent;
+
+                list.Add(new CalendarRosterDto(
+                    d,
+                    d.DayOfWeek.ToString(),
+                    shift?.Shift?.ShiftName ?? "General Shift",
+                    checkIn,
+                    checkOut,
+                    status));
+            }
+
+            return list;
+        }
+        #endregion
     }
 }
