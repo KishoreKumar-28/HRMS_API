@@ -18,8 +18,7 @@ namespace HRMS_Domain.Configuration
         public MRFPermissions MRFPermissions { get; set; } = new();
         public HRAllocations HRAllocations { get; set; } = new();
         public HRAllocations CandidateScreenings { get; set; } = new();
-       
-
+        public Holidays Holidays { get; set; } = new();
     }
 
     public class AttendancePermissions
@@ -57,6 +56,13 @@ namespace HRMS_Domain.Configuration
         public string AllocationManage { get; set; } = string.Empty;
         public string AllocationView { get; set; } = string.Empty;
         public string AllocationHrView { get; set; } = string.Empty;
+
+    }
+    public class Holidays
+    {
+        public string HolidayManage { get; set; } = string.Empty;
+      
+        public string HolidayHrManage { get; set; } = string.Empty;
 
     }
     public class CandidateScreenings
