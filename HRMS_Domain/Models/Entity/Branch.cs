@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 
 namespace HRMS_Domain.Models.Entity;
 
@@ -17,7 +18,7 @@ public partial class Branch
 
     public int? EditedBy { get; set; }
 
-    public DateTime? CreatedAt { get; set; }
+    public DateTime CreatedAt { get; set; }
 
     public DateTime? EditedAt { get; set; }
 
@@ -26,7 +27,7 @@ public partial class Branch
     public virtual ICollection<AssignShift> AssignShifts { get; set; } = new List<AssignShift>();
 
     public virtual ICollection<AttendancePolicy> AttendancePolicies { get; set; } = new List<AttendancePolicy>();
-
+    [JsonIgnore]
     public virtual ICollection<BranchAddress> BranchAddresses { get; set; } = new List<BranchAddress>();
 
     public virtual Company Company { get; set; } = null!;

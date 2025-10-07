@@ -43,8 +43,14 @@ namespace HRMS_Infrastructure.Repository.CompanyRepo
 
         public async Task<bool> CompanyExists(string companyName, CancellationToken cancellationToken = default)
         {
+            if (string.IsNullOrWhiteSpace(companyName))
+                return false;
+
+            companyName = companyName.Trim().ToLower();
+
             return await _context.Companies
-                .AnyAsync(c => c.Name.ToLower() == companyName.ToLower() && c.IsActive == true, cancellationToken);
+                .AsNoTracking()
+                .AnyAsync(c => c.IsActive == true && c.Name.Trim().ToLower() == companyName, cancellationToken);
         }
 
         public async Task<Company?> GetCompanyById(Guid companyId, CancellationToken cancellationToken = default)
