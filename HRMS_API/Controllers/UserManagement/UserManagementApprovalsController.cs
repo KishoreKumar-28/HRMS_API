@@ -59,12 +59,12 @@ namespace HRMS_API.Controllers.Approvals
                 await _permissionValidator.ValidateUserManagementAdmin(userId, ct);
                 await _approvalService.UpdateChecklistStatusAsync(request, userId, ct);
                 Guid comId= _user.CompanyId();
-                var record = _masterService.GetApproveCheckListsAsync((short)request.ChecklistId, null, comId);
+                //var record = _masterService.GetApproveCheckListsAsync((short)request.ChecklistId, null, comId);
                 return Ok(new
                 {
                     Success = true,
                     Message = true
-                        ? $"Checklist {record.Result.Items.FirstOrDefault().CheckListName} record {request.RecordIds.Count()} updated successfully."
+                        ? $"All records ({request.RecordIds.Count()}) updated successfully."
                         : "No changes were applied."
                 });
             }
