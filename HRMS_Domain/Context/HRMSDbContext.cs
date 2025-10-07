@@ -1717,6 +1717,7 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_IdentificationDetails_User");
         });
+
         modelBuilder.Entity<Interview>(entity =>
         {
             entity.HasKey(e => e.InterviewId).HasName("Interview_pkey");
@@ -2181,6 +2182,11 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.ReportingHeadStatus).WithMany(p => p.MobileBillReimbursementReportingHeadStatuses)
                 .HasForeignKey(d => d.ReportingHeadStatusId)
                 .HasConstraintName("fk_reportinghead_statusid");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.MobileBillReimbursementStatuses)
+                .HasForeignKey(d => d.StatusId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_reimbursement_status");
 
             entity.HasOne(d => d.User).WithMany(p => p.MobileBillReimbursementUsers)
                 .HasForeignKey(d => d.UserId)

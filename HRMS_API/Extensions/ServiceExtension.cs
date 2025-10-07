@@ -119,6 +119,9 @@ using Microsoft.AspNetCore.Authorization;
 using HRMS_Infrastructure.Interfaces.EmployeeOffboard;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using HRMS_Application.Interfaces.Approvals;
+using HRMS_Application.Services.Approvals;
+using HRMS_Infrastructure.Repositories.Reimbursement;
 
 namespace HRMS_API.Extensions
 {
@@ -221,6 +224,11 @@ namespace HRMS_API.Extensions
             services.AddScoped<IReimbursementService, ReimbursementService>(); 
             services.AddScoped<IReimbursementApprovalRepository, ReimbursementApprovalRepository>();
             services.AddScoped<IReimbursementApprovalService, ReimbursementApprovalService>();
+            services.AddScoped<IMobileBillReimbursementRepository, MobileBillReimbursementRepository>();
+            services.AddScoped<IMobileBillReimbursementService, MobileBillReimbursementService>();
+
+
+
             services.AddScoped<ILeaveManagerService, LeaveManagerService>();
             services.AddScoped<IMRFRepo, MrfMasterRepository>();
             services.AddScoped<IMRFService, MRFService>();
