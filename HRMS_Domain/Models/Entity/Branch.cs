@@ -23,6 +23,8 @@ public partial class Branch
 
     public long? ReasonId { get; set; }
 
+    public virtual ICollection<AssignShift> AssignShifts { get; set; } = new List<AssignShift>();
+
     public virtual ICollection<AttendancePolicy> AttendancePolicies { get; set; } = new List<AttendancePolicy>();
 
     public virtual ICollection<BranchAddress> BranchAddresses { get; set; } = new List<BranchAddress>();

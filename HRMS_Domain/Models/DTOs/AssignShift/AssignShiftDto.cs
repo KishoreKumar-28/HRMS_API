@@ -3,8 +3,6 @@ using System.ComponentModel.DataAnnotations;
 
 public class AssignShiftDto
 {
-    public int AssignShiftId { get; set; }
-
     [Required]
     public int UserId { get; set; }
 

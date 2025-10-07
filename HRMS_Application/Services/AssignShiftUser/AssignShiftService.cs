@@ -32,7 +32,6 @@ namespace HRMS_Application.Services.AssignShiftUser
             if (fromDate > toDate)
                 throw new ArgumentException("FromDate must be earlier than or equal to ToDate.");
 
-            // Query directly from DbContext instead of repo
             var existingShifts = await _context.AssignShifts
                 .Where(s => s.UserId == dto.UserId && s.IsActive)
                 .ToListAsync(cancellationToken);
@@ -263,7 +262,6 @@ namespace HRMS_Application.Services.AssignShiftUser
 
         public async Task<IEnumerable<AssignShiftDto>> GetAssignShifts(int? assignShiftId = null, CancellationToken cancellationToken = default)
         {
-            // Query directly from context
             var query = _context.AssignShifts.AsQueryable();
 
             if (assignShiftId.HasValue)
@@ -273,11 +271,10 @@ namespace HRMS_Application.Services.AssignShiftUser
 
             return entities.Select(a => new AssignShiftDto
             {
-                AssignShiftId = a.AssignShiftId,
                 UserId = a.UserId,
                 ShiftId = a.ShiftId,
                 FromDate = a.ShiftDate,
-                ToDate = a.ShiftDate  // Since each AssignShift is for a single date, FromDate and ToDate are the same here
+                ToDate = a.ShiftDate 
             }).ToList();
         }
 

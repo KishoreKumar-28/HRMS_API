@@ -2,10 +2,13 @@
 using HRMS_Domain.Models.DTOs.AssignShift;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
+using HRMS_Domain.Configuration;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using OfficeOpenXml;
+using System.Security;
 
 namespace HRMS_API.Controllers.AssignShiftController
 {
@@ -16,18 +19,19 @@ namespace HRMS_API.Controllers.AssignShiftController
     {
         private readonly IAssignShiftService _service;
         private readonly CurrentUserAccessor _user;
+        private readonly PermissionSettings _permissions;
 
-        public AssignShiftController(IAssignShiftService service, CurrentUserAccessor user)
+        public AssignShiftController(
+            IAssignShiftService service,
+            CurrentUserAccessor user,
+            IOptions<PermissionSettings> permissionSettings)
         {
             _service = service;
             _user = user;
+            _permissions = permissionSettings.Value;
         }
 
         [HttpPost]
-        [ProducesResponseType(StatusCodes.Status201Created)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Add([FromBody] AssignShiftDto dto, CancellationToken cancellationToken = default)
         {
             if (dto == null)
@@ -36,6 +40,9 @@ namespace HRMS_API.Controllers.AssignShiftController
             var userId = _user.UserIdInt();
             if (userId <= 0)
                 return Unauthorized("Invalid user.");
+
+            if (!await _user.HasPermissionAsync(userId, _permissions.UserManagement.ManageHr, cancellationToken))
+                throw new SecurityException("You do not have permission to assign shifts.");
 
             dto.FromDate = dto.FromDate.ToUniversalTime().Date;
             dto.ToDate = dto.ToDate.ToUniversalTime().Date;
@@ -64,12 +71,6 @@ namespace HRMS_API.Controllers.AssignShiftController
         }
 
         [HttpPut]
-        [Authorize(Roles = "HR Manager")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Update([FromBody] UpdateAssignShiftDto dto, CancellationToken cancellationToken = default)
         {
             var userId = _user.UserIdInt();
@@ -78,6 +79,10 @@ namespace HRMS_API.Controllers.AssignShiftController
 
             if (dto == null || dto.UserId <= 0 || dto.ShiftId <= 0 || dto.ShiftDate == default)
                 return BadRequest("Invalid input.");
+
+            // Permission check
+            if (!await _user.HasPermissionAsync(userId, _permissions.UserManagement.ManageHr, cancellationToken))
+                throw new SecurityException("You do not have permission to update shifts.");
 
             try
             {
@@ -97,10 +102,16 @@ namespace HRMS_API.Controllers.AssignShiftController
         }
 
         [HttpGet]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Get([FromQuery] int? assignShiftId, CancellationToken cancellationToken = default)
         {
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+                return Unauthorized("Invalid user.");
+
+            // Permission check (ViewUsers permission required)
+            if (!await _user.HasPermissionAsync(userId, _permissions.UserManagement.ViewUsers, cancellationToken))
+                throw new SecurityException("You do not have permission to view assigned shifts.");
+
             try
             {
                 var data = await _service.GetAssignShifts(assignShiftId, cancellationToken);
@@ -120,11 +131,6 @@ namespace HRMS_API.Controllers.AssignShiftController
         }
 
         [HttpDelete]
-        [Authorize(Roles = "HR Manager")]
-        [ProducesResponseType(StatusCodes.Status204NoContent)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Delete([FromQuery] int assignShiftId, CancellationToken cancellationToken = default)
         {
             if (assignShiftId <= 0)
@@ -133,6 +139,10 @@ namespace HRMS_API.Controllers.AssignShiftController
             var userId = _user.UserIdInt();
             if (userId <= 0)
                 return Unauthorized("Invalid user.");
+
+            // Permission check
+            if (!await _user.HasPermissionAsync(userId, _permissions.UserManagement.ManageHr, cancellationToken))
+                throw new SecurityException("You do not have permission to delete shifts.");
 
             try
             {
@@ -147,10 +157,6 @@ namespace HRMS_API.Controllers.AssignShiftController
         }
 
         [HttpPost("upload-excel")]
-        [Authorize(Roles = "HR Manager")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UploadExcel([FromForm] UploadExcelDto uploadDto, CancellationToken cancellationToken = default)
         {
             if (uploadDto.File == null || uploadDto.File.Length == 0)
@@ -159,6 +165,10 @@ namespace HRMS_API.Controllers.AssignShiftController
             var userId = _user.UserIdInt();
             if (userId <= 0)
                 return Unauthorized("Invalid user.");
+
+            // Permission check
+            if (!await _user.HasPermissionAsync(userId, _permissions.UserManagement.ManageHr, cancellationToken))
+                throw new SecurityException("You do not have permission to upload shifts.");
 
             try
             {
@@ -183,6 +193,5 @@ namespace HRMS_API.Controllers.AssignShiftController
                 return StatusCode(StatusCodes.Status500InternalServerError, "Error processing Excel file.");
             }
         }
-
     }
 }
