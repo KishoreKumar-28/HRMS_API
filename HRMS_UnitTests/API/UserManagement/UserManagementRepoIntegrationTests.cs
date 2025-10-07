@@ -2,7 +2,6 @@
 using HRMS_Application.Services.UserManagement;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.UserManagement;
-using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Infrastructure.Repository.Audit;
 using HRMS_Infrastructure.Repository.UserManagement;
@@ -73,8 +72,7 @@ namespace HRMS_UnitTests.Application.UserManagement
             var medicalRepo = new MedicalDataRepo(_dbContext);
             var fakeHttpContext = new FakeHttpContextAccessor(7, "Muralitharan", "Admin");
             var currentUser = new CurrentUserAccessor(fakeHttpContext, _dbContext);
-            var prevEmployment=new PreviousEmploymentRepo(_dbContext);
-            _userManagementService = new UserManagementService(userRepo, auditRepo, currentUser, personalRepo, drivingRepo, medicalRepo, passportRepo, prevEmployment);
+            _userManagementService = new UserManagementService(userRepo, auditRepo, currentUser, personalRepo, drivingRepo, medicalRepo, passportRepo);
         }
 
         private async Task LogResult(

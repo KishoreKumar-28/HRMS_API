@@ -64,6 +64,29 @@ namespace HRMS_Application.Services.UserManagement
                 );
             }
         }
+
+        public static void ValidateUserInputDtoDetails(UserUpdateInDto dto)
+        {
+            if (dto == null)
+                throw new ArgumentNullException(nameof(dto), "Invalid user data.");
+
+            var invalidParams = new List<string>();
+            if (dto.RoleId <= 0) invalidParams.Add(nameof(dto.RoleId));
+            if (dto.BranchId <= 0) invalidParams.Add(nameof(dto.BranchId));
+            if (dto.DepartmentId <= 0) invalidParams.Add(nameof(dto.DepartmentId));
+            if (dto.TeamId <= 0) invalidParams.Add(nameof(dto.TeamId));
+            //if (dto.WeekScheduleId <= 0) invalidParams.Add(nameof(dto.WeekScheduleId));
+            if (dto.ShiftId <= 0) invalidParams.Add(nameof(dto.ShiftId));
+            if (dto.DesignationId <= 0) invalidParams.Add(nameof(dto.DesignationId));
+            if (dto.ReportingTo <= 0) invalidParams.Add(nameof(dto.ReportingTo));
+
+            if (invalidParams.Any())
+            {
+                throw new ArgumentException(
+                    $"{string.Join(", ", invalidParams)} must be greater than zero."
+                );
+            }
+        }
         public async Task<IEnumerable<UserDto>> GetUserListAsync(Guid? companyId,
      int? branchId, int? userId, string? userName,
      int? departmentId, int? teamId, int? reportingToId,
@@ -212,7 +235,7 @@ namespace HRMS_Application.Services.UserManagement
             return true;
         }
 
-        public async Task<bool> UpdateUserAsync(UserInDto dto, CancellationToken ct)
+        public async Task<bool> UpdateUserAsync(UserUpdateInDto dto, CancellationToken ct)
         {
             ValidateUserInputDtoDetails(dto);
             dto.EditedBy = _currentUser.UserIdInt();
@@ -238,10 +261,6 @@ namespace HRMS_Application.Services.UserManagement
             user.UserName = normalizedUserName;
             user.Email = normalizedEmail;
             user.EmployeeCode = normalizedEmployeeCode;
-            //if (!string.IsNullOrWhiteSpace(dto.Password))
-            //{
-            //    user.Password = BCrypt.Net.BCrypt.HashPassword(dto.Password);
-            //}
             user.CompanyId = dto.CompanyId;
             user.RoleId = dto.RoleId;
             user.BranchId = dto.BranchId;
