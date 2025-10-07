@@ -25,21 +25,31 @@ namespace HRMS_API.Controllers.Talent_Acquistion
 
         [HttpGet("get-all")]
         public async Task<IActionResult> GetAllocations(
-            int? mrfId = null,
-            int? allocatedTo = null,
-            bool? isActive = null,
-            int pageNo = 1,
-            int pageSize = 10,
-            CancellationToken ct = default)
+      int? allocationId = null,  // New filter
+      int? mrfId = null,
+      int? allocatedTo = null,
+      bool? isActive = null,
+      int pageNo = 1,
+      int pageSize = 10,
+      CancellationToken ct = default)
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
+            if (_user.CompanyId() == Guid.Empty)
+                return Unauthorized("Invalid or missing Company ID in token.");
+
+
             if (!await _user.HasPermissionAsync(loggedInUserId, _options.HRAllocations.AllocationView, ct))
                 throw new SecurityException("You do not have permission.");
-            var result = await _service.GetAllocationListAsync(pageNo, pageSize, mrfId, allocatedTo, isActive, ct);
+
+            var result = await _service.GetAllocationListAsync(
+                _user.CompanyId(), pageNo, pageSize, allocationId, mrfId, allocatedTo, isActive, ct);
+
             return Ok(result);
         }
+
+
 
         [HttpPost("create")]
         public async Task<IActionResult> Create([FromBody] HrallocationInDto dto, CancellationToken ct)
@@ -48,6 +58,7 @@ namespace HRMS_API.Controllers.Talent_Acquistion
                 return Unauthorized("Invalid user information in token.");
             if (!await _user.HasPermissionAsync(loggedInUserId, _options.HRAllocations.AllocationManage, ct))
                 throw new SecurityException("You do not have permission.");
+
             var result = await _service.CreateAllocationAsync(dto, loggedInUserId, ct);
             return result ? Ok("HR Allocation created successfully.") : StatusCode(500, "Failed to create HR Allocation.");
         }

@@ -195,12 +195,12 @@ namespace HRMS_Application.Services.AssignShiftUser
 
                 for (int row = 2; row <= rowCount; row++)
                 {
-                    var userName = worksheet.Cells[row, 1].Text?.Trim();
+                    var employeeCode = worksheet.Cells[row, 1].Text?.Trim();
                     var shiftName = worksheet.Cells[row, 2].Text?.Trim();
                     var fromDateText = worksheet.Cells[row, 3].Text?.Trim();
                     var toDateText = worksheet.Cells[row, 4].Text?.Trim();
 
-                    if (string.IsNullOrWhiteSpace(userName) || string.IsNullOrWhiteSpace(shiftName))
+                    if (string.IsNullOrWhiteSpace(employeeCode) || string.IsNullOrWhiteSpace(shiftName))
                         continue;
 
                     if (!DateTime.TryParse(fromDateText, out DateTime fromDate) ||
@@ -209,7 +209,7 @@ namespace HRMS_Application.Services.AssignShiftUser
 
                     excelDtos.Add(new AssignShiftExcelDto
                     {
-                        UserName = userName,
+                        EmployeeCode = employeeCode,
                         ShiftName = shiftName,
                         FromDate = fromDate,
                         ToDate = toDate
@@ -221,12 +221,15 @@ namespace HRMS_Application.Services.AssignShiftUser
                 throw new InvalidOperationException("No valid data found in Excel.");
 
             var users = await _context.Users
-                .Where(u => u.IsActive==true)
-                .ToDictionaryAsync(u => u.UserName.Trim().ToLower(), u => u.UserId, cancellationToken);
+            .Where(u => u.IsActive == true && !string.IsNullOrWhiteSpace(u.EmployeeCode))
+            .GroupBy(u => u.EmployeeCode.Trim().ToLower())
+            .ToDictionaryAsync(g => g.Key, g => g.First().UserId, cancellationToken);
+
 
             var shifts = await _context.Shifts
                 .Where(s => s.IsActive)
-                .ToDictionaryAsync(s => s.ShiftName.Trim().ToLower(), s => s.ShiftId, cancellationToken);
+                .GroupBy(s => s.ShiftName.Trim().ToLower())
+                .ToDictionaryAsync(g => g.Key, g => g.First().ShiftId, cancellationToken);
 
             var existingAssignments = await _context.AssignShifts
                 .Where(s => s.IsActive)
@@ -237,7 +240,7 @@ namespace HRMS_Application.Services.AssignShiftUser
 
             foreach (var dtoRow in excelDtos)
             {
-                if (!users.TryGetValue(dtoRow.UserName.Trim().ToLower(), out int userId) ||
+                if (!users.TryGetValue(dtoRow.EmployeeCode.Trim().ToLower(), out int userId) ||
                     !shifts.TryGetValue(dtoRow.ShiftName.Trim().ToLower(), out short shiftId))
                     continue;
 
@@ -295,5 +298,6 @@ namespace HRMS_Application.Services.AssignShiftUser
                 await _context.SaveChangesAsync(cancellationToken);
             }
         }
+
     }
 }

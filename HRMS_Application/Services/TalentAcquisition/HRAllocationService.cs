@@ -1,9 +1,12 @@
 ﻿using HRMS_Application.Interfaces.TalentAcquisition;
+using HRMS_Domain.Models.DTOs.Auth;
 using HRMS_Domain.Models.DTOs.TalentAcquisition;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.TalentAcquisition;
+using Microsoft.Extensions.Options;
 using System.Text.Json;
 
 namespace HRMS_Application.Services.TalentAcquisition
@@ -12,23 +15,27 @@ namespace HRMS_Application.Services.TalentAcquisition
     {
         private readonly IHRAllocationRepo _repo;
         private readonly IAuditRepository _auditRepository;
+        private readonly CurrentUserAccessor _user;
 
-        public HRAllocationService(IHRAllocationRepo repo, IAuditRepository auditRepository)
+        public HRAllocationService(IHRAllocationRepo repo, IAuditRepository auditRepository, IOptions<PasswordResetOptions> resetOpt, CurrentUserAccessor user)
         {
             _repo = repo;
             _auditRepository = auditRepository;
+            _user = user;
         }
 
         public async Task<PagedResult<HrallocationDto>> GetAllocationListAsync(
-            int pageNo = 1,
-            int pageSize = 10,
-            int? mrfId = null,
-            int? allocatedTo = null,
-            bool? isActive = null,
-            CancellationToken ct = default)
+        Guid companyId,             // Company filter
+        int pageNo = 1,
+        int pageSize = 10,
+        int? allocationId = null,   // New filter
+        int? mrfId = null,
+        int? allocatedTo = null,
+        bool? isActive = null,
+        CancellationToken ct = default)
         {
             var (allocations, totalCount) = await _repo.GetAllocationListAsync(
-                mrfId, allocatedTo, isActive, pageNo, pageSize, ct);
+                companyId, allocationId, mrfId, allocatedTo, isActive, pageNo, pageSize, ct);
 
             var result = allocations.Select(h => new HrallocationDto
             {
@@ -54,12 +61,14 @@ namespace HRMS_Application.Services.TalentAcquisition
             };
         }
 
+
         public async Task<bool> CreateAllocationAsync(HrallocationInDto dto, int loggedInUserId, CancellationToken ct = default)
         {
             var entity = new Hrallocation
             {
                 Mrfid = dto.Mrfid,
                 AllocatedTo = dto.AllocatedTo,
+                CompanyId = _user.CompanyId(),
                 CreatedBy = loggedInUserId,
                 CreatedAt = DateTime.UtcNow,
                 IsActive = dto.IsActive ?? true

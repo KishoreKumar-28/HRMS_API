@@ -20,7 +20,7 @@ public class AssignShiftDto
 }
 public class AssignShiftExcelDto
 {
-    public string UserName { get; set; }
+    public string EmployeeCode { get; set; }
     public string ShiftName { get; set; }
     public DateTime FromDate { get; set; }
     public DateTime ToDate { get; set; }
