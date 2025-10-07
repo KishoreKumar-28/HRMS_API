@@ -25,6 +25,10 @@ public partial class Status
 
     public virtual ICollection<CoreSkill> CoreSkills { get; set; } = new List<CoreSkill>();
 
+    public virtual ICollection<DataReimbursement> DataReimbursementFinanceStatuses { get; set; } = new List<DataReimbursement>();
+
+    public virtual ICollection<DataReimbursement> DataReimbursementStatuses { get; set; } = new List<DataReimbursement>();
+
     public virtual ICollection<EmployeeAchievement> EmployeeAchievements { get; set; } = new List<EmployeeAchievement>();
 
     public virtual ICollection<EmployeeBankInfo> EmployeeBankInfos { get; set; } = new List<EmployeeBankInfo>();

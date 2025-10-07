@@ -2,6 +2,7 @@
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.Events;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
