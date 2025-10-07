@@ -1,4 +1,5 @@
 ﻿using HRMS_Application.Interfaces.LeaveManagement;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
@@ -23,7 +24,7 @@ namespace HRMS_Application.Services.LeaveManagement
             {
                 throw new KeyNotFoundException("The specified employee type does not exist.");
             }
-            
+
             var leaveTypeExists = await _context.LeaveTypes.FindAsync(leavePolicyDto.LeaveTypeId);
             if (leaveTypeExists == null)
             {
@@ -35,6 +36,32 @@ namespace HRMS_Application.Services.LeaveManagement
             if (existingPolicy != null && existingPolicy.Any())
             {
                 throw new InvalidOperationException("A leave policy already exists for the given employee type and leave type.");
+            }
+
+            // Validation: If expiry type is 'Never', expiry period must be null
+            if (leavePolicyDto.ExpiryType == LeaveConstants.ToLeaveExpiryDisplayText(LeaveConstants.LeaveExpiry_Never))
+            {
+                leavePolicyDto.ExpiryPeriod = null;
+            }
+            else
+            {
+                if (!leavePolicyDto.ExpiryPeriod.HasValue || leavePolicyDto.ExpiryPeriod.Value <= 0)
+                {
+                    throw new Exception("Leave policy expiry period must be greater than 0 when expiry type is 'In Days'");
+                }
+            }
+
+            // Validation: If carry forward type is 'None', carry forward expiry must be null
+            if (leavePolicyDto.CarryForwardType == LeaveConstants.ToCarryForwardDisplayText(LeaveConstants.CarryForward_None))
+            {
+                leavePolicyDto.CarryForwardExpiry = null;
+            }
+            else
+            {
+                if (!leavePolicyDto.CarryForwardExpiry.HasValue || leavePolicyDto.CarryForwardExpiry.Value <= 0)
+                {
+                    throw new Exception("Carry forward expiry must be greater than 0 when carry forward type is not 'None'");
+                }
             }
 
             var createdEntity = await _repository.CreateLeavePolicyAsync(leavePolicyDto);
@@ -50,7 +77,7 @@ namespace HRMS_Application.Services.LeaveManagement
 
         public async Task<IEnumerable<LeavePolicyDto>> GetAllLeavePolicyAsync()
         {
-            var leavePolicies =  await _repository.GetAllLeavePolicyAsync();
+            var leavePolicies = await _repository.GetAllLeavePolicyAsync();
             leavePolicies = leavePolicies.OrderByDescending(x => x.CreatedAt);
 
             return leavePolicies;
@@ -82,6 +109,32 @@ namespace HRMS_Application.Services.LeaveManagement
             if (leaveTypeExists == null)
             {
                 throw new KeyNotFoundException("The specified leave type does not exist.");
+            }
+
+            // Validation: If expiry type is 'Never', expiry period must be null
+            if (leavePolicyDto.ExpiryType == LeaveConstants.ToLeaveExpiryDisplayText(LeaveConstants.LeaveExpiry_Never))
+            {
+                leavePolicyDto.ExpiryPeriod = null;
+            }
+            else
+            {
+                if (!leavePolicyDto.ExpiryPeriod.HasValue || leavePolicyDto.ExpiryPeriod.Value <= 0)
+                {
+                    throw new Exception("Leave policy expiry period must be greater than 0 when expiry type is 'In Days'");
+                }
+            }
+
+            // Validation: If carry forward type is 'None', carry forward expiry must be null
+            if (leavePolicyDto.CarryForwardType == LeaveConstants.ToCarryForwardDisplayText(LeaveConstants.CarryForward_None))
+            {
+                leavePolicyDto.CarryForwardExpiry = null;
+            }
+            else
+            {
+                if (!leavePolicyDto.CarryForwardExpiry.HasValue || leavePolicyDto.CarryForwardExpiry.Value <= 0)
+                {
+                    throw new Exception("Carry forward expiry must be greater than 0 when carry forward type is not 'None'");
+                }
             }
 
             var updatedEntity = await _repository.UpdateLeavePolicyAsync(leavePolicyDto);
