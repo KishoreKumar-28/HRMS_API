@@ -8,6 +8,6 @@ namespace HRMS_Application.Interfaces.UserManagement
 {
     public  interface IProfileCompletionService
     {
-        Task<int> GetProfileCompletionPercentageAsync(int userId, CancellationToken ct = default);
+        Task<object> GetProfileCompletionDetailsAsync(int userId, CancellationToken ct = default);
     }
 }

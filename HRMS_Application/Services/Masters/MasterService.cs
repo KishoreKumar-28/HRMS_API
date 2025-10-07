@@ -7,11 +7,13 @@ using HRMS_Domain.Utilities.Pagination;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.Masters;
+using HRMS_Infrastructure.Repository.Audit;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Transactions;
 using static HRMS_Infrastructure.Repository.Masters.MasterRepo;
@@ -469,18 +471,26 @@ namespace HRMS_Application.Services.Masters
             Guard.NotNull(stateName, nameof(stateName));
             Guard.Positive(userId, nameof(userId));
 
-            AppLogger.Info($"[Service] Creating State='{stateName}', By={userId}");
+            // Normalize input: trim and replace multiple spaces with a single space
+            var normalizedStateName = Regex.Replace(stateName.Trim(), @"\s+", " ");
 
-            var existingStates = await _masterRepository.GetStatesAsync(null, stateName, ct);
-            if (existingStates.Any(s => s.StateName.Equals(stateName, StringComparison.OrdinalIgnoreCase)))
+            AppLogger.Info($"[Service] Creating State='{normalizedStateName}', By={userId}");
+
+            // Fetch all states and check for duplicates ignoring case and spaces
+            var existingStates = await _masterRepository.GetStatesAsync(null, null, ct);
+            if (existingStates.Any(s =>
+                string.Equals(
+                    Regex.Replace(s.StateName.Trim(), @"\s+", " "),
+                    normalizedStateName,
+                    StringComparison.OrdinalIgnoreCase)))
             {
-                AppLogger.Warn($"[Service] Duplicate State creation attempt. State='{stateName}'");
-                throw new InvalidOperationException($"State '{stateName}' already exists.");
+                AppLogger.Warn($"[Service] Duplicate State creation attempt. State='{normalizedStateName}' already exists.");
+                throw new InvalidOperationException($"State '{normalizedStateName}' already exists.");
             }
 
             var state = new State
             {
-                StateName = stateName,
+                StateName = normalizedStateName,
                 IsActive = true,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow
@@ -500,21 +510,31 @@ namespace HRMS_Application.Services.Masters
             state.ReasonId = auditId;
             await _masterRepository.UpdateStateAsync(state, ct);
 
-            AppLogger.Info($"[Service] State created successfully. StateId={state.StateId}, Name='{state.StateName}'");
+            AppLogger.Info($"[Service] State created successfully. StateId={state.StateId}, Name='{normalizedStateName}'");
         }
+
 
         public async Task<bool> UpdateStateAsync(short id, string stateName, int userId, CancellationToken ct = default)
         {
             Guard.Positive(id, nameof(id));
             Guard.NotNull(stateName, nameof(stateName));
 
-            AppLogger.Info($"[Service] Updating State Id={id}, NewName='{stateName}', By={userId}");
+            // Normalize name by trimming and collapsing multiple spaces
+            var normalizedStateName = Regex.Replace(stateName.Trim(), @"\s+", " ");
 
-            var existingStates = await _masterRepository.GetStatesAsync(null, stateName, ct);
-            if (existingStates.Any(s => s.StateId != id && s.StateName.Equals(stateName, StringComparison.OrdinalIgnoreCase)))
+            AppLogger.Info($"[Service] Updating State Id={id}, NewName='{normalizedStateName}', By={userId}");
+
+            // Check for duplicates (ignore spaces & case)
+            var existingStates = await _masterRepository.GetStatesAsync(null, normalizedStateName, ct);
+            if (existingStates.Any(s =>
+                s.StateId != id &&
+                string.Equals(
+                    Regex.Replace(s.StateName.Trim(), @"\s+", " "),
+                    normalizedStateName,
+                    StringComparison.OrdinalIgnoreCase)))
             {
-                AppLogger.Warn($"[Service] Duplicate State update attempt. State='{stateName}'");
-                throw new InvalidOperationException($"State '{stateName}' already exists.");
+                AppLogger.Warn($"[Service] Duplicate State update attempt. State='{normalizedStateName}'");
+                throw new InvalidOperationException($"State '{normalizedStateName}' already exists.");
             }
 
             var state = await _masterRepository.GetStateByIdAsync(id, ct);
@@ -526,7 +546,7 @@ namespace HRMS_Application.Services.Masters
 
             var oldValueJson = state;
 
-            state.StateName = stateName;
+            state.StateName = normalizedStateName;
             state.EditedBy = userId;
             state.EditedAt = DateTime.UtcNow;
 
@@ -546,10 +566,11 @@ namespace HRMS_Application.Services.Masters
             state.ReasonId = auditId;
             await _masterRepository.UpdateStateAsync(state, ct);
 
-            AppLogger.Info($"[Service] State updated successfully. StateId={id}, NewName='{stateName}'");
+            AppLogger.Info($"[Service] State updated successfully. StateId={id}, NewName='{normalizedStateName}'");
 
             return true;
         }
+
 
         public async Task<bool> DeleteStateAsync(short id, int userId, CancellationToken ct = default)
         {
@@ -650,94 +671,113 @@ namespace HRMS_Application.Services.Masters
         }
 
 
-        public async Task AddCityAsync(string cityName, int userId, CancellationToken ct = default)
+  
+      public async Task AddCityAsync(string cityName, int userId, CancellationToken ct = default)
+      {
+        Guard.NotNull(cityName, nameof(cityName));
+        Guard.Positive(userId, nameof(userId));
+
+        // Normalize input (remove extra spaces and trim)
+        var normalizedCityName = Regex.Replace(cityName.Trim(), @"\s+", " ");
+
+        AppLogger.Info($"[Service] Creating City='{normalizedCityName}', By={userId}");
+
+        // Get all existing cities and compare normalized names
+        var existingCities = await _masterRepository.GetCitiesAsync(null, null, ct);
+        if (existingCities.Any(c =>
+            string.Equals(
+                Regex.Replace(c.CityName.Trim(), @"\s+", " "),
+                normalizedCityName,
+                StringComparison.OrdinalIgnoreCase)))
         {
-            Guard.NotNull(cityName, nameof(cityName));
-            Guard.Positive(userId, nameof(userId));
-
-            AppLogger.Info($"[Service] Creating City='{cityName}', By={userId}");
-
-            var existingCities = await _masterRepository.GetCitiesAsync(null, cityName, ct);
-            if (existingCities.Any(c => c.CityName.Equals(cityName, StringComparison.OrdinalIgnoreCase)))
-            {
-                AppLogger.Warn($"[Service] Duplicate City creation attempt. City='{cityName}'");
-                throw new InvalidOperationException($"City '{cityName}' already exists.");
-            }
-
-            var city = new City
-            {
-                CityName = cityName,
-                IsActive = true,
-                CreatedBy = userId,
-                CreatedAt = DateTime.UtcNow
-            };
-
-            city = await _masterRepository.AddCityAsync(city, ct);
-
-            var auditId = await _auditRepository.AddAsync(
-                nameof(City),
-                city.CityId.ToString(),
-                null,
-                city,
-                "City Created",
-                userId,
-                ct);
-
-            city.ReasonId = auditId;
-            await _masterRepository.UpdateCityAsync(city, ct);
-
-            AppLogger.Info($"[Service] City created successfully. CityId={city.CityId}");
+            AppLogger.Warn($"[Service] Duplicate City creation attempt. City='{normalizedCityName}'");
+            throw new InvalidOperationException($"City '{normalizedCityName}' already exists.");
         }
 
-        public async Task<bool> UpdateCityAsync(short id, string cityName, int userId, CancellationToken ct = default)
+        var city = new City
         {
-            Guard.Positive(id, nameof(id));
-            Guard.NotNull(cityName, nameof(cityName));
+            CityName = normalizedCityName,
+            IsActive = true,
+            CreatedBy = userId,
+            CreatedAt = DateTime.UtcNow
+        };
 
-            AppLogger.Info($"[Service] Updating City Id={id}, NewName='{cityName}', By={userId}");
+        city = await _masterRepository.AddCityAsync(city, ct);
 
-            var existingCities = await _masterRepository.GetCitiesAsync(null, cityName, ct);
-            if (existingCities.Any(c => c.CityId != id && c.CityName.Equals(cityName, StringComparison.OrdinalIgnoreCase)))
-            {
-                AppLogger.Warn($"[Service] Duplicate City update attempt. City='{cityName}'");
-                throw new InvalidOperationException($"City '{cityName}' already exists.");
-            }
+        var auditId = await _auditRepository.AddAsync(
+            nameof(City),
+            city.CityId.ToString(),
+            null,
+            city,
+            "City Created",
+            userId,
+            ct);
 
-            var city = await _masterRepository.GetCityByIdAsync(id, ct);
-            if (city == null)
-            {
-                AppLogger.Error($"[Service] City not found for update. Id={id}");
-                throw new InvalidOperationException($"City with Id {id} not found for update.");
-            }
+        city.ReasonId = auditId;
+        await _masterRepository.UpdateCityAsync(city, ct);
 
-            var oldValueJson = city;
+        AppLogger.Info($"[Service] City created successfully. CityId={city.CityId}, Name='{normalizedCityName}'");
+    }
 
-            city.CityName = cityName;
-            city.EditedBy = userId;
-            city.EditedAt = DateTime.UtcNow;
+    public async Task<bool> UpdateCityAsync(short id, string cityName, int userId, CancellationToken ct = default)
+    {
+        Guard.Positive(id, nameof(id));
+        Guard.NotNull(cityName, nameof(cityName));
 
-            await _masterRepository.UpdateCityAsync(city, ct);
+        // Normalize input (remove extra spaces and trim)
+        var normalizedCityName = Regex.Replace(cityName.Trim(), @"\s+", " ");
 
-            var newValueJson = city;
+        AppLogger.Info($"[Service] Updating City Id={id}, NewName='{normalizedCityName}', By={userId}");
 
-            var auditId = await _auditRepository.AddAsync(
-                nameof(City),
-                city.CityId.ToString(),
-                oldValueJson,
-                newValueJson,
-                "City Updated",
-                userId,
-                ct);
-
-            city.ReasonId = auditId;
-            await _masterRepository.UpdateCityAsync(city, ct);
-
-            AppLogger.Info($"[Service] City updated successfully. CityId={id}");
-
-            return true;
+        // Get all cities and check for duplicates ignoring spaces & case
+        var existingCities = await _masterRepository.GetCitiesAsync(null, null, ct);
+        if (existingCities.Any(c =>
+            c.CityId != id &&
+            string.Equals(
+                Regex.Replace(c.CityName.Trim(), @"\s+", " "),
+                normalizedCityName,
+                StringComparison.OrdinalIgnoreCase)))
+        {
+            AppLogger.Warn($"[Service] Duplicate City update attempt. City='{normalizedCityName}'");
+            throw new InvalidOperationException($"City '{normalizedCityName}' already exists.");
         }
 
-        public async Task<bool> DeleteCityAsync(short id, int userId, CancellationToken ct = default)
+        var city = await _masterRepository.GetCityByIdAsync(id, ct);
+        if (city == null)
+        {
+            AppLogger.Error($"[Service] City not found for update. Id={id}");
+            throw new InvalidOperationException($"City with Id {id} not found for update.");
+        }
+
+        var oldValueJson = city;
+
+        city.CityName = normalizedCityName;
+        city.EditedBy = userId;
+        city.EditedAt = DateTime.UtcNow;
+
+        await _masterRepository.UpdateCityAsync(city, ct);
+
+        var newValueJson = city;
+
+        var auditId = await _auditRepository.AddAsync(
+            nameof(City),
+            city.CityId.ToString(),
+            oldValueJson,
+            newValueJson,
+            "City Updated",
+            userId,
+            ct);
+
+        city.ReasonId = auditId;
+        await _masterRepository.UpdateCityAsync(city, ct);
+
+        AppLogger.Info($"[Service] City updated successfully. CityId={id}, NewName='{normalizedCityName}'");
+
+        return true;
+    }
+
+
+    public async Task<bool> DeleteCityAsync(short id, int userId, CancellationToken ct = default)
         {
             Guard.Positive(id, nameof(id));
 
@@ -840,100 +880,114 @@ namespace HRMS_Application.Services.Masters
 
 
 
-        public async Task AddDepartmentAsync(Guid companyId, string departmentName, int userId, CancellationToken ct = default)
+     
+    public async Task AddDepartmentAsync(Guid companyId, string departmentName, int userId, CancellationToken ct = default)
+    {
+        Guard.NotNull(departmentName, nameof(departmentName));
+        Guard.Positive(userId, nameof(userId));
+
+        // Normalize input
+        var normalizedDepartmentName = Regex.Replace(departmentName.Trim(), @"\s+", " ");
+
+        AppLogger.Info($"[Service] Creating Department='{normalizedDepartmentName}', CompanyId={companyId}, By={userId}");
+
+        var existingDepartments = await _masterRepository.GetDepartmentsAsync(null, null, ct);
+        if (existingDepartments.Any(d =>
+            d.CompanyId == companyId &&
+            string.Equals(
+                Regex.Replace(d.DepartmentName.Trim(), @"\s+", " "),
+                normalizedDepartmentName,
+                StringComparison.OrdinalIgnoreCase)))
         {
-            Guard.NotNull(departmentName, nameof(departmentName));
-            Guard.Positive(userId, nameof(userId));
-
-            AppLogger.Info($"[Service] Creating Department='{departmentName}', CompanyId={companyId}, By={userId}");
-
-            var existingDepartments = await _masterRepository.GetDepartmentsAsync(null, departmentName, ct);
-            if (existingDepartments.Any(d =>
-                d.CompanyId == companyId &&
-                d.DepartmentName.Equals(departmentName, StringComparison.OrdinalIgnoreCase)))
-            {
-                AppLogger.Warn($"[Service] Duplicate Department creation attempt. Department='{departmentName}', CompanyId={companyId}");
-                throw new InvalidOperationException($"Department '{departmentName}' already exists for this company.");
-            }
-
-            var department = new Department
-            {
-                DepartmentName = departmentName,
-                CompanyId = companyId,
-                IsActive = true,
-                CreatedBy = userId,
-                CreatedAt = DateTime.UtcNow
-            };
-
-            department = await _masterRepository.AddDepartmentAsync(department, ct);
-
-            var auditId = await _auditRepository.AddAsync(
-                nameof(Department),
-                department.DepartmentId.ToString(),
-                null,
-                department,
-                "Department Created",
-                userId,
-                ct);
-
-            department.ReasonId = auditId;
-            await _masterRepository.UpdateDepartmentAsync(department, ct);
-
-            AppLogger.Info($"[Service] Department created successfully. DepartmentId={department.DepartmentId}, CompanyId={companyId}");
+            AppLogger.Warn($"[Service] Duplicate Department creation attempt. Department='{normalizedDepartmentName}', CompanyId={companyId}");
+            throw new InvalidOperationException($"Department '{normalizedDepartmentName}' already exists for this company.");
         }
 
-        public async Task<bool> UpdateDepartmentAsync(Guid companyId, short id, string departmentName, int userId, CancellationToken ct = default)
+        var department = new Department
         {
-            Guard.Positive(id, nameof(id));
-            Guard.NotNull(departmentName, nameof(departmentName));
+            DepartmentName = normalizedDepartmentName,
+            CompanyId = companyId,
+            IsActive = true,
+            CreatedBy = userId,
+            CreatedAt = DateTime.UtcNow
+        };
 
-            AppLogger.Info($"[Service] Updating Department Id={id}, NewName='{departmentName}', CompanyId={companyId}, By={userId}");
+        department = await _masterRepository.AddDepartmentAsync(department, ct);
 
-            var department = await _masterRepository.GetDepartmentByIdAsync(id, ct);
-            if (department == null || department.CompanyId != companyId)
-            {
-                AppLogger.Error($"[Service] Department not found or mismatch for update. Id={id}, CompanyId={companyId}");
-                throw new InvalidOperationException($"Department with Id {id} not found for this company.");
-            }
+        var auditId = await _auditRepository.AddAsync(
+            nameof(Department),
+            department.DepartmentId.ToString(),
+            null,
+            department,
+            "Department Created",
+            userId,
+            ct);
 
-            var existingDepartments = await _masterRepository.GetDepartmentsAsync(null, departmentName, ct);
-            if (existingDepartments.Any(d =>
-                d.CompanyId == companyId &&
-                d.DepartmentId != id &&
-                d.DepartmentName.Equals(departmentName, StringComparison.OrdinalIgnoreCase)))
-            {
-                AppLogger.Warn($"[Service] Duplicate Department update attempt. Department='{departmentName}', CompanyId={companyId}");
-                throw new InvalidOperationException($"Department '{departmentName}' already exists for this company.");
-            }
+        department.ReasonId = auditId;
+        await _masterRepository.UpdateDepartmentAsync(department, ct);
 
-            var oldValueJson = department;
+        AppLogger.Info($"[Service] Department created successfully. DepartmentId={department.DepartmentId}, CompanyId={companyId}");
+    }
 
-            department.DepartmentName = departmentName;
-            department.EditedBy = userId;
-            department.EditedAt = DateTime.UtcNow;
+    public async Task<bool> UpdateDepartmentAsync(Guid companyId, short id, string departmentName, int userId, CancellationToken ct = default)
+    {
+        Guard.Positive(id, nameof(id));
+        Guard.NotNull(departmentName, nameof(departmentName));
 
-            await _masterRepository.UpdateDepartmentAsync(department, ct);
+        // Normalize input
+        var normalizedDepartmentName = Regex.Replace(departmentName.Trim(), @"\s+", " ");
 
-            var newValueJson = department;
+        AppLogger.Info($"[Service] Updating Department Id={id}, NewName='{normalizedDepartmentName}', CompanyId={companyId}, By={userId}");
 
-            var auditId = await _auditRepository.AddAsync(
-                nameof(Department),
-                department.DepartmentId.ToString(),
-                oldValueJson,
-                newValueJson,
-                "Department Updated",
-                userId,
-                ct);
-
-            department.ReasonId = auditId;
-            await _masterRepository.UpdateDepartmentAsync(department, ct);
-
-            AppLogger.Info($"[Service] Department updated successfully. DepartmentId={id}, CompanyId={companyId}");
-
-            return true;
+        var department = await _masterRepository.GetDepartmentByIdAsync(id, ct);
+        if (department == null || department.CompanyId != companyId)
+        {
+            AppLogger.Error($"[Service] Department not found or mismatch for update. Id={id}, CompanyId={companyId}");
+            throw new InvalidOperationException($"Department with Id {id} not found for this company.");
         }
 
-        public async Task<bool> DeleteDepartmentAsync(Guid companyId, short id, int userId, CancellationToken ct = default)
+        var existingDepartments = await _masterRepository.GetDepartmentsAsync(null, null, ct);
+        if (existingDepartments.Any(d =>
+            d.CompanyId == companyId &&
+            d.DepartmentId != id &&
+            string.Equals(
+                Regex.Replace(d.DepartmentName.Trim(), @"\s+", " "),
+                normalizedDepartmentName,
+                StringComparison.OrdinalIgnoreCase)))
+        {
+            AppLogger.Warn($"[Service] Duplicate Department update attempt. Department='{normalizedDepartmentName}', CompanyId={companyId}");
+            throw new InvalidOperationException($"Department '{normalizedDepartmentName}' already exists for this company.");
+        }
+
+        var oldValueJson = department;
+
+        department.DepartmentName = normalizedDepartmentName;
+        department.EditedBy = userId;
+        department.EditedAt = DateTime.UtcNow;
+
+        await _masterRepository.UpdateDepartmentAsync(department, ct);
+
+        var newValueJson = department;
+
+        var auditId = await _auditRepository.AddAsync(
+            nameof(Department),
+            department.DepartmentId.ToString(),
+            oldValueJson,
+            newValueJson,
+            "Department Updated",
+            userId,
+            ct);
+
+        department.ReasonId = auditId;
+        await _masterRepository.UpdateDepartmentAsync(department, ct);
+
+        AppLogger.Info($"[Service] Department updated successfully. DepartmentId={id}, CompanyId={companyId}");
+
+        return true;
+    }
+
+
+    public async Task<bool> DeleteDepartmentAsync(Guid companyId, short id, int userId, CancellationToken ct = default)
         {
             Guard.Positive(id, nameof(id));
 
@@ -1037,98 +1091,115 @@ namespace HRMS_Application.Services.Masters
         }
 
 
-        public async Task AddDesignationAsync(Guid companyId, string designationName, int userId, CancellationToken ct = default)
+
+
+public async Task AddDesignationAsync(Guid companyId, string designationName, int userId, CancellationToken ct = default)
+    {
+        Guard.NotNull(designationName, nameof(designationName));
+        Guard.Positive(userId, nameof(userId));
+
+        // Normalize the name: trim & collapse multiple spaces
+        var normalizedDesignationName = Regex.Replace(designationName.Trim(), @"\s+", " ");
+
+        AppLogger.Info($"[Service] Creating Designation='{normalizedDesignationName}', CompanyId={companyId}, By={userId}");
+
+        var existing = await _masterRepository.GetDesignationsAsync(null, null, ct);
+        if (existing.Any(d =>
+            d.CompanyId == companyId &&
+            string.Equals(
+                Regex.Replace(d.DesignationName.Trim(), @"\s+", " "),
+                normalizedDesignationName,
+                StringComparison.OrdinalIgnoreCase)))
         {
-            Guard.NotNull(designationName, nameof(designationName));
-            Guard.Positive(userId, nameof(userId));
-
-            AppLogger.Info($"[Service] Creating Designation='{designationName}', CompanyId={companyId}, By={userId}");
-
-            var existing = await _masterRepository.GetDesignationsAsync(null, designationName, ct);
-            if (existing.Any(d => d.CompanyId == companyId &&
-                                  d.DesignationName.Equals(designationName, StringComparison.OrdinalIgnoreCase)))
-            {
-                AppLogger.Warn($"[Service] Duplicate Designation creation attempt. Name='{designationName}', CompanyId={companyId}");
-                throw new InvalidOperationException($"Designation '{designationName}' already exists for this company.");
-            }
-
-            var designation = new Designation
-            {
-                DesignationName = designationName,
-                CompanyId = companyId,
-                IsActive = true,
-                CreatedBy = userId,
-                CreatedAt = DateTime.UtcNow
-            };
-
-            designation = await _masterRepository.AddDesignationAsync(designation, ct);
-
-            var auditId = await _auditRepository.AddAsync(
-                nameof(Designation),
-                designation.DesignationId.ToString(),
-                null,
-                designation,
-                "Designation Created",
-                userId,
-                ct);
-
-            designation.ReasonId = auditId;
-            await _masterRepository.UpdateDesignationAsync(designation, ct);
-
-            AppLogger.Info($"[Service] Designation created successfully. Id={designation.DesignationId}, CompanyId={companyId}");
+            AppLogger.Warn($"[Service] Duplicate Designation creation attempt. Name='{normalizedDesignationName}', CompanyId={companyId}");
+            throw new InvalidOperationException($"Designation '{normalizedDesignationName}' already exists for this company.");
         }
 
-        public async Task<bool> UpdateDesignationAsync(Guid companyId, short id, string designationName, int userId, CancellationToken ct = default)
+        var designation = new Designation
         {
-            Guard.Positive(id, nameof(id));
-            Guard.NotNull(designationName, nameof(designationName));
+            DesignationName = normalizedDesignationName,
+            CompanyId = companyId,
+            IsActive = true,
+            CreatedBy = userId,
+            CreatedAt = DateTime.UtcNow
+        };
 
-            AppLogger.Info($"[Service] Updating Designation Id={id}, NewName='{designationName}', CompanyId={companyId}, By={userId}");
+        designation = await _masterRepository.AddDesignationAsync(designation, ct);
 
-            var designation = await _masterRepository.GetDesignationByIdAsync(id, ct);
-            if (designation == null || designation.CompanyId != companyId)
-            {
-                AppLogger.Error($"[Service] Designation not found or mismatch for update. Id={id}, CompanyId={companyId}");
-                throw new InvalidOperationException($"Designation with Id {id} not found for this company.");
-            }
+        var auditId = await _auditRepository.AddAsync(
+            nameof(Designation),
+            designation.DesignationId.ToString(),
+            null,
+            designation,
+            "Designation Created",
+            userId,
+            ct);
 
-            var existing = await _masterRepository.GetDesignationsAsync(null, designationName, ct);
-            if (existing.Any(d => d.CompanyId == companyId &&
-                                  d.DesignationId != id &&
-                                  d.DesignationName.Equals(designationName, StringComparison.OrdinalIgnoreCase)))
-            {
-                AppLogger.Warn($"[Service] Duplicate Designation update attempt. Name='{designationName}', CompanyId={companyId}");
-                throw new InvalidOperationException($"Designation '{designationName}' already exists for this company.");
-            }
+        designation.ReasonId = auditId;
+        await _masterRepository.UpdateDesignationAsync(designation, ct);
 
-            var oldValueJson = designation;
+        AppLogger.Info($"[Service] Designation created successfully. Id={designation.DesignationId}, CompanyId={companyId}");
+    }
 
-            designation.DesignationName = designationName;
-            designation.EditedBy = userId;
-            designation.EditedAt = DateTime.UtcNow;
+    public async Task<bool> UpdateDesignationAsync(Guid companyId, short id, string designationName, int userId, CancellationToken ct = default)
+    {
+        Guard.Positive(id, nameof(id));
+        Guard.NotNull(designationName, nameof(designationName));
 
-            await _masterRepository.UpdateDesignationAsync(designation, ct);
+        // Normalize the name: trim & collapse multiple spaces
+        var normalizedDesignationName = Regex.Replace(designationName.Trim(), @"\s+", " ");
 
-            var newValueJson = designation;
+        AppLogger.Info($"[Service] Updating Designation Id={id}, NewName='{normalizedDesignationName}', CompanyId={companyId}, By={userId}");
 
-            var auditId = await _auditRepository.AddAsync(
-                nameof(Designation),
-                designation.DesignationId.ToString(),
-                oldValueJson,
-                newValueJson,
-                "Designation Updated",
-                userId,
-                ct);
-
-            designation.ReasonId = auditId;
-            await _masterRepository.UpdateDesignationAsync(designation, ct);
-
-            AppLogger.Info($"[Service] Designation updated successfully. Id={id}, CompanyId={companyId}");
-
-            return true;
+        var designation = await _masterRepository.GetDesignationByIdAsync(id, ct);
+        if (designation == null || designation.CompanyId != companyId)
+        {
+            AppLogger.Error($"[Service] Designation not found or mismatch for update. Id={id}, CompanyId={companyId}");
+            throw new InvalidOperationException($"Designation with Id {id} not found for this company.");
         }
 
-        public async Task<bool> DeleteDesignationAsync(Guid companyId, short id, int userId, CancellationToken ct = default)
+        var existing = await _masterRepository.GetDesignationsAsync(null, null, ct);
+        if (existing.Any(d =>
+            d.CompanyId == companyId &&
+            d.DesignationId != id &&
+            string.Equals(
+                Regex.Replace(d.DesignationName.Trim(), @"\s+", " "),
+                normalizedDesignationName,
+                StringComparison.OrdinalIgnoreCase)))
+        {
+            AppLogger.Warn($"[Service] Duplicate Designation update attempt. Name='{normalizedDesignationName}', CompanyId={companyId}");
+            throw new InvalidOperationException($"Designation '{normalizedDesignationName}' already exists for this company.");
+        }
+
+        var oldValueJson = designation;
+
+        designation.DesignationName = normalizedDesignationName;
+        designation.EditedBy = userId;
+        designation.EditedAt = DateTime.UtcNow;
+
+        await _masterRepository.UpdateDesignationAsync(designation, ct);
+
+        var newValueJson = designation;
+
+        var auditId = await _auditRepository.AddAsync(
+            nameof(Designation),
+            designation.DesignationId.ToString(),
+            oldValueJson,
+            newValueJson,
+            "Designation Updated",
+            userId,
+            ct);
+
+        designation.ReasonId = auditId;
+        await _masterRepository.UpdateDesignationAsync(designation, ct);
+
+        AppLogger.Info($"[Service] Designation updated successfully. Id={id}, CompanyId={companyId}");
+
+        return true;
+    }
+
+
+    public async Task<bool> DeleteDesignationAsync(Guid companyId, short id, int userId, CancellationToken ct = default)
         {
             Guard.Positive(id, nameof(id));
 
@@ -1226,94 +1297,111 @@ namespace HRMS_Application.Services.Masters
 
 
 
-        public async Task AddLanguageAsync(string languageName, int userId, CancellationToken ct = default)
+       
+public async Task AddLanguageAsync(string languageName, int userId, CancellationToken ct = default)
+    {
+        Guard.NotNull(languageName, nameof(languageName));
+        Guard.Positive(userId, nameof(userId));
+
+        // Normalize the name: trim & collapse multiple spaces
+        var normalizedLanguageName = Regex.Replace(languageName.Trim(), @"\s+", " ");
+
+        AppLogger.Info($"[Service] Creating Language='{normalizedLanguageName}', By={userId}");
+
+        var existing = await _masterRepository.GetLanguagesAsync(null, null, ct);
+        if (existing.Any(l =>
+            string.Equals(
+                Regex.Replace(l.LanguageName.Trim(), @"\s+", " "),
+                normalizedLanguageName,
+                StringComparison.OrdinalIgnoreCase)))
         {
-            Guard.NotNull(languageName, nameof(languageName));
-            Guard.Positive(userId, nameof(userId));
-
-            AppLogger.Info($"[Service] Creating Language='{languageName}', By={userId}");
-
-            var existing = await _masterRepository.GetLanguagesAsync(null, languageName, ct);
-            if (existing.Any(l => l.LanguageName.Equals(languageName, StringComparison.OrdinalIgnoreCase)))
-            {
-                AppLogger.Warn($"[Service] Duplicate Language creation attempt. Name='{languageName}'");
-                throw new InvalidOperationException($"Language '{languageName}' already exists.");
-            }
-
-            var language = new Language
-            {
-                LanguageName = languageName,
-                IsActive = true,
-                CreatedBy = userId,
-                CreatedAt = DateTime.UtcNow
-            };
-
-            language = await _masterRepository.AddLanguageAsync(language, ct);
-
-            var auditId = await _auditRepository.AddAsync(
-                nameof(Language),
-                language.LanguageId.ToString(),
-                null,
-                language,
-                "Language Created",
-                userId,
-                ct);
-
-            language.ReasonId = auditId;
-            await _masterRepository.UpdateLanguageAsync(language, ct);
-
-            AppLogger.Info($"[Service] Language created successfully. Id={language.LanguageId}, Name='{languageName}'");
+            AppLogger.Warn($"[Service] Duplicate Language creation attempt. Name='{normalizedLanguageName}'");
+            throw new InvalidOperationException($"Language '{normalizedLanguageName}' already exists.");
         }
 
-        public async Task<bool> UpdateLanguageAsync(short id, string languageName, int userId, CancellationToken ct = default)
+        var language = new Language
         {
-            Guard.Positive(id, nameof(id));
-            Guard.NotNull(languageName, nameof(languageName));
+            LanguageName = normalizedLanguageName,
+            IsActive = true,
+            CreatedBy = userId,
+            CreatedAt = DateTime.UtcNow
+        };
 
-            AppLogger.Info($"[Service] Updating Language Id={id}, NewName='{languageName}', By={userId}");
+        language = await _masterRepository.AddLanguageAsync(language, ct);
 
-            var existing = await _masterRepository.GetLanguagesAsync(null, languageName, ct);
-            if (existing.Any(l => l.LanguageId != id && l.LanguageName.Equals(languageName, StringComparison.OrdinalIgnoreCase)))
-            {
-                AppLogger.Warn($"[Service] Duplicate Language update attempt. Name='{languageName}'");
-                throw new InvalidOperationException($"Language '{languageName}' already exists.");
-            }
+        var auditId = await _auditRepository.AddAsync(
+            nameof(Language),
+            language.LanguageId.ToString(),
+            null,
+            language,
+            "Language Created",
+            userId,
+            ct);
 
-            var language = await _masterRepository.GetLanguageByIdAsync(id, ct);
-            if (language == null)
-            {
-                AppLogger.Error($"[Service] Language not found for update. Id={id}");
-                throw new InvalidOperationException($"Language with Id {id} not found.");
-            }
+        language.ReasonId = auditId;
+        await _masterRepository.UpdateLanguageAsync(language, ct);
 
-            var oldValueJson = language;
+        AppLogger.Info($"[Service] Language created successfully. Id={language.LanguageId}, Name='{normalizedLanguageName}'");
+    }
 
-            language.LanguageName = languageName;
-            language.EditedBy = userId;
-            language.EditedAt = DateTime.UtcNow;
+    public async Task<bool> UpdateLanguageAsync(short id, string languageName, int userId, CancellationToken ct = default)
+    {
+        Guard.Positive(id, nameof(id));
+        Guard.NotNull(languageName, nameof(languageName));
 
-            await _masterRepository.UpdateLanguageAsync(language, ct);
+        // Normalize the name: trim & collapse multiple spaces
+        var normalizedLanguageName = Regex.Replace(languageName.Trim(), @"\s+", " ");
 
-            var newValueJson = language;
+        AppLogger.Info($"[Service] Updating Language Id={id}, NewName='{normalizedLanguageName}', By={userId}");
 
-            var auditId = await _auditRepository.AddAsync(
-                nameof(Language),
-                language.LanguageId.ToString(),
-                oldValueJson,
-                newValueJson,
-                "Language Updated",
-                userId,
-                ct);
-
-            language.ReasonId = auditId;
-            await _masterRepository.UpdateLanguageAsync(language, ct);
-
-            AppLogger.Info($"[Service] Language updated successfully. Id={id}, NewName='{languageName}'");
-
-            return true;
+        var existing = await _masterRepository.GetLanguagesAsync(null, null, ct);
+        if (existing.Any(l =>
+            l.LanguageId != id &&
+            string.Equals(
+                Regex.Replace(l.LanguageName.Trim(), @"\s+", " "),
+                normalizedLanguageName,
+                StringComparison.OrdinalIgnoreCase)))
+        {
+            AppLogger.Warn($"[Service] Duplicate Language update attempt. Name='{normalizedLanguageName}'");
+            throw new InvalidOperationException($"Language '{normalizedLanguageName}' already exists.");
         }
 
-        public async Task<bool> DeleteLanguageAsync(short id, int userId, CancellationToken ct = default)
+        var language = await _masterRepository.GetLanguageByIdAsync(id, ct);
+        if (language == null)
+        {
+            AppLogger.Error($"[Service] Language not found for update. Id={id}");
+            throw new InvalidOperationException($"Language with Id {id} not found.");
+        }
+
+        var oldValueJson = language;
+
+        language.LanguageName = normalizedLanguageName;
+        language.EditedBy = userId;
+        language.EditedAt = DateTime.UtcNow;
+
+        await _masterRepository.UpdateLanguageAsync(language, ct);
+
+        var newValueJson = language;
+
+        var auditId = await _auditRepository.AddAsync(
+            nameof(Language),
+            language.LanguageId.ToString(),
+            oldValueJson,
+            newValueJson,
+            "Language Updated",
+            userId,
+            ct);
+
+        language.ReasonId = auditId;
+        await _masterRepository.UpdateLanguageAsync(language, ct);
+
+        AppLogger.Info($"[Service] Language updated successfully. Id={id}, NewName='{normalizedLanguageName}'");
+
+        return true;
+    }
+
+
+    public async Task<bool> DeleteLanguageAsync(short id, int userId, CancellationToken ct = default)
         {
             Guard.Positive(id, nameof(id));
 
@@ -1416,101 +1504,121 @@ namespace HRMS_Application.Services.Masters
         }
 
 
-        public async Task AddTeamAsync(Guid companyId, string teamName, int userId, CancellationToken ct = default)
+      
+public async Task AddTeamAsync(Guid companyId, string teamName, int userId, CancellationToken ct = default)
+    {
+        AppLogger.Info($"[Service] Request received to add Team. CompanyId={companyId}, TeamName={teamName}, UserId={userId}");
+
+        if (string.IsNullOrWhiteSpace(teamName))
         {
-            AppLogger.Info($"[Service] Request received to add Team. CompanyId={companyId}, TeamName={teamName}, UserId={userId}");
-
-            if (string.IsNullOrWhiteSpace(teamName))
-            {
-                AppLogger.Warn("[Service] TeamName cannot be null or empty.");
-                throw new ArgumentException("TeamName cannot be null or empty.", nameof(teamName));
-            }
-
-            var existingTeams = await _masterRepository.GetTeamsAsync(null, teamName, ct);
-            if (existingTeams.Any(t => t.TeamName.Equals(teamName, StringComparison.OrdinalIgnoreCase)))
-            {
-                AppLogger.Warn($"[Service] Duplicate Team creation attempt. TeamName={teamName}, CompanyId={companyId}");
-                throw new InvalidOperationException($"Team '{teamName}' already exists.");
-            }
-
-            var team = new Team
-            {
-                CompanyId = companyId,
-                TeamName = teamName,
-                IsActive = true,
-                CreatedBy = userId,
-                CreatedAt = DateTime.UtcNow
-            };
-
-            team = await _masterRepository.AddTeamAsync(team, ct);
-            AppLogger.Info($"[Service] Team created successfully. Id={team.TeamId}, Name={team.TeamName}");
-
-            var auditId = await _auditRepository.AddAsync(
-                nameof(Team),
-                team.TeamId.ToString(),
-                oldValue: null,
-                newValue: team,
-                reasonText: "Team Created",
-                userId,
-                ct
-            );
-
-            team.ReasonId = auditId;
-            await _masterRepository.UpdateTeamAsync(team, ct);
-
-            AppLogger.Info($"[Service] Audit log created for Team creation. AuditId={auditId}, TeamId={team.TeamId}");
+            AppLogger.Warn("[Service] TeamName cannot be null or empty.");
+            throw new ArgumentException("TeamName cannot be null or empty.", nameof(teamName));
         }
 
-        public async Task<bool> UpdateTeamAsync(Guid companyId, short id, string teamName, int userId, CancellationToken ct = default)
+        // Normalize team name: trim + collapse spaces
+        var normalizedTeamName = Regex.Replace(teamName.Trim(), @"\s+", " ");
+
+        // Get all teams to check duplicates
+        var existingTeams = await _masterRepository.GetTeamsAsync(null, (string?)null, ct);
+
+        if (existingTeams.Any(t =>
+            string.Equals(
+                Regex.Replace(t.TeamName.Trim(), @"\s+", " "),
+                normalizedTeamName,
+                StringComparison.OrdinalIgnoreCase)))
         {
-            AppLogger.Info($"[Service] Request received to update Team. CompanyId={companyId}, Id={id}, NewName={teamName}, UserId={userId}");
-
-            if (string.IsNullOrWhiteSpace(teamName))
-            {
-                AppLogger.Warn("[Service] TeamName cannot be null or empty.");
-                throw new ArgumentException("TeamName cannot be null or empty.", nameof(teamName));
-            }
-
-            var existingTeams = await _masterRepository.GetTeamsAsync(null, teamName, ct);
-            if (existingTeams.Any(t => t.TeamId != id && t.TeamName.Equals(teamName, StringComparison.OrdinalIgnoreCase)))
-            {
-                AppLogger.Warn($"[Service] Duplicate Team update attempt. TeamName={teamName}, CompanyId={companyId}");
-                throw new InvalidOperationException($"Team '{teamName}' already exists.");
-            }
-
-            var team = await _masterRepository.GetTeamByIdAsync(id, ct);
-            if (team == null)
-            {
-                AppLogger.Warn($"[Service] Team not found. Id={id}, CompanyId={companyId}");
-                return false;
-            }
-
-            var oldValueJson = team;
-
-            team.TeamName = teamName;
-            team.EditedBy = userId;
-            team.EditedAt = DateTime.UtcNow;
-
-            await _masterRepository.UpdateTeamAsync(team, ct);
-
-            var auditId = await _auditRepository.AddAsync(
-                nameof(Team),
-                team.TeamId.ToString(),
-                oldValueJson,
-                team,
-                "Team Updated",
-                userId,
-                ct
-            );
-
-            team.ReasonId = auditId;
-            await _masterRepository.UpdateTeamAsync(team, ct);
-
-            AppLogger.Info($"[Service] Team updated successfully. Id={team.TeamId}, Name={team.TeamName}, AuditId={auditId}");
-            return true;
+            AppLogger.Warn($"[Service] Duplicate Team creation attempt. TeamName={normalizedTeamName}, CompanyId={companyId}");
+            throw new InvalidOperationException($"Team '{normalizedTeamName}' already exists.");
         }
 
-        public async Task<bool> DeleteTeamAsync(Guid companyId, short id, int userId, CancellationToken ct = default)
+        var team = new Team
+        {
+            CompanyId = companyId,
+            TeamName = normalizedTeamName,
+            IsActive = true,
+            CreatedBy = userId,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        team = await _masterRepository.AddTeamAsync(team, ct);
+        AppLogger.Info($"[Service] Team created successfully. Id={team.TeamId}, Name={team.TeamName}");
+
+        var auditId = await _auditRepository.AddAsync(
+            nameof(Team),
+            team.TeamId.ToString(),
+            oldValue: null,
+            newValue: team,
+            reasonText: "Team Created",
+            userId,
+            ct
+        );
+
+        team.ReasonId = auditId;
+        await _masterRepository.UpdateTeamAsync(team, ct);
+
+        AppLogger.Info($"[Service] Audit log created for Team creation. AuditId={auditId}, TeamId={team.TeamId}");
+    }
+
+    public async Task<bool> UpdateTeamAsync(Guid companyId, short id, string teamName, int userId, CancellationToken ct = default)
+    {
+        AppLogger.Info($"[Service] Request received to update Team. CompanyId={companyId}, Id={id}, NewName={teamName}, UserId={userId}");
+
+        if (string.IsNullOrWhiteSpace(teamName))
+        {
+            AppLogger.Warn("[Service] TeamName cannot be null or empty.");
+            throw new ArgumentException("TeamName cannot be null or empty.", nameof(teamName));
+        }
+
+        var normalizedTeamName = Regex.Replace(teamName.Trim(), @"\s+", " ");
+
+        // Get all teams to check duplicates
+        var existingTeams = await _masterRepository.GetTeamsAsync(null, (string?)null, ct);
+
+        if (existingTeams.Any(t =>
+            t.TeamId != id &&
+            string.Equals(
+                Regex.Replace(t.TeamName.Trim(), @"\s+", " "),
+                normalizedTeamName,
+                StringComparison.OrdinalIgnoreCase)))
+        {
+            AppLogger.Warn($"[Service] Duplicate Team update attempt. TeamName={normalizedTeamName}, CompanyId={companyId}");
+            throw new InvalidOperationException($"Team '{normalizedTeamName}' already exists.");
+        }
+
+        var team = await _masterRepository.GetTeamByIdAsync(id, ct);
+        if (team == null)
+        {
+            AppLogger.Warn($"[Service] Team not found. Id={id}, CompanyId={companyId}");
+            return false;
+        }
+
+        var oldValueJson = team;
+
+        team.TeamName = normalizedTeamName;
+        team.EditedBy = userId;
+        team.EditedAt = DateTime.UtcNow;
+
+        await _masterRepository.UpdateTeamAsync(team, ct);
+
+        var auditId = await _auditRepository.AddAsync(
+            nameof(Team),
+            team.TeamId.ToString(),
+            oldValueJson,
+            team,
+            "Team Updated",
+            userId,
+            ct
+        );
+
+        team.ReasonId = auditId;
+        await _masterRepository.UpdateTeamAsync(team, ct);
+
+        AppLogger.Info($"[Service] Team updated successfully. Id={team.TeamId}, Name={team.TeamName}, AuditId={auditId}");
+        return true;
+    }
+
+
+    public async Task<bool> DeleteTeamAsync(Guid companyId, short id, int userId, CancellationToken ct = default)
         {
             AppLogger.Info($"[Service] Request received to soft delete Team. CompanyId={companyId}, Id={id}, UserId={userId}");
 
@@ -1642,122 +1750,137 @@ namespace HRMS_Application.Services.Masters
         }
 
 
-        public async Task<bool> CreateShiftAsync(ShiftInDto dto, int userId, CancellationToken ct = default)
+  
+public async Task<bool> CreateShiftAsync(ShiftInDto dto, int userId, CancellationToken ct = default)
+    {
+        Guard.NotNull(dto, nameof(dto));
+        Guard.Positive(userId, nameof(userId));
+
+        // Normalize shift name
+        var normalizedShiftName = Regex.Replace(dto.ShiftName.Trim(), @"\s+", " ");
+
+        AppLogger.Info($"[Service] Creating Shift. Code={dto.ShiftCode}, Name={normalizedShiftName}, UserId={userId}");
+
+        // Check for duplicate shift names
+        var existingShifts = await _masterRepository.GetShiftsAsync(null, (string?)null, ct);
+        if (existingShifts.Any(s =>
+            string.Equals(Regex.Replace(s.ShiftName.Trim(), @"\s+", " "), normalizedShiftName, StringComparison.OrdinalIgnoreCase)))
         {
-            Guard.NotNull(dto, nameof(dto));
-            Guard.Positive(userId, nameof(userId));
-
-            AppLogger.Info($"[Service] Creating Shift. Code={dto.ShiftCode}, Name={dto.ShiftName}, UserId={userId}");
-
-            // 🔍 Check for duplicate shift by name (and maybe company if multi-tenant)
-            var existingShifts = await _masterRepository.GetShiftsAsync(null, dto.ShiftName, ct);
-            if (existingShifts.Any())
-            {
-                AppLogger.Warn($"[Service] Duplicate Shift creation attempt. Name='{dto.ShiftName}', UserId={userId}");
-                throw new InvalidOperationException($"Shift '{dto.ShiftName}' already exists.");
-            }
-
-            var entity = new Shift
-            {
-                ShiftCode = dto.ShiftCode,
-                ShiftTypeId = dto.ShiftTypeId,
-                ShiftName = dto.ShiftName,
-                StartTime = dto.StartTime,
-                EndTime = dto.EndTime,
-                CrossMidnight = dto.CrossMidnight,
-                BreakMinutes = dto.BreakMinutes,
-                GraceInMinutes = dto.GraceInMinutes,
-                GraceOutMinutes = dto.GraceOutMinutes,
-                MinHours = dto.MinHours,
-                MaxHours = dto.MaxHours,
-                IsActive = true,
-                CreatedBy = userId,
-                CreatedAt = DateTime.UtcNow
-            };
-
-            // Transaction scope
-            using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
-
-            // Save entity
-            var savedShift = await _masterRepository.AddShiftAsync(entity, ct);
-
-            // Create audit entry
-            var auditId = await _auditRepository.AddAsync(
-                nameof(Shift),
-                savedShift.ShiftId.ToString(),
-                oldValue: null,
-                newValue: entity,
-                reasonText: "Created new shift record",
-                userId,
-                ct
-            );
-
-            // Update ReasonId and save again
-            savedShift.ReasonId = auditId;
-            await _masterRepository.UpdateShiftAsync(savedShift, ct);
-
-            scope.Complete();
-
-            AppLogger.Info($"[Service] Shift created successfully. Id={savedShift.ShiftId}, AuditId={auditId}");
-            return true;
+            AppLogger.Warn($"[Service] Duplicate Shift creation attempt. Name='{normalizedShiftName}', UserId={userId}");
+            throw new InvalidOperationException($"Shift '{normalizedShiftName}' already exists.");
         }
 
-        public async Task<bool> UpdateShiftAsync(ShiftUpdateDto dto, int userId, CancellationToken ct = default)
+        var entity = new Shift
         {
-            AppLogger.Info($"[Service] Updating Shift. Id={dto.ShiftId}, UserId={userId}");
+            ShiftCode = dto.ShiftCode,
+            ShiftTypeId = dto.ShiftTypeId,
+            ShiftName = normalizedShiftName,
+            StartTime = dto.StartTime,
+            EndTime = dto.EndTime,
+            CrossMidnight = dto.CrossMidnight,
+            BreakMinutes = dto.BreakMinutes,
+            GraceInMinutes = dto.GraceInMinutes,
+            GraceOutMinutes = dto.GraceOutMinutes,
+            MinHours = dto.MinHours,
+            MaxHours = dto.MaxHours,
+            IsActive = true,
+            CreatedBy = userId,
+            CreatedAt = DateTime.UtcNow
+        };
 
-            var entity = await _masterRepository.GetShiftByIdAsync(dto.ShiftId, ct);
-            if (entity == null)
-            {
-                AppLogger.Warn($"[Service] Shift not found. Id={dto.ShiftId}");
-                throw new KeyNotFoundException($"Shift record {dto.ShiftId} not found.");
-            }
+        using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
 
-            var oldSnapshot = entity;
+        var savedShift = await _masterRepository.AddShiftAsync(entity, ct);
 
-            // Update entity
-            entity.ShiftCode = dto.ShiftCode;
-            entity.ShiftTypeId = dto.ShiftTypeId;
-            entity.ShiftName = dto.ShiftName;
-            entity.StartTime = dto.StartTime;
-            entity.EndTime = dto.EndTime;
-            entity.CrossMidnight = dto.CrossMidnight;
-            entity.BreakMinutes = dto.BreakMinutes;
-            entity.GraceInMinutes = dto.GraceInMinutes;
-            entity.GraceOutMinutes = dto.GraceOutMinutes;
-            entity.MinHours = dto.MinHours;
-            entity.MaxHours = dto.MaxHours;
-            entity.EditedBy = userId;
-            entity.EditedAt = DateTime.UtcNow;
+        var auditId = await _auditRepository.AddAsync(
+            nameof(Shift),
+            savedShift.ShiftId.ToString(),
+            oldValue: null,
+            newValue: entity,
+            reasonText: "Created new shift record",
+            userId,
+            ct
+        );
 
-            using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
+        savedShift.ReasonId = auditId;
+        await _masterRepository.UpdateShiftAsync(savedShift, ct);
 
-            // Save updated entity
-            await _masterRepository.UpdateShiftAsync(entity, ct);
+        scope.Complete();
 
-            // Add audit log
-            var auditId = await _auditRepository.AddAsync(
-                nameof(Shift),
-                entity.ShiftId.ToString(),
-                oldSnapshot,
-                entity,
-                dto.ReasonToEdit ?? "Updated shift record",
-                userId,
-                ct
-            );
+        AppLogger.Info($"[Service] Shift created successfully. Id={savedShift.ShiftId}, AuditId={auditId}");
+        return true;
+    }
 
-            // Save audit reference
-            entity.ReasonId = auditId;
-            await _masterRepository.UpdateShiftAsync(entity, ct);
+    public async Task<bool> UpdateShiftAsync(ShiftUpdateDto dto, int userId, CancellationToken ct = default)
+    {
+        Guard.NotNull(dto, nameof(dto));
+        Guard.Positive(userId, nameof(userId));
 
-            scope.Complete();
+        // Normalize shift name
+        var normalizedShiftName = Regex.Replace(dto.ShiftName.Trim(), @"\s+", " ");
 
-            AppLogger.Info($"[Service] Shift updated successfully. Id={entity.ShiftId}, AuditId={auditId}");
-            return true;
+        AppLogger.Info($"[Service] Updating Shift. Id={dto.ShiftId}, UserId={userId}");
+
+        var entity = await _masterRepository.GetShiftByIdAsync(dto.ShiftId, ct);
+        if (entity == null)
+        {
+            AppLogger.Warn($"[Service] Shift not found. Id={dto.ShiftId}");
+            throw new KeyNotFoundException($"Shift record {dto.ShiftId} not found.");
         }
 
+        var oldSnapshot = entity;
 
-        public async Task<bool> DeleteShiftAsync(int shiftId, int deletedBy, string reasonText, CancellationToken ct = default)
+        // Check for duplicate shift name
+        var existingShifts = await _masterRepository.GetShiftsAsync(null, (string?)null, ct);
+        if (existingShifts.Any(s =>
+            s.ShiftId != dto.ShiftId &&
+            string.Equals(Regex.Replace(s.ShiftName.Trim(), @"\s+", " "), normalizedShiftName, StringComparison.OrdinalIgnoreCase)))
+        {
+            AppLogger.Warn($"[Service] Duplicate Shift update attempt. Name='{normalizedShiftName}'");
+            throw new InvalidOperationException($"Shift '{normalizedShiftName}' already exists.");
+        }
+
+        // Update entity
+        entity.ShiftCode = dto.ShiftCode;
+        entity.ShiftTypeId = dto.ShiftTypeId;
+        entity.ShiftName = normalizedShiftName;
+        entity.StartTime = dto.StartTime;
+        entity.EndTime = dto.EndTime;
+        entity.CrossMidnight = dto.CrossMidnight;
+        entity.BreakMinutes = dto.BreakMinutes;
+        entity.GraceInMinutes = dto.GraceInMinutes;
+        entity.GraceOutMinutes = dto.GraceOutMinutes;
+        entity.MinHours = dto.MinHours;
+        entity.MaxHours = dto.MaxHours;
+        entity.EditedBy = userId;
+        entity.EditedAt = DateTime.UtcNow;
+
+        using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
+
+        await _masterRepository.UpdateShiftAsync(entity, ct);
+
+        var auditId = await _auditRepository.AddAsync(
+            nameof(Shift),
+            entity.ShiftId.ToString(),
+            oldSnapshot,
+            entity,
+            dto.ReasonToEdit ?? "Updated shift record",
+            userId,
+            ct
+        );
+
+        entity.ReasonId = auditId;
+        await _masterRepository.UpdateShiftAsync(entity, ct);
+
+        scope.Complete();
+
+        AppLogger.Info($"[Service] Shift updated successfully. Id={entity.ShiftId}, AuditId={auditId}");
+        return true;
+    }
+
+
+
+    public async Task<bool> DeleteShiftAsync(int shiftId, int deletedBy, string reasonText, CancellationToken ct = default)
         {
             AppLogger.Info($"[Service] Soft deleting Shift. Id={shiftId}, DeletedBy={deletedBy}");
 
@@ -1859,108 +1982,119 @@ namespace HRMS_Application.Services.Masters
         }
 
 
-        public async Task AddAchievementTypeAsync(string typeName, int userId, CancellationToken ct = default)
+      
+public async Task AddAchievementTypeAsync(string typeName, int userId, CancellationToken ct = default)
+    {
+        AppLogger.Info($"[Service] Creating AchievementType. Name={typeName}, UserId={userId}");
+
+        if (string.IsNullOrWhiteSpace(typeName))
         {
-            AppLogger.Info($"[Service] Creating AchievementType. Name={typeName}, UserId={userId}");
-
-            if (string.IsNullOrWhiteSpace(typeName))
-            {
-                AppLogger.Warn("[Service] TypeName cannot be null or empty.");
-                throw new ArgumentException("TypeName cannot be null or empty.", nameof(typeName));
-            }
-
-            var existingTypes = await _masterRepository.GetAchievementTypesAsync(null, typeName, ct);
-            if (existingTypes.Any(a => a.TypeName.Equals(typeName, StringComparison.OrdinalIgnoreCase)))
-            {
-                AppLogger.Warn($"[Service] Duplicate AchievementType creation attempt. Name={typeName}");
-                throw new InvalidOperationException($"Achievement type '{typeName}' already exists.");
-            }
-
-            var entity = new AchievementType
-            {
-                TypeName = typeName,
-                IsActive = true,
-                CreatedBy = userId,
-                CreatedAt = DateTime.UtcNow
-            };
-
-            using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
-
-            await _masterRepository.AddAsync(entity, ct);
-
-            var auditId = await _auditRepository.AddAsync(
-                nameof(AchievementType),
-                entity.AchievementTypeId.ToString(),
-                oldValue: null,
-                newValue: entity,
-                reasonText: "Achievement Type Created",
-                userId,
-                ct
-            );
-
-            entity.ReasonId = auditId;
-            await _masterRepository.UpdateAsync(entity, ct);
-
-            scope.Complete();
-
-            AppLogger.Info($"[Service] AchievementType created successfully. Id={entity.AchievementTypeId}, AuditId={auditId}");
+            AppLogger.Warn("[Service] TypeName cannot be null or empty.");
+            throw new ArgumentException("TypeName cannot be null or empty.", nameof(typeName));
         }
 
+        // Normalize type name
+        var normalizedTypeName = Regex.Replace(typeName.Trim(), @"\s+", " ");
 
-        public async Task<bool> UpdateAchievementTypeAsync(int id, string typeName, int userId, CancellationToken ct = default)
+        // Check for duplicate
+        var existingTypes = await _masterRepository.GetAchievementTypesAsync(null, (string?)null, ct);
+        if (existingTypes.Any(a =>
+            string.Equals(Regex.Replace(a.TypeName.Trim(), @"\s+", " "), normalizedTypeName, StringComparison.OrdinalIgnoreCase)))
         {
-            AppLogger.Info($"[Service] Updating AchievementType. Id={id}, NewName={typeName}, UserId={userId}");
-
-            if (string.IsNullOrWhiteSpace(typeName))
-            {
-                AppLogger.Warn("[Service] TypeName cannot be null or empty.");
-                throw new ArgumentException("TypeName cannot be null or empty.", nameof(typeName));
-            }
-
-            var entity = await _masterRepository.GetByIdAsync(id, ct);
-            if (entity == null)
-            {
-                AppLogger.Warn($"[Service] AchievementType not found. Id={id}");
-                throw new KeyNotFoundException($"Achievement Type with Id {id} not found.");
-            }
-
-            var existingTypes = await _masterRepository.GetAchievementTypesAsync(null, typeName, ct);
-            if (existingTypes.Any(a => a.AchievementTypeId != id &&
-                                       a.TypeName.Equals(typeName, StringComparison.OrdinalIgnoreCase)))
-            {
-                AppLogger.Warn($"[Service] Duplicate AchievementType update attempt. Name={typeName}, Id={id}");
-                throw new InvalidOperationException($"Achievement type '{typeName}' already exists.");
-            }
-
-            var oldValueJson = entity;
-
-            entity.TypeName = typeName;
-            entity.EditedBy = userId;
-            entity.EditedAt = DateTime.UtcNow;
-
-            using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
-
-            await _masterRepository.UpdateAsync(entity, ct);
-
-            var auditId = await _auditRepository.AddAsync(
-                nameof(AchievementType),
-                entity.AchievementTypeId.ToString(),
-                oldValueJson,
-                entity,
-                "Achievement Type Updated",
-                userId,
-                ct
-            );
-
-            entity.ReasonId = auditId;
-            await _masterRepository.UpdateAsync(entity, ct);
-
-            scope.Complete();
-
-            AppLogger.Info($"[Service] AchievementType updated successfully. Id={entity.AchievementTypeId}, AuditId={auditId}");
-            return true;
+            AppLogger.Warn($"[Service] Duplicate AchievementType creation attempt. Name={normalizedTypeName}");
+            throw new InvalidOperationException($"Achievement type '{normalizedTypeName}' already exists.");
         }
-        public async Task<bool> DeleteAchievementTypeAsync(int id, int userId, CancellationToken ct = default)
+
+        var entity = new AchievementType
+        {
+            TypeName = normalizedTypeName,
+            IsActive = true,
+            CreatedBy = userId,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
+
+        await _masterRepository.AddAsync(entity, ct);
+
+        var auditId = await _auditRepository.AddAsync(
+            nameof(AchievementType),
+            entity.AchievementTypeId.ToString(),
+            oldValue: null,
+            newValue: entity,
+            reasonText: "Achievement Type Created",
+            userId,
+            ct
+        );
+
+        entity.ReasonId = auditId;
+        await _masterRepository.UpdateAsync(entity, ct);
+
+        scope.Complete();
+
+        AppLogger.Info($"[Service] AchievementType created successfully. Id={entity.AchievementTypeId}, AuditId={auditId}");
+    }
+
+    public async Task<bool> UpdateAchievementTypeAsync(int id, string typeName, int userId, CancellationToken ct = default)
+    {
+        AppLogger.Info($"[Service] Updating AchievementType. Id={id}, NewName={typeName}, UserId={userId}");
+
+        if (string.IsNullOrWhiteSpace(typeName))
+        {
+            AppLogger.Warn("[Service] TypeName cannot be null or empty.");
+            throw new ArgumentException("TypeName cannot be null or empty.", nameof(typeName));
+        }
+
+        var entity = await _masterRepository.GetByIdAsync(id, ct);
+        if (entity == null)
+        {
+            AppLogger.Warn($"[Service] AchievementType not found. Id={id}");
+            throw new KeyNotFoundException($"Achievement Type with Id {id} not found.");
+        }
+
+        // Normalize type name
+        var normalizedTypeName = Regex.Replace(typeName.Trim(), @"\s+", " ");
+
+        // Check for duplicate
+        var existingTypes = await _masterRepository.GetAchievementTypesAsync(null, (string?)null, ct);
+        if (existingTypes.Any(a =>
+            a.AchievementTypeId != id &&
+            string.Equals(Regex.Replace(a.TypeName.Trim(), @"\s+", " "), normalizedTypeName, StringComparison.OrdinalIgnoreCase)))
+        {
+            AppLogger.Warn($"[Service] Duplicate AchievementType update attempt. Name={normalizedTypeName}, Id={id}");
+            throw new InvalidOperationException($"Achievement type '{normalizedTypeName}' already exists.");
+        }
+
+        var oldValueJson = entity;
+
+        entity.TypeName = normalizedTypeName;
+        entity.EditedBy = userId;
+        entity.EditedAt = DateTime.UtcNow;
+
+        using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
+
+        await _masterRepository.UpdateAsync(entity, ct);
+
+        var auditId = await _auditRepository.AddAsync(
+            nameof(AchievementType),
+            entity.AchievementTypeId.ToString(),
+            oldValueJson,
+            entity,
+            "Achievement Type Updated",
+            userId,
+            ct
+        );
+
+        entity.ReasonId = auditId;
+        await _masterRepository.UpdateAsync(entity, ct);
+
+        scope.Complete();
+
+        AppLogger.Info($"[Service] AchievementType updated successfully. Id={entity.AchievementTypeId}, AuditId={auditId}");
+        return true;
+    }
+
+    public async Task<bool> DeleteAchievementTypeAsync(int id, int userId, CancellationToken ct = default)
         {
             AppLogger.Info($"[Service] Soft deleting AchievementType. Id={id}, UserId={userId}");
 
@@ -2470,108 +2604,122 @@ namespace HRMS_Application.Services.Masters
         }
 
 
-        public async Task AddMasterMetaAsync(MasterMetaInDto dto, int userId, CancellationToken ct = default)
+       
+
+public async Task AddMasterMetaAsync(MasterMetaInDto dto, int userId, CancellationToken ct = default)
+    {
+        AppLogger.Debug($"[Service] Attempting to add MasterMeta: {JsonSerializer.Serialize(dto)}");
+
+        if (string.IsNullOrWhiteSpace(dto.MasterName))
+            throw new ArgumentException("MasterName cannot be null or empty.", nameof(dto.MasterName));
+
+        // Normalize MasterName
+        var normalizedMasterName = Regex.Replace(dto.MasterName.Trim(), @"\s+", " ");
+
+        // Check for duplicate
+        var existing = await _masterRepository.GetMasterMetaAsync(null, (string?)null, ct);
+        if (existing.Any(m =>
+            string.Equals(Regex.Replace(m.MasterName.Trim(), @"\s+", " "), normalizedMasterName, StringComparison.OrdinalIgnoreCase)))
         {
-            AppLogger.Debug($"[Service] Attempting to add MasterMeta: {JsonSerializer.Serialize(dto)}");
-
-            if (string.IsNullOrWhiteSpace(dto.MasterName))
-                throw new ArgumentException("MasterName cannot be null or empty.", nameof(dto.MasterName));
-
-            var existing = await _masterRepository.GetMasterMetaAsync(null, dto.MasterName, ct);
-            if (existing.Any(m => m.MasterName.Equals(dto.MasterName, StringComparison.OrdinalIgnoreCase)))
-            {
-                AppLogger.Warn($"[Service] Duplicate MasterMeta detected: '{dto.MasterName}'");
-                throw new InvalidOperationException($"MasterMeta '{dto.MasterName}' already exists.");
-            }
-
-            var entity = new MasterMetum
-            {
-                MasterName = dto.MasterName,
-                ColumnName = dto.ColumnName,
-                ColumnId = dto.ColumnId,
-                EndpointName = dto.EndpointName,
-                IsActive = true,
-                CreatedBy = userId,
-                CreatedAt = DateTime.UtcNow
-            };
-            using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
-
-            await _masterRepository.AddAsync(entity, ct);
-
-            var auditId = await _auditRepository.AddAsync(
-                nameof(MasterMetum),
-                entity.MasterId.ToString(),
-                oldValue: null,
-                newValue: entity,
-                reasonText: "MasterMeta Created",
-                userId,
-                ct
-            );
-
-            entity.ReasonId = auditId;
-            await _masterRepository.UpdateAsync(entity, ct);
-
-            scope.Complete();
-
-            AppLogger.Info($"[Service] MasterMeta '{dto.MasterName}' created successfully with Id {entity.MasterId}, AuditId={auditId}");
+            AppLogger.Warn($"[Service] Duplicate MasterMeta detected: '{normalizedMasterName}'");
+            throw new InvalidOperationException($"MasterMeta '{normalizedMasterName}' already exists.");
         }
 
-
-        public async Task<bool> UpdateMasterMetaAsync(short id, MasterMetaInDto dto, int userId, CancellationToken ct = default)
+        var entity = new MasterMetum
         {
-            AppLogger.Debug($"[Service] Updating MasterMeta {id} with data: {JsonSerializer.Serialize(dto)}");
+            MasterName = normalizedMasterName,
+            ColumnName = dto.ColumnName,
+            ColumnId = dto.ColumnId,
+            EndpointName = dto.EndpointName,
+            IsActive = true,
+            CreatedBy = userId,
+            CreatedAt = DateTime.UtcNow
+        };
 
-            if (string.IsNullOrWhiteSpace(dto.MasterName))
-                throw new ArgumentException("MasterName cannot be null or empty.", nameof(dto.MasterName));
+        using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
 
-            var entity = await _masterRepository.GetByMasterIdAsync(id, ct);
-            if (entity == null)
-            {
-                AppLogger.Warn($"[Service] MasterMeta with Id {id} not found for update.");
-                throw new KeyNotFoundException($"MasterMeta with Id {id} not found.");
-            }
+        await _masterRepository.AddAsync(entity, ct);
 
-            var existing = await _masterRepository.GetMasterMetaAsync(null, dto.MasterName, ct);
-            if (existing.Any(m => m.MasterId != id && m.MasterName.Equals(dto.MasterName, StringComparison.OrdinalIgnoreCase)))
-            {
-                AppLogger.Warn($"[Service] Duplicate MasterMeta detected: '{dto.MasterName}'");
-                throw new InvalidOperationException($"MasterMeta '{dto.MasterName}' already exists.");
-            }
+        var auditId = await _auditRepository.AddAsync(
+            nameof(MasterMetum),
+            entity.MasterId.ToString(),
+            oldValue: null,
+            newValue: entity,
+            reasonText: "MasterMeta Created",
+            userId,
+            ct
+        );
 
-            var oldValueJson = entity;
+        entity.ReasonId = auditId;
+        await _masterRepository.UpdateAsync(entity, ct);
 
-            entity.MasterName = dto.MasterName;
-            entity.ColumnName = dto.ColumnName;
-            entity.ColumnId = dto.ColumnId;
-            entity.EndpointName = dto.EndpointName;
-            entity.EditedBy = userId;
-            entity.EditedAt = DateTime.UtcNow;
+        scope.Complete();
 
-            // Use TransactionScope instead of DbContext transaction
-            using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
+        AppLogger.Info($"[Service] MasterMeta '{normalizedMasterName}' created successfully with Id {entity.MasterId}, AuditId={auditId}");
+    }
 
-            await _masterRepository.UpdateAsync(entity, ct);
 
-            var auditId = await _auditRepository.AddAsync(
-                nameof(MasterMetum),
-                entity.MasterId.ToString(),
-                oldValueJson,
-                entity,
-                "MasterMeta Updated",
-                userId,
-                ct
-            );
+    public async Task<bool> UpdateMasterMetaAsync(short id, MasterMetaInDto dto, int userId, CancellationToken ct = default)
+    {
+        AppLogger.Debug($"[Service] Updating MasterMeta {id} with data: {JsonSerializer.Serialize(dto)}");
 
-            entity.ReasonId = auditId;
-            await _masterRepository.UpdateAsync(entity, ct);
+        if (string.IsNullOrWhiteSpace(dto.MasterName))
+            throw new ArgumentException("MasterName cannot be null or empty.", nameof(dto.MasterName));
 
-            scope.Complete();
-
-            AppLogger.Info($"[Service] MasterMeta {id} updated successfully with AuditId={auditId}.");
-            return true;
+        var entity = await _masterRepository.GetByMasterIdAsync(id, ct);
+        if (entity == null)
+        {
+            AppLogger.Warn($"[Service] MasterMeta with Id {id} not found for update.");
+            throw new KeyNotFoundException($"MasterMeta with Id {id} not found.");
         }
 
-        public async Task<bool> DeleteMasterMetaAsync(short id, int userId, CancellationToken ct = default)
+        // Normalize MasterName
+        var normalizedMasterName = Regex.Replace(dto.MasterName.Trim(), @"\s+", " ");
+
+        // Check for duplicate
+        var existing = await _masterRepository.GetMasterMetaAsync(null, (string?)null, ct);
+        if (existing.Any(m =>
+            m.MasterId != id &&
+            string.Equals(Regex.Replace(m.MasterName.Trim(), @"\s+", " "), normalizedMasterName, StringComparison.OrdinalIgnoreCase)))
+        {
+            AppLogger.Warn($"[Service] Duplicate MasterMeta detected: '{normalizedMasterName}'");
+            throw new InvalidOperationException($"MasterMeta '{normalizedMasterName}' already exists.");
+        }
+
+        var oldValueJson = entity;
+
+        entity.MasterName = normalizedMasterName;
+        entity.ColumnName = dto.ColumnName;
+        entity.ColumnId = dto.ColumnId;
+        entity.EndpointName = dto.EndpointName;
+        entity.EditedBy = userId;
+        entity.EditedAt = DateTime.UtcNow;
+
+        using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
+
+        await _masterRepository.UpdateAsync(entity, ct);
+
+        var auditId = await _auditRepository.AddAsync(
+            nameof(MasterMetum),
+            entity.MasterId.ToString(),
+            oldValueJson,
+            entity,
+            "MasterMeta Updated",
+            userId,
+            ct
+        );
+
+        entity.ReasonId = auditId;
+        await _masterRepository.UpdateAsync(entity, ct);
+
+        scope.Complete();
+
+        AppLogger.Info($"[Service] MasterMeta {id} updated successfully with AuditId={auditId}.");
+        return true;
+    }
+
+
+    public async Task<bool> DeleteMasterMetaAsync(short id, int userId, CancellationToken ct = default)
         {
             AppLogger.Debug($"Deleting MasterMeta {id} by user {userId}");
 
@@ -2663,109 +2811,112 @@ namespace HRMS_Application.Services.Masters
         }
 
 
-        public async Task AddShiftTypeAsync(string shiftTypeName, int userId, CancellationToken ct = default)
+   
+
+public async Task AddShiftTypeAsync(string shiftTypeName, int userId, CancellationToken ct = default)
+    {
+        // Normalize name: trim and collapse multiple spaces
+        var normalizedName = Regex.Replace(shiftTypeName?.Trim() ?? string.Empty, @"\s+", " ");
+        AppLogger.Debug($"[Service] Attempting to add ShiftType: '{normalizedName}'");
+
+        if (string.IsNullOrWhiteSpace(normalizedName))
+            throw new ArgumentException("ShiftTypeName cannot be null or empty", nameof(shiftTypeName));
+
+        var existing = await _masterRepository.GetShiftTypesAsync(null, null, ct);
+        if (existing.Any(s => string.Equals(Regex.Replace(s.ShiftTypeName.Trim(), @"\s+", " "), normalizedName, StringComparison.OrdinalIgnoreCase)))
         {
-            shiftTypeName = shiftTypeName?.Trim() ?? string.Empty;
-            AppLogger.Debug($"[Service] Attempting to add ShiftType: '{shiftTypeName}'");
-
-            if (string.IsNullOrWhiteSpace(shiftTypeName))
-                throw new ArgumentException("ShiftTypeName cannot be null or empty", nameof(shiftTypeName));
-
-            var existing = await _masterRepository.GetShiftTypesAsync(null, shiftTypeName, ct);
-            if (existing.Any(s => s.ShiftTypeName.Equals(shiftTypeName, StringComparison.OrdinalIgnoreCase)))
-            {
-                AppLogger.Warn($"[Service] Duplicate ShiftType detected: '{shiftTypeName}'");
-                throw new InvalidOperationException($"ShiftType '{shiftTypeName}' already exists.");
-            }
-
-            var entity = new ShiftType
-            {
-                ShiftTypeName = shiftTypeName,
-                IsActive = true,
-                CreatedBy = userId,
-                CreatedAt = DateTime.UtcNow
-            };
-
-            using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
-
-            // Add shift type
-            await _masterRepository.AddAsync(entity, ct);
-
-            // Add audit
-            var auditId = await _auditRepository.AddAsync(
-                nameof(ShiftType),
-                entity.ShiftTypeId.ToString(),
-                oldValue: null,
-                newValue: entity,
-                reasonText: "ShiftType Created",
-                userId,
-                ct
-            );
-
-            entity.ReasonId = auditId;
-            await _masterRepository.UpdateAsync(entity, ct);
-
-            scope.Complete();
-
-            AppLogger.Info($"[Service] ShiftType '{shiftTypeName}' created successfully with Id {entity.ShiftTypeId}, AuditId={auditId}");
+            AppLogger.Warn($"[Service] Duplicate ShiftType detected: '{normalizedName}'");
+            throw new InvalidOperationException($"ShiftType '{normalizedName}' already exists.");
         }
 
-
-        public async Task<bool> UpdateShiftTypeAsync(int id, string shiftTypeName, int userId, CancellationToken ct = default)
+        var entity = new ShiftType
         {
-            shiftTypeName = shiftTypeName?.Trim() ?? string.Empty;
-            AppLogger.Debug($"[Service] Updating ShiftType {id} with name '{shiftTypeName}'");
+            ShiftTypeName = normalizedName,
+            IsActive = true,
+            CreatedBy = userId,
+            CreatedAt = DateTime.UtcNow
+        };
 
-            if (string.IsNullOrWhiteSpace(shiftTypeName))
-                throw new ArgumentException("ShiftTypeName cannot be null or empty", nameof(shiftTypeName));
+        using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
 
-            var entity = await _masterRepository.GetByshiftIdAsync(id, ct);
-            if (entity == null)
-            {
-                AppLogger.Warn($"[Service] ShiftType with Id {id} not found for update.");
-                throw new KeyNotFoundException($"ShiftType with Id {id} not found.");
-            }
+        await _masterRepository.AddAsync(entity, ct);
 
-            var existing = await _masterRepository.GetShiftTypesAsync(null, shiftTypeName, ct);
-            if (existing.Any(s => s.ShiftTypeId != id && s.ShiftTypeName.Equals(shiftTypeName, StringComparison.OrdinalIgnoreCase)))
-            {
-                AppLogger.Warn($"[Service] Duplicate ShiftType detected: '{shiftTypeName}'");
-                throw new InvalidOperationException($"ShiftType '{shiftTypeName}' already exists.");
-            }
+        var auditId = await _auditRepository.AddAsync(
+            nameof(ShiftType),
+            entity.ShiftTypeId.ToString(),
+            oldValue: null,
+            newValue: entity,
+            reasonText: "ShiftType Created",
+            userId,
+            ct
+        );
 
-            var oldValueJson = entity;
+        entity.ReasonId = auditId;
+        await _masterRepository.UpdateAsync(entity, ct);
 
-            entity.ShiftTypeName = shiftTypeName;
-            entity.EditedBy = userId;
-            entity.EditedAt = DateTime.UtcNow;
+        scope.Complete();
 
-            using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
+        AppLogger.Info($"[Service] ShiftType '{normalizedName}' created successfully with Id {entity.ShiftTypeId}, AuditId={auditId}");
+    }
 
-            // Update shift type
-            await _masterRepository.UpdateAsync(entity, ct);
 
-            // Add audit log
-            var auditId = await _auditRepository.AddAsync(
-                nameof(ShiftType),
-                entity.ShiftTypeId.ToString(),
-                oldValueJson,
-                entity,
-                "ShiftType Updated",
-                userId,
-                ct
-            );
+    public async Task<bool> UpdateShiftTypeAsync(int id, string shiftTypeName, int userId, CancellationToken ct = default)
+    {
+        // Normalize name: trim and collapse multiple spaces
+        var normalizedName = Regex.Replace(shiftTypeName?.Trim() ?? string.Empty, @"\s+", " ");
+        AppLogger.Debug($"[Service] Updating ShiftType {id} with name '{normalizedName}'");
 
-            entity.ReasonId = auditId;
-            await _masterRepository.UpdateAsync(entity, ct);
+        if (string.IsNullOrWhiteSpace(normalizedName))
+            throw new ArgumentException("ShiftTypeName cannot be null or empty", nameof(shiftTypeName));
 
-            scope.Complete();
-
-            AppLogger.Info($"[Service] ShiftType {id} updated successfully with AuditId={auditId}");
-            return true;
+        var entity = await _masterRepository.GetByshiftIdAsync(id, ct);
+        if (entity == null)
+        {
+            AppLogger.Warn($"[Service] ShiftType with Id {id} not found for update.");
+            throw new KeyNotFoundException($"ShiftType with Id {id} not found.");
         }
 
+        var existing = await _masterRepository.GetShiftTypesAsync(null, null, ct);
+        if (existing.Any(s =>
+            s.ShiftTypeId != id &&
+            string.Equals(Regex.Replace(s.ShiftTypeName.Trim(), @"\s+", " "), normalizedName, StringComparison.OrdinalIgnoreCase)))
+        {
+            AppLogger.Warn($"[Service] Duplicate ShiftType detected: '{normalizedName}'");
+            throw new InvalidOperationException($"ShiftType '{normalizedName}' already exists.");
+        }
 
-        public async Task<bool> DeleteShiftTypeAsync(int id, int userId, CancellationToken ct = default)
+        var oldValueJson = entity;
+
+        entity.ShiftTypeName = normalizedName;
+        entity.EditedBy = userId;
+        entity.EditedAt = DateTime.UtcNow;
+
+        using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
+
+        await _masterRepository.UpdateAsync(entity, ct);
+
+        var auditId = await _auditRepository.AddAsync(
+            nameof(ShiftType),
+            entity.ShiftTypeId.ToString(),
+            oldValueJson,
+            entity,
+            "ShiftType Updated",
+            userId,
+            ct
+        );
+
+        entity.ReasonId = auditId;
+        await _masterRepository.UpdateAsync(entity, ct);
+
+        scope.Complete();
+
+        AppLogger.Info($"[Service] ShiftType {id} updated successfully with AuditId={auditId}");
+        return true;
+    }
+
+
+
+    public async Task<bool> DeleteShiftTypeAsync(int id, int userId, CancellationToken ct = default)
         {
             AppLogger.Debug($"Deleting ShiftType {id} by user {userId}");
 

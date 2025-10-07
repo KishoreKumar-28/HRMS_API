@@ -5,6 +5,9 @@ namespace HRMS_Domain.Models.Entity;
 
 public partial class VwWhatsNew
 {
+    public short? EventsOptionId { get; set; }
+    public int? TemplateId { get; set; }
+
     public string? Section { get; set; }
 
     public Guid? CompanyId { get; set; }
@@ -20,8 +23,4 @@ public partial class VwWhatsNew
     public DateOnly? Eventdata { get; set; }
 
     public string? ExtraInfo { get; set; }
-
-    public short? EventsOptionId { get; set; }
-
-    public int? TemplateId { get; set; }
 }

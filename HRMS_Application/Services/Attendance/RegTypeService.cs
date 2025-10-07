@@ -1,25 +1,19 @@
 ﻿using HRMS_Application.Interfaces.Attendance;
-using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Attendance;
-using HRMS_Infrastructure.Interfaces.Audit;
 
 namespace HRMS_Application.Services.Attendance
 {
     public sealed class RegTypeService : IRegTypeService
     {
         private readonly IRegTypeRepository _repo;
-        private readonly IAuditRepository _audit;
-        private readonly HRMSDbContext _db;
 
-        public RegTypeService(IRegTypeRepository repo, IAuditRepository audit, HRMSDbContext db)
+        public RegTypeService(IRegTypeRepository repo)
         {
             _repo = repo;
-            _audit = audit;
-            _db = db;
         }
 
         public async Task<IReadOnlyList<RegTypeOutDto>> ListAsync(bool? isActive, string? q, CancellationToken ct = default)
@@ -35,8 +29,6 @@ namespace HRMS_Application.Services.Attendance
         public async Task<RegTypeOutDto?> GetAsync(int id, CancellationToken ct = default)
         {
             Guard.Positive(id, nameof(id));
-            AppLogger.Info($"RegTypeService.GetAsync | Id={id}");
-
             var entity = await _repo.GetAsync(id, ct);
             return entity is null ? null :
                 new RegTypeOutDto(entity.RegularizationTypeId, entity.RegularizationTypeCode,
@@ -51,25 +43,23 @@ namespace HRMS_Application.Services.Attendance
             Guard.Code(dto.RegularizationTypeCode, 40, nameof(dto.RegularizationTypeCode));
             Guard.Name(dto.RegularizationTypeName, 100, nameof(dto.RegularizationTypeName));
 
-            AppLogger.Info($"RegTypeService.CreateAsync | Code={dto.RegularizationTypeCode} Name={dto.RegularizationTypeName} User={createdBy}");
+            var code = dto.RegularizationTypeCode.Trim().ToUpperInvariant();
+            var name = dto.RegularizationTypeName.Trim();
+
+            if (await _repo.ExistsByCodeOrNameAsync(code, name, null, ct))
+                throw new InvalidOperationException("Active record with same RegularizationType Code or Name already exists.");
 
             var entity = new RegularizationTypeMaster
             {
-                RegularizationTypeCode = dto.RegularizationTypeCode,
-                RegularizationTypeName = dto.RegularizationTypeName,
+                RegularizationTypeCode = code,
+                RegularizationTypeName = name,
                 RequiresManagerApproval = dto.RequiresApproval,
                 IsActive = dto.IsActive,
                 CreatedBy = createdBy,
                 CreatedAt = DateTime.UtcNow
             };
 
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
-            entity = await _repo.CreateAsync(entity, ct);
-
-            await _audit.AddAsync("RegularizationTypeMaster", entity.RegularizationTypeId.ToString(),
-                null, entity, $"[CREATE] {reasonText.Trim()}", createdBy, ct);
-            await tx.CommitAsync(ct);
-
+            entity = await _repo.CreateAsync(entity, reasonText, createdBy, ct);
             return new RegTypeOutDto(entity.RegularizationTypeId, entity.RegularizationTypeCode,
                                      entity.RegularizationTypeName, entity.RequiresManagerApproval, entity.IsActive);
         }
@@ -82,24 +72,28 @@ namespace HRMS_Application.Services.Attendance
             Guard.Reason(reasonText);
             Guard.Name(dto.RegularizationTypeName, 100, nameof(dto.RegularizationTypeName));
 
-            AppLogger.Info($"RegTypeService.UpdateAsync | Id={id} Name={dto.RegularizationTypeName} User={editedBy}");
+            var name = dto.RegularizationTypeName.Trim();
 
             var entity = await _repo.GetAsync(id, ct) ?? throw new InvalidOperationException("RegularizationType not found.");
-            var old = new { entity.RegularizationTypeId, entity.RegularizationTypeName, entity.RequiresManagerApproval, entity.IsActive };
 
-            entity.RegularizationTypeName = dto.RegularizationTypeName;
+            if (await _repo.ExistsByCodeOrNameAsync(entity.RegularizationTypeCode, name, id, ct))
+                throw new InvalidOperationException("Active record with same RegularizationType Name already exists.");
+
+            var old = new RegularizationTypeMaster
+            {
+                RegularizationTypeId = entity.RegularizationTypeId,
+                RegularizationTypeName = entity.RegularizationTypeName,
+                RequiresManagerApproval = entity.RequiresManagerApproval,
+                IsActive = entity.IsActive
+            };
+
+            entity.RegularizationTypeName = name;
             entity.RequiresManagerApproval = dto.RequiresApproval;
             entity.IsActive = dto.IsActive;
             entity.EditedBy = editedBy;
             entity.EditedAt = DateTime.UtcNow;
 
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
-            entity = await _repo.UpdateAsync(entity, ct);
-
-            await _audit.AddAsync("RegularizationTypeMaster", entity.RegularizationTypeId.ToString(),
-                old, entity, $"[UPDATE] {reasonText.Trim()}", editedBy, ct);
-            await tx.CommitAsync(ct);
-
+            entity = await _repo.UpdateAsync(old, entity, reasonText, editedBy, ct);
             return new RegTypeOutDto(entity.RegularizationTypeId, entity.RegularizationTypeCode,
                                      entity.RegularizationTypeName, entity.RequiresManagerApproval, entity.IsActive);
         }
@@ -110,21 +104,14 @@ namespace HRMS_Application.Services.Attendance
             Guard.Positive(editedBy, nameof(editedBy));
             Guard.Reason(reasonText);
 
-            AppLogger.Info($"RegTypeService.ActivateAsync | Id={id} Active={active} User={editedBy}");
-
             var entity = await _repo.GetAsync(id, ct) ?? throw new InvalidOperationException("RegularizationType not found.");
-            var old = new { entity.RegularizationTypeId, entity.IsActive };
+            var old = new RegularizationTypeMaster { RegularizationTypeId = entity.RegularizationTypeId, IsActive = entity.IsActive };
 
             entity.IsActive = active;
             entity.EditedBy = editedBy;
             entity.EditedAt = DateTime.UtcNow;
 
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
-            await _repo.UpdateAsync(entity, ct);
-
-            await _audit.AddAsync("RegularizationTypeMaster", entity.RegularizationTypeId.ToString(),
-                old, new { entity.RegularizationTypeId, entity.IsActive }, $"[ACTIVATE] {reasonText.Trim()}", editedBy, ct);
-            await tx.CommitAsync(ct);
+            await _repo.ActivateAsync(old, entity, reasonText, editedBy, ct);
         }
 
         public async Task DeleteAsync(int id, int editedBy, string reasonText, CancellationToken ct = default)
@@ -133,22 +120,16 @@ namespace HRMS_Application.Services.Attendance
             Guard.Positive(editedBy, nameof(editedBy));
             Guard.Reason(reasonText);
 
-            AppLogger.Warn($"RegTypeService.DeleteAsync | Id={id} User={editedBy}");
-
             var entity = await _repo.GetAsync(id, ct) ?? throw new InvalidOperationException("RegularizationType not found.");
             if (!entity.IsActive) return;
 
-            var old = new { entity.RegularizationTypeId, entity.IsActive };
+            var old = new RegularizationTypeMaster { RegularizationTypeId = entity.RegularizationTypeId, IsActive = entity.IsActive };
+
             entity.IsActive = false;
             entity.EditedBy = editedBy;
             entity.EditedAt = DateTime.UtcNow;
 
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
-            await _repo.DeleteAsync(entity, ct);
-
-            await _audit.AddAsync("RegularizationTypeMaster", entity.RegularizationTypeId.ToString(),
-                old, new { entity.RegularizationTypeId, entity.IsActive }, $"[DELETE] {reasonText.Trim()}", editedBy, ct);
-            await tx.CommitAsync(ct);
+            await _repo.DeleteAsync(old, entity, reasonText, editedBy, ct);
         }
     }
 }
