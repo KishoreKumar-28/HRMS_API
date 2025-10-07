@@ -70,9 +70,10 @@ namespace HRMS_UnitTests.Application.UserManagement
             var personalRepo = new PersonalDataRepo(_dbContext);
             var drivingRepo = new DrivingDataRepo(_dbContext);
             var medicalRepo = new MedicalDataRepo(_dbContext);
+            var prevEmploymentRepo = new PreviousEmploymentRepo(_dbContext);
             var fakeHttpContext = new FakeHttpContextAccessor(7, "Muralitharan", "Admin");
             var currentUser = new CurrentUserAccessor(fakeHttpContext, _dbContext);
-            //_userManagementService = new UserManagementService(userRepo, auditRepo, currentUser, personalRepo, drivingRepo, medicalRepo, passportRepo);
+            _userManagementService = new UserManagementService(userRepo, auditRepo, currentUser, personalRepo, drivingRepo, medicalRepo, passportRepo, prevEmploymentRepo);
         }
 
         private async Task LogResult(
@@ -222,7 +223,7 @@ namespace HRMS_UnitTests.Application.UserManagement
                 throw new KeyNotFoundException($"User with ID {userId} not found in Dev DB");
             }
 
-            var dto = new UserInDto
+            var dto = new UserUpdateInDto
             {
                 UserId = userId,
                 UserName = newUserName,
