@@ -173,7 +173,8 @@ namespace HRMS_Infrastructure.Repository.UserManagement.CertificationCourseRepos
             var totalCount = await query.CountAsync(cancellationToken);
 
             var courses = await query
-                .OrderBy(c => c.CourseId)
+                .OrderByDescending(c => c.CreatedAt)
+                .ThenByDescending(c => c.EditedAt)
                 .Skip((pageNo.Value - 1) * pageSize.Value)
                 .Take(pageSize.Value)
                 .ToListAsync(cancellationToken);
