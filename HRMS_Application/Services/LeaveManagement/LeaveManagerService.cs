@@ -259,7 +259,7 @@ namespace HRMS_Application.Services.LeaveManagement
             if (leaveTransaction.LeaveStatus == LeaveStatusConstants.Pending)
             {
                 // 2. Deduct the approved leave days from the employee's leave entitlement.
-                var leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(leaveTransaction.EmpId, leaveTransaction.LeaveTypeId);
+                var leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(leaveTransaction.EmpId, leaveTypeId: leaveTransaction.LeaveTypeId);
                 var entitlement = leaveEntitlements.FirstOrDefault(le => le.Year == DateTime.UtcNow.Year && le.LeaveTypeId == leaveTransaction.LeaveTypeId);
                 if (entitlement != null)
                 {
@@ -275,6 +275,8 @@ namespace HRMS_Application.Services.LeaveManagement
                     // 3. Update the leave transaction record to mark it as approved.
                     leaveTransaction.LeaveStatus = LeaveStatusConstants.Approved;
                     leaveTransaction.StatusChangedBy = approvedBy;
+                    leaveTransaction.UpdatedAt = DateTime.UtcNow;
+                    leaveTransaction.EditedBy = approvedBy;
                     await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
                     // Notify employee's manager
