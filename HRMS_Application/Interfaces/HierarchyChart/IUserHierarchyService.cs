@@ -1,4 +1,5 @@
 ﻿using HRMS_Domain.Models.DTOs.HierarchyChart;
+using HRMS_Domain.Utilities.Pagination;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -12,6 +13,11 @@ namespace HRMS_Application.Interfaces.HierarchyChart
         Task<UserHierarchyDto?> GetUserHierarchyAsync(int userId, CancellationToken ct = default);
         Task<ManagerTeamResponseDto?> GetManagerAndTeamsAsync(int userId, CancellationToken ct = default);
         Task<List<UserCardDto>> GetAllUsersAsync(int? departmentId = null, CancellationToken ct = default);
-        Task<UserHierarchyDto?> GetHierarchyAsync(int userId, CancellationToken ct = default);
+        Task<PagedResult<UserHierarchyDto>> GetHierarchyAsync(
+     int userId,
+     string? searchText = null,
+     int? pageNo = null,
+     int? pageSize = null,
+     CancellationToken ct = default);
     }
 }

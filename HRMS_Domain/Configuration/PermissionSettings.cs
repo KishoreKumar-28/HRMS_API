@@ -17,7 +17,7 @@ namespace HRMS_Domain.Configuration
         public LeavePermissions LeaveManagement { get; set; } = new(); 
         public MRFPermissions MRFPermissions { get; set; } = new();
         public HRAllocations HRAllocations { get; set; } = new();
-        public HRAllocations CandidateScreenings { get; set; } = new();
+        public CandidateScreenings CandidateScreenings { get; set; } = new();
        
 
     }
