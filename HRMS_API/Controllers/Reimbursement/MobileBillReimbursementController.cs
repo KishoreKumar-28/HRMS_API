@@ -63,7 +63,6 @@ namespace HRMS_API.Controllers.Reimbursement
         }
 
         [HttpPost("approve/{id}")]
-        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
         public async Task<IActionResult> Approve(int id, CancellationToken cancellationToken)
         {
             var userId = _user.UserIdInt();
@@ -80,7 +79,6 @@ namespace HRMS_API.Controllers.Reimbursement
         }
 
         [HttpPost("reject/{id}")]
-        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
         public async Task<IActionResult> Reject(int id, CancellationToken cancellationToken)
         {
             var userId = _user.UserIdInt();

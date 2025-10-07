@@ -47,8 +47,6 @@ public partial class Company
 
     public virtual ICollection<EventTemplate> EventTemplates { get; set; } = new List<EventTemplate>();
 
-    public virtual ICollection<EventType> EventTypes { get; set; } = new List<EventType>();
-
     public virtual ICollection<Event> Events { get; set; } = new List<Event>();
 
     public virtual ICollection<EventsOption> EventsOptions { get; set; } = new List<EventsOption>();
