@@ -264,7 +264,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 if (entitlement != null)
                 {
                     // Ensure sufficient leave balance
-                    if (entitlement.TotalAllocated - entitlement.TotalUsed < leaveTransaction.NumberOfDays)
+                    if ((entitlement.TotalAllocated - entitlement.TotalUsed) < leaveTransaction.NumberOfDays)
                         return false; // Not enough leave
 
                     // Update used leave
@@ -277,13 +277,11 @@ namespace HRMS_Application.Services.LeaveManagement
                     leaveTransaction.StatusChangedBy = approvedBy;
                     await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
+                    // Notify employee's manager
+                    await _leaveEmailService.SendLeaveResponse(leaveTransaction);
+
                     return true;
                 }
-
-                // Notify employee's manager
-                await _leaveEmailService.SendForApproval(leaveTransaction);
-
-                return true;
             }
 
             return false;
