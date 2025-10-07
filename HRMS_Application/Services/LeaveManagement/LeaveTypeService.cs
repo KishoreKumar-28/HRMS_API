@@ -3,6 +3,7 @@ using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
 using Microsoft.EntityFrameworkCore;
+using System.Linq;
 
 namespace HRMS_Application.Services.LeaveManagement
 {
@@ -48,7 +49,7 @@ namespace HRMS_Application.Services.LeaveManagement
         public async Task<IEnumerable<LeaveTypeDto>> GetAllLeaveTypesAsync()
         {
             var all = await _repository.GetAllLeaveTypesAsync();
-            return all.Where(x => x.IsActive);
+            return all.Where(x => x.IsActive).OrderByDescending(x => x.CreatedAt);
         }
 
         public async Task<LeaveTypeDto> GetLeaveTypeAsync(int? leaveTypeId = null)
