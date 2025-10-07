@@ -27,7 +27,7 @@ namespace HRMS_API.Controllers.UserManagement
             if (userId <= 0)
                 return BadRequest("Invalid userId.");
 
-            var percentage = await _service.GetProfileCompletionPercentageAsync(userId, ct);
+            var percentage = await _service.GetProfileCompletionDetailsAsync(userId, ct);
             return Ok(new { UserId = userId, ProfileCompletion = percentage });
         }
 

@@ -93,8 +93,6 @@ namespace HRMS_Application.Services.Events
             return entity.GreetingId;
         }
 
-
-
         public async Task<IEnumerable<EventGreetingGetDto>> GetSentGreetingsAsync(int senderId, Guid companyId, CancellationToken ct = default)
         {
             var entities = await _greetingRepo.GetSentGreetingsAsync(senderId, companyId, ct);

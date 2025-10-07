@@ -1,37 +1,24 @@
 ﻿using HRMS_Application.Interfaces.Attendance;
-using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
-using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Attendance;
-using HRMS_Infrastructure.Interfaces.Audit;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Runtime.CompilerServices;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace HRMS_Application.Services.Attendance
 {
     public sealed class AttendancePolicyService : IAttendancePolicyService
     {
         private readonly IAttendancePolicyRepository _repo;
-        private readonly IAuditRepository _audit;
-        private readonly HRMSDbContext _db;
 
-        public AttendancePolicyService(IAttendancePolicyRepository repo, IAuditRepository audit, HRMSDbContext db)
+        public AttendancePolicyService(IAttendancePolicyRepository repo)
         {
             _repo = repo;
-            _audit = audit;
-            _db = db;
         }
 
         public async Task<IReadOnlyList<AttendancePolicyDto>> ListAsync(Guid companyId, short branchId, bool? isActive, string? q, CancellationToken ct = default)
         {
-            AppLogger.Debug($"[Service] Listing Policies. Company={companyId}, Branch={branchId}, Active={isActive}, Q={q}");
+            AppLogger.Info($"AttendancePolicyService.ListAsync | Company={companyId}, Branch={branchId}, Active={isActive}, Query={q}");
             var list = await _repo.ListAsync(companyId, branchId, isActive, q, ct);
             return list.Select(Map).ToList();
         }
@@ -50,9 +37,14 @@ namespace HRMS_Application.Services.Attendance
             Guard.Reason(reasonText);
             Guard.Name(dto.PolicyName, 100, nameof(dto.PolicyName));
 
+            var name = dto.PolicyName.Trim();
+
+            if (await _repo.ExistsByNameAsync(companyId, branchId, name, null, ct))
+                throw new InvalidOperationException("Active record with same Policy Name already exists.");
+
             var entity = new AttendancePolicy
             {
-                PolicyName = dto.PolicyName,
+                PolicyName = name,
                 Description = dto.Description,
                 StandardWorkingHours = dto.StandardWorkingHours,
                 MinWorkingHours = dto.MinWorkingHours,
@@ -77,14 +69,7 @@ namespace HRMS_Application.Services.Attendance
                 CreatedAt = DateTime.UtcNow
             };
 
-            AppLogger.Info($"[Service] Creating Policy {dto.PolicyName}, By={createdBy}");
-
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
-            entity = await _repo.CreateAsync(entity, ct);
-
-            await _audit.AddAsync("AttendancePolicies", entity.PolicyId.ToString(), null, entity, $"[CREATE] {reasonText}", createdBy, ct);
-            await tx.CommitAsync(ct);
-
+            entity = await _repo.CreateAsync(entity, reasonText, createdBy, ct);
             return Map(entity);
         }
 
@@ -93,11 +78,26 @@ namespace HRMS_Application.Services.Attendance
             Guard.Positive(id, nameof(id));
             Guard.NotNull(dto, nameof(dto));
             Guard.Reason(reasonText);
+            Guard.Name(dto.PolicyName, 100, nameof(dto.PolicyName));
+
+            var name = dto.PolicyName.Trim();
 
             var entity = await _repo.GetAsync(id, ct) ?? throw new InvalidOperationException("Policy not found.");
-            var old = new { entity.PolicyName, entity.Description, entity.IsActive, entity.EffectiveFrom, entity.EffectiveTo };
 
-            entity.PolicyName = dto.PolicyName;
+            if (await _repo.ExistsByNameAsync(entity.CompanyId, (short)entity.BranchId, name, id, ct))
+                throw new InvalidOperationException("Active record with same Policy Name already exists.");
+
+            var old = new AttendancePolicy
+            {
+                PolicyId = entity.PolicyId,
+                PolicyName = entity.PolicyName,
+                Description = entity.Description,
+                IsActive = entity.IsActive,
+                EffectiveFrom = entity.EffectiveFrom,
+                EffectiveTo = entity.EffectiveTo
+            };
+
+            entity.PolicyName = name;
             entity.Description = dto.Description;
             entity.IsActive = dto.IsActive;
             entity.EffectiveFrom = dto.EffectiveFrom;
@@ -105,36 +105,8 @@ namespace HRMS_Application.Services.Attendance
             entity.EditedBy = editedBy;
             entity.EditedAt = DateTime.UtcNow;
 
-            AppLogger.Info($"[Service] Updating Policy Id={id}, By={editedBy}");
-
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
-            entity = await _repo.UpdateAsync(entity, ct);
-
-            await _audit.AddAsync("AttendancePolicies", entity.PolicyId.ToString(), old, entity, $"[UPDATE] {reasonText}", editedBy, ct);
-            await tx.CommitAsync(ct);
-
+            entity = await _repo.UpdateAsync(old, entity, reasonText, editedBy, ct);
             return Map(entity);
-        }
-        public async Task DeleteAsync(int id, int editedBy, string reasonText, CancellationToken ct = default)
-        {
-            Guard.Positive(id, nameof(id));
-            Guard.Reason(reasonText);
-
-            var entity = await _repo.GetAsync(id, ct) ?? throw new InvalidOperationException("Policy not found.");
-            if (!entity.IsActive) return;
-
-            var old = new { entity.PolicyId, entity.IsActive };
-            entity.IsActive = false;
-            entity.EditedBy = editedBy;
-            entity.EditedAt = DateTime.UtcNow;
-
-            AppLogger.Warn($"[Service] Deleting Policy Id={id}, By={editedBy}");
-
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
-            await _repo.DeleteAsync(entity, ct);
-
-            await _audit.AddAsync("AttendancePolicies", entity.PolicyId.ToString(), old, new { entity.PolicyId, entity.IsActive }, $"[DELETE] {reasonText}", editedBy, ct);
-            await tx.CommitAsync(ct);
         }
 
         public async Task ActivateAsync(int id, bool active, int editedBy, string reasonText, CancellationToken ct = default)
@@ -143,25 +115,32 @@ namespace HRMS_Application.Services.Attendance
             Guard.Positive(editedBy, nameof(editedBy));
             Guard.Reason(reasonText);
 
-            AppLogger.Info($"[Service] Activating Policy Id={id}, Active={active}, By={editedBy}");
-
             var entity = await _repo.GetAsync(id, ct) ?? throw new InvalidOperationException("Policy not found.");
-            var old = new { entity.PolicyId, entity.IsActive };
+            var old = new AttendancePolicy { PolicyId = entity.PolicyId, IsActive = entity.IsActive };
 
             entity.IsActive = active;
             entity.EditedBy = editedBy;
             entity.EditedAt = DateTime.UtcNow;
 
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
-            await _repo.UpdateAsync(entity, ct);
-
-            await _audit.AddAsync("AttendancePolicies", entity.PolicyId.ToString(),
-                old, new { entity.PolicyId, entity.IsActive },
-                $"[ACTIVATE] {reasonText.Trim()}", editedBy, ct);
-
-            await tx.CommitAsync(ct);
+            await _repo.ActivateAsync(old, entity, reasonText, editedBy, ct);
         }
 
+        public async Task DeleteAsync(int id, int editedBy, string reasonText, CancellationToken ct = default)
+        {
+            Guard.Positive(id, nameof(id));
+            Guard.Reason(reasonText);
+
+            var entity = await _repo.GetAsync(id, ct) ?? throw new InvalidOperationException("Policy not found.");
+            if (!entity.IsActive) return;
+
+            var old = new AttendancePolicy { PolicyId = entity.PolicyId, IsActive = entity.IsActive };
+
+            entity.IsActive = false;
+            entity.EditedBy = editedBy;
+            entity.EditedAt = DateTime.UtcNow;
+
+            await _repo.DeleteAsync(old, entity, reasonText, editedBy, ct);
+        }
 
         private static AttendancePolicyDto Map(AttendancePolicy e) =>
             new AttendancePolicyDto(

@@ -39,6 +39,18 @@ public partial class MobileBillReimbursement
 
     public int? EditedBy { get; set; }
 
+    public int? ReportingHeadApprovedBy { get; set; }
+
+    public int? HrmanagerApprovedBy { get; set; }
+
+    public int? FinanceApprovedBy { get; set; }
+
+    public int? ReportingHeadStatusId { get; set; }
+
+    public int? HrmanagerStatusId { get; set; }
+
+    public int? FinanceStatusId { get; set; }
+
     public virtual Branch Branch { get; set; } = null!;
 
     public virtual Company Company { get; set; } = null!;
@@ -47,7 +59,17 @@ public partial class MobileBillReimbursement
 
     public virtual User? EditedByNavigation { get; set; }
 
-    public virtual Status StatusNavigation { get; set; } = null!;
+    public virtual User? FinanceApprovedByNavigation { get; set; }
+
+    public virtual Status? FinanceStatus { get; set; }
+
+    public virtual User? HrmanagerApprovedByNavigation { get; set; }
+
+    public virtual Status? HrmanagerStatus { get; set; }
+
+    public virtual User? ReportingHeadApprovedByNavigation { get; set; }
+
+    public virtual Status? ReportingHeadStatus { get; set; }
 
     public virtual User User { get; set; } = null!;
 }

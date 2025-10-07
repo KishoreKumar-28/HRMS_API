@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,7 +12,7 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
-
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
@@ -211,7 +212,7 @@ public partial class HRMSDbContext : DbContext
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
-
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder.Entity<AchievementType>(entity =>
         {
             entity.HasKey(e => e.AchievementTypeId).HasName("AchievementTypes_pkey");
@@ -2131,10 +2132,12 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.Description).HasMaxLength(500);
             entity.Property(e => e.DocumentUrl).HasMaxLength(500);
-            entity.Property(e => e.Status)
-                .HasMaxLength(50)
-                .HasDefaultValueSql("'Pending'::character varying");
-            entity.Property(e => e.TotalAmount).HasPrecision(18, 2);
+            entity.Property(e => e.FinanceStatusId).HasDefaultValue(3);
+            entity.Property(e => e.HrmanagerApprovedBy).HasColumnName("HRManagerApprovedBy");
+            entity.Property(e => e.HrmanagerStatusId)
+                .HasDefaultValue(3)
+                .HasColumnName("HRManagerStatusId");
+            entity.Property(e => e.ReportingHeadStatusId).HasDefaultValue(3);
 
             entity.HasOne(d => d.Branch).WithMany(p => p.MobileBillReimbursements)
                 .HasForeignKey(d => d.BranchId)
@@ -2155,10 +2158,29 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.EditedBy)
                 .HasConstraintName("fk_reimbursement_editedby");
 
-            entity.HasOne(d => d.StatusNavigation).WithMany(p => p.MobileBillReimbursements)
-                .HasForeignKey(d => d.StatusId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_reimbursement_status");
+            entity.HasOne(d => d.FinanceApprovedByNavigation).WithMany(p => p.MobileBillReimbursementFinanceApprovedByNavigations)
+                .HasForeignKey(d => d.FinanceApprovedBy)
+                .HasConstraintName("fk_finance_approvedby");
+
+            entity.HasOne(d => d.FinanceStatus).WithMany(p => p.MobileBillReimbursementFinanceStatuses)
+                .HasForeignKey(d => d.FinanceStatusId)
+                .HasConstraintName("fk_finance_statusid");
+
+            entity.HasOne(d => d.HrmanagerApprovedByNavigation).WithMany(p => p.MobileBillReimbursementHrmanagerApprovedByNavigations)
+                .HasForeignKey(d => d.HrmanagerApprovedBy)
+                .HasConstraintName("fk_hr_manager_approvedby");
+
+            entity.HasOne(d => d.HrmanagerStatus).WithMany(p => p.MobileBillReimbursementHrmanagerStatuses)
+                .HasForeignKey(d => d.HrmanagerStatusId)
+                .HasConstraintName("fk_hrmanager_statusid");
+
+            entity.HasOne(d => d.ReportingHeadApprovedByNavigation).WithMany(p => p.MobileBillReimbursementReportingHeadApprovedByNavigations)
+                .HasForeignKey(d => d.ReportingHeadApprovedBy)
+                .HasConstraintName("fk_reporting_head_approvedby");
+
+            entity.HasOne(d => d.ReportingHeadStatus).WithMany(p => p.MobileBillReimbursementReportingHeadStatuses)
+                .HasForeignKey(d => d.ReportingHeadStatusId)
+                .HasConstraintName("fk_reportinghead_statusid");
 
             entity.HasOne(d => d.User).WithMany(p => p.MobileBillReimbursementUsers)
                 .HasForeignKey(d => d.UserId)

@@ -1,45 +1,142 @@
 ﻿using FluentAssertions;
 using HRMS_Application.Services.Attendance;
+using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Infrastructure.Repository.Attendance;
 using HRMS_Infrastructure.Repository.Audit;
-using HRMS_UnitTests.TestHelpers;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 
 namespace HRMS_UnitTests.API.Attendance
 {
-    public class RegTypeServiceIntegrationTests : IClassFixture<TestDbFixture>
+    public class RegTypeServiceIntegrationTests
     {
-        private readonly RegTypeService _svc;
+        private static readonly object _fileLock = new();
+        private readonly HRMSDbContext _dbContext;
+        private readonly RegTypeService _service;
 
-        public RegTypeServiceIntegrationTests(TestDbFixture f)
+        private static readonly string SolutionRoot =
+            Directory.GetParent(AppContext.BaseDirectory)!.Parent!.Parent!.Parent!.FullName;
+
+        private static readonly string LogDirectory =
+            Path.Combine(SolutionRoot, "TestLogs", "RegTypeService");
+
+        private static readonly string LogFile =
+            Path.Combine(LogDirectory, "RegTypeServiceTestResults.txt");
+
+        public RegTypeServiceIntegrationTests()
         {
-            var db = f.CreateContext();
-            var repo = new RegTypeRepository(db);
-            var audit = new AuditRepository(db);
-            _svc = new RegTypeService(repo, audit, db);
+            var config = new ConfigurationBuilder()
+                .SetBasePath(Directory.GetCurrentDirectory())
+                .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
+                .Build();
+
+            var connectionString = config.GetConnectionString("DefaultConnection");
+
+            var options = new DbContextOptionsBuilder<HRMSDbContext>()
+                .UseNpgsql(connectionString)
+                .Options;
+
+            _dbContext = new HRMSDbContext(options);
+
+            var auditRepo = new AuditRepository(_dbContext);
+            var repo = new RegTypeRepository(_dbContext, auditRepo);
+            _service = new RegTypeService(repo);
         }
 
-        [Fact]
-        public async Task CreateReadUpdateDelete_ShouldPass()
+        private async Task LogResult(string testName, bool passed, object inputData, int httpStatusCode, string? errorMessage = null)
         {
-            var dto = new RegTypeCreateDto("REG_TYPE_" + Guid.NewGuid().ToString("N").Substring(0, 8), "Test Type", true, true);
-            var created = await _svc.CreateAsync(dto, 4, "create", default);
+            Directory.CreateDirectory(LogDirectory);
 
-            var got = await _svc.GetAsync(created.RegularizationTypeId, default);
-            got!.RegularizationTypeCode.Should().Be(dto.RegularizationTypeCode);
+            var status = passed ? "PASS" : "FAIL";
+            var logEntry = new System.Text.StringBuilder();
+            logEntry.AppendLine("--------------------------------------------------");
+            logEntry.AppendLine($"Test Method : {testName}");
+            logEntry.AppendLine($"Status      : {status}");
+            logEntry.AppendLine($"Http Code   : {httpStatusCode}");
+            logEntry.AppendLine($"Timestamp   : {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+            logEntry.AppendLine($"Input Data  : {System.Text.Json.JsonSerializer.Serialize(inputData)}");
 
-            var upd = new RegTypeUpdateDto("UpdatedRegType", true, true);
-            var updated = await _svc.UpdateAsync(created.RegularizationTypeId, upd, 4, "update", default);
-            updated.RegularizationTypeName.Should().Be("UpdatedRegType");
+            if (!passed && !string.IsNullOrEmpty(errorMessage))
+                logEntry.AppendLine($"Error       : {errorMessage}");
 
-            await _svc.DeleteAsync(created.RegularizationTypeId, 4, "delete", default);
-            var after = await _svc.GetAsync(created.RegularizationTypeId, default);
-            after!.IsActive.Should().BeFalse();
+            logEntry.AppendLine("--------------------------------------------------");
+            logEntry.AppendLine();
+
+            lock (_fileLock)
+            {
+                File.AppendAllTextAsync(LogFile, logEntry.ToString());
+            }
+        }
+
+        // ---------------- CREATE ----------------
+        [Fact]
+        public async Task CreateRegTypeAsync_ShouldPass()
+        {
+            var dto = new RegTypeCreateDto(
+                $"REGTYPE_{Guid.NewGuid():N}".Substring(0, 12),
+                "Regularization Type Test",
+                true,
+                true
+            );
+
+            var result = await _service.CreateAsync(dto, 4, "create test", default);
+
+            result.Should().NotBeNull();
+            result.RegularizationTypeCode.Should().Be(dto.RegularizationTypeCode);
+
+            var exists = await _dbContext.RegularizationTypeMasters
+                .AnyAsync(p => p.RegularizationTypeId == result.RegularizationTypeId && p.IsActive);
+
+            exists.Should().BeTrue();
+
+            await LogResult(nameof(CreateRegTypeAsync_ShouldPass), true, dto, 201);
+        }
+
+        // ---------------- LIST ----------------
+        [Fact]
+        public async Task ListRegTypesAsync_ShouldPass()
+        {
+            var result = await _service.ListAsync(true, null, default);
+            result.Should().NotBeEmpty();
+
+            await LogResult(nameof(ListRegTypesAsync_ShouldPass), true, new { Count = result.Count }, 200);
+        }
+
+        // ---------------- UPDATE ----------------
+        [Fact]
+        public async Task UpdateRegTypeAsync_ShouldPass()
+        {
+            var created = await _service.CreateAsync(
+                new RegTypeCreateDto($"REGTYPE_{Guid.NewGuid():N}".Substring(0, 12), "To Update", true, true),
+                4, "create before update", default);
+
+            var updateDto = new RegTypeUpdateDto("Updated RegType", true, true);
+
+            var updated = await _service.UpdateAsync(created.RegularizationTypeId, updateDto, 4, "update", default);
+
+            updated.RegularizationTypeName.Should().Be(updateDto.RegularizationTypeName);
+
+            var reloaded = await _dbContext.RegularizationTypeMasters.FindAsync(created.RegularizationTypeId);
+            reloaded!.RegularizationTypeName.Should().Be(updateDto.RegularizationTypeName);
+
+            await LogResult(nameof(UpdateRegTypeAsync_ShouldPass), true, updateDto, 200);
+        }
+
+        // ---------------- DELETE ----------------
+        [Fact]
+        public async Task DeleteRegTypeAsync_ShouldPass()
+        {
+            var created = await _service.CreateAsync(
+                new RegTypeCreateDto($"REGTYPE_{Guid.NewGuid():N}".Substring(0, 12), "Delete Test", true, true),
+                4, "create before delete", default);
+
+            await _service.DeleteAsync(created.RegularizationTypeId, 4, "delete", default);
+
+            var reloaded = await _dbContext.RegularizationTypeMasters.FindAsync(created.RegularizationTypeId);
+            reloaded!.IsActive.Should().BeFalse();
+
+            await LogResult(nameof(DeleteRegTypeAsync_ShouldPass), true, new { created.RegularizationTypeId }, 200);
         }
     }
 }
