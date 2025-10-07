@@ -76,6 +76,31 @@ namespace HRMS_Application.Services.LeaveManagement
                     continue;
                 }
 
+                // EXPIRY policies implementation.
+                DateTime? leaveExpiresOn = null;
+
+                if (policy.ExpiryType == LeaveConstants.ToLeaveExpiryDisplayText(LeaveConstants.LeaveExpiry_Never))
+                {
+                    leaveExpiresOn = null;
+                }
+                else
+                {
+                    if (!policy.ExpiryPeriod.HasValue || policy.ExpiryPeriod.Value <= 0)
+                    {
+                        throw new Exception("Leave policy expiry period must be greater than 0 when expiry type is 'In Days'");
+                    }
+
+                    if (policy.ExpiryType == LeaveConstants.ToLeaveExpiryDisplayText(LeaveConstants.LeaveExpiry_InDays))
+                    {
+                        leaveExpiresOn = DateTime.UtcNow.AddDays(policy.ExpiryPeriod.Value);
+                    }
+
+                    if (policy.ExpiryType == LeaveConstants.ToLeaveExpiryDisplayText(LeaveConstants.LeaveExpiry_EndOfYear))
+                    {
+                        leaveExpiresOn = new DateTime(DateTime.UtcNow.Year, 12, 31);
+                    }
+                }
+
                 // Create new entitlement
                 var newEntitlementDto = new LeaveEntitlementDto
                 {
@@ -89,7 +114,7 @@ namespace HRMS_Application.Services.LeaveManagement
                     TotalUsed = 0.0m,
                     Balance = policy.YearlyLeaveLimit + (policy.MonthlyCredit ?? 0.0m) - 0.0m,
                     IsExpired = false,
-                    ExpiresOn = null,
+                    ExpiresOn = leaveExpiresOn,
                     IsCarryForwardExpired = null,
                     CarryForward = null,
                     CarryForwardExpiry = null,
