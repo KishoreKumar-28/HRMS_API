@@ -21,20 +21,24 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
         public HRAllocationRepo(HRMSDbContext dbContext) => _dbContext = dbContext;
 
         public async Task<(IEnumerable<Hrallocation> Allocations, int TotalCount)> GetAllocationListAsync(
-            int? mrfId = null,
-            int? allocatedTo = null,
-            bool? isActive = null,
-            int pageNo = 1,
-            int pageSize = 10,
-            CancellationToken ct = default)
+      Guid companyId,
+      int? allocationId = null,  // New filter
+      int? mrfId = null,
+      int? allocatedTo = null,
+      bool? isActive = null,
+      int pageNo = 1,
+      int pageSize = 10,
+      CancellationToken ct = default)
         {
             var query = _dbContext.Hrallocations
                 .Include(h => h.Mrf)
                 .Include(h => h.AllocatedToNavigation)
                 .Include(h => h.CreatedByNavigation)
                 .Include(h => h.EditedByNavigation)
+                .Where(h => h.CompanyId == companyId)  // Filter by company
                 .AsQueryable();
 
+            if (allocationId.HasValue) query = query.Where(h => h.AllocationId == allocationId.Value);
             if (mrfId.HasValue) query = query.Where(h => h.Mrfid == mrfId.Value);
             if (allocatedTo.HasValue) query = query.Where(h => h.AllocatedTo == allocatedTo.Value);
             if (isActive.HasValue) query = query.Where(h => h.IsActive == isActive.Value);
@@ -49,6 +53,8 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
 
             return (allocations, totalCount);
         }
+
+
 
         public async Task<Hrallocation?> GetByIdAsync(int allocationId, CancellationToken ct = default)
         {

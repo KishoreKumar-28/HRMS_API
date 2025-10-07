@@ -8,6 +8,8 @@ using HRMS_Infrastructure.Repository.Audit;
 using HRMS_Infrastructure.Repository.UserManagement;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using HRMS_Infrastructure.Repository.Masters;
+
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -69,7 +71,8 @@ namespace HRMS_UnitTests.Application.UserManagement
             var repo = new MembershipRepo(_dbContext);
             var auditRepo = new AuditRepository(_dbContext);
             var statusRepo = new StatusRepository(_dbContext);
-            _membershipService = new MembershipService(repo, auditRepo, statusRepo);
+            var masterRepo = new MasterRepo(_dbContext, auditRepo);
+            _membershipService = new MembershipService(repo, auditRepo, statusRepo, masterRepo);
         }
 
         private async Task LogResult(string testName, bool passed, object inputData, int statusCode, string? errorMessage = null)

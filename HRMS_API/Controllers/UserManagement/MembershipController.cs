@@ -145,8 +145,10 @@ namespace HRMS_API.Controllers.UserManagement
             {
                 return Unauthorized("Invalid user information in token.");
             }
-
-            await _permissionValidator.ValidatePermissionAsync(loguserId, userId ?? 0, "membership data", "view", ct);
+            if (userId.HasValue)
+                await _permissionValidator.ValidatePermissionAsync(loguserId, userId ?? 0, "membership data", "view", ct);
+            else
+                await _permissionValidator.ValidateUserManagementAdmin(loguserId, ct);
             var result = await _membershipService.GetMembershipDataListPagedAsync(
                 searchText,
                 userId,

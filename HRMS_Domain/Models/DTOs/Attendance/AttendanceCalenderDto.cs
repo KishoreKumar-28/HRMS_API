@@ -74,5 +74,12 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         string Status,
         string? LeaveType,
         decimal? WorkingHours);
+    public sealed record CalendarRosterDto(
+        DateOnly Date,
+        string Day,
+        string Shift,
+        TimeOnly? CheckIn,
+        TimeOnly? CheckOut,
+        string Status);
 
 }

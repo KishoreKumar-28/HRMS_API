@@ -156,16 +156,20 @@ namespace HRMS_API.Controllers.UserManagement
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            await _permissionValidator.ValidatePermissionAsync(loguserId, (int)userId, "Personal data", "view", ct);
-           
+            
+            if (userId.HasValue)
+                await _permissionValidator.ValidatePermissionAsync(loguserId, (int)userId, "Personal data", "view", ct);
+           else
+                await _permissionValidator.ValidateUserManagementAdmin(loguserId,ct);
+
             var result = await _personalDataService.GetPersonalDataListPagedAsync(
-                searchText,
-                userId,
-                personalId,
-                isActive,
-                pageNo,
-                pageSize,
-                ct);
+                    searchText,
+                    userId,
+                    personalId,
+                    isActive,
+                    pageNo,
+                    pageSize,
+                    ct);
 
             if (result == null || !result.Items.Any())
                 return NotFound("No personal data found matching criteria.");
