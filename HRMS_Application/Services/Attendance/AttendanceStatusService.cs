@@ -1,25 +1,19 @@
 ﻿using HRMS_Application.Interfaces.Attendance;
-using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Attendance;
-using HRMS_Infrastructure.Interfaces.Audit;
 
 namespace HRMS_Application.Services.Attendance
 {
     public sealed class AttendanceStatusService : IAttendanceStatusService
     {
         private readonly IAttendanceStatusRepository _repo;
-        private readonly IAuditRepository _audit;
-        private readonly HRMSDbContext _db;
 
-        public AttendanceStatusService(IAttendanceStatusRepository repo, IAuditRepository audit, HRMSDbContext db)
+        public AttendanceStatusService(IAttendanceStatusRepository repo)
         {
             _repo = repo;
-            _audit = audit;
-            _db = db;
         }
 
         public async Task<IReadOnlyList<StatusOutDto>> ListAsync(bool? isActive, string? q, CancellationToken ct = default)
@@ -35,8 +29,6 @@ namespace HRMS_Application.Services.Attendance
         public async Task<StatusOutDto?> GetAsync(int id, CancellationToken ct = default)
         {
             Guard.Positive(id, nameof(id));
-            AppLogger.Info($"StatusService.GetAsync | Id={id}");
-
             var entity = await _repo.GetAsync(id, ct);
             return entity is null ? null :
                 new StatusOutDto(entity.StatusId, entity.StatusCode, entity.StatusName,
@@ -51,12 +43,16 @@ namespace HRMS_Application.Services.Attendance
             Guard.Code(dto.StatusCode, 30, nameof(dto.StatusCode));
             Guard.Name(dto.StatusName, 100, nameof(dto.StatusName));
 
-            AppLogger.Info($"StatusService.CreateAsync | Code={dto.StatusCode} Name={dto.StatusName} User={createdBy}");
+            var code = dto.StatusCode.Trim().ToUpperInvariant();
+            var name = dto.StatusName.Trim();
+
+            if (await _repo.ExistsByCodeOrNameAsync(code, name, null, ct))
+                throw new InvalidOperationException("Active record with same Status Code or Name already exists.");
 
             var entity = new AttendanceStatusMaster
             {
-                StatusCode = dto.StatusCode,
-                StatusName = dto.StatusName,
+                StatusCode = code,
+                StatusName = name,
                 IsCountedAsPresent = dto.IsCountedAsPresent,
                 IsDeductible = dto.IsDeductible,
                 IsActive = dto.IsActive,
@@ -64,13 +60,7 @@ namespace HRMS_Application.Services.Attendance
                 CreatedAt = DateTime.UtcNow
             };
 
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
-            entity = await _repo.CreateAsync(entity, ct);
-
-            await _audit.AddAsync("AttendanceStatusMaster", entity.StatusId.ToString(),
-                null, entity, $"[CREATE] {reasonText.Trim()}", createdBy, ct);
-            await tx.CommitAsync(ct);
-
+            entity = await _repo.CreateAsync(entity, reasonText, createdBy, ct);
             return new StatusOutDto(entity.StatusId, entity.StatusCode, entity.StatusName,
                                     entity.IsCountedAsPresent, entity.IsDeductible, entity.IsActive);
         }
@@ -83,25 +73,30 @@ namespace HRMS_Application.Services.Attendance
             Guard.Reason(reasonText);
             Guard.Name(dto.StatusName, 100, nameof(dto.StatusName));
 
-            AppLogger.Info($"StatusService.UpdateAsync | Id={id} Name={dto.StatusName} User={editedBy}");
+            var name = dto.StatusName.Trim();
 
             var entity = await _repo.GetAsync(id, ct) ?? throw new InvalidOperationException("Status not found.");
-            var old = new { entity.StatusId, entity.StatusName, entity.IsCountedAsPresent, entity.IsDeductible, entity.IsActive };
 
-            entity.StatusName = dto.StatusName;
+            if (await _repo.ExistsByCodeOrNameAsync(entity.StatusCode, name, id, ct))
+                throw new InvalidOperationException("Active record with same Status Name already exists.");
+
+            var old = new AttendanceStatusMaster
+            {
+                StatusId = entity.StatusId,
+                StatusName = entity.StatusName,
+                IsCountedAsPresent = entity.IsCountedAsPresent,
+                IsDeductible = entity.IsDeductible,
+                IsActive = entity.IsActive
+            };
+
+            entity.StatusName = name;
             entity.IsCountedAsPresent = dto.IsCountedAsPresent;
             entity.IsDeductible = dto.IsDeductible;
             entity.IsActive = dto.IsActive;
             entity.EditedBy = editedBy;
             entity.EditedAt = DateTime.UtcNow;
 
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
-            entity = await _repo.UpdateAsync(entity, ct);
-
-            await _audit.AddAsync("AttendanceStatusMaster", entity.StatusId.ToString(),
-                old, entity, $"[UPDATE] {reasonText.Trim()}", editedBy, ct);
-            await tx.CommitAsync(ct);
-
+            entity = await _repo.UpdateAsync(old, entity, reasonText, editedBy, ct);
             return new StatusOutDto(entity.StatusId, entity.StatusCode, entity.StatusName,
                                     entity.IsCountedAsPresent, entity.IsDeductible, entity.IsActive);
         }
@@ -112,21 +107,14 @@ namespace HRMS_Application.Services.Attendance
             Guard.Positive(editedBy, nameof(editedBy));
             Guard.Reason(reasonText);
 
-            AppLogger.Info($"StatusService.ActivateAsync | Id={id} Active={active} User={editedBy}");
-
             var entity = await _repo.GetAsync(id, ct) ?? throw new InvalidOperationException("Status not found.");
-            var old = new { entity.StatusId, entity.IsActive };
+            var old = new AttendanceStatusMaster { StatusId = entity.StatusId, IsActive = entity.IsActive };
 
             entity.IsActive = active;
             entity.EditedBy = editedBy;
             entity.EditedAt = DateTime.UtcNow;
 
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
-            await _repo.UpdateAsync(entity, ct);
-
-            await _audit.AddAsync("AttendanceStatusMaster", entity.StatusId.ToString(),
-                old, new { entity.StatusId, entity.IsActive }, $"[ACTIVATE] {reasonText.Trim()}", editedBy, ct);
-            await tx.CommitAsync(ct);
+            await _repo.ActivateAsync(old, entity, reasonText, editedBy, ct);
         }
 
         public async Task DeleteAsync(int id, int editedBy, string reasonText, CancellationToken ct = default)
@@ -135,22 +123,16 @@ namespace HRMS_Application.Services.Attendance
             Guard.Positive(editedBy, nameof(editedBy));
             Guard.Reason(reasonText);
 
-            AppLogger.Warn($"StatusService.DeleteAsync | Id={id} User={editedBy}");
-
             var entity = await _repo.GetAsync(id, ct) ?? throw new InvalidOperationException("Status not found.");
             if (!entity.IsActive) return;
 
-            var old = new { entity.StatusId, entity.IsActive };
+            var old = new AttendanceStatusMaster { StatusId = entity.StatusId, IsActive = entity.IsActive };
+
             entity.IsActive = false;
             entity.EditedBy = editedBy;
             entity.EditedAt = DateTime.UtcNow;
 
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
-            await _repo.DeleteAsync(entity, ct);
-
-            await _audit.AddAsync("AttendanceStatusMaster", entity.StatusId.ToString(),
-                old, new { entity.StatusId, entity.IsActive }, $"[DELETE] {reasonText.Trim()}", editedBy, ct);
-            await tx.CommitAsync(ct);
+            await _repo.DeleteAsync(old, entity, reasonText, editedBy, ct);
         }
     }
 }

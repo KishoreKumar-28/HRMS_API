@@ -168,7 +168,8 @@ namespace HRMS_Infrastructure.Repository.UserManagement.EmployeeAchievementRepos
             var totalCount = await query.CountAsync(cancellationToken);
 
             var items = await query
-                .OrderByDescending(a => a.CreatedAt)
+                .OrderByDescending(c => c.CreatedAt)
+                .ThenByDescending(c => c.EditedAt)
                 .Skip((pageNo.Value - 1) * pageSize.Value)
                 .Take(pageSize.Value)
                 .ToListAsync(cancellationToken);
