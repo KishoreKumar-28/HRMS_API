@@ -159,38 +159,22 @@ namespace HRMS_API.Controllers.AssignShiftController
         public async Task<IActionResult> UploadExcel([FromForm] UploadExcelDto uploadDto, CancellationToken cancellationToken = default)
         {
             if (uploadDto.File == null || uploadDto.File.Length == 0)
-                return BadRequest("No file uploaded.");
+                throw new ArgumentException("No file uploaded.");
 
             var userId = _user.UserIdInt();
             if (userId <= 0)
-                return Unauthorized("Invalid user.");
+                throw new UnauthorizedAccessException("Invalid user.");
 
-            // Permission check
             if (!await _user.HasPermissionAsync(userId, _permissions.UserManagement.ManageHr, cancellationToken))
                 throw new SecurityException("You do not have permission to upload shifts.");
 
-            try
-            {
-                await _service.BulkUploadAssignShiftsFromExcelFile(uploadDto, userId, cancellationToken);
+            await _service.BulkUploadAssignShiftsFromExcelFile(uploadDto, userId, cancellationToken);
 
-                return Ok(new
-                {
-                    message = "Shifts imported successfully."
-                });
-            }
-            catch (ArgumentException ex)
+            return Ok(new
             {
-                return BadRequest(ex.Message);
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(ex.Message);
-            }
-            catch (Exception ex)
-            {
-                AppLogger.Error("[Excel Upload] Unexpected error", ex);
-                return StatusCode(StatusCodes.Status500InternalServerError, "Error processing Excel file.");
-            }
+                message = "Shifts imported successfully."
+            });
         }
+
     }
 }
