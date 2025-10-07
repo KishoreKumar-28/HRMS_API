@@ -19,77 +19,41 @@ namespace HRMS_Application.Services.UserManagement
             _repo = repo;
         }
 
-        public async Task<int> GetProfileCompletionPercentageAsync(int userId, CancellationToken ct = default)
+        public async Task<object> GetProfileCompletionDetailsAsync(int userId, CancellationToken ct = default)
         {
-            int totalSections = 13; 
-            int completedSections = 0;
-            var personal = await _repo.GetPersonalInfoAsync(userId, ct);
-            if (personal != null)
+            var status = new Dictionary<string, bool>();
+
+            status["PersonalInfo"] = await _repo.GetPersonalInfoAsync(userId, ct) != null;
+            status["MaritalInfo"] = await _repo.GetMaritalInfoAsync(userId, ct) is { MaritalStatus: not null and not "" };
+            status["MedicalInfo"] = await _repo.GetMedicalInfoAsync(userId, ct) is { BloodGroup: not null and not "" };
+            status["LanguageInfo"] = await _repo.GetLanguageInfoAsync(userId, ct) != null;
+            status["CoreSkills"] = await _repo.GetCoreskillsInfoAsync(userId, ct) != null;
+            status["ContactAddress"] = await _repo.GetContactAddressInfoAsync(userId, ct) != null;
+            status["EmployeeFamily"] = await _repo.GetEmployeefamilyInfoAsync(userId, ct) != null;
+            status["EmployeeQualification"] = await _repo.GetEmployeeQualificationInfoAsync(userId, ct) != null;
+            status["EmployeeReferences"] = await _repo.GetEmployeeReferencesInfoAsync(userId, ct) != null;
+            status["EmployeeBankInfo"] = await _repo.GetEmployeeBankInfoInfoAsync(userId, ct) != null;
+            status["IdentificationDetails"] = await _repo.GetIdentificationDetailsInfoInfoAsync(userId, ct) != null;
+            status["PreviousEmployment"] = await _repo.GetPreviousEmploymentInfoInfoAsync(userId, ct) != null;
+            status["ProfilePhoto"] = await _repo.GetUserWithProfileImageAsync(userId, ct) != null;
+            status["PassportDetails"] = await _repo.GetPassportDetailsAsync(userId, ct) != null;
+            status["DrivingDetails"] = await _repo.GetDrivingDataDetailsAsync(userId, ct) != null;
+            status["MembershipDetails"] = await _repo.GetMembershipDetailsAsync(userId, ct) != null;
+            status["OtherCourses"] = await _repo.GetEmployeeOtherCourseAsync(userId, ct) != null;
+            status["CertificationCourses"] = await _repo.GetCertificationCourse(userId, ct) != null;
+            status["EmployeeAchievements"] = await _repo.GetEmployeeAcheievemnts(userId, ct) != null;
+
+            int total = status.Count;
+            int completed = status.Count(x => x.Value);
+            int percentage = (int)((completed / (double)total) * 100);
+
+            return new
             {
-                completedSections++;
-            }
-            var marital = await _repo.GetMaritalInfoAsync(userId, ct);
-            if (marital != null && !string.IsNullOrEmpty(marital.MaritalStatus))
-            {
-                completedSections++;
-            }
-            var medical = await _repo.GetMedicalInfoAsync(userId, ct);
-            if (medical != null && !string.IsNullOrEmpty(medical.BloodGroup))
-            {
-                completedSections++;
-            }
-            var language = await _repo.GetLanguageInfoAsync(userId, ct);
-            if (language != null)
-            {
-                completedSections++;
-            }
-            var coreskill = await _repo.GetCoreskillsInfoAsync(userId, ct);
-            if (coreskill != null)
-            {
-                completedSections++;
-            }
-            var contact = await _repo.GetContactAddressInfoAsync(userId, ct);
-            if (contact != null)
-            {
-                completedSections++;
-            }
-            var family = await _repo.GetEmployeefamilyInfoAsync(userId, ct);
-            if (family != null)
-            {
-                completedSections++;
-            }
-            var qualification = await _repo.GetEmployeeQualificationInfoAsync(userId, ct);
-            if (qualification != null)
-            {
-                completedSections++;
-            }
-            var reference = await _repo.GetEmployeeReferencesInfoAsync(userId, ct);
-            if (reference != null)
-            {
-                completedSections++;
-            }
-            var BankInfo = await _repo.GetEmployeeBankInfoInfoAsync(userId, ct);
-            if (BankInfo != null)
-            {
-                completedSections++;
-            }
-            var identification = await _repo.GetIdentificationDetailsInfoInfoAsync(userId, ct);
-            if (identification != null)
-            {
-                completedSections++;
-            }
-            var previousemployement = await _repo.GetPreviousEmploymentInfoInfoAsync(userId, ct);
-            if (previousemployement != null)
-            {
-                completedSections++;
-            }
-            var uploadphoto = await _repo.GetUserWithProfileImageAsync(userId, ct);
-            if (uploadphoto != null)
-            {
-                completedSections++;
-            }
-            return (int)((completedSections / (double)totalSections) * 100);
+                ProfileCompletionPercentage = percentage,
+                ModuleStatus = status
+            };
         }
+
 
     }
 }

@@ -83,19 +83,35 @@ namespace HRMS_Infrastructure.Repository.MRF
                 .Include(m => m.RequestedByNavigation)
                 .Include(m => m.CreatedByNavigation)
                 .Include(m => m.EditedByNavigation)
-                .Include(m => m.MrfstatusHistories) 
-                    .ThenInclude(h => h.Status)     
+                .Include(m => m.MrfstatusHistories)
+                    .ThenInclude(h => h.Status)
                 .Include(m => m.MrfstatusHistories)
                     .ThenInclude(h => h.ApprovedByNavigation)
-                        .ThenInclude(u => u.Role)  
-                .Where(m => m.MrfstatusHistories.Any(h =>
-                                h.Status.StatusAction == "Approved" &&
-                                h.ApprovedByNavigation.Role.RoleName == "CEO" &&
-                                h.IsActive==true))
-                .AsQueryable();
+                        .ThenInclude(u => u.Role)
+                .Where(m =>
+                   
+                    m.MrfstatusHistories.Any(h =>
+                        h.Status.StatusAction == "Approved" &&
+                        h.ApprovedByNavigation.Role.RoleName == "CEO" &&
+                        h.IsActive)
+                )
+                .Where(m =>
+                    
+                    !m.MrfstatusHistories.Any(h =>
+                        (h.ApprovedByNavigation.Role.RoleName == "HRVP") &&
+                        h.IsActive &&
+                        (h.Status.StatusAction == "Approved" || h.Status.StatusAction == "Rejected"))
+                    ||
+
+                    m.MrfstatusHistories.Any(h =>
+                        (h.ApprovedByNavigation.Role.RoleName == "HRVP") &&
+                        h.IsActive &&
+                        (h.Status.StatusAction == "Approved" || h.Status.StatusAction == "Rejected"))
+                );
 
             return await query.ToListAsync(ct);
         }
+
 
 
         public async Task<IEnumerable<Mrfmaster>> GetApprovedMrfByCeoAsync(CancellationToken ct = default)
