@@ -77,21 +77,21 @@ namespace HRMS_API.Controllers.Attendance
         {
             var uid = _me.UserIdInt();
 
-            var canViewAll = await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationView, ct);
-            var canViewBranch = await _me.HasPermissionAsync(uid, _permissions.UserManagement.ManageHr, ct);
+/*            var canViewAll = await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationView, ct);*/
+            var canViewAll = await _me.HasPermissionAsync(uid, _permissions.UserManagement.ManageHr, ct);
             var canViewOwn = await _me.HasPermissionAsync(uid, _permissions.UserManagement.ViewOwn, ct);
 
-            if (!canViewAll && !canViewBranch && !canViewOwn)
+            if (!canViewAll && !canViewOwn)
                 throw new SecurityException("You do not have permission to view attendance.");
 
-            if (canViewOwn && !canViewAll && !canViewBranch)
+            if (canViewOwn && !canViewAll)
             {
                 if (req.UserId.HasValue && req.UserId.Value != uid)
                     throw new SecurityException("Employees can only view their own attendance.");
                 req = req with { UserId = uid };
             }
 
-            var result = await _svc.GetAttendanceListAsync(req, _me, ct, canViewAll, canViewBranch, canViewOwn);
+            var result = await _svc.GetAttendanceListAsync(req, _me, ct, canViewAll, canViewOwn);
             return Ok(result);
         }
 
@@ -132,21 +132,21 @@ namespace HRMS_API.Controllers.Attendance
         {
             var uid = _me.UserIdInt();
 
-            var canViewAll = await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationView, ct);
-            var canViewBranch = await _me.HasPermissionAsync(uid, _permissions.UserManagement.ManageHr, ct);
+/*            var canViewAll = await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationView, ct);*/
+            var canViewAll = await _me.HasPermissionAsync(uid, _permissions.UserManagement.ManageHr, ct);
             var canViewOwn = await _me.HasPermissionAsync(uid, _permissions.UserManagement.ViewOwn, ct);
 
-            if (!canViewAll && !canViewBranch && !canViewOwn)
+            if (!canViewAll && !canViewOwn)
                 throw new SecurityException("You do not have permission to view summary.");
 
-            if (canViewOwn && !canViewAll && !canViewBranch)
+            if (canViewOwn && !canViewAll)
             {
                 if (req.UserId.HasValue && req.UserId.Value != uid)
                     throw new SecurityException("Employees can only view their own summary.");
                 req = req with { UserId = uid };
             }
 
-            var result = await _svc.GetSummaryAsync(req, _me, ct, canViewAll, canViewBranch, canViewOwn);
+            var result = await _svc.GetSummaryAsync(req, _me, ct, canViewAll, canViewOwn);
 
             return Ok(result);
         }

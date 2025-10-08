@@ -211,7 +211,7 @@ public partial class HRMSDbContext : DbContext
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
-
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder.Entity<AchievementType>(entity =>
         {
             entity.HasKey(e => e.AchievementTypeId).HasName("AchievementTypes_pkey");
@@ -763,6 +763,10 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.EditedBy)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_role_editedby");
+
+            entity.HasOne(d => d.State).WithMany(p => p.Cities)
+                .HasForeignKey(d => d.StateId)
+                .HasConstraintName("fk_city_state");
         });
 
         modelBuilder.Entity<Company>(entity =>
@@ -2966,6 +2970,10 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.StateName).HasMaxLength(50);
 
+            entity.HasOne(d => d.Country).WithMany(p => p.States)
+                .HasForeignKey(d => d.CountryId)
+                .HasConstraintName("fk_state_country");
+
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.StateCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
                 .OnDelete(DeleteBehavior.SetNull)
@@ -3138,8 +3146,6 @@ public partial class HRMSDbContext : DbContext
         });
         modelBuilder.HasSequence("Reason_ReasonId_seq");
         modelBuilder.HasSequence("reimbursement_approval_id_seq");
-
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         OnModelCreatingPartial(modelBuilder);
     }

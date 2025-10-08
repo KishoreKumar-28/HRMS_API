@@ -120,16 +120,24 @@ namespace HRMS_API.Controllers.CertificationCourseController
         public async Task<IActionResult> Get([FromQuery] int? courseId, [FromQuery] int? targetUserId, [FromQuery] string? searchText, int? pageNo = 1, int? pageSize = 10, CancellationToken cancellationToken = default)
         {            
             var CallerUserId = _user.UserIdInt();
+            var companyId = _user.CompanyId();
+            var branchId = (short)_user.BranchId();
 
             if (CallerUserId <= 0)
             {
                 return Unauthorized("Invalid user information in token.");
             }
 
+            if (companyId == Guid.Empty)
+                return Unauthorized("Invalid company information in token.");
+
+            if (branchId <= 0)
+                return BadRequest("Branch ID is missing or invalid.");
+
             if (await _user.HasPermissionAsync(CallerUserId, _options.UserManagement.ManageHr , cancellationToken))
             {             
                 var data = await _service.GetCertificationCoursesAsync(
-                    CallerUserId, courseId, targetUserId, searchText, pageNo, pageSize, cancellationToken);
+                    CallerUserId, courseId, targetUserId, searchText, pageNo, pageSize, companyId, branchId, cancellationToken);
                 return Ok(data);
             }
 
@@ -137,7 +145,7 @@ namespace HRMS_API.Controllers.CertificationCourseController
             {
                 // User flow → only their own
                 var data = await _service.GetCertificationCoursesAsync(
-                    CallerUserId, courseId, null, searchText, pageNo, pageSize, cancellationToken);
+                    CallerUserId, courseId, null, searchText, pageNo, pageSize, companyId, branchId, cancellationToken);
                 return Ok(data);
             }
 

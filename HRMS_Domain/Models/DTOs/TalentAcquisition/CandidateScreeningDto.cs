@@ -107,6 +107,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string? EditedByName { get; set; }
         public bool IsActive { get; set; }
         public string status { get; set; }
+        public ICollection<InterviewDto> Interviews { get; set; } = new List<InterviewDto>();
     }
     public class CandidateApprovalRequest
     {

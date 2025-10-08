@@ -337,28 +337,31 @@ namespace HRMS_API.Controllers.Masters
         [EnableRateLimiting(PolicyNames.SlidingPerIp)]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<PagedResult<StateDto>>> GetStates(
-            [FromQuery] short? id,
-            [FromQuery] string? name,
-            [FromQuery] int? pageNo,
-            [FromQuery] int? pageSize,
-            CancellationToken ct)
+        [FromQuery] short? stateId,
+        [FromQuery] string? name,
+        [FromQuery] short? countryId,
+        [FromQuery] int? pageNo,
+        [FromQuery] int? pageSize,
+        CancellationToken ct)
         {
-            AppLogger.Info($"Fetching States. Id={id}, Name={name}, PageNo={pageNo}, PageSize={pageSize}");
+            AppLogger.Info($"[Controller] Fetching States. StateId={stateId}, Name={name}, CountryId={countryId}, PageNo={pageNo}, PageSize={pageSize}");
 
-            var states = await _masterService.GetStatesAsync(id, name, pageNo, pageSize, ct);
+            // Call service method with countryId filter
+            var states = await _masterService.GetStatesAsync(stateId, name, countryId, pageNo, pageSize, ct);
 
-            if (!states.Items.Any())
+            if (states == null || !states.Items.Any())
             {
-                AppLogger.Warn("No states found for the given criteria.");
-                return Ok(states);
+                AppLogger.Warn("[Controller] No states found for the given criteria.");
+                return NotFound("No states found for the given criteria.");
             }
 
-            AppLogger.Debug($"Fetched {states.Items.Count()} state record(s). TotalCount={states.TotalCount}");
-
+            AppLogger.Debug($"[Controller] Retrieved {states.Items.Count()} state record(s) out of {states.TotalCount}.");
             return Ok(states);
         }
+
 
         /// <summary>
         /// Add a new state (SuperAdmin only)
@@ -370,12 +373,15 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> AddState([FromQuery] string stateName, CancellationToken ct)
+        public async Task<IActionResult> AddState([FromQuery] string stateName, [FromQuery] short countryId, CancellationToken ct)
         {
-            AppLogger.Info($"Adding new State: {stateName}");
+            AppLogger.Info($"Adding new State: {stateName} for CountryId={countryId}");
 
-            if (string.IsNullOrEmpty(stateName))
+            if (string.IsNullOrWhiteSpace(stateName))
                 return BadRequest("StateName should not be null or empty.");
+
+            if (countryId <= 0)
+                return BadRequest("Invalid CountryId.");
 
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
@@ -383,8 +389,8 @@ namespace HRMS_API.Controllers.Masters
             if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
                 throw new SecurityException("You do not have permission.");
 
-            await _masterService.AddStateAsync(stateName, userId, ct);
-            return StatusCode(StatusCodes.Status201Created);
+            await _masterService.AddStateAsync(stateName, userId, countryId, ct);
+            return StatusCode(StatusCodes.Status201Created, $"State '{stateName}' added successfully.");
         }
 
         /// <summary>
@@ -396,10 +402,16 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> UpdateState([FromQuery] short id, [FromQuery] string stateName, CancellationToken ct)
+        public async Task<IActionResult> UpdateState([FromQuery] short id, [FromQuery] string stateName, [FromQuery] short countryId, CancellationToken ct)
         {
+            if (id <= 0)
+                return BadRequest("Invalid State Id.");
+
             if (string.IsNullOrWhiteSpace(stateName))
                 return BadRequest("StateName should not be null or empty.");
+
+            if (countryId <= 0)
+                return BadRequest("Invalid CountryId.");
 
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
@@ -407,10 +419,11 @@ namespace HRMS_API.Controllers.Masters
             if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
                 throw new SecurityException("You do not have permission.");
 
-            var result = await _masterService.UpdateStateAsync(id, stateName, userId, ct);
-            if (!result) return NotFound($"State with Id={id} not found.");
+            var result = await _masterService.UpdateStateAsync(id, stateName, countryId, userId, ct);
+            if (!result)
+                return NotFound($"State with Id={id} not found.");
 
-            return Ok("State updated successfully.");
+            return Ok($"State '{stateName}' updated successfully.");
         }
 
         /// <summary>
@@ -449,21 +462,28 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<PagedResult<CityDto>>> GetCities(
-            [FromQuery] short? id,
-            [FromQuery] string? name,
-            [FromQuery] int? pageNo,
-            [FromQuery] int? pageSize,
-            CancellationToken ct)
+     [FromQuery] short? id,          // cityId (optional)
+     [FromQuery] short? stateId,     // optional filter by state
+     [FromQuery] short? countryId,   // optional filter by country
+     [FromQuery] string? name,
+     [FromQuery] int? pageNo,
+     [FromQuery] int? pageSize,
+     CancellationToken ct)
         {
-            AppLogger.Info($"Fetching Cities. Id={id}, Name={name}, PageNo={pageNo}, PageSize={pageSize}");
+            AppLogger.Info($"Fetching Cities. Id={id}, StateId={stateId}, CountryId={countryId}, Name={name}, PageNo={pageNo}, PageSize={pageSize}");
 
-            var cities = await _masterService.GetCitiesAsync(id, name, pageNo, pageSize, ct);
+            var cities = await _masterService.GetCitiesAsync(stateId, countryId, name, pageNo, pageSize, ct);
 
             if (!cities.Items.Any())
+            {
+                AppLogger.Warn("No cities found for the given criteria.");
                 return Ok(cities);
+            }
 
+            AppLogger.Debug($"Fetched {cities.Items.Count()} city record(s). TotalCount={cities.TotalCount}");
             return Ok(cities);
         }
+
 
         /// <summary>
         /// Add a new city (SuperAdmin only)
@@ -475,10 +495,15 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> AddCity([FromQuery] string cityName, CancellationToken ct)
+        public async Task<IActionResult> AddCity([FromQuery] string cityName, [FromQuery] short stateId, CancellationToken ct)
         {
-            if (string.IsNullOrEmpty(cityName))
+            AppLogger.Info($"Adding new City: {cityName}, StateId={stateId}");
+
+            if (string.IsNullOrWhiteSpace(cityName))
                 return BadRequest("CityName should not be null or empty.");
+
+            if (stateId <= 0)
+                return BadRequest("Invalid StateId.");
 
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
@@ -486,8 +511,8 @@ namespace HRMS_API.Controllers.Masters
             if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
                 throw new SecurityException("You do not have permission.");
 
-            await _masterService.AddCityAsync(cityName, userId, ct);
-            return StatusCode(StatusCodes.Status201Created);
+            await _masterService.AddCityAsync(cityName, stateId, userId, ct);
+            return StatusCode(StatusCodes.Status201Created, $"City '{cityName}' added successfully.");
         }
 
         /// <summary>
@@ -499,10 +524,16 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> UpdateCity([FromQuery] short id, [FromQuery] string cityName, CancellationToken ct)
+        public async Task<IActionResult> UpdateCity([FromQuery] short id, [FromQuery] string cityName, [FromQuery] short stateId, CancellationToken ct)
         {
+            if (id <= 0)
+                return BadRequest("Invalid City Id.");
+
             if (string.IsNullOrWhiteSpace(cityName))
                 return BadRequest("CityName should not be null or empty.");
+
+            if (stateId <= 0)
+                return BadRequest("Invalid StateId.");
 
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
@@ -510,11 +541,12 @@ namespace HRMS_API.Controllers.Masters
             if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
                 throw new SecurityException("You do not have permission.");
 
-            var result = await _masterService.UpdateCityAsync(id, cityName, userId, ct);
+            var result = await _masterService.UpdateCityAsync(id, cityName, stateId, userId, ct);
             if (!result) return NotFound($"City with Id={id} not found.");
 
-            return Ok("City updated successfully.");
+            return Ok($"City '{cityName}' updated successfully.");
         }
+
 
         /// <summary>
         /// Delete city by Id (SuperAdmin only, soft delete)

@@ -2,6 +2,7 @@
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Companies;
 using HRMS_Domain.Models.DTOs.Company;
+using HRMS_Domain.Models.DTOs.Masters;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
@@ -168,10 +169,37 @@ namespace HRMS_Application.Services.CompanyBranchWithAddress
                     BranchAddressId = a.BranchAddressId,
                     FlatNo = a.FlatNo,
                     BlockName = a.BlockName,
-                    Address = a.Address,
-                    City = a.City?.CityName,
-                    State = a.State?.StateName,
-                    Country = a.Country?.CountryName,
+                    Address = a.Address,                   
+                    City = a.City == null ? null : new CityDto
+                    {
+                        CityId = a.City.CityId,
+                        CityName = a.City.CityName,
+                        IsActive = a.City.IsActive,
+                        CreatedBy = a.City.CreatedBy,
+                        EditedBy = a.City.EditedBy,
+                        CreatedAt = a.City.CreatedAt,
+                        EditedAt = a.City.EditedAt,
+                    },
+                    State = a.State == null ? null : new StateDto
+                    {
+                        StateId = a.State.StateId,
+                        StateName = a.State.StateName,
+                        IsActive = a.State.IsActive,
+                        CreatedBy = a.State.CreatedBy,
+                        EditedBy = a.State.EditedBy,
+                        CreatedAt = a.State.CreatedAt,
+                        EditedAt = a.State.EditedAt,
+                    },
+                    Country = a.Country == null ? null : new CountryDto
+                    {
+                        CountryId = a.Country.CountryId,
+                        CountryName = a.Country.CountryName,
+                        IsActive = a.Country.IsActive,
+                        CreatedBy = a.Country.CreatedBy,
+                        EditedBy = a.Country.EditedBy,
+                        CreatedAt = a.Country.CreatedAt,
+                        EditedAt = a.Country.EditedAt,
+                    },
                     Pincode = a.Pincode?.ToString(),
                     CreatedByName = a.CreatedByNavigation.UserName,
                     EditedByName = a.EditedByNavigation?.UserName

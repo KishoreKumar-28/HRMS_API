@@ -30,7 +30,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
             _db.AttendanceRegularizations.FirstOrDefaultAsync(r => r.RegularizationId == id, ct);
 
         public async Task<IReadOnlyList<AttendanceRegularization>> GetManyAsync(IReadOnlyList<long> ids, CancellationToken ct) =>
-            await _db.AttendanceRegularizations.Where(r => ids.Contains(r.RegularizationId)).ToListAsync(ct);
+            await _db.AttendanceRegularizations.Where(r => ids.Contains(r.RegularizationId)).Include(r => r.User).ToListAsync(ct);
 
         public async Task<AttendanceRegularization> CreateAsync(AttendanceRegularization entity, CancellationToken ct)
         {

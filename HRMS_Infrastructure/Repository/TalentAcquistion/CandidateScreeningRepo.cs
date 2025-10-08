@@ -93,19 +93,29 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
             await _dbContext.SaveChangesAsync(ct);
         }
         public async Task<(IEnumerable<CandidateScreening> Candidates, int TotalCount)> GetCandidateListAsyncs(
-    int? candidateId = null,
-    int? mrfId = null,
-    bool? isActive = null,
-    int pageNo = 1,
-    int pageSize = 10,
-    CancellationToken ct = default)
+     Guid companyId,
+     int? candidateId = null,
+     int? mrfId = null,
+     bool? isActive = null,
+     int pageNo = 1,
+     int pageSize = 10,
+     CancellationToken ct = default)
         {
             var query = _dbContext.CandidateScreenings
                 .Include(c => c.CreatedByNavigation)
                 .Include(c => c.EditedByNavigation)
                 .Include(c => c.Mrf)
                 .Include(c => c.Status)
+                .Include(c => c.Interviews)                           
+                    .ThenInclude(i => i.Status)
+                .Include(c => c.Interviews)
+                    .ThenInclude(i => i.CreatedByNavigation)
+                .Include(c => c.Interviews)
+                    .ThenInclude(i => i.EditedByNavigation)
                 .AsQueryable();
+
+            
+            query = query.Where(c => c.CompanyId == companyId);
 
             if (candidateId.HasValue)
                 query = query.Where(c => c.CandidateId == candidateId.Value);
@@ -115,11 +125,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
 
             if (isActive.HasValue)
                 query = query.Where(c => c.IsActive == isActive.Value);
-
-            query = query.Where(c => c.Status.StatusAction == "Pending");
-
             var totalCount = await query.CountAsync(ct);
-
             var data = await query
                 .OrderByDescending(c => c.CreatedAt)
                 .Skip((pageNo - 1) * pageSize)
@@ -128,6 +134,9 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
 
             return (data, totalCount);
         }
+
+
+
         public async Task SaveAsync(CancellationToken ct = default)
         {
             await _dbContext.SaveChangesAsync(ct);
