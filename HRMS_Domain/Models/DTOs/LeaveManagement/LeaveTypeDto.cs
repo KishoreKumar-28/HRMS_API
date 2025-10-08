@@ -6,6 +6,10 @@
 
         public string LeaveTypeName { get; set; } = null!;
 
+        public string ShortCode { get; set; } = null!;
+
+        public bool IsPaidLeave { get; set; }
+
         public bool IsActive { get; set; }
 
         public int CreatedBy { get; set; }

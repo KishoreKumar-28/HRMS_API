@@ -204,7 +204,6 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<WeekSchedule> WeekSchedules { get; set; }
     public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
 
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder
@@ -1949,6 +1948,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.LeaveTypeName).HasMaxLength(50);
+            entity.Property(e => e.ShortCode).HasMaxLength(10);
 
             entity.HasOne(d => d.Audit).WithMany(p => p.LeaveTypes)
                 .HasForeignKey(d => d.AuditId)
@@ -3141,7 +3141,6 @@ public partial class HRMSDbContext : DbContext
         });
         modelBuilder.HasSequence("Reason_ReasonId_seq");
         modelBuilder.HasSequence("reimbursement_approval_id_seq");
-
         modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         OnModelCreatingPartial(modelBuilder);
