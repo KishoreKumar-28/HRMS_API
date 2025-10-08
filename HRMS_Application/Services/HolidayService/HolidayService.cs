@@ -158,5 +158,59 @@ namespace HRMS_Application.Services.HolidayService
 
             AppLogger.Warn($"HolidayService.DeleteHolidays | Id={holidayId} User={userId}");
         }
+
+        public async Task<IEnumerable<HolidaysGetDto>> GetUpcomingHolidaysAsync(
+            Guid companyId,
+            short branchId,
+            int? year = null,
+            CancellationToken ct = default)
+        {
+            if (companyId == Guid.Empty)
+                throw new ArgumentException("Invalid companyId.");
+
+            if (branchId <= 0)
+                throw new ArgumentException("Invalid branchId.");
+
+            var today = DateTime.UtcNow.Date;
+            var selectedYear = year ?? today.Year; // Default to current year if not passed
+
+            // Fetch holidays for the selected year from repository
+            var entities = await _repo.GetAllByCompanyAndBranchAsync(
+                companyId,
+                branchId,
+                holidayTypeFilter: null,
+                year: selectedYear,
+                ct);
+
+            if (entities == null || !entities.Any())
+                return Enumerable.Empty<HolidaysGetDto>();
+
+            // Filter only upcoming holidays
+            var upcoming = entities
+                .Where(h =>
+                    // If it's current year → only future holidays from today
+                    (selectedYear == today.Year && h.Date >= DateOnly.FromDateTime(today))
+                    // If it's a future year → list all holidays for that year
+                    || (selectedYear > today.Year))
+                .OrderBy(h => h.Date)
+                .ToList();
+
+            // Map to DTOs
+            var holidayDtos = upcoming.Select(h => new HolidaysGetDto
+            {
+                HolidayId = h.HolidayId,
+                Year = h.Year,
+                HolidayType = h.HolidayType,
+                HolidayName = h.HolidayName,
+                Date = h.Date,
+                CompanyId = h.CompanyId,
+                BranchId = h.BranchId,
+                CreatedAt = h.CreatedAt,
+                EditedAt = h.EditedAt
+            });
+
+            return holidayDtos;
+        }
+
     }
 }

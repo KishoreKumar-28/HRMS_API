@@ -33,7 +33,7 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
 
         public decimal? CarryForward { get; set; }
 
-        public decimal? CarryForwardExpiry { get; set; }
+        public DateTime? CarryForwardExpiry { get; set; }
 
         public bool IsActive { get; set; }
 

@@ -102,22 +102,78 @@ namespace HRMS_API.Controllers.HolidayController
 
         [HttpGet]
         [Authorize]
-        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> GetHolidayList([FromQuery] string? holidayTypeFilter = null, [FromQuery] int? year = null, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> GetHolidayList(
+            [FromQuery] string? holidayTypeFilter = null,
+            [FromQuery] int? year = null,
+            CancellationToken cancellationToken = default)
         {
             var companyId = _user.CompanyId();
             var branchId = (short)_user.BranchId();
 
-            var holidays = await _service.GetHolidays(companyId, branchId, holidayTypeFilter, year, cancellationToken);
-            if(holidays == null)
+            if (companyId == Guid.Empty)
             {
-                return NotFound("No holidays found.");
+                AppLogger.Warn("[HolidayController] Invalid company ID in token.");
+                return Unauthorized("Invalid company information in token.");
             }
-            return Ok(holidays);
+
+            if (branchId <= 0)
+            {
+                AppLogger.Warn("[HolidayController] Invalid or missing branch ID in token.");
+                return BadRequest("Branch ID is missing or invalid.");
+            }
+
+            var holidays = await _service.GetHolidays(companyId, branchId, holidayTypeFilter, year, cancellationToken)
+                            ?? Enumerable.Empty<HolidaysGetDto>();
+
+            var holidayList = holidays.ToList();
+
+            AppLogger.Info($"Fetched {holidayList.Count} holidays for Company={companyId}, Branch={branchId}, Year={year ?? DateTime.UtcNow.Year}");
+            
+            return Ok(holidayList);
         }
+
+
+
+        [HttpGet("upcoming")]
+        [Authorize]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> GetUpcomingHolidays(
+            [FromQuery] int? year = null,
+            CancellationToken cancellationToken = default)
+        {
+            var companyId = _user.CompanyId();
+            var branchId = (short)_user.BranchId();
+
+            if (companyId == Guid.Empty)
+            {
+                AppLogger.Warn("[HolidayController] Invalid company ID in token.");
+                return Unauthorized("Invalid company information in token.");
+            }
+
+            if (branchId <= 0)
+            {
+                AppLogger.Warn("[HolidayController] Invalid or missing branch ID in token.");
+                return BadRequest("Branch ID is missing or invalid.");
+            }
+
+            var holidays = await _service.GetUpcomingHolidaysAsync(companyId, branchId, year, cancellationToken)
+                            ?? Enumerable.Empty<HolidaysGetDto>();
+           
+            var holidayList = holidays.ToList();
+
+            AppLogger.Info($"Fetched {holidayList.Count} upcoming holidays for Company={companyId}, Branch={branchId}, Year={year ?? DateTime.UtcNow.Year}");
+
+            return Ok(holidayList);
+        }
+
+
 
         [HttpDelete]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
