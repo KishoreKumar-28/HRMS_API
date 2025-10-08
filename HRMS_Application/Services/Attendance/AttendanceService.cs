@@ -28,16 +28,13 @@ namespace HRMS_Application.Services.Attendance
             CurrentUserAccessor me,
             CancellationToken ct,
             bool canViewAll,
-            bool canViewBranch,
             bool canViewOwn)
         {
             var qry = await _repo.QueryDailyAttendanceAsync(ct);
             int currentUserId = me.UserIdInt();
 
             if (canViewAll)
-                qry = qry.Where(a => a.User.CompanyId == me.CompanyId());
-            else if (canViewBranch)
-                qry = qry.Where(a => a.User.BranchId == me.BranchId());
+                qry = qry.Where(a => a.User.CompanyId == me.CompanyId() && a.User.BranchId == me.BranchId());
             else if (canViewOwn)
                 qry = qry.Where(a => a.UserId == currentUserId);
             else
@@ -132,16 +129,13 @@ namespace HRMS_Application.Services.Attendance
             CurrentUserAccessor me,
             CancellationToken ct,
             bool canViewAll,
-            bool canViewBranch,
             bool canViewOwn)
         {
             var qry = await _repo.QueryDailyAttendanceAsync(ct);
             int currentUserId = me.UserIdInt();
 
             if (canViewAll)
-                qry = qry.Where(a => a.User.CompanyId == me.CompanyId());
-            else if (canViewBranch)
-                qry = qry.Where(a => a.User.BranchId == me.BranchId());
+                qry = qry.Where(a => a.User.CompanyId == me.CompanyId() && a.User.BranchId == me.BranchId());
             else if (canViewOwn)
                 qry = qry.Where(a => a.UserId == currentUserId);
             else

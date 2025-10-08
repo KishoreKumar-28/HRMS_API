@@ -23,5 +23,5 @@ public interface ILanguageData
    int? userId,
    int? languageDataId,
    bool? isActive);
-  
+    Task<bool> ExistsAsync(int UserId, int LanguageId, CancellationToken ct);
 }

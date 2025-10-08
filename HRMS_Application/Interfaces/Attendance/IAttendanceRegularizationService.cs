@@ -25,6 +25,6 @@ namespace HRMS_Application.Interfaces.Attendance
         Task<IReadOnlyList<PendingRegularizationDto>> ListPendingAttendancesAsync(CurrentUserAccessor me, CancellationToken ct, DateOnly? from = null, DateOnly? to = null);
         Task<AttendanceRegularizationDto> ApplyAsync(AttendanceRegularizationCreateDto dto, int createdBy, CancellationToken ct);
         Task<AttendanceRegularizationDto> ReviewAsync(AttendanceRegularizationReviewDto dto, int reviewerUserId, CancellationToken ct, bool restrictToTeam);
-        Task<int> ReviewBulkAsync(AttendanceRegularizationBulkReviewDto dto, int reviewerUserId, CancellationToken ct, bool restrictToTeam);
+        Task<string> ReviewBulkAsync(AttendanceRegularizationBulkReviewDto dto, int reviewerUserId, CancellationToken ct, bool restrictToTeam);
     }
 }

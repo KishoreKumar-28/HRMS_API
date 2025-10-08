@@ -218,14 +218,14 @@ namespace HRMS_Application.Services.Attendance
         }
 
 
-        public async Task<int> ReviewBulkAsync(
+        public async Task<string> ReviewBulkAsync(
                   AttendanceRegularizationBulkReviewDto dto,
                   int reviewerUserId,
                   CancellationToken ct,
                   bool restrictToTeam = false)
         {
             var items = await _repo.GetManyAsync(dto.RegularizationIds, ct);
-            if (!items.Any()) return 0;
+            if (!items.Any()) return "No record(s) for regularization";
 
             if (restrictToTeam && items.Any(r => r.User.ReportingTo != reviewerUserId))
                 throw new UnauthorizedAccessException("Some records are not in your team. Bulk review denied.");
@@ -250,7 +250,7 @@ namespace HRMS_Application.Services.Attendance
             await _audit.AddAsync("AttendanceRegularization", "BULK", null,
                 new { dto.RegularizationIds, dto.Approve }, "[BULK REVIEW]", reviewerUserId, ct);
 
-            return items.Count;
+            return $"Regularization for {items.Count} record(s) approved successfully";
         }
         // shared filters
         private static async Task<PagedResult<RegularizationListItemDto>> ApplyFiltersAsync(IQueryable<AttendanceRegularization> qry, RegularizationListRequestDto req, CancellationToken ct)

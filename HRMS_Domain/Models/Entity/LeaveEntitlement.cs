@@ -45,5 +45,5 @@ public partial class LeaveEntitlement
 
     public long? AuditId { get; set; }
 
-    public DateTime? CarryForwardExpiry { get; set; }
+    //public DateTime? CarryForwardExpiry { get; set; }
 }

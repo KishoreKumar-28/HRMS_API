@@ -36,7 +36,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     ExpiresOn = leaveEntitlementDto.ExpiresOn,
                     IsCarryForwardExpired = leaveEntitlementDto.IsCarryForwardExpired,
                     CarryForward = leaveEntitlementDto.CarryForward,
-                    CarryForwardExpiry = leaveEntitlementDto.CarryForwardExpiry,
+                    //CarryForwardExpiry = leaveEntitlementDto.CarryForwardExpiry,
                     CreatedBy = leaveEntitlementDto.CreatedBy,
                     CreatedAt = DateTime.UtcNow,
                     IsActive = leaveEntitlementDto.IsActive,
@@ -169,7 +169,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 ExpiresOn = x.le.ExpiresOn,
                 IsCarryForwardExpired = x.le.IsCarryForwardExpired,
                 CarryForward = x.le.CarryForward,
-                CarryForwardExpiry = x.le.CarryForwardExpiry,
+                //CarryForwardExpiry = x.le.CarryForwardExpiry,
                 IsActive = x.le.IsActive,
                 CreatedBy = x.le.CreatedBy,
                 EditedBy = x.le.EditedBy,
@@ -207,7 +207,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                                     ExpiresOn = le.ExpiresOn,
                                     IsCarryForwardExpired = le.IsCarryForwardExpired,
                                     CarryForward = le.CarryForward,
-                                    CarryForwardExpiry = le.CarryForwardExpiry,
+                                    //CarryForwardExpiry = le.CarryForwardExpiry,
                                     IsActive = le.IsActive,
                                     CreatedBy = le.CreatedBy,
                                     EditedBy = le.EditedBy,
@@ -257,7 +257,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 leaveEntitlement.ExpiresOn = leaveEntitlementDto.ExpiresOn;
                 leaveEntitlement.IsCarryForwardExpired = leaveEntitlementDto.IsCarryForwardExpired;
                 leaveEntitlement.CarryForward = leaveEntitlementDto.CarryForward;
-                leaveEntitlement.CarryForwardExpiry = leaveEntitlementDto.CarryForwardExpiry;
+                //leaveEntitlement.CarryForwardExpiry = leaveEntitlementDto.CarryForwardExpiry;
 
 
                 leaveEntitlement.EditedBy = leaveEntitlementDto.EditedBy;
