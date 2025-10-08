@@ -155,6 +155,12 @@ public partial class User
 
     public virtual ICollection<DataReimbursement> DataReimbursementEditedByNavigations { get; set; } = new List<DataReimbursement>();
 
+    public virtual ICollection<DataReimbursement> DataReimbursementFinanceApprovedByNavigations { get; set; } = new List<DataReimbursement>();
+
+    public virtual ICollection<DataReimbursement> DataReimbursementHrmanagerApprovedByNavigations { get; set; } = new List<DataReimbursement>();
+
+    public virtual ICollection<DataReimbursement> DataReimbursementReportingHeadApprovedByNavigations { get; set; } = new List<DataReimbursement>();
+
     public virtual ICollection<DataReimbursement> DataReimbursementUsers { get; set; } = new List<DataReimbursement>();
 
     public virtual Department? Department { get; set; }

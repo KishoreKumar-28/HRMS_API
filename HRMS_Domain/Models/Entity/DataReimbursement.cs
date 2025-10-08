@@ -5,7 +5,7 @@ namespace HRMS_Domain.Models.Entity;
 
 public partial class DataReimbursement
 {
-    public int MobileBillReimbursementId { get; set; }
+    public int DataReimbursementId { get; set; }
 
     public int UserId { get; set; }
 
@@ -27,7 +27,21 @@ public partial class DataReimbursement
 
     public string? Description { get; set; }
 
-    public string Status { get; set; } = null!;
+    public int StatusId { get; set; }
+
+    public int? FinanceStatusId { get; set; }
+
+    public int? ReportingHeadApprovedBy { get; set; }
+
+    public DateTime? ReportingHeadApprovedAt { get; set; }
+
+    public int? HrmanagerApprovedBy { get; set; }
+
+    public DateTime? HrmanagerApprovedAt { get; set; }
+
+    public int? FinanceApprovedBy { get; set; }
+
+    public DateTime? FinanceApprovedAt { get; set; }
 
     public DateTime CreatedAt { get; set; }
 
@@ -44,6 +58,16 @@ public partial class DataReimbursement
     public virtual User CreatedByNavigation { get; set; } = null!;
 
     public virtual User? EditedByNavigation { get; set; }
+
+    public virtual User? FinanceApprovedByNavigation { get; set; }
+
+    public virtual Status? FinanceStatus { get; set; }
+
+    public virtual User? HrmanagerApprovedByNavigation { get; set; }
+
+    public virtual User? ReportingHeadApprovedByNavigation { get; set; }
+
+    public virtual Status Status { get; set; } = null!;
 
     public virtual User User { get; set; } = null!;
 }
