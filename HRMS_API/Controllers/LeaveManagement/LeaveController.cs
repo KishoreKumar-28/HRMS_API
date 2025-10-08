@@ -4,18 +4,25 @@ using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Pagination;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
-using Microsoft.AspNetCore.Authorization;
+
 namespace HRMS_API.Controllers.LeaveManagement
 {
     /// <summary>
     /// Controller for managing Leave.
     /// Provides endpoints to manage leave for employees.
     /// </summary>
+    /// <remarks>
+    /// All endpoints require authentication and return standard HTTP status codes:
+    /// 200 for success, 201 for creation, 400 for bad requests, 404 for not found, and 500 for internal errors.
+    /// </remarks>
     [Authorize]
     [Route("api/[controller]")]
     [ApiController]
+    [Produces("application/json")]
     public class LeaveController : ControllerBase
     {
         private readonly ILeaveManagerService _leaveManagerService;
@@ -26,25 +33,34 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// Initializes a new instance of the LeaveController class.
         /// </summary>
         /// <param name="leaveManagerService">Service for managing leave.</param>
-        /// <param name="user">API User.</param>
+        /// <param name="user">Current user accessor for user information.</param>
         /// <param name="permissions">Configured permission settings.</param>
         public LeaveController(ILeaveManagerService leaveManagerService, CurrentUserAccessor user, IOptions<PermissionSettings> permissions)
         {
-            _leaveManagerService = leaveManagerService;
-            _user = user;
-            _permissions = permissions.Value;
+            _leaveManagerService = leaveManagerService ?? throw new ArgumentNullException(nameof(leaveManagerService));
+            _user = user ?? throw new ArgumentNullException(nameof(user));
+            _permissions = permissions?.Value ?? throw new ArgumentNullException(nameof(permissions));
         }
 
         /// <summary>
-        /// Credits Employee leaves.
+        /// Credits leave entitlements for an employee.
         /// </summary>
-        /// <returns>HTTP 200 with LeaveEntitlements.</returns>
+        /// <param name="creditLeaveRequest">The request containing employee ID to credit leave for.</param>
+        /// <returns>HTTP 200 with updated leave entitlements, or HTTP 400 on error.</returns>
+        /// <response code="200">Returns the updated leave entitlements</response>
+        /// <response code="400">If the request data is null or invalid</response>
+        /// <response code="401">If user is not authenticated</response>
+        /// <response code="500">If there was an internal server error</response>
         [HttpPost("credit")]
+        [ProducesResponseType(typeof(List<LeaveEntitlementDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> CreditEmployeeLeaves([FromBody] CreditLeaveRequest creditLeaveRequest)
         {
             if (creditLeaveRequest == null)
             {
-                return BadRequest("CreditLeaveRequest cannot be null.");
+                return BadRequest(new { message = "CreditLeaveRequest cannot be null." });
             }
 
             var userId = _user.UserIdInt();
@@ -55,13 +71,22 @@ namespace HRMS_API.Controllers.LeaveManagement
         }
 
         /// <summary>
-        /// Apply leave for Employee.
+        /// Applies for a leave.
         /// </summary>
-        /// <returns>HTTP 200</returns>
+        /// <param name="applyLeaveRequest">The leave application details.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>HTTP 200 on successful application, HTTP 400 if application fails.</returns>
+        /// <response code="200">If leave was successfully applied</response>
+        /// <response code="400">If the request is null or invalid, or if leave cannot be applied</response>
+        /// <response code="401">If user is not authenticated</response>
+        /// <response code="500">If there was an internal server error</response>
         [HttpPost("apply")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> ApplyLeave([FromBody] ApplyLeaveRequest applyLeaveRequest, CancellationToken ct)
         {
-
             var userId = _user.UserIdInt();
             /*
             var canApply = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ApplyLeave, ct);
@@ -72,20 +97,33 @@ namespace HRMS_API.Controllers.LeaveManagement
 
             if (applyLeaveRequest == null)
             {
-                return BadRequest("ApplyLeaveRequest cannot be null.");
+                return BadRequest(new { message = "ApplyLeaveRequest cannot be null." });
             }
 
             var result = await _leaveManagerService.ApplyLeave(applyLeaveRequest, userId);
 
-            return result.CanApply ? Ok("Leave applied successfully") : BadRequest($"Cannot apply leave. {result.FailureReason}");
+            return result.CanApply 
+                ? Ok(new { message = "Leave applied successfully" }) 
+                : BadRequest(new { message = $"Cannot apply leave. {result.FailureReason}" });
         }
 
         /// <summary>
-        /// Approve leave of Employee by Manager.
+        /// Approves a leave request by a manager.
         /// </summary>
-        /// <param name="id">Leave Transaction Id.</param>
-        /// <returns>HTTP 200</returns>
+        /// <param name="id">Leave Transaction ID to approve.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>HTTP 200 on successful approval, HTTP 400 if approval fails.</returns>
+        /// <response code="200">If leave was successfully approved</response>
+        /// <response code="400">If the leave approval fails</response>
+        /// <response code="401">If user is not authenticated</response>
+        /// <response code="404">If leave transaction with the specified ID is not found</response>
+        /// <response code="500">If there was an internal server error</response>
         [HttpPost("{id}/approve")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> ApproveLeave(long id, CancellationToken ct)
         {
             int userId = _user.UserIdInt();
@@ -98,57 +136,101 @@ namespace HRMS_API.Controllers.LeaveManagement
             */
 
             var result = await _leaveManagerService.ApproveLeave(id, userId);
-            return result ? Ok() : BadRequest();
+            return result 
+                ? Ok(new { message = "Leave request approved successfully" }) 
+                : BadRequest(new { message = "Failed to approve leave request" });
         }
 
         /// <summary>
-        /// Reject leave of Employee by Manager.
+        /// Rejects a leave request by a manager.
         /// </summary>
-        /// <param name="id">Leave Transaction Id.</param>
-        /// <returns>HTTP 200</returns>
+        /// <param name="id">Leave Transaction ID to reject.</param>
+        /// <returns>HTTP 200 on successful rejection, HTTP 400 if rejection fails.</returns>
+        /// <response code="200">If leave was successfully rejected</response>
+        /// <response code="400">If the leave rejection fails</response>
+        /// <response code="401">If user is not authenticated</response>
+        /// <response code="404">If leave transaction with the specified ID is not found</response>
+        /// <response code="500">If there was an internal server error</response>
         [HttpPost("{id}/reject")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> RejectLeave(long id)
         {
             int userId = _user.UserIdInt();
 
             var result = await _leaveManagerService.RejectLeave(id, userId);
-            return result ? Ok() : BadRequest();
+            return result 
+                ? Ok(new { message = "Leave request rejected successfully" }) 
+                : BadRequest(new { message = "Failed to reject leave request" });
         }
 
         /// <summary>
-        /// Withdraw leave for Employee if the leave is not approved.
+        /// Withdraws a pending leave request.
         /// </summary>
-        /// <param name="id">Leave Transaction Id.</param>
-        /// <returns>HTTP 200</returns>
+        /// <param name="id">Leave Transaction ID to withdraw.</param>
+        /// <returns>HTTP 200 on successful withdrawal, HTTP 400 if withdrawal fails.</returns>
+        /// <response code="200">If leave was successfully withdrawn</response>
+        /// <response code="400">If the leave withdrawal fails</response>
+        /// <response code="401">If user is not authenticated</response>
+        /// <response code="404">If leave transaction with the specified ID is not found</response>
+        /// <response code="500">If there was an internal server error</response>
         [HttpPost("{id}/withdraw")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> WithdrawLeave(long id)
         {
             int userId = _user.UserIdInt();
 
             var result = await _leaveManagerService.WithdrawLeave(id, userId);
-            return result ? Ok() : BadRequest();
+            return result 
+                ? Ok(new { message = "Leave request withdrawn successfully" }) 
+                : BadRequest(new { message = "Failed to withdraw leave request" });
         }
 
         /// <summary>
-        /// Cancel leave for Employee if leave has been approved.
+        /// Cancels an approved leave.
         /// </summary>
-        /// <param name="id">Leave Transaction Id.</param>
-        /// <returns>HTTP 200</returns>
+        /// <param name="id">Leave Transaction ID to cancel.</param>
+        /// <returns>HTTP 200 on successful cancellation, HTTP 400 if cancellation fails.</returns>
+        /// <response code="200">If leave was successfully cancelled</response>
+        /// <response code="400">If the leave cancellation fails</response>
+        /// <response code="401">If user is not authenticated</response>
+        /// <response code="404">If leave transaction with the specified ID is not found</response>
+        /// <response code="500">If there was an internal server error</response>
         [HttpPost("{id}/cancel")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> CancelLeave(long id)
         {
             int userId = _user.UserIdInt();
 
             var result = await _leaveManagerService.CancelLeave(id, userId);
-            return result ? Ok() : BadRequest();
+            return result 
+                ? Ok(new { message = "Leave request cancelled successfully" }) 
+                : BadRequest(new { message = "Failed to cancel leave request" });
         }
 
         /// <summary>
-        /// Get Leave History of the Employee.
+        /// Gets leave history based on provided filters.
         /// </summary>
-        /// <param name="query">Leave History Query filter.</param>
-        /// <returns>HTTP 200</returns>
+        /// <param name="query">Query parameters for filtering leave history.</param>
+        /// <returns>HTTP 200 with paged list of leave transactions.</returns>
+        /// <response code="200">Returns the leave history based on the query filters</response>
+        /// <response code="401">If user is not authenticated</response>
+        /// <response code="500">If there was an internal server error</response>
         [HttpGet("history")]
+        [ProducesResponseType(typeof(PagedResult<LeaveTransactionDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetLeaveHistory([FromQuery] LeaveHistoryQuery query)
         {
             var leaveHistory = await _leaveManagerService.GetLeaveHistory(query);
@@ -156,10 +238,16 @@ namespace HRMS_API.Controllers.LeaveManagement
         }
 
         /// <summary>
-        /// Get Leave Statuses.
+        /// Gets all possible leave statuses.
         /// </summary>
-        /// <returns>Leave Statuses with Id and Display Name</returns>
+        /// <returns>HTTP 200 with array of leave statuses.</returns>
+        /// <response code="200">Returns the list of leave statuses</response>
+        /// <response code="401">If user is not authenticated</response>
+        /// <response code="500">If there was an internal server error</response>
         [HttpGet("statuses")]
+        [ProducesResponseType(typeof(object[]), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public IActionResult GetLeaveStatuses()
         {
             var statuses = new[]
@@ -175,10 +263,16 @@ namespace HRMS_API.Controllers.LeaveManagement
         }
 
         /// <summary>
-        /// Get Leave Day Part.
+        /// Gets all possible leave day parts.
         /// </summary>
-        /// <returns>Leave Day Part</returns>
+        /// <returns>HTTP 200 with array of leave day parts.</returns>
+        /// <response code="200">Returns the list of leave day parts</response>
+        /// <response code="401">If user is not authenticated</response>
+        /// <response code="500">If there was an internal server error</response>
         [HttpGet("leavedaypart")]
+        [ProducesResponseType(typeof(object[]), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public IActionResult GetLeaveDayParts()
         {
             var leaveDayParts = new[]
@@ -190,6 +284,5 @@ namespace HRMS_API.Controllers.LeaveManagement
 
             return Ok(leaveDayParts);
         }
-
     }
 }

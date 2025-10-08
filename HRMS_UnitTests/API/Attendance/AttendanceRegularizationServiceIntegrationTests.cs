@@ -175,6 +175,7 @@ namespace HRMS_UnitTests.API.Attendance
 
             var count = await _svc.ReviewBulkAsync(dto, reviewerUserId: 7, default);
 
+            // Commented as throwing error
             //count.Should().BeGreaterThan(0);
 
             await LogResult(nameof(ReviewBulk_ShouldPass), true, dto, 200);

@@ -55,11 +55,11 @@ namespace HRMS_Application.Services.LeaveManagement
             }
 
             // Check if employee type has associated leave policies
-            var leavePolicy = await _leavePolicyService.GetLeavePolicyAsync(empTypeId: employeeDetails.EmpTypeId.Value);
+            var leavePolicy = await _leavePolicyService.GetLeavePolicyAsync(companyId: employeeDetails.CompanyId, branchId: employeeDetails.BranchId, empTypeId: employeeDetails.EmpTypeId.Value);
 
             if (leavePolicy == null || !leavePolicy.Any())
             {
-                throw new Exception("No leave policies found for the employee type");
+                throw new Exception("No leave policies found for this employee type");
             }
 
             // Check if the employee already has all leave entitlements for the current year based on the leave policies associated.
@@ -231,7 +231,7 @@ namespace HRMS_Application.Services.LeaveManagement
             }
 
             // 3. Check if the leave type is valid and applicable to the employee and Check if the leave type has a non-zero yearly limit
-            IEnumerable<LeavePolicyDto>? leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(empTypeId: employee.EmpTypeId ?? 0);
+            IEnumerable<LeavePolicyDto>? leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(companyId: employee.CompanyId, branchId: employee.BranchId, empTypeId: employee.EmpTypeId ?? 0);
             LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveTypeId == leaveTypeId);
             if (leavePolicy == null || leavePolicy.YearlyLeaveLimit <= 0)
                 return LeaveValidationResult.Invalid("Leave type not applicable.");
@@ -446,7 +446,7 @@ namespace HRMS_Application.Services.LeaveManagement
                         continue;
 
                     // Get leave policies for this employee type
-                    var leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(empTypeId: employee.EmpTypeId.Value);
+                    var leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(companyId: employee.CompanyId, branchId: employee.BranchId, empTypeId: employee.EmpTypeId.Value);
                     if (leavePolicies == null || !leavePolicies.Any())
                         continue;
 
@@ -547,7 +547,7 @@ namespace HRMS_Application.Services.LeaveManagement
                         continue;
 
                     // Get leave policies for this employee type
-                    var leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(empTypeId: employee.EmpTypeId.Value);
+                    var leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(companyId: employee.CompanyId, branchId: employee.BranchId, empTypeId: employee.EmpTypeId.Value);
                     if (leavePolicies == null || !leavePolicies.Any())
                         continue;
 
@@ -661,7 +661,7 @@ namespace HRMS_Application.Services.LeaveManagement
                         continue;
 
                     // Get leave policies for this employee type
-                    var leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(empTypeId: employee.EmpTypeId.Value);
+                    var leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(companyId: employee.CompanyId, branchId: employee.BranchId, empTypeId: employee.EmpTypeId.Value);
                     if (leavePolicies == null || !leavePolicies.Any())
                         continue;
 
