@@ -126,7 +126,7 @@ namespace HRMS_API.Controllers.UserManagement
         /// 200 OK on success, 500 InternalServerError on failure.
         /// </returns>
         [HttpDelete("delete/{userId}")]
-        public async Task<IActionResult> DeleteUser(int userId, [FromQuery] int deletedBy, [FromQuery] string reason, CancellationToken ct)
+        public async Task<IActionResult> DeleteUser(int userId, [FromQuery] string reason, CancellationToken ct)
         {
             var loggedUserId = _user.UserIdInt();
             if (loggedUserId <= 0)
@@ -134,7 +134,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return Unauthorized("Invalid user information in token.");
             }
             await _permissionValidator.ValidateUserManagementAdmin(loggedUserId, ct);
-            var result = await _userManagementService.DeleteUserAsync(userId, deletedBy, reason, ct);
+            var result = await _userManagementService.DeleteUserAsync(userId, loggedUserId, reason, ct);
             return result
             ? Ok("User deleted successfully.")
             : StatusCode(StatusCodes.Status500InternalServerError, "Failed to delete user.");
@@ -153,6 +153,7 @@ namespace HRMS_API.Controllers.UserManagement
         [HttpGet("paged")]
         public async Task<IActionResult> GetUserListPaged(
     CancellationToken ct,
+    Guid? companyId = null,
     string? searchText = null,
     int? pageNo = null,
             int? pageSize = null)
@@ -162,10 +163,11 @@ namespace HRMS_API.Controllers.UserManagement
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            var result = await _userManagementService.GetUserListPagedAsync(searchText, pageNo, pageSize, ct);
+            await _permissionValidator.ValidateUserManagementAdmin(loggedUserId, ct);
+            var result = await _userManagementService.GetUserListPagedAsync(companyId,searchText, pageNo, pageSize, ct);
 
-            if (result.Items == null || !result.Items.Any())
-                return NotFound("No users found matching criteria.");
+            //if (result.Items == null || !result.Items.Any())
+            //    return NotFound("No users found matching criteria.");
 
             return Ok(result);
         }

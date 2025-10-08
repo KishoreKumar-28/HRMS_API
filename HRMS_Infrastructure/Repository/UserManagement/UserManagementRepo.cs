@@ -127,8 +127,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             _hRMSDbContext.Users.Update(entity);
             await _hRMSDbContext.SaveChangesAsync(ct);
         }
-        public IQueryable<User> GetUserListQueryable(string searchText = null,
-            int? companyId = null,
+        public IQueryable<User> GetUserListQueryable(Guid? companyId=null, string searchText = null,
             int? branchId = null,
             int? userId = null,
             string? userName = null,
@@ -143,13 +142,39 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 .Include(u => u.Role)
                 .Include(u => u.Branch)
                 .Include(u => u.Department)
+                .Include(u=>u.Designation)
                 .Include(u => u.Team)
                 .Include(u => u.Shift)
                 .Include(u => u.CreatedByNavigation)
                 .Include(u => u.EditedByNavigation)
                 .Include(u=>u.EmpType)
+                .Include(u => u.ReportingToNavigation)
                 .AsQueryable();
-            
+
+            if (companyId.HasValue && companyId != Guid.Empty)
+                query = query.Where(u => u.CompanyId == companyId.Value);
+
+            if (branchId.HasValue)
+                query = query.Where(u => u.BranchId == branchId.Value);
+
+            if (userId.HasValue)
+                query = query.Where(u => u.UserId == userId.Value);
+
+            if (!string.IsNullOrWhiteSpace(userName))
+                query = query.Where(u => u.UserName.ToLower().Contains(userName.ToLower()));
+
+            if (departmentId.HasValue)
+                query = query.Where(u => u.DepartmentId == departmentId.Value);
+
+            if (teamId.HasValue)
+                query = query.Where(u => u.TeamId == teamId.Value);
+
+            if (reportingToId.HasValue)
+                query = query.Where(u => u.ReportingTo == reportingToId.Value);
+
+            if (isActive.HasValue)
+                query = query.Where(u => u.IsActive == isActive.Value);
+
             if (!string.IsNullOrWhiteSpace(searchText))
             {
                 searchText = searchText.ToLower();
