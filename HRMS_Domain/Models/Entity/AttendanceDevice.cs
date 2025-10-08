@@ -15,7 +15,7 @@ public partial class AttendanceDevice
 
     public int CreatedBy { get; set; }
 
-    public DateTimeOffset CreatedAt { get; set; }
+    public DateTime CreatedAt { get; set; }
 
     public int? EditedBy { get; set; }
 
