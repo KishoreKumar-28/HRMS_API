@@ -18,6 +18,7 @@ namespace HRMS_Infrastructure.Repository.Auth
             return _db.Users.AsNoTracking()
                 .Include(x => x.Company)
                 .Include(x => x.Branch)
+                .Include(x => x.ReportingToNavigation)
                 .FirstOrDefaultAsync(u =>
                     u.IsActive == true &&
                     (u.UserName == userOrEmail || u.Email == userOrEmail || u.EmployeeCode == userOrEmail),
