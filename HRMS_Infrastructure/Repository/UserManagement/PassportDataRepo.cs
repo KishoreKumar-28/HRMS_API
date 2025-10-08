@@ -83,7 +83,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
         public async Task<bool> ExistsAsync(string passportNumber, int userId, CancellationToken ct = default)
         {
             return await _hRMSDbContext.PassportData.AnyAsync(p =>
-                p.PassportNumber == passportNumber && p.UserId == userId, ct);
+                p.PassportNumber == passportNumber && p.UserId == userId && p.IsActive==true, ct);
         }
 
         public async Task<int> AddAsync(PassportDatum entity, CancellationToken ct = default)

@@ -93,9 +93,12 @@ namespace HRMS_Application.Services.Masters
             Guard.NotNull(roleName, nameof(roleName));
             Guard.Positive(userId, nameof(userId));
 
+            // Trim role name
+            roleName = roleName.Trim();
+
             AppLogger.Info($"[Service] Creating Role='{roleName}' for CompanyId={companyId}, By={userId}");
 
-            // Check for duplicates in app level
+            // Check for duplicates
             var existingRoles = await _masterRepository.GetRolesAsync(null, roleName, companyId, ct);
             if (existingRoles.Any())
             {
@@ -112,10 +115,8 @@ namespace HRMS_Application.Services.Masters
                 CreatedAt = DateTime.UtcNow
             };
 
-            // Insert into DB
             role = await _masterRepository.AddRoleAsync(role, ct);
 
-            // Create audit
             var auditId = await _auditRepository.AddAsync(
                 nameof(Role),
                 role.RoleId.ToString(),
@@ -125,7 +126,6 @@ namespace HRMS_Application.Services.Masters
                 userId,
                 ct);
 
-            // Update role with ReasonId
             role.ReasonId = auditId;
             await _masterRepository.UpdateRoleAsync(role, ct);
 
@@ -133,10 +133,14 @@ namespace HRMS_Application.Services.Masters
         }
 
 
+
         public async Task<bool> UpdateRoleAsync(short id, string roleName, int userId, Guid companyId, CancellationToken ct = default)
         {
             Guard.Positive(id, nameof(id));
             Guard.NotNull(roleName, nameof(roleName));
+
+            // Trim role name
+            roleName = roleName.Trim();
 
             AppLogger.Info($"[Service] Updating Role Id={id}, NewName='{roleName}', CompanyId={companyId}, By={userId}");
 
@@ -180,6 +184,7 @@ namespace HRMS_Application.Services.Masters
 
             return true;
         }
+
 
         public async Task<bool> DeleteRoleAsync(short id, int userId, CancellationToken ct = default)
         {

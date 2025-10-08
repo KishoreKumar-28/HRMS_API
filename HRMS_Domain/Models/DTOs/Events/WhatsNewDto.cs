@@ -10,6 +10,7 @@ namespace HRMS_Domain.Models.DTOs.Events
     {
         public short? EventsOptionId { get; set; }
         public int? TemplateId { get; set; }
+        public short BranchId { get; set; }
         public string Section { get; set; }
         public string UserName { get; set; }
         public string ProfileImage { get; set; }

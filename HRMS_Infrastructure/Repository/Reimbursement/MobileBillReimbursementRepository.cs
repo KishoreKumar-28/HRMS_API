@@ -64,11 +64,9 @@ namespace HRMS_Infrastructure.Repositories.Reimbursement
         public async Task<List<MobileBillReimbursement>> GetPendingByStatusAsync(int statusId, CancellationToken cancellationToken = default) =>
             await _context.MobileBillReimbursements.Where(r => r.StatusId == statusId).ToListAsync(cancellationToken);
 
-        // Get a user by ID (to check ReportingTo)
         public async Task<User?> GetUserByIdAsync(int userId, CancellationToken cancellationToken = default) =>
             await _context.Users.FirstOrDefaultAsync(u => u.UserId == userId, cancellationToken);
 
-        // Get a user by role (HR manager, Finance manager)
         public async Task<User?> GetUserByRoleAsync(string roleName, CancellationToken cancellationToken = default)
         {
             return await _context.Users

@@ -42,7 +42,7 @@ namespace HRMS_Application.Services.LeaveManagement
             // 1. Fetch employee details using employeeId.
             var employee = await _userManagementService.GetUserListAsync(userId: creditLeaveRequest.EmpId);
             var employeeDetails = employee.FirstOrDefault() ?? throw new Exception("Employee not found");
-            
+
             if (!(employeeDetails.IsActive ?? false))
             {
                 throw new Exception("Employee is inactive and not eligible for leave crediting");
@@ -73,7 +73,39 @@ namespace HRMS_Application.Services.LeaveManagement
             {
                 if (existingEntitlements?.Any(e => e.LeaveTypeId == policy.LeaveTypeId && e.Year == DateTime.UtcNow.Year) == true)
                 {
-                    continue; 
+                    continue;
+                }
+
+                // EXPIRY policies implementation.
+                DateTime? leaveExpiresOn = null;
+
+                if (policy.ExpiryType == LeaveConstants.ToLeaveExpiryDisplayText(LeaveConstants.LeaveExpiry_Never))
+                {
+                    leaveExpiresOn = null;
+                }
+                else
+                {
+                    if (!policy.ExpiryPeriod.HasValue || policy.ExpiryPeriod.Value <= 0)
+                    {
+                        throw new Exception("Leave policy expiry period must be greater than 0 when expiry type is 'In Days'");
+                    }
+
+                    if (policy.ExpiryType == LeaveConstants.ToLeaveExpiryDisplayText(LeaveConstants.LeaveExpiry_InDays))
+                    {
+                        leaveExpiresOn = DateTime.UtcNow.AddDays(policy.ExpiryPeriod.Value);
+                    }
+
+                    if (policy.ExpiryType == LeaveConstants.ToLeaveExpiryDisplayText(LeaveConstants.LeaveExpiry_EndOfYear))
+                    {
+                        leaveExpiresOn = new DateTime(DateTime.UtcNow.Year, 12, 31);
+                    }
+                }
+
+                // Set Monthly Allocation if applicable
+                decimal? monthlyAllocation = null;
+                if (policy.IsMonthlyCredit)
+                {
+                    monthlyAllocation = policy.MonthlyCredit;
                 }
 
                 // Create new entitlement
@@ -84,12 +116,12 @@ namespace HRMS_Application.Services.LeaveManagement
                     LeaveTypeId = policy.LeaveTypeId,
                     Year = (short)DateTime.UtcNow.Year,
                     TotalAllocated = policy.YearlyLeaveLimit,
-                    MonthAllocation = policy.MonthlyCredit,
+                    MonthAllocation = monthlyAllocation,
                     LastCreditedMonth = (short)DateTime.UtcNow.Month,
                     TotalUsed = 0.0m,
                     Balance = policy.YearlyLeaveLimit + (policy.MonthlyCredit ?? 0.0m) - 0.0m,
                     IsExpired = false,
-                    ExpiresOn = null,
+                    ExpiresOn = leaveExpiresOn,
                     IsCarryForwardExpired = null,
                     CarryForward = null,
                     CarryForwardExpiry = null,
@@ -259,12 +291,12 @@ namespace HRMS_Application.Services.LeaveManagement
             if (leaveTransaction.LeaveStatus == LeaveStatusConstants.Pending)
             {
                 // 2. Deduct the approved leave days from the employee's leave entitlement.
-                var leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(leaveTransaction.EmpId, leaveTransaction.LeaveTypeId);
+                var leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(leaveTransaction.EmpId, leaveTypeId: leaveTransaction.LeaveTypeId);
                 var entitlement = leaveEntitlements.FirstOrDefault(le => le.Year == DateTime.UtcNow.Year && le.LeaveTypeId == leaveTransaction.LeaveTypeId);
                 if (entitlement != null)
                 {
                     // Ensure sufficient leave balance
-                    if (entitlement.TotalAllocated - entitlement.TotalUsed < leaveTransaction.NumberOfDays)
+                    if ((entitlement.TotalAllocated - entitlement.TotalUsed) < leaveTransaction.NumberOfDays)
                         return false; // Not enough leave
 
                     // Update used leave
@@ -275,15 +307,15 @@ namespace HRMS_Application.Services.LeaveManagement
                     // 3. Update the leave transaction record to mark it as approved.
                     leaveTransaction.LeaveStatus = LeaveStatusConstants.Approved;
                     leaveTransaction.StatusChangedBy = approvedBy;
+                    leaveTransaction.UpdatedAt = DateTime.UtcNow;
+                    leaveTransaction.EditedBy = approvedBy;
                     await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+
+                    // Notify employee's manager
+                    await _leaveEmailService.SendLeaveResponse(leaveTransaction);
 
                     return true;
                 }
-
-                // Notify employee's manager
-                await _leaveEmailService.SendForApproval(leaveTransaction);
-
-                return true;
             }
 
             return false;
@@ -393,14 +425,17 @@ namespace HRMS_Application.Services.LeaveManagement
             try
             {
                 AppLogger.Info($"Starting monthly leave credit processing for {month}/{year}");
-                
+
                 // Get all active employees
-                var employees = await _userManagementService.GetUserListAsync(IsActive: true);  
+                var employees = await _userManagementService.GetUserListAsync();
                 if (!employees.Any())
                     return;
 
+                // Filter only active employees and has employee type
+                employees = employees.Where(e => e.IsActive == true && e.EmpTypeId.HasValue).ToList();
+
                 int processedCount = 0;
-                
+
                 foreach (var employee in employees)
                 {
                     if (cancellationToken.IsCancellationRequested)
@@ -417,20 +452,21 @@ namespace HRMS_Application.Services.LeaveManagement
 
                     // Get current year entitlements for this employee
                     var currentEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(
-                        empId: employee.UserId);
-                      //  year: (short)year);
+                        empId: employee.UserId,
+                        year: (short)year);
 
                     bool employeeUpdated = false;
 
+                    // JOB1: Process each leave policy that has monthly credit
                     foreach (var policy in leavePolicies.Where(p => p.IsMonthlyCredit && p.MonthlyCredit > 0))
                     {
                         // Find the entitlement for this leave type
-                        var entitlement = currentEntitlements.FirstOrDefault(e => 
-                            e.LeaveTypeId == policy.LeaveTypeId && 
-                            e.Year == year);
+                        var entitlement = currentEntitlements.FirstOrDefault(e =>
+                            e.LeaveTypeId == policy.LeaveTypeId &&
+                            e.Year == (short)year);
 
                         // Check if the credit for this month has already been applied
-                        if (entitlement?.LastCreditedMonth >= month && entitlement.Year == year)
+                        if (entitlement?.LastCreditedMonth >= month && entitlement.Year == (short)year)
                         {
                             // Already credited for this month, skip
                             continue;
@@ -442,13 +478,20 @@ namespace HRMS_Application.Services.LeaveManagement
                             entitlement = new LeaveEntitlementDto
                             {
                                 EmpId = employee.UserId,
-                                EmpTypeId = employee.EmpTypeId.Value,
+                                EmpTypeId = employee.EmpTypeId ?? 0,
                                 LeaveTypeId = policy.LeaveTypeId,
                                 Year = (short)year,
-                                TotalAllocated = policy.MonthlyCredit ?? 0.0m,
-                                TotalUsed = 0,
+                                TotalAllocated = policy.YearlyLeaveLimit,
+                                MonthAllocation = policy.MonthlyCredit,
                                 LastCreditedMonth = month,
-                                CreatedBy = 1, // System user ID
+                                TotalUsed = 0.0m,
+                                Balance = policy.YearlyLeaveLimit + (policy.MonthlyCredit ?? 0.0m) - 0.0m,
+                                IsExpired = false,
+                                ExpiresOn = null,
+                                IsCarryForwardExpired = null,
+                                CarryForward = null,
+                                CarryForwardExpiry = null,
+                                CreatedBy = 1,
                                 CreatedAt = DateTime.UtcNow,
                                 IsActive = true
                             };
@@ -459,7 +502,7 @@ namespace HRMS_Application.Services.LeaveManagement
                         else
                         {
                             // Update existing entitlement
-                            entitlement.TotalAllocated += policy.MonthlyCredit ?? 0.0m;
+                            entitlement.MonthAllocation += policy.MonthlyCredit ?? 0.0m;
                             entitlement.LastCreditedMonth = month;
                             entitlement.EditedBy = 1; // System user ID
                             entitlement.UpdatedAt = DateTime.UtcNow;
@@ -467,13 +510,13 @@ namespace HRMS_Application.Services.LeaveManagement
                             await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
                             employeeUpdated = true;
                         }
+
+                        if (employeeUpdated)
+                            processedCount++;
                     }
-                    
-                    if (employeeUpdated)
-                        processedCount++;
+
+                    AppLogger.Info($"Completed monthly leave credit processing for {month}/{year}. Updated {processedCount} employees.");
                 }
-                
-                AppLogger.Info($"Completed monthly leave credit processing for {month}/{year}. Updated {processedCount} employees.");
             }
             catch (Exception ex)
             {
@@ -509,7 +552,7 @@ namespace HRMS_Application.Services.LeaveManagement
                         continue;
 
                     // Process each leave policy that has monthly carry forward
-                    foreach (var policy in leavePolicies.Where(p => p.IsMonthlyCredit))
+                    foreach (var policy in leavePolicies.Where(p => p.CarryForwardType == LeaveConstants.ToCarryForwardDisplayText(LeaveConstants.CarryForward_Monthly)))
                     {
                         // Get entitlements from previous month
                         int prevYear = year;
@@ -575,7 +618,7 @@ namespace HRMS_Application.Services.LeaveManagement
                                     }
 
                                     // Mark previous month's entitlement as processed for carry forward
-                                   // expiring.IsCarryForwardProcessed = true;
+                                    // expiring.IsCarryForwardProcessed = true;
                                     expiring.EditedBy = 1; // System user ID
                                     expiring.UpdatedAt = DateTime.UtcNow;
 
@@ -681,7 +724,7 @@ namespace HRMS_Application.Services.LeaveManagement
                                 }
 
                                 // Mark previous year's entitlement as processed
-                             //   previousEntitlement.IsYearlyCarryForwardProcessed = true;
+                                //   previousEntitlement.IsYearlyCarryForwardProcessed = true;
                                 previousEntitlement.EditedBy = 1; // System user ID
                                 previousEntitlement.UpdatedAt = DateTime.UtcNow;
 
