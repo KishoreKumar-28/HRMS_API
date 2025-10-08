@@ -132,7 +132,7 @@ namespace HRMS_API.Controllers
             if (result == null || !result.Any())
             {
                 AppLogger.Info($"No 'What's New' events found for Company={companyId}, Branch={branchId}");
-                return NotFound("No 'What's New' data available for this branch.");
+                return Ok(Array.Empty<WhatsNewDto>());
             }
 
             return Ok(result);
