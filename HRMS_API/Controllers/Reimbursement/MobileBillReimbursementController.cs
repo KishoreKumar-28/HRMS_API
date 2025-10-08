@@ -28,6 +28,7 @@ namespace HRMS_API.Controllers.Reimbursement
         }
 
         [HttpPost("create")]
+        [Authorize]
         public async Task<IActionResult> Create([FromBody] MobileBillReimbursementDto dto, CancellationToken cancellationToken)
         {
             var id = await _service.CreateAsync(dto, _user.UserIdInt(), _user.CompanyId(), (short)_user.BranchId(), cancellationToken);
@@ -35,6 +36,7 @@ namespace HRMS_API.Controllers.Reimbursement
         }
 
         [HttpPut("update/{id}")]
+        [Authorize]
         public async Task<IActionResult> Update(int id, [FromBody] MobileBillReimbursementDto dto, CancellationToken cancellationToken)
         {
             await _service.UpdateAsync(id, dto, _user.UserIdInt(), cancellationToken);
@@ -42,6 +44,7 @@ namespace HRMS_API.Controllers.Reimbursement
         }
 
         [HttpGet("get/{id}")]
+        [Authorize]
         public async Task<IActionResult> GetById(int id, CancellationToken cancellationToken)
         {
             var result = await _service.GetByIdAsync(id, _user.CompanyId(), cancellationToken);
@@ -49,6 +52,7 @@ namespace HRMS_API.Controllers.Reimbursement
         }
 
         [HttpGet("get-all")]
+        [Authorize]
         public async Task<IActionResult> GetAll(CancellationToken cancellationToken) =>
             Ok(await _service.GetAllAsync(_user.CompanyId(), cancellationToken));
 
@@ -63,20 +67,38 @@ namespace HRMS_API.Controllers.Reimbursement
         }
 
         [HttpPost("approve/{id}")]
+        [Authorize]
         public async Task<IActionResult> Approve(int id, CancellationToken cancellationToken)
         {
-            var userId = _user.UserIdInt();
+            var userId = _user.UserIdInt();  
 
-            var hasPermission = await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsManager, cancellationToken)
-                                || await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsHR, cancellationToken)
-                                || await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsFinance, cancellationToken);
+            var hasManagerPermission = await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsManager, cancellationToken);
+            if (!hasManagerPermission)
+            {
+                throw new SecurityException("You do not have permission to approve reimbursements as Manager.");
+            }
 
-            if (!hasPermission)
-                throw new SecurityException("You do not have permission to approve reimbursements.");
+            var hasHRPermission = await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsHR, cancellationToken);
+            if (!hasHRPermission)
+            {
+                throw new SecurityException("You do not have permission to approve reimbursements as HR.");
+            }
 
-            await _service.ApproveAsync(id, userId, cancellationToken);
-            return Ok(new { Message = "Approved successfully." });
+            var hasFinancePermission = await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsFinance, cancellationToken);
+            if (!hasFinancePermission)
+            {
+                throw new SecurityException("You do not have permission to approve reimbursements as Finance.");
+            }
+
+            if (hasManagerPermission || hasHRPermission || hasFinancePermission)
+            {
+                await _service.ApproveAsync(id, userId, cancellationToken);
+                return Ok(new { Message = "Approved successfully." });
+            }
+
+            throw new SecurityException("You do not have permission to approve reimbursements.");
         }
+
 
         [HttpPost("reject/{id}")]
         public async Task<IActionResult> Reject(int id, CancellationToken cancellationToken)

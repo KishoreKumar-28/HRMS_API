@@ -51,7 +51,9 @@ builder.Services.AddCors(options =>
                 "https://localhost:3000",
                 "http://127.0.0.1:3000",
                 "https://kryptosportal-brgsgphsfng0edga.canadacentral-01.azurewebsites.net",
-                "https://kryptosportal-brgsgphsfng0edga.canadacentral-01.azurewebsites.net/en/login")
+                "https://kryptosportal-brgsgphsfng0edga.canadacentral-01.azurewebsites.net/en/login",
+                "http://kryptosportal-brgsgphsfng0edga.canadacentral-01.azurewebsites.net",
+                "http://kryptosportal-brgsgphsfng0edga.canadacentral-01.azurewebsites.net/en/login")
               .AllowAnyHeader()
               .AllowAnyMethod() // This should include OPTIONS
               .AllowCredentials();

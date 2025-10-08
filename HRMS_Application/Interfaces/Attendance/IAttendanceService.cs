@@ -15,7 +15,6 @@ namespace HRMS_Application.Interfaces.Attendance
             CurrentUserAccessor me,
             CancellationToken ct,
             bool canViewAll,
-            bool canViewBranch,
             bool canViewOwn);
 
         Task<List<AttendanceSummaryDto>> GetSummaryAsync(
@@ -23,7 +22,6 @@ namespace HRMS_Application.Interfaces.Attendance
             CurrentUserAccessor me,
             CancellationToken ct,
             bool canViewAll,
-            bool canViewBranch,
             bool canViewOwn);
         Task<AttendanceCalendarDto> GetCalendarAsync(
     int userId, int year, int month, CancellationToken ct);

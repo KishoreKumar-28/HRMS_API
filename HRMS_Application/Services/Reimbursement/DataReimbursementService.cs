@@ -22,7 +22,7 @@ namespace HRMS_Application.Services.Reimbursement
         {
             if (dto == null) throw new ArgumentNullException(nameof(dto));
 
-            if (dto.Amount <= 0)
+            if (dto.Amount <= 0 || dto.Amount > 600)
                 throw new ArgumentException("Amount must be greater than zero.", nameof(dto.Amount));
 
             if (string.IsNullOrWhiteSpace(dto.BillNo))

@@ -12,7 +12,7 @@ namespace HRMS_Domain.Models.DTOs.JWT
         public string UserProfileUrl { get; init; } = string.Empty;
         public string? Email { get; init; }
         public string? TenantId { get; init; }
-
+        public string? Reportingmanager { get; init; }
         // Role Info
         public short? RoleId { get; init; }
         public string? RoleName { get; init; }
@@ -48,6 +48,8 @@ namespace HRMS_Domain.Models.DTOs.JWT
 
             if (!string.IsNullOrWhiteSpace(TenantId))
                 claims.Add(new(JwtClaims.TenantId, TenantId));
+            if(!string.IsNullOrWhiteSpace(Reportingmanager))
+                claims.Add(new("reportingmanager", Reportingmanager));
 
             if (RoleId.HasValue)
                 claims.Add(new(JwtClaims.RoleId, RoleId.Value.ToString()));

@@ -49,6 +49,10 @@ public partial class Status
 
     public virtual ICollection<LanguageDatum> LanguageData { get; set; } = new List<LanguageDatum>();
 
+    public virtual ICollection<LocalConveyance> LocalConveyanceFinanceStatuses { get; set; } = new List<LocalConveyance>();
+
+    public virtual ICollection<LocalConveyance> LocalConveyanceStatuses { get; set; } = new List<LocalConveyance>();
+
     public virtual ICollection<Membership> Memberships { get; set; } = new List<Membership>();
 
     public virtual ICollection<MobileBillReimbursement> MobileBillReimbursementFinanceStatuses { get; set; } = new List<MobileBillReimbursement>();

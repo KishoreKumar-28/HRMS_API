@@ -58,6 +58,7 @@ namespace HRMS_Application.Services.Auth
                 Email = user.Email,
                 RoleId = user.RoleId,
                 RoleName = roleName,
+                Reportingmanager= user.ReportingToNavigation?.UserName,
                 CompanyId = user.CompanyId,
                 CompanyName = user.Company?.Name ?? string.Empty,
                 BranchId = user.BranchId ?? 0,
