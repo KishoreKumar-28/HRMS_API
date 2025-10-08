@@ -125,19 +125,22 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeBankInfoController
         public async Task<IActionResult> Get([FromQuery] int? bankInfoId, [FromQuery] int? targetUserId, [FromQuery] string? searchText, [FromQuery] int? pageNo = null, [FromQuery] int? pageSize = null, CancellationToken cancellationToken = default)
         {
             var callerUserId = _user.UserIdInt();
+            var companyId = _user.CompanyId();
+            var branchId = (short)_user.BranchId();
+
             if (callerUserId <= 0)
                 return Unauthorized("Invalid user information in token.");
 
             if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ManageHr, cancellationToken))
             {
                 var data = await _service.GetEmployeeBankInfosAsync(
-                    callerUserId, bankInfoId, targetUserId, searchText, pageNo, pageSize, cancellationToken);
+                    callerUserId, bankInfoId, targetUserId, searchText, pageNo, pageSize, companyId, branchId, cancellationToken);
                 return Ok(data);
             }
             else if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ViewOwn, cancellationToken))
             {
                 var data = await _service.GetEmployeeBankInfosAsync(
-                    callerUserId, bankInfoId, null, searchText, pageNo, pageSize, cancellationToken);
+                    callerUserId, bankInfoId, null, searchText, pageNo, pageSize, companyId, branchId, cancellationToken);
                 return Ok(data);
             }
 

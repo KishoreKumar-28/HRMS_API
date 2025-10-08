@@ -42,6 +42,8 @@ namespace HRMS_Infrastructure.Repository.UserManagement.EmployeeBankInfoReposito
             string? searchText = null,
             int? pageNo = null,
             int? pageSize = null,
+            Guid? companyId = null,
+            short? branchId = null,
             CancellationToken ct = default)
         {
             var query = _db.EmployeeBankInfos
