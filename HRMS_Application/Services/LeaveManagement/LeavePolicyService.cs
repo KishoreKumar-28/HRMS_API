@@ -31,6 +31,29 @@ namespace HRMS_Application.Services.LeaveManagement
                 throw new KeyNotFoundException("The specified leave type does not exist.");
             }
 
+            // Validation: Validate Company exists in the system
+            var companyExists = await _context.Companies.FindAsync(leavePolicyDto.CompanyId);
+            if (companyExists == null)
+            {
+                throw new KeyNotFoundException("The specified company does not exist.");
+            }
+
+            // Validate branch exists (if specified)
+            if (leavePolicyDto.BranchId.HasValue)
+            {
+                var branchExists = await _context.Branches.FindAsync(leavePolicyDto.BranchId.Value);
+                if (branchExists == null)
+                {
+                    throw new KeyNotFoundException($"The branch with ID {leavePolicyDto.BranchId.Value} does not exist.");
+                }
+
+                // Optional: Validate that branch belongs to the specified company
+                if (branchExists.CompanyId != leavePolicyDto.CompanyId)
+                {
+                    throw new InvalidOperationException($"The branch with ID {leavePolicyDto.BranchId.Value} does not belong to the specified company.");
+                }
+            }
+
             // Validation: Check if a leave policy already exists for the given employee type and leave type
             var existingPolicy = await _repository.GetLeavePolicyAsync(leavePolicyDto.EmpTypeId, leavePolicyDto.LeaveTypeId);
             if (existingPolicy != null && existingPolicy.Any())
