@@ -26,12 +26,10 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     EmpTypeId = leavePolicyDto.EmpTypeId,
                     LeaveTypeId = leavePolicyDto.LeaveTypeId,
                     YearlyLeaveLimit = leavePolicyDto.YearlyLeaveLimit,
-                    // Adding missing fields
                     CompanyId = leavePolicyDto.CompanyId,
                     BranchId = leavePolicyDto.BranchId,
                     Gender = leavePolicyDto.Gender,
                     MaritalStatus = leavePolicyDto.MaritalStatus,
-
                     IsMonthlyCredit = leavePolicyDto.IsMonthlyCredit,
                     MonthlyCredit = leavePolicyDto.MonthlyCredit,
                     CarryForwardType = leavePolicyDto.CarryForwardType,
@@ -141,6 +139,10 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                            EmpTypeId = lt.EmpTypeId,
                            LeaveTypeId = lt.LeaveTypeId,
                            YearlyLeaveLimit = lt.YearlyLeaveLimit,
+                           CompanyId = lt.CompanyId,
+                           BranchId = lt.BranchId,
+                           Gender = lt.Gender,
+                           MaritalStatus = lt.MaritalStatus,
                            IsMonthlyCredit = lt.IsMonthlyCredit,
                            MonthlyCredit = lt.MonthlyCredit,
                            CarryForwardType = lt.CarryForwardType,
@@ -194,6 +196,10 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                                        EmpTypeId = lt.EmpTypeId,
                                        LeaveTypeId = lt.LeaveTypeId,
                                        YearlyLeaveLimit = lt.YearlyLeaveLimit,
+                                       CompanyId = lt.CompanyId,
+                                       BranchId = lt.BranchId,
+                                       Gender = lt.Gender,
+                                       MaritalStatus = lt.MaritalStatus,
                                        IsMonthlyCredit = lt.IsMonthlyCredit,
                                        MonthlyCredit = lt.MonthlyCredit,
                                        CarryForwardType = lt.CarryForwardType,
@@ -238,6 +244,10 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 leavePolicy.EmpTypeId = leavePolicyDto.EmpTypeId;
                 leavePolicy.LeaveTypeId = leavePolicyDto.LeaveTypeId;
                 leavePolicy.YearlyLeaveLimit = leavePolicyDto.YearlyLeaveLimit;
+                leavePolicy.CompanyId = leavePolicyDto.CompanyId;
+                leavePolicy.BranchId = leavePolicyDto.BranchId;
+                leavePolicy.Gender = leavePolicy.Gender;
+                leavePolicy.MaritalStatus = leavePolicyDto.MaritalStatus;
                 leavePolicy.IsMonthlyCredit = leavePolicyDto.IsMonthlyCredit;
                 leavePolicy.MonthlyCredit = leavePolicyDto.MonthlyCredit;
                 leavePolicy.CarryForwardType = leavePolicyDto.CarryForwardType;
