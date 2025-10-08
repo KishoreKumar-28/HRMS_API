@@ -57,7 +57,7 @@ public partial class Branch
 
     public virtual ICollection<RelocationAllowance> RelocationAllowances { get; set; } = new List<RelocationAllowance>();
 
-    public virtual ICollection<ShiftAllowane> ShiftAllowanes { get; set; } = new List<ShiftAllowane>();
+    public virtual ICollection<ShiftAllowance> ShiftAllowances { get; set; } = new List<ShiftAllowance>();
 
     public virtual ICollection<User> Users { get; set; } = new List<User>();
 }

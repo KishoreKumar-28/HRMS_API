@@ -218,6 +218,10 @@ namespace HRMS_API.Extensions
             services.AddScoped<IDataReimbursementService, DataReimbursementService>();
             services.AddScoped<ILocalConveyanceRepository, LocalConveyanceRepository>();
             services.AddScoped<ILocalConveyanceService, LocalConveyanceService>();
+            services.AddScoped<IRelocationAllowanceRepository, RelocationAllowanceRepository>();
+            services.AddScoped<IRelocationAllowanceService, RelocationAllowanceService>();
+            services.AddScoped<IShiftAllowanceRepository, ShiftAllowanceRepository>();
+            services.AddScoped<IShiftAllowanceService, ShiftAllowanceService>();
 
 
 
