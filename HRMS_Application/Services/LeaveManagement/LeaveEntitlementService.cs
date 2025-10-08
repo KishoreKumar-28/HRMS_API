@@ -1,6 +1,7 @@
 ﻿using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
+using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
 
 namespace HRMS_Application.Services.LeaveManagement
@@ -36,7 +37,10 @@ namespace HRMS_Application.Services.LeaveManagement
 
         public async Task<IEnumerable<LeaveEntitlementDto>> GetLeaveEntitlementAsync(int empId, int? empTypeId = null, int? leaveTypeId = null, short? year = null)
         {
-            return await _repository.GetLeaveEntitlementAsync(empId, empTypeId, leaveTypeId, year);
+            var listOfEntitlements = await _repository.GetLeaveEntitlementAsync(empId, empTypeId, leaveTypeId, year);
+            listOfEntitlements = listOfEntitlements.OrderByDescending(x => x.CreatedAt);
+
+            return listOfEntitlements;
         }
 
         public async Task<LeaveEntitlementDto> GetLeaveEntitlementByIdAsync(long id)

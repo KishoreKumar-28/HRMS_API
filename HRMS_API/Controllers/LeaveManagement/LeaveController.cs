@@ -77,7 +77,7 @@ namespace HRMS_API.Controllers.LeaveManagement
 
             var result = await _leaveManagerService.ApplyLeave(applyLeaveRequest, userId);
 
-            return result.CanApply ? Ok(result) : BadRequest(result);
+            return result.CanApply ? Ok("Leave applied successfully") : BadRequest($"Cannot apply leave. {result.FailureReason}");
         }
 
         /// <summary>
@@ -97,8 +97,8 @@ namespace HRMS_API.Controllers.LeaveManagement
                 return Forbid();
             */
 
-            await _leaveManagerService.ApproveLeave(id, userId);
-            return Ok();
+            var result = await _leaveManagerService.ApproveLeave(id, userId);
+            return result ? Ok() : BadRequest();
         }
 
         /// <summary>
@@ -111,8 +111,8 @@ namespace HRMS_API.Controllers.LeaveManagement
         {
             int userId = _user.UserIdInt();
 
-            await _leaveManagerService.RejectLeave(id, userId);
-            return Ok();
+            var result = await _leaveManagerService.RejectLeave(id, userId);
+            return result ? Ok() : BadRequest();
         }
 
         /// <summary>
@@ -125,8 +125,8 @@ namespace HRMS_API.Controllers.LeaveManagement
         {
             int userId = _user.UserIdInt();
 
-            await _leaveManagerService.WithdrawLeave(id, userId);
-            return Ok();
+            var result = await _leaveManagerService.WithdrawLeave(id, userId);
+            return result ? Ok() : BadRequest();
         }
 
         /// <summary>
@@ -139,8 +139,8 @@ namespace HRMS_API.Controllers.LeaveManagement
         {
             int userId = _user.UserIdInt();
 
-            await _leaveManagerService.CancelLeave(id, userId);
-            return Ok();
+            var result = await _leaveManagerService.CancelLeave(id, userId);
+            return result ? Ok() : BadRequest();
         }
 
         /// <summary>
