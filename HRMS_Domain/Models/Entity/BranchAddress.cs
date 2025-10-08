@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Text.Json.Serialization;
 
 namespace HRMS_Domain.Models.Entity;
 
@@ -37,18 +36,18 @@ public partial class BranchAddress
     public DateTime? EditedAt { get; set; }
 
     public long? ReasonId { get; set; }
-    [JsonIgnore]
+
     public virtual Branch Branch { get; set; } = null!;
-    [JsonIgnore]
+
     public virtual City? City { get; set; }
-    [JsonIgnore]
+
     public virtual Company Company { get; set; } = null!;
-    [JsonIgnore]
+
     public virtual Country? Country { get; set; }
-    [JsonIgnore]
+
     public virtual User? CreatedByNavigation { get; set; }
-    [JsonIgnore]
+
     public virtual User? EditedByNavigation { get; set; }
-    [JsonIgnore]
+
     public virtual State? State { get; set; }
 }

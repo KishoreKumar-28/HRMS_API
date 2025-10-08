@@ -28,7 +28,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 query = query.Where(r => r.RoleId == id.Value);
 
             if (!string.IsNullOrWhiteSpace(name))
-                query = query.Where(r => r.RoleName.Contains(name));
+                query = query.Where(r => r.RoleName==name);
             query = query.OrderByDescending(r => r.CreatedAt);
 
             return await query.ToListAsync(ct);

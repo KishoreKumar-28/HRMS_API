@@ -12,7 +12,7 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
-    public virtual DbSet<PendingApprovalDto> PendingApprovals { get; set; }
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
@@ -102,8 +102,6 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<EventGreeting> EventGreetings { get; set; }
 
     public virtual DbSet<EventTemplate> EventTemplates { get; set; }
-
-    public virtual DbSet<EventType> EventTypes { get; set; }
 
     public virtual DbSet<EventsOption> EventsOptions { get; set; }
 
@@ -213,8 +211,6 @@ public partial class HRMSDbContext : DbContext
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
 
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
-
         modelBuilder.Entity<AchievementType>(entity =>
         {
             entity.HasKey(e => e.AchievementTypeId).HasName("AchievementTypes_pkey");
@@ -234,7 +230,7 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_role_editedby");
         });
-
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder.Entity<ApproveCheckList>(entity =>
         {
             entity.HasKey(e => e.ApproveCheckListId).HasName("ApproveCheckList_pkey");
@@ -674,6 +670,10 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.ApprovedBy)
                 .HasConstraintName("fk_candidate_approvedby");
 
+            entity.HasOne(d => d.Company).WithMany(p => p.CandidateScreenings)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("fk_candidatescreening_company");
+
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.CandidateScreeningCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
                 .OnDelete(DeleteBehavior.ClientSetNull)
@@ -930,18 +930,18 @@ public partial class HRMSDbContext : DbContext
 
         modelBuilder.Entity<DataReimbursement>(entity =>
         {
-            entity.HasKey(e => e.MobileBillReimbursementId).HasName("DataReimbursement_pkey");
+            entity.HasKey(e => e.DataReimbursementId).HasName("DataReimbursement_pkey");
 
             entity.ToTable("DataReimbursement");
 
-            entity.Property(e => e.MobileBillReimbursementId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.DataReimbursementId).UseIdentityAlwaysColumn();
             entity.Property(e => e.Amount).HasPrecision(18, 2);
             entity.Property(e => e.BillNo).HasMaxLength(50);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.Description).HasMaxLength(500);
-            entity.Property(e => e.Status)
-                .HasMaxLength(50)
-                .HasDefaultValueSql("'Pending'::character varying");
+            entity.Property(e => e.DocumentUrl).HasMaxLength(500);
+            entity.Property(e => e.HrmanagerApprovedAt).HasColumnName("HRManagerApprovedAt");
+            entity.Property(e => e.HrmanagerApprovedBy).HasColumnName("HRManagerApprovedBy");
             entity.Property(e => e.TotalAmount).HasPrecision(18, 2);
 
             entity.HasOne(d => d.Branch).WithMany(p => p.DataReimbursements)
@@ -962,6 +962,27 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.DataReimbursementEditedByNavigations)
                 .HasForeignKey(d => d.EditedBy)
                 .HasConstraintName("fk_reimbursement_editedby");
+
+            entity.HasOne(d => d.FinanceApprovedByNavigation).WithMany(p => p.DataReimbursementFinanceApprovedByNavigations)
+                .HasForeignKey(d => d.FinanceApprovedBy)
+                .HasConstraintName("fk_finance_approvedby");
+
+            entity.HasOne(d => d.FinanceStatus).WithMany(p => p.DataReimbursementFinanceStatuses)
+                .HasForeignKey(d => d.FinanceStatusId)
+                .HasConstraintName("fk_reimbursement_financestatusid");
+
+            entity.HasOne(d => d.HrmanagerApprovedByNavigation).WithMany(p => p.DataReimbursementHrmanagerApprovedByNavigations)
+                .HasForeignKey(d => d.HrmanagerApprovedBy)
+                .HasConstraintName("fk_hr_manager_approvedby");
+
+            entity.HasOne(d => d.ReportingHeadApprovedByNavigation).WithMany(p => p.DataReimbursementReportingHeadApprovedByNavigations)
+                .HasForeignKey(d => d.ReportingHeadApprovedBy)
+                .HasConstraintName("fk_reporting_head_approvedby");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.DataReimbursementStatuses)
+                .HasForeignKey(d => d.StatusId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_reimbursement_statusid");
 
             entity.HasOne(d => d.User).WithMany(p => p.DataReimbursementUsers)
                 .HasForeignKey(d => d.UserId)
@@ -1542,20 +1563,6 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.EventsOption).WithMany(p => p.EventTemplates)
                 .HasForeignKey(d => d.EventsOptionId)
                 .HasConstraintName("fk_eventtemplate_eventsoption");
-        });
-
-        modelBuilder.Entity<EventType>(entity =>
-        {
-            entity.HasKey(e => e.EventTypeId).HasName("EventTypes_pkey");
-
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
-            entity.Property(e => e.EventAuditLog).HasDefaultValue(0L);
-            entity.Property(e => e.EventName).HasMaxLength(50);
-            entity.Property(e => e.IsActive).HasDefaultValue(true);
-
-            entity.HasOne(d => d.Company).WithMany(p => p.EventTypes)
-                .HasForeignKey(d => d.CompanyId)
-                .HasConstraintName("fk_eventtypes_company");
         });
 
         modelBuilder.Entity<EventsOption>(entity =>

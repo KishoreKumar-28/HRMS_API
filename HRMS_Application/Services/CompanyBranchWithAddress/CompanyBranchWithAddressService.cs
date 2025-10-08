@@ -153,7 +153,7 @@ namespace HRMS_Application.Services.CompanyBranchWithAddress
                 BranchName = b.BranchName,
                 CompanyId = b.CompanyId,
                 CompanyName = b.Company?.Name,
-                CreatedAt = b.CreatedAt,
+                CreatedAt = (DateTime)b.CreatedAt,
                 EditedAt = b.EditedAt,
                 CreatedByName = b.CreatedByNavigation?.UserName,
                 EditedByName = b.EditedByNavigation?.UserName,

@@ -31,6 +31,8 @@ public partial class Company
 
     public virtual ICollection<Branch> Branches { get; set; } = new List<Branch>();
 
+    public virtual ICollection<CandidateScreening> CandidateScreenings { get; set; } = new List<CandidateScreening>();
+
     public virtual User? CreatedByNavigation { get; set; }
 
     public virtual ICollection<DataReimbursement> DataReimbursements { get; set; } = new List<DataReimbursement>();
@@ -44,8 +46,6 @@ public partial class Company
     public virtual ICollection<EventFeedback> EventFeedbacks { get; set; } = new List<EventFeedback>();
 
     public virtual ICollection<EventTemplate> EventTemplates { get; set; } = new List<EventTemplate>();
-
-    public virtual ICollection<EventType> EventTypes { get; set; } = new List<EventType>();
 
     public virtual ICollection<Event> Events { get; set; } = new List<Event>();
 

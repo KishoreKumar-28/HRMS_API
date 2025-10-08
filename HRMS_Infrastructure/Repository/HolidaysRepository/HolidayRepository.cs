@@ -2,6 +2,7 @@
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.HolidayRepository;
 using Microsoft.EntityFrameworkCore;
+using SendGrid.Helpers.Mail;
 
 namespace HRMS_Infrastructure.Repository.HolidaysRepository
 {
@@ -35,6 +36,31 @@ namespace HRMS_Infrastructure.Repository.HolidaysRepository
         {
             _db.Holidays.Add(entity);
             await _db.SaveChangesAsync(ct);
+        }
+
+        public async Task<IEnumerable<Holiday>> GetAllByCompanyAndBranchAsync(
+    Guid companyId,
+    short branchId,
+    string? holidayTypeFilter = null,
+    int? year = null,
+    CancellationToken ct = default)
+        {
+            var query = _db.Holidays
+                .Include(h => h.CreatedByNavigation)
+                .Include(h => h.EditedByNavigation)
+                .Where(h => h.IsActive == true &&
+                            h.CompanyId == companyId &&
+                            h.BranchId == branchId);
+
+            if (!string.IsNullOrEmpty(holidayTypeFilter))
+                query = query.Where(h => h.HolidayType.ToLower() == holidayTypeFilter.ToLower());
+
+            if (year.HasValue)
+                query = query.Where(h => h.Year == year.Value);
+
+            return await query
+                .OrderBy(h => h.Date)
+                .ToListAsync(ct);
         }
 
         public async Task UpdateAsync(Holiday entity, CancellationToken ct = default)

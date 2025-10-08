@@ -21,12 +21,12 @@ namespace HRMS_Application.Services.HolidayService
             _audit = audit;
         }
 
-        public async Task AddHoliday(HolidaysDto dto, int userId, Guid companyId, CancellationToken ct = default)
+        public async Task AddHoliday(HolidaysDto dto, int userId, CancellationToken ct = default)
         {
             Guard.NotNull(dto, nameof(dto));
             Guard.Positive(userId, nameof(userId));
 
-            var existing = await _repo.GetByCompanyAsync(companyId, dto.BranchId, dto.Date, ct);
+            var existing = await _repo.GetByCompanyAsync(dto.CompayId, dto.BranchId, dto.Date, ct);
             if (existing.Any())
                 throw new InvalidOperationException($"Holiday already exists on {dto.Date:dd-MMM-yyyy}");
 
@@ -36,7 +36,7 @@ namespace HRMS_Application.Services.HolidayService
                 HolidayType = dto.HolidayType,
                 HolidayName = dto.HolidayName,
                 Date = dto.Date,
-                CompanyId = companyId,
+                CompanyId = dto.CompayId,
                 BranchId = dto.BranchId,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow,
@@ -60,7 +60,7 @@ namespace HRMS_Application.Services.HolidayService
             AppLogger.Info($"HolidayService.AddHoliday | User={userId} Date={dto.Date}");
         }
 
-        public async Task UpdateHoliday(HolidaysDto dto, int userId, Guid companyId, CancellationToken ct = default)
+        public async Task UpdateHoliday(HolidaysDto dto, int userId, CancellationToken ct = default)
         {
             Guard.NotNull(dto, nameof(dto));
             Guard.Positive((int)dto.HolidayId, nameof(dto.HolidayId));
@@ -74,7 +74,7 @@ namespace HRMS_Application.Services.HolidayService
             holiday.HolidayType = dto.HolidayType;
             holiday.HolidayName = dto.HolidayName;
             holiday.Date = dto.Date;
-            holiday.CompanyId = companyId;
+            holiday.CompanyId = dto.CompayId;
             holiday.BranchId = dto.BranchId;
             holiday.EditedBy = userId;
             holiday.EditedAt = DateTime.UtcNow;
@@ -96,11 +96,18 @@ namespace HRMS_Application.Services.HolidayService
             AppLogger.Info($"HolidayService.UpdateHoliday | Id={dto.HolidayId} User={userId}");
         }
 
-        public async Task<IEnumerable<HolidaysGetDto>> GetHolidays(string? holidayTypeFilter = null, int? year = null, CancellationToken ct = default)
+        public async Task<IEnumerable<HolidaysGetDto>> GetHolidays(Guid companyId, short branchId, string? holidayTypeFilter = null, int? year = null, CancellationToken ct = default)
         {
-            var entities = await _repo.GetAllAsync(holidayTypeFilter, year, ct);
 
-           
+            if (companyId == Guid.Empty)
+                throw new ArgumentException("Invalid companyId.");
+
+            if (branchId <= 0)
+                throw new ArgumentException("Invalid branchId.");
+
+            var entities = await _repo.GetAllByCompanyAndBranchAsync(companyId, branchId, holidayTypeFilter, year, ct);
+
+
             var holidayDtos =  entities.Select(h => new HolidaysGetDto
             {
                 HolidayId = h.HolidayId,
@@ -111,9 +118,7 @@ namespace HRMS_Application.Services.HolidayService
                 CompanyId = h.CompanyId,
                 BranchId = h.BranchId,
                 CreatedAt = h.CreatedAt,
-                EditedAt = h.EditedAt,
-                CreatedByName = h.CreatedByNavigation.UserName,
-                EditedByName = h.EditedByNavigation.UserName ?? "N/A",
+                EditedAt = h.EditedAt,                               
             });
 
             var orderedHolidays = holidayDtos
@@ -124,7 +129,7 @@ namespace HRMS_Application.Services.HolidayService
             return orderedHolidays;
         }
 
-        public async Task DeleteHolidays(short holidayId, int userId, Guid companyId, CancellationToken ct = default)
+        public async Task DeleteHolidays(short holidayId, int userId, Guid companyId, short branchId, CancellationToken ct = default)
         {
             Guard.Positive(holidayId, nameof(holidayId));
 

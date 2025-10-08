@@ -38,7 +38,6 @@ namespace HRMS_Application.Services.Events
                 UserId = userId,
                 Title = dto.Title,
                 Description = dto.Description,
-                EventType = dto.EventType,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true,
@@ -77,7 +76,6 @@ namespace HRMS_Application.Services.Events
 
             existing.Title = dto.Title;
             existing.Description = dto.Description;
-            existing.EventType = dto.EventType;
             existing.MediaUrl = dto.MediaUrl;
             existing.EditedBy = userId;
             existing.EditedAt = DateTime.UtcNow;
@@ -143,17 +141,10 @@ namespace HRMS_Application.Services.Events
 
             return new EventDto
             {
-                EventId = entity.EventId,
-                CompanyId = entity.CompanyId,
-                BranchId = (short)entity.BranchId,
-                UserId = entity.UserId ?? 0,
                 Title = entity.Title,
                 Description = entity.Description,
-                EventType = entity.EventType,
                 MediaUrl = entity.MediaUrl,
                 IsActive = entity.IsActive ?? true,
-                CreatedBy = (int)entity.CreatedBy,
-                CreatedAt = (DateTime)entity.CreatedAt,
             };
         }
 
@@ -167,44 +158,41 @@ namespace HRMS_Application.Services.Events
 
             return entities.Select(entity => new EventDto
             {
-                EventId = entity.EventId,
-                CompanyId = entity.CompanyId,
-                BranchId = (short)entity.BranchId,
-                CreatedBy = (int)entity.CreatedBy,
-                UserId = entity.UserId ?? 0,
+               
                 Title = entity.Title,
                 Description = entity.Description,
-                EventType = entity.EventType,
-                CreatedAt = (DateTime)entity.CreatedAt,
                 MediaUrl = entity.MediaUrl,
                 IsActive = entity.IsActive ?? true
             });
         }
 
-        public async Task<Dictionary<string, List<WhatsNewDto>>> GetWhatsNewAsync(Guid companyId, CancellationToken ct = default)
+        public async Task<List<WhatsNewDto>> GetWhatsNewAsync(Guid companyId, short branchId, CancellationToken ct = default)
         {
-            if(companyId == Guid.Empty)
-                throw new ArgumentException("Invalid companyId");
+            if (companyId == Guid.Empty)
+                throw new ArgumentException("CompanyId is required.");
 
-            var entities = await _repo.GetEventsByCompanyAsync(companyId, ct);
+            if (branchId <= 0)
+                throw new ArgumentException("BranchId is required and must be greater than zero.");
 
-            var mapped = entities.Select(x => new WhatsNewDto
+            var entities = await _repo.GetEventsByCompanyAndBranchAsync(companyId, branchId, ct);
+
+            if (entities == null || !entities.Any())
+                return new List<WhatsNewDto>();
+
+            return entities.Select(e => new WhatsNewDto
             {
-
-                EventsOptionId = x.EventsOptionId,
-                TemplateId = x.TemplateId,
-                Section = x.Section,
-                UserName = x.UserName,
-                ProfileImage = x.ProfileImage,
-                Designation = x.Designation,
-                EventDate = x.Eventdata,
-                ExtraInfo = x.ExtraInfo
+                EventsOptionId = e.EventsOptionId,
+                TemplateId = e.TemplateId,
+                Section = e.Section,
+                UserName = e.UserName,
+                ProfileImage = e.ProfileImage,
+                Designation = e.Designation,
+                EventDate = e.Eventdata,
+                ExtraInfo = e.ExtraInfo,
+                BranchId = e.BranchId.Value
             }).ToList();
-
-            return mapped
-                .GroupBy(x => x.Section)
-                .ToDictionary(g => g.Key, g => g.ToList());
         }
+
 
         public async Task<WhatsNewDto?> GetWhatsNewByUserAsync(int userId, string section, Guid companyId, CancellationToken ct = default)
         {
@@ -222,7 +210,6 @@ namespace HRMS_Application.Services.Events
             };
         }
 
-        // what's new you leave report 
 
         public async Task<WhatsNewUserLeaveReportDto> GetUserLeaveReportAsync(int userId, CancellationToken ct = default)
         {
