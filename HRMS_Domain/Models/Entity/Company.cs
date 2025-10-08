@@ -65,13 +65,13 @@ public partial class Company
 
     public virtual ICollection<QuarterMaster> QuarterMasters { get; set; } = new List<QuarterMaster>();
 
-    public virtual ICollection<ReAllocationAllowane> ReAllocationAllowanes { get; set; } = new List<ReAllocationAllowane>();
-
     public virtual ICollection<ReimbursementApproval> ReimbursementApprovals { get; set; } = new List<ReimbursementApproval>();
 
     public virtual ICollection<ReimbursementMaster> ReimbursementMasters { get; set; } = new List<ReimbursementMaster>();
 
     public virtual ICollection<Reimbursement> Reimbursements { get; set; } = new List<Reimbursement>();
+
+    public virtual ICollection<RelocationAllowance> RelocationAllowances { get; set; } = new List<RelocationAllowance>();
 
     public virtual ICollection<Role> Roles { get; set; } = new List<Role>();
 
