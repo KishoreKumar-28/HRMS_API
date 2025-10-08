@@ -17,7 +17,5 @@ namespace HRMS_Domain.Models.DTOs.Holidays
         public short? BranchId { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime? EditedAt { get; set; }
-        public string CreatedByName { get; set; }
-        public string? EditedByName { get; set; }
     }
 }

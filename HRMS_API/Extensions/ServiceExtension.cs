@@ -207,8 +207,6 @@ namespace HRMS_API.Extensions
             services.AddScoped<ILeaveEntitlementService, LeaveEntitlementService>();
             services.AddScoped<IEventService, EventService>();
             services.AddScoped<IEventRepo, EventRepository>();
-            services.AddScoped<IEventTypeRepo, EventTypeRepository>();
-            services.AddScoped<IEventTypeService, EventTypeService>();
             services.AddScoped<IFeedbackRepo, EventFeedbackRepository>();
             services.AddScoped<IFeedbackService, EventFeedbackService>();
             services.AddScoped<IEventAuditLogRepo, EventAuditLogRepository>();
@@ -220,6 +218,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IReimbursementApprovalService, ReimbursementApprovalService>();
             services.AddScoped<IMobileBillReimbursementRepository, MobileBillReimbursementRepository>();
             services.AddScoped<IMobileBillReimbursementService, MobileBillReimbursementService>();
+            services.AddScoped<IDataReimbursementRepository, DataReimbursementRepository>();
+            services.AddScoped<IDataReimbursementService, DataReimbursementService>();
 
 
 

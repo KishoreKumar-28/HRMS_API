@@ -66,13 +66,20 @@ namespace HRMS_Infrastructure.Repository.Event
             }
         }
 
-        public async Task<List<VwWhatsNew>> GetEventsByCompanyAsync(Guid companyId, CancellationToken ct = default)
+        public async Task<List<VwWhatsNew>> GetEventsByCompanyAndBranchAsync(Guid companyId, short branchId, CancellationToken ct = default)
         {
+            if (companyId == Guid.Empty)
+                throw new ArgumentException("CompanyId is required.", nameof(companyId));
+
+            if (branchId <= 0)
+                throw new ArgumentException("BranchId is required and must be greater than zero.", nameof(branchId));
+
             return await _context.Set<VwWhatsNew>()
-            .Where(x => x.CompanyId == companyId)
-            .AsNoTracking()
-            .ToListAsync(ct);
+                .Where(x => x.CompanyId == companyId && x.BranchId == branchId)
+                .AsNoTracking()
+                .ToListAsync(ct);
         }
+
 
         public async Task<VwWhatsNew?> GetEventByUserAsync(int userId, string section, Guid companyId, CancellationToken ct = default)
         {
