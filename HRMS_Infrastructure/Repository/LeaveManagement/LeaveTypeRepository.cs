@@ -16,7 +16,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             _context = context;
         }
 
-        public async Task<LeaveType> CreateLeaveTypeAsync(LeaveTypeDto leaveTypeDto)
+        public async Task<LeaveTypeDto> CreateLeaveTypeAsync(LeaveTypeDto leaveTypeDto)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
@@ -57,7 +57,8 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
                 await transaction.CommitAsync();
 
-                return leaveType;
+                var createdEntity = await GetLeaveTypeAsync(leaveTypeDto.LeaveTypeId);
+                return createdEntity;
             }
             catch
             {
@@ -157,7 +158,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                                    .FirstOrDefaultAsync() ?? new();
         }
 
-        public async Task<LeaveType> UpdateLeaveTypeAsync(LeaveTypeDto leaveTypeDto)
+        public async Task<LeaveTypeDto> UpdateLeaveTypeAsync(LeaveTypeDto leaveTypeDto)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync();
 
@@ -201,7 +202,8 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
                 await transaction.CommitAsync();
 
-                return leaveType;
+                var updatedEntity = await GetLeaveTypeAsync(leaveTypeDto.LeaveTypeId);
+                return updatedEntity;
             }
             catch
             {
