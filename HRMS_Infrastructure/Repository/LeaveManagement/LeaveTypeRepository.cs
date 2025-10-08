@@ -23,8 +23,9 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             {
                 var leaveType = new LeaveType
                 {
-                    LeaveTypeName = leaveTypeDto.LeaveTypeName?.Trim()
-                          ?? throw new ArgumentException("Leave type name is required"),
+                    LeaveTypeName = leaveTypeDto.LeaveTypeName,
+                    ShortCode = leaveTypeDto.ShortCode,
+                    IsPaidLeave = leaveTypeDto.IsPaidLeave,
                     IsActive = leaveTypeDto.IsActive,
                     CreatedBy = leaveTypeDto.CreatedBy,
                     CreatedAt = DateTime.UtcNow,
@@ -124,6 +125,8 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                         {
                             LeaveTypeId = lt.LeaveTypeId,
                             LeaveTypeName = lt.LeaveTypeName,
+                            ShortCode = lt.ShortCode,
+                            IsPaidLeave = lt.IsPaidLeave,
                             IsActive = lt.IsActive,
                             CreatedBy = lt.CreatedBy,
                             EditedBy = lt.EditedBy,
@@ -142,6 +145,8 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                                    {
                                        LeaveTypeId = lt.LeaveTypeId,
                                        LeaveTypeName = lt.LeaveTypeName,
+                                       ShortCode = lt.ShortCode,
+                                       IsPaidLeave = lt.IsPaidLeave,
                                        IsActive = lt.IsActive,
                                        CreatedBy = lt.CreatedBy,
                                        EditedBy = lt.EditedBy,
@@ -177,7 +182,9 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 };
 
                 // Apply updates
-                leaveType.LeaveTypeName = leaveTypeDto.LeaveTypeName.Trim();
+                leaveType.LeaveTypeName = leaveTypeDto.LeaveTypeName;
+                leaveType.ShortCode = leaveTypeDto.ShortCode;
+                leaveType.IsPaidLeave = leaveTypeDto.IsPaidLeave;
                 leaveType.IsActive = leaveTypeDto.IsActive;
                 leaveType.EditedBy = leaveTypeDto.EditedBy;
                 leaveType.UpdatedAt = DateTime.UtcNow;
