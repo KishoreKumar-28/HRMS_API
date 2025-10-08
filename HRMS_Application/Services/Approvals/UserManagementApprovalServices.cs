@@ -140,8 +140,8 @@ namespace HRMS_Application.Services.Approvals
     int? pageSize = null,
     CancellationToken ct = default)
         {
-            
-            return await _userManagementApprovalRepository.GetAllPendingApprovalsAsync(companyId, searchText, pageNo, pageSize, ct);    
+
+            return await _userManagementApprovalRepository.GetAllPendingApprovalsAsync(companyId, searchText, pageNo, pageSize, ct);
         }
 
     }

@@ -34,22 +34,24 @@ namespace HRMS_Application.Interfaces.Masters
 
         Task<bool> DeleteCountryAsync(short id, int userId, CancellationToken ct = default);
         Task<PagedResult<StateDto>> GetStatesAsync(
-      short? id,
-      string? name,
-      int? pageNo = null,
-      int? pageSize = null,
-      CancellationToken ct = default);
-        Task AddStateAsync(string stateName, int userId, CancellationToken ct = default);
-        Task<bool> UpdateStateAsync(short id, string stateName, int userId, CancellationToken ct = default);
+    short? id,
+    string? name,
+    short? countryId,
+    int? pageNo = null,
+    int? pageSize = null,
+    CancellationToken ct = default);
+        Task AddStateAsync(string stateName, int userId, short countryId, CancellationToken ct = default);
+        Task<bool> UpdateStateAsync(short id, string stateName, short countryId, int userId, CancellationToken ct = default);
         Task<bool> DeleteStateAsync(short id, int userId, CancellationToken ct = default);
-    Task<PagedResult<CityDto>> GetCitiesAsync(
-      short? id,
-      string? name,
-      int? pageNo = null,
-      int? pageSize = null,
-      CancellationToken ct = default);
-        Task AddCityAsync(string cityName, int userId, CancellationToken ct = default);
-        Task<bool> UpdateCityAsync(short id, string cityName, int userId, CancellationToken ct = default);
+        Task<PagedResult<CityDto>> GetCitiesAsync(
+        short? stateId = null,   // optional filter by state
+        short? countryId = null, // optional filter by country
+        string? name = null,
+        int? pageNo = null,
+        int? pageSize = null,
+        CancellationToken ct = default);
+        Task AddCityAsync(string cityName, short stateId, int userId, CancellationToken ct = default);
+        Task<bool> UpdateCityAsync(short id, string cityName, short stateId, int userId, CancellationToken ct = default);
         Task<bool> DeleteCityAsync(short id, int userId, CancellationToken ct = default);
         Task<PagedResult<DepartmentDto>> GetDepartmentsAsync(
         Guid companyId,
