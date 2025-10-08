@@ -12,7 +12,7 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
+
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
@@ -205,6 +205,7 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<WeekSchedule> WeekSchedules { get; set; }
 
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder
@@ -1853,7 +1854,6 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.LeaveEntitlementId).UseIdentityAlwaysColumn();
             entity.Property(e => e.Balance).HasPrecision(4, 1);
             entity.Property(e => e.CarryForward).HasPrecision(4, 1);
-            entity.Property(e => e.CarryForwardExpiry).HasPrecision(4, 1);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.IsExpired).HasDefaultValue(false);
@@ -1939,18 +1939,18 @@ public partial class HRMSDbContext : DbContext
 
         modelBuilder.Entity<LocalConveyance>(entity =>
         {
-            entity.HasKey(e => e.MobileBillReimbursementId).HasName("LocalConveyance_pkey");
+            entity.HasKey(e => e.LocalConveyanceId).HasName("LocalConveyance_pkey");
 
             entity.ToTable("LocalConveyance");
 
-            entity.Property(e => e.MobileBillReimbursementId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.LocalConveyanceId).UseIdentityAlwaysColumn();
             entity.Property(e => e.Amount).HasPrecision(18, 2);
             entity.Property(e => e.BillNo).HasMaxLength(50);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.Description).HasMaxLength(500);
-            entity.Property(e => e.Status)
-                .HasMaxLength(50)
-                .HasDefaultValueSql("'Pending'::character varying");
+            entity.Property(e => e.DocumentUrl).HasMaxLength(500);
+            entity.Property(e => e.HrmanagerApprovedAt).HasColumnName("HRManagerApprovedAt");
+            entity.Property(e => e.HrmanagerApprovedBy).HasColumnName("HRManagerApprovedBy");
             entity.Property(e => e.TotalAmount).HasPrecision(18, 2);
 
             entity.HasOne(d => d.Branch).WithMany(p => p.LocalConveyances)
@@ -1971,6 +1971,27 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.LocalConveyanceEditedByNavigations)
                 .HasForeignKey(d => d.EditedBy)
                 .HasConstraintName("fk_reimbursement_editedby");
+
+            entity.HasOne(d => d.FinanceApprovedByNavigation).WithMany(p => p.LocalConveyanceFinanceApprovedByNavigations)
+                .HasForeignKey(d => d.FinanceApprovedBy)
+                .HasConstraintName("fk_finance_approvedby");
+
+            entity.HasOne(d => d.FinanceStatus).WithMany(p => p.LocalConveyanceFinanceStatuses)
+                .HasForeignKey(d => d.FinanceStatusId)
+                .HasConstraintName("fk_reimbursement_financestatusid");
+
+            entity.HasOne(d => d.HrmanagerApprovedByNavigation).WithMany(p => p.LocalConveyanceHrmanagerApprovedByNavigations)
+                .HasForeignKey(d => d.HrmanagerApprovedBy)
+                .HasConstraintName("fk_hr_manager_approvedby");
+
+            entity.HasOne(d => d.ReportingHeadApprovedByNavigation).WithMany(p => p.LocalConveyanceReportingHeadApprovedByNavigations)
+                .HasForeignKey(d => d.ReportingHeadApprovedBy)
+                .HasConstraintName("fk_reporting_head_approvedby");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.LocalConveyanceStatuses)
+                .HasForeignKey(d => d.StatusId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_reimbursement_statusid");
 
             entity.HasOne(d => d.User).WithMany(p => p.LocalConveyanceUsers)
                 .HasForeignKey(d => d.UserId)

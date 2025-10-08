@@ -307,6 +307,12 @@ public partial class User
 
     public virtual ICollection<LocalConveyance> LocalConveyanceEditedByNavigations { get; set; } = new List<LocalConveyance>();
 
+    public virtual ICollection<LocalConveyance> LocalConveyanceFinanceApprovedByNavigations { get; set; } = new List<LocalConveyance>();
+
+    public virtual ICollection<LocalConveyance> LocalConveyanceHrmanagerApprovedByNavigations { get; set; } = new List<LocalConveyance>();
+
+    public virtual ICollection<LocalConveyance> LocalConveyanceReportingHeadApprovedByNavigations { get; set; } = new List<LocalConveyance>();
+
     public virtual ICollection<LocalConveyance> LocalConveyanceUsers { get; set; } = new List<LocalConveyance>();
 
     public virtual ICollection<MaritalDatum> MaritalDatumCreatedByNavigations { get; set; } = new List<MaritalDatum>();

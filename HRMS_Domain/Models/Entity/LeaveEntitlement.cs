@@ -33,8 +33,6 @@ public partial class LeaveEntitlement
 
     public decimal? CarryForward { get; set; }
 
-    public decimal? CarryForwardExpiry { get; set; }
-
     public bool IsActive { get; set; }
 
     public int CreatedBy { get; set; }
@@ -46,4 +44,6 @@ public partial class LeaveEntitlement
     public DateTime? UpdatedAt { get; set; }
 
     public long? AuditId { get; set; }
+
+    public DateTime? CarryForwardExpiry { get; set; }
 }
