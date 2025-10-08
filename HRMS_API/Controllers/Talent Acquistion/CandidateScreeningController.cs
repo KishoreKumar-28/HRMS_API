@@ -23,7 +23,7 @@ namespace HRMS_API.Controllers.TalentAcquisition
             _options = options.Value;
         }
 
-        [HttpGet("get-all-allocated-candidate")]
+        [HttpGet("get-my-allocated-candidate")]
         public async Task<IActionResult> GetCandidateList(
         CancellationToken ct,
         int? candidateId = null,
@@ -35,12 +35,14 @@ namespace HRMS_API.Controllers.TalentAcquisition
                 {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid user in token.");
-
+            if (!await _user.HasPermissionAsync(loggedInUserId, _options.CandidateScreenings.CandidateView, ct))
+                throw new SecurityException("You do not have permission.");
             var result = await _service.GetCandidateListAsync(
                 loggedInUserId, candidateId, mrfId, isActive, searchText, pageNo, pageSize, ct);
 
             return Ok(result);
         }
+
         [HttpPost("create")]
         public async Task<IActionResult> CreateCandidate([FromBody] CandidateScreeningInDto dto, CancellationToken ct)
         {
@@ -76,23 +78,27 @@ namespace HRMS_API.Controllers.TalentAcquisition
             var result = await _service.DeleteCandidateAsync(candidateId, loggedInUserId, reason, ct);
             return result ? Ok("Candidate deleted successfully.") : StatusCode(500, "Failed to delete candidate.");
         }
-        [HttpGet("get-pending-candidate-list")]
 
-        public async Task<IActionResult> GetPendingCandidateList(
-        CancellationToken ct,
-        int? candidateId = null,
-        int? mrfId = null,
-        bool? isActive = null,
-        string? searchText = null,
-        int pageNo = 1,
-        int pageSize = 10)
+        [HttpGet("get-all-candidate-list")]
+        public async Task<IActionResult> GetAllCandidateList(
+     CancellationToken ct,
+     int? candidateId = null,
+     int? mrfId = null,
+     bool? isActive = null,
+     string? searchText = null,
+     int pageNo = 1,
+     int pageSize = 10)
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid user in token.");
 
-            
+            var companyId = _user.CompanyId();
+            if (companyId == Guid.Empty)
+                return Unauthorized("Invalid or missing Company ID in token.");
+
             var result = await _service.GetCandidateListAsyncs(
                 loggedInUserId,
+                companyId,
                 candidateId,
                 mrfId,
                 isActive,
@@ -103,6 +109,8 @@ namespace HRMS_API.Controllers.TalentAcquisition
 
             return Ok(result);
         }
+
+
         [HttpPost("approve")]
         public async Task<IActionResult> ApproveCandidate([FromBody] CandidateApprovalRequest request, CancellationToken ct)
         {
@@ -117,7 +125,7 @@ namespace HRMS_API.Controllers.TalentAcquisition
 
             return Ok(new { Message = "Candidate approved successfully" });
         }
-        [HttpPost("overall-approve")]
+        [HttpPost("select-candidate")]
         public async Task<IActionResult> ApproveOverallCandidate([FromBody] CandidateWholeApprovalRequest request, CancellationToken ct)
         {
             if (request == null || request.CandidateId <= 0)

@@ -75,15 +75,15 @@ namespace HRMS_API.Controllers.Approvals
             }
         }
 
-        /// <summary>
-        /// Get all pending approvals across all checklists.
-        /// </summary>
-        /// <param name="ct">CancellationToken</param>
-        /// <returns>List of pending approvals</returns>
-        [HttpGet("pending")]
-        public async Task<ActionResult<List<PendingApprovalDto>>> GetAllPendingApprovals(string? searchText = null,
-     int? pageNo = null,
-     int? pageSize = null, CancellationToken ct=default)
+        // <summary>
+        // Get all pending approvals across all checklists.
+        // </summary>
+        // <param name = "ct" > CancellationToken </ param >
+        // < returns > List of pending approvals</returns>
+           [HttpGet("pending")]
+           public async Task<ActionResult<List<PendingApprovalDto>>> GetAllPendingApprovals(string? searchText = null,
+        int? pageNo = null,
+        int? pageSize = null, CancellationToken ct = default)
         {
             try
             {
@@ -93,7 +93,7 @@ namespace HRMS_API.Controllers.Approvals
                     return Unauthorized("Invalid user information in token.");
                 }
                 var companyId = _user.CompanyId();
-                var results = await _approvalService.GetAllPendingApprovalsAsync(companyId, searchText, pageNo, pageSize,ct);
+                var results = await _approvalService.GetAllPendingApprovalsAsync(companyId, searchText, pageNo, pageSize, ct);
 
                 var totalResults = await _approvalService.GetAllPendingApprovalsAsync(companyId, searchText, null, null, ct);
 
@@ -111,8 +111,8 @@ namespace HRMS_API.Controllers.Approvals
                 {
                     Success = true,
                     TotalCount = totalResults.Count,
-                    PageNo=pageNo,
-                    PageSize=pageSize,
+                    PageNo = pageNo,
+                    PageSize = pageSize,
                     Items = results
                 });
             }

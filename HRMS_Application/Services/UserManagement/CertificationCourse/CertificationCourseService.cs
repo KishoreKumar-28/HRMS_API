@@ -10,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.JSInterop.Infrastructure;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
@@ -38,7 +39,7 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
                 await _repo.SoftDeleteUserCourses(dto.UserId, cancellationToken);
                 return;
             }
-
+            
             if (string.IsNullOrWhiteSpace(dto.CertificationCourseName))
                 throw new ArgumentException("Certification course name cannot be empty or whitespace.");
             if (string.IsNullOrWhiteSpace(dto.InstituteName))
@@ -217,10 +218,12 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
         string? searchText = null,
         int? pageNo = 1,
         int? pageSize = 10,
+        Guid? companyId = null,
+        short? branchId = null,
         CancellationToken cancellationToken = default)
         {
             var (courses, totalCount) = await _repo.GetCertificationCoursesAsync(
-                userId, courseId, targetUserId, searchText, pageNo, pageSize, cancellationToken);
+                userId, courseId, targetUserId, searchText, pageNo, pageSize, companyId, branchId, cancellationToken);
 
             var result = courses.Select(c => new CertificationCourseGetDto
             {

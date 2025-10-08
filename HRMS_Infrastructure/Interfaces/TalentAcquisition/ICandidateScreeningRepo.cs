@@ -25,12 +25,13 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
 
         Task DeleteAsync(CandidateScreening entity, CancellationToken ct = default);
         Task<(IEnumerable<CandidateScreening> Candidates, int TotalCount)> GetCandidateListAsyncs(
-    int? candidateId = null,
-    int? mrfId = null,
-    bool? isActive = null,
-    int pageNo = 1,
-    int pageSize = 10,
-    CancellationToken ct = default);
+     Guid companyId,                 
+     int? candidateId = null,
+     int? mrfId = null,
+     bool? isActive = null,
+     int pageNo = 1,
+     int pageSize = 10,
+     CancellationToken ct = default);
         Task SaveAsync(CancellationToken ct = default);
         Task<bool> ApproveWholeCandidateAsync(
       CandidateScreening candidate,

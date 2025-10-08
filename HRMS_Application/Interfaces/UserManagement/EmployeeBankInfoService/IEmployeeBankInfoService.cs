@@ -14,7 +14,7 @@ namespace HRMS_Application.Interfaces.UserManagement.EmployeeBankInfoService
         Task AddEmployeeBankInfo(EmployeeBankInfoDto dto, int userId, CancellationToken cancellationToken = default);
         Task UpdateEmployeeBankInfo(EmployeeBankInfoDto dto, int userId, CancellationToken cancellationToken = default);       
         Task DeleteEmployeeBankInfo(int bankInfoId, int userId, string reasonText, CancellationToken cancellationToken = default);
-        Task UpdateEmployeeBankStatus(int bankInfoId, int statusId, int userId, CancellationToken cancellationToken = default);   
+        Task UpdateEmployeeBankStatus(int bankInfoId, int statusId, int userId, CancellationToken cancellationToken = default);
         Task<PagedResult<EmployeeBankInfoGetDto>> GetEmployeeBankInfosAsync(
             int userId,
             int? bankInfoId = null,
@@ -22,6 +22,8 @@ namespace HRMS_Application.Interfaces.UserManagement.EmployeeBankInfoService
             string? searchText = null,
             int? pageNo = null,
             int? pageSize = null,
+            Guid? companyId = null,
+            short? branchId = null,
             CancellationToken ct = default);
     }
 }
