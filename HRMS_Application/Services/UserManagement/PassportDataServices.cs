@@ -6,6 +6,7 @@ using HRMS_Domain.Utilities.Pagination;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement;
+using HRMS_Infrastructure.Repository.UserManagement;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
 
@@ -109,7 +110,10 @@ namespace HRMS_Application.Services.UserManagement
             {
                 return true;
             }
-
+            if (await _passportDataRepo.ExistsAsync(dto.PassportNumber,dto.UserId, ct))
+            {
+                throw new InvalidOperationException("Passport data already exists for the user.");
+            }
             var entity = new PassportDatum
             {
                 UserId = dto.UserId,
@@ -193,7 +197,12 @@ namespace HRMS_Application.Services.UserManagement
 
 
             var oldSnapshot = entity;
+            if (await _passportDataRepo.ExistsAsync(dto.PassportNumber, entity.UserId, ct))
+            {
+                throw new InvalidOperationException("Passport data already exists for the user.");
+            }
 
+          
             entity.HasPassport = dto.HasPassport;
             entity.PassportNumber = dto.PassportNumber;
             entity.Name = dto.Name;

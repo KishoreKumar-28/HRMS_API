@@ -118,6 +118,13 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
             return query;
         }
+
+        public async Task<bool> ExistsAsync(int UserId,int LanguageId, CancellationToken ct)
+        {
+            return await _dbContext.LanguageData.AnyAsync(u =>
+                u.UserId == UserId && u.LanguageId == LanguageId && u.IsActive==true , ct);
+        }
+
         
     }
 }
