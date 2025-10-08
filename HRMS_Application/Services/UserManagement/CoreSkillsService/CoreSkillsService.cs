@@ -201,10 +201,12 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
         string? searchText = null,
         int? pageNo = 1,
         int? pageSize = 10,
+        Guid? companyId = null,
+        short? branchId = null,
         CancellationToken ct = default)
         {
             var (skills, totalCount) = await _repo.GetCoreSkillsAsync(
-                userId, skillId, targetUserId, searchText, pageNo, pageSize, ct);
+                userId, skillId, targetUserId, searchText, pageNo, pageSize, companyId, branchId, ct);
 
             var result = skills.Select(s => new CoreSkillsGetDto
             {

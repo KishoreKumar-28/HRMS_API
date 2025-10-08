@@ -28,6 +28,8 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement.EmploymentAchievementRep
     string? searchText = null,
     int? pageNo = 1,
     int? pageSize = 10,
+    Guid? companyId = null,
+    short? branchId = null,
     CancellationToken cancellationToken = default);
     }
 }
