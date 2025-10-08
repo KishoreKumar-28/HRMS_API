@@ -45,6 +45,8 @@ namespace HRMS_Infrastructure.Repository.UserManagement.CoreSkillsRepository
        string? searchText = null,
        int? pageNo = 1,
        int? pageSize = 10,
+       Guid? companyId = null,
+       short? branchId = null,
        CancellationToken cancellationToken = default)
         {
             var query = _db.CoreSkills

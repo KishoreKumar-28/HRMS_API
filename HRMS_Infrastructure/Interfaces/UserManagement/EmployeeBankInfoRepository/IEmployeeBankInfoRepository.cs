@@ -17,6 +17,8 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement.EmployeeBankInfoReposito
             string? searchText = null,
             int? pageNo = null,
             int? pageSize = null,
+            Guid? companyId = null,
+            short? branchId = null,
             CancellationToken ct = default);
     }
 }

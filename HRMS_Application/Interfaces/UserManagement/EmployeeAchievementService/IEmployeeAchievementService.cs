@@ -23,6 +23,8 @@ namespace HRMS_Application.Interfaces.UserManagement.EmployeeAchievementService
     string? searchText = null,
     int? pageNo = 1,
     int? pageSize = 10,
+    Guid? companyId = null,
+    short? branchId = null,
     CancellationToken cancellationToken = default);
     }
 }

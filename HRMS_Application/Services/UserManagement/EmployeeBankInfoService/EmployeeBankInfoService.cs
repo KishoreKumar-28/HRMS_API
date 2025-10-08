@@ -180,10 +180,12 @@ namespace HRMS_Application.Services.UserManagement.EmployeeBankInfoService
             string? searchText = null,
             int? pageNo = null,
             int? pageSize = null,
+            Guid? companyId = null,
+            short? branchId = null,
             CancellationToken ct = default)
         {
             var (entities, totalCount) = await _repo.GetEmployeeBankByUserAsync(
-                userId, bankInfoId, targetUserId, searchText, pageNo, pageSize, ct);
+                userId, bankInfoId, targetUserId, searchText, pageNo, pageSize, companyId, branchId, ct);
 
             var dtos = entities.Select(b => new EmployeeBankInfoGetDto
             {

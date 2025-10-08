@@ -187,10 +187,12 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
     string? searchText = null,
     int? pageNo = 1,
     int? pageSize = 10,
+    Guid? companyId = null,
+    short? branchId = null,
     CancellationToken cancellationToken = default)
         {
             var (achievements, totalCount) = await _repository.GetEmployeeAchievementsAsync(
-                userId, achievementId, targetUserId, searchText, pageNo, pageSize, cancellationToken);
+                userId, achievementId, targetUserId, searchText, pageNo, pageSize, companyId, branchId, cancellationToken);
 
             var result = achievements.Select(a => new EmployeeArchievementGetDto
             {

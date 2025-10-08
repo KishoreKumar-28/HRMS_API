@@ -194,6 +194,8 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
             }            
 
             var callerUserId = _user.UserIdInt();
+            var companyId = _user.CompanyId();
+            var branchId = (short)_user.BranchId();
 
             if (callerUserId <= 0)
             {
@@ -204,7 +206,7 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
             if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ManageHr, cancellationToken))
             {
                 var data = await _service.GetCoreSkillsAsync(
-                    callerUserId, skillId, targetUserId, searchText, pageNo, pageSize, cancellationToken);
+                    callerUserId, skillId, targetUserId, searchText, pageNo, pageSize, companyId, branchId, cancellationToken);
 
                 return Ok(data);
             }
@@ -216,7 +218,7 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
                     return Forbid("You are not allowed to filter by targetUserId.");
 
                 var data = await _service.GetCoreSkillsAsync(
-                    callerUserId, skillId, null, searchText, pageNo, pageSize, cancellationToken);
+                    callerUserId, skillId, null, searchText, pageNo, pageSize, companyId, branchId, cancellationToken);
 
                 return Ok(data);
             }

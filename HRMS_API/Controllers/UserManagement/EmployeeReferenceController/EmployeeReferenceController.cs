@@ -111,19 +111,22 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeReferenceController
         public async Task<IActionResult> Get([FromQuery] int? referenceId, [FromQuery] int? targetUserId, [FromQuery] string? searchText, [FromQuery] int? pageNo = 1, [FromQuery] int? pageSize = 10, CancellationToken cancellationToken = default)
         {
             var callerUserId = _user.UserIdInt();
+            var companyId = _user.CompanyId();
+            var branchId = (short)_user.BranchId();
+
             if (callerUserId <= 0)
                 return Unauthorized("Invalid user information in token.");
 
             if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ManageHr, cancellationToken))
             {
                 var data = await _service.GetEmployeeReferencesAsync(
-                    callerUserId, referenceId, targetUserId, searchText, pageNo, pageSize, cancellationToken);
+                    callerUserId, referenceId, targetUserId, searchText, pageNo, pageSize, companyId, branchId, cancellationToken);
                 return Ok(data);
             }
             else if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ViewOwn, cancellationToken))
             {
                 var data = await _service.GetEmployeeReferencesAsync(
-                    callerUserId, referenceId, null, searchText, pageNo, pageSize, cancellationToken);
+                    callerUserId, referenceId, null, searchText, pageNo, pageSize, companyId, branchId, cancellationToken);
                 return Ok(data);
             }
 
