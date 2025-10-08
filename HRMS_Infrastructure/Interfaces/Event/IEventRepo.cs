@@ -18,7 +18,7 @@ namespace HRMS_Infrastructure.Interfaces.Event
         Task DeleteEvent(int eventId, CancellationToken cancellationToken = default);
 
         //Events what's new 
-        Task<List<VwWhatsNew>> GetEventsByCompanyAsync(Guid companyId, CancellationToken ct = default);
+        Task<List<VwWhatsNew>> GetEventsByCompanyAndBranchAsync(Guid companyId, short branchId, CancellationToken ct = default);
 
         Task<VwWhatsNew?> GetEventByUserAsync(int userId, string section, Guid companyId, CancellationToken ct = default);
 

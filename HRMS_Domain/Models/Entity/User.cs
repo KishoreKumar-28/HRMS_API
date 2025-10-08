@@ -155,6 +155,12 @@ public partial class User
 
     public virtual ICollection<DataReimbursement> DataReimbursementEditedByNavigations { get; set; } = new List<DataReimbursement>();
 
+    public virtual ICollection<DataReimbursement> DataReimbursementFinanceApprovedByNavigations { get; set; } = new List<DataReimbursement>();
+
+    public virtual ICollection<DataReimbursement> DataReimbursementHrmanagerApprovedByNavigations { get; set; } = new List<DataReimbursement>();
+
+    public virtual ICollection<DataReimbursement> DataReimbursementReportingHeadApprovedByNavigations { get; set; } = new List<DataReimbursement>();
+
     public virtual ICollection<DataReimbursement> DataReimbursementUsers { get; set; } = new List<DataReimbursement>();
 
     public virtual Department? Department { get; set; }
@@ -300,6 +306,12 @@ public partial class User
     public virtual ICollection<LocalConveyance> LocalConveyanceCreatedByNavigations { get; set; } = new List<LocalConveyance>();
 
     public virtual ICollection<LocalConveyance> LocalConveyanceEditedByNavigations { get; set; } = new List<LocalConveyance>();
+
+    public virtual ICollection<LocalConveyance> LocalConveyanceFinanceApprovedByNavigations { get; set; } = new List<LocalConveyance>();
+
+    public virtual ICollection<LocalConveyance> LocalConveyanceHrmanagerApprovedByNavigations { get; set; } = new List<LocalConveyance>();
+
+    public virtual ICollection<LocalConveyance> LocalConveyanceReportingHeadApprovedByNavigations { get; set; } = new List<LocalConveyance>();
 
     public virtual ICollection<LocalConveyance> LocalConveyanceUsers { get; set; } = new List<LocalConveyance>();
 

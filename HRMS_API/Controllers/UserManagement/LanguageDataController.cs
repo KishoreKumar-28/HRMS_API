@@ -184,8 +184,11 @@ namespace HRMS_API.Controllers.UserManagement
             {
                 return Unauthorized("Invalid user information in token.");
             }
+            if (userId.HasValue)
+                await _permissionValidator.ValidatePermissionAsync(loguserId, userId??0, "language data", "view", ct);        
+           else
+                await _permissionValidator.ValidateUserManagementAdmin(loguserId, ct);
 
-            await _permissionValidator.ValidatePermissionAsync(loguserId, userId??0, "language data", "view", ct);
             var result = await _languageDataService.GetLanguageDataListPagedAsync(
                 searchText,
                 userId,

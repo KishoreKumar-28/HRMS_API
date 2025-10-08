@@ -25,6 +25,10 @@ public partial class Status
 
     public virtual ICollection<CoreSkill> CoreSkills { get; set; } = new List<CoreSkill>();
 
+    public virtual ICollection<DataReimbursement> DataReimbursementFinanceStatuses { get; set; } = new List<DataReimbursement>();
+
+    public virtual ICollection<DataReimbursement> DataReimbursementStatuses { get; set; } = new List<DataReimbursement>();
+
     public virtual ICollection<EmployeeAchievement> EmployeeAchievements { get; set; } = new List<EmployeeAchievement>();
 
     public virtual ICollection<EmployeeBankInfo> EmployeeBankInfos { get; set; } = new List<EmployeeBankInfo>();
@@ -44,6 +48,10 @@ public partial class Status
     public virtual ICollection<Interview> Interviews { get; set; } = new List<Interview>();
 
     public virtual ICollection<LanguageDatum> LanguageData { get; set; } = new List<LanguageDatum>();
+
+    public virtual ICollection<LocalConveyance> LocalConveyanceFinanceStatuses { get; set; } = new List<LocalConveyance>();
+
+    public virtual ICollection<LocalConveyance> LocalConveyanceStatuses { get; set; } = new List<LocalConveyance>();
 
     public virtual ICollection<Membership> Memberships { get; set; } = new List<Membership>();
 

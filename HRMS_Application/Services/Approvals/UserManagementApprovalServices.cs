@@ -133,16 +133,16 @@ namespace HRMS_Application.Services.Approvals
 
             AppLogger.Info($"Checklist updated for {request.RecordIds.Count()} record(s) by User={UserId} to Status={request.StatusId}");
         }
-    //    public async Task<List<PendingApprovalDto>> GetAllPendingApprovalsAsync(
-    //Guid companyId,
-    //string? searchText = null,
-    //int? pageNo = null,
-    //int? pageSize = null,
-    //CancellationToken ct = default)
-    //    {
-            
-    //        return await _userManagementApprovalRepository.GetAllPendingApprovalsAsync(companyId, searchText, pageNo, pageSize, ct);    
-    //    }
+        public async Task<List<PendingApprovalDto>> GetAllPendingApprovalsAsync(
+    Guid companyId,
+    string? searchText = null,
+    int? pageNo = null,
+    int? pageSize = null,
+    CancellationToken ct = default)
+        {
+
+            return await _userManagementApprovalRepository.GetAllPendingApprovalsAsync(companyId, searchText, pageNo, pageSize, ct);
+        }
 
     }
 }

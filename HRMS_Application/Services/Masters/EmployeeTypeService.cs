@@ -49,7 +49,7 @@ namespace HRMS_Application.Services.Masters
         public async Task<IEnumerable<EmployeeTypeDto>> GetAllEmployeeTypesAsync()
         {
             var all = await _repository.GetAllEmployeeTypesAsync();
-            return all.Where(x => x.IsActive);
+            return all.Where(x => x.IsActive).OrderByDescending(x => x.CreatedAt);
         }
 
         public async Task<EmployeeTypeDto> GetEmployeeTypeAsync(int? employeeTypeId = null)

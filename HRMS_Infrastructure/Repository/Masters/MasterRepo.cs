@@ -28,7 +28,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 query = query.Where(r => r.RoleId == id.Value);
 
             if (!string.IsNullOrWhiteSpace(name))
-                query = query.Where(r => r.RoleName.Contains(name));
+                query = query.Where(r => r.RoleName==name);
             query = query.OrderByDescending(r => r.CreatedAt);
 
             return await query.ToListAsync(ct);
@@ -99,17 +99,30 @@ namespace HRMS_Infrastructure.Repository.Masters
         }
 
 
-        public async Task<IEnumerable<State>> GetStatesAsync(short? id, string? name, CancellationToken ct = default)
+        public async Task<IEnumerable<State>> GetStatesAsync(short? id, string? name, short? countryId, CancellationToken ct = default)
         {
-            var query = _context.States.Where(s => s.IsActive).AsQueryable();
+            // Start with base query (only active states)
+            var query = _context.States
+                .Include(s => s.Country) // Include related country for DTO mapping
+                .Where(s => s.IsActive)
+                .AsQueryable();
 
+            // Filter by StateId
             if (id.HasValue)
                 query = query.Where(s => s.StateId == id.Value);
 
+            // Filter by StateName
             if (!string.IsNullOrWhiteSpace(name))
                 query = query.Where(s => s.StateName.Contains(name));
-            query = query.OrderByDescending(c => c.CreatedAt);
 
+            // Filter by CountryId
+            if (countryId.HasValue && countryId > 0)
+                query = query.Where(s => s.CountryId == countryId.Value);
+
+            // Sort results
+            query = query.OrderByDescending(s => s.CreatedAt);
+
+            // Execute query
             return await query.ToListAsync(ct);
         }
 
@@ -138,19 +151,26 @@ namespace HRMS_Infrastructure.Repository.Masters
         }
 
 
-        public async Task<IEnumerable<City>> GetCitiesAsync(short? id, string? name, CancellationToken ct = default)
-        {
-            var query = _context.Cities.Where(c => c.IsActive).AsQueryable();
+        public async Task<IEnumerable<City>> GetCitiesAsync(short? stateId, string? name, CancellationToken ct = default)
+{
+    var query = _context.Cities
+                        .Include(c => c.State)
+                        .ThenInclude(s => s.Country) // Include Country
+                        .Where(c => c.IsActive)
+                        .AsQueryable();
 
-            if (id.HasValue)
-                query = query.Where(c => c.CityId == id.Value);
+    if (stateId.HasValue)
+        query = query.Where(c => c.StateId == stateId.Value);
 
-            if (!string.IsNullOrWhiteSpace(name))
-                query = query.Where(c => c.CityName.Contains(name));
-            query = query.OrderByDescending(c => c.CreatedAt);
+    if (!string.IsNullOrWhiteSpace(name))
+        query = query.Where(c => c.CityName.Contains(name));
 
-            return await query.ToListAsync(ct);
-        }
+    query = query.OrderByDescending(c => c.CreatedAt);
+
+    return await query.ToListAsync(ct);
+}
+
+
 
         public async Task<City?> GetCityByIdAsync(short id, CancellationToken ct = default)
         {

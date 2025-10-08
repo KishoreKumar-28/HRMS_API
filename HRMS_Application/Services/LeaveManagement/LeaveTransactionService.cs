@@ -145,7 +145,10 @@ namespace HRMS_Application.Services.LeaveManagement
 
         public async Task<IEnumerable<LeaveTransactionDto>> GetLeaveTransactionsByEmployeeIdAsync(long empId)
         {
-            return await _repository.GetLeaveTransactionsByEmployeeIdAsync(empId);
+            // order by CreatedAt descending in repository method
+            var leaveTransactions = await _repository.GetLeaveTransactionsByEmployeeIdAsync(empId);
+            leaveTransactions = leaveTransactions.OrderByDescending(x => x.CreatedAt);
+            return leaveTransactions;
         }
     }
 }

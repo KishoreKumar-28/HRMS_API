@@ -312,14 +312,13 @@ namespace HRMS_Application.Services.UserManagement
             return true;
         }
 
-        public async Task<PagedResult<UserDto>> GetUserListPagedAsync(
+        public async Task<PagedResult<UserDto>> GetUserListPagedAsync(Guid? CompanyId,
     string? searchText,
     int? pageNo = null,
     int? pageSize = null,
     CancellationToken ct = default)
         {
-            var userslist = _userManagement.GetUserListQueryable(searchText,
-        companyId: null,
+            var userslist = _userManagement.GetUserListQueryable(companyId: CompanyId, searchText,
         branchId: null,
         userId: null,
         userName: null,
@@ -384,6 +383,10 @@ namespace HRMS_Application.Services.UserManagement
                 BranchName = u.Branch?.BranchName,
                 DepartmentId = u.DepartmentId,
                 DepartmentName = u.Department?.DepartmentName,
+                DesignationId=u.DesignationId,
+                Designation=u.Designation?.DesignationName,
+                ReportingTo = u.ReportingTo,
+                ReportingToName = u.ReportingToNavigation?.UserName,
                 TeamId = u.TeamId,
                 TeamName = u.Team?.TeamName,
                 ShiftId = u.ShiftId,

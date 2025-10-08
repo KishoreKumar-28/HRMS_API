@@ -1,0 +1,104 @@
+﻿using HRMS_Application.Interfaces.Reimbursement;
+using HRMS_Domain.Configuration;
+using HRMS_Domain.Models.DTOs.Reimbursement;
+using HRMS_Domain.Utilities.JWT;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
+using System.Security;
+
+namespace HRMS_API.Controllers.Reimbursement
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    public class DataReimbursementController : ControllerBase
+    {
+        private readonly IDataReimbursementService _service;
+        private readonly CurrentUserAccessor _user;
+        private readonly PermissionSettings _permissions;
+
+        public DataReimbursementController(IDataReimbursementService service, CurrentUserAccessor user, IOptions<PermissionSettings> permissionSettings)
+        {
+            _service = service;
+            _user = user;
+            _permissions = permissionSettings.Value;
+        }
+
+        [HttpPost("create")]
+        public async Task<IActionResult> Create([FromBody] DataReimbursementDto dto, CancellationToken cancellationToken)
+        {
+            var id = await _service.CreateAsync(dto, _user.UserIdInt(), _user.CompanyId(), (short)_user.BranchId(), cancellationToken); 
+            return StatusCode(201, new { ReimbursementId = id, Message = "Created successfully." });
+        }
+
+        [HttpPut("update/{id}")]
+        public async Task<IActionResult> Update(int id, [FromBody] DataReimbursementDto dto, CancellationToken cancellationToken)
+        {
+            dto.DataReimbursementId = id;
+            await _service.UpdateAsync(id,dto, _user.UserIdInt(), cancellationToken);
+            return Ok(new { Message = "Updated successfully." });
+        }
+
+        [HttpGet("get/{id}")]
+        public async Task<IActionResult> GetById(int id, CancellationToken cancellationToken)
+        {
+            var result = await _service.GetByIdAsync(id, cancellationToken);
+            return result == null ? NotFound("Not found") : Ok(result);
+        }
+
+        [HttpGet("get-all")]
+        public async Task<IActionResult> GetAll(CancellationToken cancellationToken) =>
+            Ok(await _service.GetAllAsync(_user.CompanyId(), cancellationToken));
+
+        [HttpDelete("delete/{id}")]
+        public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+        {
+            if (!await _user.HasPermissionAsync(_user.UserIdInt(), _permissions.Reimbursement.ApproveAsHR, cancellationToken))
+                throw new SecurityException("You do not have permission to delete reimbursements.");
+
+            await _service.DeleteAsync(id, _user.UserIdInt(), cancellationToken);
+            return Ok(new { Message = "Deleted successfully." });
+        }
+
+        [HttpPost("approve/{id}")]
+        public async Task<IActionResult> Approve(int id, CancellationToken cancellationToken)
+        {
+            var userId = _user.UserIdInt();
+            var hasPermission = await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsManager, cancellationToken)
+                                || await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsHR, cancellationToken)
+                                || await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsFinance, cancellationToken);
+
+            if (!hasPermission)
+                throw new SecurityException("You do not have permission to approve reimbursements.");
+
+            await _service.ApproveAsync(id, userId, cancellationToken);
+            return Ok(new { Message = "Approved successfully." });
+        }
+
+        [HttpPost("reject/{id}")]
+        public async Task<IActionResult> Reject(int id, CancellationToken cancellationToken)
+        {
+            var userId = _user.UserIdInt();
+            var hasPermission = await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsManager, cancellationToken)
+                                || await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsHR, cancellationToken)
+                                || await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsFinance, cancellationToken);
+
+            if (!hasPermission)
+                throw new SecurityException("You do not have permission to reject reimbursements.");
+
+            await _service.RejectAsync(id, userId, cancellationToken);
+            return Ok(new { Message = "Rejected successfully." });
+        }
+
+        [HttpGet("get-pending")]
+        [EnableRateLimiting("SlidingPerIp")]
+        [Authorize]
+        public async Task<IActionResult> GetPendingReimbursements(CancellationToken cancellationToken)
+        {
+            var userId = _user.UserIdInt();
+            var result = await _service.GetPendingByUserAsync(userId, cancellationToken);
+            return Ok(result);
+        }
+    }
+}

@@ -3,8 +3,6 @@ using HRMS_Application.Interfaces.AssignShiftUser;
 using HRMS_Application.Interfaces.AssignShiftUser;
 using HRMS_Application.Interfaces.Attendance;
 using HRMS_Application.Interfaces.Auth;
-using HRMS_Application.Interfaces.CompanyBranch;
-using HRMS_Application.Interfaces.CompanyBranchAddressService;
 using HRMS_Application.Interfaces.EmployeeOffboarding;
 using HRMS_Application.Interfaces.Event;
 using HRMS_Application.Interfaces.FileUploadService;
@@ -30,8 +28,6 @@ using HRMS_Application.Services.Approvals;
 using HRMS_Application.Services.AssignShiftUser;
 using HRMS_Application.Services.Attendance;
 using HRMS_Application.Services.Auth;
-using HRMS_Application.Services.CompanyBranch;
-using HRMS_Application.Services.CompanyBranchAddressService;
 using HRMS_Application.Services.CompanyService;
 using HRMS_Application.Services.EmployeeOffboarding;
 using HRMS_Application.Services.Events;
@@ -62,8 +58,6 @@ using HRMS_Infrastructure.Interfaces.AssignShiftUser;
 using HRMS_Infrastructure.Interfaces.Attendance;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.Auth;
-using HRMS_Infrastructure.Interfaces.CompanyBranchAddressRepository;
-using HRMS_Infrastructure.Interfaces.CompanyBranchRepository;
 using HRMS_Infrastructure.Interfaces.EmployeeOffboard;
 using HRMS_Infrastructure.Interfaces.EmployeeOffboarding;
 using HRMS_Infrastructure.Interfaces.Event;
@@ -86,13 +80,10 @@ using HRMS_Infrastructure.Interfaces.UserManagement.EmployeeReferenceRepository;
 using HRMS_Infrastructure.Interfaces.UserManagement.EmploymentAchievementRepository;
 using HRMS_Infrastructure.Interfaces.UserManagement.IdentificationDetail;
 using HRMS_Infrastructure.Repositories;
-//using HRMS_Infrastructure.Repository.Approvals;
 using HRMS_Infrastructure.Repository.AssignShiftRepository;
 using HRMS_Infrastructure.Repository.Attendance;
 using HRMS_Infrastructure.Repository.Audit;
 using HRMS_Infrastructure.Repository.Auth;
-using HRMS_Infrastructure.Repository.CompanyBranchAddressRepository;
-using HRMS_Infrastructure.Repository.CompanyBranchRepository;
 using HRMS_Infrastructure.Repository.CompanyRepo;
 using HRMS_Infrastructure.Repository.EmployeeOffboarding;
 using HRMS_Infrastructure.Repository.Event;
@@ -116,12 +107,12 @@ using HRMS_Infrastructure.Repository.UserManagement.EmployeeBankInfoRepository;
 using HRMS_Infrastructure.Repository.UserManagement.EmployeeReferenceRepository;
 using HRMS_Infrastructure.Repository.UserManagement.IdentificationRepository;
 using Microsoft.AspNetCore.Authorization;
-using HRMS_Infrastructure.Interfaces.EmployeeOffboard;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using HRMS_Application.Interfaces.Approvals;
-using HRMS_Application.Services.Approvals;
 using HRMS_Infrastructure.Repositories.Reimbursement;
+using HRMS_Infrastructure.Interfaces.CompanyBranchWithAddressRepository;
+using HRMS_Application.Interfaces.CompanyBranchWithAddress;
+using HRMS_Infrastructure.Repository.CompanyBranchWithAddressRepository;
+using HRMS_Application.Services.CompanyBranchWithAddress;
 using HRMS_Infrastructure.Repository.Approvals;
 
 namespace HRMS_API.Extensions
@@ -137,10 +128,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IAuthRepo, AuthRepo>();
             services.AddScoped<ICompanyRepository, CompanyRepository>();
             services.AddScoped<ICompanyService, CompanyService>();
-            services.AddScoped<ICompanyBranchRepository, CompanyBranchRepository>();
-            services.AddScoped<ICompanyBranchService, CompanyBranchService>();
-            services.AddScoped<ICompanyBranchAddressRepository, CompanyBranchAddressRepository>();
-            services.AddScoped<ICompanyBranchAddressService, CompanyBranchAddressService>();
+            services.AddScoped<ICompanyBranchWithAddressRepository, CompanyBranchWithAddressRepository>();
+            services.AddScoped<ICompanyBranchWithAddressService, CompanyBranchWithAddressService>();         
             services.AddScoped<IPersonalData, PersonalDataRepo>();
             services.AddScoped<IPersonalDataService, PersonalDataService>();
             services.AddScoped<IMaritalData, MaritalDataRepo>();
@@ -214,8 +203,6 @@ namespace HRMS_API.Extensions
             services.AddScoped<ILeaveEntitlementService, LeaveEntitlementService>();
             services.AddScoped<IEventService, EventService>();
             services.AddScoped<IEventRepo, EventRepository>();
-            services.AddScoped<IEventTypeRepo, EventTypeRepository>();
-            services.AddScoped<IEventTypeService, EventTypeService>();
             services.AddScoped<IFeedbackRepo, EventFeedbackRepository>();
             services.AddScoped<IFeedbackService, EventFeedbackService>();
             services.AddScoped<IEventAuditLogRepo, EventAuditLogRepository>();
@@ -227,6 +214,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IReimbursementApprovalService, ReimbursementApprovalService>();
             services.AddScoped<IMobileBillReimbursementRepository, MobileBillReimbursementRepository>();
             services.AddScoped<IMobileBillReimbursementService, MobileBillReimbursementService>();
+            services.AddScoped<IDataReimbursementRepository, DataReimbursementRepository>();
+            services.AddScoped<IDataReimbursementService, DataReimbursementService>();
 
 
 

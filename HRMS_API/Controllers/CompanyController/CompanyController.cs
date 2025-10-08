@@ -13,7 +13,7 @@ using System.Runtime.CompilerServices;
 
 namespace HRMS_API.Controllers.CompanyController
 {    
-    [Route("api/[controller]")]
+    [Route("api/company")]
     [Authorize]
     [ApiController]
     public class CompanyController : ControllerBase

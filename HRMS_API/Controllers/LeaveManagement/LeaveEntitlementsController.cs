@@ -65,26 +65,6 @@ namespace HRMS_API.Controllers.LeaveManagement
         }
 
         /// <summary>
-        /// Creates a new leave entitlement.
-        /// </summary>
-        /// <param name="leaveEntitlementDto">Leave entitlement data.</param>
-        /// <returns>HTTP 201 with created LeaveEntitlementDto, or HTTP 400/500 on error.</returns>
-        [HttpPost]
-        public async Task<IActionResult> Create([FromBody] LeaveEntitlementDto leaveEntitlementDto)
-        {
-            if (leaveEntitlementDto == null)
-                return BadRequest();
-
-            leaveEntitlementDto.CreatedBy = _user.UserIdInt();
-
-            var createdDto = await _service.CreateLeaveEntitlementAsync(leaveEntitlementDto);
-            if (createdDto == null)
-                return StatusCode(500, "A problem happened while handling your request.");
-
-            return CreatedAtAction(nameof(GetLeaveEntitlementById), new { id = createdDto.LeaveEntitlementId }, createdDto);
-        }
-
-        /// <summary>
         /// Updates an existing leave entitlement.
         /// </summary>
         /// <param name="empId">Employee ID leave entitlement data.</param>
