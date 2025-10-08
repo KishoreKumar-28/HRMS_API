@@ -26,6 +26,12 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     EmpTypeId = leavePolicyDto.EmpTypeId,
                     LeaveTypeId = leavePolicyDto.LeaveTypeId,
                     YearlyLeaveLimit = leavePolicyDto.YearlyLeaveLimit,
+                    // Adding missing fields
+                    CompanyId = leavePolicyDto.CompanyId,
+                    BranchId = leavePolicyDto.BranchId,
+                    Gender = leavePolicyDto.Gender,
+                    MaritalStatus = leavePolicyDto.MaritalStatus,
+
                     IsMonthlyCredit = leavePolicyDto.IsMonthlyCredit,
                     MonthlyCredit = leavePolicyDto.MonthlyCredit,
                     CarryForwardType = leavePolicyDto.CarryForwardType,

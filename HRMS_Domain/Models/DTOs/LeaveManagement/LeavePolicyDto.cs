@@ -16,7 +16,7 @@
 
         public string? Gender { get; set; }
 
-        public string? MaritialStatus { get; set; }
+        public string? MaritalStatus { get; set; }
 
         public bool IsMonthlyCredit { get; set; }
 

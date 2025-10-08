@@ -1894,7 +1894,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.Gender).HasMaxLength(10);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.IsMonthlyCredit).HasDefaultValue(false);
-            entity.Property(e => e.MaritialStatus).HasMaxLength(10);
+            entity.Property(e => e.MaritalStatus).HasMaxLength(10);
             entity.Property(e => e.MonthlyCredit).HasPrecision(4, 1);
             entity.Property(e => e.YearlyLeaveLimit).HasPrecision(4, 1);
 
