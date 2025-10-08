@@ -216,6 +216,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IMobileBillReimbursementService, MobileBillReimbursementService>();
             services.AddScoped<IDataReimbursementRepository, DataReimbursementRepository>();
             services.AddScoped<IDataReimbursementService, DataReimbursementService>();
+            services.AddScoped<ILocalConveyanceRepository, LocalConveyanceRepository>();
+            services.AddScoped<ILocalConveyanceService, LocalConveyanceService>();
 
 
 
