@@ -18,7 +18,7 @@ namespace HRMS_Infrastructure.Repository.Approvals
             _context = context;
         }
         public async Task<List<PendingApprovalDto>> GetAllPendingApprovalsAsync(
-    Guid companyId,                 
+    Guid companyId,
     string? searchText = null,
     int? pageNo = null,
     int? pageSize = null,
@@ -30,6 +30,6 @@ namespace HRMS_Infrastructure.Repository.Approvals
                     {companyId}, {searchText}, {pageNo}, {pageSize}
                )")
                 .ToListAsync(ct);
+        }
     }
-}
 }

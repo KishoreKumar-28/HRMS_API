@@ -26,14 +26,15 @@ namespace HRMS_Application.Interfaces.TalentAcquisition
 
         Task<bool> DeleteCandidateAsync(int candidateId, int loggedInUserId, string reason, CancellationToken ct = default);
         Task<PagedResult<CandidateScreeningDtos>> GetCandidateListAsyncs(
-    int loggedInUserId,
-    int? candidateId = null,
-    int? mrfId = null,
-    bool? isActive = null,
-    string? searchText = null,
-    int pageNo = 1,
-    int pageSize = 10,
-    CancellationToken ct = default);
+     int loggedInUserId,
+     Guid companyId,                // add companyId
+     int? candidateId = null,
+     int? mrfId = null,
+     bool? isActive = null,
+     string? searchText = null,
+     int pageNo = 1,
+     int pageSize = 10,
+     CancellationToken ct = default);
         Task<bool> ApproveCandidateAsync(int loggedInUserId, CandidateApprovalRequest request, CancellationToken ct = default);
         Task<ApprovalResponse> ApproveWholeCandidateAsync(
      int loggedInUserId,

@@ -33,8 +33,6 @@ public partial class LeaveEntitlement
 
     public decimal? CarryForward { get; set; }
 
-    public DateTime? CarryForwardExpiry { get; set; }
-
     public bool IsActive { get; set; }
 
     public int CreatedBy { get; set; }

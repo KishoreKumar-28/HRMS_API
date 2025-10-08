@@ -18,7 +18,7 @@ namespace HRMS_Infrastructure.Interfaces.Masters
         Task<Country> AddCountryAsync(Country country, CancellationToken ct = default);
         Task UpdateCountryAsync(Country country, CancellationToken ct = default);
         Task DeleteCountryAsync(Country country, CancellationToken ct = default);
-        Task<IEnumerable<State>> GetStatesAsync(short? id, string? name, CancellationToken ct = default);
+        Task<IEnumerable<State>> GetStatesAsync(short? id, string? name, short? countryId, CancellationToken ct = default);
         Task<State?> GetStateByIdAsync(short id, CancellationToken ct = default);
         Task<State> AddStateAsync(State state, CancellationToken ct = default);
         Task UpdateStateAsync(State state, CancellationToken ct = default);
