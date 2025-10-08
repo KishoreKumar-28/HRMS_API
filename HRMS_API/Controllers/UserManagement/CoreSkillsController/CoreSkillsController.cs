@@ -3,6 +3,7 @@ using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.CoreSkills;
 using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Validation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -71,42 +72,52 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
 
             return Forbid();
         }
-              
+
 
         /// <summary>
         /// Update Core Skills by own User as well as Hr
         /// </summary>
-
         [HttpPut]
         [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
-        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Update([FromBody] CoreSkillsDto dto, CancellationToken cancellationToken = default)
         {
             if (dto == null)
-            {
-                throw new ArgumentNullException(nameof(dto));
-            }
+                return BadRequest("Invalid request payload.");
+
             var userId = _user.UserIdInt();
             if (userId <= 0)
-            {
                 return Unauthorized("Invalid user information in token.");
-            }
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
+
+            if (dto.UserId <= 0)
+                return BadRequest("UserId in payload must be a valid positive integer.");
+
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, cancellationToken))
             {
-                if (dto.UserId == userId)
+                if (dto.UserId != userId)
                 {
-                    await _service.UpdateCoreSkill(dto, userId);
+                    AppLogger.Warn($"[CoreSkillController] Unauthorized update attempt. TokenUser={userId}, PayloadUser={dto.UserId}");
+                    return Forbid("You are not allowed to update skills for another user.");
                 }
+
+                await _service.UpdateCoreSkill(dto, userId);
+                return Ok("Core skill updated successfully.");
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
+
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
             {
                 await _service.UpdateCoreSkill(dto, userId);
+                return Ok("Core skill updated successfully.");
             }
-            return Ok();
+            
+            AppLogger.Warn($"[CoreSkillController] Forbidden update attempt by User={userId}");
+            return Forbid("You do not have permission to update core skills.");
         }
+
 
         /// <summary>
         /// Delete Core Skills by User

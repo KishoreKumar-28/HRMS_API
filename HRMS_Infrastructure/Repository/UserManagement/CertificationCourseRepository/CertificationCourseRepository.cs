@@ -117,6 +117,13 @@ namespace HRMS_Infrastructure.Repository.UserManagement.CertificationCourseRepos
             await _context.SaveChangesAsync(cancellationToken);
         }
 
+        public async Task<bool> CertificationCourseExistsAsync(int userId, string certificationCourseName, CancellationToken cancellationToken = default)
+        {
+            return await _context.CertificationCourses
+                .AnyAsync(x => x.UserId == userId
+                               && x.CertificationCourseName.ToLower() == certificationCourseName.ToLower()                               
+                               && x.IsActive == true, cancellationToken);
+        }
 
 
         // HR use
