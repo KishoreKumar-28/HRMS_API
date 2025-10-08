@@ -30,4 +30,6 @@ public partial class Country
     public virtual User CreatedByNavigation { get; set; } = null!;
 
     public virtual User? EditedByNavigation { get; set; }
+
+    public virtual ICollection<State> States { get; set; } = new List<State>();
 }

@@ -1,8 +1,7 @@
-﻿using HRMS_Domain.Models.DTOs.UserManagement;
+﻿using System;
+using System.Collections.Generic;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
 
 namespace HRMS_Domain.Context;
 
@@ -201,10 +200,7 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<User> Users { get; set; }
 
-    public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
-
     public virtual DbSet<WeekSchedule> WeekSchedules { get; set; }
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -293,9 +289,7 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasKey(e => e.DeviceId).HasName("AttendanceDevices_pkey");
 
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("time with time zone");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.DeviceName).HasMaxLength(100);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
 
@@ -763,6 +757,10 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.EditedBy)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_role_editedby");
+
+            entity.HasOne(d => d.State).WithMany(p => p.Cities)
+                .HasForeignKey(d => d.StateId)
+                .HasConstraintName("fk_city_state");
         });
 
         modelBuilder.Entity<Company>(entity =>
@@ -1443,6 +1441,7 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasOne(d => d.Audit).WithMany(p => p.EmployeeTypes)
                 .HasForeignKey(d => d.AuditId)
+                .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_employeetypes_audit");
         });
 
@@ -1860,6 +1859,23 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.MonthAllocation).HasPrecision(4, 1);
             entity.Property(e => e.TotalAllocated).HasPrecision(4, 1);
             entity.Property(e => e.TotalUsed).HasPrecision(4, 1);
+
+            entity.HasOne(d => d.Audit).WithMany(p => p.LeaveEntitlements)
+                .HasForeignKey(d => d.AuditId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_leaveentitlement_audit");
+
+            entity.HasOne(d => d.Emp).WithMany(p => p.LeaveEntitlements)
+                .HasForeignKey(d => d.EmpId)
+                .HasConstraintName("fk_leaveentitlement_user");
+
+            entity.HasOne(d => d.EmpType).WithMany(p => p.LeaveEntitlements)
+                .HasForeignKey(d => d.EmpTypeId)
+                .HasConstraintName("fk_leaveentitlement_emptype");
+
+            entity.HasOne(d => d.LeaveType).WithMany(p => p.LeaveEntitlements)
+                .HasForeignKey(d => d.LeaveTypeId)
+                .HasConstraintName("fk_leaveentitlement_leavetype");
         });
 
         modelBuilder.Entity<LeavePolicy>(entity =>
@@ -1871,26 +1887,25 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.LeavePolicyId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CarryForwardType).HasMaxLength(100);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.ExpiryType)
-                .HasMaxLength(100)
-                .HasDefaultValueSql("false");
+            entity.Property(e => e.ExpiryType).HasMaxLength(100);
+            entity.Property(e => e.Gender).HasMaxLength(10);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.IsMonthlyCredit).HasDefaultValue(false);
+            entity.Property(e => e.MaritialStatus).HasMaxLength(10);
             entity.Property(e => e.MonthlyCredit).HasPrecision(4, 1);
             entity.Property(e => e.YearlyLeaveLimit).HasPrecision(4, 1);
 
             entity.HasOne(d => d.Audit).WithMany(p => p.LeavePolicies)
                 .HasForeignKey(d => d.AuditId)
+                .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_leavepolicy_audit");
 
             entity.HasOne(d => d.EmpType).WithMany(p => p.LeavePolicies)
                 .HasForeignKey(d => d.EmpTypeId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_leavepolicy_emptype");
 
             entity.HasOne(d => d.LeaveType).WithMany(p => p.LeavePolicies)
                 .HasForeignKey(d => d.LeaveTypeId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_leavepolicy_leavetype");
         });
 
@@ -1906,20 +1921,20 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasOne(d => d.Audit).WithMany(p => p.LeaveTransactions)
                 .HasForeignKey(d => d.AuditId)
+                .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_leavetransactions_audit");
 
             entity.HasOne(d => d.Emp).WithMany(p => p.LeaveTransactionEmps)
                 .HasForeignKey(d => d.EmpId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_leavetransactions_user");
 
             entity.HasOne(d => d.LeaveType).WithMany(p => p.LeaveTransactions)
                 .HasForeignKey(d => d.LeaveTypeId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_leavetransactions_leavetype");
 
             entity.HasOne(d => d.StatusChangedByNavigation).WithMany(p => p.LeaveTransactionStatusChangedByNavigations)
                 .HasForeignKey(d => d.StatusChangedBy)
+                .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_leavetransactions_statuschangedby");
         });
 
@@ -1934,6 +1949,7 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasOne(d => d.Audit).WithMany(p => p.LeaveTypes)
                 .HasForeignKey(d => d.AuditId)
+                .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_leavetypes_audit");
         });
 
@@ -2966,6 +2982,10 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.StateName).HasMaxLength(50);
 
+            entity.HasOne(d => d.Country).WithMany(p => p.States)
+                .HasForeignKey(d => d.CountryId)
+                .HasConstraintName("fk_state_country");
+
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.StateCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
                 .OnDelete(DeleteBehavior.SetNull)
@@ -3077,10 +3097,6 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_users_editedby");
 
-            entity.HasOne(d => d.EmpType).WithMany(p => p.Users)
-                .HasForeignKey(d => d.EmpTypeId)
-                .HasConstraintName("fk_users_emptype");
-
             entity.HasOne(d => d.ReportingToNavigation).WithMany(p => p.InverseReportingToNavigation)
                 .HasForeignKey(d => d.ReportingTo)
                 .OnDelete(DeleteBehavior.SetNull)
@@ -3107,22 +3123,6 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_users_week");
         });
 
-        modelBuilder.Entity<VwWhatsNew>(entity =>
-        {
-            entity
-                .HasNoKey()
-                .ToView("vw_whats_new");
-
-            entity.Property(e => e.Designation)
-                .HasMaxLength(50)
-                .HasColumnName("designation");
-            entity.Property(e => e.Eventdata).HasColumnName("eventdata");
-            entity.Property(e => e.ExtraInfo).HasColumnName("extra_info");
-            entity.Property(e => e.ProfileImage).HasMaxLength(500);
-            entity.Property(e => e.Section).HasColumnName("section");
-            entity.Property(e => e.UserName).HasColumnType("character varying");
-        });
-
         modelBuilder.Entity<WeekSchedule>(entity =>
         {
             entity.HasKey(e => e.WeekScheduleId).HasName("WeekSchedule_pkey");
@@ -3140,7 +3140,6 @@ public partial class HRMSDbContext : DbContext
         modelBuilder.HasSequence("reimbursement_approval_id_seq");
 
         modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
-
         OnModelCreatingPartial(modelBuilder);
     }
 
