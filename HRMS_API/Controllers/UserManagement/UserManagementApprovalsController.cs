@@ -80,47 +80,47 @@ namespace HRMS_API.Controllers.Approvals
         /// </summary>
         /// <param name="ct">CancellationToken</param>
         /// <returns>List of pending approvals</returns>
-        [HttpGet("pending")]
-        public async Task<ActionResult<List<PendingApprovalDto>>> GetAllPendingApprovals(string? searchText = null,
-     int? pageNo = null,
-     int? pageSize = null, CancellationToken ct=default)
-        {
-            try
-            {
-                var userId = _user.UserIdInt();
-                if (userId <= 0)
-                {
-                    return Unauthorized("Invalid user information in token.");
-                }
-                var companyId = _user.CompanyId();
-                var results = await _approvalService.GetAllPendingApprovalsAsync(companyId, searchText, pageNo, pageSize,ct);
+     //   [HttpGet("pending")]
+     //   public async Task<ActionResult<List<PendingApprovalDto>>> GetAllPendingApprovals(string? searchText = null,
+     //int? pageNo = null,
+     //int? pageSize = null, CancellationToken ct=default)
+     //   {
+     //       try
+     //       {
+     //           var userId = _user.UserIdInt();
+     //           if (userId <= 0)
+     //           {
+     //               return Unauthorized("Invalid user information in token.");
+     //           }
+     //           var companyId = _user.CompanyId();
+     //           var results = await _approvalService.GetAllPendingApprovalsAsync(companyId, searchText, pageNo, pageSize,ct);
 
-                var totalResults = await _approvalService.GetAllPendingApprovalsAsync(companyId, searchText, null, null, ct);
+     //           var totalResults = await _approvalService.GetAllPendingApprovalsAsync(companyId, searchText, null, null, ct);
 
-                if (!results.Any())
-                {
-                    return Ok(new
-                    {
-                        Success = true,
-                        Message = "No pending approvals found.",
-                        Items = new List<PendingApprovalDto>()
-                    });
-                }
+     //           if (!results.Any())
+     //           {
+     //               return Ok(new
+     //               {
+     //                   Success = true,
+     //                   Message = "No pending approvals found.",
+     //                   Items = new List<PendingApprovalDto>()
+     //               });
+     //           }
 
-                return Ok(new
-                {
-                    Success = true,
-                    TotalCount = totalResults.Count,
-                    PageNo=pageNo,
-                    PageSize=pageSize,
-                    Items = results
-                });
-            }
-            catch (Exception ex)
-            {
-                AppLogger.Error($"Approvals.GetAllPendingApprovals | {ex.Message}", ex);
-                return StatusCode(500, new { Success = false, Error = ex.Message });
-            }
-        }
+     //           return Ok(new
+     //           {
+     //               Success = true,
+     //               TotalCount = totalResults.Count,
+     //               PageNo=pageNo,
+     //               PageSize=pageSize,
+     //               Items = results
+     //           });
+     //       }
+     //       catch (Exception ex)
+     //       {
+     //           AppLogger.Error($"Approvals.GetAllPendingApprovals | {ex.Message}", ex);
+     //           return StatusCode(500, new { Success = false, Error = ex.Message });
+     //       }
+     //   }
     }
 }

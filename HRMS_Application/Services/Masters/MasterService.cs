@@ -11,6 +11,7 @@ using HRMS_Infrastructure.Repository.Audit;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -95,7 +96,11 @@ namespace HRMS_Application.Services.Masters
 
             AppLogger.Info($"[Service] Creating Role='{roleName}' for CompanyId={companyId}, By={userId}");
 
-            // Check for duplicates in app level
+           
+            if (!Regex.IsMatch(roleName, @"^[A-Za-z\s]+$"))
+                throw new ValidationException("Role name can only contain letters and spaces. Numbers or special characters are not allowed.");
+
+           
             var existingRoles = await _masterRepository.GetRolesAsync(null, roleName, companyId, ct);
             if (existingRoles.Any())
             {
@@ -105,7 +110,7 @@ namespace HRMS_Application.Services.Masters
 
             var role = new Role
             {
-                RoleName = roleName,
+                RoleName = roleName.Trim(),
                 CompanyId = companyId,
                 IsActive = true,
                 CreatedBy = userId,
@@ -115,7 +120,7 @@ namespace HRMS_Application.Services.Masters
             // Insert into DB
             role = await _masterRepository.AddRoleAsync(role, ct);
 
-            // Create audit
+            // Create audit entry
             var auditId = await _auditRepository.AddAsync(
                 nameof(Role),
                 role.RoleId.ToString(),
@@ -125,12 +130,13 @@ namespace HRMS_Application.Services.Masters
                 userId,
                 ct);
 
-            // Update role with ReasonId
+            // Update ReasonId
             role.ReasonId = auditId;
             await _masterRepository.UpdateRoleAsync(role, ct);
 
             AppLogger.Info($"[Service] Role created successfully. RoleId={role.RoleId}, CompanyId={companyId}");
         }
+
 
 
         public async Task<bool> UpdateRoleAsync(short id, string roleName, int userId, Guid companyId, CancellationToken ct = default)
@@ -139,7 +145,8 @@ namespace HRMS_Application.Services.Masters
             Guard.NotNull(roleName, nameof(roleName));
 
             AppLogger.Info($"[Service] Updating Role Id={id}, NewName='{roleName}', CompanyId={companyId}, By={userId}");
-
+            if (!Regex.IsMatch(roleName, @"^[A-Za-z\s]+$"))
+                throw new ValidationException("Role name can only contain letters and spaces. Numbers or special characters are not allowed.");
             var existingRoles = await _masterRepository.GetRolesAsync(null, roleName, companyId, ct);
             if (existingRoles.Any(r => r.RoleId != id && r.RoleName.Equals(roleName, StringComparison.OrdinalIgnoreCase)))
             {
@@ -286,7 +293,8 @@ namespace HRMS_Application.Services.Masters
                 throw new ArgumentException("CountryName cannot be null or empty", nameof(countryName));
 
             AppLogger.Info($"[Service] Creating Country='{countryName}', By={userId}");
-
+            if (!Regex.IsMatch(countryName, @"^[A-Za-z\s]+$"))
+                throw new ValidationException("Country name can only contain letters and spaces. Numbers or special characters are not allowed.");
             var existingCountries = await _masterRepository.GetCountriesAsync(null, countryName, ct);
             if (existingCountries.Any(c => c.CountryName.Equals(countryName, StringComparison.OrdinalIgnoreCase)))
             {
@@ -325,7 +333,8 @@ namespace HRMS_Application.Services.Masters
                 throw new ArgumentException("CountryName cannot be null or empty", nameof(countryName));
 
             AppLogger.Info($"[Service] Updating Country Id={id}, NewName='{countryName}', By={userId}");
-
+            if (!Regex.IsMatch(countryName, @"^[A-Za-z\s]+$"))
+                throw new ValidationException("Country name can only contain letters and spaces. Numbers or special characters are not allowed.");
             var existingCountries = await _masterRepository.GetCountriesAsync(null, countryName, ct);
             if (existingCountries.Any(c => c.CountryId != id && c.CountryName.Equals(countryName, StringComparison.OrdinalIgnoreCase)))
             {
@@ -475,7 +484,8 @@ namespace HRMS_Application.Services.Masters
             var normalizedStateName = Regex.Replace(stateName.Trim(), @"\s+", " ");
 
             AppLogger.Info($"[Service] Creating State='{normalizedStateName}', By={userId}");
-
+            if (!Regex.IsMatch(normalizedStateName, @"^[A-Za-z\s]+$"))
+                throw new ValidationException("stateName name can only contain letters and spaces. Numbers or special characters are not allowed.");
             // Fetch all states and check for duplicates ignoring case and spaces
             var existingStates = await _masterRepository.GetStatesAsync(null, null, ct);
             if (existingStates.Any(s =>
@@ -523,7 +533,8 @@ namespace HRMS_Application.Services.Masters
             var normalizedStateName = Regex.Replace(stateName.Trim(), @"\s+", " ");
 
             AppLogger.Info($"[Service] Updating State Id={id}, NewName='{normalizedStateName}', By={userId}");
-
+            if (!Regex.IsMatch(normalizedStateName, @"^[A-Za-z\s]+$"))
+                throw new ValidationException("stateName name can only contain letters and spaces. Numbers or special characters are not allowed.");
             // Check for duplicates (ignore spaces & case)
             var existingStates = await _masterRepository.GetStatesAsync(null, normalizedStateName, ct);
             if (existingStates.Any(s =>
@@ -681,9 +692,10 @@ namespace HRMS_Application.Services.Masters
         var normalizedCityName = Regex.Replace(cityName.Trim(), @"\s+", " ");
 
         AppLogger.Info($"[Service] Creating City='{normalizedCityName}', By={userId}");
-
-        // Get all existing cities and compare normalized names
-        var existingCities = await _masterRepository.GetCitiesAsync(null, null, ct);
+            if (!Regex.IsMatch(normalizedCityName, @"^[A-Za-z\s]+$"))
+                throw new ValidationException("City name can only contain letters and spaces. Numbers or special characters are not allowed.");
+            // Get all existing cities and compare normalized names
+            var existingCities = await _masterRepository.GetCitiesAsync(null, null, ct);
         if (existingCities.Any(c =>
             string.Equals(
                 Regex.Replace(c.CityName.Trim(), @"\s+", " "),
@@ -728,9 +740,10 @@ namespace HRMS_Application.Services.Masters
         var normalizedCityName = Regex.Replace(cityName.Trim(), @"\s+", " ");
 
         AppLogger.Info($"[Service] Updating City Id={id}, NewName='{normalizedCityName}', By={userId}");
-
-        // Get all cities and check for duplicates ignoring spaces & case
-        var existingCities = await _masterRepository.GetCitiesAsync(null, null, ct);
+            if (!Regex.IsMatch(normalizedCityName, @"^[A-Za-z\s]+$"))
+                throw new ValidationException("City name can only contain letters and spaces. Numbers or special characters are not allowed.");
+            // Get all cities and check for duplicates ignoring spaces & case
+            var existingCities = await _masterRepository.GetCitiesAsync(null, null, ct);
         if (existingCities.Any(c =>
             c.CityId != id &&
             string.Equals(
@@ -890,8 +903,9 @@ namespace HRMS_Application.Services.Masters
         var normalizedDepartmentName = Regex.Replace(departmentName.Trim(), @"\s+", " ");
 
         AppLogger.Info($"[Service] Creating Department='{normalizedDepartmentName}', CompanyId={companyId}, By={userId}");
-
-        var existingDepartments = await _masterRepository.GetDepartmentsAsync(null, null, ct);
+            if (!Regex.IsMatch(normalizedDepartmentName, @"^[A-Za-z\s]+$"))
+                throw new ValidationException(" Department can only contain letters and spaces. Numbers or special characters are not allowed.");
+            var existingDepartments = await _masterRepository.GetDepartmentsAsync(null, null, ct);
         if (existingDepartments.Any(d =>
             d.CompanyId == companyId &&
             string.Equals(
@@ -938,8 +952,9 @@ namespace HRMS_Application.Services.Masters
         var normalizedDepartmentName = Regex.Replace(departmentName.Trim(), @"\s+", " ");
 
         AppLogger.Info($"[Service] Updating Department Id={id}, NewName='{normalizedDepartmentName}', CompanyId={companyId}, By={userId}");
-
-        var department = await _masterRepository.GetDepartmentByIdAsync(id, ct);
+            if (!Regex.IsMatch(normalizedDepartmentName, @"^[A-Za-z\s]+$"))
+                throw new ValidationException("Department name can only contain letters and spaces. Numbers or special characters are not allowed.");
+            var department = await _masterRepository.GetDepartmentByIdAsync(id, ct);
         if (department == null || department.CompanyId != companyId)
         {
             AppLogger.Error($"[Service] Department not found or mismatch for update. Id={id}, CompanyId={companyId}");
@@ -1102,8 +1117,9 @@ public async Task AddDesignationAsync(Guid companyId, string designationName, in
         var normalizedDesignationName = Regex.Replace(designationName.Trim(), @"\s+", " ");
 
         AppLogger.Info($"[Service] Creating Designation='{normalizedDesignationName}', CompanyId={companyId}, By={userId}");
-
-        var existing = await _masterRepository.GetDesignationsAsync(null, null, ct);
+            if (!Regex.IsMatch(normalizedDesignationName, @"^[A-Za-z\s]+$"))
+                throw new ValidationException("Designation name can only contain letters and spaces. Numbers or special characters are not allowed.");
+            var existing = await _masterRepository.GetDesignationsAsync(null, null, ct);
         if (existing.Any(d =>
             d.CompanyId == companyId &&
             string.Equals(
@@ -1150,8 +1166,9 @@ public async Task AddDesignationAsync(Guid companyId, string designationName, in
         var normalizedDesignationName = Regex.Replace(designationName.Trim(), @"\s+", " ");
 
         AppLogger.Info($"[Service] Updating Designation Id={id}, NewName='{normalizedDesignationName}', CompanyId={companyId}, By={userId}");
-
-        var designation = await _masterRepository.GetDesignationByIdAsync(id, ct);
+            if (!Regex.IsMatch(normalizedDesignationName, @"^[A-Za-z\s]+$"))
+                throw new ValidationException("Designation name can only contain letters and spaces. Numbers or special characters are not allowed.");
+            var designation = await _masterRepository.GetDesignationByIdAsync(id, ct);
         if (designation == null || designation.CompanyId != companyId)
         {
             AppLogger.Error($"[Service] Designation not found or mismatch for update. Id={id}, CompanyId={companyId}");
@@ -1166,7 +1183,9 @@ public async Task AddDesignationAsync(Guid companyId, string designationName, in
                 Regex.Replace(d.DesignationName.Trim(), @"\s+", " "),
                 normalizedDesignationName,
                 StringComparison.OrdinalIgnoreCase)))
-        {
+                if (!Regex.IsMatch(normalizedDesignationName, @"^[A-Za-z\s]+$"))
+                    throw new ValidationException("Designation name can only contain letters and spaces. Numbers or special characters are not allowed.");
+            {
             AppLogger.Warn($"[Service] Duplicate Designation update attempt. Name='{normalizedDesignationName}', CompanyId={companyId}");
             throw new InvalidOperationException($"Designation '{normalizedDesignationName}' already exists for this company.");
         }
@@ -1307,8 +1326,9 @@ public async Task AddLanguageAsync(string languageName, int userId, Cancellation
         var normalizedLanguageName = Regex.Replace(languageName.Trim(), @"\s+", " ");
 
         AppLogger.Info($"[Service] Creating Language='{normalizedLanguageName}', By={userId}");
-
-        var existing = await _masterRepository.GetLanguagesAsync(null, null, ct);
+            if (!Regex.IsMatch(normalizedLanguageName, @"^[A-Za-z\s]+$"))
+                throw new ValidationException("languageName  can only contain letters and spaces. Numbers or special characters are not allowed.");
+            var existing = await _masterRepository.GetLanguagesAsync(null, null, ct);
         if (existing.Any(l =>
             string.Equals(
                 Regex.Replace(l.LanguageName.Trim(), @"\s+", " "),
@@ -1352,9 +1372,10 @@ public async Task AddLanguageAsync(string languageName, int userId, Cancellation
         // Normalize the name: trim & collapse multiple spaces
         var normalizedLanguageName = Regex.Replace(languageName.Trim(), @"\s+", " ");
 
-        AppLogger.Info($"[Service] Updating Language Id={id}, NewName='{normalizedLanguageName}', By={userId}");
-
-        var existing = await _masterRepository.GetLanguagesAsync(null, null, ct);
+            AppLogger.Info($"[Service] Updating Language Id={id}, NewName='{normalizedLanguageName}', By={userId}");
+            if (!Regex.IsMatch(normalizedLanguageName, @"^[A-Za-z\s]+$"))
+                throw new ValidationException("Language name can only contain letters and spaces. Numbers or special characters are not allowed.");
+            var existing = await _masterRepository.GetLanguagesAsync(null, null, ct);
         if (existing.Any(l =>
             l.LanguageId != id &&
             string.Equals(
@@ -1514,14 +1535,16 @@ public async Task AddTeamAsync(Guid companyId, string teamName, int userId, Canc
             AppLogger.Warn("[Service] TeamName cannot be null or empty.");
             throw new ArgumentException("TeamName cannot be null or empty.", nameof(teamName));
         }
-
-        // Normalize team name: trim + collapse spaces
-        var normalizedTeamName = Regex.Replace(teamName.Trim(), @"\s+", " ");
+            if (!Regex.IsMatch(teamName, @"^[A-Za-z\s]+$"))
+                throw new ValidationException("Team name can only contain letters and spaces. Numbers or special characters are not allowed.");
+            // Normalize team name: trim + collapse spaces
+            var normalizedTeamName = Regex.Replace(teamName.Trim(), @"\s+", " ");
 
         // Get all teams to check duplicates
         var existingTeams = await _masterRepository.GetTeamsAsync(null, (string?)null, ct);
-
-        if (existingTeams.Any(t =>
+            if (!Regex.IsMatch(normalizedTeamName, @"^[A-Za-z\s]+$"))
+                throw new ValidationException("Role name can only contain letters and spaces. Numbers or special characters are not allowed.");
+            if (existingTeams.Any(t =>
             string.Equals(
                 Regex.Replace(t.TeamName.Trim(), @"\s+", " "),
                 normalizedTeamName,
@@ -1562,8 +1585,9 @@ public async Task AddTeamAsync(Guid companyId, string teamName, int userId, Canc
     public async Task<bool> UpdateTeamAsync(Guid companyId, short id, string teamName, int userId, CancellationToken ct = default)
     {
         AppLogger.Info($"[Service] Request received to update Team. CompanyId={companyId}, Id={id}, NewName={teamName}, UserId={userId}");
-
-        if (string.IsNullOrWhiteSpace(teamName))
+            if (!Regex.IsMatch(teamName, @"^[A-Za-z\s]+$"))
+                throw new ValidationException("Team name can only contain letters and spaces. Numbers or special characters are not allowed.");
+            if (string.IsNullOrWhiteSpace(teamName))
         {
             AppLogger.Warn("[Service] TeamName cannot be null or empty.");
             throw new ArgumentException("TeamName cannot be null or empty.", nameof(teamName));
@@ -1760,9 +1784,10 @@ public async Task<bool> CreateShiftAsync(ShiftInDto dto, int userId, Cancellatio
         var normalizedShiftName = Regex.Replace(dto.ShiftName.Trim(), @"\s+", " ");
 
         AppLogger.Info($"[Service] Creating Shift. Code={dto.ShiftCode}, Name={normalizedShiftName}, UserId={userId}");
-
-        // Check for duplicate shift names
-        var existingShifts = await _masterRepository.GetShiftsAsync(null, (string?)null, ct);
+            if (!Regex.IsMatch(normalizedShiftName, @"^[A-Za-z\s]+$"))
+                throw new ValidationException("Shift name can only contain letters and spaces. Numbers or special characters are not allowed.");
+            // Check for duplicate shift names
+            var existingShifts = await _masterRepository.GetShiftsAsync(null, (string?)null, ct);
         if (existingShifts.Any(s =>
             string.Equals(Regex.Replace(s.ShiftName.Trim(), @"\s+", " "), normalizedShiftName, StringComparison.OrdinalIgnoreCase)))
         {
@@ -1820,8 +1845,9 @@ public async Task<bool> CreateShiftAsync(ShiftInDto dto, int userId, Cancellatio
         var normalizedShiftName = Regex.Replace(dto.ShiftName.Trim(), @"\s+", " ");
 
         AppLogger.Info($"[Service] Updating Shift. Id={dto.ShiftId}, UserId={userId}");
-
-        var entity = await _masterRepository.GetShiftByIdAsync(dto.ShiftId, ct);
+            if (!Regex.IsMatch(normalizedShiftName, @"^[A-Za-z\s]+$"))
+                throw new ValidationException("Shift name can only contain letters and spaces. Numbers or special characters are not allowed.");
+            var entity = await _masterRepository.GetShiftByIdAsync(dto.ShiftId, ct);
         if (entity == null)
         {
             AppLogger.Warn($"[Service] Shift not found. Id={dto.ShiftId}");
@@ -2819,7 +2845,9 @@ public async Task AddShiftTypeAsync(string shiftTypeName, int userId, Cancellati
         var normalizedName = Regex.Replace(shiftTypeName?.Trim() ?? string.Empty, @"\s+", " ");
         AppLogger.Debug($"[Service] Attempting to add ShiftType: '{normalizedName}'");
 
-        if (string.IsNullOrWhiteSpace(normalizedName))
+            if (!Regex.IsMatch(shiftTypeName, @"^[A-Za-z\s]+$"))
+                throw new ValidationException("ShiftType name can only contain letters and spaces. Numbers or special characters are not allowed.");
+            if (string.IsNullOrWhiteSpace(normalizedName))
             throw new ArgumentException("ShiftTypeName cannot be null or empty", nameof(shiftTypeName));
 
         var existing = await _masterRepository.GetShiftTypesAsync(null, null, ct);
@@ -2865,8 +2893,9 @@ public async Task AddShiftTypeAsync(string shiftTypeName, int userId, Cancellati
         // Normalize name: trim and collapse multiple spaces
         var normalizedName = Regex.Replace(shiftTypeName?.Trim() ?? string.Empty, @"\s+", " ");
         AppLogger.Debug($"[Service] Updating ShiftType {id} with name '{normalizedName}'");
-
-        if (string.IsNullOrWhiteSpace(normalizedName))
+            if (!Regex.IsMatch(shiftTypeName, @"^[A-Za-z\s]+$"))
+                throw new ValidationException("ShiftType name can only contain letters and spaces. Numbers or special characters are not allowed.");
+            if (string.IsNullOrWhiteSpace(normalizedName))
             throw new ArgumentException("ShiftTypeName cannot be null or empty", nameof(shiftTypeName));
 
         var entity = await _masterRepository.GetByshiftIdAsync(id, ct);
