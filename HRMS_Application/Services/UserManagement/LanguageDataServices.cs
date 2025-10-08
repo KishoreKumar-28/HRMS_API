@@ -100,6 +100,12 @@ namespace HRMS_Application.Services.UserManagement
             if (dto == null) throw new ArgumentNullException(nameof(dto));
 
             AppLogger.Info($"[Service] Creating language data for UserId={dto.UserId} by UserId={loggedInUserId}");
+           
+            if(await _languageDataRepo.ExistsAsync(dto.UserId, dto.LanguageId, ct))
+            {
+                throw new InvalidOperationException("Language data for this language already exists for the user.");
+            }
+
             var pendingStatus = await _statusRepository.GetStatusByAction("Pending", ct);
             dto.StatusId = pendingStatus?.StatusId ?? throw new Exception("Pending status not found in the system.");
             var entity = new LanguageDatum
@@ -168,7 +174,12 @@ namespace HRMS_Application.Services.UserManagement
             var entity = await _languageDataRepo.GetByIdAsync(dto.LanguageDataId, ct);
             if (entity == null) throw new KeyNotFoundException($"Language record {dto.LanguageDataId} not found.");
 
-           // var oldSnapshot = JsonSerializer.Serialize(entity);
+            if (await _languageDataRepo.ExistsAsync(entity.UserId, dto.LanguageId, ct))
+            {
+                throw new InvalidOperationException("Language data for this language already exists for the user.");
+            }
+
+            // var oldSnapshot = JsonSerializer.Serialize(entity);
             var oldSnapshot = JsonSerializer.Serialize(ToAuditObject(entity));
             entity.LanguageId = dto.LanguageId;
             entity.Read = dto.Read;

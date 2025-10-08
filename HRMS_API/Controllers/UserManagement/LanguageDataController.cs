@@ -65,16 +65,10 @@ namespace HRMS_API.Controllers.UserManagement
             await _permissionValidator.ValidatePermissionAsync(userId, dto.UserId, "language data", "create", ct);
             dto.CreatedBy = userId;
 
-            try
-            {
+         
                 var result = await _languageDataService.CreateLanguageDataAsync(dto, userId, ct);
                 return result ? Ok("Language data created successfully.") : StatusCode(500, "Language data creation failed.");
-            }
-            catch (Exception ex)
-            {
-                AppLogger.Error($"[Controller] Error creating language data: {ex.Message}");
-                return StatusCode(500, ex.Message);
-            }
+          
         }
         /// <summary>
         /// Updates an existing language data record for the current user.
@@ -99,16 +93,10 @@ namespace HRMS_API.Controllers.UserManagement
 
             dto.EditedBy = userId;
 
-            try
-            {
-                var result = await _languageDataService.UpdateLanguageDataAsync(dto, userId, ct);
-                return result ? Ok("Language data updated successfully.") : StatusCode(500, "Language data update failed.");
-            }
-            catch (Exception ex)
-            {
-                AppLogger.Error($"[Controller] Error updating language data: {ex.Message}");
-                return StatusCode(500, ex.Message);
-            }
+           
+            var result = await _languageDataService.UpdateLanguageDataAsync(dto, userId, ct);
+            return result ? Ok("Language data updated successfully.") : StatusCode(500, "Language data update failed.");
+           
         }
         /// <summary>
         /// Deletes (soft delete) a language data record by ID for the current user.
