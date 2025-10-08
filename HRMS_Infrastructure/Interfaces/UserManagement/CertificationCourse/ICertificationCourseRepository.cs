@@ -21,6 +21,8 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement.CertificationCourse
         Task<bool> IsActiveUserExists(int userId, CancellationToken cancellationToken = default);
         Task<Status?> GetStatusByAction(string action, CancellationToken cancellationToken);
         Task UpdateCertificationCourseStatus(int courseId, int statusId, int userId, CancellationToken cancellationToken = default);
+        Task<bool> CertificationCourseExistsAsync(int userId, string certificationCourseName, CancellationToken cancellationToken = default);
+
 
         Task<(IEnumerable<HRMS_Domain.Models.Entity.CertificationCourse> Courses, int TotalCount)> GetCertificationCoursesAsync(
      int userId,

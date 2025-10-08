@@ -3,6 +3,7 @@ using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.CertificationCourse;
 using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -80,32 +81,39 @@ namespace HRMS_API.Controllers.CertificationCourseController
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]        
         public async Task<IActionResult> UpdateCertificate([FromBody] CertificationCourseDto dto, CancellationToken cancellationToken = default)
         {
             if (dto == null)
-            {
-                throw new ArgumentNullException(nameof(dto));
-            }
+                return BadRequest("Invalid request payload.");
+
             var userId = _user.UserIdInt();
             if (userId <= 0)
-            {
                 return Unauthorized("Invalid user information in token.");
-            }
-
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
+            
+            if (dto.UserId <= 0)
+                return BadRequest("UserId in payload must be a valid positive integer.");
+            
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, cancellationToken))
             {
-                if (dto.UserId == userId)
+                if (dto.UserId != userId)
                 {
-                    await _service.UpdateCertificationCourse(dto, userId);
+                    AppLogger.Warn($"[CertificationController] Unauthorized update attempt. TokenUser={userId}, PayloadUser={dto.UserId}");
+                    return Forbid("You are not allowed to update another user's certification.");
                 }
+
+                await _service.UpdateCertificationCourse(dto, userId);
+                return Ok("Certification updated successfully.");
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
+            
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
             {
                 await _service.UpdateCertificationCourse(dto, userId);
+                return Ok("Certification updated successfully.");
             }
-
-            return Ok();
+           
+            AppLogger.Warn($"[CertificationController] Forbidden update attempt by User={userId}");
+            return Forbid("You do not have permission to update certification courses.");
         }
 
         /// <summary>
