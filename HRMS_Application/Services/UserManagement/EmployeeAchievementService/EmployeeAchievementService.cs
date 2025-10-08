@@ -8,6 +8,7 @@ using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement.EmploymentAchievementRepository;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
@@ -33,6 +34,16 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
                 await _repository.SoftDeleteUserCourses(dto.UserId, cancellationToken);
                 return;
             }
+
+            if (string.IsNullOrWhiteSpace(dto.Achievement))
+                throw new ValidationException("Achievement name is required.");
+
+            if (!System.Text.RegularExpressions.Regex.IsMatch(dto.Achievement, @"^[A-Za-z\s]+$"))
+                throw new ValidationException("Achievement name can only contain letters and spaces.");
+
+            bool exists = await _repository.EmployeeAchievementExistsAsync(dto.UserId, dto.Achievement, cancellationToken);
+            if (exists)
+                throw new InvalidOperationException($"The achievement '{dto.Achievement}' already exists for this user.");
 
             var employeeAchievement = new EmployeeAchievement
             {
@@ -62,9 +73,21 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
                 return;
             }
 
+            if (string.IsNullOrWhiteSpace(dto.Achievement))
+                throw new ValidationException("Achievement name is required.");
+
+            if (!System.Text.RegularExpressions.Regex.IsMatch(dto.Achievement, @"^[A-Za-z\s]+$"))
+                throw new ValidationException("Achievement name can only contain letters and spaces.");
+
+
             var existingAchievement = await _repository.GetEmployeeAchievementById(dto.AchievementId.Value, cancellationToken);
             if (existingAchievement == null)
                 throw new Exception("Existing Achievement not found");
+
+            bool exists = await _repository.EmployeeAchievementExistsAsync(dto.UserId, dto.Achievement, cancellationToken);
+            if (exists)
+                throw new InvalidOperationException($"The achievement '{dto.Achievement}' already exists for this user.");
+
 
             var oldValueJson = JsonSerializer.Serialize(existingAchievement);
 
@@ -177,9 +200,7 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
             await _repository.UpdateEmployeeAchievement(achievementId, statusId, userId, cancellationToken);
         }
 
-
-        // HR use
-     
+        // HR use     
         public async Task<PagedResult<EmployeeArchievementGetDto>> GetEmployeeAchievementsAsync(
     int userId,
     int? achievementId = null,

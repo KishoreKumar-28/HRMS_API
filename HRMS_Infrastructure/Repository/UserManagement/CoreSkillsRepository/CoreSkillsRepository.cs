@@ -2,6 +2,7 @@
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.UserManagement.CoreSkillsRepository;
 using Microsoft.EntityFrameworkCore;
+using SendGrid.Helpers.Mail;
 
 namespace HRMS_Infrastructure.Repository.UserManagement.CoreSkillsRepository
 {
@@ -36,6 +37,14 @@ namespace HRMS_Infrastructure.Repository.UserManagement.CoreSkillsRepository
         {
             _db.CoreSkills.Update(entity);
             await _db.SaveChangesAsync(ct);
+        }
+
+        public async Task<bool> CoreSkillExistsAsync(int userId, string skillName, CancellationToken ct)
+        {
+            var query = _db.CoreSkills
+                .Where(x => x.UserId == userId && x.SkillName.ToLower() == skillName.ToLower() && x.IsActive == true);
+            
+            return await query.AnyAsync(ct);
         }
 
         public async Task<(IEnumerable<CoreSkill> Skills, int TotalCount)> GetCoreSkillsAsync(

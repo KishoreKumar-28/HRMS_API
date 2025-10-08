@@ -16,6 +16,7 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement.EmploymentAchievementRep
         Task SoftDeleteUserCourses(int userId, CancellationToken cancellationToken = default);
         Task DeleteEmployeeAchievement(EmployeeAchievement achievement, int userId, CancellationToken cancellationToken = default);
         Task<Status?> GetStatusById(int statusId, CancellationToken cancellationToken);
+        Task<bool> EmployeeAchievementExistsAsync(int userId, string achievementName, CancellationToken ct);
         Task<Status?> GetStatusByAction(string action, CancellationToken cancellationToken);
         // HR use
         Task UpdateEmployeeAchievement(int achievementId, int statusId, int userId, CancellationToken cancellationToken = default);
