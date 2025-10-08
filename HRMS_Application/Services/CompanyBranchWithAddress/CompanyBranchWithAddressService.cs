@@ -8,6 +8,7 @@ using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.CompanyBranchWithAddressRepository;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
@@ -35,6 +36,8 @@ namespace HRMS_Application.Services.CompanyBranchWithAddress
             if (string.IsNullOrWhiteSpace(addressDto.BranchName))
                 throw new ArgumentException("Branch name is required.");
 
+            if (!System.Text.RegularExpressions.Regex.IsMatch(addressDto.BranchName, @"^[A-Za-z\s]+$"))
+                throw new ValidationException("Branch name can only contain letters and spaces. Numbers or special characters are not allowed.");
             if (addressDto == null)
                 throw new ArgumentNullException(nameof(addressDto), "BranchAddress is mandatory.");
 
@@ -86,6 +89,9 @@ namespace HRMS_Application.Services.CompanyBranchWithAddress
         {
             if (addressDto == null)
                 throw new ArgumentNullException(nameof(addressDto), "BranchAddressDto cannot be null.");
+
+            if (!System.Text.RegularExpressions.Regex.IsMatch(addressDto.BranchName, @"^[A-Za-z\s]+$"))
+                throw new ValidationException("Branch name can only contain letters and spaces. Numbers or special characters are not allowed.");
 
             // Validate existing data
             var existingBranch = await _repository.GetBranchById(addressDto.BranchId, ct)
