@@ -74,14 +74,16 @@ namespace HRMS_API.Controllers.LeaveManagement
         }
 
         /// <summary>
-        /// Gets a specific leave policy by employee type and/or leave type ID.
+        /// Gets leave policies filtered by company, branch, employee type, and/or leave type ID.
         /// </summary>
+        /// <param name="companyId">Company ID</param>
+        /// <param name="branchId">Branch ID</param>
         /// <param name="employeeTypeId">Employee Type ID</param>
         /// <param name="leaveTypeId">Leave Type ID</param>
-        /// <returns>HTTP 200 with LeavePolicyDto if found, otherwise HTTP 404.
-        /// Returns 400 if neither parameter is provided.</returns>
+        /// <returns>HTTP 200 with filtered leave policies, otherwise HTTP 404.
+        /// Returns 400 if no filtering parameters are provided.</returns>
         /// <response code="200">Returns the matching leave policies</response>
-        /// <response code="400">If neither employeeTypeId nor leaveTypeId is provided</response>
+        /// <response code="400">If no filtering parameters are provided</response>
         /// <response code="401">If user is not authenticated</response>
         /// <response code="404">If no matching leave policies are found</response>
         /// <response code="500">If there was an internal server error</response>
@@ -91,18 +93,20 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> GetByEmpAndLeaveId([FromQuery] int? employeeTypeId,
-            [FromQuery] int? leaveTypeId)
+        public async Task<IActionResult> GetByEmpAndLeaveId([FromQuery] Guid? companyId,
+                                                          [FromQuery] int? branchId,
+                                                          [FromQuery] int? employeeTypeId,
+                                                          [FromQuery] int? leaveTypeId)
         {
-            if (!employeeTypeId.HasValue && !leaveTypeId.HasValue)
-                return BadRequest(new { message = "At least employeeTypeId or leaveTypeId must be provided." });
+            if (!companyId.HasValue && !branchId.HasValue && !employeeTypeId.HasValue && !leaveTypeId.HasValue)
+                return BadRequest(new { message = "At least one filter parameter (companyId, branchId, employeeTypeId, or leaveTypeId) must be provided." });
 
-            var leavePolicy = await _service.GetLeavePolicyAsync(employeeTypeId, leaveTypeId);
+            var leavePolicies = await _service.GetLeavePolicyAsync(companyId, branchId, employeeTypeId, leaveTypeId);
 
-            if (leavePolicy == null)
+            if (leavePolicies == null || !leavePolicies.Any())
                 return NotFound(new { message = "No matching leave policies found" });
 
-            return Ok(leavePolicy);
+            return Ok(leavePolicies);
         }
 
         /// <summary>

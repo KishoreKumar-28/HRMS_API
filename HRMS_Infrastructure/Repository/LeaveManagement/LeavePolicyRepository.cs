@@ -159,9 +159,11 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                        .ToListAsync();
         }
 
-        public async Task<IEnumerable<LeavePolicyDto>> GetLeavePolicyAsync(int? empTypeId = null, int? leaveTypeId = null)
+        public async Task<IEnumerable<LeavePolicyDto>> GetLeavePolicyAsync(Guid? companyId = null, int? branchId = null, int? empTypeId = null, int? leaveTypeId = null)
         {
             return await _context.LeavePolicies.Where(lp =>
+                        (!companyId.HasValue || lp.CompanyId == companyId) &&
+                        (!branchId.HasValue || lp.BranchId == branchId) &&
                         (!empTypeId.HasValue || lp.EmpTypeId == empTypeId) &&
                         (!leaveTypeId.HasValue || lp.LeaveTypeId == leaveTypeId))
                         .Select(lt => new LeavePolicyDto
@@ -170,6 +172,10 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                             EmpTypeId = lt.EmpTypeId,
                             LeaveTypeId = lt.LeaveTypeId,
                             YearlyLeaveLimit = lt.YearlyLeaveLimit,
+                            CompanyId = lt.CompanyId,
+                            BranchId = lt.BranchId,
+                            Gender = lt.Gender,
+                            MaritalStatus = lt.MaritalStatus,
                             IsMonthlyCredit = lt.IsMonthlyCredit,
                             MonthlyCredit = lt.MonthlyCredit,
                             CarryForwardType = lt.CarryForwardType,
