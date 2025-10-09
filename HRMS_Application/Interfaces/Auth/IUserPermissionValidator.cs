@@ -12,5 +12,8 @@ namespace HRMS_Application.Interfaces.Auth
         Task ValidateUserManagementAdmin(
     int currentUserId,
     CancellationToken ct = default);
+        Task<bool> IsSuperAdmin(
+   int currentUserId,
+   CancellationToken ct = default);
     }
 }

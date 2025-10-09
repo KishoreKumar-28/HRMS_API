@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.Auth;
 using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Application.Services.UserManagement;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
@@ -9,7 +10,11 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using SendGrid.Helpers.Errors.Model;
+using System.ComponentModel.Design;
+using System.Drawing;
+using System.Drawing.Printing;
 using System.Security;
+using System.Threading;
 
 namespace HRMS_API.Controllers.UserManagement
 {
@@ -29,16 +34,18 @@ namespace HRMS_API.Controllers.UserManagement
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _options;
         private readonly IUserPermissionValidator _permissionValidator;
+        private readonly IUserManagementService _userManagementService;
         /// <summary>
         /// Initializes a new instance of the PersonalDataController.
         /// </summary>
         /// <param name="personalDataService">Service for personal data operations.</param>
-        public PersonalDataController(IPersonalDataService personalDataService, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator userPermissionValidator)
+        public PersonalDataController(IPersonalDataService personalDataService, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator userPermissionValidator, IUserManagementService userManagementService)
         {
             _personalDataService = personalDataService;
             _user = user;
             _options = options.Value;
             _permissionValidator = userPermissionValidator;
+            _userManagementService= userManagementService;
         }
 
         
@@ -58,13 +65,32 @@ namespace HRMS_API.Controllers.UserManagement
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            await _permissionValidator.ValidatePermissionAsync(userId, dto.UserId, "Personal data", "create", ct);
-            
-            var success = await _personalDataService.CreatePersonalDataAsync(dto, ct);
+            var loggedCompanyId = _user.CompanyId();
 
-            return success
-                ? StatusCode(StatusCodes.Status201Created, "Personal data created successfully.")
-                : StatusCode(StatusCodes.Status500InternalServerError, "Personal data creation failed.");
+            if (await _permissionValidator.IsSuperAdmin(userId, ct))
+            {
+                return Forbid("Super admin no need to create user personal data.");
+            }
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
+            {
+                var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
+                if (targetUser == null)
+                    return NotFound($"User {dto.UserId} not found.");
+                
+                if (targetUser.CompanyId != loggedCompanyId)
+                    return Forbid("You can only create personal data of users for your own company.");
+
+                return await CreatePersonalDataAsync(dto, ct);
+            }
+            return Forbid("You do not have permission to create personal data of users.");
+        }
+
+        private async Task<IActionResult> CreatePersonalDataAsync(PersonalDatumInDto dto, CancellationToken ct)
+        {
+            var result = await _personalDataService.CreatePersonalDataAsync(dto, ct);
+            return result
+                ? StatusCode(StatusCodes.Status201Created, "User created successfully.")
+                : StatusCode(StatusCodes.Status500InternalServerError, "User creation failed.");
         }
 
         /// <summary>
@@ -83,12 +109,32 @@ namespace HRMS_API.Controllers.UserManagement
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            await _permissionValidator.ValidatePermissionAsync(userId, dto.UserId, "Personal data", "update", ct);
-            
+            var loggedCompanyId = _user.CompanyId();
+
+            if (await _permissionValidator.IsSuperAdmin(userId, ct))
+            {
+                return Forbid("Super admin no need to update user personal data.");
+            }
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
+            {
+                var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
+                if (targetUser == null)
+                    return NotFound($"User {dto.UserId} not found.");
+
+                if (targetUser.CompanyId != loggedCompanyId)
+                    return Forbid("You can only update personal data of users for your own company.");
+
+                return await UpdatePersonalDataAsync(dto, ct);
+            }
+            return Forbid("You do not have permission to update personal data of users.");
+        }
+
+        private async Task<IActionResult> UpdatePersonalDataAsync(PersonalDatumInDto dto, CancellationToken ct)
+        {
             var result = await _personalDataService.UpdatePersonalDataAsync(dto, ct);
             return result
-                ? Ok("Personal data updated successfully.")
-                : StatusCode(StatusCodes.Status500InternalServerError, "Personal data update failed.");
+                ? StatusCode(StatusCodes.Status201Created, "User created successfully.")
+                : StatusCode(StatusCodes.Status500InternalServerError, "User creation failed.");
         }
 
         /// <summary>
@@ -104,7 +150,6 @@ namespace HRMS_API.Controllers.UserManagement
         [HttpDelete("delete/{personalId}")]
         public async Task<IActionResult> DeletePersonalData(
     int personalId,
-    [FromQuery] int deletedBy,
     [FromQuery] string reason,
     CancellationToken ct)
         {
@@ -113,18 +158,39 @@ namespace HRMS_API.Controllers.UserManagement
             {
                 return Unauthorized("Invalid user information in token.");
             }
+            var loggedCompanyId = _user.CompanyId();
 
-            await _permissionValidator.ValidatePermissionAsync(deletedBy, userId, "Personal data", "delete", ct);
-            
-            
-            var success = await _personalDataService.DeletePersonalDataAsync(personalId, deletedBy, reason, ct);
+            if (await _permissionValidator.IsSuperAdmin(userId, ct))
+            {
+               // return await DeletePersonalDataAsync(personalId, userId, reason, ct);
+                return Forbid("Super admin no need to delete user personal data.");
+            }
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
+            {
+                var targetPersonalData = await _personalDataService.GetPersonalDataListAsync(null,personalId,true, ct);
+                if (targetPersonalData == null || !targetPersonalData.Any())
+                    return NotFound($"Personal data {personalId} not found.");
+                var dto = targetPersonalData.First();
+                var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
+                if (targetUser == null)
+                    return NotFound($"User {dto.UserId} not found.");
 
-            return success
-                ? Ok("Personal data deleted successfully.")
-                : StatusCode(StatusCodes.Status500InternalServerError, "Failed to delete personal data.");
+                if (targetUser.CompanyId != loggedCompanyId)
+                    return Forbid("You can only delete personal data of users for your own company.");
+
+                return await DeletePersonalDataAsync(personalId, userId, reason, ct);
+            }
+            return Forbid("You do not have permission to delete personal data of users.");
+
         }
 
-
+        private async Task<IActionResult> DeletePersonalDataAsync(int personalId,int deletedBy, string reason, CancellationToken ct)
+        {
+            var result = await _personalDataService.DeletePersonalDataAsync(personalId, deletedBy, reason, ct);
+            return result
+                ? StatusCode(StatusCodes.Status201Created, "User created successfully.")
+                : StatusCode(StatusCodes.Status500InternalServerError, "User creation failed.");
+        }
         /// <summary>
         /// Gets a paged list of personal data with optional filters (userId, personalId, isActive, searchText).
         /// </summary>
@@ -156,12 +222,87 @@ namespace HRMS_API.Controllers.UserManagement
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            
-            if (userId.HasValue)
-                await _permissionValidator.ValidatePermissionAsync(loguserId, (int)userId, "Personal data", "view", ct);
-           else
-                await _permissionValidator.ValidateUserManagementAdmin(loguserId,ct);
+            var loggedCompanyId = _user.CompanyId();
 
+            if (await _permissionValidator.IsSuperAdmin(loguserId, ct))
+            {
+                return await GetPersonalDataListPagedAsync(
+                    searchText,
+                    userId,
+                    personalId,
+                    isActive,
+                    pageNo,
+                    pageSize,
+                    ct);
+            }
+            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageUsers, ct))
+            {
+                if (personalId.HasValue)
+                {
+                    var targetData = await _personalDataService.GetPersonalDataListAsync(null, personalId, true, ct);
+                    var dto = targetData?.FirstOrDefault();
+
+                    if (dto == null)
+                        return NotFound($"Personal data {personalId} not found.");
+
+                    var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
+                    if (targetUser == null)
+                        return NotFound($"User {dto.UserId} not found.");
+
+                    if (targetUser.CompanyId != loggedCompanyId)
+                        return Forbid("You can only view personal data of users in your own company.");
+                    
+                   
+                }
+                // Normal case — filter by company users
+                var companyUsers = await _userManagementService.GetUserListAsync(loggedCompanyId, null, null, null, null, null, null, true, ct);
+                var companyUserIds = companyUsers.Select(u => u.UserId).ToList();
+
+                var result = await _personalDataService.GetPersonalDataListPagedAsync(
+                    searchText,
+                    userId,
+                    personalId,
+                    isActive,
+                    pageNo,
+                    pageSize,
+                    ct);
+
+                // Filter backend results (only same-company users)
+                var filtered = result.Items.Where(r => companyUserIds.Contains(r.UserId)).ToList();
+
+                if (!filtered.Any())
+                    return NotFound("No personal data found for your company users.");
+
+                return Ok(filtered);
+
+            }
+            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewUsers, ct))
+            {
+                var result = await _personalDataService.GetPersonalDataListPagedAsync(
+                    searchText,
+                    loguserId,
+                    personalId,
+                    isActive,
+                    pageNo,
+                    pageSize,
+                    ct);
+
+                return result == null || !result.Items.Any()
+                    ? NotFound("No personal data found for your account.")
+                    : Ok(result);
+            }
+            return Forbid("You do not have permission to view personal data of users.");
+
+        }
+
+        private async Task<IActionResult> GetPersonalDataListPagedAsync(string? searchText,
+    int? userId,
+    int? personalId,
+    bool? isActive,
+    int? pageNo = null,
+    int? pageSize = null,
+    CancellationToken ct = default)
+        {
             var result = await _personalDataService.GetPersonalDataListPagedAsync(
                     searchText,
                     userId,
