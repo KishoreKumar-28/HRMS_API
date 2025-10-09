@@ -15,7 +15,7 @@ namespace HRMS_Domain.Models.DTOs.Companies
 
         public short BranchId { get; set; }
 
-        public short? FlatNo { get; set; }
+        public string? FlatNo { get; set; }
 
         public string? BlockName { get; set; }
 
