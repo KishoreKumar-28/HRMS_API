@@ -1,11 +1,15 @@
-﻿using HRMS_Domain.Models.Entity;
+﻿using HRMS_Domain.Models.DTOs.Reimbursement;
+using HRMS_Domain.Models.Entity;
 
 namespace HRMS_Infrastructure.Interfaces.Reimbursement
 {
     public interface ILocalConveyanceRepository
     {
         Task<LocalConveyance?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
-        Task<IEnumerable<LocalConveyance>> GetAllAsync(Guid companyId, CancellationToken cancellationToken = default);
+        Task<(IEnumerable<LocalConveyance> Items, int TotalCount)> GetAllAsync(
+            Guid companyId,
+            LocalConveyanceQueryParameters queryParams,
+            CancellationToken cancellationToken = default);
         Task<int> CreateAsync(LocalConveyance entity, CancellationToken cancellationToken = default);
         Task UpdateAsync(LocalConveyance entity, CancellationToken cancellationToken = default);
         Task DeleteAsync(int id, CancellationToken cancellationToken = default);

@@ -107,9 +107,9 @@ namespace HRMS_Application.Services.Reimbursement
             return MapToDto(entity);
         }
 
-        public async Task<IEnumerable<DataReimbursementDto>> GetAllAsync(Guid companyId, CancellationToken cancellationToken = default)
+        public async Task<(IEnumerable<DataReimbursementDto> Items, int TotalCount)> GetAllAsync(Guid companyId, ReimbursementQueryParameters queryParams, CancellationToken cancellationToken = default)
         {
-            var entities = await _repository.GetAllAsync(companyId, cancellationToken);
+            var (entities, totalCount) = await _repository.GetAllAsync(companyId, queryParams, cancellationToken);
 
             var allStatusIds = entities.Select(e => e.StatusId).Distinct();
             var allFinanceStatusIds = entities
@@ -118,8 +118,8 @@ namespace HRMS_Application.Services.Reimbursement
                 .Distinct();
 
             var uniqueStatusIds = allStatusIds.Concat(allFinanceStatusIds).Distinct();
-
             var statusNameDict = new Dictionary<int, string>();
+
             foreach (var sid in uniqueStatusIds)
             {
                 try
@@ -133,7 +133,7 @@ namespace HRMS_Application.Services.Reimbursement
                 }
             }
 
-            return entities.Select(x => new DataReimbursementDto
+            var result = entities.Select(x => new DataReimbursementDto
             {
                 DataReimbursementId = x.DataReimbursementId,
                 Amount = x.Amount,
@@ -145,11 +145,13 @@ namespace HRMS_Application.Services.Reimbursement
                 Description = x.Description!,
                 ApprovalStatus = statusNameDict.TryGetValue(x.StatusId, out var status) ? status : "Unknown",
                 FinanceStatus = x.FinanceStatusId.HasValue
-        ? (statusNameDict.TryGetValue(x.FinanceStatusId.Value, out var financeStatus) && financeStatus == "Approved"
-            ? financeStatus
-            : "Pending")
-        : "Pending"
+                    ? (statusNameDict.TryGetValue(x.FinanceStatusId.Value, out var financeStatus) && financeStatus == "Approved"
+                        ? financeStatus
+                        : "Pending")
+                    : "Pending"
             });
+
+            return (result, totalCount);
         }
 
         public async Task DeleteAsync(int id, int deletedBy, CancellationToken cancellationToken = default)

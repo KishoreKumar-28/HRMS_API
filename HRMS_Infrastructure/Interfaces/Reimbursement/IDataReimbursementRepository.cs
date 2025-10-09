@@ -1,4 +1,5 @@
-﻿using HRMS_Domain.Models.Entity;
+﻿using HRMS_Domain.Models.DTOs.Reimbursement;
+using HRMS_Domain.Models.Entity;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -8,7 +9,7 @@ namespace HRMS_Infrastructure.Interfaces.Reimbursement
     public interface IDataReimbursementRepository
     {
         Task<DataReimbursement?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
-        Task<IEnumerable<DataReimbursement>> GetAllAsync(Guid companyId, CancellationToken cancellationToken = default);
+        Task<(IEnumerable<DataReimbursement> Items, int TotalCount)> GetAllAsync(Guid companyId, ReimbursementQueryParameters queryParams, CancellationToken cancellationToken);
         Task<int> CreateAsync(DataReimbursement entity, CancellationToken cancellationToken = default);
         Task UpdateAsync(DataReimbursement entity, CancellationToken cancellationToken = default);
         Task DeleteAsync(int id, CancellationToken cancellationToken = default);

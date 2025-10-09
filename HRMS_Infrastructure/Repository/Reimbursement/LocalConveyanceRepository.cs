@@ -1,4 +1,5 @@
 ﻿using HRMS_Domain.Context;
+using HRMS_Domain.Models.DTOs.Reimbursement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.Reimbursement;
 using Microsoft.EntityFrameworkCore;
@@ -17,8 +18,33 @@ namespace HRMS_Infrastructure.Repositories.Reimbursement
         public async Task<LocalConveyance?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
             => await _context.LocalConveyances.FirstOrDefaultAsync(x => x.LocalConveyanceId == id, cancellationToken);
 
-        public async Task<IEnumerable<LocalConveyance>> GetAllAsync(Guid companyId, CancellationToken cancellationToken = default)
-            => await _context.LocalConveyances.Where(x => x.CompanyId == companyId).ToListAsync(cancellationToken);
+        public async Task<(IEnumerable<LocalConveyance> Items, int TotalCount)> GetAllAsync(
+            Guid companyId,
+            LocalConveyanceQueryParameters queryParams,
+            CancellationToken cancellationToken = default)
+        {
+            if (queryParams.PageNumber <= 0) queryParams.PageNumber = 1;
+            if (queryParams.PageSize <= 0) queryParams.PageSize = 10;
+
+            var query = _context.LocalConveyances
+                .Where(x => x.CompanyId == companyId);
+
+            if (!string.IsNullOrWhiteSpace(queryParams.SearchBillNo))
+            {
+                var search = queryParams.SearchBillNo.ToLower();
+                query = query.Where(x => x.BillNo != null && x.BillNo.ToLower().Contains(search));
+            }
+
+            int totalCount = await query.CountAsync(cancellationToken);
+
+            var items = await query
+                .OrderByDescending(x => x.CreatedAt)
+                .Skip((queryParams.PageNumber - 1) * queryParams.PageSize)
+                .Take(queryParams.PageSize)
+                .ToListAsync(cancellationToken);
+
+            return (items, totalCount);
+        }
 
         public async Task<int> CreateAsync(LocalConveyance entity, CancellationToken cancellationToken = default)
         {

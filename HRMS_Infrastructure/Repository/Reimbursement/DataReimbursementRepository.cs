@@ -1,4 +1,5 @@
 ﻿using HRMS_Domain.Context;
+using HRMS_Domain.Models.DTOs.Reimbursement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.Reimbursement;
 using Microsoft.EntityFrameworkCore;
@@ -21,8 +22,36 @@ namespace HRMS_Infrastructure.Repositories.Reimbursement
         public async Task<DataReimbursement?> GetByIdAsync(int id, CancellationToken cancellationToken = default) =>
             await _context.DataReimbursements.FirstOrDefaultAsync(x => x.DataReimbursementId == id, cancellationToken);
 
-        public async Task<IEnumerable<DataReimbursement>> GetAllAsync(Guid companyId, CancellationToken cancellationToken = default) =>
-            await _context.DataReimbursements.Where(x => x.CompanyId == companyId).ToListAsync(cancellationToken);
+        public async Task<(IEnumerable<DataReimbursement> Items, int TotalCount)> GetAllAsync(
+     Guid companyId,
+     ReimbursementQueryParameters queryParams,
+     CancellationToken cancellationToken)
+        {
+            if (queryParams.PageNumber <= 0) queryParams.PageNumber = 1;
+            if (queryParams.PageSize <= 0) queryParams.PageSize = 10;
+
+            var query = _context.DataReimbursements
+                .Where(x => x.CompanyId == companyId);
+
+            if (!string.IsNullOrWhiteSpace(queryParams.SearchTerm))
+            {
+                var searchTerm = queryParams.SearchTerm.ToLower();
+
+                query = query.Where(x =>
+                    (!string.IsNullOrEmpty(x.BillNo) && x.BillNo.ToLower().Contains(searchTerm)) ||
+                    (!string.IsNullOrEmpty(x.Description) && x.Description.ToLower().Contains(searchTerm)));
+            }
+            int totalCount = await query.CountAsync(cancellationToken);
+
+            var items = await query
+                .OrderByDescending(x => x.CreatedAt)
+                .Skip((queryParams.PageNumber - 1) * queryParams.PageSize)
+                .Take(queryParams.PageSize)
+                .ToListAsync(cancellationToken);
+
+            return (items, totalCount);
+        }
+
 
         public async Task<int> CreateAsync(DataReimbursement entity, CancellationToken cancellationToken = default)
         {

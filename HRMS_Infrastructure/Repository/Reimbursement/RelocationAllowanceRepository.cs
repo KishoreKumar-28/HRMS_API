@@ -18,10 +18,33 @@ namespace HRMS_Infrastructure.Repositories.Reimbursement
             => await _context.RelocationAllowances
                     .FirstOrDefaultAsync(x => x.RelocationAllowancesId == id, cancellationToken);
 
-        public async Task<IEnumerable<RelocationAllowance>> GetAllAsync(Guid companyId, CancellationToken cancellationToken = default)
-            => await _context.RelocationAllowances
-                    .Where(x => x.CompanyId == companyId)
-                    .ToListAsync(cancellationToken);
+        public async Task<(IEnumerable<RelocationAllowance> Items, int TotalCount)> GetAllAsync(
+     Guid companyId,
+     string? searchBillNo,
+     int pageNumber,
+     int pageSize,
+     CancellationToken cancellationToken = default)
+        {
+            var query = _context.RelocationAllowances
+                .Where(x => x.CompanyId == companyId);
+
+            if (!string.IsNullOrWhiteSpace(searchBillNo))
+            {
+                var search = searchBillNo.ToLower();
+                query = query.Where(x => x.BillNo != null && x.BillNo.ToLower().Contains(search));
+            }
+
+            var totalCount = await query.CountAsync(cancellationToken);
+
+            var items = await query
+                .OrderByDescending(x => x.CreatedAt) // Assuming you have a CreatedAt field
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(cancellationToken);
+
+            return (items, totalCount);
+        }
+
 
         public async Task<int> CreateAsync(RelocationAllowance entity, CancellationToken cancellationToken = default)
         {
