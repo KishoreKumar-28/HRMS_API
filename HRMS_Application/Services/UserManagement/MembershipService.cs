@@ -117,8 +117,7 @@ namespace HRMS_Application.Services.UserManagement
 
         public async Task<bool> UpdateMembershipAsync(MembershipInDto dto, CancellationToken ct = default)
         {
-            if (await _membership.IsDuplicateMembershipAsync(dto, ct))
-                throw new InvalidOperationException("Duplicate membership found for this user.");
+          
             Guard.NotNull(dto, nameof(dto));
             Guard.Positive(dto.MembershipId, nameof(dto.MembershipId));
             Guard.Positive((int)dto.UserId, nameof(dto.UserId));
@@ -126,12 +125,20 @@ namespace HRMS_Application.Services.UserManagement
             var entity = await _membership.GetByIdAsync(dto.MembershipId, ct)
                          ?? throw new KeyNotFoundException($"Membership {dto.MembershipId} not found.");
 
+            // check for duplicate only if userId or membershipNo is changing
+            if (entity.UserId == dto.UserId && entity.MembershipNo!=dto.MembershipNo)
+            {
+                if (await _membership.IsDuplicateMembershipAsync(dto, ct))
+                    throw new InvalidOperationException("Duplicate membership found for this user.");
+            }
+
             //var oldValue = JsonSerializer.Serialize(entity);
             var oldValue = JsonSerializer.Serialize(ToAuditObject(entity));
             dto.IsMember ??= false;
             if (dto.IsMember.HasValue && dto.IsMember.Value == false)
             {
                 var userMembership = await _membership.GetByUserIdAsync((int)dto.UserId, ct);
+
                 if (userMembership == null || !userMembership.Any())
                     return true; // nothing to deactivate
 
@@ -162,7 +169,7 @@ namespace HRMS_Application.Services.UserManagement
                 await _membership.SaveChangesAsync(ct);
                 return true;
             }
-
+            
 
             entity.Name = dto.Name;
             entity.MembershipNo = dto.MembershipNo;
