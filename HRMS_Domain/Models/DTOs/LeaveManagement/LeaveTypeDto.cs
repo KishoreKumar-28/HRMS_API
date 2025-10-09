@@ -18,7 +18,7 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         /// </summary>
         [Display(Name = "Leave Type Name")]
         [Required(ErrorMessage = "{0} field is required.")]
-        [StringLength(100, MinimumLength = 3, ErrorMessage = "Leave type name must be between {2} and {1} characters.")]
+        [StringLength(50, MinimumLength = 3, ErrorMessage = "Leave type name must be between {2} and {1} characters.")]
         [RegularExpression(@"^[a-zA-Z\s]+$", ErrorMessage = "Leave type name can only contain alphabetic characters and spaces.")]
         public string LeaveTypeName { get; set; } = null!;
 
