@@ -3,6 +3,7 @@ using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using Microsoft.EntityFrameworkCore;
+using SendGrid.Helpers.Mail;
 using System.Text.Json;
 
 namespace HRMS_Infrastructure.Repository.UserManagement
@@ -105,6 +106,14 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 .AsQueryable();
 
             return query;
+        }
+
+        public async Task<bool> IsDuplicateMembershipAsync(MembershipInDto dto, CancellationToken ct = default)
+        {
+            return await _hRMSDbContext.Memberships.AnyAsync(m =>
+                m.UserId == dto.UserId &&
+                m.MembershipNo.ToLower() == dto.MembershipNo.ToLower() &&
+                m.IsActive == true, ct);
         }
     }
 }
