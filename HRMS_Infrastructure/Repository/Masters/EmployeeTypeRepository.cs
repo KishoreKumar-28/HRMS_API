@@ -7,31 +7,42 @@ using System.Text.Json;
 
 namespace HRMS_Infrastructure.Repository.Masters
 {
+    /// <summary>
+    /// Repository implementation for employee type data access operations.
+    /// </summary>
     public class EmployeeTypeRepository : IEmployeeTypeRepository
     {
         private readonly HRMSDbContext _context;
 
+        /// <summary>
+        /// Initializes a new instance of the EmployeeTypeRepository class.
+        /// </summary>
+        /// <param name="context">Database context for employee type data operations.</param>
         public EmployeeTypeRepository(HRMSDbContext context)
         {
-            _context = context;
+            _context = context ?? throw new ArgumentNullException(nameof(context));
         }
 
+        /// <inheritdoc />
         public async Task<EmployeeType> CreateEmployeeTypeAsync(EmployeeTypeDto employeeTypeDto)
         {
+            if (employeeTypeDto == null)
+                throw new ArgumentNullException(nameof(employeeTypeDto));
+
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
                 var empType = new EmployeeType
                 {
-                    EmpTypeName = employeeTypeDto.EmpTypeName?.Trim()
-                          ?? throw new ArgumentException("Employee type name is required"),
-
+                    EmpTypeName = !string.IsNullOrWhiteSpace(employeeTypeDto.EmpTypeName)
+                        ? employeeTypeDto.EmpTypeName.Trim()
+                        : throw new ArgumentException("Employee type name is required"),
                     IsActive = employeeTypeDto.IsActive,
                     CreatedBy = employeeTypeDto.CreatedBy,
                     CreatedAt = DateTime.UtcNow,
                 };
 
-                var reason = new AuditLog
+                var auditLog = new AuditLog
                 {
                     TableName = _context.Model.FindEntityType(typeof(EmployeeType))?.GetTableName(),
                     RecordId = empType.EmpTypeId.ToString(),
@@ -43,37 +54,41 @@ namespace HRMS_Infrastructure.Repository.Masters
                 };
 
                 _context.EmployeeTypes.Add(empType);
-                _context.AuditLogs.Add(reason);
+                _context.AuditLogs.Add(auditLog);
 
                 await _context.SaveChangesAsync();
 
                 // Now that EmpTypeId is generated, update RecordId
-                reason.RecordId = empType.EmpTypeId.ToString();
-                empType.AuditId = reason.AuditId;
+                auditLog.RecordId = empType.EmpTypeId.ToString();
+                empType.AuditId = auditLog.AuditId;
 
                 _context.EmployeeTypes.Update(empType);
-                _context.AuditLogs.Update(reason);
+                _context.AuditLogs.Update(auditLog);
                 await _context.SaveChangesAsync();
 
                 await transaction.CommitAsync();
 
                 return empType;
             }
-            catch
+            catch (Exception ex)
             {
                 await transaction.RollbackAsync();
                 // TODO: log error
-                throw;
+                throw new InvalidOperationException($"Failed to create employee type: {ex.Message}", ex);
             }
         }
 
+        /// <inheritdoc />
         public async Task<bool> DeleteEmployeeTypeAsync(int employeeTypeId, int deletedBy)
         {
+            if (employeeTypeId <= 0)
+                throw new ArgumentException("Valid employee type ID must be provided", nameof(employeeTypeId));
+
             await using var transaction = await _context.Database.BeginTransactionAsync();
 
             try
             {
-                var empType = await _context.EmployeeTypes.FindAsync((short)employeeTypeId);
+                var empType = await _context.EmployeeTypes.FindAsync(employeeTypeId);
                 if (empType == null)
                     return false;
 
@@ -110,78 +125,94 @@ namespace HRMS_Infrastructure.Repository.Masters
 
                 return true;
             }
-            catch
+            catch (Exception ex)
             {
                 await transaction.RollbackAsync();
                 // TODO: log error
-                throw;
+                throw new InvalidOperationException($"Failed to delete employee type: {ex.Message}", ex);
             }
         }
 
+        /// <inheritdoc />
         public async Task<IEnumerable<EmployeeTypeDto>> GetAllEmployeeTypesAsync()
         {
             return await _context.EmployeeTypes
-                      .Select(lt => new EmployeeTypeDto
+                      .Select(et => new EmployeeTypeDto
                       {
-                          EmpTypeId = lt.EmpTypeId,
-                          EmpTypeName = lt.EmpTypeName,
-                          IsActive = lt.IsActive,
-                          CreatedBy = lt.CreatedBy,
-                          EditedBy = lt.EditedBy,
-                          CreatedAt = lt.CreatedAt,
-                          UpdatedAt = lt.UpdatedAt,
-                          AuditId = lt.AuditId
+                          EmpTypeId = et.EmpTypeId,
+                          EmpTypeName = et.EmpTypeName,
+                          IsActive = et.IsActive,
+                          CreatedBy = et.CreatedBy,
+                          EditedBy = et.EditedBy,
+                          CreatedAt = et.CreatedAt,
+                          UpdatedAt = et.UpdatedAt,
+                          AuditId = et.AuditId
                       })
                       .ToListAsync();
         }
 
+        /// <inheritdoc />
         public async Task<EmployeeTypeDto> GetEmployeeTypeAsync(int? employeeTypeId = null)
         {
+            if (!employeeTypeId.HasValue || employeeTypeId <= 0)
+                throw new ArgumentException("Valid employee type ID must be provided", nameof(employeeTypeId));
+
             return await _context.EmployeeTypes
-                                   .Where(lt => !employeeTypeId.HasValue || lt.EmpTypeId == employeeTypeId.Value)
-                                   .Select(lt => new EmployeeTypeDto
+                                   .Where(et => et.EmpTypeId == employeeTypeId.Value)
+                                   .Select(et => new EmployeeTypeDto
                                    {
-                                       EmpTypeId = lt.EmpTypeId,
-                                       EmpTypeName = lt.EmpTypeName,
-                                       IsActive = lt.IsActive,
-                                       CreatedBy = lt.CreatedBy,
-                                       EditedBy = lt.EditedBy,
-                                       CreatedAt = lt.CreatedAt,
-                                       UpdatedAt = lt.UpdatedAt,
-                                       AuditId = lt.AuditId
+                                       EmpTypeId = et.EmpTypeId,
+                                       EmpTypeName = et.EmpTypeName,
+                                       IsActive = et.IsActive,
+                                       CreatedBy = et.CreatedBy,
+                                       EditedBy = et.EditedBy,
+                                       CreatedAt = et.CreatedAt,
+                                       UpdatedAt = et.UpdatedAt,
+                                       AuditId = et.AuditId
                                    })
-                                   .FirstOrDefaultAsync() ?? new();
+                                   .FirstOrDefaultAsync() ?? throw new KeyNotFoundException($"Employee type with ID {employeeTypeId} not found.");
         }
 
+        /// <inheritdoc />
         public async Task<EmployeeType> UpdateEmployeeTypeAsync(EmployeeTypeDto employeeTypeDto)
         {
+            if (employeeTypeDto == null)
+                throw new ArgumentNullException(nameof(employeeTypeDto));
+
+            if (employeeTypeDto.EmpTypeId <= 0)
+                throw new ArgumentException("Valid employee type ID must be provided", nameof(employeeTypeDto));
+
             await using var transaction = await _context.Database.BeginTransactionAsync();
 
             try
             {
                 var empType = await _context.EmployeeTypes.FindAsync(employeeTypeDto.EmpTypeId);
                 if (empType == null)
-                    return new();
+                    throw new KeyNotFoundException($"Employee type with ID {employeeTypeDto.EmpTypeId} not found.");
 
                 var oldValue = JsonSerializer.Serialize(empType);
-                var newValue = JsonSerializer.Serialize(employeeTypeDto);
+
+                // Apply updates
+                empType.EmpTypeName = !string.IsNullOrWhiteSpace(employeeTypeDto.EmpTypeName)
+                    ? employeeTypeDto.EmpTypeName.Trim()
+                    : throw new ArgumentException("Employee type name is required");
+
+                empType.IsActive = employeeTypeDto.IsActive;
+                empType.EditedBy = employeeTypeDto.EditedBy;
+                empType.UpdatedAt = DateTime.UtcNow;
+
+                var newValue = JsonSerializer.Serialize(empType);
 
                 var auditLog = new AuditLog
                 {
                     TableName = _context.Model.FindEntityType(typeof(EmployeeType))?.GetTableName(),
                     RecordId = empType.EmpTypeId.ToString(),
-                    AuditInfo = $"Updated Employee Type",
+                    AuditInfo = $"Updated Employee Type: {empType.EmpTypeName}",
                     OldValue = oldValue,
                     NewValue = newValue,
                     EditBy = employeeTypeDto.EditedBy,
                     EditedAt = DateTime.UtcNow
                 };
-
-                // Apply updates
-                empType.EmpTypeName = employeeTypeDto.EmpTypeName.Trim();
-                empType.IsActive = employeeTypeDto.IsActive;
-                empType.EditedBy = employeeTypeDto.EditedBy;
-                empType.UpdatedAt = DateTime.UtcNow;
 
                 _context.EmployeeTypes.Update(empType);
                 _context.AuditLogs.Add(auditLog);
@@ -197,11 +228,11 @@ namespace HRMS_Infrastructure.Repository.Masters
 
                 return empType;
             }
-            catch
+            catch (Exception ex)
             {
                 await transaction.RollbackAsync();
                 // TODO: log error
-                throw;
+                throw new InvalidOperationException($"Failed to update employee type: {ex.Message}", ex);
             }
         }
     }
