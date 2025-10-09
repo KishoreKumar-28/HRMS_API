@@ -716,44 +716,37 @@ stages:
   - job: Build
     displayName: 'Build and Publish API'
     steps:
-    # 🧩 Checkout
-    - checkout: self
-
-    # 🧩 Install .NET SDK
+    # Install .NET 9 SDK
     - task: UseDotNet@2
       displayName: 'Install .NET 9 SDK'
       inputs:
         packageType: 'sdk'
         version: '$(dotnetVersion)'
 
-    # 🧩 Debug - show repo structure
-    - script: dir $(System.DefaultWorkingDirectory) /s /b
-      displayName: 'List repository structure for debug'
-
-    # 🧩 Restore dependencies
+    # Restore dependencies
     - task: DotNetCoreCLI@2
       displayName: 'Restore API Dependencies'
       inputs:
         command: 'restore'
-        projects: '**/*.csproj'     # ✅ Auto-detects project file
+        projects: 'API/*.csproj'
 
-    # 🧩 Build API
+    # Build API
     - task: DotNetCoreCLI@2
       displayName: 'Build API'
       inputs:
         command: 'build'
-        projects: '**/*.csproj'
+        projects: 'API/*.csproj'
         arguments: '--configuration $(buildConfiguration)'
 
-    # 🧩 Publish API
+    # Publish API
     - task: DotNetCoreCLI@2
       displayName: 'Publish API'
       inputs:
         command: 'publish'
-        projects: '**/*.csproj'
+        projects: 'API/*.csproj'
         arguments: '--configuration $(buildConfiguration) --output $(Build.ArtifactStagingDirectory)/publish'
 
-    # 🧩 Create ZIP
+    # ZIP the published API
     - task: PowerShell@2
       displayName: 'Create ZIP of Published API'
       inputs:
@@ -764,22 +757,16 @@ stages:
           Write-Host "Creating ZIP $zipPath from $publishPath"
           if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
           Compress-Archive -Path "$publishPath/*" -DestinationPath $zipPath
-          Write-Host "✅ API.zip created successfully."
 
-    # 🧩 Publish build artifact
+    # Publish artifact
     - task: PublishBuildArtifacts@1
       displayName: 'Publish Build Artifact'
       inputs:
         pathToPublish: '$(Build.ArtifactStagingDirectory)/API.zip'
         artifactName: 'drop'
 
-
-# -----------------------------
-# 🚀 DEPLOY STAGE
-# -----------------------------
 - stage: Deploy
   displayName: 'Deploy API to IIS'
-  dependsOn: Build
   jobs:
   - deployment: DeployToVM
     displayName: 'Deploy API to Windows VM'
@@ -791,7 +778,7 @@ stages:
       runOnce:
         deploy:
           steps:
-          # 🧩 Download artifact
+          # Download artifact
           - task: DownloadBuildArtifacts@0
             displayName: 'Download Build Artifacts'
             inputs:
@@ -799,41 +786,54 @@ stages:
               artifactName: 'drop'
               downloadPath: '$(Pipeline.Workspace)'
 
-          # 🧩 Deploy to IIS
+          # Deploy to IIS
           - task: PowerShell@2
             displayName: 'Deploy API to IIS'
-            env:
-              DEPLOY_PATH: $(deployPath)
             inputs:
               targetType: 'inline'
               script: |
+                # Variables
                 $zipFile = "$(Pipeline.Workspace)/drop/API.zip"
-                $deployFolder = $env:DEPLOY_PATH
+                $deployFolder = "$(deployPath)"
 
+                # Check if ZIP exists
                 if (!(Test-Path $zipFile)) {
-                  Write-Host "❌ ERROR: ZIP file not found!"
-                  exit 1
+                    Write-Host "ERROR: ZIP file not found at $zipFile"
+                    exit 1
                 }
 
-                Write-Host "🔴 Stopping IIS service..."
+                # Stop IIS
+                Write-Host "Stopping IIS..."
                 Stop-Service -Name W3SVC -Force
 
+                # Clean deploy folder but preserve wwwroot (optional)
                 if (Test-Path $deployFolder) {
-                  Write-Host "🧹 Cleaning old deployment..."
-                  Remove-Item -Recurse -Force "$deployFolder\*"
+                    Write-Host "Cleaning old files (preserving wwwroot if exists)..."
+                    $items = Get-ChildItem -Path $deployFolder
+                    foreach ($item in $items) {
+                        if ($item.Name -ieq "wwwroot") {
+                            Write-Host "Preserved: $($item.FullName)"
+                        } else {
+                            Write-Host "Deleted: $($item.FullName)"
+                            Remove-Item -Recurse -Force $item.FullName
+                        }
+                    }
                 } else {
-                  Write-Host "📁 Creating deployment folder..."
-                  New-Item -ItemType Directory -Path $deployFolder -Force
+                    Write-Host "Creating deploy folder..."
+                    New-Item -ItemType Directory -Path $deployFolder -Force
                 }
 
-                Write-Host "📦 Extracting API package..."
+                # Extract the ZIP
+                Write-Host "Extracting API package to ${deployFolder}..."
                 Add-Type -AssemblyName System.IO.Compression.FileSystem
                 [System.IO.Compression.ZipFile]::ExtractToDirectory($zipFile, $deployFolder)
 
-                Write-Host "✅ Files deployed to $($deployFolder)"
-                Get-ChildItem -Path $deployFolder -Recurse | Select-Object FullName
+                # List deployed files
+                Write-Host "✅ Files deployed to ${deployFolder}:"
+                Get-ChildItem -Path $deployFolder -Recurse
 
-                Write-Host "🟢 Restarting IIS..."
+                # Restart IIS
+                Write-Host "Restarting IIS..."
                 IISReset
 
-                Write-Host "✅ Deployment completed successfully!"
+                Write-Host "Deployment completed successfullyyy."
