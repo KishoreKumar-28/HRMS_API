@@ -20,6 +20,8 @@ namespace HRMS_Application.Services.Masters
         /// Initializes a new instance of the <see cref="EmployeeTypeService"/> class.
         /// </summary>
         /// <param name="repository">Repository for employee type data access.</param>
+        /// <param name="userManagementService">Service for managing user-related operations.</param>
+        /// <param name="leavePolicyService">Service for managing leave policy operations.</param>
         /// <exception cref="ArgumentNullException">Thrown when any dependency is null.</exception>
         public EmployeeTypeService(IEmployeeTypeRepository repository, IUserManagementService userManagementService, ILeavePolicyService leavePolicyService)
         {
@@ -48,7 +50,7 @@ namespace HRMS_Application.Services.Masters
 
             var createdEntity = await _repository.CreateEmployeeTypeAsync(employeeTypeDto);
 
-            return await _repository.GetEmployeeTypeAsync(createdEntity.EmpTypeId);
+            return createdEntity;
         }
 
         /// <inheritdoc />
@@ -127,7 +129,7 @@ namespace HRMS_Application.Services.Masters
 
             var updatedEntity = await _repository.UpdateEmployeeTypeAsync(employeeTypeDto);
 
-            return await _repository.GetEmployeeTypeAsync(updatedEntity.EmpTypeId);
+            return updatedEntity;
         }
     }
 }

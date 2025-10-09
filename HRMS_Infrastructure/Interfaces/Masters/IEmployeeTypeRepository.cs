@@ -31,7 +31,7 @@ namespace HRMS_Infrastructure.Interfaces.Masters
         /// <exception cref="ArgumentNullException">Thrown when employeeTypeDto is null.</exception>
         /// <exception cref="ArgumentException">Thrown when required data is missing.</exception>
         /// <exception cref="InvalidOperationException">Thrown when creation fails.</exception>
-        Task<EmployeeType> CreateEmployeeTypeAsync(EmployeeTypeDto employeeTypeDto);
+        Task<EmployeeTypeDto> CreateEmployeeTypeAsync(EmployeeTypeDto employeeTypeDto);
         
         /// <summary>
         /// Updates an existing employee type.
@@ -42,7 +42,7 @@ namespace HRMS_Infrastructure.Interfaces.Masters
         /// <exception cref="ArgumentException">Thrown when required data is missing or invalid.</exception>
         /// <exception cref="KeyNotFoundException">Thrown when no employee type with the specified ID exists.</exception>
         /// <exception cref="InvalidOperationException">Thrown when update fails.</exception>
-        Task<EmployeeType> UpdateEmployeeTypeAsync(EmployeeTypeDto employeeTypeDto);
+        Task<EmployeeTypeDto> UpdateEmployeeTypeAsync(EmployeeTypeDto employeeTypeDto);
         
         /// <summary>
         /// Deletes (soft delete) an employee type.

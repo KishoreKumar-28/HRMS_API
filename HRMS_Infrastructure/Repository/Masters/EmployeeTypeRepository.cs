@@ -24,7 +24,7 @@ namespace HRMS_Infrastructure.Repository.Masters
         }
 
         /// <inheritdoc />
-        public async Task<EmployeeType> CreateEmployeeTypeAsync(EmployeeTypeDto employeeTypeDto)
+        public async Task<EmployeeTypeDto> CreateEmployeeTypeAsync(EmployeeTypeDto employeeTypeDto)
         {
             if (employeeTypeDto == null)
                 throw new ArgumentNullException(nameof(employeeTypeDto));
@@ -58,17 +58,9 @@ namespace HRMS_Infrastructure.Repository.Masters
 
                 await _context.SaveChangesAsync();
 
-                // Now that EmpTypeId is generated, update RecordId
-                auditLog.RecordId = empType.EmpTypeId.ToString();
-                empType.AuditId = auditLog.AuditId;
-
-                _context.EmployeeTypes.Update(empType);
-                _context.AuditLogs.Update(auditLog);
-                await _context.SaveChangesAsync();
-
-                await transaction.CommitAsync();
-
-                return empType;
+                var createdEntity = await GetEmployeeTypeAsync(empType.EmpTypeId);
+                
+                return createdEntity;
             }
             catch (Exception ex)
             {
@@ -174,7 +166,7 @@ namespace HRMS_Infrastructure.Repository.Masters
         }
 
         /// <inheritdoc />
-        public async Task<EmployeeType> UpdateEmployeeTypeAsync(EmployeeTypeDto employeeTypeDto)
+        public async Task<EmployeeTypeDto> UpdateEmployeeTypeAsync(EmployeeTypeDto employeeTypeDto)
         {
             if (employeeTypeDto == null)
                 throw new ArgumentNullException(nameof(employeeTypeDto));
@@ -226,7 +218,9 @@ namespace HRMS_Infrastructure.Repository.Masters
 
                 await transaction.CommitAsync();
 
-                return empType;
+                var updatedEntity = await GetEmployeeTypeAsync(empType.EmpTypeId);
+
+                return updatedEntity;
             }
             catch (Exception ex)
             {
