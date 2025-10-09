@@ -4,17 +4,27 @@ using HRMS_Infrastructure.Interfaces.LeaveManagement;
 
 namespace HRMS_Application.Services.LeaveManagement
 {
+    /// <summary>
+    /// Implementation of the <see cref="ILeaveTypeService"/> interface for managing leave types.
+    /// </summary>
     public class LeaveTypeService : ILeaveTypeService
     {
         private readonly ILeaveTypeRepository _leaveTypeRepository;
         private readonly ILeavePolicyRepository _policyRepository;
 
+        /// <summary>
+        /// Initializes a new instance of the <see cref="LeaveTypeService"/> class.
+        /// </summary>
+        /// <param name="repository">Repository for leave type data access.</param>
+        /// <param name="policyRepository">Repository for leave policy data access.</param>
+        /// <exception cref="ArgumentNullException">Thrown when any repository is null.</exception>
         public LeaveTypeService(ILeaveTypeRepository repository, ILeavePolicyRepository policyRepository)
         {
             _leaveTypeRepository = repository ?? throw new ArgumentNullException(nameof(repository));
             _policyRepository = policyRepository ?? throw new ArgumentNullException(nameof(policyRepository));
         }
 
+        /// <inheritdoc />
         public async Task<LeaveTypeDto> CreateLeaveTypeAsync(LeaveTypeDto leaveTypeDto)
         {
             ArgumentNullException.ThrowIfNull(leaveTypeDto);
@@ -36,6 +46,7 @@ namespace HRMS_Application.Services.LeaveManagement
             return createdEntity;
         }
 
+        /// <inheritdoc />
         public async Task<bool> DeleteLeaveTypeAsync(int leaveTypeId, int deletedBy)
         {
             if (leaveTypeId <= 0)
@@ -51,12 +62,14 @@ namespace HRMS_Application.Services.LeaveManagement
             return await _leaveTypeRepository.DeleteLeaveTypeAsync(leaveTypeId, deletedBy);
         }
 
+        /// <inheritdoc />
         public async Task<IEnumerable<LeaveTypeDto>> GetAllLeaveTypesAsync()
         {
             var all = await _leaveTypeRepository.GetAllLeaveTypesAsync();
             return all.Where(x => x.IsActive).OrderByDescending(x => x.CreatedAt);
         }
 
+        /// <inheritdoc />
         public async Task<LeaveTypeDto> GetLeaveTypeAsync(int? leaveTypeId = null)
         {
             if (!leaveTypeId.HasValue)
@@ -66,6 +79,7 @@ namespace HRMS_Application.Services.LeaveManagement
             return leaveType;
         }
 
+        /// <inheritdoc />
         public async Task<LeaveTypeDto> UpdateLeaveTypeAsync(LeaveTypeDto leaveTypeDto)
         {
             ArgumentNullException.ThrowIfNull(leaveTypeDto);
