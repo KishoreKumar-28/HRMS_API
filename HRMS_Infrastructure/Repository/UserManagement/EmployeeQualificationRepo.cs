@@ -72,6 +72,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
         public async Task UpdateAsync(EmployeeQualification entity, CancellationToken ct = default)
         {
+            
             _context.EmployeeQualifications.Update(entity);
             await _context.SaveChangesAsync(ct);
         }

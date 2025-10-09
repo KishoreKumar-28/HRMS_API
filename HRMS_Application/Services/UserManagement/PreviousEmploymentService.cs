@@ -198,13 +198,35 @@ namespace HRMS_Application.Services.UserManagement
         }
 
 
-        public async Task<bool> UpdatePreviousEmploymentAsync(PreviousEmploymentUpdateDto dto, int userId, CancellationToken ct = default)
+        public async Task<bool> UpdatePreviousEmploymentAsync(
+        PreviousEmploymentUpdateDto dto,
+        int userId,
+        CancellationToken ct = default)
         {
+            // 1️⃣ Fetch existing entity
             var entity = await _repo.GetByIdAsync(dto.Id, ct)
                          ?? throw new KeyNotFoundException($"Previous employment record {dto.Id} not found.");
 
-            var oldSnapshot = entity;
+            // 2️⃣ Take a safe snapshot for audit logging
+            var oldSnapshot = new
+            {
+                entity.Id,
+                entity.CompanyName,
+                entity.FromDate,
+                entity.ToDate,
+                entity.RoleId,
+                entity.DesignationId,
+                entity.Salary,
+                entity.FunctionalArea,
+                entity.Location,
+                entity.Others,
+                entity.StatusId,
+                entity.ReasonId,
+                entity.EditedBy,
+                entity.EditedAt
+            };
 
+            // 3️⃣ Update entity fields
             entity.CompanyName = dto.CompanyName;
             entity.FromDate = dto.FromDate;
             entity.ToDate = dto.ToDate;
@@ -217,22 +239,50 @@ namespace HRMS_Application.Services.UserManagement
             entity.EditedBy = userId;
             entity.EditedAt = DateTime.UtcNow;
 
+            // 4️⃣ Set status to Pending
+            var pendingStatus = await _context.Statuses
+                .FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct)
+                ?? throw new Exception("Pending status not found.");
+
+            entity.StatusId = pendingStatus.StatusId;
+
+            // 5️⃣ Save updated entity
             await _repo.UpdateAsync(entity, ct);
 
+            // 6️⃣ Log audit entry safely
             var reasonId = await _auditRepo.AddAsync(
                 nameof(PreviousEmployment),
                 entity.Id.ToString(),
                 oldSnapshot,
-                entity,
-              dto.ReasonToEdit ?? "Previous Employment Updated",
+                new
+                {
+                    entity.Id,
+                    entity.CompanyName,
+                    entity.FromDate,
+                    entity.ToDate,
+                    entity.RoleId,
+                    entity.DesignationId,
+                    entity.Salary,
+                    entity.FunctionalArea,
+                    entity.Location,
+                    entity.Others,
+                    entity.StatusId,
+                    entity.ReasonId,
+                    entity.EditedBy,
+                    entity.EditedAt
+                },
+                dto.ReasonToEdit ?? "Previous Employment Updated",
                 userId,
-                ct);
+                ct
+            );
 
+            // 7️⃣ Update ReasonId after logging
             entity.ReasonId = reasonId;
             await _repo.UpdateAsync(entity, ct);
 
             return true;
         }
+
 
         public async Task<bool> DeletePreviousEmploymentAsync(int id, int deletedBy, string reasonText, CancellationToken ct = default)
         {

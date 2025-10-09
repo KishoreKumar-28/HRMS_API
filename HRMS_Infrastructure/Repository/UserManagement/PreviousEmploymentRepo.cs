@@ -83,12 +83,13 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
         public async Task UpdateAsync(PreviousEmployment entity, CancellationToken ct)
         {
+           
             _context.PreviousEmployments.Update(entity);
             await _context.SaveChangesAsync(ct);
         }
         public async Task DeleteAsync(EmployeeFamily entity, CancellationToken ct = default)
         {
-            entity.IsActive = false; // 🔹 Soft delete
+            entity.IsActive = false; 
             _context.EmployeeFamilies.Update(entity);
             await _context.SaveChangesAsync(ct);
         }
