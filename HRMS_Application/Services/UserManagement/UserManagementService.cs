@@ -178,7 +178,8 @@ namespace HRMS_Application.Services.UserManagement
                 JoiningDate = u.JoiningDate,
                 ProbationMonths = u.ProbationMonths,
                 EmpTypeId = u.EmpTypeId,
-                EmpTypeName = u.EmpType?.EmpTypeName
+                EmpTypeName = u.EmpType?.EmpTypeName,
+                Gender = u.Gender
             });
 
             return result;
@@ -225,7 +226,8 @@ namespace HRMS_Application.Services.UserManagement
                 ProbationMonths = dto.ProbationMonths,
                 JoiningDate = dto.JoiningDate,
                 IsActive = true,
-                EmpTypeId = dto.EmpTypeId
+                EmpTypeId = dto.EmpTypeId,
+                Gender = dto.Gender
             };
 
             var userId = await _userManagement.AddAsync(user, ct);
@@ -278,6 +280,7 @@ namespace HRMS_Application.Services.UserManagement
             user.ProbationMonths = dto.ProbationMonths;
             user.IsConfirmed = dto.IsConfirmed ?? user.IsConfirmed;
             user.ConfirmedDate = dto.ConfirmedDate;
+            user.Gender = dto.Gender;
 
             user.EditedBy = dto.EditedBy;
             user.EditedAt = DateTime.UtcNow;
@@ -401,7 +404,8 @@ namespace HRMS_Application.Services.UserManagement
                 ReasonName = u.ReasonId.HasValue && reasonDict.TryGetValue(u.ReasonId.Value, out var reasonName) ? reasonName : null,
                 IsActive = u.IsActive,
                 EmpTypeId = u.EmpTypeId,
-                EmpTypeName = u.EmpType?.EmpTypeName
+                EmpTypeName = u.EmpType?.EmpTypeName,
+                Gender = u.Gender
             });
 
             return new PagedResult<UserDto>
@@ -512,7 +516,8 @@ namespace HRMS_Application.Services.UserManagement
                 JoiningDate = u.JoiningDate,
                 ProbationMonths = u.ProbationMonths,
                 EmpTypeId = u.EmpTypeId,
-                EmpTypeName = u.EmpType?.EmpTypeName
+                EmpTypeName = u.EmpType?.EmpTypeName,
+                Gender = u.Gender
             });
 
             return result;
