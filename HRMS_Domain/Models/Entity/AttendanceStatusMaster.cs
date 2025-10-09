@@ -11,10 +11,6 @@ public partial class AttendanceStatusMaster
 
     public string StatusName { get; set; } = null!;
 
-    public bool IsCountedAsPresent { get; set; }
-
-    public bool IsDeductible { get; set; }
-
     public bool IsActive { get; set; }
 
     public int CreatedBy { get; set; }

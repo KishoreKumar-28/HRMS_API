@@ -1,7 +1,7 @@
 ﻿using HRMS_Domain.Context;
 using HRMS_Domain.Models.Entity;
-using HRMS_Infrastructure.Interfaces.Attendance;
 using HRMS_Infrastructure.Interfaces.Audit;
+using HRMS_Infrastructure.Interfaces.Attendance;
 using Microsoft.EntityFrameworkCore;
 
 namespace HRMS_Infrastructure.Repository.Attendance
@@ -9,104 +9,94 @@ namespace HRMS_Infrastructure.Repository.Attendance
     public sealed class RegTypeRepository : IRegTypeRepository
     {
         private readonly HRMSDbContext _db;
-        private readonly IAuditRepository _audit;
+        private readonly IAuditRepository _auditRepo;
 
-        public RegTypeRepository(HRMSDbContext db, IAuditRepository audit)
+        public RegTypeRepository(HRMSDbContext db, IAuditRepository auditRepo)
         {
             _db = db;
-            _audit = audit;
+            _auditRepo = auditRepo;
         }
 
         public async Task<IReadOnlyList<RegularizationTypeMaster>> ListAsync(bool? isActive, string? q, CancellationToken ct = default)
         {
-            var qry = _db.RegularizationTypeMasters.AsNoTracking().AsQueryable();
-
-            if (isActive is not null)
-                qry = qry.Where(x => x.IsActive == isActive);
-
+            var query = _db.RegularizationTypeMasters.AsNoTracking();
+            if (isActive is not null) query = query.Where(x => x.IsActive == isActive);
             if (!string.IsNullOrWhiteSpace(q))
-            {
-                var term = q.Trim();
-                qry = qry.Where(x =>
-                    EF.Functions.ILike(x.RegularizationTypeCode, $"%{term}%") ||
-                    EF.Functions.ILike(x.RegularizationTypeName, $"%{term}%"));
-            }
-
-            return await qry.OrderBy(x => x.RegularizationTypeId).ToListAsync(ct);
+                query = query.Where(x => EF.Functions.ILike(x.RegularizationTypeName, $"%{q.Trim()}%"));
+            return await query.OrderBy(x => x.RegularizationTypeName).ToListAsync(ct);
         }
 
         public Task<RegularizationTypeMaster?> GetAsync(int id, CancellationToken ct = default)
-            => _db.RegularizationTypeMasters.AsNoTracking()
-                .FirstOrDefaultAsync(x => x.RegularizationTypeId == id, ct);
+            => _db.RegularizationTypeMasters.AsNoTracking().FirstOrDefaultAsync(x => x.RegularizationTypeId == id, ct);
 
-        public async Task<bool> ExistsByCodeOrNameAsync(string code, string name, int? excludeId = null, CancellationToken ct = default)
+        public async Task<bool> ExistsByNameAsync(string name, int? excludeId = null, CancellationToken ct = default)
         {
-            code = code.Trim().ToUpperInvariant();
-            name = name.Trim().ToUpperInvariant();
-
-            return await _db.RegularizationTypeMasters
-                .AsNoTracking()
-                .AnyAsync(x =>
-                    x.IsActive &&
-                    (x.RegularizationTypeCode.ToUpper() == code || x.RegularizationTypeName.ToUpper() == name) &&
-                    (!excludeId.HasValue || x.RegularizationTypeId != excludeId.Value),
-                    ct);
+            var upper = name.Trim().ToUpperInvariant();
+            return await _db.RegularizationTypeMasters.AsNoTracking()
+                .AnyAsync(x => x.IsActive && x.RegularizationTypeName.ToUpper() == upper &&
+                               (!excludeId.HasValue || x.RegularizationTypeId != excludeId), ct);
         }
 
-        public async Task<RegularizationTypeMaster> CreateAsync(RegularizationTypeMaster entity, string reason, int userId, CancellationToken ct = default)
+        public async Task<RegularizationTypeMaster> CreateAsync(RegularizationTypeMaster entity, string reason, int createdBy, CancellationToken ct = default)
         {
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
-
-            _db.RegularizationTypeMasters.Add(entity);
-            await _db.SaveChangesAsync(ct);
-
-            await _audit.AddAsync("RegularizationTypeMaster", entity.RegularizationTypeId.ToString(),
-                null, entity, $"[CREATE] {reason.Trim()}", userId, ct);
-
-            await tx.CommitAsync(ct);
-            return entity;
+            using var tx = await _db.Database.BeginTransactionAsync(ct);
+            try
+            {
+                _db.RegularizationTypeMasters.Add(entity);
+                await _db.SaveChangesAsync(ct);
+                await _auditRepo.AddAsync("RegularizationTypeMaster", entity.RegularizationTypeId.ToString(), null, entity, reason, createdBy, ct);
+                await tx.CommitAsync(ct);
+                return entity;
+            }
+            catch { await tx.RollbackAsync(ct); throw; }
         }
 
-        public async Task<RegularizationTypeMaster> UpdateAsync(RegularizationTypeMaster oldEntity, RegularizationTypeMaster newEntity, string reason, int userId, CancellationToken ct = default)
+        public async Task<RegularizationTypeMaster> UpdateAsync(RegularizationTypeMaster entity, object oldSnapshot, string reason, int editedBy, CancellationToken ct = default)
         {
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
-
-            _db.RegularizationTypeMasters.Update(newEntity);
-            await _db.SaveChangesAsync(ct);
-
-            await _audit.AddAsync("RegularizationTypeMaster", newEntity.RegularizationTypeId.ToString(),
-                oldEntity, newEntity, $"[UPDATE] {reason.Trim()}", userId, ct);
-
-            await tx.CommitAsync(ct);
-            return newEntity;
+            using var tx = await _db.Database.BeginTransactionAsync(ct);
+            try
+            {
+                _db.RegularizationTypeMasters.Update(entity);
+                await _db.SaveChangesAsync(ct);
+                await _auditRepo.AddAsync("RegularizationTypeMaster", entity.RegularizationTypeId.ToString(), oldSnapshot, entity, reason, editedBy, ct);
+                await tx.CommitAsync(ct);
+                return entity;
+            }
+            catch { await tx.RollbackAsync(ct); throw; }
         }
 
-        public async Task ActivateAsync(RegularizationTypeMaster oldEntity, RegularizationTypeMaster newEntity, string reason, int userId, CancellationToken ct = default)
+        public async Task ActivateAsync(int id, bool active, string reason, int editedBy, CancellationToken ct = default)
         {
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
-
-            _db.RegularizationTypeMasters.Update(newEntity);
-            await _db.SaveChangesAsync(ct);
-
-            await _audit.AddAsync("RegularizationTypeMaster", newEntity.RegularizationTypeId.ToString(),
-                oldEntity, new { newEntity.RegularizationTypeId, newEntity.IsActive },
-                $"[ACTIVATE] {reason.Trim()}", userId, ct);
-
-            await tx.CommitAsync(ct);
+            using var tx = await _db.Database.BeginTransactionAsync(ct);
+            try
+            {
+                var e = await _db.RegularizationTypeMasters.FindAsync(new object[] { id }, ct)
+                    ?? throw new InvalidOperationException("Record not found.");
+                var old = new { e.IsActive };
+                e.IsActive = active;
+                e.EditedBy = editedBy;
+                e.EditedAt = DateTime.UtcNow;
+                await _db.SaveChangesAsync(ct);
+                await _auditRepo.AddAsync("RegularizationTypeMaster", e.RegularizationTypeId.ToString(), old, e, reason, editedBy, ct);
+                await tx.CommitAsync(ct);
+            }
+            catch { await tx.RollbackAsync(ct); throw; }
         }
 
-        public async Task DeleteAsync(RegularizationTypeMaster oldEntity, RegularizationTypeMaster newEntity, string reason, int userId, CancellationToken ct = default)
+        public async Task DeleteAsync(int id, string reason, int editedBy, CancellationToken ct = default)
         {
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
-
-            _db.RegularizationTypeMasters.Update(newEntity);
-            await _db.SaveChangesAsync(ct);
-
-            await _audit.AddAsync("RegularizationTypeMaster", newEntity.RegularizationTypeId.ToString(),
-                oldEntity, new { newEntity.RegularizationTypeId, newEntity.IsActive },
-                $"[DELETE] {reason.Trim()}", userId, ct);
-
-            await tx.CommitAsync(ct);
+            using var tx = await _db.Database.BeginTransactionAsync(ct);
+            try
+            {
+                var e = await _db.RegularizationTypeMasters.FindAsync(new object[] { id }, ct)
+                    ?? throw new InvalidOperationException("Record not found.");
+                var old = new { e.RegularizationTypeCode, e.RegularizationTypeName, e.IsActive };
+                _db.RegularizationTypeMasters.Remove(e);
+                await _db.SaveChangesAsync(ct);
+                await _auditRepo.AddAsync("RegularizationTypeMaster", id.ToString(), old, null, reason, editedBy, ct);
+                await tx.CommitAsync(ct);
+            }
+            catch { await tx.RollbackAsync(ct); throw; }
         }
     }
 }

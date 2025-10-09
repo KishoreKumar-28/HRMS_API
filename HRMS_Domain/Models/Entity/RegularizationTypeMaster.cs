@@ -11,8 +11,6 @@ public partial class RegularizationTypeMaster
 
     public string RegularizationTypeName { get; set; } = null!;
 
-    public bool RequiresManagerApproval { get; set; }
-
     public bool IsActive { get; set; }
 
     public int CreatedBy { get; set; }
@@ -22,8 +20,6 @@ public partial class RegularizationTypeMaster
     public int? EditedBy { get; set; }
 
     public DateTime? EditedAt { get; set; }
-
-    public bool RequiresHrapproval { get; set; }
 
     public virtual ICollection<AttendanceRegularization> AttendanceRegularizations { get; set; } = new List<AttendanceRegularization>();
 

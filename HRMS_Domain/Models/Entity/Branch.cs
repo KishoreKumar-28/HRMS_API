@@ -49,15 +49,15 @@ public partial class Branch
 
     public virtual ICollection<PasswordResetToken> PasswordResetTokens { get; set; } = new List<PasswordResetToken>();
 
-    public virtual ICollection<ReAllocationAllowane> ReAllocationAllowanes { get; set; } = new List<ReAllocationAllowane>();
-
     public virtual ICollection<ReimbursementApproval> ReimbursementApprovals { get; set; } = new List<ReimbursementApproval>();
 
     public virtual ICollection<ReimbursementMaster> ReimbursementMasters { get; set; } = new List<ReimbursementMaster>();
 
     public virtual ICollection<Reimbursement> Reimbursements { get; set; } = new List<Reimbursement>();
 
-    public virtual ICollection<ShiftAllowane> ShiftAllowanes { get; set; } = new List<ShiftAllowane>();
+    public virtual ICollection<RelocationAllowance> RelocationAllowances { get; set; } = new List<RelocationAllowance>();
+
+    public virtual ICollection<ShiftAllowance> ShiftAllowances { get; set; } = new List<ShiftAllowance>();
 
     public virtual ICollection<User> Users { get; set; } = new List<User>();
 }

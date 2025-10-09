@@ -9,6 +9,10 @@ public partial class LeaveType
 
     public string LeaveTypeName { get; set; } = null!;
 
+    public string ShortCode { get; set; } = null!;
+
+    public bool IsPaidLeave { get; set; }
+
     public bool IsActive { get; set; }
 
     public int CreatedBy { get; set; }
@@ -22,6 +26,8 @@ public partial class LeaveType
     public long? AuditId { get; set; }
 
     public virtual AuditLog? Audit { get; set; }
+
+    public virtual ICollection<LeaveEntitlement> LeaveEntitlements { get; set; } = new List<LeaveEntitlement>();
 
     public virtual ICollection<LeavePolicy> LeavePolicies { get; set; } = new List<LeavePolicy>();
 

@@ -1,7 +1,7 @@
 ﻿using HRMS_Domain.Context;
 using HRMS_Domain.Models.Entity;
-using HRMS_Infrastructure.Interfaces.Attendance;
 using HRMS_Infrastructure.Interfaces.Audit;
+using HRMS_Infrastructure.Interfaces.Attendance;
 using Microsoft.EntityFrameworkCore;
 
 namespace HRMS_Infrastructure.Repository.Attendance
@@ -9,28 +9,23 @@ namespace HRMS_Infrastructure.Repository.Attendance
     public sealed class AttendanceStatusRepository : IAttendanceStatusRepository
     {
         private readonly HRMSDbContext _db;
-        private readonly IAuditRepository _audit;
+        private readonly IAuditRepository _auditRepo;
 
-        public AttendanceStatusRepository(HRMSDbContext db, IAuditRepository audit)
+        public AttendanceStatusRepository(HRMSDbContext db, IAuditRepository auditRepo)
         {
             _db = db;
-            _audit = audit;
+            _auditRepo = auditRepo;
         }
 
         public async Task<IReadOnlyList<AttendanceStatusMaster>> ListAsync(bool? isActive, string? q, CancellationToken ct = default)
         {
-            var query = _db.AttendanceStatusMasters.AsNoTracking().AsQueryable();
+            var query = _db.AttendanceStatusMasters.AsNoTracking();
 
             if (isActive is not null)
                 query = query.Where(x => x.IsActive == isActive);
 
             if (!string.IsNullOrWhiteSpace(q))
-            {
-                var term = q.Trim();
-                query = query.Where(x =>
-                    EF.Functions.ILike(x.StatusCode, $"%{term}%") ||
-                    EF.Functions.ILike(x.StatusName, $"%{term}%"));
-            }
+                query = query.Where(x => EF.Functions.ILike(x.StatusName, $"%{q.Trim()}%"));
 
             return await query.OrderBy(x => x.StatusName).ToListAsync(ct);
         }
@@ -38,68 +33,107 @@ namespace HRMS_Infrastructure.Repository.Attendance
         public Task<AttendanceStatusMaster?> GetAsync(int id, CancellationToken ct = default)
             => _db.AttendanceStatusMasters.AsNoTracking().FirstOrDefaultAsync(x => x.StatusId == id, ct);
 
-        public async Task<bool> ExistsByCodeOrNameAsync(string code, string name, int? excludeId = null, CancellationToken ct = default)
+        public async Task<bool> ExistsByNameAsync(string name, int? excludeId = null, CancellationToken ct = default)
         {
-            code = code.Trim().ToUpperInvariant();
-            name = name.Trim().ToUpperInvariant();
-
+            var upper = name.Trim().ToUpperInvariant();
             return await _db.AttendanceStatusMasters
                 .AsNoTracking()
-                .AnyAsync(x =>
-                    x.IsActive &&
-                    (x.StatusCode.ToUpper() == code || x.StatusName.ToUpper() == name) &&
-                    (!excludeId.HasValue || x.StatusId != excludeId.Value),
-                    ct);
+                .AnyAsync(x => x.IsActive && x.StatusName.ToUpper() == upper &&
+                               (!excludeId.HasValue || x.StatusId != excludeId), ct);
         }
 
-        public async Task<AttendanceStatusMaster> CreateAsync(AttendanceStatusMaster entity, string reason, int userId, CancellationToken ct = default)
+        public async Task<AttendanceStatusMaster> CreateAsync(
+            AttendanceStatusMaster entity,
+            string reasonText, int createdBy,
+            CancellationToken ct = default)
         {
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
+            using var tx = await _db.Database.BeginTransactionAsync(ct);
+            try
+            {
+                _db.AttendanceStatusMasters.Add(entity);
+                await _db.SaveChangesAsync(ct);
 
-            _db.AttendanceStatusMasters.Add(entity);
-            await _db.SaveChangesAsync(ct);
+                await _auditRepo.AddAsync("AttendanceStatusMaster", entity.StatusId.ToString(), null, entity, reasonText, createdBy, ct);
+                await tx.CommitAsync(ct);
 
-            await _audit.AddAsync("AttendanceStatusMaster", entity.StatusId.ToString(), null, entity, $"[CREATE] {reason.Trim()}", userId, ct);
-            await tx.CommitAsync(ct);
-            return entity;
+                return entity;
+            }
+            catch
+            {
+                await tx.RollbackAsync(ct);
+                throw;
+            }
         }
 
-        public async Task<AttendanceStatusMaster> UpdateAsync(AttendanceStatusMaster oldEntity, AttendanceStatusMaster newEntity, string reason, int userId, CancellationToken ct = default)
+        public async Task<AttendanceStatusMaster> UpdateAsync(
+            AttendanceStatusMaster entity, object oldSnapshot,
+            string reasonText, int editedBy, CancellationToken ct = default)
         {
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
+            using var tx = await _db.Database.BeginTransactionAsync(ct);
+            try
+            {
+                _db.AttendanceStatusMasters.Update(entity);
+                await _db.SaveChangesAsync(ct);
 
-            _db.AttendanceStatusMasters.Update(newEntity);
-            await _db.SaveChangesAsync(ct);
+                await _auditRepo.AddAsync("AttendanceStatusMaster", entity.StatusId.ToString(), oldSnapshot, entity, reasonText, editedBy, ct);
+                await tx.CommitAsync(ct);
 
-            await _audit.AddAsync("AttendanceStatusMaster", newEntity.StatusId.ToString(), oldEntity, newEntity, $"[UPDATE] {reason.Trim()}", userId, ct);
-            await tx.CommitAsync(ct);
-            return newEntity;
+                return entity;
+            }
+            catch
+            {
+                await tx.RollbackAsync(ct);
+                throw;
+            }
         }
 
-        public async Task ActivateAsync(AttendanceStatusMaster oldEntity, AttendanceStatusMaster newEntity, string reason, int userId, CancellationToken ct = default)
+        public async Task ActivateAsync(int id, bool active, string reasonText, int editedBy, CancellationToken ct = default)
         {
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
+            using var tx = await _db.Database.BeginTransactionAsync(ct);
+            try
+            {
+                var e = await _db.AttendanceStatusMasters.FindAsync(new object[] { id }, ct)
+                    ?? throw new InvalidOperationException("Record not found.");
 
-            _db.AttendanceStatusMasters.Update(newEntity);
-            await _db.SaveChangesAsync(ct);
+                var old = new { e.IsActive };
 
-            await _audit.AddAsync("AttendanceStatusMaster", newEntity.StatusId.ToString(), oldEntity,
-                new { newEntity.StatusId, newEntity.IsActive }, $"[ACTIVATE] {reason.Trim()}", userId, ct);
+                e.IsActive = active;
+                e.EditedBy = editedBy;
+                e.EditedAt = DateTime.UtcNow;
 
-            await tx.CommitAsync(ct);
+                await _db.SaveChangesAsync(ct);
+                await _auditRepo.AddAsync("AttendanceStatusMaster", e.StatusId.ToString(), old, e, reasonText, editedBy, ct);
+
+                await tx.CommitAsync(ct);
+            }
+            catch
+            {
+                await tx.RollbackAsync(ct);
+                throw;
+            }
         }
 
-        public async Task DeleteAsync(AttendanceStatusMaster oldEntity, AttendanceStatusMaster newEntity, string reason, int userId, CancellationToken ct = default)
+        public async Task DeleteAsync(int id, string reasonText, int editedBy, CancellationToken ct = default)
         {
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
+            using var tx = await _db.Database.BeginTransactionAsync(ct);
+            try
+            {
+                var e = await _db.AttendanceStatusMasters.FindAsync(new object[] { id }, ct)
+                    ?? throw new InvalidOperationException("Record not found.");
 
-            _db.AttendanceStatusMasters.Update(newEntity);
-            await _db.SaveChangesAsync(ct);
+                var old = new { e.StatusCode, e.StatusName, e.IsActive };
 
-            await _audit.AddAsync("AttendanceStatusMaster", newEntity.StatusId.ToString(), oldEntity,
-                new { newEntity.StatusId, newEntity.IsActive }, $"[DELETE] {reason.Trim()}", userId, ct);
+                _db.AttendanceStatusMasters.Remove(e);
+                await _db.SaveChangesAsync(ct);
 
-            await tx.CommitAsync(ct);
+                await _auditRepo.AddAsync("AttendanceStatusMaster", id.ToString(), old, null, reasonText, editedBy, ct);
+                await tx.CommitAsync(ct);
+            }
+            catch
+            {
+                await tx.RollbackAsync(ct);
+                throw;
+            }
         }
     }
 }

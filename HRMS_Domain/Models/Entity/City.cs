@@ -21,6 +21,8 @@ public partial class City
 
     public long? ReasonId { get; set; }
 
+    public short? StateId { get; set; }
+
     public virtual ICollection<BranchAddress> BranchAddresses { get; set; } = new List<BranchAddress>();
 
     public virtual ICollection<ContactAddress> ContactAddressCities { get; set; } = new List<ContactAddress>();
@@ -30,4 +32,6 @@ public partial class City
     public virtual User CreatedByNavigation { get; set; } = null!;
 
     public virtual User? EditedByNavigation { get; set; }
+
+    public virtual State? State { get; set; }
 }
