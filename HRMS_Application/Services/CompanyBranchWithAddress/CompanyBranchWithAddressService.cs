@@ -214,7 +214,6 @@ namespace HRMS_Application.Services.CompanyBranchWithAddress
 
         #endregion
 
-
         #region 📦 GET BRANCHES
         public async Task<PagedResult<BranchGetDto>> GetBranchesAsync(
             Guid? companyId = null,

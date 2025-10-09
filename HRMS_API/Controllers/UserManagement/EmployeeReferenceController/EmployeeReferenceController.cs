@@ -49,18 +49,19 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeReferenceController
                 return Unauthorized("Invalid user information in token.");
             }
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
+            
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
+            {
+                await _service.AddEmployeeReference(dto, userId, cancellationToken);
+            }
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
             {
                 if (dto.UserId == userId)
                 {
                     await _service.AddEmployeeReference(dto, userId, cancellationToken);
                 }
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
-            {
-                await _service.AddEmployeeReference(dto, userId, cancellationToken);
-            }
-            
+
             return StatusCode(StatusCodes.Status201Created);
         }
 
@@ -85,18 +86,19 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeReferenceController
                 return Unauthorized("Invalid user information in token.");
             }
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
+            
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
+            {
+                await _service.UpdateEmployeeReference(dto, userId, cancellationToken);
+            }
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
             {
                 if (dto.UserId == userId)
                 {
                     await _service.UpdateEmployeeReference(dto, userId, cancellationToken);
                 }
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
-            {
-                await _service.UpdateEmployeeReference(dto, userId, cancellationToken);
-            }
-            
+
             return Ok();
         }
 
