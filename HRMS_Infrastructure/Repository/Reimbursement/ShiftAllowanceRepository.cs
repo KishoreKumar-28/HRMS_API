@@ -20,12 +20,34 @@ namespace HRMS_Infrastructure.Repositories.Reimbursement
                 .FirstOrDefaultAsync(x => x.ShiftAllowancesId == id, cancellationToken);
         }
 
-        public async Task<IEnumerable<ShiftAllowance>> GetAllAsync(Guid companyId, CancellationToken cancellationToken = default)
+        public async Task<(IEnumerable<ShiftAllowance> Items, int TotalCount)> GetAllAsync(
+     Guid companyId,
+     string? searchTerm,
+     int pageNumber,
+     int pageSize,
+     CancellationToken cancellationToken = default)
         {
-            return await _context.ShiftAllowances
-                .Where(x => x.CompanyId == companyId)
+            var query = _context.ShiftAllowances.Where(x => x.CompanyId == companyId);
+
+            if (!string.IsNullOrWhiteSpace(searchTerm))
+            {
+                string lowerSearch = searchTerm.ToLower();
+                query = query.Where(x =>
+                    x.Description.ToLower().Contains(lowerSearch) ||
+                    x.Period.ToLower().Contains(lowerSearch));
+            }
+
+            int totalCount = await query.CountAsync(cancellationToken);
+
+            var items = await query
+                .OrderByDescending(x => x.Date) 
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
                 .ToListAsync(cancellationToken);
+
+            return (items, totalCount);
         }
+
 
         public async Task<int> CreateAsync(ShiftAllowance entity, CancellationToken cancellationToken = default)
         {

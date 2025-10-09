@@ -48,8 +48,22 @@ namespace HRMS_API.Controllers.Reimbursement
         }
 
         [HttpGet("get-all")]
-        public async Task<IActionResult> GetAll(CancellationToken cancellationToken) =>
-            Ok(await _service.GetAllAsync(_user.CompanyId(), cancellationToken));
+        public async Task<IActionResult> GetAll(
+      [FromQuery] ReimbursementQueryParameters queryParams,
+      CancellationToken cancellationToken)
+        {
+            var (items, totalCount) = await _service.GetAllAsync(_user.CompanyId(), queryParams, cancellationToken);
+
+            return Ok(new
+            {
+                TotalCount = totalCount,
+                PageNumber = queryParams.PageNumber,
+                PageSize = queryParams.PageSize,
+                Data = items
+            });
+        }
+
+
 
         [HttpDelete("delete/{id}")]
         public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
@@ -65,32 +79,27 @@ namespace HRMS_API.Controllers.Reimbursement
         public async Task<IActionResult> Approve(int id, CancellationToken cancellationToken)
         {
             var userId = _user.UserIdInt();
+            var currentStatusId = await _service.GetCurrentStatusIdAsync(id, cancellationToken);
+
+            var statusPendingManager = await _service.GetStatusIdByNameAsync("PendingDeptHead", cancellationToken);
+            var statusPendingHR = await _service.GetStatusIdByNameAsync("PendingHR", cancellationToken);
+            var statusPendingFinance = await _service.GetStatusIdByNameAsync("PendingFinance", cancellationToken);
 
             var hasManagerPermission = await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsManager, cancellationToken);
-            if (!hasManagerPermission)
-            {
-                throw new SecurityException("You do not have permission to approve reimbursements as Manager.");
-            }
-
             var hasHRPermission = await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsHR, cancellationToken);
-            if (!hasHRPermission)
-            {
-                throw new SecurityException("You do not have permission to approve reimbursements as HR.");
-            }
-
             var hasFinancePermission = await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsFinance, cancellationToken);
-            if (!hasFinancePermission)
-            {
-                throw new SecurityException("You do not have permission to approve reimbursements as Finance.");
-            }
 
-            if (hasManagerPermission || hasHRPermission || hasFinancePermission)
-            {
-                await _service.ApproveAsync(id, userId, cancellationToken);
-                return Ok(new { Message = "Approved successfully." });
-            }
+            if (currentStatusId == statusPendingManager && !hasManagerPermission)
+                return Forbid("You do not have Manager approval rights.");
 
-            throw new SecurityException("You do not have permission to approve reimbursements.");
+            if (currentStatusId == statusPendingHR && !hasHRPermission)
+                return Forbid("You do not have HR approval rights.");
+
+            if (currentStatusId == statusPendingFinance && !hasFinancePermission)
+                return Forbid("You do not have Finance approval rights.");
+
+            await _service.ApproveAsync(id, userId, cancellationToken);
+            return Ok(new { Message = "Approved successfully." });
         }
 
         [HttpPost("reject/{id}")]

@@ -23,7 +23,10 @@ public interface ILocalConveyanceService
     /// <summary>
     /// Gets all reimbursements for a company.
     /// </summary>
-    Task<IEnumerable<LocalConveyanceDto>> GetAllAsync(Guid companyId, CancellationToken cancellationToken = default);
+    Task<(IEnumerable<LocalConveyanceDto> Items, int TotalCount)> GetAllAsync(
+        Guid companyId,
+        LocalConveyanceQueryParameters queryParams,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes a reimbursement.

@@ -20,12 +20,15 @@ namespace HRMS_Application.Services.Reimbursement
         public async Task<int> CreateAsync(RelocationAllowanceDto dto, int createdBy, Guid companyId, short branchId, CancellationToken cancellationToken = default)
         {
             if (dto == null) throw new ArgumentNullException(nameof(dto));
-            if (dto.Amount <= 0) throw new ArgumentException("Amount must be greater than zero.");
+            if (dto.Amount <= 0 || dto.Amount > 25000)
+            {
+                throw new ArgumentException("Amount must be greater than zero and less than or equal to 25,000.");
+            }
+
             if (string.IsNullOrWhiteSpace(dto.BillNo)) throw new ArgumentException("Bill number is required.");
             if (string.IsNullOrWhiteSpace(dto.DocumentUrl)) throw new ArgumentException("Document URL is required.");
             if (string.IsNullOrWhiteSpace(dto.Description)) throw new ArgumentException("Description is required.");
 
-            // initial status, e.g. "PendingDeptHead"
             int statusId = await _repository.GetStatusIdByNameAsync("PendingDeptHead", cancellationToken);
 
             var entity = new RelocationAllowance
@@ -46,7 +49,6 @@ namespace HRMS_Application.Services.Reimbursement
 
             var id = await _repository.CreateAsync(entity, cancellationToken);
 
-            // Optionally send email to reporting manager
             var creator = await _repository.GetUserByIdAsync(createdBy, cancellationToken);
             if (creator?.ReportingTo != null)
             {
@@ -108,9 +110,15 @@ namespace HRMS_Application.Services.Reimbursement
             };
         }
 
-        public async Task<IEnumerable<RelocationAllowanceDto>> GetAllAsync(Guid companyId, CancellationToken cancellationToken = default)
+        public async Task<(IEnumerable<RelocationAllowanceDto> Items, int TotalCount)> GetAllAsync(
+            Guid companyId,
+            string? searchBillNo,
+            int pageNumber,
+            int pageSize,
+            CancellationToken cancellationToken = default)
         {
-            var entities = await _repository.GetAllAsync(companyId, cancellationToken);
+            var (entities, totalCount) = await _repository.GetAllAsync(companyId, searchBillNo, pageNumber, pageSize, cancellationToken);
+
             var statusIds = entities.Select(e => e.StatusId).Distinct();
             var financeStatusIds = entities.Where(e => e.FinanceStatusId.HasValue).Select(e => e.FinanceStatusId!.Value).Distinct();
 
@@ -121,7 +129,7 @@ namespace HRMS_Application.Services.Reimbursement
                 dict[sid] = await _repository.GetStatusNameByIdAsync(sid, cancellationToken);
             }
 
-            return entities.Select(e => new RelocationAllowanceDto
+            var dtos = entities.Select(e => new RelocationAllowanceDto
             {
                 RelocationAllowancesId = e.RelocationAllowancesId,
                 Amount = e.Amount,
@@ -135,6 +143,8 @@ namespace HRMS_Application.Services.Reimbursement
                     ? dict[e.FinanceStatusId.Value]
                     : null
             });
+
+            return (dtos, totalCount);
         }
 
         public async Task DeleteAsync(int id, Guid companyId, int userId, CancellationToken cancellationToken = default)

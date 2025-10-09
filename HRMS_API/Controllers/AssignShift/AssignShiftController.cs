@@ -1,13 +1,11 @@
 ﻿using HRMS_Application.Interfaces.AssignShiftUser;
 using HRMS_Domain.Models.DTOs.AssignShift;
 using HRMS_Domain.Utilities.JWT;
-using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Configuration;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
-using OfficeOpenXml;
 using System.Security;
 
 namespace HRMS_API.Controllers.AssignShiftController
@@ -50,24 +48,8 @@ namespace HRMS_API.Controllers.AssignShiftController
             if (dto.FromDate > dto.ToDate)
                 return BadRequest("FromDate must be earlier than or equal to ToDate.");
 
-            try
-            {
-                await _service.AddAssignShift(dto, userId, cancellationToken);
-                return StatusCode(StatusCodes.Status201Created, new { message = "Shifts assigned successfully." });
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest(ex.Message);
-            }
-            catch (InvalidOperationException ex)
-            {
-                return Conflict(ex.Message);
-            }
-            catch (Exception ex)
-            {
-                AppLogger.Error("[AssignShift/Add] Unexpected error", ex);
-                return StatusCode(StatusCodes.Status500InternalServerError, "Error while assigning shift.");
-            }
+            await _service.AddAssignShift(dto, userId, cancellationToken);
+            return StatusCode(StatusCodes.Status201Created, new { message = "Shifts assigned successfully." });
         }
 
         [HttpPut]
@@ -80,25 +62,12 @@ namespace HRMS_API.Controllers.AssignShiftController
             if (dto == null || dto.UserId <= 0 || dto.ShiftId <= 0 || dto.ShiftDate == default)
                 return BadRequest("Invalid input.");
 
-            // Permission check
             if (!await _user.HasPermissionAsync(userId, _permissions.UserManagement.ManageHr, cancellationToken))
                 throw new SecurityException("You do not have permission to update shifts.");
 
-            try
-            {
-                dto.ShiftDate = dto.ShiftDate.ToUniversalTime();
-                await _service.UpdateAssignShift(dto, userId, cancellationToken);
-                return Ok(new { message = "Shift updated successfully." });
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(new { message = ex.Message });
-            }
-            catch (Exception ex)
-            {
-                AppLogger.Error("[AssignShift/Update] Unexpected error", ex);
-                return StatusCode(StatusCodes.Status500InternalServerError, "Error updating shift.");
-            }
+            dto.ShiftDate = dto.ShiftDate.ToUniversalTime();
+            await _service.UpdateAssignShift(dto, userId, cancellationToken);
+            return Ok(new { message = "Shift updated successfully." });
         }
 
         [HttpGet]
@@ -111,22 +80,13 @@ namespace HRMS_API.Controllers.AssignShiftController
             if (!await _user.HasPermissionAsync(userId, _permissions.UserManagement.ViewUsers, cancellationToken))
                 throw new SecurityException("You do not have permission to view assigned shifts.");
 
-            try
+            var data = await _service.GetAssignShifts(assignShiftId, cancellationToken);
+            return Ok(new
             {
-                var data = await _service.GetAssignShifts(assignShiftId, cancellationToken);
-
-                return Ok(new
-                {
-                    Success = true,
-                    Message = data.Any() ? "Records retrieved successfully." : "No records found.",
-                    Data = data
-                });
-            }
-            catch (Exception ex)
-            {
-                AppLogger.Error("[AssignShift/Get] Unexpected error", ex);
-                return StatusCode(StatusCodes.Status500InternalServerError, "Error fetching data.");
-            }
+                Success = true,
+                Message = data.Any() ? "Records retrieved successfully." : "No records found.",
+                Data = data
+            });
         }
 
         [HttpDelete]
@@ -139,20 +99,11 @@ namespace HRMS_API.Controllers.AssignShiftController
             if (userId <= 0)
                 return Unauthorized("Invalid user.");
 
-            // Permission check
             if (!await _user.HasPermissionAsync(userId, _permissions.UserManagement.ManageHr, cancellationToken))
                 throw new SecurityException("You do not have permission to delete shifts.");
 
-            try
-            {
-                await _service.DeleteAssignShift(assignShiftId, userId, cancellationToken);
-                return NoContent();
-            }
-            catch (Exception ex)
-            {
-                AppLogger.Error("[AssignShift/Delete] Unexpected error", ex);
-                return StatusCode(StatusCodes.Status500InternalServerError, "Error deleting shift.");
-            }
+            await _service.DeleteAssignShift(assignShiftId, userId, cancellationToken);
+            return NoContent();
         }
 
         [HttpPost("upload-excel")]
@@ -175,6 +126,5 @@ namespace HRMS_API.Controllers.AssignShiftController
                 message = "Shifts imported successfully."
             });
         }
-
     }
 }
