@@ -564,6 +564,140 @@
 #                 IISReset
 #                 Write-Host "Deployment completed successfullyy."
 
+# trigger:
+#   - master
+
+# pool:
+#   vmImage: 'windows-latest'
+
+# variables:
+#   buildConfiguration: 'Release'
+#   dotnetVersion: '9.0.x'
+#   deployPath: 'C:\inetpub\wwwroot\HRMS\API'   # IIS deployment path
+
+# stages:
+# - stage: Build
+#   displayName: 'Build and Publish API'
+#   jobs:
+#   - job: Build
+#     displayName: 'Build and Publish API'
+#     steps:
+#     # 🧩 Step 1: Checkout code
+#     - checkout: self
+
+#     # 🧩 Step 2: Install .NET SDK
+#     - task: UseDotNet@2
+#       displayName: 'Install .NET 9 SDK'
+#       inputs:
+#         packageType: 'sdk'
+#         version: '$(dotnetVersion)'
+
+#     # 🧩 Step 3: Debug — list repo structure (optional)
+#     - script: dir $(System.DefaultWorkingDirectory) /s /b
+#       displayName: 'List repository structure for debug'
+
+#     # 🧩 Step 4: Restore dependencies
+#     - task: DotNetCoreCLI@2
+#       displayName: 'Restore API Dependencies'
+#       inputs:
+#         command: 'restore'
+#         projects: '**/*.csproj'     # ✅ Auto-detect project path
+
+#     # 🧩 Step 5: Build
+#     - task: DotNetCoreCLI@2
+#       displayName: 'Build API'
+#       inputs:
+#         command: 'build'
+#         projects: '**/*.csproj'
+#         arguments: '--configuration $(buildConfiguration)'
+
+#     # 🧩 Step 6: Publish
+#     - task: DotNetCoreCLI@2
+#       displayName: 'Publish API'
+#       inputs:
+#         command: 'publish'
+#         projects: '**/*.csproj'
+#         arguments: '--configuration $(buildConfiguration) --output $(Build.ArtifactStagingDirectory)/publish'
+
+#     # 🧩 Step 7: Create ZIP
+#     - task: PowerShell@2
+#       displayName: 'Create ZIP of Published API'
+#       inputs:
+#         targetType: 'inline'
+#         script: |
+#           $publishPath = "$(Build.ArtifactStagingDirectory)/publish"
+#           $zipPath = "$(Build.ArtifactStagingDirectory)/API.zip"
+#           Write-Host "Creating ZIP $zipPath from $publishPath"
+#           if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
+#           Compress-Archive -Path "$publishPath/*" -DestinationPath $zipPath
+
+#     # 🧩 Step 8: Publish artifact
+#     - task: PublishBuildArtifacts@1
+#       displayName: 'Publish Build Artifact'
+#       inputs:
+#         pathToPublish: '$(Build.ArtifactStagingDirectory)/API.zip'
+#         artifactName: 'drop'
+
+
+# - stage: Deploy
+#   displayName: 'Deploy API to IIS'
+#   dependsOn: Build
+#   jobs:
+#   - deployment: DeployToVM
+#     displayName: 'Deploy API to Windows VM'
+#     environment:
+#       name: 'HRMS_Dev'
+#       resourceName: 'KTPL'
+#       resourceType: 'virtualMachine'
+#     strategy:
+#       runOnce:
+#         deploy:
+#           steps:
+#           # 🧩 Step 1: Download Artifact
+#           - task: DownloadBuildArtifacts@0
+#             displayName: 'Download Build Artifacts'
+#             inputs:
+#               buildType: 'current'
+#               artifactName: 'drop'
+#               downloadPath: '$(Pipeline.Workspace)'
+
+#           # 🧩 Step 2: Deploy to IIS Folder
+#           - task: PowerShell@2
+#             displayName: 'Deploy API to IIS'
+#             inputs:
+#               targetType: 'inline'
+#               script: |
+#                 $zipFile = "$(Pipeline.Workspace)/drop/API.zip"
+#                 $deployFolder = "$(deployPath)"
+
+#                 if (!(Test-Path $zipFile)) {
+#                   Write-Host "❌ ERROR: ZIP file not found!"
+#                   exit 1
+#                 }
+
+#                 Write-Host "🔴 Stopping IIS..."
+#                 Stop-Service -Name W3SVC -Force
+
+#                 if (Test-Path $deployFolder) {
+#                   Write-Host "🧹 Cleaning old files..."
+#                   Remove-Item -Recurse -Force "$deployFolder\*"
+#                 } else {
+#                   Write-Host "📁 Creating deployment folder..."
+#                   New-Item -ItemType Directory -Path $deployFolder -Force
+#                 }
+
+#                 Write-Host "📦 Extracting API package..."
+#                 Add-Type -AssemblyName System.IO.Compression.FileSystem
+#                 [System.IO.Compression.ZipFile]::ExtractToDirectory($zipFile, $deployFolder)
+
+#                 Write-Host "✅ Files deployed to $deployFolder:"
+#                 Get-ChildItem -Path $deployFolder -Recurse | Select-Object FullName
+
+#                 Write-Host "🟢 Restarting IIS..."
+#                 IISReset
+
+#                 Write-Host "✅ Deployment completed successfully!"
+
 trigger:
   - master
 
@@ -582,28 +716,28 @@ stages:
   - job: Build
     displayName: 'Build and Publish API'
     steps:
-    # 🧩 Step 1: Checkout code
+    # 🧩 Checkout
     - checkout: self
 
-    # 🧩 Step 2: Install .NET SDK
+    # 🧩 Install .NET SDK
     - task: UseDotNet@2
       displayName: 'Install .NET 9 SDK'
       inputs:
         packageType: 'sdk'
         version: '$(dotnetVersion)'
 
-    # 🧩 Step 3: Debug — list repo structure (optional)
+    # 🧩 Debug - show repo structure
     - script: dir $(System.DefaultWorkingDirectory) /s /b
       displayName: 'List repository structure for debug'
 
-    # 🧩 Step 4: Restore dependencies
+    # 🧩 Restore dependencies
     - task: DotNetCoreCLI@2
       displayName: 'Restore API Dependencies'
       inputs:
         command: 'restore'
-        projects: '**/*.csproj'     # ✅ Auto-detect project path
+        projects: '**/*.csproj'     # ✅ Auto-detects project file
 
-    # 🧩 Step 5: Build
+    # 🧩 Build API
     - task: DotNetCoreCLI@2
       displayName: 'Build API'
       inputs:
@@ -611,7 +745,7 @@ stages:
         projects: '**/*.csproj'
         arguments: '--configuration $(buildConfiguration)'
 
-    # 🧩 Step 6: Publish
+    # 🧩 Publish API
     - task: DotNetCoreCLI@2
       displayName: 'Publish API'
       inputs:
@@ -619,7 +753,7 @@ stages:
         projects: '**/*.csproj'
         arguments: '--configuration $(buildConfiguration) --output $(Build.ArtifactStagingDirectory)/publish'
 
-    # 🧩 Step 7: Create ZIP
+    # 🧩 Create ZIP
     - task: PowerShell@2
       displayName: 'Create ZIP of Published API'
       inputs:
@@ -630,8 +764,9 @@ stages:
           Write-Host "Creating ZIP $zipPath from $publishPath"
           if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
           Compress-Archive -Path "$publishPath/*" -DestinationPath $zipPath
+          Write-Host "✅ API.zip created successfully."
 
-    # 🧩 Step 8: Publish artifact
+    # 🧩 Publish build artifact
     - task: PublishBuildArtifacts@1
       displayName: 'Publish Build Artifact'
       inputs:
@@ -639,6 +774,9 @@ stages:
         artifactName: 'drop'
 
 
+# -----------------------------
+# 🚀 DEPLOY STAGE
+# -----------------------------
 - stage: Deploy
   displayName: 'Deploy API to IIS'
   dependsOn: Build
@@ -653,7 +791,7 @@ stages:
       runOnce:
         deploy:
           steps:
-          # 🧩 Step 1: Download Artifact
+          # 🧩 Download artifact
           - task: DownloadBuildArtifacts@0
             displayName: 'Download Build Artifacts'
             inputs:
@@ -661,25 +799,27 @@ stages:
               artifactName: 'drop'
               downloadPath: '$(Pipeline.Workspace)'
 
-          # 🧩 Step 2: Deploy to IIS Folder
+          # 🧩 Deploy to IIS
           - task: PowerShell@2
             displayName: 'Deploy API to IIS'
+            env:
+              DEPLOY_PATH: $(deployPath)
             inputs:
               targetType: 'inline'
               script: |
                 $zipFile = "$(Pipeline.Workspace)/drop/API.zip"
-                $deployFolder = "$(deployPath)"
+                $deployFolder = $env:DEPLOY_PATH
 
                 if (!(Test-Path $zipFile)) {
                   Write-Host "❌ ERROR: ZIP file not found!"
                   exit 1
                 }
 
-                Write-Host "🔴 Stopping IIS..."
+                Write-Host "🔴 Stopping IIS service..."
                 Stop-Service -Name W3SVC -Force
 
                 if (Test-Path $deployFolder) {
-                  Write-Host "🧹 Cleaning old files..."
+                  Write-Host "🧹 Cleaning old deployment..."
                   Remove-Item -Recurse -Force "$deployFolder\*"
                 } else {
                   Write-Host "📁 Creating deployment folder..."
@@ -690,7 +830,7 @@ stages:
                 Add-Type -AssemblyName System.IO.Compression.FileSystem
                 [System.IO.Compression.ZipFile]::ExtractToDirectory($zipFile, $deployFolder)
 
-                Write-Host "✅ Files deployed to $deployFolder:"
+                Write-Host "✅ Files deployed to $($deployFolder)"
                 Get-ChildItem -Path $deployFolder -Recurse | Select-Object FullName
 
                 Write-Host "🟢 Restarting IIS..."
