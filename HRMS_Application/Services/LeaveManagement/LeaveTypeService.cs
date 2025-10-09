@@ -29,6 +29,10 @@ namespace HRMS_Application.Services.LeaveManagement
         {
             ArgumentNullException.ThrowIfNull(leaveTypeDto);
 
+            // Sanitize the leavetype name and short code
+            leaveTypeDto.LeaveTypeName = leaveTypeDto.LeaveTypeName.Trim();
+            leaveTypeDto.ShortCode = leaveTypeDto.ShortCode.Trim().ToUpper();
+
             var leaveTypes = await _leaveTypeRepository.GetAllLeaveTypesAsync();
 
             bool isNameDuplicate = leaveTypes.Any(x => x.LeaveTypeName.Equals(leaveTypeDto.LeaveTypeName, StringComparison.OrdinalIgnoreCase));
@@ -84,10 +88,26 @@ namespace HRMS_Application.Services.LeaveManagement
         {
             ArgumentNullException.ThrowIfNull(leaveTypeDto);
 
+            // Sanitize the leavetype name and short code
+            leaveTypeDto.LeaveTypeName = leaveTypeDto.LeaveTypeName.Trim();
+            leaveTypeDto.ShortCode = leaveTypeDto.ShortCode.Trim().ToUpper();
+
             var leaveTypes = await _leaveTypeRepository.GetAllLeaveTypesAsync();
 
-            bool isNameDuplicate = leaveTypes.Any(x => x.LeaveTypeName.Equals(leaveTypeDto.LeaveTypeName, StringComparison.OrdinalIgnoreCase));
-            bool isShortCodeDuplicate = leaveTypes.Any(x => x.ShortCode.Equals(leaveTypeDto.ShortCode, StringComparison.OrdinalIgnoreCase));
+            // Get existing leave type
+            var existingLeaveType = await _leaveTypeRepository.GetLeaveTypeAsync(leaveTypeDto.LeaveTypeId);
+            if (existingLeaveType == null)
+                throw new ArgumentException($"Leave type with ID {leaveTypeDto.LeaveTypeId} not found.");
+
+            // Only check for duplicates if the value has changed
+            bool isNameDuplicate = !string.Equals(existingLeaveType.LeaveTypeName, leaveTypeDto.LeaveTypeName, StringComparison.OrdinalIgnoreCase) &&
+                                  leaveTypes.Any(x => x.LeaveTypeId != leaveTypeDto.LeaveTypeId &&
+                                             string.Equals(x.LeaveTypeName, leaveTypeDto.LeaveTypeName, StringComparison.OrdinalIgnoreCase));
+
+            bool isShortCodeDuplicate = !string.Equals(existingLeaveType.ShortCode, leaveTypeDto.ShortCode, StringComparison.OrdinalIgnoreCase) &&
+                                       leaveTypes.Any(x => x.LeaveTypeId != leaveTypeDto.LeaveTypeId &&
+                                                  string.Equals(x.ShortCode, leaveTypeDto.ShortCode, StringComparison.OrdinalIgnoreCase));
+
 
             if (isNameDuplicate)
                 throw new ArgumentException("Leave type name already exists.");
