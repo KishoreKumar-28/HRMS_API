@@ -98,11 +98,25 @@ namespace HRMS_Application.Services.Reimbursement
 
         public async Task<MobileBillReimbursementDto?> GetByIdAsync(int id, Guid companyId, CancellationToken cancellationToken = default)
         {
-            var entity = await _repository.GetByIdAsync(id, cancellationToken);
-            if (entity == null || entity.CompanyId != companyId)
-                return null;
 
-            return MapToDto(entity);
+            var entity = await _repository.GetByIdAsync(id, cancellationToken);
+            if (entity == null) return null;
+
+            var statusName = await _repository.GetStatusNameByIdAsync(entity.StatusId, cancellationToken);
+
+            return new MobileBillReimbursementDto
+            {
+                MobileBillReimbursementId = entity.MobileBillReimbursementId,
+                Amount = entity.Amount,
+                BillDate = (DateOnly)entity.BillDate,
+                BillNo = entity.BillNo,
+                DocumentUrl = entity.DocumentUrl!,
+                Description = entity.Description!,
+                ApprovalStatus = statusName,
+                FinanceStatus = entity.FinanceStatusId.HasValue
+                    ? await _repository.GetStatusNameByIdAsync(entity.FinanceStatusId.Value, cancellationToken)
+                    : null
+            };
         }
 
         public async Task<IEnumerable<MobileBillReimbursementDto>> GetAllAsync(Guid companyId, CancellationToken cancellationToken = default)
@@ -280,24 +294,77 @@ namespace HRMS_Application.Services.Reimbursement
             await _repository.UpdateAsync(entity, cancellationToken);
         }
 
-        public async Task<IEnumerable<MobileBillReimbursementDto>> GetPendingReimbursementsAsync(int userId, CancellationToken cancellationToken = default)
+        public async Task<IEnumerable<MobileBillReimbursementDto>> GetPendingReimbursementsAsync(int userId, string statusName, CancellationToken cancellationToken = default)
         {
-            int statusId = await _repository.GetStatusIdByNameAsync("PendingDeptHead", cancellationToken);
+            int statusId = await _repository.GetStatusIdByNameAsync(statusName, cancellationToken);
             var list = await _repository.GetPendingByStatusAsync(statusId, cancellationToken);
             var userList = list.Where(r => r.UserId == userId);
 
-            return userList.Select(MapToDto);
+            var result = new List<MobileBillReimbursementDto>();
+            foreach (var e in userList)
+            {
+                result.Add(new MobileBillReimbursementDto
+                {
+                    MobileBillReimbursementId = e.MobileBillReimbursementId,
+                    Amount = e.Amount,
+                    BillDate = (DateOnly)e.BillDate,
+                    BillPeriod = (DateOnly)e.BillPeriod,
+                    BillNo = e.BillNo,
+                    DocumentUrl = e.DocumentUrl!,
+                    Description = e.Description!,
+                    ApprovalStatus = await _repository.GetStatusNameByIdAsync(e.StatusId, cancellationToken),
+                    FinanceStatus = e.FinanceStatusId.HasValue
+                        ? await _repository.GetStatusNameByIdAsync(e.FinanceStatusId.Value, cancellationToken)
+                        : null
+                });
+            }
+
+            return result;
         }
 
-        private static MobileBillReimbursementDto MapToDto(MobileBillReimbursement entity) =>
-            new MobileBillReimbursementDto
+
+        public async Task<int> GetStatusIdByNameAsync(string statusName, CancellationToken cancellationToken = default)
+        {
+            return await _repository.GetStatusIdByNameAsync(statusName, cancellationToken);
+        }
+
+        public async Task<int> GetCurrentStatusIdAsync(int id, CancellationToken cancellationToken = default)
+        {
+            var entity = await _repository.GetByIdAsync(id, cancellationToken);
+            if (entity == null)
+                throw new KeyNotFoundException($"Shift allowance with ID {id} not found.");
+            return entity.StatusId;
+        }
+
+        public async Task UpdateStatusAsync(int id, int newStatusId, int approvedByUserId, CancellationToken cancellationToken = default)
+        {
+            var entity = await _repository.GetByIdAsync(id, cancellationToken);
+            if (entity == null)
+                throw new KeyNotFoundException($"Shift allowance with ID {id} not found.");
+
+            entity.StatusId = newStatusId;
+            entity.EditedAt = DateTime.UtcNow;
+            entity.EditedBy = approvedByUserId;
+
+            var pendingHRId = await _repository.GetStatusIdByNameAsync("PendingHR", cancellationToken);
+            var pendingFinanceId = await _repository.GetStatusIdByNameAsync("PendingFinance", cancellationToken);
+            var closedId = await _repository.GetStatusIdByNameAsync("Closed", cancellationToken);
+
+            if (newStatusId == pendingHRId)
             {
-                Amount = entity.Amount,
-                BillNo = entity.BillNo,
-                BillDate = (DateOnly)entity.BillDate!,
-                BillPeriod = (DateOnly)entity.BillPeriod!,
-                DocumentUrl = entity.DocumentUrl!,
-                Description = entity.Description!
-            };
+                entity.ReportingHeadApprovedBy = approvedByUserId;
+            }
+            else if (newStatusId == pendingFinanceId)
+            {
+                entity.HrmanagerApprovedBy = approvedByUserId;
+            }
+            else if (newStatusId == closedId)
+            {
+                entity.FinanceApprovedBy = approvedByUserId;
+                entity.FinanceStatusId = newStatusId;
+            }
+
+            await _repository.UpdateAsync(entity, cancellationToken);
+        }
     }
 }
