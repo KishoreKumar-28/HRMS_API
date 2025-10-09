@@ -96,7 +96,13 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
             if (dto.UserId <= 0)
                 return BadRequest("UserId in payload must be a valid positive integer.");
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, cancellationToken))
+           
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
+            {
+                await _service.UpdateCoreSkill(dto, userId);
+                return Ok("Core skill updated successfully.");
+            }
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, cancellationToken))
             {
                 if (dto.UserId != userId)
                 {
@@ -108,12 +114,6 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
                 return Ok("Core skill updated successfully.");
             }
 
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
-            {
-                await _service.UpdateCoreSkill(dto, userId);
-                return Ok("Core skill updated successfully.");
-            }
-            
             AppLogger.Warn($"[CoreSkillController] Forbidden update attempt by User={userId}");
             return Forbid("You do not have permission to update core skills.");
         }
