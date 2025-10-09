@@ -2,7 +2,6 @@
 using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Utilities.Data;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
-using Microsoft.AspNetCore.StaticAssets.Infrastructure;
 
 namespace HRMS_Application.Services.LeaveManagement
 {
