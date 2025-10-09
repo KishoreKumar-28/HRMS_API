@@ -85,7 +85,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 var filteredPolicy = policy;
 
                 // Skip if the policy has gender restrictions and doesn't match the employee's gender
-                if (!string.IsNullOrEmpty(policy.Gender) && policy.Gender != employeeDetails.TeamName)
+                if (!string.IsNullOrEmpty(policy.Gender) && policy.Gender != employeeDetails.Gender)
                 {
                     continue;
                 }
