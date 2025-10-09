@@ -1,9 +1,9 @@
-﻿using HRMS_Application.Interfaces.Masters;
-using HRMS_Domain.Context;
+﻿using HRMS_Application.Interfaces.LeaveManagement;
+using HRMS_Application.Interfaces.Masters;
+using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Models.DTOs.Masters;
 using HRMS_Domain.Utilities.Data;
 using HRMS_Infrastructure.Interfaces.Masters;
-using Microsoft.EntityFrameworkCore;
 
 namespace HRMS_Application.Services.Masters
 {
@@ -13,33 +13,34 @@ namespace HRMS_Application.Services.Masters
     public class EmployeeTypeService : IEmployeeTypeService
     {
         private readonly IEmployeeTypeRepository _repository;
-        private readonly HRMSDbContext _context;
+        private readonly IUserManagementService _userManagementService;
+        private readonly ILeavePolicyService _leavePolicyService;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="EmployeeTypeService"/> class.
         /// </summary>
         /// <param name="repository">Repository for employee type data access.</param>
-        /// <param name="context">Database context for additional data queries.</param>
         /// <exception cref="ArgumentNullException">Thrown when any dependency is null.</exception>
-        public EmployeeTypeService(IEmployeeTypeRepository repository, HRMSDbContext context)
+        public EmployeeTypeService(IEmployeeTypeRepository repository, IUserManagementService userManagementService, ILeavePolicyService leavePolicyService)
         {
             _repository = repository ?? throw new ArgumentNullException(nameof(repository));
-            _context = context ?? throw new ArgumentNullException(nameof(context));
+            _userManagementService = userManagementService ?? throw new ArgumentNullException(nameof(userManagementService));
+            _leavePolicyService = leavePolicyService ?? throw new ArgumentNullException(nameof(leavePolicyService));
         }
 
         /// <inheritdoc />
         public async Task<EmployeeTypeDto> CreateEmployeeTypeAsync(EmployeeTypeDto employeeTypeDto)
         {
             ArgumentNullException.ThrowIfNull(employeeTypeDto);
-            
+
             DataHelper.SanitizeEmployeeTypeDto(employeeTypeDto);
-            
+
             if (string.IsNullOrWhiteSpace(employeeTypeDto.EmpTypeName))
                 throw new ArgumentException("Employee type name cannot be empty or whitespace.", nameof(employeeTypeDto));
 
             var existing = await _repository.GetAllEmployeeTypesAsync();
             bool isNameDuplicate = existing.Any(x => x.EmpTypeName.Equals(employeeTypeDto.EmpTypeName, StringComparison.OrdinalIgnoreCase));
-            
+
             if (isNameDuplicate)
                 throw new ArgumentException("Employee type name already exists.");
 
@@ -56,10 +57,27 @@ namespace HRMS_Application.Services.Masters
             if (employeeTypeId <= 0)
                 throw new ArgumentException("Employee type ID must be provided.", nameof(employeeTypeId));
 
-            // Check if employee type is in use
-            var isInUseByUsers = await _context.Users.AnyAsync(u => u.EmpTypeId == employeeTypeId);
-            var isInUseByLeavePolicy = await _context.LeavePolicies.AnyAsync(lp => lp.EmpTypeId == employeeTypeId);
-            
+            // Check if employee type is in use by users
+            var usersWithEmpType = await _userManagementService.GetUserListAsync(
+                userId: null,
+                userName: null,
+                departmentId: null,
+                teamId: null,
+                reportingToId: null,
+                IsActive: true,
+                ct: default);
+
+            bool isInUseByUsers = usersWithEmpType.Any(u => u.EmpTypeId == employeeTypeId);
+
+            // Check for leave policies using this employee type
+            var leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(
+                companyId: null,
+                branchId: null,
+                empTypeId: employeeTypeId,
+                leaveTypeId: null);
+
+            bool isInUseByLeavePolicy = leavePolicies.Any();
+
             if (isInUseByUsers || isInUseByLeavePolicy)
                 throw new InvalidOperationException("Cannot delete employee type that is currently in use.");
 
@@ -87,9 +105,9 @@ namespace HRMS_Application.Services.Masters
         public async Task<EmployeeTypeDto> UpdateEmployeeTypeAsync(EmployeeTypeDto employeeTypeDto)
         {
             ArgumentNullException.ThrowIfNull(employeeTypeDto);
-            
+
             DataHelper.SanitizeEmployeeTypeDto(employeeTypeDto);
-            
+
             if (string.IsNullOrWhiteSpace(employeeTypeDto.EmpTypeName))
                 throw new ArgumentException("Employee type name cannot be empty or whitespace.", nameof(employeeTypeDto));
 
@@ -97,7 +115,7 @@ namespace HRMS_Application.Services.Masters
             var existingEmployeeType = await _repository.GetEmployeeTypeAsync(employeeTypeDto.EmpTypeId);
             if (existingEmployeeType == null)
                 throw new ArgumentException($"Employee type with ID {employeeTypeDto.EmpTypeId} not found.");
-                
+
             // Only check for duplicates if the value has changed
             var employeeTypes = await _repository.GetAllEmployeeTypesAsync();
             bool isNameDuplicate = !string.Equals(existingEmployeeType.EmpTypeName, employeeTypeDto.EmpTypeName, StringComparison.OrdinalIgnoreCase) &&
