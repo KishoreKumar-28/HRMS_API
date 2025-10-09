@@ -31,6 +31,12 @@ namespace HRMS_Application.Services.UserManagement.EmployeeBankInfoService
             if (dto == null)
                 throw new ArgumentNullException(nameof(dto));
 
+            dto.BankAccountName = dto.BankAccountName?.Trim();
+            dto.BranchName = dto.BranchName?.Trim();
+            dto.BankAccountNo = dto.BankAccountNo?.Trim();
+            dto.Ifsccode = dto.Ifsccode?.Trim();
+            dto.AccountName = dto.AccountName?.Trim();
+
             if (string.IsNullOrWhiteSpace(dto.BankAccountName))
                 throw new ValidationException("Bank account name is required.");
 

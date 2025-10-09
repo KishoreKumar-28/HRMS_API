@@ -84,9 +84,9 @@ namespace HRMS_Application.Services.CompanyBranchWithAddress
 
         #region ✏️ UPDATE BRANCH AND ADDRESS (Conditional Null Mapping)
         public async Task UpdateBranchWithAddressAsync(
-            BranchAddressDto addressDto,
-            int userId,
-            CancellationToken ct = default)
+    BranchAddressDto addressDto,
+    int userId,
+    CancellationToken ct = default)
         {
             if (addressDto == null)
                 throw new ArgumentNullException(nameof(addressDto), "BranchAddressDto cannot be null.");
@@ -101,8 +101,30 @@ namespace HRMS_Application.Services.CompanyBranchWithAddress
             var existingAddress = await _repository.GetAddressByBranchIdAsync(addressDto.BranchId, ct)
                 ?? throw new KeyNotFoundException("Branch address not found.");
 
-            // Keep snapshot before update for audit
-            var oldValue = new { existingBranch, existingAddress };
+            // Keep snapshot before update for audit (only serializable data)
+            var oldValue = new
+            {
+                Branch = new
+                {
+                    existingBranch.BranchId,
+                    existingBranch.BranchName,
+                    existingBranch.EditedBy,
+                    existingBranch.EditedAt
+                },
+                Address = new
+                {
+                    existingAddress.BranchAddressId,
+                    existingAddress.FlatNo,
+                    existingAddress.BlockName,
+                    existingAddress.Address,
+                    existingAddress.CityId,
+                    existingAddress.StateId,
+                    existingAddress.CountryId,
+                    existingAddress.Pincode,
+                    existingAddress.EditedBy,
+                    existingAddress.EditedAt
+                }
+            };
 
             // Update Branch (if FE passed new values)
             if (!string.IsNullOrWhiteSpace(addressDto.BranchName))
@@ -130,8 +152,32 @@ namespace HRMS_Application.Services.CompanyBranchWithAddress
             // Transaction-safe save (rollback if failure)
             await _repository.AddOrUpdateBranchWithAddressAsync(existingBranch, existingAddress, ct);
 
+            // Prepare new values for audit (only serializable data)
+            var newValue = new
+            {
+                Branch = new
+                {
+                    existingBranch.BranchId,
+                    existingBranch.BranchName,
+                    existingBranch.EditedBy,
+                    existingBranch.EditedAt
+                },
+                Address = new
+                {
+                    existingAddress.BranchAddressId,
+                    existingAddress.FlatNo,
+                    existingAddress.BlockName,
+                    existingAddress.Address,
+                    existingAddress.CityId,
+                    existingAddress.StateId,
+                    existingAddress.CountryId,
+                    existingAddress.Pincode,
+                    existingAddress.EditedBy,
+                    existingAddress.EditedAt
+                }
+            };
+
             // Add audit entry with old/new comparison
-            var newValue = new { existingBranch, existingAddress };
             await _audit.AddAsync(
                 TableConstants.Branch,
                 addressDto.BranchId.ToString(),
@@ -141,6 +187,7 @@ namespace HRMS_Application.Services.CompanyBranchWithAddress
                 userId
             );
         }
+
         #endregion
 
 
@@ -148,11 +195,12 @@ namespace HRMS_Application.Services.CompanyBranchWithAddress
         public async Task<PagedResult<BranchGetDto>> GetBranchesAsync(
             Guid? companyId = null,
             short? branchId = null,
+            string? searchTerm = null,
             int pageNo = 1,
             int pageSize = 10,
             CancellationToken ct = default)
         {
-            var (branches, totalCount) = await _repository.GetBranchesAsync(companyId, branchId, pageNo, pageSize, ct);
+            var (branches, totalCount) = await _repository.GetBranchesAsync(companyId, branchId, searchTerm, pageNo, pageSize, ct);
 
             var result = branches.Select(b => new BranchGetDto
             {

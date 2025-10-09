@@ -35,11 +35,12 @@ namespace HRMS_API.Controllers.CompanyBranchController
         public async Task<IActionResult> Get(
             [FromQuery] Guid? companyId,
             [FromQuery] short? branchId,
+            [FromQuery] string? searchTerm = null,
             int pageNo = 1,
             int pageSize = 10,
             CancellationToken cancellationToken = default)
         {
-            var branches = await _service.GetBranchesAsync(companyId, branchId, pageNo, pageSize, cancellationToken);
+            var branches = await _service.GetBranchesAsync(companyId, branchId, searchTerm, pageNo, pageSize, cancellationToken);
 
             if (branches == null || !branches.Items.Any())
             {
