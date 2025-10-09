@@ -236,16 +236,21 @@ namespace HRMS_Application.Services.LeaveManagement
             if (leavePolicy == null || leavePolicy.YearlyLeaveLimit <= 0)
                 return LeaveValidationResult.Invalid("Leave type not applicable.");
 
-            // 4. Verify the employee has sufficient leave balance for the requested leave type.
-            IEnumerable<LeaveEntitlementDto>? leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId, leaveTypeId: leaveTypeId);
-            LeaveEntitlementDto? leaveEntitlement = leaveEntitlements?.FirstOrDefault(le => le.LeaveTypeId == leaveTypeId && le.Year == DateTime.UtcNow.Year) ?? new();
-            var totalAllocated = leaveEntitlement.TotalAllocated;
-            var totalUsed = leaveEntitlement.TotalUsed;
+            // 4. Check if the leave entitlement is expiredOn or not active
+            IEnumerable<LeaveEntitlementDto>? leaveEntitlementsForType = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId, leaveTypeId: leaveTypeId);
+            LeaveEntitlementDto? leaveEntitlementForType = leaveEntitlementsForType?.FirstOrDefault(le => le.LeaveTypeId == leaveTypeId && le.Year == DateTime.UtcNow.Year);
+            
+            if (leaveEntitlementForType == null || (leaveEntitlementForType.ExpiresOn.HasValue && leaveEntitlementForType.ExpiresOn.Value < DateTime.UtcNow) || !leaveEntitlementForType.IsActive)
+                return LeaveValidationResult.Invalid("Leave entitlement is expired or inactive.");
+
+            // 5. Verify the employee has sufficient leave balance for the requested leave type.
+            var totalAllocated = leaveEntitlementForType.TotalAllocated;
+            var totalUsed = leaveEntitlementForType.TotalUsed;
             var availableBalance = totalAllocated - totalUsed;
             if (availableBalance < requestedDays)
                 return LeaveValidationResult.Invalid("Insufficient leave balance.");
 
-            // 5. Ensure the leave dates do not overlap with any existing leaves.
+            // 6. Ensure the leave dates do not overlap with any existing leaves.
             IEnumerable<LeaveTransactionDto>? existingLeaves = await _leaveTransactionService.GetLeaveTransactionsByEmployeeIdAsync(empId);
             bool hasOverlap = existingLeaves.Any(leave =>
             {           
