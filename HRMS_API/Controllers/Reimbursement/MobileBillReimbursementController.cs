@@ -53,8 +53,26 @@ namespace HRMS_API.Controllers.Reimbursement
 
         [HttpGet("get-all")]
         [Authorize]
-        public async Task<IActionResult> GetAll(CancellationToken cancellationToken) =>
-            Ok(await _service.GetAllAsync(_user.CompanyId(), cancellationToken));
+        public async Task<IActionResult> GetAll(
+      [FromQuery] string? searchBillNo = null,
+      [FromQuery] int pageNumber = 1,
+      [FromQuery] int pageSize = 10,
+      CancellationToken cancellationToken = default)
+        {
+            var companyId = _user.CompanyId();
+
+            var (items, totalCount) = await _service.GetAllAsync(companyId, searchBillNo, pageNumber, pageSize, cancellationToken);
+
+            Response.Headers.Add("X-Total-Count", totalCount.ToString());
+
+            return Ok(new
+            {
+                Items = items,
+                TotalCount = totalCount,
+                PageNumber = pageNumber,
+                PageSize = pageSize
+            });
+        }
 
         [HttpDelete("delete/{id}")]
         public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)

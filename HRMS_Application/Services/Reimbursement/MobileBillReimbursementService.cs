@@ -3,6 +3,7 @@ using HRMS_Domain.Models.DTOs.Reimbursement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Email;
 using HRMS_Infrastructure.Interfaces.Reimbursement;
+using Microsoft.EntityFrameworkCore;
 using System.Linq;
 
 namespace HRMS_Application.Services.Reimbursement
@@ -119,11 +120,34 @@ namespace HRMS_Application.Services.Reimbursement
             };
         }
 
-        public async Task<IEnumerable<MobileBillReimbursementDto>> GetAllAsync(Guid companyId, CancellationToken cancellationToken = default)
+        public async Task<(IEnumerable<MobileBillReimbursementDto> Items, int TotalCount)> GetAllAsync(
+    Guid companyId,
+    string? searchBillNo = null,
+    int pageNumber = 1,
+    int pageSize = 10,
+    CancellationToken cancellationToken = default)
         {
-            var entities = await _repository.GetAllAsync(companyId, cancellationToken);
+            // Get IQueryable from repository to enable filtering and pagination before query execution
+            var query = _repository.Query()
+                .Where(e => e.CompanyId == companyId);
 
-            
+            // Apply BillNo search filter if provided
+            if (!string.IsNullOrWhiteSpace(searchBillNo))
+            {
+                query = query.Where(e => e.BillNo.Contains(searchBillNo));
+            }
+
+            // Get total count for pagination metadata
+            var totalCount = await query.CountAsync(cancellationToken);
+
+            // Apply ordering, skip and take for pagination
+            var entities = await query
+                .OrderBy(e => e.MobileBillReimbursementId)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(cancellationToken);
+
+            // Prepare distinct status ids for fetching status names
             var allStatusIds = entities.Select(e => e.StatusId).Distinct();
             var allFinanceStatusIds = entities
                 .Where(e => e.FinanceStatusId.HasValue)
@@ -133,7 +157,6 @@ namespace HRMS_Application.Services.Reimbursement
             var uniqueStatusIds = allStatusIds.Concat(allFinanceStatusIds).Distinct();
 
             var statusNameDict = new Dictionary<int, string>();
-
             foreach (var id in uniqueStatusIds)
             {
                 try
@@ -147,7 +170,8 @@ namespace HRMS_Application.Services.Reimbursement
                 }
             }
 
-            return entities.Select(x => new MobileBillReimbursementDto
+            // Map entities to DTOs
+            var result = entities.Select(x => new MobileBillReimbursementDto
             {
                 MobileBillReimbursementId = x.MobileBillReimbursementId,
                 Amount = x.Amount,
@@ -161,7 +185,10 @@ namespace HRMS_Application.Services.Reimbursement
                     ? financeStatus
                     : "Unknown"
             });
+
+            return (result, totalCount);
         }
+
 
 
 
