@@ -3,9 +3,7 @@ using Azure.Storage.Blobs.Models;
 using HRMS_Infrastructure.Interfaces.FileUploadRepository;
 using Microsoft.Extensions.Configuration;
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
+using System.IO;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
@@ -14,20 +12,38 @@ namespace HRMS_Infrastructure.Repository.FileUploadRepository
     public class FileUploadRepository : IFileUploadRepository
     {
         private readonly string _connectionString;
-        private readonly string _containerName;
+
         public FileUploadRepository(IConfiguration configuration)
         {
             _connectionString = configuration["AzureBlob:ConnectionString"]
                                 ?? throw new ArgumentNullException("AzureBlob:ConnectionString not found");
-            _containerName = configuration["AzureBlob:EmployeeAsset"]
-                                ?? throw new ArgumentNullException("AzureBlob:EmployeeAsset not found");
         }
 
-        public async Task<string> UploadBase64File(string base64File, string fileName)
+        /// <summary>
+        /// Uploads a Base64 file to Azure Blob Storage into the specified container
+        /// </summary>
+        /// <param name="base64File">Base64 encoded file string</param>
+        /// <param name="fileName">File name to save as</param>
+        /// <param name="containerName">Blob container name to save file in</param>
+        /// <returns>URL of uploaded blob</returns>
+        public async Task<string> UploadBase64File(string base64File, string fileName, string containerName)
         {
             if (string.IsNullOrWhiteSpace(base64File))
                 throw new ArgumentException("File content is empty.");
 
+            if (string.IsNullOrWhiteSpace(containerName))
+                throw new ArgumentException("Container name is required.");
+
+            // Sanitize container name for Azure Blob Storage
+            containerName = containerName.Trim().ToLowerInvariant();
+            containerName = Regex.Replace(containerName, @"[^a-z0-9-]", "-"); // replace invalid chars
+            containerName = Regex.Replace(containerName, @"-+", "-"); // multiple hyphens → single
+            containerName = containerName.Trim('-'); // remove leading/trailing hyphen
+
+            if (string.IsNullOrEmpty(containerName) || containerName.Length < 3)
+                throw new ArgumentException("Container name is invalid after sanitization.");
+
+            // Extract MIME type from Base64 string
             var match = Regex.Match(base64File, @"^data:(?<mime>.+?);base64,");
             string? mimeType = match.Success ? match.Groups["mime"].Value : null;
 
@@ -43,29 +59,31 @@ namespace HRMS_Infrastructure.Repository.FileUploadRepository
                 throw new ArgumentException("Invalid Base64 string.", ex);
             }
 
+            // Determine MIME type if not provided
             if (string.IsNullOrEmpty(mimeType))
             {
                 mimeType = GetMimeTypeFromBytes(fileBytes);
             }
 
-
+            // Add file extension based on MIME type if missing
             if (!Path.HasExtension(fileName))
-            {                
-                    fileName += mimeType switch
-                    {
-                        "image/png" => ".png",
-                        "image/jpeg" => ".jpg",
-                        "image/gif" => ".gif",
-                        "application/pdf" => ".pdf",
-                        "application/msword" => ".doc",
-                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document" => ".docx",
-                        _ => ".bin"
-                    };                
+            {
+                fileName += mimeType switch
+                {
+                    "image/png" => ".png",
+                    "image/jpeg" => ".jpg",
+                    "image/gif" => ".gif",
+                    "application/pdf" => ".pdf",
+                    "application/msword" => ".doc",
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document" => ".docx",
+                    _ => ".bin"
+                };
             }
 
             var blobServiceClient = new BlobServiceClient(_connectionString);
-            var containerClient = blobServiceClient.GetBlobContainerClient(_containerName);
+            var containerClient = blobServiceClient.GetBlobContainerClient(containerName);
 
+            // Create container if it doesn't exist
             await containerClient.CreateIfNotExistsAsync(PublicAccessType.None);
 
             var blobClient = containerClient.GetBlobClient(fileName);
@@ -81,6 +99,61 @@ namespace HRMS_Infrastructure.Repository.FileUploadRepository
             return blobClient.Uri.ToString();
         }
 
+        #region List All Blobs in Container
+        public async Task<List<string>> GetAllFilesInContainer(string containerName)
+        {
+            if (string.IsNullOrWhiteSpace(containerName))
+                throw new ArgumentException("Container name is required.");
+
+            // Sanitize container name
+            containerName = SanitizeContainerName(containerName);
+
+            var blobServiceClient = new BlobServiceClient(_connectionString);
+            var containerClient = blobServiceClient.GetBlobContainerClient(containerName);
+
+            // Check if container exists
+            if (!await containerClient.ExistsAsync())
+                return new List<string>(); // return empty list if container doesn't exist
+
+            var blobList = new List<string>();
+            await foreach (BlobItem blobItem in containerClient.GetBlobsAsync())
+            {
+                var blobClient = containerClient.GetBlobClient(blobItem.Name);
+                blobList.Add(blobClient.Uri.ToString());
+            }
+
+            return blobList;
+        }
+        #endregion
+
+        #region List All Containers
+        public async Task<List<string>> GetAllContainers()
+        {
+            var blobServiceClient = new BlobServiceClient(_connectionString);
+            var containerList = new List<string>();
+
+            await foreach (var containerItem in blobServiceClient.GetBlobContainersAsync())
+            {
+                containerList.Add(containerItem.Name);
+            }
+
+            return containerList;
+        }
+        #endregion
+
+        #region Helpers
+        private string SanitizeContainerName(string containerName)
+        {
+            containerName = containerName.Trim().ToLowerInvariant();
+            containerName = Regex.Replace(containerName, @"[^a-z0-9-]", "-");
+            containerName = Regex.Replace(containerName, @"-+", "-");
+            containerName = containerName.Trim('-');
+
+            if (string.IsNullOrEmpty(containerName) || containerName.Length < 3)
+                throw new ArgumentException("Container name is invalid after sanitization.");
+
+            return containerName;
+        }
         private string GetContentType(string fileName) =>
             fileName.ToLower() switch
             {
@@ -119,5 +192,7 @@ namespace HRMS_Infrastructure.Repository.FileUploadRepository
 
             return "application/octet-stream";
         }
+
+        #endregion
     }
 }

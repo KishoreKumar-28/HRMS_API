@@ -1,7 +1,7 @@
 ﻿using HRMS_Domain.Context;
 using HRMS_Domain.Models.Entity;
-using HRMS_Infrastructure.Interfaces.Attendance;
 using HRMS_Infrastructure.Interfaces.Audit;
+using HRMS_Infrastructure.Interfaces.Attendance;
 using Microsoft.EntityFrameworkCore;
 
 namespace HRMS_Infrastructure.Repository.Attendance
@@ -9,100 +9,81 @@ namespace HRMS_Infrastructure.Repository.Attendance
     public sealed class AttendanceDeviceRepository : IAttendanceDeviceRepository
     {
         private readonly HRMSDbContext _db;
-        private readonly IAuditRepository _audit;
+        private readonly IAuditRepository _auditRepo;
 
-        public AttendanceDeviceRepository(HRMSDbContext db, IAuditRepository audit)
+        public AttendanceDeviceRepository(HRMSDbContext db, IAuditRepository auditRepo)
         {
             _db = db;
-            _audit = audit;
+            _auditRepo = auditRepo;
         }
 
         public async Task<IReadOnlyList<AttendanceDevice>> ListAsync(bool? isActive, string? q, CancellationToken ct = default)
         {
-            var qry = _db.AttendanceDevices.AsNoTracking().AsQueryable();
-
-            if (isActive is not null)
-                qry = qry.Where(x => x.IsActive == isActive);
-
+            var query = _db.AttendanceDevices.Include(x => x.DeviceType).AsNoTracking();
+            if (isActive is not null) query = query.Where(x => x.IsActive == isActive);
             if (!string.IsNullOrWhiteSpace(q))
-            {
-                var term = q.Trim();
-                qry = qry.Where(x => EF.Functions.ILike(x.DeviceName, $"%{term}%"));
-            }
-
-            return await qry.OrderBy(x => x.DeviceId).ToListAsync(ct);
+                query = query.Where(x => EF.Functions.ILike(x.DeviceName, $"%{q.Trim()}%"));
+            return await query.OrderBy(x => x.DeviceName).ToListAsync(ct);
         }
 
         public Task<AttendanceDevice?> GetAsync(int id, CancellationToken ct = default)
-            => _db.AttendanceDevices.AsNoTracking().FirstOrDefaultAsync(x => x.DeviceId == id, ct);
+            => _db.AttendanceDevices.Include(x => x.DeviceType)
+                .AsNoTracking().FirstOrDefaultAsync(x => x.DeviceId == id, ct);
 
-        public async Task<bool> ExistsByNameAsync(string deviceName, int? excludeId = null, CancellationToken ct = default)
+        public async Task<bool> ExistsByNameAsync(string name, int deviceTypeId, int? excludeId = null, CancellationToken ct = default)
         {
-            deviceName = deviceName.Trim().ToUpperInvariant();
-
-            return await _db.AttendanceDevices
-                .AsNoTracking()
-                .AnyAsync(x =>
-                    x.IsActive &&
-                    x.DeviceName.ToUpper() == deviceName &&
-                    (!excludeId.HasValue || x.DeviceId != excludeId.Value),
-                    ct);
+            var upper = name.Trim().ToUpperInvariant();
+            return await _db.AttendanceDevices.AsNoTracking()
+                .AnyAsync(x => x.IsActive && x.DeviceName.ToUpper() == upper &&
+                               x.DeviceTypeId == deviceTypeId &&
+                               (!excludeId.HasValue || x.DeviceId != excludeId), ct);
         }
 
-        public async Task<AttendanceDevice> CreateAsync(AttendanceDevice entity, string reason, int userId, CancellationToken ct = default)
+        public async Task<AttendanceDevice> CreateAsync(AttendanceDevice entity, string reason, int createdBy, CancellationToken ct = default)
         {
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
-
-            _db.AttendanceDevices.Add(entity);
-            await _db.SaveChangesAsync(ct);
-
-            await _audit.AddAsync("AttendanceDevice", entity.DeviceId.ToString(), null, entity,
-                $"[CREATE] {reason.Trim()}", userId, ct);
-
-            await tx.CommitAsync(ct);
-            return entity;
+            using var tx = await _db.Database.BeginTransactionAsync(ct);
+            try
+            {
+                _db.AttendanceDevices.Add(entity);
+                await _db.SaveChangesAsync(ct);
+                await _auditRepo.AddAsync("AttendanceDevice", entity.DeviceId.ToString(), null, entity, reason, createdBy, ct);
+                await tx.CommitAsync(ct);
+                return entity;
+            }
+            catch { await tx.RollbackAsync(ct); throw; }
         }
 
-        public async Task<AttendanceDevice> UpdateAsync(AttendanceDevice oldEntity, AttendanceDevice newEntity, string reason, int userId, CancellationToken ct = default)
+        public async Task<AttendanceDevice> UpdateAsync(AttendanceDevice entity, object oldSnapshot, string reason, int editedBy, CancellationToken ct = default)
         {
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
-
-            _db.AttendanceDevices.Update(newEntity);
-            await _db.SaveChangesAsync(ct);
-
-            await _audit.AddAsync("AttendanceDevice", newEntity.DeviceId.ToString(),
-                oldEntity, newEntity, $"[UPDATE] {reason.Trim()}", userId, ct);
-
-            await tx.CommitAsync(ct);
-            return newEntity;
+            using var tx = await _db.Database.BeginTransactionAsync(ct);
+            try
+            {
+                _db.AttendanceDevices.Update(entity);
+                await _db.SaveChangesAsync(ct);
+                await _auditRepo.AddAsync("AttendanceDevice", entity.DeviceId.ToString(), oldSnapshot, entity, reason, editedBy, ct);
+                await tx.CommitAsync(ct);
+                return entity;
+            }
+            catch { await tx.RollbackAsync(ct); throw; }
         }
 
-        public async Task ActivateAsync(AttendanceDevice oldEntity, AttendanceDevice newEntity, string reason, int userId, CancellationToken ct = default)
+        public async Task ActivateAsync(int id, bool active, string reason, int editedBy, CancellationToken ct = default)
         {
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
-
-            _db.AttendanceDevices.Update(newEntity);
-            await _db.SaveChangesAsync(ct);
-
-            await _audit.AddAsync("AttendanceDevice", newEntity.DeviceId.ToString(),
-                oldEntity, new { newEntity.DeviceId, newEntity.IsActive },
-                $"[ACTIVATE] {reason.Trim()}", userId, ct);
-
-            await tx.CommitAsync(ct);
+            using var tx = await _db.Database.BeginTransactionAsync(ct);
+            try
+            {
+                var e = await _db.AttendanceDevices.FindAsync(new object[] { id }, ct)
+                    ?? throw new InvalidOperationException("Record not found.");
+                var old = new { e.IsActive };
+                e.IsActive = active;
+                e.EditedBy = editedBy;
+                e.EditedAt = DateTime.UtcNow;
+                await _db.SaveChangesAsync(ct);
+                await _auditRepo.AddAsync("AttendanceDevice", e.DeviceId.ToString(), old, e, reason, editedBy, ct);
+                await tx.CommitAsync(ct);
+            }
+            catch { await tx.RollbackAsync(ct); throw; }
         }
 
-        public async Task DeleteAsync(AttendanceDevice oldEntity, AttendanceDevice newEntity, string reason, int userId, CancellationToken ct = default)
-        {
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
-
-            _db.AttendanceDevices.Update(newEntity);
-            await _db.SaveChangesAsync(ct);
-
-            await _audit.AddAsync("AttendanceDevice", newEntity.DeviceId.ToString(),
-                oldEntity, new { newEntity.DeviceId, newEntity.IsActive },
-                $"[DELETE] {reason.Trim()}", userId, ct);
-
-            await tx.CommitAsync(ct);
-        }
     }
 }

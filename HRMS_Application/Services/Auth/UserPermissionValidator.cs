@@ -11,7 +11,7 @@ using System.Threading.Tasks;
 
 namespace HRMS_Application.Services.Auth
 {
-    public class UserPermissionValidator:IUserPermissionValidator
+    public class UserPermissionValidator : IUserPermissionValidator
     {
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _options;
@@ -28,7 +28,7 @@ namespace HRMS_Application.Services.Auth
     string action,
     CancellationToken ct = default)
         {
-           
+
             if (_user.Roles.Contains("Super Admin"))
                 return;
 
@@ -48,7 +48,7 @@ namespace HRMS_Application.Services.Auth
                 }
                 return;
             }
-      
+
             if (await _user.HasPermissionAsync(currentUserId, _options.UserManagement.ManageUsers))
                 return;
 
@@ -71,5 +71,15 @@ namespace HRMS_Application.Services.Auth
                 $"You do not have permission to access this resource.");
         }
 
+        public async Task<bool> IsSuperAdmin(
+   int currentUserId,
+   CancellationToken ct = default)
+        {
+
+            if (_user.Roles.Contains("Super Admin"))
+                return true;
+            else
+                return false;
+        }
     }
 }

@@ -1,7 +1,7 @@
-﻿using HRMS_Application.Interfaces.Attendance;
+﻿using System.Text.RegularExpressions;
+using HRMS_Application.Interfaces.Attendance;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
-using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Attendance;
 
@@ -10,119 +10,85 @@ namespace HRMS_Application.Services.Attendance
     public sealed class DeviceTypeService : IDeviceTypeService
     {
         private readonly IDeviceTypeRepository _repo;
+        public DeviceTypeService(IDeviceTypeRepository repo) => _repo = repo;
 
-        public DeviceTypeService(IDeviceTypeRepository repo)
+        private static string GenerateCode(string name)
         {
-            _repo = repo;
+            if (string.IsNullOrWhiteSpace(name))
+                throw new ArgumentException("Name is required for code generation.", nameof(name));
+            var clean = Regex.Replace(name.Trim(), @"\s+", "_");
+            return clean.ToUpperInvariant();
         }
 
         public async Task<IReadOnlyList<DeviceTypeOutDto>> ListAsync(bool? isActive, string? q, CancellationToken ct = default)
         {
-            AppLogger.Info($"DeviceTypeService.ListAsync | IsActive={isActive} Query={q}");
             var list = await _repo.ListAsync(isActive, q, ct);
-
-            return list.Select(e =>
-                new DeviceTypeOutDto(e.DeviceTypeId, e.DeviceTypeCode, e.DeviceTypeName, e.IsActive)).ToList();
+            return list.Select(e => new DeviceTypeOutDto(e.DeviceTypeId, e.DeviceTypeCode, e.DeviceTypeName, e.IsActive)).ToList();
         }
 
         public async Task<DeviceTypeOutDto?> GetAsync(int id, CancellationToken ct = default)
         {
             Guard.Positive(id, nameof(id));
-            var entity = await _repo.GetAsync(id, ct);
-            return entity is null ? null :
-                new DeviceTypeOutDto(entity.DeviceTypeId, entity.DeviceTypeCode, entity.DeviceTypeName, entity.IsActive);
+            var e = await _repo.GetAsync(id, ct);
+            return e is null ? null : new DeviceTypeOutDto(e.DeviceTypeId, e.DeviceTypeCode, e.DeviceTypeName, e.IsActive);
         }
 
-        public async Task<DeviceTypeOutDto> CreateAsync(DeviceTypeCreateDto dto, int createdBy, string reasonText, CancellationToken ct = default)
+        public async Task<DeviceTypeOutDto> CreateAsync(DeviceTypeCreateDto dto, int createdBy, string reason, CancellationToken ct = default)
         {
             Guard.NotNull(dto, nameof(dto));
+            Guard.Name(dto.DeviceTypeName);
             Guard.Positive(createdBy, nameof(createdBy));
-            Guard.Reason(reasonText);
-            Guard.Code(dto.DeviceTypeCode, 30, nameof(dto.DeviceTypeCode));
-            Guard.Name(dto.DeviceTypeName, 100, nameof(dto.DeviceTypeName));
+            Guard.Reason(reason);
 
-            var code = dto.DeviceTypeCode.Trim().ToUpperInvariant();
             var name = dto.DeviceTypeName.Trim();
-
-            if (await _repo.ExistsByCodeOrNameAsync(code, name, null, ct))
-                throw new InvalidOperationException("Active record with same DeviceType Code or Name already exists.");
+            var exists = await _repo.ExistsByNameAsync(name, null, ct);
+            Guard.EnsureUnique(exists, "Active record with same Device Type already exists.");
 
             var entity = new DeviceTypeMaster
             {
-                DeviceTypeCode = code,
                 DeviceTypeName = name,
-                IsActive = dto.IsActive,
+                DeviceTypeCode = GenerateCode(name),
                 CreatedBy = createdBy,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
+                IsActive = true
             };
 
-            entity = await _repo.CreateAsync(entity, reasonText, createdBy, ct);
+            entity = await _repo.CreateAsync(entity, reason, createdBy, ct);
             return new DeviceTypeOutDto(entity.DeviceTypeId, entity.DeviceTypeCode, entity.DeviceTypeName, entity.IsActive);
         }
 
-        public async Task<DeviceTypeOutDto> UpdateAsync(int id, DeviceTypeUpdateDto dto, int editedBy, string reasonText, CancellationToken ct = default)
+        public async Task<DeviceTypeOutDto> UpdateAsync(int id, DeviceTypeUpdateDto dto, int editedBy, string reason, CancellationToken ct = default)
         {
             Guard.Positive(id, nameof(id));
             Guard.NotNull(dto, nameof(dto));
+            Guard.Name(dto.DeviceTypeName);
             Guard.Positive(editedBy, nameof(editedBy));
-            Guard.Reason(reasonText);
-            Guard.Name(dto.DeviceTypeName, 100, nameof(dto.DeviceTypeName));
+            Guard.Reason(reason);
+
+            var existing = await _repo.GetAsync(id, ct)
+                ?? throw new InvalidOperationException("Record not found.");
+
+            var oldSnapshot = new { existing.DeviceTypeCode, existing.DeviceTypeName, existing.IsActive };
 
             var name = dto.DeviceTypeName.Trim();
+            var exists = await _repo.ExistsByNameAsync(name, id, ct);
+            Guard.EnsureUnique(exists, "Active record with same Device Type already exists.");
 
-            var entity = await _repo.GetAsync(id, ct) ?? throw new InvalidOperationException("DeviceType not found.");
+            existing.DeviceTypeName = name;
+            existing.DeviceTypeCode = GenerateCode(name);
+            existing.EditedBy = editedBy;
+            existing.EditedAt = DateTime.UtcNow;
 
-            if (await _repo.ExistsByCodeOrNameAsync(entity.DeviceTypeCode, name, id, ct))
-                throw new InvalidOperationException("Active record with same DeviceType Name already exists.");
-
-            var old = new DeviceTypeMaster
-            {
-                DeviceTypeId = entity.DeviceTypeId,
-                DeviceTypeName = entity.DeviceTypeName,
-                IsActive = entity.IsActive
-            };
-
-            entity.DeviceTypeName = name;
-            entity.IsActive = dto.IsActive;
-            entity.EditedBy = editedBy;
-            entity.EditedAt = DateTime.UtcNow;
-
-            entity = await _repo.UpdateAsync(old, entity, reasonText, editedBy, ct);
-            return new DeviceTypeOutDto(entity.DeviceTypeId, entity.DeviceTypeCode, entity.DeviceTypeName, entity.IsActive);
+            existing = await _repo.UpdateAsync(existing, oldSnapshot, reason, editedBy, ct);
+            return new DeviceTypeOutDto(existing.DeviceTypeId, existing.DeviceTypeCode, existing.DeviceTypeName, existing.IsActive);
         }
 
-        public async Task ActivateAsync(int id, bool active, int editedBy, string reasonText, CancellationToken ct = default)
+        public Task ActivateAsync(int id, bool active, int editedBy, string reason, CancellationToken ct = default)
         {
             Guard.Positive(id, nameof(id));
             Guard.Positive(editedBy, nameof(editedBy));
-            Guard.Reason(reasonText);
-
-            var entity = await _repo.GetAsync(id, ct) ?? throw new InvalidOperationException("DeviceType not found.");
-            var old = new DeviceTypeMaster { DeviceTypeId = entity.DeviceTypeId, IsActive = entity.IsActive };
-
-            entity.IsActive = active;
-            entity.EditedBy = editedBy;
-            entity.EditedAt = DateTime.UtcNow;
-
-            await _repo.ActivateAsync(old, entity, reasonText, editedBy, ct);
-        }
-
-        public async Task DeleteAsync(int id, int editedBy, string reasonText, CancellationToken ct = default)
-        {
-            Guard.Positive(id, nameof(id));
-            Guard.Positive(editedBy, nameof(editedBy));
-            Guard.Reason(reasonText);
-
-            var entity = await _repo.GetAsync(id, ct) ?? throw new InvalidOperationException("DeviceType not found.");
-            if (!entity.IsActive) return;
-
-            var old = new DeviceTypeMaster { DeviceTypeId = entity.DeviceTypeId, IsActive = entity.IsActive };
-
-            entity.IsActive = false;
-            entity.EditedBy = editedBy;
-            entity.EditedAt = DateTime.UtcNow;
-
-            await _repo.DeleteAsync(old, entity, reasonText, editedBy, ct);
+            Guard.Reason(reason);
+            return _repo.ActivateAsync(id, active, reason, editedBy, ct);
         }
     }
 }

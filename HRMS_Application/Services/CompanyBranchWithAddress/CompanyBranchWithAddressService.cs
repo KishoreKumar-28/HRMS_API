@@ -70,12 +70,36 @@ namespace HRMS_Application.Services.CompanyBranchWithAddress
             };
 
             await _repository.AddOrUpdateBranchWithAddressAsync(branch, branchAddress, ct);
-
+            var newValue = new
+            {
+                Branch = new
+                {
+                    branch.BranchId,
+                    branch.BranchName,
+                    branch.CreatedBy,
+                    branch.CreatedAt,
+                    branch.IsActive
+                },
+                Address = new
+                {
+                    branchAddress.BranchAddressId,
+                    branchAddress.FlatNo,
+                    branchAddress.BlockName,
+                    branchAddress.Address,
+                    branchAddress.CityId,
+                    branchAddress.StateId,
+                    branchAddress.CountryId,
+                    branchAddress.Pincode,
+                    branchAddress.CreatedBy,
+                    branchAddress.CreatedAt,
+                    branchAddress.IsActive
+                }
+            };
             await _audit.AddAsync(
                 TableConstants.Branch,
                 branch.BranchId.ToString(),
                 null,
-                branch,
+                newValue,
                 "New Branch Created with Address",
                 userId
             );
@@ -275,10 +299,40 @@ namespace HRMS_Application.Services.CompanyBranchWithAddress
 
             await _repository.SoftDeleteBranchAsync(branch, address, ct);
 
+            var oldValue = new
+            {
+                Branch = new
+                {
+                    branch.BranchId,
+                    branch.BranchName,
+                    branch.CreatedBy,
+                    branch.CreatedAt,
+                    branch.EditedBy,
+                    branch.EditedAt,
+                    branch.IsActive
+                },
+                Address = new
+                {
+                    address.BranchAddressId,
+                    address.FlatNo,
+                    address.BlockName,
+                    address.Address,
+                    address.CityId,
+                    address.StateId,
+                    address.CountryId,
+                    address.Pincode,
+                    address.CreatedBy,
+                    address.CreatedAt,
+                    address.EditedBy,
+                    address.EditedAt,
+                    address.IsActive
+                }
+            };
+
             await _audit.AddAsync(
                 TableConstants.Branch,
                 branchId.ToString(),
-                branch,
+                oldValue,
                 null,
                 "Branch & Address Soft Deleted",
                 userId
