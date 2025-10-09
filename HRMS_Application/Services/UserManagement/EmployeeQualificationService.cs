@@ -35,19 +35,23 @@ namespace HRMS_Application.Services.UserManagement
         }
 
         public async Task<PagedResult<EmployeeQualificationDto>> GetEmployeeQualificationsAsync(
-    int loggedInUserId,
-    int? userId = null,
-    int? qualificationId = null,
-    bool? isActive = null,
-    string? searchText = null,
-    int pageNo = 1,
-    int pageSize = 10,
-    CancellationToken ct = default)
+     int loggedInUserId,
+     int? userId = null,
+     int? qualificationId = null,
+     bool? isActive = null,
+     string? searchText = null,
+     int pageNo = 1,
+     int pageSize = 10,
+     Guid? companyId = null,
+     short? branchId = null,
+     CancellationToken ct = default)
         {
             AppLogger.Debug($"[Service] Fetching EmployeeQualifications. LoggedInUserId={loggedInUserId}, " +
-                            $"UserId={userId}, QualificationId={qualificationId}, IsActive={isActive}, " +
-                            $"SearchText={searchText}, PageNo={pageNo}, PageSize={pageSize}");
-            var (entities, totalCount) = await _repo.GetAsync(userId, isActive, pageNo, pageSize, ct);
+                            $"UserId={userId}, CompanyId={companyId}, BranchId={branchId}, QualificationId={qualificationId}, " +
+                            $"IsActive={isActive}, SearchText={searchText}, PageNo={pageNo}, PageSize={pageSize}");
+
+            var (entities, totalCount) = await _repo.GetAsync(
+                userId, isActive, pageNo, pageSize, companyId, branchId, ct);
 
             if (userId.HasValue)
             {
@@ -60,14 +64,12 @@ namespace HRMS_Application.Services.UserManagement
                 totalCount = entities.Count();
             }
 
-            // Filter by qualificationId if provided
             if (qualificationId.HasValue)
             {
                 entities = entities.Where(q => q.QualificationId == qualificationId.Value).ToList();
                 totalCount = entities.Count();
             }
 
-            // Search filter
             if (!string.IsNullOrWhiteSpace(searchText))
             {
                 string lowerSearch = searchText.Trim().ToLower();
@@ -79,9 +81,9 @@ namespace HRMS_Application.Services.UserManagement
                     (q.CreatedByNavigation?.UserName != null && q.CreatedByNavigation.UserName.ToLower().Contains(lowerSearch)) ||
                     (q.EditedByNavigation?.UserName != null && q.EditedByNavigation.UserName.ToLower().Contains(lowerSearch))
                 ).ToList();
-
                 totalCount = entities.Count();
             }
+
             var result = entities.Select(q => new EmployeeQualificationDto
             {
                 QualificationId = q.QualificationId,
@@ -116,6 +118,7 @@ namespace HRMS_Application.Services.UserManagement
                 PageSize = pageSize
             };
         }
+
 
 
         public async Task<bool> CreateEmployeeQualificationAsync(EmployeeQualificationInDto dto, int loggedInUserId, CancellationToken ct = default)
@@ -182,13 +185,34 @@ namespace HRMS_Application.Services.UserManagement
         }
 
 
-        public async Task<bool> UpdateEmployeeQualificationAsync(EmployeeQualificationUpdateDto dto, int userId, CancellationToken ct = default)
+        public async Task<bool> UpdateEmployeeQualificationAsync(
+     EmployeeQualificationUpdateDto dto,
+     int userId,
+     CancellationToken ct = default)
         {
+            // 1️⃣ Fetch existing entity
             var entity = await _repo.GetByIdAsync(dto.QualificationId, ct)
-                         ?? throw new KeyNotFoundException($"Qualification {dto.QualificationId} not found.");
+                ?? throw new KeyNotFoundException($"Qualification {dto.QualificationId} not found.");
 
-            var oldSnapshot = entity;
+            // 2️⃣ Take a snapshot for audit logging (without navigation properties)
+            var oldSnapshot = new
+            {
+                entity.QualificationId,
+                entity.Qualification,
+                entity.Specialization,
+                entity.University,
+                entity.Institute,
+                entity.MediumOfInstruction,
+                entity.YearOfPassing,
+                entity.CourseType,
+                entity.CourseAppraisal,
+                entity.StatusId,
+                entity.ReasonId,
+                entity.EditedBy,
+                entity.EditedAt
+            };
 
+            // 3️⃣ Update entity fields
             entity.Qualification = dto.Qualification;
             entity.Specialization = dto.Specialization;
             entity.University = dto.University;
@@ -200,22 +224,49 @@ namespace HRMS_Application.Services.UserManagement
             entity.EditedBy = userId;
             entity.EditedAt = DateTime.UtcNow;
 
+            // 4️⃣ Set status to Pending
+            var pendingStatus = await _context.Statuses
+                .FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct)
+                ?? throw new Exception("Pending status not found.");
+
+            entity.StatusId = pendingStatus.StatusId;
+
+            // 5️⃣ Save updated entity
             await _repo.UpdateAsync(entity, ct);
 
-
-            var reasonId = await _auditRepository.AddAsync(nameof(EmployeeQualification),
+            // 6️⃣ Log audit entry
+            var reasonId = await _auditRepository.AddAsync(
+                nameof(EmployeeQualification),
                 entity.QualificationId.ToString(),
-                oldValue: null,
-                newValue: entity,
-               dto.ReasonToEdit ?? "Employee Qualification Updated",
+                oldSnapshot,  // safe snapshot
+                new
+                {
+                    entity.QualificationId,
+                    entity.Qualification,
+                    entity.Specialization,
+                    entity.University,
+                    entity.Institute,
+                    entity.MediumOfInstruction,
+                    entity.YearOfPassing,
+                    entity.CourseType,
+                    entity.CourseAppraisal,
+                    entity.StatusId,
+                    entity.ReasonId,
+                    entity.EditedBy,
+                    entity.EditedAt
+                },
+                dto.ReasonToEdit ?? "Employee Qualification Updated",
                 userId,
-                ct);
+                ct
+            );
 
+            // 7️⃣ Update ReasonId after logging
             entity.ReasonId = reasonId;
             await _repo.UpdateAsync(entity, ct);
 
             return true;
         }
+
 
         public async Task<bool> DeleteEmployeeQualificationAsync(int qualificationId, int deletedBy, string reasonText, CancellationToken ct = default)
         {
@@ -341,7 +392,14 @@ namespace HRMS_Application.Services.UserManagement
             var checkListObj = await _masterRepo.GetApproveCheckListByAction("Academy Qualification", ct);
 
             // 3. Query all records (paged, similar to your repo pattern)
-            var (pendingList,count) = await _repo.GetAsync(null, null, 1, 500, ct);
+            var (pendingList, count) = await _repo.GetAsync(
+           userId: null,
+           isActive: null,
+           pageNo: 1,
+           pageSize: 500,
+           companyId: null,   // or pass actual companyId if available
+           branchId: null,    // or pass actual branchId if available
+           ct: ct);
 
             // 4. Filter only Pending and order
             var pendingRecords = pendingList

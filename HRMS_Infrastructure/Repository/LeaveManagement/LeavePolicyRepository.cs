@@ -163,9 +163,9 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
         {
             return await _context.LeavePolicies.Where(lp =>
                         (!companyId.HasValue || lp.CompanyId == companyId) &&
-                        (!branchId.HasValue || lp.BranchId == branchId) &&
                         (!empTypeId.HasValue || lp.EmpTypeId == empTypeId) &&
-                        (!leaveTypeId.HasValue || lp.LeaveTypeId == leaveTypeId))
+                        (!leaveTypeId.HasValue || lp.LeaveTypeId == leaveTypeId) &&
+                        (!branchId.HasValue || lp.BranchId == branchId || lp.BranchId == null))
                         .Select(lt => new LeavePolicyDto
                         {
                             LeavePolicyId = lt.LeavePolicyId,

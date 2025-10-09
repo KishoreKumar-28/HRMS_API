@@ -53,7 +53,12 @@ namespace HRMS_Infrastructure.Repository.UserManagement.CertificationCourseRepos
 
             var status = await _context.Statuses.FirstOrDefaultAsync(s => s.StatusAction == "Pending" && s.IsActive == true, cancellationToken);
 
+            if (status == null)
+                throw new InvalidOperationException("Pending status not found in the database.");
+
             course.StatusId = status.StatusId;
+
+            _context.CertificationCourses.Update(course);
 
             await _context.SaveChangesAsync(cancellationToken);
 
@@ -137,7 +142,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement.CertificationCourseRepos
         }
 
         // HR and own use
-      
+
         public async Task<(IEnumerable<CertificationCourse> Courses, int TotalCount)> GetCertificationCoursesAsync(
      int userId,
      int? courseId = null,
@@ -190,8 +195,6 @@ namespace HRMS_Infrastructure.Repository.UserManagement.CertificationCourseRepos
 
             return (courses, totalCount);
         }
-
-
 
     }
 }

@@ -16,13 +16,29 @@ namespace HRMS_Application.Services.FileUploadService
             _repository = repository;
         }
 
-        public async Task<string> UploadBase64File(string base64File, string fileName)
+        public async Task<string> UploadBase64File(string base64File, string fileName, string containerName)
         {
-            if(base64File == null || fileName == null)
+            if(base64File == null || fileName == null || containerName == null)
             {
-                throw new ArgumentNullException("File content or file name is null.");
+                throw new ArgumentNullException("File content, file name or containername is null.");
             }
-            return await _repository.UploadBase64File(base64File, fileName);
+            return await _repository.UploadBase64File(base64File, fileName, containerName);
         }
+
+        public async Task<List<string>> GetAllFilesInContainer(string containerName)
+        {
+            if (string.IsNullOrWhiteSpace(containerName))
+            {
+                throw new ArgumentNullException("Container name is required.");
+            }
+
+            return await _repository.GetAllFilesInContainer(containerName);
+        }
+
+        public async Task<List<string>> GetAllContainers()
+        {
+            return await _repository.GetAllContainers();
+        }
+
     }
 }

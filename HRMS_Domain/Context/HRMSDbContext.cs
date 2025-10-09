@@ -200,17 +200,15 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<Team> Teams { get; set; }
 
     public virtual DbSet<User> Users { get; set; }
-
-    public virtual DbSet<WeekSchedule> WeekSchedules { get; set; }
-
     public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
+
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
+
         modelBuilder.Entity<AchievementType>(entity =>
         {
             entity.HasKey(e => e.AchievementTypeId).HasName("AchievementTypes_pkey");
@@ -506,8 +504,6 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.IsCountedAsPresent).HasDefaultValue(false);
-            entity.Property(e => e.IsDeductible).HasDefaultValue(false);
             entity.Property(e => e.StatusCode).HasMaxLength(30);
             entity.Property(e => e.StatusName).HasMaxLength(100);
 
@@ -596,6 +592,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.Address).HasMaxLength(200);
             entity.Property(e => e.BlockName).HasMaxLength(50);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.FlatNo).HasMaxLength(50);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
 
             entity.HasOne(d => d.Branch).WithMany(p => p.BranchAddresses)
@@ -1327,6 +1324,8 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.StatusId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("fk_employeefamily_status");
+
+            entity.HasOne(d => d.User).WithMany(p => p.EmployeeOtherCourseUsers).HasForeignKey(d => d.UserId);
         });
 
         modelBuilder.Entity<EmployeePreOfferDocument>(entity =>
@@ -2547,7 +2546,6 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.IsEntry).HasDefaultValue(true);
             entity.Property(e => e.PunchTypeCode).HasMaxLength(20);
             entity.Property(e => e.PunchTypeName).HasMaxLength(50);
 
@@ -2654,10 +2652,6 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.RegularizationTypeCode).HasMaxLength(40);
             entity.Property(e => e.RegularizationTypeName).HasMaxLength(100);
-            entity.Property(e => e.RequiresHrapproval)
-                .HasDefaultValue(true)
-                .HasColumnName("RequiresHRApproval");
-            entity.Property(e => e.RequiresManagerApproval).HasDefaultValue(true);
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.RegularizationTypeMasterCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
@@ -2921,6 +2915,10 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.ShiftTypeId).HasDefaultValue(1);
             entity.Property(e => e.StartTime).HasPrecision(4, 2);
 
+            entity.HasOne(d => d.Company).WithMany(p => p.Shifts)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("fk_shift_company");
+
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.ShiftCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
                 .OnDelete(DeleteBehavior.ClientSetNull)
@@ -3108,12 +3106,11 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasIndex(e => e.TeamId, "idx_users_team");
 
-            entity.HasIndex(e => e.WeekScheduleId, "idx_users_week");
-
             entity.Property(e => e.UserId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.Email).HasMaxLength(200);
             entity.Property(e => e.EmployeeCode).HasMaxLength(10);
+            entity.Property(e => e.Gender).HasMaxLength(10);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.IsConfirmed).HasDefaultValue(false);
             entity.Property(e => e.IsProbation).HasDefaultValue(false);
@@ -3174,28 +3171,10 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.TeamId)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_users_team");
-
-            entity.HasOne(d => d.WeekSchedule).WithMany(p => p.Users)
-                .HasForeignKey(d => d.WeekScheduleId)
-                .OnDelete(DeleteBehavior.SetNull)
-                .HasConstraintName("fk_users_week");
-        });
-
-        modelBuilder.Entity<WeekSchedule>(entity =>
-        {
-            entity.HasKey(e => e.WeekScheduleId).HasName("WeekSchedule_pkey");
-
-            entity.ToTable("WeekSchedule");
-
-            entity.Property(e => e.WeekScheduleId).UseIdentityAlwaysColumn();
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.EndDay).HasMaxLength(20);
-            entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.ScheduleName).HasMaxLength(50);
-            entity.Property(e => e.StartDay).HasMaxLength(20);
         });
         modelBuilder.HasSequence("Reason_ReasonId_seq");
         modelBuilder.HasSequence("reimbursement_approval_id_seq");
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         OnModelCreatingPartial(modelBuilder);
     }

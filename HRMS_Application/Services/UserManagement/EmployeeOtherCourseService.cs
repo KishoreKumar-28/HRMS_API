@@ -37,17 +37,18 @@ namespace HRMS_Application.Services.UserManagement
      string? searchText = null,
      int pageNo = 1,
      int pageSize = 10,
+     Guid? companyId = null,
+     short? branchId = null,
      CancellationToken ct = default)
         {
             AppLogger.Debug($"[Service] Fetching EmployeeOtherCourses. LoggedInUserId={loggedInUserId}, " +
-                            $"UserId={userId}, EmployeeOtherCourseId={employeeOtherCourseId}, IsActive={isActive}, " +
-                            $"SearchText={searchText}, PageNo={pageNo}, PageSize={pageSize}");
+                            $"UserId={userId}, CompanyId={companyId}, BranchId={branchId}, EmployeeOtherCourseId={employeeOtherCourseId}, " +
+                            $"IsActive={isActive}, SearchText={searchText}, PageNo={pageNo}, PageSize={pageSize}");
 
-           
             var (entities, totalCount) = await _employeeOtherCourseRepo.GetEmployeeOtherCoursesAsync(
-                userId, isActive, pageNo, pageSize, ct);
+                userId, isActive, pageNo, pageSize, companyId, branchId, ct);
 
-           
+            // (keep your existing filters)
             if (userId.HasValue)
             {
                 entities = entities.Where(c => c.UserId == userId.Value).ToList();
@@ -59,14 +60,12 @@ namespace HRMS_Application.Services.UserManagement
                 totalCount = entities.Count();
             }
 
-           
             if (employeeOtherCourseId.HasValue)
             {
                 entities = entities.Where(c => c.CourseId == employeeOtherCourseId.Value).ToList();
                 totalCount = entities.Count();
             }
 
-          
             if (!string.IsNullOrWhiteSpace(searchText))
             {
                 string lowerSearch = searchText.Trim().ToLower();
@@ -76,11 +75,9 @@ namespace HRMS_Application.Services.UserManagement
                     (c.CreatedByNavigation?.UserName != null && c.CreatedByNavigation.UserName.ToLower().Contains(lowerSearch)) ||
                     (c.EditedByNavigation?.UserName != null && c.EditedByNavigation.UserName.ToLower().Contains(lowerSearch))
                 ).ToList();
-
                 totalCount = entities.Count();
             }
 
-            
             var result = entities.Select(c => new EmployeeOtherCourseDto
             {
                 CourseId = c.CourseId,
@@ -112,6 +109,7 @@ namespace HRMS_Application.Services.UserManagement
                 PageSize = pageSize
             };
         }
+
 
 
         public async Task<bool> CreateEmployeeOtherCourseAsync(
@@ -183,15 +181,30 @@ namespace HRMS_Application.Services.UserManagement
         }
 
         public async Task<bool> UpdateEmployeeOtherCourseAsync(
-            EmployeeOtherCourseUpdateDto dto,
-            int userId,
-            CancellationToken ct = default)
+      EmployeeOtherCourseUpdateDto dto,
+      int userId,
+      CancellationToken ct = default)
         {
+            // 1️⃣ Fetch existing entity
             var entity = await _employeeOtherCourseRepo.GetByIdAsync(dto.CourseId, ct)
                 ?? throw new KeyNotFoundException($"Course {dto.CourseId} not found.");
 
-            var oldSnapshot = entity;
+            // Take a snapshot for audit logging (without navigation properties)
+            var oldSnapshot = new
+            {
+                entity.CourseId,
+                entity.Qualification,
+                entity.Institute,
+                entity.YearOfPassing,
+                entity.CourseAppraisal,
+                entity.IsOtherCourse,
+                entity.StatusId,
+                entity.ReasonId,
+                entity.EditedBy,
+                entity.EditedAt
+            };
 
+            // 2️⃣ Update entity fields
             entity.Qualification = dto.Qualification;
             entity.Institute = dto.Institute;
             entity.YearOfPassing = dto.YearOfPassing;
@@ -200,24 +213,46 @@ namespace HRMS_Application.Services.UserManagement
             entity.EditedBy = userId;
             entity.EditedAt = DateTime.UtcNow;
 
-            await using var transaction = await _context.Database.BeginTransactionAsync(ct);
+            // 3️⃣ Set status to Pending
+            var pendingStatus = await _context.Statuses
+                .FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct)
+                ?? throw new Exception("Pending status not found.");
+
+            entity.StatusId = pendingStatus.StatusId;
+
+            // 4️⃣ Save updated entity
             await _employeeOtherCourseRepo.UpdateAsync(entity, ct);
 
+            // 5️⃣ Log audit entry
             var reasonId = await _auditRepository.AddAsync(
                 nameof(EmployeeOtherCourse),
                 entity.CourseId.ToString(),
-                oldValue: oldSnapshot,
-                newValue: entity,
-               dto.ReasonToEdit,
+                oldSnapshot,  // safe snapshot
+                new
+                {
+                    entity.CourseId,
+                    entity.Qualification,
+                    entity.Institute,
+                    entity.YearOfPassing,
+                    entity.CourseAppraisal,
+                    entity.IsOtherCourse,
+                    entity.StatusId,
+                    entity.ReasonId,
+                    entity.EditedBy,
+                    entity.EditedAt
+                },
+                dto.ReasonToEdit ?? "Employee Other Course Updated",
                 userId,
-                ct);
+                ct
+            );
 
+            // 6️⃣ Update ReasonId after logging
             entity.ReasonId = reasonId;
             await _employeeOtherCourseRepo.UpdateAsync(entity, ct);
 
-            await transaction.CommitAsync(ct);
             return true;
         }
+
 
         public async Task<bool> DeleteEmployeeOtherCourseAsync(
             int courseId,

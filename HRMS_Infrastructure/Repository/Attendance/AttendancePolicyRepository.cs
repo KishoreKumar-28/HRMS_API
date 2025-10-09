@@ -66,11 +66,22 @@ namespace HRMS_Infrastructure.Repository.Attendance
             return entity;
         }
 
-        public async Task<AttendancePolicy> UpdateAsync(AttendancePolicy oldEntity, AttendancePolicy newEntity, string reason, int userId, CancellationToken ct = default)
+        public async Task<AttendancePolicy> UpdateAsync(
+            AttendancePolicy oldEntity,
+            AttendancePolicy newEntity,
+            string reason,
+            int userId,
+            CancellationToken ct = default)
         {
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
 
-            _db.AttendancePolicies.Update(newEntity);
+            // ✅ Detach any existing tracked entity with the same key
+            var tracked = _db.ChangeTracker.Entries<AttendancePolicy>()
+                .FirstOrDefault(e => e.Entity.PolicyId == newEntity.PolicyId);
+            if (tracked != null)
+                tracked.State = EntityState.Detached;
+
+            _db.Entry(newEntity).State = EntityState.Modified;
             await _db.SaveChangesAsync(ct);
 
             await _audit.AddAsync("AttendancePolicies", newEntity.PolicyId.ToString(),
@@ -80,11 +91,22 @@ namespace HRMS_Infrastructure.Repository.Attendance
             return newEntity;
         }
 
-        public async Task ActivateAsync(AttendancePolicy oldEntity, AttendancePolicy newEntity, string reason, int userId, CancellationToken ct = default)
+        public async Task ActivateAsync(
+            AttendancePolicy oldEntity,
+            AttendancePolicy newEntity,
+            string reason,
+            int userId,
+            CancellationToken ct = default)
         {
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
 
-            _db.AttendancePolicies.Update(newEntity);
+            // ✅ Detach any existing tracked entity
+            var tracked = _db.ChangeTracker.Entries<AttendancePolicy>()
+                .FirstOrDefault(e => e.Entity.PolicyId == newEntity.PolicyId);
+            if (tracked != null)
+                tracked.State = EntityState.Detached;
+
+            _db.Entry(newEntity).State = EntityState.Modified;
             await _db.SaveChangesAsync(ct);
 
             await _audit.AddAsync("AttendancePolicies", newEntity.PolicyId.ToString(),
@@ -94,11 +116,22 @@ namespace HRMS_Infrastructure.Repository.Attendance
             await tx.CommitAsync(ct);
         }
 
-        public async Task DeleteAsync(AttendancePolicy oldEntity, AttendancePolicy newEntity, string reason, int userId, CancellationToken ct = default)
+        public async Task DeleteAsync(
+            AttendancePolicy oldEntity,
+            AttendancePolicy newEntity,
+            string reason,
+            int userId,
+            CancellationToken ct = default)
         {
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
 
-            _db.AttendancePolicies.Update(newEntity);
+            // ✅ Detach tracked copy before update
+            var tracked = _db.ChangeTracker.Entries<AttendancePolicy>()
+                .FirstOrDefault(e => e.Entity.PolicyId == newEntity.PolicyId);
+            if (tracked != null)
+                tracked.State = EntityState.Detached;
+
+            _db.Entry(newEntity).State = EntityState.Modified;
             await _db.SaveChangesAsync(ct);
 
             await _audit.AddAsync("AttendancePolicies", newEntity.PolicyId.ToString(),

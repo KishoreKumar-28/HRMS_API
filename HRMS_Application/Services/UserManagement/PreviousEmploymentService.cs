@@ -39,37 +39,35 @@ namespace HRMS_Application.Services.UserManagement
         }
 
         public async Task<PagedResult<PreviousEmploymentDto>> GetPreviousEmploymentsAsync(
-      int loggedInUserId,
-      int? userId = null,
-      int? previousEmploymentId = null,
-      int? roleId = null,
-      int? designationId = null,
-      bool? isActive = null,
-      string? searchText = null,
-      int pageNo = 1,
-      int pageSize = 10,
-      CancellationToken ct = default)
+    int loggedInUserId,
+    int? userId = null,
+    int? previousEmploymentId = null,
+    int? roleId = null,
+    int? designationId = null,
+    bool? isActive = null,
+    string? searchText = null,
+    int pageNo = 1,
+    int pageSize = 10,
+    Guid? companyId = null,
+    short? branchId = null,
+    CancellationToken ct = default)
         {
             AppLogger.Debug($"[Service] Fetching PreviousEmployments. LoggedInUserId={loggedInUserId}, " +
                             $"UserId={userId}, PreviousEmploymentId={previousEmploymentId}, RoleId={roleId}, " +
-                            $"DesignationId={designationId}, IsActive={isActive}, SearchText={searchText}, " +
-                            $"PageNo={pageNo}, PageSize={pageSize}");
+                            $"DesignationId={designationId}, IsActive={isActive}, CompanyId={companyId}, BranchId={branchId}, " +
+                            $"SearchText={searchText}, PageNo={pageNo}, PageSize={pageSize}");
 
-            var (entities, totalCount) = await _repo.GetAsync(userId, roleId, designationId, isActive, pageNo, pageSize, ct);
+            var (entities, totalCount) = await _repo.GetAsync(
+                userId, roleId, designationId, isActive, pageNo, pageSize, companyId, branchId, ct);
 
-            // Filter by userId (or loggedInUserId for Basic User)
-            if (userId.HasValue)
-            {
-                entities = entities.Where(p => p.UserId == userId.Value).ToList();
-                totalCount = entities.Count();
-            }
-            else
+            // Filter by userId for basic users
+            if (!userId.HasValue)
             {
                 entities = entities.Where(p => p.UserId == loggedInUserId || p.UserId != 0).ToList();
                 totalCount = entities.Count();
             }
 
-            // Filter by PreviousEmploymentId if provided
+            // Filter by previousEmploymentId
             if (previousEmploymentId.HasValue)
             {
                 entities = entities.Where(p => p.Id == previousEmploymentId.Value).ToList();
@@ -89,7 +87,6 @@ namespace HRMS_Application.Services.UserManagement
                     (p.CreatedByNavigation?.UserName != null && p.CreatedByNavigation.UserName.ToLower().Contains(lowerSearch)) ||
                     (p.EditedByNavigation?.UserName != null && p.EditedByNavigation.UserName.ToLower().Contains(lowerSearch))
                 ).ToList();
-
                 totalCount = entities.Count();
             }
 
@@ -201,13 +198,35 @@ namespace HRMS_Application.Services.UserManagement
         }
 
 
-        public async Task<bool> UpdatePreviousEmploymentAsync(PreviousEmploymentUpdateDto dto, int userId, CancellationToken ct = default)
+        public async Task<bool> UpdatePreviousEmploymentAsync(
+        PreviousEmploymentUpdateDto dto,
+        int userId,
+        CancellationToken ct = default)
         {
+            // 1️⃣ Fetch existing entity
             var entity = await _repo.GetByIdAsync(dto.Id, ct)
                          ?? throw new KeyNotFoundException($"Previous employment record {dto.Id} not found.");
 
-            var oldSnapshot = entity;
+            // 2️⃣ Take a safe snapshot for audit logging
+            var oldSnapshot = new
+            {
+                entity.Id,
+                entity.CompanyName,
+                entity.FromDate,
+                entity.ToDate,
+                entity.RoleId,
+                entity.DesignationId,
+                entity.Salary,
+                entity.FunctionalArea,
+                entity.Location,
+                entity.Others,
+                entity.StatusId,
+                entity.ReasonId,
+                entity.EditedBy,
+                entity.EditedAt
+            };
 
+            // 3️⃣ Update entity fields
             entity.CompanyName = dto.CompanyName;
             entity.FromDate = dto.FromDate;
             entity.ToDate = dto.ToDate;
@@ -220,22 +239,50 @@ namespace HRMS_Application.Services.UserManagement
             entity.EditedBy = userId;
             entity.EditedAt = DateTime.UtcNow;
 
+            // 4️⃣ Set status to Pending
+            var pendingStatus = await _context.Statuses
+                .FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct)
+                ?? throw new Exception("Pending status not found.");
+
+            entity.StatusId = pendingStatus.StatusId;
+
+            // 5️⃣ Save updated entity
             await _repo.UpdateAsync(entity, ct);
 
+            // 6️⃣ Log audit entry safely
             var reasonId = await _auditRepo.AddAsync(
                 nameof(PreviousEmployment),
                 entity.Id.ToString(),
                 oldSnapshot,
-                entity,
-              dto.ReasonToEdit ?? "Previous Employment Updated",
+                new
+                {
+                    entity.Id,
+                    entity.CompanyName,
+                    entity.FromDate,
+                    entity.ToDate,
+                    entity.RoleId,
+                    entity.DesignationId,
+                    entity.Salary,
+                    entity.FunctionalArea,
+                    entity.Location,
+                    entity.Others,
+                    entity.StatusId,
+                    entity.ReasonId,
+                    entity.EditedBy,
+                    entity.EditedAt
+                },
+                dto.ReasonToEdit ?? "Previous Employment Updated",
                 userId,
-                ct);
+                ct
+            );
 
+            // 7️⃣ Update ReasonId after logging
             entity.ReasonId = reasonId;
             await _repo.UpdateAsync(entity, ct);
 
             return true;
         }
+
 
         public async Task<bool> DeletePreviousEmploymentAsync(int id, int deletedBy, string reasonText, CancellationToken ct = default)
         {
@@ -383,7 +430,18 @@ namespace HRMS_Application.Services.UserManagement
             var checkListObj = await _masterRepo.GetApproveCheckListByAction("Previous Employment", ct);
 
             // 3. Query all records with Status = Pending
-            var (pendingList, count) = await _repo.GetAsync(null, null, null, null, 1, 500, ct);
+            var (pendingList, count) = await _repo.GetAsync(
+             userId: null,
+             roleId: null,
+             designationId: null,
+             isActive: null,
+             pageNo: 1,
+             pageSize: 500,
+             companyId: null,   // pass null if you don't want to filter by company
+             branchId: null,    // pass null if you don't want to filter by branch
+             ct: ct
+         );
+
             var pendingRecords = pendingList
                 .Where(pe => pe.StatusId == statusObj.StatusId)
                 .OrderByDescending(pe => pe.Id);

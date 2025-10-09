@@ -49,14 +49,16 @@ namespace HRMS_API.Controllers.UserManagement
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetEmployeeQualificationList(
-            [FromQuery] int? qualificationId,
-            [FromQuery] int? targetUserId,
-            [FromQuery] string? searchText,
-            int pageNo = 1,
-            int pageSize = 10,
-            CancellationToken cancellationToken = default)
+     [FromQuery] int? qualificationId,
+     [FromQuery] int? targetUserId,
+     [FromQuery] string? searchText,
+     int pageNo = 1,
+     int pageSize = 10,
+     CancellationToken cancellationToken = default)
         {
             var callerUserId = _user.UserIdInt();
+            var companyId = _user.CompanyId();
+            var branchId = (short)_user.BranchId();
 
             if (callerUserId <= 0)
                 return Unauthorized("Invalid user information in token.");
@@ -68,7 +70,7 @@ namespace HRMS_API.Controllers.UserManagement
 
             if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ManageHr, cancellationToken))
             {
-                // 🔹 Admin/HR → full access
+                
                 var data = await _employeeQualificationService.GetEmployeeQualificationsAsync(
                     callerUserId,
                     targetUserId,
@@ -77,21 +79,28 @@ namespace HRMS_API.Controllers.UserManagement
                     searchText,
                     pageNo,
                     pageSize,
+                    companyId,
+                    branchId,
                     cancellationToken);
 
                 return Ok(data);
             }
             else if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ViewOwn, cancellationToken))
             {
-                // 🔹 Normal user → only their own
+                
+                if (targetUserId.HasValue && targetUserId.Value > 0)
+                    return Forbid("You are not allowed to filter by targetUserId.");
+
                 var data = await _employeeQualificationService.GetEmployeeQualificationsAsync(
                     callerUserId,
-                    callerUserId, // force only own data
+                    callerUserId,
                     qualificationId,
                     isActive: null,
                     searchText,
                     pageNo,
                     pageSize,
+                    companyId,
+                    branchId,
                     cancellationToken);
 
                 return Ok(data);
@@ -99,6 +108,7 @@ namespace HRMS_API.Controllers.UserManagement
 
             return Forbid();
         }
+
 
         /// <summary>
         /// Add Qualification by own User as well as Hr

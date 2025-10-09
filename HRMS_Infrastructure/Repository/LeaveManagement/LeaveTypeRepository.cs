@@ -57,7 +57,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
                 await transaction.CommitAsync();
 
-                var createdEntity = await GetLeaveTypeAsync(leaveTypeDto.LeaveTypeId);
+                var createdEntity = await GetLeaveTypeAsync(leaveType.LeaveTypeId);
                 return createdEntity;
             }
             catch
@@ -202,7 +202,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
                 await transaction.CommitAsync();
 
-                var updatedEntity = await GetLeaveTypeAsync(leaveTypeDto.LeaveTypeId);
+                var updatedEntity = await GetLeaveTypeAsync(leaveType.LeaveTypeId);
                 return updatedEntity;
             }
             catch

@@ -3,6 +3,7 @@ using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using Microsoft.AspNetCore.Authorization;
@@ -10,6 +11,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using SendGrid.Helpers.Errors.Model;
+using System.ComponentModel.Design;
+using System.Drawing.Printing;
 using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
 namespace HRMS_API.Controllers.UserManagement
@@ -60,15 +63,41 @@ namespace HRMS_API.Controllers.UserManagement
         public async Task<IActionResult> GetUserListAsync(CancellationToken ct,Guid? companyId=null, int? branchId = null, int? userId = null, string? userName = null, int? departmentId = null, int? teamId = null, int? reportingToId = null, bool? IsActive = null)
         {
             var loggedUserId = _user.UserIdInt();
+            var loggedCompanyId = _user.CompanyId();
             if (loggedUserId <= 0)
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            var result = await _userManagementService.GetUserListAsync(companyId,branchId, userId, userName, departmentId, teamId, reportingToId, IsActive, ct);
+           
+            if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct))
+            {
+                return await GetUserListAsync(companyId, branchId, userId, userName, departmentId, teamId, reportingToId, IsActive, ct);
+            }
+            else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ManageUsers, ct))
+            {
+
+                companyId ??= loggedCompanyId;
+
+                if (companyId != loggedCompanyId)
+                    return Forbid("You can only view users within your own company.");
+
+                return await GetUserListAsync(companyId, branchId, userId, userName, departmentId, teamId, reportingToId, IsActive, ct);
+            }
+
+            return Forbid("You do not have permission to view users.");
+        }
+
+        private async Task<IActionResult> GetUserListAsync(Guid? companyId,
+     int? branchId, int? userId, string? userName,
+     int? departmentId, int? teamId, int? reportingToId,
+     bool? isActive, CancellationToken ct)
+        {
+            var result = await _userManagementService.GetUserListAsync(companyId, branchId, userId, userName, departmentId, teamId, reportingToId, isActive, ct);
             if (result == null || !result.Any())
                 return NotFound("No users found matching criteria.");
             return Ok(result);
         }
+
         /// <summary>
         /// Creates a new user.
         /// </summary>
@@ -85,12 +114,32 @@ namespace HRMS_API.Controllers.UserManagement
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            await _permissionValidator.ValidateUserManagementAdmin(userId, ct);
+            var loggedCompanyId = _user.CompanyId();
+           
+            if (await _permissionValidator.IsSuperAdmin(userId,ct))
+            {
+                return await CreateUserInternalAsync(dto, ct);
+            }
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
+            {
+                if (dto.CompanyId != loggedCompanyId)
+                    return Forbid("You can only create users for your own company.");
+
+                return await CreateUserInternalAsync(dto, ct);
+            }
+            return Forbid("You do not have permission to create users.");
+        }
+
+        private async Task<IActionResult> CreateUserInternalAsync(UserInDto dto, CancellationToken ct)
+        {
             var result = await _userManagementService.CreateUserAsync(dto, ct);
             return result
-             ? StatusCode(StatusCodes.Status201Created, "User created successfully.")
-             : StatusCode(StatusCodes.Status500InternalServerError, "User creation failed.");
+                ? StatusCode(StatusCodes.Status201Created, "User created successfully.")
+                : StatusCode(StatusCodes.Status500InternalServerError, "User creation failed.");
         }
+
+
+
         /// <summary>
         /// Updates an existing user.
         /// </summary>
@@ -108,12 +157,31 @@ namespace HRMS_API.Controllers.UserManagement
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            await _permissionValidator.ValidateUserManagementAdmin(userId, ct);
+            var loggedCompanyId = _user.CompanyId();
+            if (await _permissionValidator.IsSuperAdmin(userId, ct))
+                return await UpdateUserInternalAsync(dto, ct);
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
+            {
+                var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
+                if (targetUser == null)
+                    return NotFound($"User {dto.UserId} not found.");
+
+                if (targetUser.CompanyId != loggedCompanyId)
+                    return Forbid("You can only update users within your own company.");
+
+                return await UpdateUserInternalAsync(dto, ct);
+            }
+
+            return Forbid("You do not have permission to update users.");
+
+        }
+
+        private async Task<IActionResult> UpdateUserInternalAsync(UserUpdateInDto dto, CancellationToken ct)
+        {
             var result = await _userManagementService.UpdateUserAsync(dto, ct);
             return result
-            ? Ok("User updated successfully.")
-            : StatusCode(StatusCodes.Status500InternalServerError, "User update failed.");
-
+                ? Ok("User updated successfully.")
+                : StatusCode(StatusCodes.Status500InternalServerError, "User update failed.");
         }
         /// <summary>
         /// Deletes (soft delete) a user by ID.
@@ -133,13 +201,33 @@ namespace HRMS_API.Controllers.UserManagement
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            await _permissionValidator.ValidateUserManagementAdmin(loggedUserId, ct);
-            var result = await _userManagementService.DeleteUserAsync(userId, loggedUserId, reason, ct);
-            return result
-            ? Ok("User deleted successfully.")
-            : StatusCode(StatusCodes.Status500InternalServerError, "Failed to delete user.");
+            var loggedCompanyId = _user.CompanyId();
+            if (await _permissionValidator.IsSuperAdmin(userId, ct))
+                return await DeleteUserInternalAsync(userId, loggedUserId, reason, ct);
+            if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ManageUsers, ct))
+            {
+                var targetUser = await _userManagementService.GetUserByIdAsync(userId, ct);
+                if (targetUser == null)
+                    return NotFound($"User {userId} not found.");
+
+                if (targetUser.CompanyId != loggedCompanyId)
+                    return Forbid("You can only delete users from your own company.");
+
+                return await DeleteUserInternalAsync(userId, loggedUserId, reason, ct);
+            }
+
+            return Forbid("You do not have permission to delete users.");
 
         }
+
+        private async Task<IActionResult> DeleteUserInternalAsync(int userId, int deletedBy, string reason, CancellationToken ct)
+        {
+            var result = await _userManagementService.DeleteUserAsync(userId, deletedBy, reason, ct);
+            return result
+                ? Ok("User deleted successfully.")
+                : StatusCode(StatusCodes.Status500InternalServerError, "Failed to delete user.");
+        }
+
         /// <summary>
         /// Gets a paged list of users with optional search text.
         /// </summary>
@@ -152,24 +240,35 @@ namespace HRMS_API.Controllers.UserManagement
         /// </returns>
         [HttpGet("paged")]
         public async Task<IActionResult> GetUserListPaged(
-    CancellationToken ct,
-    Guid? companyId = null,
-    string? searchText = null,
-    int? pageNo = null,
-            int? pageSize = null)
+     CancellationToken ct,
+     Guid? companyId = null,
+     string? searchText = null,
+     int? pageNo = null,
+     int? pageSize = null)
         {
             var loggedUserId = _user.UserIdInt();
+            var loggedCompanyId = _user.CompanyId();
+
             if (loggedUserId <= 0)
-            {
                 return Unauthorized("Invalid user information in token.");
+            if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct))
+            {
+                var result = await _userManagementService.GetUserListPagedAsync(companyId, searchText, pageNo, pageSize, ct);
+                return Ok(result);
             }
-            await _permissionValidator.ValidateUserManagementAdmin(loggedUserId, ct);
-            var result = await _userManagementService.GetUserListPagedAsync(companyId,searchText, pageNo, pageSize, ct);
+            else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ManageUsers, ct))
+            {
 
-            //if (result.Items == null || !result.Items.Any())
-            //    return NotFound("No users found matching criteria.");
+                companyId ??= loggedCompanyId;
 
-            return Ok(result);
+                if (companyId != loggedCompanyId)
+                    return Forbid("You can only view users within your own company.");
+
+                var result = await _userManagementService.GetUserListPagedAsync(companyId, searchText, pageNo, pageSize, ct);
+                return Ok(result);
+            }
+
+            return Forbid("You do not have permission to view users.");
         }
         /// <summary>
         /// Gets a list of reporting-to users filtered by company, branch, and department.
@@ -190,12 +289,39 @@ namespace HRMS_API.Controllers.UserManagement
         {
             if (companyId == Guid.Empty)
                 return BadRequest("CompanyId is required.");
+            var loggedUserId = _user.UserIdInt();
+            var loggedCompanyId = _user.CompanyId();
+           
+            if (loggedUserId <= 0)
+                return Unauthorized("Invalid user information in token.");
 
+            if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct))
+            {
+                return await GetReportToListAsync(companyId, branchId, departmentId, ct);
+            }
+            else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ManageUsers, ct))
+            {
+                if (companyId != loggedCompanyId)
+                    return Forbid("You can only view users within your own company.");
+
+                return await GetReportToListAsync(companyId, branchId, departmentId, ct);
+            }
+            else if(await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ViewUsers, ct))
+            {
+                if (companyId != loggedCompanyId)
+                    return Forbid("You can only view users within your own company.");
+
+                return await GetReportToListAsync(companyId, branchId, departmentId, ct);
+            }
+
+                return Forbid("You do not have permission to view users.");
+        }
+
+        private async Task<IActionResult> GetReportToListAsync(Guid companyId,int? branchId,int? departmentId,CancellationToken ct)
+        {
             var result = await _userManagementService.GetReportListAsync(companyId, branchId, departmentId, ct);
-
             if (result == null || !result.Any())
                 return NotFound("No users found matching criteria.");
-
             return Ok(result);
         }
 
@@ -217,10 +343,39 @@ namespace HRMS_API.Controllers.UserManagement
                 return Unauthorized("Invalid user information in token.");
             }
 
-            await _permissionValidator.ValidatePermissionAsync(loggedUserId, userId, "profile image", "update", ct);
+            var loggedCompanyId = _user.CompanyId();
 
+
+            if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct))
+                return await UpdateUserProfileImageInternalAsync(userId, profileImageUrl, ct);
+            else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ManageUsers, ct))
+            {
+                var targetUser = await _userManagementService.GetUserByIdAsync(userId, ct);
+                if (targetUser == null)
+                    return NotFound($"User {userId} not found.");
+
+                if (targetUser.CompanyId != loggedCompanyId)
+                    return Forbid("You can only update profile images for users in your own company.");
+
+                return await UpdateUserProfileImageInternalAsync(userId, profileImageUrl, ct);
+            }
+            else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ViewUsers, ct))
+            {
+                if (userId != loggedUserId)
+                    return Forbid("You can only update profile images of your own.");
+                var targetUser = await _userManagementService.GetUserByIdAsync(userId, ct);
+                if (targetUser == null)
+                    return NotFound($"User {userId} not found.");
+
+                return await UpdateUserProfileImageInternalAsync(userId, profileImageUrl, ct);
+            }
+
+            return Forbid("You do not have permission to update profile images.");
+        }
+
+        private async Task<IActionResult> UpdateUserProfileImageInternalAsync(int userId, string profileImageUrl, CancellationToken ct)
+        {
             var result = await _userManagementService.UpdateUserProfileImageAsync(userId, profileImageUrl, ct);
-
             return result
                 ? Ok("Profile image updated successfully.")
                 : StatusCode(StatusCodes.Status500InternalServerError, "Failed to update profile image.");
@@ -250,12 +405,39 @@ namespace HRMS_API.Controllers.UserManagement
         {
             try
             {
-                var result = await _userManagementService.GetUserContactAndFamilyAsync(userId, ct);
+                var loggedUserId = _user.UserIdInt();
+                if (loggedUserId <= 0)
+                {
+                    return Unauthorized("Invalid user information in token.");
+                }
 
-                if (result == null)
-                    return NotFound($"No contact or family details found for user with ID {userId}.");
+                var loggedCompanyId = _user.CompanyId();
+                if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct))
+                     await GetUserContactAndFamilyInternalAsync(userId, ct);
+                else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ManageUsers, ct))
+                {
+                    var targetUser = await _userManagementService.GetUserByIdAsync(userId, ct);
+                    if (targetUser == null)
+                        return NotFound($"User {userId} not found.");
 
-                return Ok(result);
+                    if (targetUser.CompanyId != loggedCompanyId)
+                        return Forbid("You can only update profile images for users in your own company.");
+
+                    await GetUserContactAndFamilyInternalAsync(userId, ct);
+                }
+                else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ViewUsers, ct))
+                {
+                    if (userId != loggedUserId)
+                        return Forbid("You can only update profile images of your own.");
+                    var targetUser = await _userManagementService.GetUserByIdAsync(userId, ct);
+                    if (targetUser == null)
+                        return NotFound($"User {userId} not found.");
+
+                    await GetUserContactAndFamilyInternalAsync(userId, ct);
+                }
+
+                return Forbid("You do not have permission to retrieving contact and family details.");
+
             }
             catch (Exception ex)
             {
@@ -263,6 +445,15 @@ namespace HRMS_API.Controllers.UserManagement
                     $"An error occurred while retrieving contact and family details: {ex.Message}");
             }
         }
+
+        private async Task<IActionResult> GetUserContactAndFamilyInternalAsync(int userId, CancellationToken ct)
+        {
+            var result = await _userManagementService.GetUserContactAndFamilyAsync(userId, ct);
+            if (result == null)
+                return NotFound($"No contact or family details found for user with ID {userId}.");
+            return Ok(result);
+        }
+
         /// <summary>
         /// Retrieves the complete skill profile of a user including language skills,
         /// core skills, memberships, and achievements.

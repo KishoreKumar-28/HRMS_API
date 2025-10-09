@@ -71,10 +71,16 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
                 IsActive = true
             };
 
-          
-            var newValueJson = JsonSerializer.Serialize(course);
 
-            var auditId = await _audit.AddAsync(TableConstants.CertificationCourse, course.CourseId.ToString(), null, newValueJson, "New Certification Course Added", userId);
+            var newValue = JsonSerializer.Serialize(new
+            {
+                course.CourseId,
+                course.StatusId,
+                course.EditedBy,
+                course.EditedAt
+            });
+
+            var auditId = await _audit.AddAsync(TableConstants.CertificationCourse, course.CourseId.ToString(), null, newValue, "New Certification Course Added", userId);
 
             course.ReasonId = auditId;
 
@@ -98,7 +104,13 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
                 throw new KeyNotFoundException($"Certification course with ID {dto.CourseId} not found.");
 
 
-            var oldValue = JsonSerializer.Serialize(course);
+            var oldValue = JsonSerializer.Serialize(new
+            {
+                course.CourseId,
+                course.StatusId,
+                course.EditedBy,
+                course.EditedAt
+            });
 
             course.IsCertification = dto.IsCertification;
 
@@ -130,7 +142,13 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
 
 
 
-            var newValue = JsonSerializer.Serialize(course);
+            var newValue = JsonSerializer.Serialize(new
+            {
+                course.CourseId,
+                course.StatusId,
+                course.EditedBy,
+                course.EditedAt
+            });
 
             var auditlog = await _audit.AddAsync(TableConstants.CertificationCourse, course.CourseId.ToString(), oldValue, newValue, dto.ReasonToEdit ?? "Certification Course Updated", userId);
             course.ReasonId = auditlog;
@@ -213,13 +231,25 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
                     $"Invalid status transition from {course.StatusId} to {newStatus.StatusId}.");
             }
 
-            var oldValue = JsonSerializer.Serialize(course);
+            var oldValue = JsonSerializer.Serialize(new
+            {
+                course.CourseId,
+                course.StatusId,
+                course.EditedBy,
+                course.EditedAt
+            });
 
             course.StatusId = newStatus.StatusId;
             course.EditedBy = userId;
             course.EditedAt = DateTime.UtcNow;
 
-            var newValue = JsonSerializer.Serialize(course);
+            var newValue = JsonSerializer.Serialize(new
+            {
+                course.CourseId,
+                course.StatusId,
+                course.EditedBy,
+                course.EditedAt
+            });
 
             var auditLog = await _audit.AddAsync(TableConstants.CertificationCourse, course.CourseId.ToString(), oldValue, newValue, $"{newStatus.StatusAction} Certification Course", userId);
 
@@ -269,8 +299,6 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
                 PageSize = pageSize
             };
         }
-
-
 
 
     }

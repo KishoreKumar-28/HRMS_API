@@ -42,8 +42,6 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
             var pendingStatus = await _repo.GetStatusByActionAsync("Pending", ct)
                                 ?? throw new InvalidOperationException("Pending status not configured in the database.");
 
-
-
             var entity = new CoreSkill
             {
                 SkillName = dto.SkillName,
@@ -88,9 +86,7 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
             var entity = await _repo.GetByIdAsync((int)dto.SkillId, ct)
                          ?? throw new KeyNotFoundException("Core Skill not found.");
 
-            if (entity.UserId != userId)
-                throw new UnauthorizedAccessException("You can only update your own skills.");
-
+           
             bool exists = await _repo.CoreSkillExistsAsync(dto.UserId, dto.SkillName, ct);
             if (exists)
                 throw new InvalidOperationException($"The skill '{dto.SkillName}' already exists for this user.");
@@ -101,8 +97,13 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
             entity.Notes = dto.Notes;
             entity.LevelOfProficiency = dto.LevelOfProficiency;
             entity.EditedBy = userId;
-            entity.UserId = dto.UserId;
+            entity.UserId = dto.UserId;            
             entity.EditedAt = DateTime.UtcNow;
+
+            var pendingStatus = await _repo.GetStatusByActionAsync("Pending", ct)
+                        ?? throw new InvalidOperationException("Pending status not configured in the database.");
+
+            entity.StatusId = pendingStatus.StatusId;
 
             await _repo.UpdateAsync(entity, ct);
 
@@ -120,8 +121,6 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
 
             AppLogger.Info($"CoreSkillsService.UpdateCoreSkill | Id={dto.SkillId} User={userId}");
         }
-
-   
 
         public async Task DeleteCoreSkill(int skillId, int userId, string reasonText, CancellationToken ct = default)
         {

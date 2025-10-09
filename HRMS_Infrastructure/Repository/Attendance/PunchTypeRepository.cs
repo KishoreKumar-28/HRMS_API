@@ -1,7 +1,7 @@
 ﻿using HRMS_Domain.Context;
 using HRMS_Domain.Models.Entity;
-using HRMS_Infrastructure.Interfaces.Attendance;
 using HRMS_Infrastructure.Interfaces.Audit;
+using HRMS_Infrastructure.Interfaces.Attendance;
 using Microsoft.EntityFrameworkCore;
 
 namespace HRMS_Infrastructure.Repository.Attendance
@@ -9,97 +9,77 @@ namespace HRMS_Infrastructure.Repository.Attendance
     public sealed class PunchTypeRepository : IPunchTypeRepository
     {
         private readonly HRMSDbContext _db;
-        private readonly IAuditRepository _audit;
-
-        public PunchTypeRepository(HRMSDbContext db, IAuditRepository audit)
+        private readonly IAuditRepository _auditRepo;
+        public PunchTypeRepository(HRMSDbContext db, IAuditRepository auditRepo)
         {
             _db = db;
-            _audit = audit;
+            _auditRepo = auditRepo;
         }
 
         public async Task<IReadOnlyList<PunchTypeMaster>> ListAsync(bool? isActive, string? q, CancellationToken ct = default)
         {
-            var query = _db.PunchTypeMasters.AsNoTracking().AsQueryable();
-
-            if (isActive is not null)
-                query = query.Where(x => x.IsActive == isActive);
-
+            var query = _db.PunchTypeMasters.AsNoTracking();
+            if (isActive is not null) query = query.Where(x => x.IsActive == isActive);
             if (!string.IsNullOrWhiteSpace(q))
-            {
-                var term = q.Trim();
-                query = query.Where(x =>
-                    EF.Functions.ILike(x.PunchTypeCode, $"%{term}%") ||
-                    EF.Functions.ILike(x.PunchTypeName, $"%{term}%"));
-            }
-
-            return await query.OrderBy(x => x.PunchTypeId).ToListAsync(ct);
+                query = query.Where(x => EF.Functions.ILike(x.PunchTypeName, $"%{q.Trim()}%"));
+            return await query.OrderBy(x => x.PunchTypeName).ToListAsync(ct);
         }
 
         public Task<PunchTypeMaster?> GetAsync(int id, CancellationToken ct = default)
             => _db.PunchTypeMasters.AsNoTracking().FirstOrDefaultAsync(x => x.PunchTypeId == id, ct);
 
-        public async Task<bool> ExistsByCodeOrNameAsync(string code, string name, int? excludeId = null, CancellationToken ct = default)
+        public async Task<bool> ExistsByNameAsync(string name, int? excludeId = null, CancellationToken ct = default)
         {
-            code = code.Trim().ToUpperInvariant();
-            name = name.Trim().ToUpperInvariant();
-
-            return await _db.PunchTypeMasters
-                .AsNoTracking()
-                .AnyAsync(x =>
-                    x.IsActive &&
-                    (x.PunchTypeCode.ToUpper() == code || x.PunchTypeName.ToUpper() == name) &&
-                    (!excludeId.HasValue || x.PunchTypeId != excludeId.Value),
-                    ct);
+            var upper = name.Trim().ToUpperInvariant();
+            return await _db.PunchTypeMasters.AsNoTracking()
+                .AnyAsync(x => x.IsActive && x.PunchTypeName.ToUpper() == upper &&
+                               (!excludeId.HasValue || x.PunchTypeId != excludeId), ct);
         }
 
-        public async Task<PunchTypeMaster> CreateAsync(PunchTypeMaster entity, string reason, int userId, CancellationToken ct = default)
+        public async Task<PunchTypeMaster> CreateAsync(PunchTypeMaster entity, string reason, int createdBy, CancellationToken ct = default)
         {
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
-
-            _db.PunchTypeMasters.Add(entity);
-            await _db.SaveChangesAsync(ct);
-
-            await _audit.AddAsync("PunchTypeMaster", entity.PunchTypeId.ToString(), null, entity, $"[CREATE] {reason.Trim()}", userId, ct);
-            await tx.CommitAsync(ct);
-            return entity;
+            using var tx = await _db.Database.BeginTransactionAsync(ct);
+            try
+            {
+                _db.PunchTypeMasters.Add(entity);
+                await _db.SaveChangesAsync(ct);
+                await _auditRepo.AddAsync("PunchTypeMaster", entity.PunchTypeId.ToString(), null, entity, reason, createdBy, ct);
+                await tx.CommitAsync(ct);
+                return entity;
+            }
+            catch { await tx.RollbackAsync(ct); throw; }
         }
 
-        public async Task<PunchTypeMaster> UpdateAsync(PunchTypeMaster oldEntity, PunchTypeMaster newEntity, string reason, int userId, CancellationToken ct = default)
+        public async Task<PunchTypeMaster> UpdateAsync(PunchTypeMaster entity, object oldSnapshot, string reason, int editedBy, CancellationToken ct = default)
         {
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
-
-            _db.PunchTypeMasters.Update(newEntity);
-            await _db.SaveChangesAsync(ct);
-
-            await _audit.AddAsync("PunchTypeMaster", newEntity.PunchTypeId.ToString(), oldEntity, newEntity, $"[UPDATE] {reason.Trim()}", userId, ct);
-            await tx.CommitAsync(ct);
-            return newEntity;
+            using var tx = await _db.Database.BeginTransactionAsync(ct);
+            try
+            {
+                _db.PunchTypeMasters.Update(entity);
+                await _db.SaveChangesAsync(ct);
+                await _auditRepo.AddAsync("PunchTypeMaster", entity.PunchTypeId.ToString(), oldSnapshot, entity, reason, editedBy, ct);
+                await tx.CommitAsync(ct);
+                return entity;
+            }
+            catch { await tx.RollbackAsync(ct); throw; }
         }
 
-        public async Task ActivateAsync(PunchTypeMaster oldEntity, PunchTypeMaster newEntity, string reason, int userId, CancellationToken ct = default)
+        public async Task ActivateAsync(int id, bool active, string reason, int editedBy, CancellationToken ct = default)
         {
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
-
-            _db.PunchTypeMasters.Update(newEntity);
-            await _db.SaveChangesAsync(ct);
-
-            await _audit.AddAsync("PunchTypeMaster", newEntity.PunchTypeId.ToString(), oldEntity,
-                new { newEntity.PunchTypeId, newEntity.IsActive }, $"[ACTIVATE] {reason.Trim()}", userId, ct);
-
-            await tx.CommitAsync(ct);
-        }
-
-        public async Task DeleteAsync(PunchTypeMaster oldEntity, PunchTypeMaster newEntity, string reason, int userId, CancellationToken ct = default)
-        {
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
-
-            _db.PunchTypeMasters.Update(newEntity);
-            await _db.SaveChangesAsync(ct);
-
-            await _audit.AddAsync("PunchTypeMaster", newEntity.PunchTypeId.ToString(), oldEntity,
-                new { newEntity.PunchTypeId, newEntity.IsActive }, $"[DELETE] {reason.Trim()}", userId, ct);
-
-            await tx.CommitAsync(ct);
+            using var tx = await _db.Database.BeginTransactionAsync(ct);
+            try
+            {
+                var e = await _db.PunchTypeMasters.FindAsync(new object[] { id }, ct)
+                    ?? throw new InvalidOperationException("Record not found.");
+                var old = new { e.IsActive };
+                e.IsActive = active;
+                e.EditedBy = editedBy;
+                e.EditedAt = DateTime.UtcNow;
+                await _db.SaveChangesAsync(ct);
+                await _auditRepo.AddAsync("PunchTypeMaster", e.PunchTypeId.ToString(), old, e, reason, editedBy, ct);
+                await tx.CommitAsync(ct);
+            }
+            catch { await tx.RollbackAsync(ct); throw; }
         }
     }
 }

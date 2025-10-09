@@ -56,17 +56,25 @@ namespace HRMS_API.Controllers.Approvals
                 {
                     return Unauthorized("Invalid user information in token.");
                 }
-                await _permissionValidator.ValidateUserManagementAdmin(userId, ct);
-                await _approvalService.UpdateChecklistStatusAsync(request, userId, ct);
-                Guid comId= _user.CompanyId();
-                //var record = _masterService.GetApproveCheckListsAsync((short)request.ChecklistId, null, comId);
-                return Ok(new
+                //Guid comId = _user.CompanyId();
+                // await _permissionValidator.ValidateUserManagementAdmin(userId, ct);
+                if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
                 {
-                    Success = true,
-                    Message = true
-                        ? $"All records ({request.RecordIds.Count()}) updated successfully."
-                        : "No changes were applied."
-                });
+                    await _approvalService.UpdateChecklistStatusAsync(request, userId, ct);
+
+
+                    return Ok(new
+                    {
+                        Success = true,
+                        Message = true
+                            ? $"All records ({request.RecordIds.Count()}) updated successfully."
+                            : "No changes were applied."
+                    });
+                }
+                else
+                {
+                    return Forbid("You do not have permission to approve pending approval.");
+                }
             }
             catch (Exception ex)
             {
@@ -92,29 +100,37 @@ namespace HRMS_API.Controllers.Approvals
                 {
                     return Unauthorized("Invalid user information in token.");
                 }
-                var companyId = _user.CompanyId();
-                var results = await _approvalService.GetAllPendingApprovalsAsync(companyId, searchText, pageNo, pageSize, ct);
 
-                var totalResults = await _approvalService.GetAllPendingApprovalsAsync(companyId, searchText, null, null, ct);
-
-                if (!results.Any())
+                if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
                 {
+                    var companyId = _user.CompanyId();
+                    var results = await _approvalService.GetAllPendingApprovalsAsync(companyId, searchText, pageNo, pageSize, ct);
+
+                    var totalResults = await _approvalService.GetAllPendingApprovalsAsync(companyId, searchText, null, null, ct);
+
+                    if (!results.Any())
+                    {
+                        return Ok(new
+                        {
+                            Success = true,
+                            Message = "No pending approvals found.",
+                            Items = new List<PendingApprovalDto>()
+                        });
+                    }
+
                     return Ok(new
                     {
                         Success = true,
-                        Message = "No pending approvals found.",
-                        Items = new List<PendingApprovalDto>()
+                        TotalCount = totalResults.Count,
+                        PageNo = pageNo,
+                        PageSize = pageSize,
+                        Items = results
                     });
                 }
-
-                return Ok(new
+                else
                 {
-                    Success = true,
-                    TotalCount = totalResults.Count,
-                    PageNo = pageNo,
-                    PageSize = pageSize,
-                    Items = results
-                });
+                    return Forbid("You do not have permission to view pending approval.");
+                }
             }
             catch (Exception ex)
             {

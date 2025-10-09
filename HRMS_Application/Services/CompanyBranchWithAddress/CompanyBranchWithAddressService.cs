@@ -70,12 +70,36 @@ namespace HRMS_Application.Services.CompanyBranchWithAddress
             };
 
             await _repository.AddOrUpdateBranchWithAddressAsync(branch, branchAddress, ct);
-
+            var newValue = new
+            {
+                Branch = new
+                {
+                    branch.BranchId,
+                    branch.BranchName,
+                    branch.CreatedBy,
+                    branch.CreatedAt,
+                    branch.IsActive
+                },
+                Address = new
+                {
+                    branchAddress.BranchAddressId,
+                    branchAddress.FlatNo,
+                    branchAddress.BlockName,
+                    branchAddress.Address,
+                    branchAddress.CityId,
+                    branchAddress.StateId,
+                    branchAddress.CountryId,
+                    branchAddress.Pincode,
+                    branchAddress.CreatedBy,
+                    branchAddress.CreatedAt,
+                    branchAddress.IsActive
+                }
+            };
             await _audit.AddAsync(
                 TableConstants.Branch,
                 branch.BranchId.ToString(),
                 null,
-                branch,
+                newValue,
                 "New Branch Created with Address",
                 userId
             );
@@ -84,9 +108,9 @@ namespace HRMS_Application.Services.CompanyBranchWithAddress
 
         #region ✏️ UPDATE BRANCH AND ADDRESS (Conditional Null Mapping)
         public async Task UpdateBranchWithAddressAsync(
-            BranchAddressDto addressDto,
-            int userId,
-            CancellationToken ct = default)
+    BranchAddressDto addressDto,
+    int userId,
+    CancellationToken ct = default)
         {
             if (addressDto == null)
                 throw new ArgumentNullException(nameof(addressDto), "BranchAddressDto cannot be null.");
@@ -101,8 +125,30 @@ namespace HRMS_Application.Services.CompanyBranchWithAddress
             var existingAddress = await _repository.GetAddressByBranchIdAsync(addressDto.BranchId, ct)
                 ?? throw new KeyNotFoundException("Branch address not found.");
 
-            // Keep snapshot before update for audit
-            var oldValue = new { existingBranch, existingAddress };
+            // Keep snapshot before update for audit (only serializable data)
+            var oldValue = new
+            {
+                Branch = new
+                {
+                    existingBranch.BranchId,
+                    existingBranch.BranchName,
+                    existingBranch.EditedBy,
+                    existingBranch.EditedAt
+                },
+                Address = new
+                {
+                    existingAddress.BranchAddressId,
+                    existingAddress.FlatNo,
+                    existingAddress.BlockName,
+                    existingAddress.Address,
+                    existingAddress.CityId,
+                    existingAddress.StateId,
+                    existingAddress.CountryId,
+                    existingAddress.Pincode,
+                    existingAddress.EditedBy,
+                    existingAddress.EditedAt
+                }
+            };
 
             // Update Branch (if FE passed new values)
             if (!string.IsNullOrWhiteSpace(addressDto.BranchName))
@@ -130,8 +176,32 @@ namespace HRMS_Application.Services.CompanyBranchWithAddress
             // Transaction-safe save (rollback if failure)
             await _repository.AddOrUpdateBranchWithAddressAsync(existingBranch, existingAddress, ct);
 
+            // Prepare new values for audit (only serializable data)
+            var newValue = new
+            {
+                Branch = new
+                {
+                    existingBranch.BranchId,
+                    existingBranch.BranchName,
+                    existingBranch.EditedBy,
+                    existingBranch.EditedAt
+                },
+                Address = new
+                {
+                    existingAddress.BranchAddressId,
+                    existingAddress.FlatNo,
+                    existingAddress.BlockName,
+                    existingAddress.Address,
+                    existingAddress.CityId,
+                    existingAddress.StateId,
+                    existingAddress.CountryId,
+                    existingAddress.Pincode,
+                    existingAddress.EditedBy,
+                    existingAddress.EditedAt
+                }
+            };
+
             // Add audit entry with old/new comparison
-            var newValue = new { existingBranch, existingAddress };
             await _audit.AddAsync(
                 TableConstants.Branch,
                 addressDto.BranchId.ToString(),
@@ -141,18 +211,19 @@ namespace HRMS_Application.Services.CompanyBranchWithAddress
                 userId
             );
         }
-        #endregion
 
+        #endregion
 
         #region 📦 GET BRANCHES
         public async Task<PagedResult<BranchGetDto>> GetBranchesAsync(
             Guid? companyId = null,
             short? branchId = null,
+            string? searchTerm = null,
             int pageNo = 1,
             int pageSize = 10,
             CancellationToken ct = default)
         {
-            var (branches, totalCount) = await _repository.GetBranchesAsync(companyId, branchId, pageNo, pageSize, ct);
+            var (branches, totalCount) = await _repository.GetBranchesAsync(companyId, branchId, searchTerm, pageNo, pageSize, ct);
 
             var result = branches.Select(b => new BranchGetDto
             {
@@ -227,10 +298,40 @@ namespace HRMS_Application.Services.CompanyBranchWithAddress
 
             await _repository.SoftDeleteBranchAsync(branch, address, ct);
 
+            var oldValue = new
+            {
+                Branch = new
+                {
+                    branch.BranchId,
+                    branch.BranchName,
+                    branch.CreatedBy,
+                    branch.CreatedAt,
+                    branch.EditedBy,
+                    branch.EditedAt,
+                    branch.IsActive
+                },
+                Address = new
+                {
+                    address.BranchAddressId,
+                    address.FlatNo,
+                    address.BlockName,
+                    address.Address,
+                    address.CityId,
+                    address.StateId,
+                    address.CountryId,
+                    address.Pincode,
+                    address.CreatedBy,
+                    address.CreatedAt,
+                    address.EditedBy,
+                    address.EditedAt,
+                    address.IsActive
+                }
+            };
+
             await _audit.AddAsync(
                 TableConstants.Branch,
                 branchId.ToString(),
-                branch,
+                oldValue,
                 null,
                 "Branch & Address Soft Deleted",
                 userId

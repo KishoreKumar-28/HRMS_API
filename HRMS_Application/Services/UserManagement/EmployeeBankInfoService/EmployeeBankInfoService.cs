@@ -31,6 +31,12 @@ namespace HRMS_Application.Services.UserManagement.EmployeeBankInfoService
             if (dto == null)
                 throw new ArgumentNullException(nameof(dto));
 
+            dto.BankAccountName = dto.BankAccountName?.Trim();
+            dto.BranchName = dto.BranchName?.Trim();
+            dto.BankAccountNo = dto.BankAccountNo?.Trim();
+            dto.Ifsccode = dto.Ifsccode?.Trim();
+            dto.AccountName = dto.AccountName?.Trim();
+
             if (string.IsNullOrWhiteSpace(dto.BankAccountName))
                 throw new ValidationException("Bank account name is required.");
 
@@ -117,11 +123,7 @@ namespace HRMS_Application.Services.UserManagement.EmployeeBankInfoService
                 throw new ValidationException("Bank account number is required.");
 
             if (string.IsNullOrWhiteSpace(dto.Ifsccode))
-                throw new ValidationException("IFSC code is required.");
-
-
-            if (entity.UserId != userId)
-                throw new UnauthorizedAccessException("You can only update your own Bank Info.");
+                throw new ValidationException("IFSC code is required.");         
 
             if (!Regex.IsMatch(dto.BankAccountName.Trim(), @"^[A-Za-z\s]+$"))
                 throw new ValidationException("Bank account name can only contain alphabets and spaces.");
@@ -148,6 +150,9 @@ namespace HRMS_Application.Services.UserManagement.EmployeeBankInfoService
 
             var oldValue = entity;
 
+            var pendingStatus = await _repo.GetStatusByActionAsync("Pending", ct)
+                               ?? throw new InvalidOperationException("Pending status not configured.");
+
             entity.EffectiveDate = dto.EffectiveDate;
             entity.PaymentTransaction = dto.PaymentTransaction;
             entity.Ifsccode = dto.Ifsccode;
@@ -158,6 +163,7 @@ namespace HRMS_Application.Services.UserManagement.EmployeeBankInfoService
             entity.AttachmentFilePath = dto.AttachmentFilePath;
             entity.AttachmentFilePathName = dto.AttachmentFilePathName;
             entity.EditedBy = userId;
+            entity.StatusId = pendingStatus.StatusId;
             entity.UserId = dto.UserId;
             entity.EditedAt = DateTime.UtcNow;
 
