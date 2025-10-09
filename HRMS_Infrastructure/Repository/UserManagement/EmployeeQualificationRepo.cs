@@ -18,17 +18,19 @@ namespace HRMS_Infrastructure.Repository.UserManagement
         }
 
         public async Task<(IEnumerable<EmployeeQualification> Qualifications, int TotalCount)> GetAsync(
-     int? userId = null,
-     bool? isActive = null,
-     int pageNo = 1,
-     int pageSize = 10,
-     CancellationToken ct = default)
+      int? userId = null,
+      bool? isActive = null,
+      int pageNo = 1,
+      int pageSize = 10,
+      Guid? companyId = null,
+      short? branchId = null,
+      CancellationToken ct = default)
         {
             var query = _context.EmployeeQualifications
                 .Include(q => q.CreatedByNavigation)
                 .Include(q => q.EditedByNavigation)
-                .Include(q => q.Status)  // Include Status
-                .Include(q=>q.User) // Include User
+                .Include(q => q.Status)
+                .Include(q => q.User)
                 .AsQueryable();
 
             if (userId.HasValue)
@@ -36,6 +38,12 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
             if (isActive.HasValue)
                 query = query.Where(x => x.IsActive == isActive.Value);
+
+            if (companyId.HasValue)
+                query = query.Where(x => x.User.CompanyId == companyId.Value);
+
+            if (branchId.HasValue)
+                query = query.Where(x => x.User.BranchId == branchId.Value);
 
             var totalCount = await query.CountAsync(ct);
 
@@ -47,6 +55,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
             return (data, totalCount);
         }
+
 
 
 

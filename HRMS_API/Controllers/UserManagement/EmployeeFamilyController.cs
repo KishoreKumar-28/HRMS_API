@@ -51,49 +51,41 @@ namespace HRMS_API.Controllers.UserManagement
         /// </returns>
         [HttpGet("get-gll-employee-families")]
         [EnableRateLimiting(PolicyNames.SlidingPerIp)]
-        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetEmployeeFamilyList(
-      CancellationToken ct,
-      int? employeeFamilyId = null,   // new param
-      int? userId = null,
-      bool? isActive = null,
-      string? searchText = null,      // new param
-      int pageNo = 1,
-      int pageSize = 10)
+     CancellationToken ct,
+     int? employeeFamilyId = null,
+     int? userId = null,
+     bool? isActive = null,
+     string? searchText = null,
+     int pageNo = 1,
+     int pageSize = 10)
         {
+           
             if (userId.HasValue && userId <= 0)
                 return BadRequest("userId must be greater than zero.");
-
             if (pageNo <= 0)
                 return BadRequest("pageNo must be greater than zero.");
-
             if (pageSize <= 0)
                 return BadRequest("pageSize must be greater than zero.");
 
-            if (!int.TryParse(_user.UserId, out int loggedInUserId))
+           
+            var loggedInUserId = _user.UserIdInt();
+            var companyId = _user.CompanyId();
+            var branchId = (short)_user.BranchId();
+
+            if (loggedInUserId <= 0)
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            PagedResult<EmployeeFamilyDto> result;
-
-            // If basic user, only show their own created records
-            if (_user.Roles.Contains("Basic User"))
+    
+            if (await _user.HasPermissionAsync(loggedInUserId, _options.UserManagement.ManageHr, ct))
             {
-                result = await _employeeFamilyService.GetEmployeeFamiliesAsync(
-                    loggedInUserId,
-                    loggedInUserId,
-                    employeeFamilyId,
-                    isActive,
-                    searchText,
-                    pageNo,
-                    pageSize,
-                    ct);
-            }
-            else
-            {
-                result = await _employeeFamilyService.GetEmployeeFamiliesAsync(
+                
+                var result = await _employeeFamilyService.GetEmployeeFamiliesAsync(
                     loggedInUserId,
                     userId,
                     employeeFamilyId,
@@ -101,11 +93,33 @@ namespace HRMS_API.Controllers.UserManagement
                     searchText,
                     pageNo,
                     pageSize,
+                    companyId,
+                    branchId,
                     ct);
+
+                return Ok(result);
+            }
+            else if (await _user.HasPermissionAsync(loggedInUserId, _options.UserManagement.ViewOwn, ct))
+            {
+                // Basic user → only own data
+                var result = await _employeeFamilyService.GetEmployeeFamiliesAsync(
+                    loggedInUserId,
+                    loggedInUserId, // same as target
+                    employeeFamilyId,
+                    isActive,
+                    searchText,
+                    pageNo,
+                    pageSize,
+                    companyId,
+                    branchId,
+                    ct);
+
+                return Ok(result);
             }
 
-            return Ok(result);
+            return Forbid();
         }
+
         /// <summary>
         /// Creates a new employee family record for the current user.
         /// </summary>

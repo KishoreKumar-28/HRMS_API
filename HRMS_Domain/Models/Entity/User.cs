@@ -219,6 +219,8 @@ public partial class User
 
     public virtual ICollection<EmployeeOtherCourse> EmployeeOtherCourseEditedByNavigations { get; set; } = new List<EmployeeOtherCourse>();
 
+    public virtual ICollection<EmployeeOtherCourse> EmployeeOtherCourseUsers { get; set; } = new List<EmployeeOtherCourse>();
+
     public virtual ICollection<EmployeePreOfferDocument> EmployeePreOfferDocumentCreatedByNavigations { get; set; } = new List<EmployeePreOfferDocument>();
 
     public virtual ICollection<EmployeePreOfferDocument> EmployeePreOfferDocumentEditedByNavigations { get; set; } = new List<EmployeePreOfferDocument>();

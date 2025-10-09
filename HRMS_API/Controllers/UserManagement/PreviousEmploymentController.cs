@@ -40,17 +40,19 @@ namespace HRMS_API.Controllers.UserManagement
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetPreviousEmploymentList(
-            [FromQuery] int? userId = null,
-            [FromQuery] int? previousEmploymentId = null,
-            [FromQuery] int? roleId = null,
-            [FromQuery] int? designationId = null,
-            [FromQuery] bool? isActive = null,
-            [FromQuery] string? searchText = null,
-            int pageNo = 1,
-            int pageSize = 10,
-            CancellationToken cancellationToken = default)
+     [FromQuery] int? userId = null,
+     [FromQuery] int? previousEmploymentId = null,
+     [FromQuery] int? roleId = null,
+     [FromQuery] int? designationId = null,
+     [FromQuery] bool? isActive = null,
+     [FromQuery] string? searchText = null,
+     int pageNo = 1,
+     int pageSize = 10,
+     CancellationToken cancellationToken = default)
         {
             var callerUserId = _user.UserIdInt();
+            var companyId = _user.CompanyId();
+            var branchId = (short)_user.BranchId();
 
             if (callerUserId <= 0)
                 return Unauthorized("Invalid user information in token.");
@@ -66,42 +68,53 @@ namespace HRMS_API.Controllers.UserManagement
             if (pageSize <= 0)
                 return BadRequest("pageSize must be greater than zero.");
 
+            PagedResult<PreviousEmploymentDto> data;
+
             if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ManageHr, cancellationToken))
             {
-                // 🔹 Admin/HR → full access
-                var data = await _previousEmploymentService.GetPreviousEmploymentsAsync(
-                    callerUserId,
-                    userId,
-                    previousEmploymentId,
-                    roleId,
-                    designationId,
-                    isActive,
-                    searchText,
-                    pageNo,
-                    pageSize,
-                    cancellationToken);
-
-                return Ok(data);
+                // HR/Admin → access any user within same company/branch
+                data = await _previousEmploymentService.GetPreviousEmploymentsAsync(
+                    loggedInUserId: callerUserId,
+                    userId: userId,
+                    previousEmploymentId: previousEmploymentId,
+                    roleId: roleId,
+                    designationId: designationId,
+                    isActive: isActive,
+                    searchText: searchText,
+                    pageNo: pageNo,
+                    pageSize: pageSize,
+                    companyId: companyId,
+                    branchId: branchId,
+                    ct: cancellationToken);
             }
             else if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ViewOwn, cancellationToken))
-            {   
-                var data = await _previousEmploymentService.GetPreviousEmploymentsAsync(
-                    callerUserId,
-                    callerUserId, 
-                    previousEmploymentId,
-                    roleId,
-                    designationId,
-                    isActive,
-                    searchText,
-                    pageNo,
-                    pageSize,
-                    cancellationToken);
+            {
+                // Normal user → only their own records
+                if (userId.HasValue && userId.Value != callerUserId)
+                    return Forbid("You are not allowed to view other users' records.");
 
-                return Ok(data);
+                data = await _previousEmploymentService.GetPreviousEmploymentsAsync(
+                    loggedInUserId: callerUserId,
+                    userId: callerUserId,
+                    previousEmploymentId: previousEmploymentId,
+                    roleId: roleId,
+                    designationId: designationId,
+                    isActive: isActive,
+                    searchText: searchText,
+                    pageNo: pageNo,
+                    pageSize: pageSize,
+                    companyId: companyId,
+                    branchId: branchId,
+                    ct: cancellationToken);
+            }
+            else
+            {
+                return Forbid();
             }
 
-            return Forbid();
+            return Ok(data);
         }
+
         [HttpPost("create")]
         public async Task<IActionResult> CreatePreviousEmploymentAsync([FromBody] PreviousEmploymentInDto dto, CancellationToken ct)
         {
