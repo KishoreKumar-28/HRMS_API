@@ -1,86 +1,135 @@
-﻿using HRMS_Application.Interfaces.Masters;
-using HRMS_Domain.Context;
+﻿using HRMS_Application.Interfaces.LeaveManagement;
+using HRMS_Application.Interfaces.Masters;
+using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Models.DTOs.Masters;
+using HRMS_Domain.Utilities.Data;
 using HRMS_Infrastructure.Interfaces.Masters;
-using Microsoft.EntityFrameworkCore;
 
 namespace HRMS_Application.Services.Masters
 {
+    /// <summary>
+    /// Implementation of the <see cref="IEmployeeTypeService"/> interface for managing employee types.
+    /// </summary>
     public class EmployeeTypeService : IEmployeeTypeService
     {
         private readonly IEmployeeTypeRepository _repository;
-        private readonly HRMSDbContext _context;
+        private readonly IUserManagementService _userManagementService;
+        private readonly ILeavePolicyService _leavePolicyService;
 
-        public EmployeeTypeService(IEmployeeTypeRepository repository, HRMSDbContext context)
+        /// <summary>
+        /// Initializes a new instance of the <see cref="EmployeeTypeService"/> class.
+        /// </summary>
+        /// <param name="repository">Repository for employee type data access.</param>
+        /// <param name="userManagementService">Service for managing user-related operations.</param>
+        /// <param name="leavePolicyService">Service for managing leave policy operations.</param>
+        /// <exception cref="ArgumentNullException">Thrown when any dependency is null.</exception>
+        public EmployeeTypeService(IEmployeeTypeRepository repository, IUserManagementService userManagementService, ILeavePolicyService leavePolicyService)
         {
-            _repository = repository;
-            _context = context;
+            _repository = repository ?? throw new ArgumentNullException(nameof(repository));
+            _userManagementService = userManagementService ?? throw new ArgumentNullException(nameof(userManagementService));
+            _leavePolicyService = leavePolicyService ?? throw new ArgumentNullException(nameof(leavePolicyService));
         }
 
+        /// <inheritdoc />
         public async Task<EmployeeTypeDto> CreateEmployeeTypeAsync(EmployeeTypeDto employeeTypeDto)
         {
+            ArgumentNullException.ThrowIfNull(employeeTypeDto);
+
+            DataHelper.SanitizeEmployeeTypeDto(employeeTypeDto);
+
+            if (string.IsNullOrWhiteSpace(employeeTypeDto.EmpTypeName))
+                throw new ArgumentException("Employee type name cannot be empty or whitespace.", nameof(employeeTypeDto));
+
             var existing = await _repository.GetAllEmployeeTypesAsync();
-            if (existing.Any(x => x.EmpTypeName.Equals(employeeTypeDto.EmpTypeName, StringComparison.OrdinalIgnoreCase)))
-                throw new InvalidOperationException("Employee type name already exists.");
+            bool isNameDuplicate = existing.Any(x => x.EmpTypeName.Equals(employeeTypeDto.EmpTypeName, StringComparison.OrdinalIgnoreCase));
+
+            if (isNameDuplicate)
+                throw new ArgumentException("Employee type name already exists.");
 
             employeeTypeDto.IsActive = true;
 
             var createdEntity = await _repository.CreateEmployeeTypeAsync(employeeTypeDto);
 
-            return new EmployeeTypeDto
-            {
-                EmpTypeId = createdEntity.EmpTypeId,
-                EmpTypeName = createdEntity.EmpTypeName,
-                IsActive = createdEntity.IsActive,
-                CreatedBy = createdEntity.CreatedBy,
-                EditedBy = createdEntity.EditedBy,
-                CreatedAt = createdEntity.CreatedAt,
-                UpdatedAt = createdEntity.UpdatedAt,
-                AuditId = createdEntity.AuditId
-            };
+            return createdEntity;
         }
 
+        /// <inheritdoc />
         public async Task<bool> DeleteEmployeeTypeAsync(int employeeTypeId, int deletedBy)
         {
-            // TODO: Allow delete only if employee type is not in use
+            if (employeeTypeId <= 0)
+                throw new ArgumentException("Employee type ID must be provided.", nameof(employeeTypeId));
+
+            // Check if employee type is in use by users
+            var usersWithEmpType = await _userManagementService.GetUserListAsync(
+                userId: null,
+                userName: null,
+                departmentId: null,
+                teamId: null,
+                reportingToId: null,
+                IsActive: true,
+                ct: default);
+
+            bool isInUseByUsers = usersWithEmpType.Any(u => u.EmpTypeId == employeeTypeId);
+
+            // Check for leave policies using this employee type
+            var leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(
+                companyId: null,
+                branchId: null,
+                empTypeId: employeeTypeId,
+                leaveTypeId: null);
+
+            bool isInUseByLeavePolicy = leavePolicies.Any();
+
+            if (isInUseByUsers || isInUseByLeavePolicy)
+                throw new InvalidOperationException("Cannot delete employee type that is currently in use.");
+
             return await _repository.DeleteEmployeeTypeAsync(employeeTypeId, deletedBy);
         }
 
+        /// <inheritdoc />
         public async Task<IEnumerable<EmployeeTypeDto>> GetAllEmployeeTypesAsync()
         {
             var all = await _repository.GetAllEmployeeTypesAsync();
             return all.Where(x => x.IsActive).OrderByDescending(x => x.CreatedAt);
         }
 
+        /// <inheritdoc />
         public async Task<EmployeeTypeDto> GetEmployeeTypeAsync(int? employeeTypeId = null)
         {
-            var empType = await _repository.GetEmployeeTypeAsync(employeeTypeId);
-            return empType;
+            if (!employeeTypeId.HasValue || employeeTypeId <= 0)
+                throw new ArgumentException("Valid employee type ID must be provided.", nameof(employeeTypeId));
+
+            var employeeType = await _repository.GetEmployeeTypeAsync(employeeTypeId);
+            return employeeType;
         }
 
+        /// <inheritdoc />
         public async Task<EmployeeTypeDto> UpdateEmployeeTypeAsync(EmployeeTypeDto employeeTypeDto)
         {
-            var existing = await _context.EmployeeTypes
-                                .AnyAsync(et => et.EmpTypeName.ToLower() == employeeTypeDto.EmpTypeName.ToLower()
-                   && et.EmpTypeId != employeeTypeDto.EmpTypeId);
+            ArgumentNullException.ThrowIfNull(employeeTypeDto);
 
-            if (existing)
-                throw new InvalidOperationException("Employee type name already exists.");
+            DataHelper.SanitizeEmployeeTypeDto(employeeTypeDto);
 
+            if (string.IsNullOrWhiteSpace(employeeTypeDto.EmpTypeName))
+                throw new ArgumentException("Employee type name cannot be empty or whitespace.", nameof(employeeTypeDto));
+
+            // Get existing employee type
+            var existingEmployeeType = await _repository.GetEmployeeTypeAsync(employeeTypeDto.EmpTypeId);
+            if (existingEmployeeType == null)
+                throw new ArgumentException($"Employee type with ID {employeeTypeDto.EmpTypeId} not found.");
+
+            // Only check for duplicates if the value has changed
+            var employeeTypes = await _repository.GetAllEmployeeTypesAsync();
+            bool isNameDuplicate = !string.Equals(existingEmployeeType.EmpTypeName, employeeTypeDto.EmpTypeName, StringComparison.OrdinalIgnoreCase) &&
+                                  employeeTypes.Any(x => x.EmpTypeId != employeeTypeDto.EmpTypeId &&
+                                             string.Equals(x.EmpTypeName, employeeTypeDto.EmpTypeName, StringComparison.OrdinalIgnoreCase));
+
+            if (isNameDuplicate)
+                throw new ArgumentException("Employee type name already exists.");
 
             var updatedEntity = await _repository.UpdateEmployeeTypeAsync(employeeTypeDto);
 
-            return new EmployeeTypeDto
-            {
-                EmpTypeId = updatedEntity.EmpTypeId,
-                EmpTypeName = updatedEntity.EmpTypeName,
-                IsActive = updatedEntity.IsActive,
-                CreatedBy = updatedEntity.CreatedBy,
-                EditedBy = updatedEntity.EditedBy,
-                CreatedAt = updatedEntity.CreatedAt,
-                UpdatedAt = updatedEntity.UpdatedAt,
-                AuditId = updatedEntity.AuditId
-            };
+            return updatedEntity;
         }
     }
 }
