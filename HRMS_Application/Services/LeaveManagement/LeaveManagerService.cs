@@ -361,10 +361,23 @@ namespace HRMS_Application.Services.LeaveManagement
                 leaveTransaction.LeaveStatus = LeaveStatusConstants.Cancelled;
                 leaveTransaction.StatusChangedBy = cancelledBy;
                 await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+
+                // CancelLeave should restore used leave
+                var leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(leaveTransaction.EmpId, leaveTypeId: leaveTransaction.LeaveTypeId);
+                var entitlement = leaveEntitlements.FirstOrDefault(le => le.Year == DateTime.UtcNow.Year && le.LeaveTypeId == leaveTransaction.LeaveTypeId);
+                if (entitlement == null)
+                {
+                    return false; 
+                }
+                else
+                {
+                    entitlement.TotalUsed -= leaveTransaction.NumberOfDays;
+                    await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
+                }
+
                 return true;
             }
 
-            // TODO: 3. Notify the employee about the leave cancellation.
             return false;
         }
 
