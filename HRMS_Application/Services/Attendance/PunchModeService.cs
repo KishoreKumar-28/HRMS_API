@@ -1,7 +1,7 @@
-﻿using HRMS_Application.Interfaces.Attendance;
+﻿using System.Text.RegularExpressions;
+using HRMS_Application.Interfaces.Attendance;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
-using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Attendance;
 
@@ -10,119 +10,85 @@ namespace HRMS_Application.Services.Attendance
     public sealed class PunchModeService : IPunchModeService
     {
         private readonly IPunchModeRepository _repo;
+        public PunchModeService(IPunchModeRepository repo) => _repo = repo;
 
-        public PunchModeService(IPunchModeRepository repo)
+        private static string GenerateCode(string name)
         {
-            _repo = repo;
+            if (string.IsNullOrWhiteSpace(name))
+                throw new ArgumentException("Name is required for code generation.", nameof(name));
+            var clean = Regex.Replace(name.Trim(), @"\s+", "_");
+            return clean.ToUpperInvariant();
         }
 
         public async Task<IReadOnlyList<PunchModeOutDto>> ListAsync(bool? isActive, string? q, CancellationToken ct = default)
         {
-            AppLogger.Info($"PunchModeService.ListAsync | IsActive={isActive} Query={q}");
             var list = await _repo.ListAsync(isActive, q, ct);
-
-            return list.Select(e =>
-                new PunchModeOutDto(e.PunchModeId, e.PunchModeCode, e.PunchModeName, e.IsActive)).ToList();
+            return list.Select(e => new PunchModeOutDto(e.PunchModeId, e.PunchModeCode, e.PunchModeName, e.IsActive)).ToList();
         }
 
         public async Task<PunchModeOutDto?> GetAsync(int id, CancellationToken ct = default)
         {
             Guard.Positive(id, nameof(id));
-            var entity = await _repo.GetAsync(id, ct);
-            return entity is null ? null :
-                new PunchModeOutDto(entity.PunchModeId, entity.PunchModeCode, entity.PunchModeName, entity.IsActive);
+            var e = await _repo.GetAsync(id, ct);
+            return e is null ? null : new PunchModeOutDto(e.PunchModeId, e.PunchModeCode, e.PunchModeName, e.IsActive);
         }
 
-        public async Task<PunchModeOutDto> CreateAsync(PunchModeCreateDto dto, int createdBy, string reasonText, CancellationToken ct = default)
+        public async Task<PunchModeOutDto> CreateAsync(PunchModeCreateDto dto, int createdBy, string reason, CancellationToken ct = default)
         {
             Guard.NotNull(dto, nameof(dto));
+            Guard.Name(dto.PunchModeName);
             Guard.Positive(createdBy, nameof(createdBy));
-            Guard.Reason(reasonText);
-            Guard.Code(dto.PunchModeCode, 30, nameof(dto.PunchModeCode));
-            Guard.Name(dto.PunchModeName, 100, nameof(dto.PunchModeName));
+            Guard.Reason(reason);
 
-            var code = dto.PunchModeCode.Trim().ToUpperInvariant();
             var name = dto.PunchModeName.Trim();
-
-            if (await _repo.ExistsByCodeOrNameAsync(code, name, null, ct))
-                throw new InvalidOperationException("Active record with same PunchMode Code or Name already exists.");
+            var exists = await _repo.ExistsByNameAsync(name, null, ct);
+            Guard.EnsureUnique(exists, "Active record with same Punch Mode already exists.");
 
             var entity = new PunchModeMaster
             {
-                PunchModeCode = code,
                 PunchModeName = name,
-                IsActive = dto.IsActive,
+                PunchModeCode = GenerateCode(name),
                 CreatedBy = createdBy,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
+                IsActive = true
             };
 
-            entity = await _repo.CreateAsync(entity, reasonText, createdBy, ct);
+            entity = await _repo.CreateAsync(entity, reason, createdBy, ct);
             return new PunchModeOutDto(entity.PunchModeId, entity.PunchModeCode, entity.PunchModeName, entity.IsActive);
         }
 
-        public async Task<PunchModeOutDto> UpdateAsync(int id, PunchModeUpdateDto dto, int editedBy, string reasonText, CancellationToken ct = default)
+        public async Task<PunchModeOutDto> UpdateAsync(int id, PunchModeUpdateDto dto, int editedBy, string reason, CancellationToken ct = default)
         {
             Guard.Positive(id, nameof(id));
             Guard.NotNull(dto, nameof(dto));
+            Guard.Name(dto.PunchModeName);
             Guard.Positive(editedBy, nameof(editedBy));
-            Guard.Reason(reasonText);
-            Guard.Name(dto.PunchModeName, 100, nameof(dto.PunchModeName));
+            Guard.Reason(reason);
+
+            var existing = await _repo.GetAsync(id, ct)
+                ?? throw new InvalidOperationException("Record not found.");
+
+            var oldSnapshot = new { existing.PunchModeCode, existing.PunchModeName, existing.IsActive };
 
             var name = dto.PunchModeName.Trim();
+            var exists = await _repo.ExistsByNameAsync(name, id, ct);
+            Guard.EnsureUnique(exists, "Active record with same Punch Mode already exists.");
 
-            var entity = await _repo.GetAsync(id, ct) ?? throw new InvalidOperationException("PunchMode not found.");
+            existing.PunchModeName = name;
+            existing.PunchModeCode = GenerateCode(name);
+            existing.EditedBy = editedBy;
+            existing.EditedAt = DateTime.UtcNow;
 
-            if (await _repo.ExistsByCodeOrNameAsync(entity.PunchModeCode, name, id, ct))
-                throw new InvalidOperationException("Active record with same PunchMode Name already exists.");
-
-            var old = new PunchModeMaster
-            {
-                PunchModeId = entity.PunchModeId,
-                PunchModeName = entity.PunchModeName,
-                IsActive = entity.IsActive
-            };
-
-            entity.PunchModeName = name;
-            entity.IsActive = dto.IsActive;
-            entity.EditedBy = editedBy;
-            entity.EditedAt = DateTime.UtcNow;
-
-            entity = await _repo.UpdateAsync(old, entity, reasonText, editedBy, ct);
-            return new PunchModeOutDto(entity.PunchModeId, entity.PunchModeCode, entity.PunchModeName, entity.IsActive);
+            existing = await _repo.UpdateAsync(existing, oldSnapshot, reason, editedBy, ct);
+            return new PunchModeOutDto(existing.PunchModeId, existing.PunchModeCode, existing.PunchModeName, existing.IsActive);
         }
 
-        public async Task ActivateAsync(int id, bool active, int editedBy, string reasonText, CancellationToken ct = default)
+        public Task ActivateAsync(int id, bool active, int editedBy, string reason, CancellationToken ct = default)
         {
             Guard.Positive(id, nameof(id));
             Guard.Positive(editedBy, nameof(editedBy));
-            Guard.Reason(reasonText);
-
-            var entity = await _repo.GetAsync(id, ct) ?? throw new InvalidOperationException("PunchMode not found.");
-            var old = new PunchModeMaster { PunchModeId = entity.PunchModeId, IsActive = entity.IsActive };
-
-            entity.IsActive = active;
-            entity.EditedBy = editedBy;
-            entity.EditedAt = DateTime.UtcNow;
-
-            await _repo.ActivateAsync(old, entity, reasonText, editedBy, ct);
-        }
-
-        public async Task DeleteAsync(int id, int editedBy, string reasonText, CancellationToken ct = default)
-        {
-            Guard.Positive(id, nameof(id));
-            Guard.Positive(editedBy, nameof(editedBy));
-            Guard.Reason(reasonText);
-
-            var entity = await _repo.GetAsync(id, ct) ?? throw new InvalidOperationException("PunchMode not found.");
-            if (!entity.IsActive) return;
-
-            var old = new PunchModeMaster { PunchModeId = entity.PunchModeId, IsActive = entity.IsActive };
-
-            entity.IsActive = false;
-            entity.EditedBy = editedBy;
-            entity.EditedAt = DateTime.UtcNow;
-
-            await _repo.DeleteAsync(old, entity, reasonText, editedBy, ct);
+            Guard.Reason(reason);
+            return _repo.ActivateAsync(id, active, reason, editedBy, ct);
         }
     }
 }

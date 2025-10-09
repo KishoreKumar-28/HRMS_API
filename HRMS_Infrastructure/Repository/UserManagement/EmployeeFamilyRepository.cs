@@ -33,14 +33,14 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 .Include(f => f.EditedByNavigation)
                 .AsQueryable();
 
-            // ✅ Filter by company & branch (from token)
+         
             if (companyId.HasValue)
                 query = query.Where(f => f.User.CompanyId == companyId.Value);
 
             if (branchId.HasValue)
                 query = query.Where(f => f.User.BranchId == branchId.Value);
 
-            // Other filters
+          
             if (targetUserId.HasValue)
                 query = query.Where(f => f.UserId == targetUserId.Value);
 
@@ -77,8 +77,13 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
         public async Task UpdateAsync(EmployeeFamily entity, CancellationToken ct = default)
         {
+            var pendingStatus = await _context.Statuses
+               .FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct)
+               ?? throw new Exception("Pending status not found.");
+            entity.StatusId = pendingStatus.StatusId;
             _context.EmployeeFamilies.Update(entity);
             await _context.SaveChangesAsync(ct);
+           
         }
 
         public async Task DeleteAsync(EmployeeFamily entity, CancellationToken ct = default)

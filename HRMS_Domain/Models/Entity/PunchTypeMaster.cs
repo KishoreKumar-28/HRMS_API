@@ -11,8 +11,6 @@ public partial class PunchTypeMaster
 
     public string PunchTypeName { get; set; } = null!;
 
-    public bool IsEntry { get; set; }
-
     public bool IsActive { get; set; }
 
     public int CreatedBy { get; set; }

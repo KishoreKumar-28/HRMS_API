@@ -27,8 +27,6 @@ public partial class User
 
     public int? ReportingTo { get; set; }
 
-    public short? WeekScheduleId { get; set; }
-
     public short? ShiftId { get; set; }
 
     public bool? IsActive { get; set; }
@@ -60,6 +58,8 @@ public partial class User
     public int? EmpTypeId { get; set; }
 
     public string? ProfileImage { get; set; }
+
+    public string? Gender { get; set; }
 
     public virtual ICollection<AchievementType> AchievementTypeCreatedByNavigations { get; set; } = new List<AchievementType>();
 
@@ -476,6 +476,4 @@ public partial class User
     public virtual ICollection<Team> TeamCreatedByNavigations { get; set; } = new List<Team>();
 
     public virtual ICollection<Team> TeamEditedByNavigations { get; set; } = new List<Team>();
-
-    public virtual WeekSchedule? WeekSchedule { get; set; }
 }

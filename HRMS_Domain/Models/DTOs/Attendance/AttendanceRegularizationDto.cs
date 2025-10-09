@@ -89,6 +89,7 @@ namespace HRMS_Domain.Models.DTOs.Attendance
     public sealed record RegularizationListItemDto(
         long RegularizationId,
         DateOnly AttendanceDate,
+        string? EmployeeCode,
         string EmployeeName,
         string DepartmentName,
         string DesignationName,

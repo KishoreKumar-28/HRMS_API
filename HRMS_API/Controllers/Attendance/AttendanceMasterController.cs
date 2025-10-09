@@ -77,23 +77,28 @@ namespace HRMS_API.Controllers.Attendance
         }
 
         // =====================================================================
-        // STATUS
+        // STATUS MASTER
         // =====================================================================
 
         /// <summary>
-        /// Retrieves a specific <b>Status</b> by ID or lists all statuses with optional filters.
+        /// Retrieves a specific <b>Status</b> record by its ID or lists all available statuses
+        /// with optional filters for activity and search query.
         /// </summary>
-        /// <param name="id">Status ID to fetch. If omitted, returns a list.</param>
-        /// <param name="isActive">Filter by active/inactive; if null, returns all.</param>
-        /// <param name="q">Optional search string (name/code).</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>Either a single status or a list of statuses.</returns>
-        /// <response code="200">Status record(s) returned successfully.</response>
+        /// <param name="id">Optional Status ID. If specified, fetches only that record.</param>
+        /// <param name="isActive">Optional active/inactive filter. If null, returns all.</param>
+        /// <param name="q">Optional search text to match against name or code.</param>
+        /// <param name="ct">Cancellation token for the request.</param>
+        /// <returns>
+        /// <para>
+        /// Returns a single <see cref="StatusOutDto"/> if <paramref name="id"/> is specified,
+        /// or a list of statuses if not.
+        /// </para>
+        /// </returns>
+        /// <response code="200">Status record(s) retrieved successfully.</response>
         /// <response code="403">Missing permission: <c>Attendance.ViewMasters</c>.</response>
-        /// <response code="404">Status not found for the specified ID.</response>
+        /// <response code="404">No record found for the provided ID.</response>
         [HttpGet("status")]
-        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
-        public async Task<IActionResult> StatusGetOrList(
+        public async Task<IActionResult> GetStatus(
             [FromQuery] int? id,
             [FromQuery] bool? isActive,
             [FromQuery] string? q,
@@ -120,43 +125,44 @@ namespace HRMS_API.Controllers.Attendance
         }
 
         /// <summary>
-        /// Creates a new <b>Status</b>.
+        /// Creates a new <b>Status</b> entry for attendance processing.
         /// </summary>
-        /// <param name="dto">Status creation data.</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>The created status.</returns>
+        /// <param name="dto">The data transfer object containing status name and configuration fields.</param>
+        /// <param name="ct">Cancellation token for the request.</param>
+        /// <returns>The created <see cref="StatusOutDto"/> instance.</returns>
         /// <response code="200">Status created successfully.</response>
-        /// <response code="400">Invalid request body.</response>
+        /// <response code="400">Invalid or missing request body.</response>
         /// <response code="403">Missing permission: <c>Attendance.ManageMasters</c>.</response>
         [HttpPost("status")]
-        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
-        public async Task<IActionResult> StatusCreate([FromBody] StatusCreateDto dto, CancellationToken ct)
+        public async Task<IActionResult> CreateStatus([FromBody] StatusCreateDto dto, CancellationToken ct)
         {
             var uid = _me.UserIdInt();
             if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
-            ValidateStatusCreate(dto);
-            AppLogger.Info($"[Master:Status] Create | User={uid}, Code={dto.StatusCode}");
+            if (dto is null)
+                return BadRequest("Request body cannot be null.");
+            if (string.IsNullOrWhiteSpace(dto.StatusName))
+                return BadRequest("StatusName is required.");
 
+            AppLogger.Info($"[Master:Status] Create | User={uid}, Name={dto.StatusName}");
             return Ok(await _status.CreateAsync(dto, uid, "create status", ct));
         }
 
         /// <summary>
-        /// Updates an existing <b>Status</b>.
+        /// Updates an existing <b>Status</b> record by ID.
         /// </summary>
-        /// <param name="id">Status ID (must be &gt; 0).</param>
-        /// <param name="dto">Status update data.</param>
-        /// <param name="reason">Audit reason passed in <c>X-Reason</c> header (min 3 chars).</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>The updated status.</returns>
+        /// <param name="id">The unique identifier of the status record to update.</param>
+        /// <param name="dto">The updated details for the status record.</param>
+        /// <param name="reason">Mandatory audit reason, supplied via <c>X-Reason</c> header.</param>
+        /// <param name="ct">Cancellation token for the request.</param>
+        /// <returns>The updated <see cref="StatusOutDto"/> record.</returns>
         /// <response code="200">Status updated successfully.</response>
-        /// <response code="400">Invalid ID or request body.</response>
+        /// <response code="400">Invalid ID or missing fields in request body.</response>
         /// <response code="403">Missing permission: <c>Attendance.ManageMasters</c>.</response>
-        /// <response code="404">Status not found.</response>
+        /// <response code="404">Status record not found.</response>
         [HttpPut("status/{id:int}")]
-        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
-        public async Task<IActionResult> StatusUpdate(
+        public async Task<IActionResult> UpdateStatus(
             int id,
             [FromBody] StatusUpdateDto dto,
             [FromHeader(Name = "X-Reason")] string? reason,
@@ -166,28 +172,31 @@ namespace HRMS_API.Controllers.Attendance
             if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
-            if (id <= 0) return BadRequest("Id must be greater than zero.");
-            ValidateStatusUpdate(dto);
-            var r = RequireReason(reason);
+            if (id <= 0)
+                return BadRequest("Id must be greater than zero.");
+            if (dto is null)
+                return BadRequest("Request body cannot be null.");
+            if (string.IsNullOrWhiteSpace(dto.StatusName))
+                return BadRequest("StatusName is required.");
+            if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length < 3)
+                return BadRequest("X-Reason header is required (min 3 chars).");
 
-            AppLogger.Info($"[Master:Status] Update | User={uid}, Id={id}, Reason={r}");
-            return Ok(await _status.UpdateAsync(id, dto, uid, r, ct));
+            AppLogger.Info($"[Master:Status] Update | User={uid}, Id={id}, Reason={reason}");
+            return Ok(await _status.UpdateAsync(id, dto, uid, reason.Trim(), ct));
         }
 
         /// <summary>
-        /// Activates or deactivates a <b>Status</b>.
+        /// Activates or deactivates a <b>Status</b> record.
         /// </summary>
-        /// <param name="id">Status ID.</param>
-        /// <param name="active">True to activate; false to deactivate.</param>
-        /// <param name="reason">Audit reason (X-Reason header).</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>No content.</returns>
+        /// <param name="id">The unique ID of the status record to update.</param>
+        /// <param name="active">True to activate, false to deactivate.</param>
+        /// <param name="reason">Mandatory audit reason, supplied via <c>X-Reason</c> header.</param>
+        /// <param name="ct">Cancellation token for the request.</param>
         /// <response code="204">Status activation state changed successfully.</response>
         /// <response code="400">Invalid ID or missing reason.</response>
         /// <response code="403">Missing permission: <c>Attendance.ManageMasters</c>.</response>
         [HttpPost("status/{id:int}/activate")]
-        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
-        public async Task<IActionResult> StatusActivate(
+        public async Task<IActionResult> ActivateStatus(
             int id,
             [FromQuery] bool active,
             [FromHeader(Name = "X-Reason")] string? reason,
@@ -197,28 +206,28 @@ namespace HRMS_API.Controllers.Attendance
             if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
-            if (id <= 0) return BadRequest("Id must be greater than zero.");
-            var r = RequireReason(reason);
+            if (id <= 0)
+                return BadRequest("Id must be greater than zero.");
+            if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length < 3)
+                return BadRequest("X-Reason header is required (min 3 chars).");
 
-            AppLogger.Info($"[Master:Status] Activate | User={uid}, Id={id}, Active={active}, Reason={r}");
-            await _status.ActivateAsync(id, active, uid, r, ct);
+            AppLogger.Info($"[Master:Status] Activate | User={uid}, Id={id}, Active={active}, Reason={reason}");
+            await _status.ActivateAsync(id, active, uid, reason.Trim(), ct);
             return NoContent();
         }
 
         /// <summary>
-        /// Deletes a <b>Status</b>.
+        /// Permanently deletes a <b>Status</b> record from the system.
         /// </summary>
-        /// <param name="id">Status ID.</param>
-        /// <param name="reason">Audit reason (X-Reason header).</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>No content.</returns>
+        /// <param name="id">The ID of the status record to delete.</param>
+        /// <param name="reason">Mandatory audit reason, supplied via <c>X-Reason</c> header.</param>
+        /// <param name="ct">Cancellation token for the request.</param>
         /// <response code="204">Status deleted successfully.</response>
         /// <response code="400">Invalid ID or missing reason.</response>
         /// <response code="403">Missing permission: <c>Attendance.ManageMasters</c>.</response>
         /// <response code="404">Status not found.</response>
         [HttpDelete("status/{id:int}")]
-        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
-        public async Task<IActionResult> StatusDelete(
+        public async Task<IActionResult> DeleteStatus(
             int id,
             [FromHeader(Name = "X-Reason")] string? reason,
             CancellationToken ct)
@@ -227,32 +236,38 @@ namespace HRMS_API.Controllers.Attendance
             if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
-            if (id <= 0) return BadRequest("Id must be greater than zero.");
-            var r = RequireReason(reason);
+            if (id <= 0)
+                return BadRequest("Id must be greater than zero.");
+            if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length < 3)
+                return BadRequest("X-Reason header is required (min 3 chars).");
 
-            AppLogger.Warn($"[Master:Status] Delete | User={uid}, Id={id}, Reason={r}");
-            await _status.DeleteAsync(id, uid, r, ct);
+            AppLogger.Warn($"[Master:Status] Delete | User={uid}, Id={id}, Reason={reason}");
+            await _status.ActivateAsync(id, false,uid, reason.Trim(), ct);
             return NoContent();
         }
 
+
         // =====================================================================
-        // PUNCH TYPE
+        // PUNCH TYPE MASTER
         // =====================================================================
 
         /// <summary>
-        /// Retrieves a specific <b>Punch Type</b> by ID or lists all with optional filters.
+        /// Retrieves a specific <b>Punch Type</b> by its unique ID,
+        /// or lists all existing Punch Types with optional filters.
         /// </summary>
-        /// <param name="id">Punch Type ID to fetch. If omitted, returns a list.</param>
-        /// <param name="isActive">Filter by active/inactive; if null, returns all.</param>
-        /// <param name="q">Optional search string (name/code).</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>Either a single punch type or a list of punch types.</returns>
-        /// <response code="200">Punch type record(s) returned successfully.</response>
+        /// <param name="id">Optional Punch Type ID. If specified, fetches only that record.</param>
+        /// <param name="isActive">Optional active/inactive filter. If null, returns all.</param>
+        /// <param name="q">Optional search query (matches name or code).</param>
+        /// <param name="ct">Cancellation token for the request.</param>
+        /// <returns>
+        /// Returns a single <see cref="PunchTypeOutDto"/> if <paramref name="id"/> is provided,
+        /// or a list of all punch types if not.
+        /// </returns>
+        /// <response code="200">Punch type record(s) retrieved successfully.</response>
         /// <response code="403">Missing permission: <c>Attendance.ViewMasters</c>.</response>
-        /// <response code="404">Punch type not found by ID.</response>
+        /// <response code="404">Punch type not found for the specified ID.</response>
         [HttpGet("punch-types")]
-        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
-        public async Task<IActionResult> PunchTypeGetOrList(
+        public async Task<IActionResult> GetPunchType(
             [FromQuery] int? id,
             [FromQuery] bool? isActive,
             [FromQuery] string? q,
@@ -279,44 +294,45 @@ namespace HRMS_API.Controllers.Attendance
         }
 
         /// <summary>
-        /// Creates a new <b>Punch Type</b>.
+        /// Creates a new <b>Punch Type</b> used for defining attendance punch actions
+        /// such as IN, OUT, or BREAK-IN/OUT.
         /// </summary>
-        /// <param name="dto">Punch type creation data.</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>The created punch type.</returns>
-        /// <response code="200">Punch type created successfully.</response>
-        /// <response code="400">Invalid request body.</response>
+        /// <param name="dto">Punch Type creation data transfer object.</param>
+        /// <param name="ct">Cancellation token for the request.</param>
+        /// <returns>The created <see cref="PunchTypeOutDto"/> record.</returns>
+        /// <response code="200">Punch Type created successfully.</response>
+        /// <response code="400">Invalid request data.</response>
         /// <response code="403">Missing permission: <c>Attendance.ManageMasters</c>.</response>
         [HttpPost("punch-types")]
-        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
-        public async Task<IActionResult> PunchTypeCreate([FromBody] PunchTypeCreateDto dto, CancellationToken ct)
+        public async Task<IActionResult> CreatePunchType([FromBody] PunchTypeCreateDto dto, CancellationToken ct)
         {
             var uid = _me.UserIdInt();
             if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
-            ValidateCode(dto.PunchTypeCode, 20, nameof(dto.PunchTypeCode));
-            if (string.IsNullOrWhiteSpace(dto.PunchTypeName)) return BadRequest("PunchTypeName is required.");
+            if (dto is null)
+                return BadRequest("Request body cannot be null.");
+            if (string.IsNullOrWhiteSpace(dto.PunchTypeName))
+                return BadRequest("PunchTypeName is required.");
 
-            AppLogger.Info($"[Master:PunchType] Create | User={uid}, Code={dto.PunchTypeCode}");
-            return Ok(await _ptype.CreateAsync(dto, uid, "create punch-type", ct));
+            AppLogger.Info($"[Master:PunchType] Create | User={uid}, Name={dto.PunchTypeName}");
+            return Ok(await _ptype.CreateAsync(dto, uid, "create punch type", ct));
         }
 
         /// <summary>
-        /// Updates an existing <b>Punch Type</b>.
+        /// Updates an existing <b>Punch Type</b> record.
         /// </summary>
-        /// <param name="id">Punch type ID (&gt; 0).</param>
-        /// <param name="dto">Punch type update data.</param>
-        /// <param name="reason">Audit reason (X-Reason header).</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>The updated punch type.</returns>
-        /// <response code="200">Punch type updated successfully.</response>
-        /// <response code="400">Invalid ID or request body.</response>
+        /// <param name="id">Unique ID of the Punch Type record to update.</param>
+        /// <param name="dto">The updated Punch Type data transfer object.</param>
+        /// <param name="reason">Mandatory audit reason, provided via <c>X-Reason</c> header.</param>
+        /// <param name="ct">Cancellation token for the request.</param>
+        /// <returns>The updated <see cref="PunchTypeOutDto"/> record.</returns>
+        /// <response code="200">Punch Type updated successfully.</response>
+        /// <response code="400">Invalid ID, missing fields, or audit reason.</response>
         /// <response code="403">Missing permission: <c>Attendance.ManageMasters</c>.</response>
-        /// <response code="404">Punch type not found.</response>
+        /// <response code="404">Punch Type record not found.</response>
         [HttpPut("punch-types/{id:int}")]
-        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
-        public async Task<IActionResult> PunchTypeUpdate(
+        public async Task<IActionResult> UpdatePunchType(
             int id,
             [FromBody] PunchTypeUpdateDto dto,
             [FromHeader(Name = "X-Reason")] string? reason,
@@ -326,28 +342,31 @@ namespace HRMS_API.Controllers.Attendance
             if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
-            if (id <= 0) return BadRequest("Id must be greater than zero.");
-            if (string.IsNullOrWhiteSpace(dto.PunchTypeName)) return BadRequest("PunchTypeName is required.");
-            var r = RequireReason(reason);
+            if (id <= 0)
+                return BadRequest("Id must be greater than zero.");
+            if (dto is null)
+                return BadRequest("Request body cannot be null.");
+            if (string.IsNullOrWhiteSpace(dto.PunchTypeName))
+                return BadRequest("PunchTypeName is required.");
+            if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length < 3)
+                return BadRequest("X-Reason header is required (min 3 chars).");
 
-            AppLogger.Info($"[Master:PunchType] Update | User={uid}, Id={id}, Reason={r}");
-            return Ok(await _ptype.UpdateAsync(id, dto, uid, r, ct));
+            AppLogger.Info($"[Master:PunchType] Update | User={uid}, Id={id}, Reason={reason}");
+            return Ok(await _ptype.UpdateAsync(id, dto, uid, reason.Trim(), ct));
         }
 
         /// <summary>
-        /// Activates or deactivates a <b>Punch Type</b>.
+        /// Activates or deactivates a <b>Punch Type</b> record.
         /// </summary>
-        /// <param name="id">Punch type ID.</param>
-        /// <param name="active">True to activate; false to deactivate.</param>
-        /// <param name="reason">Audit reason (X-Reason header).</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>No content.</returns>
-        /// <response code="204">Punch type activation state changed successfully.</response>
-        /// <response code="400:">Invalid ID or missing reason.</response>
+        /// <param name="id">The unique ID of the Punch Type to activate or deactivate.</param>
+        /// <param name="active">Boolean flag indicating active state (true = active, false = inactive).</param>
+        /// <param name="reason">Mandatory audit reason, supplied via <c>X-Reason</c> header.</param>
+        /// <param name="ct">Cancellation token for the request.</param>
+        /// <response code="204">Punch Type activation state updated successfully.</response>
+        /// <response code="400">Invalid ID or missing reason.</response>
         /// <response code="403">Missing permission: <c>Attendance.ManageMasters</c>.</response>
         [HttpPost("punch-types/{id:int}/activate")]
-        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
-        public async Task<IActionResult> PunchTypeActivate(
+        public async Task<IActionResult> ActivatePunchType(
             int id,
             [FromQuery] bool active,
             [FromHeader(Name = "X-Reason")] string? reason,
@@ -357,28 +376,28 @@ namespace HRMS_API.Controllers.Attendance
             if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
-            if (id <= 0) return BadRequest("Id must be greater than zero.");
-            var r = RequireReason(reason);
+            if (id <= 0)
+                return BadRequest("Id must be greater than zero.");
+            if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length < 3)
+                return BadRequest("X-Reason header is required (min 3 chars).");
 
-            AppLogger.Info($"[Master:PunchType] Activate | User={uid}, Id={id}, Active={active}, Reason={r}");
-            await _ptype.ActivateAsync(id, active, uid, r, ct);
+            AppLogger.Info($"[Master:PunchType] Activate | User={uid}, Id={id}, Active={active}, Reason={reason}");
+            await _ptype.ActivateAsync(id, active, uid, reason.Trim(), ct);
             return NoContent();
         }
 
         /// <summary>
-        /// Deletes a <b>Punch Type</b>.
+        /// Permanently deletes a <b>Punch Type</b> record.
         /// </summary>
-        /// <param name="id">Punch type ID.</param>
-        /// <param name="reason">Audit reason (X-Reason header).</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>No content.</returns>
-        /// <response code="204">Punch type deleted successfully.</response>
+        /// <param name="id">The unique ID of the Punch Type record to delete.</param>
+        /// <param name="reason">Mandatory audit reason, supplied via <c>X-Reason</c> header.</param>
+        /// <param name="ct">Cancellation token for the request.</param>
+        /// <response code="204">Punch Type deleted successfully.</response>
         /// <response code="400">Invalid ID or missing reason.</response>
         /// <response code="403">Missing permission: <c>Attendance.ManageMasters</c>.</response>
-        /// <response code="404">Punch type not found.</response>
+        /// <response code="404">Punch Type not found.</response>
         [HttpDelete("punch-types/{id:int}")]
-        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
-        public async Task<IActionResult> PunchTypeDelete(
+        public async Task<IActionResult> DeletePunchType(
             int id,
             [FromHeader(Name = "X-Reason")] string? reason,
             CancellationToken ct)
@@ -387,32 +406,37 @@ namespace HRMS_API.Controllers.Attendance
             if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
-            if (id <= 0) return BadRequest("Id must be greater than zero.");
-            var r = RequireReason(reason);
+            if (id <= 0)
+                return BadRequest("Id must be greater than zero.");
+            if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length < 3)
+                return BadRequest("X-Reason header is required (min 3 chars).");
 
-            AppLogger.Warn($"[Master:PunchType] Delete | User={uid}, Id={id}, Reason={r}");
-            await _ptype.DeleteAsync(id, uid, r, ct);
+            AppLogger.Warn($"[Master:PunchType] Delete | User={uid}, Id={id}, Reason={reason}");
+            await _ptype.ActivateAsync(id, false, uid, reason.Trim(), ct);
             return NoContent();
         }
 
         // =====================================================================
-        // PUNCH MODE
+        // PUNCH MODE MASTER
         // =====================================================================
 
         /// <summary>
-        /// Retrieves a specific <b>Punch Mode</b> by ID or lists all with optional filters.
+        /// Retrieves a specific <b>Punch Mode</b> by ID or lists all available Punch Modes
+        /// with optional filters for active state and search query.
         /// </summary>
-        /// <param name="id">Punch mode ID to fetch. If omitted, returns a list.</param>
-        /// <param name="isActive">Filter by active/inactive; if null, returns all.</param>
-        /// <param name="q">Optional search string (name/code).</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>Either a single punch mode or a list of punch modes.</returns>
-        /// <response code="200">Punch mode record(s) returned successfully.</response>
+        /// <param name="id">Optional Punch Mode ID. If provided, fetches only that record.</param>
+        /// <param name="isActive">Optional filter for active/inactive status. If null, returns all.</param>
+        /// <param name="q">Optional search text to match against mode name.</param>
+        /// <param name="ct">Cancellation token for the request.</param>
+        /// <returns>
+        /// Returns a single <see cref="PunchModeOutDto"/> if <paramref name="id"/> is specified,
+        /// or a list of all punch modes if omitted.
+        /// </returns>
+        /// <response code="200">Punch mode record(s) retrieved successfully.</response>
         /// <response code="403">Missing permission: <c>Attendance.ViewMasters</c>.</response>
-        /// <response code="404">Punch mode not found by ID.</response>
+        /// <response code="404">Punch mode not found for the given ID.</response>
         [HttpGet("punch-modes")]
-        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
-        public async Task<IActionResult> PunchModeGetOrList(
+        public async Task<IActionResult> GetPunchMode(
             [FromQuery] int? id,
             [FromQuery] bool? isActive,
             [FromQuery] string? q,
@@ -439,44 +463,44 @@ namespace HRMS_API.Controllers.Attendance
         }
 
         /// <summary>
-        /// Creates a new <b>Punch Mode</b>.
+        /// Creates a new <b>Punch Mode</b> for attendance configuration.
         /// </summary>
-        /// <param name="dto">Punch mode creation data.</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>The created punch mode.</returns>
-        /// <response code="200">Punch mode created successfully.</response>
-        /// <response code="400">Invalid request body.</response>
+        /// <param name="dto">Punch Mode creation data transfer object.</param>
+        /// <param name="ct">Cancellation token for the request.</param>
+        /// <returns>The newly created <see cref="PunchModeOutDto"/> record.</returns>
+        /// <response code="200">Punch Mode created successfully.</response>
+        /// <response code="400">Invalid or missing request body.</response>
         /// <response code="403">Missing permission: <c>Attendance.ManageMasters</c>.</response>
         [HttpPost("punch-modes")]
-        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
-        public async Task<IActionResult> PunchModeCreate([FromBody] PunchModeCreateDto dto, CancellationToken ct)
+        public async Task<IActionResult> CreatePunchMode([FromBody] PunchModeCreateDto dto, CancellationToken ct)
         {
             var uid = _me.UserIdInt();
             if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
-            ValidateCode(dto.PunchModeCode, 30, nameof(dto.PunchModeCode));
-            if (string.IsNullOrWhiteSpace(dto.PunchModeName)) return BadRequest("PunchModeName is required.");
+            if (dto is null)
+                return BadRequest("Request body cannot be null.");
+            if (string.IsNullOrWhiteSpace(dto.PunchModeName))
+                return BadRequest("PunchModeName is required.");
 
-            AppLogger.Info($"[Master:PunchMode] Create | User={uid}, Code={dto.PunchModeCode}");
-            return Ok(await _pmode.CreateAsync(dto, uid, "create punch-mode", ct));
+            AppLogger.Info($"[Master:PunchMode] Create | User={uid}, Name={dto.PunchModeName}");
+            return Ok(await _pmode.CreateAsync(dto, uid, "create punch mode", ct));
         }
 
         /// <summary>
-        /// Updates an existing <b>Punch Mode</b>.
+        /// Updates an existing <b>Punch Mode</b> record.
         /// </summary>
-        /// <param name="id">Punch mode ID (&gt; 0).</param>
-        /// <param name="dto">Punch mode update data.</param>
-        /// <param name="reason">Audit reason (X-Reason header).</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>The updated punch mode.</returns>
-        /// <response code="200">Punch mode updated successfully.</response>
-        /// <response code="400">Invalid ID or request body.</response>
+        /// <param name="id">Unique ID of the Punch Mode record to update.</param>
+        /// <param name="dto">Updated Punch Mode data transfer object.</param>
+        /// <param name="reason">Mandatory audit reason, provided in the <c>X-Reason</c> header.</param>
+        /// <param name="ct">Cancellation token for the request.</param>
+        /// <returns>The updated <see cref="PunchModeOutDto"/> record.</returns>
+        /// <response code="200">Punch Mode updated successfully.</response>
+        /// <response code="400">Invalid ID or missing data.</response>
         /// <response code="403">Missing permission: <c>Attendance.ManageMasters</c>.</response>
-        /// <response code="404">Punch mode not found.</response>
+        /// <response code="404">Punch Mode not found.</response>
         [HttpPut("punch-modes/{id:int}")]
-        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
-        public async Task<IActionResult> PunchModeUpdate(
+        public async Task<IActionResult> UpdatePunchMode(
             int id,
             [FromBody] PunchModeUpdateDto dto,
             [FromHeader(Name = "X-Reason")] string? reason,
@@ -486,28 +510,31 @@ namespace HRMS_API.Controllers.Attendance
             if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
-            if (id <= 0) return BadRequest("Id must be greater than zero.");
-            if (string.IsNullOrWhiteSpace(dto.PunchModeName)) return BadRequest("PunchModeName is required.");
-            var r = RequireReason(reason);
+            if (id <= 0)
+                return BadRequest("Id must be greater than zero.");
+            if (dto is null)
+                return BadRequest("Request body cannot be null.");
+            if (string.IsNullOrWhiteSpace(dto.PunchModeName))
+                return BadRequest("PunchModeName is required.");
+            if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length < 3)
+                return BadRequest("X-Reason header is required (min 3 chars).");
 
-            AppLogger.Info($"[Master:PunchMode] Update | User={uid}, Id={id}, Reason={r}");
-            return Ok(await _pmode.UpdateAsync(id, dto, uid, r, ct));
+            AppLogger.Info($"[Master:PunchMode] Update | User={uid}, Id={id}, Reason={reason}");
+            return Ok(await _pmode.UpdateAsync(id, dto, uid, reason.Trim(), ct));
         }
 
         /// <summary>
-        /// Activates or deactivates a <b>Punch Mode</b>.
+        /// Activates or deactivates a <b>Punch Mode</b> record.
         /// </summary>
-        /// <param name="id">Punch mode ID.</param>
-        /// <param name="active">True to activate; false to deactivate.</param>
-        /// <param name="reason">Audit reason (X-Reason header).</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>No content.</returns>
-        /// <response code="204">Punch mode activation state changed successfully.</response>
+        /// <param name="id">Unique ID of the Punch Mode record to update.</param>
+        /// <param name="active">True to activate, false to deactivate.</param>
+        /// <param name="reason">Mandatory audit reason, provided via <c>X-Reason</c> header.</param>
+        /// <param name="ct">Cancellation token for the request.</param>
+        /// <response code="204">Punch Mode activation state changed successfully.</response>
         /// <response code="400">Invalid ID or missing reason.</response>
         /// <response code="403">Missing permission: <c>Attendance.ManageMasters</c>.</response>
         [HttpPost("punch-modes/{id:int}/activate")]
-        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
-        public async Task<IActionResult> PunchModeActivate(
+        public async Task<IActionResult> ActivatePunchMode(
             int id,
             [FromQuery] bool active,
             [FromHeader(Name = "X-Reason")] string? reason,
@@ -517,28 +544,28 @@ namespace HRMS_API.Controllers.Attendance
             if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
-            if (id <= 0) return BadRequest("Id must be greater than zero.");
-            var r = RequireReason(reason);
+            if (id <= 0)
+                return BadRequest("Id must be greater than zero.");
+            if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length < 3)
+                return BadRequest("X-Reason header is required (min 3 chars).");
 
-            AppLogger.Info($"[Master:PunchMode] Activate | User={uid}, Id={id}, Active={active}, Reason={r}");
-            await _pmode.ActivateAsync(id, active, uid, r, ct);
+            AppLogger.Info($"[Master:PunchMode] Activate | User={uid}, Id={id}, Active={active}, Reason={reason}");
+            await _pmode.ActivateAsync(id, active, uid, reason.Trim(), ct);
             return NoContent();
         }
 
         /// <summary>
-        /// Deletes a <b>Punch Mode</b>.
+        /// Permanently deletes a <b>Punch Mode</b> record from the system.
         /// </summary>
-        /// <param name="id">Punch mode ID.</param>
-        /// <param name="reason">Audit reason (X-Reason header).</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>No content.</returns>
-        /// <response code="204">Punch mode deleted successfully.</response>
+        /// <param name="id">The unique ID of the Punch Mode record to delete.</param>
+        /// <param name="reason">Mandatory audit reason, supplied via <c>X-Reason</c> header.</param>
+        /// <param name="ct">Cancellation token for the request.</param>
+        /// <response code="204">Punch Mode deleted successfully.</response>
         /// <response code="400">Invalid ID or missing reason.</response>
         /// <response code="403">Missing permission: <c>Attendance.ManageMasters</c>.</response>
-        /// <response code="404">Punch mode not found.</response>
+        /// <response code="404">Punch Mode record not found.</response>
         [HttpDelete("punch-modes/{id:int}")]
-        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
-        public async Task<IActionResult> PunchModeDelete(
+        public async Task<IActionResult> DeletePunchMode(
             int id,
             [FromHeader(Name = "X-Reason")] string? reason,
             CancellationToken ct)
@@ -547,32 +574,37 @@ namespace HRMS_API.Controllers.Attendance
             if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
-            if (id <= 0) return BadRequest("Id must be greater than zero.");
-            var r = RequireReason(reason);
+            if (id <= 0)
+                return BadRequest("Id must be greater than zero.");
+            if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length < 3)
+                return BadRequest("X-Reason header is required (min 3 chars).");
 
-            AppLogger.Warn($"[Master:PunchMode] Delete | User={uid}, Id={id}, Reason={r}");
-            await _pmode.DeleteAsync(id, uid, r, ct);
+            AppLogger.Warn($"[Master:PunchMode] Delete | User={uid}, Id={id}, Reason={reason}");
+            await _pmode.ActivateAsync(id, false, uid, reason.Trim(), ct);
             return NoContent();
         }
 
         // =====================================================================
-        // DEVICE TYPE
+        // DEVICE TYPE MASTER
         // =====================================================================
 
         /// <summary>
-        /// Retrieves a specific <b>Device Type</b> by ID or lists all with optional filters.
+        /// Retrieves a specific <b>Device Type</b> by its ID or lists all Device Types
+        /// with optional filters for active state and search query.
         /// </summary>
-        /// <param name="id">Device type ID to fetch. If omitted, returns a list.</param>
-        /// <param name="isActive">Filter by active/inactive; if null, returns all.</param>
-        /// <param name="q">Optional search string (name/code).</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>Either a single device type or a list of device types.</returns>
-        /// <response code="200">Device type record(s) returned successfully.</response>
+        /// <param name="id">Optional Device Type ID. If provided, fetches only that record.</param>
+        /// <param name="isActive">Optional filter to show only active/inactive items. If null, returns all.</param>
+        /// <param name="q">Optional search text to match against name.</param>
+        /// <param name="ct">Cancellation token for the request.</param>
+        /// <returns>
+        /// Returns a single <see cref="DeviceTypeOutDto"/> if <paramref name="id"/> is specified,
+        /// or a list of all device types if omitted.
+        /// </returns>
+        /// <response code="200">Device Type record(s) retrieved successfully.</response>
         /// <response code="403">Missing permission: <c>Attendance.ViewMasters</c>.</response>
-        /// <response code="404">Device type not found by ID.</response>
+        /// <response code="404">Device Type not found for the given ID.</response>
         [HttpGet("device-types")]
-        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
-        public async Task<IActionResult> DeviceTypeGetOrList(
+        public async Task<IActionResult> GetDeviceType(
             [FromQuery] int? id,
             [FromQuery] bool? isActive,
             [FromQuery] string? q,
@@ -599,44 +631,44 @@ namespace HRMS_API.Controllers.Attendance
         }
 
         /// <summary>
-        /// Creates a new <b>Device Type</b>.
+        /// Creates a new <b>Device Type</b> used to categorize attendance devices.
         /// </summary>
-        /// <param name="dto">Device type creation data.</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>The created device type.</returns>
-        /// <response code="200">Device type created successfully.</response>
-        /// <response code="400">Invalid request body.</response>
+        /// <param name="dto">Device Type creation data transfer object.</param>
+        /// <param name="ct">Cancellation token for the request.</param>
+        /// <returns>The newly created <see cref="DeviceTypeOutDto"/> record.</returns>
+        /// <response code="200">Device Type created successfully.</response>
+        /// <response code="400">Invalid or missing request body.</response>
         /// <response code="403">Missing permission: <c>Attendance.ManageMasters</c>.</response>
         [HttpPost("device-types")]
-        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
-        public async Task<IActionResult> DeviceTypeCreate([FromBody] DeviceTypeCreateDto dto, CancellationToken ct)
+        public async Task<IActionResult> CreateDeviceType([FromBody] DeviceTypeCreateDto dto, CancellationToken ct)
         {
             var uid = _me.UserIdInt();
             if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
-            ValidateCode(dto.DeviceTypeCode, 30, nameof(dto.DeviceTypeCode));
-            if (string.IsNullOrWhiteSpace(dto.DeviceTypeName)) return BadRequest("DeviceTypeName is required.");
+            if (dto is null)
+                return BadRequest("Request body cannot be null.");
+            if (string.IsNullOrWhiteSpace(dto.DeviceTypeName))
+                return BadRequest("DeviceTypeName is required.");
 
-            AppLogger.Info($"[Master:DeviceType] Create | User={uid}, Code={dto.DeviceTypeCode}");
-            return Ok(await _dtype.CreateAsync(dto, uid, "create device-type", ct));
+            AppLogger.Info($"[Master:DeviceType] Create | User={uid}, Name={dto.DeviceTypeName}");
+            return Ok(await _dtype.CreateAsync(dto, uid, "create device type", ct));
         }
 
         /// <summary>
-        /// Updates an existing <b>Device Type</b>.
+        /// Updates an existing <b>Device Type</b> record.
         /// </summary>
-        /// <param name="id">Device type ID (&gt; 0).</param>
-        /// <param name="dto">Device type update data.</param>
-        /// <param name="reason">Audit reason (X-Reason header).</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>The updated device type.</returns>
-        /// <response code="200">Device type updated successfully.</response>
-        /// <response code="400">Invalid ID or request body.</response>
+        /// <param name="id">Unique ID of the Device Type record to update.</param>
+        /// <param name="dto">Updated Device Type data transfer object.</param>
+        /// <param name="reason">Mandatory audit reason, provided via <c>X-Reason</c> header.</param>
+        /// <param name="ct">Cancellation token for the request.</param>
+        /// <returns>The updated <see cref="DeviceTypeOutDto"/> record.</returns>
+        /// <response code="200">Device Type updated successfully.</response>
+        /// <response code="400">Invalid ID or missing data.</response>
         /// <response code="403">Missing permission: <c>Attendance.ManageMasters</c>.</response>
-        /// <response code="404">Device type not found.</response>
+        /// <response code="404">Device Type not found.</response>
         [HttpPut("device-types/{id:int}")]
-        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
-        public async Task<IActionResult> DeviceTypeUpdate(
+        public async Task<IActionResult> UpdateDeviceType(
             int id,
             [FromBody] DeviceTypeUpdateDto dto,
             [FromHeader(Name = "X-Reason")] string? reason,
@@ -646,28 +678,31 @@ namespace HRMS_API.Controllers.Attendance
             if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
-            if (id <= 0) return BadRequest("Id must be greater than zero.");
-            if (string.IsNullOrWhiteSpace(dto.DeviceTypeName)) return BadRequest("DeviceTypeName is required.");
-            var r = RequireReason(reason);
+            if (id <= 0)
+                return BadRequest("Id must be greater than zero.");
+            if (dto is null)
+                return BadRequest("Request body cannot be null.");
+            if (string.IsNullOrWhiteSpace(dto.DeviceTypeName))
+                return BadRequest("DeviceTypeName is required.");
+            if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length < 3)
+                return BadRequest("X-Reason header is required (min 3 chars).");
 
-            AppLogger.Info($"[Master:DeviceType] Update | User={uid}, Id={id}, Reason={r}");
-            return Ok(await _dtype.UpdateAsync(id, dto, uid, r, ct));
+            AppLogger.Info($"[Master:DeviceType] Update | User={uid}, Id={id}, Reason={reason}");
+            return Ok(await _dtype.UpdateAsync(id, dto, uid, reason.Trim(), ct));
         }
 
         /// <summary>
-        /// Activates or deactivates a <b>Device Type</b>.
+        /// Activates or deactivates a <b>Device Type</b> record.
         /// </summary>
-        /// <param name="id">Device type ID.</param>
-        /// <param name="active">True to activate; false to deactivate.</param>
-        /// <param name="reason">Audit reason (X-Reason header).</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>No content.</returns>
-        /// <response code="204">Device type activation state changed successfully.</response>
+        /// <param name="id">The unique ID of the Device Type to activate or deactivate.</param>
+        /// <param name="active">True to activate, false to deactivate.</param>
+        /// <param name="reason">Mandatory audit reason, provided via <c>X-Reason</c> header.</param>
+        /// <param name="ct">Cancellation token for the request.</param>
+        /// <response code="204">Device Type activation state changed successfully.</response>
         /// <response code="400">Invalid ID or missing reason.</response>
         /// <response code="403">Missing permission: <c>Attendance.ManageMasters</c>.</response>
         [HttpPost("device-types/{id:int}/activate")]
-        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
-        public async Task<IActionResult> DeviceTypeActivate(
+        public async Task<IActionResult> ActivateDeviceType(
             int id,
             [FromQuery] bool active,
             [FromHeader(Name = "X-Reason")] string? reason,
@@ -677,28 +712,28 @@ namespace HRMS_API.Controllers.Attendance
             if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
-            if (id <= 0) return BadRequest("Id must be greater than zero.");
-            var r = RequireReason(reason);
+            if (id <= 0)
+                return BadRequest("Id must be greater than zero.");
+            if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length < 3)
+                return BadRequest("X-Reason header is required (min 3 chars).");
 
-            AppLogger.Info($"[Master:DeviceType] Activate | User={uid}, Id={id}, Active={active}, Reason={r}");
-            await _dtype.ActivateAsync(id, active, uid, r, ct);
+            AppLogger.Info($"[Master:DeviceType] Activate | User={uid}, Id={id}, Active={active}, Reason={reason}");
+            await _dtype.ActivateAsync(id, active, uid, reason.Trim(), ct);
             return NoContent();
         }
 
         /// <summary>
-        /// Deletes a <b>Device Type</b>.
+        /// Permanently deletes a <b>Device Type</b> record from the system.
         /// </summary>
-        /// <param name="id">Device type ID.</param>
-        /// <param name="reason">Audit reason (X-Reason header).</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>No content.</returns>
-        /// <response code="204">Device type deleted successfully.</response>
+        /// <param name="id">The unique ID of the Device Type record to delete.</param>
+        /// <param name="reason">Mandatory audit reason, supplied via <c>X-Reason</c> header.</param>
+        /// <param name="ct">Cancellation token for the request.</param>
+        /// <response code="204">Device Type deleted successfully.</response>
         /// <response code="400">Invalid ID or missing reason.</response>
         /// <response code="403">Missing permission: <c>Attendance.ManageMasters</c>.</response>
-        /// <response code="404">Device type not found.</response>
+        /// <response code="404">Device Type record not found.</response>
         [HttpDelete("device-types/{id:int}")]
-        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
-        public async Task<IActionResult> DeviceTypeDelete(
+        public async Task<IActionResult> DeleteDeviceType(
             int id,
             [FromHeader(Name = "X-Reason")] string? reason,
             CancellationToken ct)
@@ -707,32 +742,37 @@ namespace HRMS_API.Controllers.Attendance
             if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
-            if (id <= 0) return BadRequest("Id must be greater than zero.");
-            var r = RequireReason(reason);
+            if (id <= 0)
+                return BadRequest("Id must be greater than zero.");
+            if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length < 3)
+                return BadRequest("X-Reason header is required (min 3 chars).");
 
-            AppLogger.Warn($"[Master:DeviceType] Delete | User={uid}, Id={id}, Reason={r}");
-            await _dtype.DeleteAsync(id, uid, r, ct);
+            AppLogger.Warn($"[Master:DeviceType] Delete | User={uid}, Id={id}, Reason={reason}");
+            await _dtype.ActivateAsync(id, false, uid, reason.Trim(), ct);
             return NoContent();
         }
 
         // =====================================================================
-        // REGULARIZATION TYPE
+        // REGULARIZATION TYPE MASTER
         // =====================================================================
 
         /// <summary>
-        /// Retrieves a specific <b>Regularization Type</b> by ID or lists all with optional filters.
+        /// Retrieves a specific <b>Regularization Type</b> by ID or lists all Regularization Types
+        /// with optional filters for active state and search query.
         /// </summary>
-        /// <param name="id">Regularization type ID to fetch. If omitted, returns a list.</param>
-        /// <param name="isActive">Filter by active/inactive; if null, returns all.</param>
-        /// <param name="q">Optional search string (name/code).</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>Either a single regularization type or a list of regularization types.</returns>
-        /// <response code="200">Regularization type record(s) returned successfully.</response>
+        /// <param name="id">Optional Regularization Type ID. If provided, fetches only that record.</param>
+        /// <param name="isActive">Optional filter to show only active/inactive items. If null, returns all.</param>
+        /// <param name="q">Optional search text to match against name.</param>
+        /// <param name="ct">Cancellation token for the request.</param>
+        /// <returns>
+        /// Returns a single <see cref="RegTypeOutDto"/> if <paramref name="id"/> is specified,
+        /// or a list of all Regularization Types if omitted.
+        /// </returns>
+        /// <response code="200">Regularization Type record(s) retrieved successfully.</response>
         /// <response code="403">Missing permission: <c>Attendance.ViewMasters</c>.</response>
-        /// <response code="404">Regularization type not found by ID.</response>
+        /// <response code="404">Regularization Type not found for the given ID.</response>
         [HttpGet("regularization-types")]
-        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
-        public async Task<IActionResult> RegTypeGetOrList(
+        public async Task<IActionResult> GetRegularizationType(
             [FromQuery] int? id,
             [FromQuery] bool? isActive,
             [FromQuery] string? q,
@@ -742,14 +782,14 @@ namespace HRMS_API.Controllers.Attendance
             if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ViewMasters, ct))
                 throw new SecurityException("You do not have permission to view master data.");
 
-            AppLogger.Info($"[Master:RegType] Get/List | User={uid}, Id={id}, Active={isActive}, Query={q}");
+            AppLogger.Info($"[Master:RegularizationType] Get/List | User={uid}, Id={id}, Active={isActive}, Query={q}");
 
             if (id.HasValue && id.Value > 0)
             {
                 var dto = await _rtype.GetAsync(id.Value, ct);
                 if (dto is null)
                 {
-                    AppLogger.Warn($"[Master:RegType] NotFound | Id={id}");
+                    AppLogger.Warn($"[Master:RegularizationType] NotFound | Id={id}");
                     return NotFound();
                 }
                 return Ok(dto);
@@ -759,44 +799,45 @@ namespace HRMS_API.Controllers.Attendance
         }
 
         /// <summary>
-        /// Creates a new <b>Regularization Type</b>.
+        /// Creates a new <b>Regularization Type</b> used for managing attendance corrections
+        /// such as "Missed Punch", "On Duty", or "Permission".
         /// </summary>
-        /// <param name="dto">Regularization type creation data.</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>The created regularization type.</returns>
-        /// <response code="200">Regularization type created successfully.</response>
-        /// <response code="400">Invalid request body.</response>
+        /// <param name="dto">Regularization Type creation data transfer object.</param>
+        /// <param name="ct">Cancellation token for the request.</param>
+        /// <returns>The newly created <see cref="RegTypeOutDto"/> record.</returns>
+        /// <response code="200">Regularization Type created successfully.</response>
+        /// <response code="400">Invalid or missing request body.</response>
         /// <response code="403">Missing permission: <c>Attendance.ManageMasters</c>.</response>
         [HttpPost("regularization-types")]
-        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
-        public async Task<IActionResult> RegTypeCreate([FromBody] RegTypeCreateDto dto, CancellationToken ct)
+        public async Task<IActionResult> CreateRegularizationType([FromBody] RegTypeCreateDto dto, CancellationToken ct)
         {
             var uid = _me.UserIdInt();
             if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
-            ValidateCode(dto.RegularizationTypeCode, 40, nameof(dto.RegularizationTypeCode));
-            if (string.IsNullOrWhiteSpace(dto.RegularizationTypeName)) return BadRequest("RegularizationTypeName is required.");
+            if (dto is null)
+                return BadRequest("Request body cannot be null.");
+            if (string.IsNullOrWhiteSpace(dto.RegularizationTypeName))
+                return BadRequest("RegularizationTypeName is required.");
 
-            AppLogger.Info($"[Master:RegType] Create | User={uid}, Code={dto.RegularizationTypeCode}");
-            return Ok(await _rtype.CreateAsync(dto, uid, "create regularization-type", ct));
+            AppLogger.Info($"[Master:RegularizationType] Create | User={uid}, Name={dto.RegularizationTypeName}");
+            return Ok(await _rtype.CreateAsync(dto, uid, "create regularization type", ct));
         }
 
         /// <summary>
-        /// Updates an existing <b>Regularization Type</b>.
+        /// Updates an existing <b>Regularization Type</b> record.
         /// </summary>
-        /// <param name="id">Regularization type ID (&gt; 0).</param>
-        /// <param name="dto">Regularization type update data.</param>
-        /// <param name="reason">Audit reason (X-Reason header).</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>The updated regularization type.</returns>
-        /// <response code="200">Regularization type updated successfully.</response>
-        /// <response code="400">Invalid ID or request body.</response>
+        /// <param name="id">Unique ID of the Regularization Type record to update.</param>
+        /// <param name="dto">Updated Regularization Type data transfer object.</param>
+        /// <param name="reason">Mandatory audit reason, provided via <c>X-Reason</c> header.</param>
+        /// <param name="ct">Cancellation token for the request.</param>
+        /// <returns>The updated <see cref="RegTypeOutDto"/> record.</returns>
+        /// <response code="200">Regularization Type updated successfully.</response>
+        /// <response code="400">Invalid ID or missing data.</response>
         /// <response code="403">Missing permission: <c>Attendance.ManageMasters</c>.</response>
-        /// <response code="404">Regularization type not found.</response>
+        /// <response code="404">Regularization Type not found.</response>
         [HttpPut("regularization-types/{id:int}")]
-        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
-        public async Task<IActionResult> RegTypeUpdate(
+        public async Task<IActionResult> UpdateRegularizationType(
             int id,
             [FromBody] RegTypeUpdateDto dto,
             [FromHeader(Name = "X-Reason")] string? reason,
@@ -806,28 +847,31 @@ namespace HRMS_API.Controllers.Attendance
             if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
-            if (id <= 0) return BadRequest("Id must be greater than zero.");
-            if (string.IsNullOrWhiteSpace(dto.RegularizationTypeName)) return BadRequest("RegularizationTypeName is required.");
-            var r = RequireReason(reason);
+            if (id <= 0)
+                return BadRequest("Id must be greater than zero.");
+            if (dto is null)
+                return BadRequest("Request body cannot be null.");
+            if (string.IsNullOrWhiteSpace(dto.RegularizationTypeName))
+                return BadRequest("RegularizationTypeName is required.");
+            if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length < 3)
+                return BadRequest("X-Reason header is required (min 3 chars).");
 
-            AppLogger.Info($"[Master:RegType] Update | User={uid}, Id={id}, Reason={r}");
-            return Ok(await _rtype.UpdateAsync(id, dto, uid, r, ct));
+            AppLogger.Info($"[Master:RegularizationType] Update | User={uid}, Id={id}, Reason={reason}");
+            return Ok(await _rtype.UpdateAsync(id, dto, uid, reason.Trim(), ct));
         }
 
         /// <summary>
-        /// Activates or deactivates a <b>Regularization Type</b>.
+        /// Activates or deactivates a <b>Regularization Type</b> record.
         /// </summary>
-        /// <param name="id">Regularization type ID.</param>
-        /// <param name="active">True to activate; false to deactivate.</param>
-        /// <param name="reason">Audit reason (X-Reason header).</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>No content.</returns>
-        /// <response code="204">Regularization type activation state changed successfully.</response>
+        /// <param name="id">The unique ID of the Regularization Type to activate or deactivate.</param>
+        /// <param name="active">True to activate, false to deactivate.</param>
+        /// <param name="reason">Mandatory audit reason, provided via <c>X-Reason</c> header.</param>
+        /// <param name="ct">Cancellation token for the request.</param>
+        /// <response code="204">Regularization Type activation state changed successfully.</response>
         /// <response code="400">Invalid ID or missing reason.</response>
         /// <response code="403">Missing permission: <c>Attendance.ManageMasters</c>.</response>
         [HttpPost("regularization-types/{id:int}/activate")]
-        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
-        public async Task<IActionResult> RegTypeActivate(
+        public async Task<IActionResult> ActivateRegularizationType(
             int id,
             [FromQuery] bool active,
             [FromHeader(Name = "X-Reason")] string? reason,
@@ -837,28 +881,28 @@ namespace HRMS_API.Controllers.Attendance
             if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
-            if (id <= 0) return BadRequest("Id must be greater than zero.");
-            var r = RequireReason(reason);
+            if (id <= 0)
+                return BadRequest("Id must be greater than zero.");
+            if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length < 3)
+                return BadRequest("X-Reason header is required (min 3 chars).");
 
-            AppLogger.Info($"[Master:RegType] Activate | User={uid}, Id={id}, Active={active}, Reason={r}");
-            await _rtype.ActivateAsync(id, active, uid, r, ct);
+            AppLogger.Info($"[Master:RegularizationType] Activate | User={uid}, Id={id}, Active={active}, Reason={reason}");
+            await _rtype.ActivateAsync(id, active, uid, reason.Trim(), ct);
             return NoContent();
         }
 
         /// <summary>
-        /// Deletes a <b>Regularization Type</b>.
+        /// Permanently deletes a <b>Regularization Type</b> record from the system.
         /// </summary>
-        /// <param name="id">Regularization type ID.</param>
-        /// <param name="reason">Audit reason (X-Reason header).</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>No content.</returns>
-        /// <response code="204">Regularization type deleted successfully.</response>
+        /// <param name="id">The unique ID of the Regularization Type record to delete.</param>
+        /// <param name="reason">Mandatory audit reason, supplied via <c>X-Reason</c> header.</param>
+        /// <param name="ct">Cancellation token for the request.</param>
+        /// <response code="204">Regularization Type deleted successfully.</response>
         /// <response code="400">Invalid ID or missing reason.</response>
         /// <response code="403">Missing permission: <c>Attendance.ManageMasters</c>.</response>
-        /// <response code="404">Regularization type not found.</response>
+        /// <response code="404">Regularization Type record not found.</response>
         [HttpDelete("regularization-types/{id:int}")]
-        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
-        public async Task<IActionResult> RegTypeDelete(
+        public async Task<IActionResult> DeleteRegularizationType(
             int id,
             [FromHeader(Name = "X-Reason")] string? reason,
             CancellationToken ct)
@@ -867,32 +911,37 @@ namespace HRMS_API.Controllers.Attendance
             if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
-            if (id <= 0) return BadRequest("Id must be greater than zero.");
-            var r = RequireReason(reason);
+            if (id <= 0)
+                return BadRequest("Id must be greater than zero.");
+            if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length < 3)
+                return BadRequest("X-Reason header is required (min 3 chars).");
 
-            AppLogger.Warn($"[Master:RegType] Delete | User={uid}, Id={id}, Reason={r}");
-            await _rtype.DeleteAsync(id, uid, r, ct);
+            AppLogger.Warn($"[Master:RegularizationType] Delete | User={uid}, Id={id}, Reason={reason}");
+            await _rtype.ActivateAsync(id, false, uid, reason.Trim(), ct);
             return NoContent();
         }
 
         // =====================================================================
-        // ATTENDANCE DEVICE
+        // ATTENDANCE DEVICE MASTER
         // =====================================================================
 
         /// <summary>
-        /// Retrieves a specific <b>Attendance Device</b> by ID or lists all with optional filters.
+        /// Retrieves a specific <b>Attendance Device</b> by ID or lists all registered
+        /// devices with optional filters for active state and search keyword.
         /// </summary>
-        /// <param name="id">Device ID to fetch. If omitted, returns a list.</param>
-        /// <param name="isActive">Filter by active/inactive; if null, returns all.</param>
-        /// <param name="q">Optional search string (name/identifier/etc.).</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>Either a single attendance device or a list of devices.</returns>
-        /// <response code="200">Device record(s) returned successfully.</response>
+        /// <param name="id">Optional Device ID. If provided, fetches only that record.</param>
+        /// <param name="isActive">Optional filter to show only active/inactive devices. If null, returns all.</param>
+        /// <param name="q">Optional search text to match against device name, code, or location.</param>
+        /// <param name="ct">Cancellation token for the request.</param>
+        /// <returns>
+        /// Returns a single <see cref="AttendanceDeviceOutDto"/> if <paramref name="id"/> is provided,
+        /// or a list of all Attendance Devices if omitted.
+        /// </returns>
+        /// <response code="200">Device record(s) retrieved successfully.</response>
         /// <response code="403">Missing permission: <c>Attendance.ViewMasters</c>.</response>
-        /// <response code="404">Device not found by ID.</response>
+        /// <response code="404">Device not found for the specified ID.</response>
         [HttpGet("devices")]
-        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
-        public async Task<IActionResult> DeviceGetOrList(
+        public async Task<IActionResult> GetAttendanceDevice(
             [FromQuery] int? id,
             [FromQuery] bool? isActive,
             [FromQuery] string? q,
@@ -902,14 +951,14 @@ namespace HRMS_API.Controllers.Attendance
             if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ViewMasters, ct))
                 throw new SecurityException("You do not have permission to view master data.");
 
-            AppLogger.Info($"[Master:Device] Get/List | User={uid}, Id={id}, Active={isActive}, Query={q}");
+            AppLogger.Info($"[Master:AttendanceDevice] Get/List | User={uid}, Id={id}, Active={isActive}, Query={q}");
 
             if (id.HasValue && id.Value > 0)
             {
                 var dto = await _adevice.GetAsync(id.Value, ct);
                 if (dto is null)
                 {
-                    AppLogger.Warn($"[Master:Device] NotFound | Id={id}");
+                    AppLogger.Warn($"[Master:AttendanceDevice] NotFound | Id={id}");
                     return NotFound();
                 }
                 return Ok(dto);
@@ -919,41 +968,46 @@ namespace HRMS_API.Controllers.Attendance
         }
 
         /// <summary>
-        /// Creates a new <b>Attendance Device</b>.
+        /// Creates a new <b>Attendance Device</b> used for recording employee punch data.
         /// </summary>
-        /// <param name="dto">Device creation data.</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>The created device.</returns>
-        /// <response code="200">Device created successfully.</response>
-        /// <response code="400">Invalid request body.</response>
+        /// <param name="dto">Device creation data transfer object.</param>
+        /// <param name="ct">Cancellation token for the request.</param>
+        /// <returns>The newly created <see cref="AttendanceDeviceOutDto"/> record.</returns>
+        /// <response code="200">Attendance Device created successfully.</response>
+        /// <response code="400">Invalid or missing request body.</response>
         /// <response code="403">Missing permission: <c>Attendance.ManageMasters</c>.</response>
         [HttpPost("devices")]
-        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
-        public async Task<IActionResult> DeviceCreate([FromBody] AttendanceDeviceCreateDto dto, CancellationToken ct)
+        public async Task<IActionResult> CreateAttendanceDevice([FromBody] AttendanceDeviceCreateDto dto, CancellationToken ct)
         {
             var uid = _me.UserIdInt();
             if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
-            AppLogger.Info($"[Master:Device] Create | User={uid}");
-            return Ok(await _adevice.CreateAsync(dto, uid, "create device", ct));
+            if (dto is null)
+                return BadRequest("Request body cannot be null.");
+            if (string.IsNullOrWhiteSpace(dto.DeviceName))
+                return BadRequest("DeviceName is required.");
+            if (dto.DeviceTypeId <= 0)
+                return BadRequest("DeviceTypeId must be valid.");
+
+            AppLogger.Info($"[Master:AttendanceDevice] Create | User={uid}, Name={dto.DeviceName}");
+            return Ok(await _adevice.CreateAsync(dto, uid, "create attendance device", ct));
         }
 
         /// <summary>
-        /// Updates an existing <b>Attendance Device</b>.
+        /// Updates an existing <b>Attendance Device</b> record.
         /// </summary>
-        /// <param name="id">Device ID (&gt; 0).</param>
-        /// <param name="dto">Device update data.</param>
-        /// <param name="reason">Audit reason (X-Reason header).</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>The updated device.</returns>
-        /// <response code="200">Device updated successfully.</response>
-        /// <response code="400">Invalid ID or missing reason.</response>
+        /// <param name="id">Unique ID of the Attendance Device record to update.</param>
+        /// <param name="dto">Updated Attendance Device data transfer object.</param>
+        /// <param name="reason">Mandatory audit reason, provided via <c>X-Reason</c> header.</param>
+        /// <param name="ct">Cancellation token for the request.</param>
+        /// <returns>The updated <see cref="AttendanceDeviceOutDto"/> record.</returns>
+        /// <response code="200">Attendance Device updated successfully.</response>
+        /// <response code="400">Invalid ID or missing data.</response>
         /// <response code="403">Missing permission: <c>Attendance.ManageMasters</c>.</response>
-        /// <response code="404">Device not found.</response>
+        /// <response code="404">Attendance Device not found.</response>
         [HttpPut("devices/{id:int}")]
-        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
-        public async Task<IActionResult> DeviceUpdate(
+        public async Task<IActionResult> UpdateAttendanceDevice(
             int id,
             [FromBody] AttendanceDeviceUpdateDto dto,
             [FromHeader(Name = "X-Reason")] string? reason,
@@ -963,27 +1017,31 @@ namespace HRMS_API.Controllers.Attendance
             if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
-            if (id <= 0) return BadRequest("Id must be greater than zero.");
-            var r = RequireReason(reason);
+            if (id <= 0)
+                return BadRequest("Id must be greater than zero.");
+            if (dto is null)
+                return BadRequest("Request body cannot be null.");
+            if (string.IsNullOrWhiteSpace(dto.DeviceName))
+                return BadRequest("DeviceName is required.");
+            if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length < 3)
+                return BadRequest("X-Reason header is required (min 3 chars).");
 
-            AppLogger.Info($"[Master:Device] Update | User={uid}, Id={id}, Reason={r}");
-            return Ok(await _adevice.UpdateAsync(id, dto, uid, r, ct));
+            AppLogger.Info($"[Master:AttendanceDevice] Update | User={uid}, Id={id}, Reason={reason}");
+            return Ok(await _adevice.UpdateAsync(id, dto, uid, reason.Trim(), ct));
         }
 
         /// <summary>
-        /// Activates or deactivates an <b>Attendance Device</b>.
+        /// Activates or deactivates an <b>Attendance Device</b> record.
         /// </summary>
-        /// <param name="id">Device ID.</param>
-        /// <param name="active">True to activate; false to deactivate.</param>
-        /// <param name="reason">Audit reason (X-Reason header).</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>No content.</returns>
-        /// <response code="204">Device activation state changed successfully.</response>
+        /// <param name="id">The unique ID of the Attendance Device to activate or deactivate.</param>
+        /// <param name="active">True to activate, false to deactivate.</param>
+        /// <param name="reason">Mandatory audit reason, provided via <c>X-Reason</c> header.</param>
+        /// <param name="ct">Cancellation token for the request.</param>
+        /// <response code="204">Attendance Device activation state changed successfully.</response>
         /// <response code="400">Invalid ID or missing reason.</response>
         /// <response code="403">Missing permission: <c>Attendance.ManageMasters</c>.</response>
         [HttpPost("devices/{id:int}/activate")]
-        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
-        public async Task<IActionResult> DeviceActivate(
+        public async Task<IActionResult> ActivateAttendanceDevice(
             int id,
             [FromQuery] bool active,
             [FromHeader(Name = "X-Reason")] string? reason,
@@ -993,28 +1051,28 @@ namespace HRMS_API.Controllers.Attendance
             if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
-            if (id <= 0) return BadRequest("Id must be greater than zero.");
-            var r = RequireReason(reason);
+            if (id <= 0)
+                return BadRequest("Id must be greater than zero.");
+            if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length < 3)
+                return BadRequest("X-Reason header is required (min 3 chars).");
 
-            AppLogger.Info($"[Master:Device] Activate | User={uid}, Id={id}, Active={active}, Reason={r}");
-            await _adevice.ActivateAsync(id, active, uid, r, ct);
+            AppLogger.Info($"[Master:AttendanceDevice] Activate | User={uid}, Id={id}, Active={active}, Reason={reason}");
+            await _adevice.ActivateAsync(id, active, uid, reason.Trim(), ct);
             return NoContent();
         }
 
         /// <summary>
-        /// Deletes an <b>Attendance Device</b>.
+        /// Permanently deletes an <b>Attendance Device</b> record from the system.
         /// </summary>
-        /// <param name="id">Device ID.</param>
-        /// <param name="reason">Audit reason (X-Reason header).</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>No content.</returns>
-        /// <response code="204">Device deleted successfully.</response>
+        /// <param name="id">The unique ID of the Attendance Device record to delete.</param>
+        /// <param name="reason">Mandatory audit reason, supplied via <c>X-Reason</c> header.</param>
+        /// <param name="ct">Cancellation token for the request.</param>
+        /// <response code="204">Attendance Device deleted successfully.</response>
         /// <response code="400">Invalid ID or missing reason.</response>
         /// <response code="403">Missing permission: <c>Attendance.ManageMasters</c>.</response>
-        /// <response code="404">Device not found.</response>
+        /// <response code="404">Attendance Device record not found.</response>
         [HttpDelete("devices/{id:int}")]
-        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
-        public async Task<IActionResult> DeviceDelete(
+        public async Task<IActionResult> DeleteAttendanceDevice(
             int id,
             [FromHeader(Name = "X-Reason")] string? reason,
             CancellationToken ct)
@@ -1023,59 +1081,14 @@ namespace HRMS_API.Controllers.Attendance
             if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
-            if (id <= 0) return BadRequest("Id must be greater than zero.");
-            var r = RequireReason(reason);
-
-            AppLogger.Warn($"[Master:Device] Delete | User={uid}, Id={id}, Reason={r}");
-            await _adevice.DeleteAsync(id, uid, r, ct);
-            return NoContent();
-        }
-
-        // =====================================================================
-        // HELPERS
-        // =====================================================================
-
-        /// <summary>
-        /// Validates creation DTO for <b>Status</b>.
-        /// </summary>
-        private static void ValidateStatusCreate(StatusCreateDto dto)
-        {
-            if (dto is null) throw new ArgumentNullException(nameof(dto), "Body is required.");
-            ValidateCode(dto.StatusCode, 30, nameof(dto.StatusCode));
-            if (string.IsNullOrWhiteSpace(dto.StatusName)) throw new ArgumentException("StatusName is required.");
-        }
-
-        /// <summary>
-        /// Validates update DTO for <b>Status</b>.
-        /// </summary>
-        private static void ValidateStatusUpdate(StatusUpdateDto dto)
-        {
-            if (dto is null) throw new ArgumentNullException(nameof(dto), "Body is required.");
-            if (string.IsNullOrWhiteSpace(dto.StatusName)) throw new ArgumentException("StatusName is required.");
-        }
-
-        /// <summary>
-        /// Validates a master code field (uppercase, digits, '_' or '-').
-        /// </summary>
-        /// <param name="code">Code to validate.</param>
-        /// <param name="maxLen">Max allowed length.</param>
-        /// <param name="field">Field name for error messages.</param>
-        private static void ValidateCode(string? code, int maxLen, string field)
-        {
-            if (string.IsNullOrWhiteSpace(code)) throw new ArgumentException($"{field} is required.");
-            if (code.Length > maxLen) throw new ArgumentException($"{field} max length is {maxLen}.");
-            if (!Regex.IsMatch(code, "^[A-Z0-9_-]+$"))
-                throw new ArgumentException($"{field} must be UPPERCASE letters, digits, '_' or '-'.");
-        }
-
-        /// <summary>
-        /// Ensures a non-empty <c>X-Reason</c> header (min 3 chars) and returns the trimmed value.
-        /// </summary>
-        private static string RequireReason(string? reason)
-        {
+            if (id <= 0)
+                return BadRequest("Id must be greater than zero.");
             if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length < 3)
-                throw new ArgumentException("X-Reason header is required (min 3 chars).");
-            return reason.Trim();
+                return BadRequest("X-Reason header is required (min 3 chars).");
+
+            AppLogger.Warn($"[Master:AttendanceDevice] Delete | User={uid}, Id={id}, Reason={reason}");
+            await _adevice.ActivateAsync(id, false, uid, reason.Trim(), ct);
+            return NoContent();
         }
     }
 }

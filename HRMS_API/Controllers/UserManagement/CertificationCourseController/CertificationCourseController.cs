@@ -50,6 +50,12 @@ namespace HRMS_API.Controllers.CertificationCourseController
                 return BadRequest("UserId is required in the request body.");
             }
 
+            
+            if (await _user.HasPermissionAsync(tokenUserId, _options.UserManagement.ManageHr))
+            {
+                await _service.AddCertificationCourse(dto, tokenUserId);
+            }
+
             if (await _user.HasPermissionAsync(tokenUserId, _options.UserManagement.ViewOwn))
             {
                 if (dto.UserId != tokenUserId)
@@ -57,10 +63,6 @@ namespace HRMS_API.Controllers.CertificationCourseController
                     return Forbid("You are not allowed to add certifications for other users.");
                 }
 
-                await _service.AddCertificationCourse(dto, tokenUserId);
-            }
-            else if (await _user.HasPermissionAsync(tokenUserId, _options.UserManagement.ManageHr))
-            {
                 await _service.AddCertificationCourse(dto, tokenUserId);
             }
             else
@@ -94,7 +96,13 @@ namespace HRMS_API.Controllers.CertificationCourseController
             if (dto.UserId <= 0)
                 return BadRequest("UserId in payload must be a valid positive integer.");
             
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, cancellationToken))
+            
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
+            {
+                await _service.UpdateCertificationCourse(dto, userId);
+                return Ok("Certification updated successfully.");
+            }
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, cancellationToken))
             {
                 if (dto.UserId != userId)
                 {
@@ -105,13 +113,8 @@ namespace HRMS_API.Controllers.CertificationCourseController
                 await _service.UpdateCertificationCourse(dto, userId);
                 return Ok("Certification updated successfully.");
             }
-            
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
-            {
-                await _service.UpdateCertificationCourse(dto, userId);
-                return Ok("Certification updated successfully.");
-            }
-           
+
+
             AppLogger.Warn($"[CertificationController] Forbidden update attempt by User={userId}");
             return Forbid("You do not have permission to update certification courses.");
         }
@@ -155,8 +158,7 @@ namespace HRMS_API.Controllers.CertificationCourseController
                 var data = await _service.GetCertificationCoursesAsync(
                     CallerUserId, courseId, null, searchText, pageNo, pageSize, companyId, branchId, cancellationToken);
                 return Ok(data);
-            }
-
+            }                       
             return Forbid();
         }
         

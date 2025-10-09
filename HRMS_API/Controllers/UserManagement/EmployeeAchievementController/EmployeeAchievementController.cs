@@ -49,7 +49,13 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeAchievementController
             if (dto.UserId <= 0)
                 return BadRequest("UserId in payload must be a valid positive integer.");
             
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, cancellationToken))
+            
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
+            {
+                await _service.AddEmployeeAchievement(dto, userId);
+                return StatusCode(StatusCodes.Status201Created, "Achievement added successfully.");
+            }
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, cancellationToken))
             {
                 if (dto.UserId != userId)
                 {
@@ -57,11 +63,6 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeAchievementController
                     return Forbid("You are not allowed to add achievements for another user.");
                 }
 
-                await _service.AddEmployeeAchievement(dto, userId);
-                return StatusCode(StatusCodes.Status201Created, "Achievement added successfully.");
-            }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
-            {
                 await _service.AddEmployeeAchievement(dto, userId);
                 return StatusCode(StatusCodes.Status201Created, "Achievement added successfully.");
             }
@@ -94,7 +95,14 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeAchievementController
             if (dto.UserId <= 0)
                 return BadRequest("UserId in payload must be a valid positive integer.");
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, cancellationToken))
+            
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
+            {
+                await _service.UpdateEmployeeAchievement(dto, userId);
+                return Ok("Achievement updated successfully.");
+            }
+
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, cancellationToken))
             {
                 if (dto.UserId != userId)
                 {
@@ -106,11 +114,6 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeAchievementController
                 return Ok("Achievement updated successfully.");
             }
 
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
-            {
-                await _service.UpdateEmployeeAchievement(dto, userId);
-                return Ok("Achievement updated successfully.");
-            }
 
             AppLogger.Warn($"[EmployeeAchievementController] Forbidden update attempt by User={userId}");
             return Forbid("You do not have permission to update employee achievements.");
