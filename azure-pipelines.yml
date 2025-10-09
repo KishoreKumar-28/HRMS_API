@@ -863,19 +863,28 @@ stages:
         packageType: 'sdk'
         version: '$(dotnetVersion)'
 
-    # Restore dependencies
+    # Debug: list repo structure to find correct .csproj paths
+    - task: PowerShell@2
+      displayName: 'List repo structure'
+      inputs:
+        targetType: 'inline'
+        script: |
+          Write-Host "Listing all files in repo:"
+          Get-ChildItem -Recurse | ForEach-Object { Write-Host $_.FullName }
+
+    # Restore dependencies (update path according to repo)
     - task: DotNetCoreCLI@2
       displayName: 'Restore API Dependencies'
       inputs:
         command: 'restore'
-        projects: 'API/*.csproj'
+        projects: 'API/*.csproj'   # <-- update this if your .csproj is in a subfolder
 
     # Build API
     - task: DotNetCoreCLI@2
       displayName: 'Build API'
       inputs:
         command: 'build'
-        projects: 'API/*.csproj'
+        projects: 'API/*.csproj'   # <-- update as needed
         arguments: '--configuration $(buildConfiguration)'
 
     # Publish API
@@ -883,7 +892,7 @@ stages:
       displayName: 'Publish API'
       inputs:
         command: 'publish'
-        projects: 'API/*.csproj'
+        projects: 'API/*.csproj'   # <-- update as needed
         arguments: '--configuration $(buildConfiguration) --output $(Build.ArtifactStagingDirectory)/publish'
 
     # ZIP the published API
@@ -980,4 +989,3 @@ stages:
                 IISReset
 
                 Write-Host "Deployment completed successfully."
-
