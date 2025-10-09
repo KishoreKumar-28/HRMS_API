@@ -16,6 +16,7 @@ namespace HRMS_Application.Interfaces.CompanyBranchWithAddress
         Task<PagedResult<BranchGetDto>> GetBranchesAsync(
             Guid? companyId = null,
             short? branchId = null,
+            string? searchTerm = null,
             int pageNo = 1,
             int pageSize = 10,
             CancellationToken ct = default);
