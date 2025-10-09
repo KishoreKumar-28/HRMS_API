@@ -106,9 +106,9 @@ namespace HRMS_Application.Services.LeaveManagement
             return leavePolicies;
         }
 
-        public async Task<IEnumerable<LeavePolicyDto>> GetLeavePolicyAsync(Guid? companyId = null,int? branchId = null , int? empTypeId = null, int? leaveTypeId = null)
+        public async Task<IEnumerable<LeavePolicyDto>> GetLeavePolicyAsync(Guid? companyId = null, int? branchId = null, int? empTypeId = null, int? leaveTypeId = null)
         {
-            var leavePolicies = await _repository.GetLeavePolicyAsync(companyId, empTypeId, leaveTypeId);
+            var leavePolicies = await _repository.GetLeavePolicyAsync(companyId, branchId, empTypeId, leaveTypeId);
             leavePolicies = leavePolicies.OrderByDescending(x => x.CreatedAt);
 
             return leavePolicies;
