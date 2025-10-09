@@ -52,7 +52,6 @@ namespace HRMS_Application.Services.UserManagement
             if (dto.BranchId <= 0) invalidParams.Add(nameof(dto.BranchId));
             if (dto.DepartmentId <= 0) invalidParams.Add(nameof(dto.DepartmentId));
             if (dto.TeamId <= 0) invalidParams.Add(nameof(dto.TeamId));
-            //if (dto.WeekScheduleId <= 0) invalidParams.Add(nameof(dto.WeekScheduleId));
             if (dto.ShiftId <= 0) invalidParams.Add(nameof(dto.ShiftId));
             if (dto.DesignationId <= 0) invalidParams.Add(nameof(dto.DesignationId));
             if (dto.ReportingTo <= 0) invalidParams.Add(nameof(dto.ReportingTo));
@@ -75,7 +74,6 @@ namespace HRMS_Application.Services.UserManagement
             if (dto.BranchId <= 0) invalidParams.Add(nameof(dto.BranchId));
             if (dto.DepartmentId <= 0) invalidParams.Add(nameof(dto.DepartmentId));
             if (dto.TeamId <= 0) invalidParams.Add(nameof(dto.TeamId));
-            //if (dto.WeekScheduleId <= 0) invalidParams.Add(nameof(dto.WeekScheduleId));
             if (dto.ShiftId <= 0) invalidParams.Add(nameof(dto.ShiftId));
             if (dto.DesignationId <= 0) invalidParams.Add(nameof(dto.DesignationId));
             if (dto.ReportingTo <= 0) invalidParams.Add(nameof(dto.ReportingTo));
