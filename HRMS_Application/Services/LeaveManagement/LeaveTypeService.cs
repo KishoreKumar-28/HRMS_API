@@ -1,6 +1,8 @@
 ﻿using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
+using HRMS_Domain.Utilities.Data;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
+using Microsoft.AspNetCore.StaticAssets.Infrastructure;
 
 namespace HRMS_Application.Services.LeaveManagement
 {
@@ -29,9 +31,7 @@ namespace HRMS_Application.Services.LeaveManagement
         {
             ArgumentNullException.ThrowIfNull(leaveTypeDto);
 
-            // Sanitize the leavetype name and short code
-            leaveTypeDto.LeaveTypeName = leaveTypeDto.LeaveTypeName.Trim();
-            leaveTypeDto.ShortCode = leaveTypeDto.ShortCode.Trim().ToUpper();
+            DataHelper.SanitizeLeaveTypeDto(leaveTypeDto);
 
             var leaveTypes = await _leaveTypeRepository.GetAllLeaveTypesAsync();
 
@@ -88,9 +88,7 @@ namespace HRMS_Application.Services.LeaveManagement
         {
             ArgumentNullException.ThrowIfNull(leaveTypeDto);
 
-            // Sanitize the leavetype name and short code
-            leaveTypeDto.LeaveTypeName = leaveTypeDto.LeaveTypeName.Trim();
-            leaveTypeDto.ShortCode = leaveTypeDto.ShortCode.Trim().ToUpper();
+            DataHelper.SanitizeLeaveTypeDto(leaveTypeDto);
 
             var leaveTypes = await _leaveTypeRepository.GetAllLeaveTypesAsync();
 
