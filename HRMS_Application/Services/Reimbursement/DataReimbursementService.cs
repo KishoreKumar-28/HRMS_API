@@ -23,7 +23,7 @@ namespace HRMS_Application.Services.Reimbursement
             if (dto == null) throw new ArgumentNullException(nameof(dto));
 
             if (dto.Amount <= 0 || dto.Amount > 600)
-                throw new ArgumentException("Amount must be greater than zero.", nameof(dto.Amount));
+                throw new ArgumentException("Amount must be greater than zero and lesser than 600.", nameof(dto.Amount));
 
             if (string.IsNullOrWhiteSpace(dto.BillNo))
                 throw new ArgumentException("Bill number is required.", nameof(dto.BillNo));
@@ -144,9 +144,11 @@ namespace HRMS_Application.Services.Reimbursement
                 DocumentUrl = x.DocumentUrl!,
                 Description = x.Description!,
                 ApprovalStatus = statusNameDict.TryGetValue(x.StatusId, out var status) ? status : "Unknown",
-                FinanceStatus = x.FinanceStatusId.HasValue && statusNameDict.TryGetValue(x.FinanceStatusId.Value, out var finStatus)
-                    ? finStatus
-                    : "Unknown"
+                FinanceStatus = x.FinanceStatusId.HasValue
+        ? (statusNameDict.TryGetValue(x.FinanceStatusId.Value, out var financeStatus) && financeStatus == "Approved"
+            ? financeStatus
+            : "Pending")
+        : "Pending"
             });
         }
 
@@ -263,5 +265,50 @@ namespace HRMS_Application.Services.Reimbursement
                 DocumentUrl = entity.DocumentUrl!,
                 Description = entity.Description!
             };
+
+        public async Task<int> GetStatusIdByNameAsync(string statusName, CancellationToken cancellationToken = default)
+        {
+            return await _repository.GetStatusIdByNameAsync(statusName, cancellationToken);
+        }
+
+        public async Task<int> GetCurrentStatusIdAsync(int id, CancellationToken cancellationToken = default)
+        {
+            var entity = await _repository.GetByIdAsync(id, cancellationToken);
+            if (entity == null)
+                throw new KeyNotFoundException($"Shift allowance with ID {id} not found.");
+            return entity.StatusId;
+        }
+
+        public async Task UpdateStatusAsync(int id, int newStatusId, int approvedByUserId, CancellationToken cancellationToken = default)
+        {
+            var entity = await _repository.GetByIdAsync(id, cancellationToken);
+            if (entity == null)
+                throw new KeyNotFoundException($"Shift allowance with ID {id} not found.");
+
+            entity.StatusId = newStatusId;
+            entity.EditedAt = DateTime.UtcNow;
+            entity.EditedBy = approvedByUserId;
+
+            var pendingHRId = await _repository.GetStatusIdByNameAsync("PendingHR", cancellationToken);
+            var pendingFinanceId = await _repository.GetStatusIdByNameAsync("PendingFinance", cancellationToken);
+            var closedId = await _repository.GetStatusIdByNameAsync("Closed", cancellationToken);
+
+            if (newStatusId == pendingHRId)
+            {
+                entity.ReportingHeadApprovedBy = approvedByUserId;
+            }
+            else if (newStatusId == pendingFinanceId)
+            {
+                entity.HrmanagerApprovedBy = approvedByUserId;
+            }
+            else if (newStatusId == closedId)
+            {
+                entity.FinanceApprovedBy = approvedByUserId;
+                entity.FinanceStatusId = newStatusId;
+            }
+
+            await _repository.UpdateAsync(entity, cancellationToken);
+        }
+
     }
 }

@@ -88,7 +88,7 @@ namespace HRMS_API.Controllers.Reimbursement
         [Authorize]
         public async Task<IActionResult> Approve(int id, CancellationToken cancellationToken)
         {
-            var userId = _user.UserIdInt();
+        var userId = _user.UserIdInt();
         var currentStatusId = await _service.GetCurrentStatusIdAsync(id, cancellationToken);
 
         var statusPendingManager = await _service.GetStatusIdByNameAsync("PendingDeptHead", cancellationToken);

@@ -12,5 +12,11 @@ namespace HRMS_Application.Interfaces.Reimbursement
         Task ApproveAsync(int id, int approverId, CancellationToken cancellationToken = default);
         Task RejectAsync(int id, int approverId, CancellationToken cancellationToken = default);
         Task<IEnumerable<DataReimbursementDto>> GetPendingByUserAsync(int userId, CancellationToken cancellationToken = default);
+        Task<int> GetStatusIdByNameAsync(string statusName, CancellationToken cancellationToken);
+        Task<int> GetCurrentStatusIdAsync(int reimbursementId, CancellationToken cancellationToken);
+        Task UpdateStatusAsync(int reimbursementId, int newStatusId, int approvedByUserId, CancellationToken cancellationToken);
+
     }
+
+
 }
