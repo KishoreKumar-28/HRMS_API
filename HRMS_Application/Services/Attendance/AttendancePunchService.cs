@@ -220,7 +220,8 @@ namespace HRMS_Application.Services.Attendance
             {
                 UserId = uid,
                 AttendanceDate = date,
-                CreatedBy = uid
+                CreatedBy = uid,
+                IsActive = true
             };
 
             daily.CheckInTime = checkIn.HasValue ? ToUtc(checkIn.Value) : null;
@@ -229,6 +230,7 @@ namespace HRMS_Application.Services.Attendance
             daily.WorkingHours = workingHours;
             daily.BreakHours = breakHours;
             daily.AttendanceStatusId = statusId;
+            daily.IsActive = true;
 
             await _repo.UpsertDailyAsync(daily, ct);
 
