@@ -1,8 +1,7 @@
-﻿using HRMS_Domain.Models.DTOs.UserManagement;
+﻿using System;
+using System.Collections.Generic;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
 
 namespace HRMS_Domain.Context;
 
@@ -200,8 +199,6 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<Team> Teams { get; set; }
 
     public virtual DbSet<User> Users { get; set; }
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
-
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -3174,7 +3171,6 @@ public partial class HRMSDbContext : DbContext
         });
         modelBuilder.HasSequence("Reason_ReasonId_seq");
         modelBuilder.HasSequence("reimbursement_approval_id_seq");
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         OnModelCreatingPartial(modelBuilder);
     }
