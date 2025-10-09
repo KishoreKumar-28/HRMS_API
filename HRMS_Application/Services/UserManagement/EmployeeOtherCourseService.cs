@@ -181,15 +181,30 @@ namespace HRMS_Application.Services.UserManagement
         }
 
         public async Task<bool> UpdateEmployeeOtherCourseAsync(
-            EmployeeOtherCourseUpdateDto dto,
-            int userId,
-            CancellationToken ct = default)
+      EmployeeOtherCourseUpdateDto dto,
+      int userId,
+      CancellationToken ct = default)
         {
+            // 1️⃣ Fetch existing entity
             var entity = await _employeeOtherCourseRepo.GetByIdAsync(dto.CourseId, ct)
                 ?? throw new KeyNotFoundException($"Course {dto.CourseId} not found.");
 
-            var oldSnapshot = entity;
+            // Take a snapshot for audit logging (without navigation properties)
+            var oldSnapshot = new
+            {
+                entity.CourseId,
+                entity.Qualification,
+                entity.Institute,
+                entity.YearOfPassing,
+                entity.CourseAppraisal,
+                entity.IsOtherCourse,
+                entity.StatusId,
+                entity.ReasonId,
+                entity.EditedBy,
+                entity.EditedAt
+            };
 
+            // 2️⃣ Update entity fields
             entity.Qualification = dto.Qualification;
             entity.Institute = dto.Institute;
             entity.YearOfPassing = dto.YearOfPassing;
@@ -198,24 +213,46 @@ namespace HRMS_Application.Services.UserManagement
             entity.EditedBy = userId;
             entity.EditedAt = DateTime.UtcNow;
 
-            await using var transaction = await _context.Database.BeginTransactionAsync(ct);
+            // 3️⃣ Set status to Pending
+            var pendingStatus = await _context.Statuses
+                .FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct)
+                ?? throw new Exception("Pending status not found.");
+
+            entity.StatusId = pendingStatus.StatusId;
+
+            // 4️⃣ Save updated entity
             await _employeeOtherCourseRepo.UpdateAsync(entity, ct);
 
+            // 5️⃣ Log audit entry
             var reasonId = await _auditRepository.AddAsync(
                 nameof(EmployeeOtherCourse),
                 entity.CourseId.ToString(),
-                oldValue: oldSnapshot,
-                newValue: entity,
-               dto.ReasonToEdit,
+                oldSnapshot,  // safe snapshot
+                new
+                {
+                    entity.CourseId,
+                    entity.Qualification,
+                    entity.Institute,
+                    entity.YearOfPassing,
+                    entity.CourseAppraisal,
+                    entity.IsOtherCourse,
+                    entity.StatusId,
+                    entity.ReasonId,
+                    entity.EditedBy,
+                    entity.EditedAt
+                },
+                dto.ReasonToEdit ?? "Employee Other Course Updated",
                 userId,
-                ct);
+                ct
+            );
 
+            // 6️⃣ Update ReasonId after logging
             entity.ReasonId = reasonId;
             await _employeeOtherCourseRepo.UpdateAsync(entity, ct);
 
-            await transaction.CommitAsync(ct);
             return true;
         }
+
 
         public async Task<bool> DeleteEmployeeOtherCourseAsync(
             int courseId,
