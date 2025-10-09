@@ -61,6 +61,8 @@ public partial class User
 
     public string? ProfileImage { get; set; }
 
+    public string? Gender { get; set; }
+
     public virtual ICollection<AchievementType> AchievementTypeCreatedByNavigations { get; set; } = new List<AchievementType>();
 
     public virtual ICollection<AchievementType> AchievementTypeEditedByNavigations { get; set; } = new List<AchievementType>();
