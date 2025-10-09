@@ -508,8 +508,6 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.IsCountedAsPresent).HasDefaultValue(false);
-            entity.Property(e => e.IsDeductible).HasDefaultValue(false);
             entity.Property(e => e.StatusCode).HasMaxLength(30);
             entity.Property(e => e.StatusName).HasMaxLength(100);
 
@@ -2552,7 +2550,6 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.IsEntry).HasDefaultValue(true);
             entity.Property(e => e.PunchTypeCode).HasMaxLength(20);
             entity.Property(e => e.PunchTypeName).HasMaxLength(50);
 
@@ -2659,10 +2656,6 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.RegularizationTypeCode).HasMaxLength(40);
             entity.Property(e => e.RegularizationTypeName).HasMaxLength(100);
-            entity.Property(e => e.RequiresHrapproval)
-                .HasDefaultValue(true)
-                .HasColumnName("RequiresHRApproval");
-            entity.Property(e => e.RequiresManagerApproval).HasDefaultValue(true);
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.RegularizationTypeMasterCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)

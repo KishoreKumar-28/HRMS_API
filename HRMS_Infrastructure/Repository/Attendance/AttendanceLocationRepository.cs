@@ -63,44 +63,87 @@ namespace HRMS_Infrastructure.Repository.Attendance
             return entity;
         }
 
+        // ✅ FIXED UpdateAsync
         public async Task<AttendanceLocation> UpdateAsync(AttendanceLocation oldEntity, AttendanceLocation newEntity, string reason, int userId, CancellationToken ct = default)
         {
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
 
-            _db.AttendanceLocations.Update(newEntity);
+            // 🔹 Detach any existing tracked entity
+            var local = _db.AttendanceLocations.Local.FirstOrDefault(x => x.LocationId == newEntity.LocationId);
+            if (local != null)
+                _db.Entry(local).State = EntityState.Detached;
+
+            // 🔹 Attach and mark as modified
+            _db.Attach(newEntity);
+            _db.Entry(newEntity).State = EntityState.Modified;
+
             await _db.SaveChangesAsync(ct);
 
-            await _audit.AddAsync("AttendanceLocations", newEntity.LocationId.ToString(), oldEntity, newEntity,
-                $"[UPDATE] {reason.Trim()}", userId, ct);
+            await _audit.AddAsync(
+                "AttendanceLocations",
+                newEntity.LocationId.ToString(),
+                oldEntity,
+                newEntity,
+                $"[UPDATE] {reason.Trim()}",
+                userId,
+                ct);
 
             await tx.CommitAsync(ct);
             return newEntity;
         }
 
+        // ✅ FIXED ActivateAsync
         public async Task ActivateAsync(AttendanceLocation oldEntity, AttendanceLocation newEntity, string reason, int userId, CancellationToken ct = default)
         {
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
 
-            _db.AttendanceLocations.Update(newEntity);
+            var local = _db.AttendanceLocations.Local.FirstOrDefault(x => x.LocationId == newEntity.LocationId);
+            if (local != null)
+                _db.Entry(local).State = EntityState.Detached;
+
+            _db.Attach(newEntity);
+            _db.Entry(newEntity).Property(x => x.IsActive).IsModified = true;
+            _db.Entry(newEntity).Property(x => x.EditedBy).IsModified = true;
+            _db.Entry(newEntity).Property(x => x.EditedAt).IsModified = true;
+
             await _db.SaveChangesAsync(ct);
 
-            await _audit.AddAsync("AttendanceLocations", newEntity.LocationId.ToString(), oldEntity,
+            await _audit.AddAsync(
+                "AttendanceLocations",
+                newEntity.LocationId.ToString(),
+                oldEntity,
                 new { newEntity.LocationId, newEntity.IsActive },
-                $"[ACTIVATE] {reason.Trim()}", userId, ct);
+                $"[ACTIVATE] {reason.Trim()}",
+                userId,
+                ct);
 
             await tx.CommitAsync(ct);
         }
 
+        // ✅ FIXED DeleteAsync
         public async Task DeleteAsync(AttendanceLocation oldEntity, AttendanceLocation newEntity, string reason, int userId, CancellationToken ct = default)
         {
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
 
-            _db.AttendanceLocations.Update(newEntity);
+            var local = _db.AttendanceLocations.Local.FirstOrDefault(x => x.LocationId == newEntity.LocationId);
+            if (local != null)
+                _db.Entry(local).State = EntityState.Detached;
+
+            _db.Attach(newEntity);
+            _db.Entry(newEntity).Property(x => x.IsActive).IsModified = true;
+            _db.Entry(newEntity).Property(x => x.EditedBy).IsModified = true;
+            _db.Entry(newEntity).Property(x => x.EditedAt).IsModified = true;
+
             await _db.SaveChangesAsync(ct);
 
-            await _audit.AddAsync("AttendanceLocations", newEntity.LocationId.ToString(), oldEntity,
+            await _audit.AddAsync(
+                "AttendanceLocations",
+                newEntity.LocationId.ToString(),
+                oldEntity,
                 new { newEntity.LocationId, newEntity.IsActive },
-                $"[DELETE] {reason.Trim()}", userId, ct);
+                $"[DELETE] {reason.Trim()}",
+                userId,
+                ct);
 
             await tx.CommitAsync(ct);
         }

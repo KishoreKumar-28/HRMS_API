@@ -19,5 +19,6 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
         Task<IEnumerable<Membership>> GetByUserIdAsync(int userId, CancellationToken ct = default);
         Task<int> SaveChangesAsync(CancellationToken ct = default);
         IQueryable<Membership> GetPendingLanguageDataQueryable();
+        Task<bool> IsDuplicateMembershipAsync(MembershipInDto dto, CancellationToken ct = default);
     }
 }

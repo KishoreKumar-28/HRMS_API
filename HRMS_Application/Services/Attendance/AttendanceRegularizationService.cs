@@ -100,6 +100,7 @@ namespace HRMS_Application.Services.Attendance
             return new RegularizationListItemDto(
                 entity.RegularizationId,
                 entity.AttendanceDate,
+                entity.User.EmployeeCode,
                 entity.User.UserName,
                 entity.User.Department?.DepartmentName ?? "",
                 entity.User.Designation?.DesignationName ?? "",
@@ -120,8 +121,14 @@ namespace HRMS_Application.Services.Attendance
             AppLogger.Info($"[Service] Fetching pending attendances | User={me.UserIdInt()}");
 
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
             var rangeFrom = from ?? today.AddDays(-30);
             var rangeTo = to ?? today;
+
+            if (rangeTo > today) rangeTo = today;
+
+            if (rangeFrom > rangeTo)
+                (rangeFrom, rangeTo) = (rangeTo, rangeFrom);
 
             var list = await _repo.GetPendingAttendancesForUserAsync(me.UserIdInt(), rangeFrom, rangeTo, ct);
 
@@ -130,7 +137,6 @@ namespace HRMS_Application.Services.Attendance
 
             return list;
         }
-
         public async Task<AttendanceRegularizationDto> ApplyAsync(
                    AttendanceRegularizationCreateDto dto, int createdBy, CancellationToken ct)
         {
@@ -280,6 +286,7 @@ namespace HRMS_Application.Services.Attendance
                 .Select(r => new RegularizationListItemDto(
                     r.RegularizationId,
                     r.Attendance.AttendanceDate,
+                    r.User.EmployeeCode,
                     r.User.UserName,
                     r.User.Department != null ? r.User.Department.DepartmentName : "",
                     r.User.Designation != null ? r.User.Designation.DesignationName : "",
