@@ -856,35 +856,43 @@ stages:
   - job: Build
     displayName: 'Build and Publish API'
     steps:
-    # Install .NET 9 SDK
+    # Install .NET SDK
     - task: UseDotNet@2
-      displayName: 'Install .NET 9 SDK'
+      displayName: 'Install .NET SDK'
       inputs:
         packageType: 'sdk'
         version: '$(dotnetVersion)'
 
-    # Debug: list repo structure to find correct .csproj paths
+    # Auto-detect API .csproj
     - task: PowerShell@2
-      displayName: 'List repo structure'
+      displayName: 'Detect API .csproj'
       inputs:
         targetType: 'inline'
         script: |
-          Write-Host "Listing all files in repo:"
-          Get-ChildItem -Recurse | ForEach-Object { Write-Host $_.FullName }
+          Write-Host "Searching for API .csproj file..."
+          $projectFiles = Get-ChildItem -Path "$(Build.SourcesDirectory)" -Recurse -Filter "*.csproj" | Where-Object { $_.FullName -match "API" }
+          if ($projectFiles.Count -eq 0) {
+              Write-Host "ERROR: No API .csproj files found!"
+              exit 1
+          }
+          $apiProject = $projectFiles[0].FullName
+          Write-Host "✅ Found API project: $apiProject"
+          # Set as pipeline variable
+          Write-Host "##vso[task.setvariable variable=ApiProjectPath]$apiProject"
 
-    # Restore dependencies (update path according to repo)
+    # Restore dependencies
     - task: DotNetCoreCLI@2
       displayName: 'Restore API Dependencies'
       inputs:
         command: 'restore'
-        projects: 'API/*.csproj'   # <-- update this if your .csproj is in a subfolder
+        projects: '$(ApiProjectPath)'
 
     # Build API
     - task: DotNetCoreCLI@2
       displayName: 'Build API'
       inputs:
         command: 'build'
-        projects: 'API/*.csproj'   # <-- update as needed
+        projects: '$(ApiProjectPath)'
         arguments: '--configuration $(buildConfiguration)'
 
     # Publish API
@@ -892,10 +900,10 @@ stages:
       displayName: 'Publish API'
       inputs:
         command: 'publish'
-        projects: 'API/*.csproj'   # <-- update as needed
+        projects: '$(ApiProjectPath)'
         arguments: '--configuration $(buildConfiguration) --output $(Build.ArtifactStagingDirectory)/publish'
 
-    # ZIP the published API
+    # ZIP published API
     - task: PowerShell@2
       displayName: 'Create ZIP of Published API'
       inputs:
@@ -941,7 +949,6 @@ stages:
             inputs:
               targetType: 'inline'
               script: |
-                # Variables
                 $zipFile = "$(Pipeline.Workspace)/drop/API.zip"
                 $deployFolder = "$(deployPath)"
 
@@ -949,19 +956,16 @@ stages:
                 Write-Host "Downloaded files in $(Pipeline.Workspace)/drop:"
                 Get-ChildItem -Path "$(Pipeline.Workspace)/drop" -Recurse | ForEach-Object { Write-Host $_.FullName }
 
-                # Check if ZIP exists
                 if (!(Test-Path $zipFile)) {
                     Write-Host "ERROR: ZIP file not found at $zipFile"
                     exit 1
                 }
 
-                # Stop IIS
                 Write-Host "Stopping IIS..."
                 Stop-Service -Name W3SVC -Force
 
-                # Clean deploy folder but preserve wwwroot
                 if (Test-Path $deployFolder) {
-                    Write-Host "Cleaning old files (preserving wwwroot if exists)..."
+                    Write-Host "Cleaning old files (preserve wwwroot)..."
                     $items = Get-ChildItem -Path $deployFolder
                     foreach ($item in $items) {
                         if ($item.Name -ieq "wwwroot") {
@@ -976,15 +980,12 @@ stages:
                     New-Item -ItemType Directory -Force -Path $deployFolder
                 }
 
-                # Extract the ZIP using Expand-Archive
                 Write-Host "Extracting API package to ${deployFolder}..."
                 Expand-Archive -Path $zipFile -DestinationPath $deployFolder -Force
 
-                # List deployed files
                 Write-Host "✅ Files deployed to ${deployFolder}:"
                 Get-ChildItem -Path $deployFolder -Recurse
 
-                # Restart IIS
                 Write-Host "Restarting IIS..."
                 IISReset
 
