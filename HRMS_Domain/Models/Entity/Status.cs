@@ -76,13 +76,6 @@ public partial class Status
     public virtual ICollection<RelocationAllowance> RelocationAllowanceStatuses { get; set; } = new List<RelocationAllowance>();
 
     public virtual ICollection<ShiftAllowane> ShiftAllowanes { get; set; } = new List<ShiftAllowane>();
-    public virtual ICollection<RelocationAllowance> RelocationAllowanceFinanceStatuses { get; set; } = new List<RelocationAllowance>();
-
-    public virtual ICollection<RelocationAllowance> RelocationAllowanceHrmanagerStatuses { get; set; } = new List<RelocationAllowance>();
-
-    public virtual ICollection<RelocationAllowance> RelocationAllowanceReportingHeadStatuses { get; set; } = new List<RelocationAllowance>();
-
-    public virtual ICollection<RelocationAllowance> RelocationAllowanceStatuses { get; set; } = new List<RelocationAllowance>();
 
     public virtual ICollection<ShiftAllowance> ShiftAllowanceFinanceStatuses { get; set; } = new List<ShiftAllowance>();
 
