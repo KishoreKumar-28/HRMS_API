@@ -65,15 +65,32 @@ namespace HRMS_API.Controllers.Reimbursement
         public async Task<IActionResult> Approve(int id, CancellationToken cancellationToken)
         {
             var userId = _user.UserIdInt();
-            var hasPermission = await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsManager, cancellationToken)
-                                || await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsHR, cancellationToken)
-                                || await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsFinance, cancellationToken);
 
-            if (!hasPermission)
-                throw new SecurityException("You do not have permission to approve reimbursements.");
+            var hasManagerPermission = await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsManager, cancellationToken);
+            if (!hasManagerPermission)
+            {
+                throw new SecurityException("You do not have permission to approve reimbursements as Manager.");
+            }
 
-            await _service.ApproveAsync(id, userId, cancellationToken);
-            return Ok(new { Message = "Approved successfully." });
+            var hasHRPermission = await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsHR, cancellationToken);
+            if (!hasHRPermission)
+            {
+                throw new SecurityException("You do not have permission to approve reimbursements as HR.");
+            }
+
+            var hasFinancePermission = await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsFinance, cancellationToken);
+            if (!hasFinancePermission)
+            {
+                throw new SecurityException("You do not have permission to approve reimbursements as Finance.");
+            }
+
+            if (hasManagerPermission || hasHRPermission || hasFinancePermission)
+            {
+                await _service.ApproveAsync(id, userId, cancellationToken);
+                return Ok(new { Message = "Approved successfully." });
+            }
+
+            throw new SecurityException("You do not have permission to approve reimbursements.");
         }
 
         [HttpPost("reject/{id}")]
@@ -92,7 +109,6 @@ namespace HRMS_API.Controllers.Reimbursement
         }
 
         [HttpGet("get-pending")]
-        [EnableRateLimiting("SlidingPerIp")]
         [Authorize]
         public async Task<IActionResult> GetPendingReimbursements(CancellationToken cancellationToken)
         {

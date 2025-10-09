@@ -10,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.JSInterop.Infrastructure;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
@@ -38,7 +39,7 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
                 await _repo.SoftDeleteUserCourses(dto.UserId, cancellationToken);
                 return;
             }
-
+            
             if (string.IsNullOrWhiteSpace(dto.CertificationCourseName))
                 throw new ArgumentException("Certification course name cannot be empty or whitespace.");
             if (string.IsNullOrWhiteSpace(dto.InstituteName))
@@ -50,6 +51,9 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
             if (string.IsNullOrWhiteSpace(dto.CourseAppraisal))
                 throw new ArgumentException("Course Appraisal cannot be empty or whitespace.");
 
+            bool exists = await _repo.CertificationCourseExistsAsync(dto.UserId, dto.CertificationCourseName, cancellationToken);
+            if (exists)
+                throw new InvalidOperationException($"The certification course '{dto.CertificationCourseName}' already exists for this user.");
 
 
             var course = new HRMS_Domain.Models.Entity.CertificationCourse
@@ -85,15 +89,28 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
                 return;
             }
 
-           
+            if (dto.CourseId == null || dto.CourseId <= 0)
+                throw new ArgumentException("Course ID is required for update.");
+
+
             var course = await _repo.GetCertificationCourseById(dto.CourseId.Value);
+            if (course == null)
+                throw new KeyNotFoundException($"Certification course with ID {dto.CourseId} not found.");
+
 
             var oldValue = JsonSerializer.Serialize(course);
 
             course.IsCertification = dto.IsCertification;
 
             if (!string.IsNullOrWhiteSpace(dto.CertificationCourseName))
+            {
+                bool exists = await _repo.CertificationCourseExistsAsync(dto.UserId, dto.CertificationCourseName, cancellationToken);
+                if (exists)
+                    throw new InvalidOperationException($"The certification course '{dto.CertificationCourseName}' already exists for this user.");
+
                 course.CertificationCourseName = dto.CertificationCourseName;
+            }
+                
 
             if (!string.IsNullOrWhiteSpace(dto.InstituteName))
                 course.InstituteName = dto.InstituteName;
@@ -217,10 +234,12 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
         string? searchText = null,
         int? pageNo = 1,
         int? pageSize = 10,
+        Guid? companyId = null,
+        short? branchId = null,
         CancellationToken cancellationToken = default)
         {
             var (courses, totalCount) = await _repo.GetCertificationCoursesAsync(
-                userId, courseId, targetUserId, searchText, pageNo, pageSize, cancellationToken);
+                userId, courseId, targetUserId, searchText, pageNo, pageSize, companyId, branchId, cancellationToken);
 
             var result = courses.Select(c => new CertificationCourseGetDto
             {

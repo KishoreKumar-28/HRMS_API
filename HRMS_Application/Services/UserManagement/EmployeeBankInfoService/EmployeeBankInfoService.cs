@@ -8,6 +8,8 @@ using System.Text.Json;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.UserManagement.EmployeeBankInfoRepository;
 using HRMS_Application.Interfaces.UserManagement.EmployeeBankInfoService;
+using System.ComponentModel.DataAnnotations;
+using System.Text.RegularExpressions;
 
 namespace HRMS_Application.Services.UserManagement.EmployeeBankInfoService
 {
@@ -25,6 +27,48 @@ namespace HRMS_Application.Services.UserManagement.EmployeeBankInfoService
         public async Task AddEmployeeBankInfo(EmployeeBankInfoDto dto, int userId, CancellationToken ct = default)
         {           
             Guard.Positive(userId, nameof(userId));
+
+            if (dto == null)
+                throw new ArgumentNullException(nameof(dto));
+
+            dto.BankAccountName = dto.BankAccountName?.Trim();
+            dto.BranchName = dto.BranchName?.Trim();
+            dto.BankAccountNo = dto.BankAccountNo?.Trim();
+            dto.Ifsccode = dto.Ifsccode?.Trim();
+            dto.AccountName = dto.AccountName?.Trim();
+
+            if (string.IsNullOrWhiteSpace(dto.BankAccountName))
+                throw new ValidationException("Bank account name is required.");
+
+            if (string.IsNullOrWhiteSpace(dto.BankAccountNo))
+                throw new ValidationException("Bank account number is required.");
+
+            if (string.IsNullOrWhiteSpace(dto.Ifsccode))
+                throw new ValidationException("IFSC code is required.");
+
+            if (!System.Text.RegularExpressions.Regex.IsMatch(dto.BankAccountName, @"^[A-Za-z\s]+$"))
+                throw new ValidationException("Bank account name can only contain letters and spaces.");
+
+            if (!System.Text.RegularExpressions.Regex.IsMatch(dto.BranchName, @"^[A-Za-z\s]+$"))
+                throw new ValidationException("Branch name can only contain letters and spaces. Numbers or special characters are not allowed.");
+
+            if (!System.Text.RegularExpressions.Regex.IsMatch(dto.BankAccountNo, @"^[0-9]{9,18}$"))
+                throw new ValidationException("Bank account number must be between 9 and 18 digits.");
+
+            if (!System.Text.RegularExpressions.Regex.IsMatch(dto.Ifsccode, @"^[A-Z]{4}0[A-Z0-9]{6}$"))
+                throw new ValidationException("Invalid IFSC code format.");
+           
+            bool exists = await _repo.EmployeeBankInfoExistsAsync(
+                dto.UserId,
+                dto.BankAccountName.Trim(),
+                dto.BankAccountNo.Trim(),
+                dto.Ifsccode.Trim(),
+                ct);
+
+            if (exists)
+                throw new InvalidOperationException(
+                    $"The bank account '{dto.BankAccountName}' with Account No '{dto.BankAccountNo}' and IFSC '{dto.Ifsccode}' already exists for this user.");
+
 
             var pendingStatus = await _repo.GetStatusByActionAsync("Pending", ct)
                                 ?? throw new InvalidOperationException("Pending status not configured.");
@@ -72,8 +116,41 @@ namespace HRMS_Application.Services.UserManagement.EmployeeBankInfoService
             var entity = await _repo.GetByIdAsync((int)dto.BankInfoId, ct)
                          ?? throw new KeyNotFoundException("Bank info not found.");
 
+            if (string.IsNullOrWhiteSpace(dto.BankAccountName))
+                throw new ValidationException("Bank account name is required.");
+
+            if (string.IsNullOrWhiteSpace(dto.BankAccountNo))
+                throw new ValidationException("Bank account number is required.");
+
+            if (string.IsNullOrWhiteSpace(dto.Ifsccode))
+                throw new ValidationException("IFSC code is required.");
+
+
             if (entity.UserId != userId)
                 throw new UnauthorizedAccessException("You can only update your own Bank Info.");
+
+            if (!Regex.IsMatch(dto.BankAccountName.Trim(), @"^[A-Za-z\s]+$"))
+                throw new ValidationException("Bank account name can only contain alphabets and spaces.");
+
+            // Allow only numbers, with 6–18 digits for account number
+            if (!Regex.IsMatch(dto.BankAccountNo.Trim(), @"^[0-9]{6,18}$"))
+                throw new ValidationException("Bank account number must contain only digits (6–18 characters).");
+
+            // IFSC: 4 letters + 0 + 6 alphanumeric digits (standard pattern)
+            if (!Regex.IsMatch(dto.Ifsccode.Trim(), @"^[A-Z]{4}0[A-Z0-9]{6}$", RegexOptions.IgnoreCase))
+                throw new ValidationException("Invalid IFSC code format. Example: HDFC0001234");
+
+            bool exists = await _repo.EmployeeBankInfoExistsAsync(
+                dto.UserId,
+                dto.BankAccountName?.Trim(),
+                dto.BankAccountNo?.Trim(),
+                dto.Ifsccode?.Trim(),
+                ct);
+
+            if (exists)
+                throw new InvalidOperationException(
+                    $"A bank record with the same account name '{dto.BankAccountName}', account number '{dto.BankAccountNo}', and IFSC '{dto.Ifsccode}' already exists."
+                );
 
             var oldValue = entity;
 
@@ -180,10 +257,12 @@ namespace HRMS_Application.Services.UserManagement.EmployeeBankInfoService
             string? searchText = null,
             int? pageNo = null,
             int? pageSize = null,
+            Guid? companyId = null,
+            short? branchId = null,
             CancellationToken ct = default)
         {
             var (entities, totalCount) = await _repo.GetEmployeeBankByUserAsync(
-                userId, bankInfoId, targetUserId, searchText, pageNo, pageSize, ct);
+                userId, bankInfoId, targetUserId, searchText, pageNo, pageSize, companyId, branchId, ct);
 
             var dtos = entities.Select(b => new EmployeeBankInfoGetDto
             {

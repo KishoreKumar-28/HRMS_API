@@ -80,7 +80,6 @@ using HRMS_Infrastructure.Interfaces.UserManagement.EmployeeReferenceRepository;
 using HRMS_Infrastructure.Interfaces.UserManagement.EmploymentAchievementRepository;
 using HRMS_Infrastructure.Interfaces.UserManagement.IdentificationDetail;
 using HRMS_Infrastructure.Repositories;
-using HRMS_Infrastructure.Repository.Approvals;
 using HRMS_Infrastructure.Repository.AssignShiftRepository;
 using HRMS_Infrastructure.Repository.Attendance;
 using HRMS_Infrastructure.Repository.Audit;
@@ -108,16 +107,13 @@ using HRMS_Infrastructure.Repository.UserManagement.EmployeeBankInfoRepository;
 using HRMS_Infrastructure.Repository.UserManagement.EmployeeReferenceRepository;
 using HRMS_Infrastructure.Repository.UserManagement.IdentificationRepository;
 using Microsoft.AspNetCore.Authorization;
-using HRMS_Infrastructure.Interfaces.EmployeeOffboard;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using HRMS_Application.Interfaces.Approvals;
-using HRMS_Application.Services.Approvals;
 using HRMS_Infrastructure.Repositories.Reimbursement;
 using HRMS_Infrastructure.Interfaces.CompanyBranchWithAddressRepository;
 using HRMS_Application.Interfaces.CompanyBranchWithAddress;
 using HRMS_Infrastructure.Repository.CompanyBranchWithAddressRepository;
 using HRMS_Application.Services.CompanyBranchWithAddress;
+using HRMS_Infrastructure.Repository.Approvals;
 
 namespace HRMS_API.Extensions
 {
@@ -220,6 +216,12 @@ namespace HRMS_API.Extensions
             services.AddScoped<IMobileBillReimbursementService, MobileBillReimbursementService>();
             services.AddScoped<IDataReimbursementRepository, DataReimbursementRepository>();
             services.AddScoped<IDataReimbursementService, DataReimbursementService>();
+            services.AddScoped<ILocalConveyanceRepository, LocalConveyanceRepository>();
+            services.AddScoped<ILocalConveyanceService, LocalConveyanceService>();
+            services.AddScoped<IRelocationAllowanceRepository, RelocationAllowanceRepository>();
+            services.AddScoped<IRelocationAllowanceService, RelocationAllowanceService>();
+            services.AddScoped<IShiftAllowanceRepository, ShiftAllowanceRepository>();
+            services.AddScoped<IShiftAllowanceService, ShiftAllowanceService>();
 
 
 

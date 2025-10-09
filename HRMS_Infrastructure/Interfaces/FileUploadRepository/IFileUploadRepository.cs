@@ -8,6 +8,9 @@ namespace HRMS_Infrastructure.Interfaces.FileUploadRepository
 {
     public interface IFileUploadRepository
     {
-        Task<string> UploadBase64File(string base64File, string fileName);
+        Task<string> UploadBase64File(string base64File, string fileName, string containerName);
+        Task<List<string>> GetAllFilesInContainer(string containerName);
+        Task<List<string>> GetAllContainers();
+
     }
 }

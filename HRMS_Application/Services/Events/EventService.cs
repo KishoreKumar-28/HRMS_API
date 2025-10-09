@@ -6,6 +6,7 @@ using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.Event;
+using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 
 namespace HRMS_Application.Services.Events
@@ -28,13 +29,32 @@ namespace HRMS_Application.Services.Events
         {
             Guard.NotNull(dto, nameof(dto));
 
-            var companyId = _currentUser.CompanyId();
-            var branchId = _currentUser.BranchId();
+            var roles = _currentUser.Roles;
+            bool isSuperAdmin = roles.Contains("Super Admin");
+
+            Guid companyId;
+            short? branchId;
+
+            if (isSuperAdmin)
+            {
+                if (dto.CompanyId == null || dto.BranchId == null)
+                {
+                    throw new ValidationException("CompanyId and BranchId are required for Super Admin users.");
+                }
+
+                companyId = dto.CompanyId.Value;
+                branchId = dto.BranchId.Value;
+            }
+            else
+            {
+                companyId = _currentUser.CompanyId();
+                branchId = (short?)_currentUser.BranchId();
+            }
 
             var entity = new Event
             {
                 CompanyId = companyId,
-                BranchId = (short?)branchId,
+                BranchId = branchId,
                 UserId = userId,
                 Title = dto.Title,
                 Description = dto.Description,
@@ -54,13 +74,14 @@ namespace HRMS_Application.Services.Events
                 Changes = JsonSerializer.Serialize(dto, JsonOpts),
                 UserId = userId,
                 CompanyId = entity.CompanyId,
-                BranchId = (short)entity.BranchId!
+                BranchId = entity.BranchId.GetValueOrDefault()
             }, cancellationToken);
 
             AppLogger.Info($"[Service] Event {entity.EventId} created by User={userId}");
 
             return entity.EventId;
         }
+
 
         public async Task UpdateEvent(int eventId, EventDto dto, int userId, CancellationToken cancellationToken = default)
         {
@@ -156,13 +177,17 @@ namespace HRMS_Application.Services.Events
 
             AppLogger.Info($"[Service] Events retrieved for Company={currentCompanyId} (Count={entities.Count()})");
 
-            return entities.Select(entity => new EventDto
+            return entities
+                .OrderByDescending(entity=>entity.CreatedAt)
+                .Select(entity => new EventDto
             {
-               
+               EventId = entity.EventId,
                 Title = entity.Title,
                 Description = entity.Description,
                 MediaUrl = entity.MediaUrl,
-                IsActive = entity.IsActive ?? true
+                IsActive = entity.IsActive ?? true,
+                CreatedAt = (DateTime)entity.CreatedAt
+
             });
         }
 

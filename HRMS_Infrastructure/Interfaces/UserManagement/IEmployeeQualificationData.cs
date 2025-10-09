@@ -11,11 +11,13 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
     public interface IEmployeeQualificationData
     {
         Task<(IEnumerable<EmployeeQualification> Qualifications, int TotalCount)> GetAsync(
-     int? userId = null,
-     bool? isActive = null,
-     int pageNo = 1,
-     int pageSize = 10,
-     CancellationToken ct = default);
+       int? userId = null,
+       bool? isActive = null,
+       int pageNo = 1,
+       int pageSize = 10,
+       Guid? companyId = null,
+       short? branchId = null,
+       CancellationToken ct = default);
         Task<EmployeeQualification?> GetByIdAsync(int qualificationId, CancellationToken ct = default);
         Task AddAsync(EmployeeQualification entity, CancellationToken ct = default);
         Task UpdateAsync(EmployeeQualification entity, CancellationToken ct = default);

@@ -49,6 +49,10 @@ public partial class Status
 
     public virtual ICollection<LanguageDatum> LanguageData { get; set; } = new List<LanguageDatum>();
 
+    public virtual ICollection<LocalConveyance> LocalConveyanceFinanceStatuses { get; set; } = new List<LocalConveyance>();
+
+    public virtual ICollection<LocalConveyance> LocalConveyanceStatuses { get; set; } = new List<LocalConveyance>();
+
     public virtual ICollection<Membership> Memberships { get; set; } = new List<Membership>();
 
     public virtual ICollection<MobileBillReimbursement> MobileBillReimbursementFinanceStatuses { get; set; } = new List<MobileBillReimbursement>();
@@ -63,5 +67,19 @@ public partial class Status
 
     public virtual ICollection<PreviousEmployment> PreviousEmployments { get; set; } = new List<PreviousEmployment>();
 
-    public virtual ICollection<ShiftAllowane> ShiftAllowanes { get; set; } = new List<ShiftAllowane>();
+    public virtual ICollection<RelocationAllowance> RelocationAllowanceFinanceStatuses { get; set; } = new List<RelocationAllowance>();
+
+    public virtual ICollection<RelocationAllowance> RelocationAllowanceHrmanagerStatuses { get; set; } = new List<RelocationAllowance>();
+
+    public virtual ICollection<RelocationAllowance> RelocationAllowanceReportingHeadStatuses { get; set; } = new List<RelocationAllowance>();
+
+    public virtual ICollection<RelocationAllowance> RelocationAllowanceStatuses { get; set; } = new List<RelocationAllowance>();
+
+    public virtual ICollection<ShiftAllowance> ShiftAllowanceFinanceStatuses { get; set; } = new List<ShiftAllowance>();
+
+    public virtual ICollection<ShiftAllowance> ShiftAllowanceHrmanagerStatuses { get; set; } = new List<ShiftAllowance>();
+
+    public virtual ICollection<ShiftAllowance> ShiftAllowanceReportingHeadStatuses { get; set; } = new List<ShiftAllowance>();
+
+    public virtual ICollection<ShiftAllowance> ShiftAllowanceStatuses { get; set; } = new List<ShiftAllowance>();
 }

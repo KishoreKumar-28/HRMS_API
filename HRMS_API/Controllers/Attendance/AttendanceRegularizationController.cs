@@ -176,7 +176,7 @@ namespace HRMS_API.Controllers.Attendance
         /// <response code="200">Bulk review completed successfully.</response>
         /// <response code="403">If the user does not have <c>attendance.regularization.review</c> permission.</response>
         [HttpPost("review/bulk")]
-        public async Task<ActionResult<int>> ReviewBulk(
+        public async Task<ActionResult<string>> ReviewBulk(
                   [FromBody] AttendanceRegularizationBulkReviewDto dto, CancellationToken ct)
         {
             var uid = _me.UserIdInt();

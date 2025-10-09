@@ -9,6 +9,7 @@ using HRMS_Infrastructure.Interfaces.UserManagement.CoreSkillsRepository;
 using HRMS_Application.Interfaces.UserManagement.CoreSkillsService;
 using Microsoft.EntityFrameworkCore;
 using HRMS_Domain.Utilities.Pagination;
+using System.ComponentModel.DataAnnotations;
 
 namespace HRMS_Application.Services.UserManagement.CoreSkillsService
 {
@@ -24,11 +25,24 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
         }
 
         public async Task AddCoreSkill(CoreSkillsDto dto, int userId, CancellationToken ct = default)
-        {         
-            
+        {
+
+            if (string.IsNullOrWhiteSpace(dto.SkillName))
+                throw new ValidationException("Skill name is required.");
+
+            if (!System.Text.RegularExpressions.Regex.IsMatch(dto.SkillName, @"^[A-Za-z\s]+$"))
+                throw new ValidationException("Skill name can only contain letters and spaces.");
+
+            bool exists = await _repo.CoreSkillExistsAsync(dto.UserId, dto.SkillName, ct);
+            if (exists)
+                throw new InvalidOperationException($"The skill '{dto.SkillName}' already exists for this user.");
+
+
             // Fetch Pending status dynamically
             var pendingStatus = await _repo.GetStatusByActionAsync("Pending", ct)
                                 ?? throw new InvalidOperationException("Pending status not configured in the database.");
+
+
 
             var entity = new CoreSkill
             {
@@ -64,11 +78,22 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
             Guard.NotNull(dto, nameof(dto));
             Guard.Positive((int)dto.SkillId, nameof(dto.SkillId));
 
+            if (string.IsNullOrWhiteSpace(dto.SkillName))
+                throw new ValidationException("Skill name is required.");
+
+            // Prevent special characters and numbers
+            if (!System.Text.RegularExpressions.Regex.IsMatch(dto.SkillName, @"^[A-Za-z\s]+$"))
+                throw new ValidationException("Skill name can only contain letters and spaces.");
+
             var entity = await _repo.GetByIdAsync((int)dto.SkillId, ct)
                          ?? throw new KeyNotFoundException("Core Skill not found.");
 
             if (entity.UserId != userId)
                 throw new UnauthorizedAccessException("You can only update your own skills.");
+
+            bool exists = await _repo.CoreSkillExistsAsync(dto.UserId, dto.SkillName, ct);
+            if (exists)
+                throw new InvalidOperationException($"The skill '{dto.SkillName}' already exists for this user.");
 
             var oldValue = entity;
 
@@ -201,10 +226,12 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
         string? searchText = null,
         int? pageNo = 1,
         int? pageSize = 10,
+        Guid? companyId = null,
+        short? branchId = null,
         CancellationToken ct = default)
         {
             var (skills, totalCount) = await _repo.GetCoreSkillsAsync(
-                userId, skillId, targetUserId, searchText, pageNo, pageSize, ct);
+                userId, skillId, targetUserId, searchText, pageNo, pageSize, companyId, branchId, ct);
 
             var result = skills.Select(s => new CoreSkillsGetDto
             {

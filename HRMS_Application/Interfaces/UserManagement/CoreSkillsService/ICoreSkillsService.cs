@@ -23,6 +23,8 @@ namespace HRMS_Application.Interfaces.UserManagement.CoreSkillsService
         string? searchText = null,
         int? pageNo = 1,
         int? pageSize = 10,
+        Guid? companyId = null,
+        short? branchId = null,
         CancellationToken ct = default);
     }
 }

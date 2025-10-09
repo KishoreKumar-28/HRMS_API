@@ -35,13 +35,13 @@ namespace HRMS_Application.Services.UserManagement
       string? searchText = null,
       int pageNo = 1,
       int pageSize = 10,
+      Guid? companyId = null,
+      short? branchId = null,
       CancellationToken ct = default)
         {
-            AppLogger.Debug($"[Service] Fetching EmployeeFamilies. LoggedInUserId={loggedInUserId}, " +
-                            $"TargetUserId={targetUserId}, EmployeeFamilyId={employeeFamilyId}, IsActive={isActive}, " +
-                            $"SearchText={searchText}, PageNo={pageNo}, PageSize={pageSize}");
+            AppLogger.Debug($"[Service] Fetching EmployeeFamilies. LoggedInUserId={loggedInUserId}, CompanyId={companyId}, BranchId={branchId}");
 
-            // Call the repository with all filters
+            // Call repository with all filters including company/branch
             var (entities, totalCount) = await _repo.GetEmployeeFamiliesAsync(
                 userId: loggedInUserId,
                 targetUserId: targetUserId,
@@ -50,10 +50,11 @@ namespace HRMS_Application.Services.UserManagement
                 searchText: searchText,
                 pageNo: pageNo,
                 pageSize: pageSize,
-                ct: ct
-            );
+                companyId: companyId,
+                branchId: branchId,
+                ct: ct);
 
-            // Map to DTO
+            // Map to DTOs
             var result = entities.Select(f => new EmployeeFamilyDto
             {
                 FamilyId = f.FamilyId,
@@ -89,6 +90,7 @@ namespace HRMS_Application.Services.UserManagement
                 PageSize = pageSize
             };
         }
+
 
         public async Task<bool> CreateEmployeeFamilyAsync(EmployeeFamilyInDto dto, int loggedInUserId, CancellationToken ct = default)
         {

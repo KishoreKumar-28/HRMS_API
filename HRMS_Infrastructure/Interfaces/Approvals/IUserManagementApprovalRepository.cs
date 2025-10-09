@@ -10,11 +10,11 @@ namespace HRMS_Infrastructure.Interfaces.Approvals
     public interface IUserManagementApprovalRepository
     {
         Task<List<PendingApprovalDto>> GetAllPendingApprovalsAsync(
-    Guid companyId,                 
+    Guid companyId,
     string? searchText = null,
     int? pageNo = null,
     int? pageSize = null,
     CancellationToken ct = default);
-        
+
     }
 }

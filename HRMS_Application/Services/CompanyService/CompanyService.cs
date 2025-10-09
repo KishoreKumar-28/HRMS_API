@@ -35,6 +35,9 @@ namespace HRMS_Application.Services.CompanyService
 
             companyName = companyName.Trim();
 
+            if (!System.Text.RegularExpressions.Regex.IsMatch(companyName, @"^[A-Za-z\s]+$"))
+                throw new ValidationException("Company name can only contain letters and spaces. Numbers or special characters are not allowed.");
+
             bool exists = await _repository.CompanyExists(companyName);
 
             if (exists)
@@ -86,6 +89,9 @@ namespace HRMS_Application.Services.CompanyService
         {
             if(string.IsNullOrWhiteSpace(companyName) && companyId==Guid.Empty)
                 throw new ValidationException("Company name and CompanyId is required.");
+
+            if (!System.Text.RegularExpressions.Regex.IsMatch(companyName, @"^[A-Za-z\s]+$"))
+                throw new ValidationException("Company name can only contain letters and spaces. Numbers or special characters are not allowed.");
 
             var company = await _repository.GetCompanyById(companyId);
             if (company == null)

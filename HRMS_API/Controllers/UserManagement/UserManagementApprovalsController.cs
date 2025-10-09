@@ -83,15 +83,15 @@ namespace HRMS_API.Controllers.Approvals
             }
         }
 
-        /// <summary>
-        /// Get all pending approvals across all checklists.
-        /// </summary>
-        /// <param name="ct">CancellationToken</param>
-        /// <returns>List of pending approvals</returns>
-        [HttpGet("pending")]
-        public async Task<ActionResult<List<PendingApprovalDto>>> GetAllPendingApprovals(string? searchText = null,
-     int? pageNo = null,
-     int? pageSize = null, CancellationToken ct=default)
+        // <summary>
+        // Get all pending approvals across all checklists.
+        // </summary>
+        // <param name = "ct" > CancellationToken </ param >
+        // < returns > List of pending approvals</returns>
+           [HttpGet("pending")]
+           public async Task<ActionResult<List<PendingApprovalDto>>> GetAllPendingApprovals(string? searchText = null,
+        int? pageNo = null,
+        int? pageSize = null, CancellationToken ct = default)
         {
             try
             {

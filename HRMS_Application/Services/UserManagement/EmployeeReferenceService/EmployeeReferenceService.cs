@@ -172,10 +172,12 @@ namespace HRMS_Application.Services.UserManagement.EmployeeReferenceService
             string? searchText = null,
             int? pageNo = null,
             int? pageSize = null,
+            Guid? companyId = null,
+            short? branchId = null,
             CancellationToken ct = default)
         {
             var (entities, totalCount) = await _repo.GetByUserAsync(
-                userId, referenceId, targetUserId, searchText, pageNo, pageSize, ct);
+                userId, referenceId, targetUserId, searchText, pageNo, pageSize, companyId, branchId, ct);
 
             var dtos = entities.Select(e => new EmployeeReferenceGetDto
             {

@@ -17,6 +17,15 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement.EmployeeBankInfoReposito
             string? searchText = null,
             int? pageNo = null,
             int? pageSize = null,
+            Guid? companyId = null,
+            short? branchId = null,
             CancellationToken ct = default);
+
+        Task<bool> EmployeeBankInfoExistsAsync(
+            int userId,
+            string bankAccountName,
+            string bankAccountNo,
+            string ifsccode,
+            CancellationToken ct);
     }
 }
