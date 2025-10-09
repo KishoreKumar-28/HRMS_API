@@ -18,14 +18,15 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly ILeaveEntitlementService _leaveEntitlementService;
         private readonly ILeaveTransactionService _leaveTransactionService;
         private readonly ILeaveEmailService _leaveEmailService;
-
-        public LeaveManagerService(HRMSDbContext context, IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService, ILeaveTransactionService leaveTransactionService, ILeaveEmailService leaveEmailService)
+        private readonly IMaritalDataService _maritalDataService;
+        public LeaveManagerService(HRMSDbContext context, IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService, ILeaveTransactionService leaveTransactionService, ILeaveEmailService leaveEmailService, IMaritalDataService maritalDataService)
         {
             _userManagementService = userManagementService;
             _leavePolicyService = leavePolicyService;
             _leaveEntitlementService = leaveEntitlementService;
             _leaveTransactionService = leaveTransactionService;
             _leaveEmailService = leaveEmailService;
+            _maritalDataService = maritalDataService;
         }
 
         public async Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest, int createdBy)
@@ -42,6 +43,10 @@ namespace HRMS_Application.Services.LeaveManagement
             // 1. Fetch employee details using employeeId.
             var employee = await _userManagementService.GetUserListAsync(userId: creditLeaveRequest.EmpId);
             var employeeDetails = employee.FirstOrDefault() ?? throw new Exception("Employee not found");
+
+            // Get Employee Marital Status from MaritalDataService
+            var maritalStatus = await _maritalDataService.GetMaritalDataListAsync(userId: employeeDetails.UserId);
+            var maritalData = maritalStatus?.FirstOrDefault() ?? new();
 
             if (!(employeeDetails.IsActive ?? false))
             {
@@ -75,6 +80,39 @@ namespace HRMS_Application.Services.LeaveManagement
                 {
                     continue;
                 }
+
+                // Filter Gender and Marital Status and employee type and leave type wide policies according to the employee details
+                var filteredPolicy = policy;
+
+                // Skip if the policy has gender restrictions and doesn't match the employee's gender
+                if (!string.IsNullOrEmpty(policy.Gender) && policy.Gender != employeeDetails.TeamName)
+                {
+                    continue;
+                }
+
+                // Skip if the policy has marital status restrictions and doesn't match the employee's marital status
+                if (!string.IsNullOrEmpty(policy.MaritalStatus) && policy.MaritalStatus != maritalData.MaritalStatus)
+                {
+                    continue;
+                }
+
+                // Skip if the policy is for a different employee type
+                if (policy.EmpTypeId != employeeDetails.EmpTypeId.Value)
+                {
+                    continue;
+                }
+
+                // Skip if this leave type already has an active entitlement for the current year
+                var existingEntitlement = existingEntitlements?.FirstOrDefault(e =>
+                    e.LeaveTypeId == policy.LeaveTypeId &&
+                    e.Year == DateTime.UtcNow.Year &&
+                    e.IsActive);
+
+                if (existingEntitlement != null)
+                {
+                    continue;
+                }
+
 
                 // EXPIRY policies implementation.
                 DateTime? leaveExpiresOn = null;
