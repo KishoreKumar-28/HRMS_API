@@ -52,18 +52,19 @@ namespace HRMS_API.Controllers.UserManagement
 
         [HttpGet("get-all-employee-other-courses")]
         [EnableRateLimiting(PolicyNames.SlidingPerIp)]
-        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetEmployeeOtherCourseList(
-      CancellationToken ct,
-      int? employeeOtherCourseId = null,
-      int? targetUserId = null,
-      bool? isActive = null,
-      string? searchText = null,
-      int pageNo = 1,
-      int pageSize = 10)
+     CancellationToken ct,
+     int? employeeOtherCourseId = null,
+     int? targetUserId = null,
+     bool? isActive = null,
+     string? searchText = null,
+     int pageNo = 1,
+     int pageSize = 10)
         {
             if (pageNo <= 0)
                 return BadRequest("pageNo must be greater than zero.");
@@ -72,14 +73,17 @@ namespace HRMS_API.Controllers.UserManagement
                 return BadRequest("pageSize must be greater than zero.");
 
             var callerUserId = _user.UserIdInt();
+            var companyId = _user.CompanyId();
+            var branchId = (short)_user.BranchId();
+
             if (callerUserId <= 0)
                 return Unauthorized("Invalid user information in token.");
 
             PagedResult<EmployeeOtherCourseDto> result;
 
+            // HR flow
             if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ManageHr, ct))
             {
-                // HR flow → can fetch for any user
                 result = await _employeeOtherCourseService.GetEmployeeOtherCoursesAsync(
                     callerUserId,
                     targetUserId,
@@ -88,11 +92,13 @@ namespace HRMS_API.Controllers.UserManagement
                     searchText,
                     pageNo,
                     pageSize,
+                    companyId,
+                    branchId,
                     ct);
             }
+            // User flow
             else if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ViewOwn, ct))
             {
-                // User flow → only their own
                 result = await _employeeOtherCourseService.GetEmployeeOtherCoursesAsync(
                     callerUserId,
                     callerUserId,
@@ -101,6 +107,8 @@ namespace HRMS_API.Controllers.UserManagement
                     searchText,
                     pageNo,
                     pageSize,
+                    companyId,
+                    branchId,
                     ct);
             }
             else
@@ -109,9 +117,9 @@ namespace HRMS_API.Controllers.UserManagement
             }
 
             AppLogger.Info($"[Controller] UserId={callerUserId} fetched employee other courses. Count={result.Items.Count()}");
-
             return Ok(result);
         }
+
 
 
         /// <summary>

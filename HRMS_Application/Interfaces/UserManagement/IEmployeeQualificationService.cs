@@ -11,14 +11,16 @@ namespace HRMS_Application.Interfaces.UserManagement
     public interface IEmployeeQualificationService
     {
         Task<PagedResult<EmployeeQualificationDto>> GetEmployeeQualificationsAsync(
-     int loggedInUserId,
-     int? userId = null,
-     int? qualificationId = null,     
-     bool? isActive = null,
-     string? searchText = null,       
-     int pageNo = 1,
-     int pageSize = 10,
-     CancellationToken ct = default);
+      int loggedInUserId,
+      int? userId = null,
+      int? qualificationId = null,
+      bool? isActive = null,
+      string? searchText = null,
+      int pageNo = 1,
+      int pageSize = 10,
+      Guid? companyId = null,
+      short? branchId = null,
+      CancellationToken ct = default);
         Task<bool> CreateEmployeeQualificationAsync(EmployeeQualificationInDto dto, int userId, CancellationToken ct = default);
         Task<bool> UpdateEmployeeQualificationAsync(EmployeeQualificationUpdateDto dto, int userId, CancellationToken ct = default);
         Task<bool> DeleteEmployeeQualificationAsync(int qualificationId, int deletedBy, string reasonText, CancellationToken ct = default);

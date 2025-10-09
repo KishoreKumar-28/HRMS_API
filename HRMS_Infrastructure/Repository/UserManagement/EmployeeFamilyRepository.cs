@@ -16,52 +16,56 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             _context = hRMSDbContext;
         }
         public async Task<(IEnumerable<EmployeeFamily> EmployeeFamilies, int TotalCount)> GetEmployeeFamiliesAsync(
-        int userId,
-        int? targetUserId = null,
-        int? employeeFamilyId = null,
-        bool? isActive = null,
-        string? searchText = null,
-        int pageNo = 1,
-        int pageSize = 10,
-        CancellationToken ct = default
-    )
+     int userId,
+     int? targetUserId = null,
+     int? employeeFamilyId = null,
+     bool? isActive = null,
+     string? searchText = null,
+     int pageNo = 1,
+     int pageSize = 10,
+     Guid? companyId = null,
+     short? branchId = null,
+     CancellationToken ct = default)
         {
             var query = _context.EmployeeFamilies
-                .AsNoTracking()
-                .Include(c => c.CreatedByNavigation)
-                .Include(c => c.EditedByNavigation)
-                .Include(c => c.User)
-                .Include(c => c.Status)
-                .Where(c => c.IsActive == true); // default filter
+                .Include(f => f.Status)
+                .Include(f => f.CreatedByNavigation)
+                .Include(f => f.EditedByNavigation)
+                .AsQueryable();
 
-            // if HR passes a targetUserId → filter by it
-            if (targetUserId.HasValue && targetUserId.Value > 0)
-            {
-                query = query.Where(c => c.UserId == targetUserId.Value);
-            }
-            else
-            {
-                // otherwise always restrict to the caller's own userId
-                query = query.Where(c => c.UserId == userId);
-            }
+            // ✅ Filter by company & branch (from token)
+            if (companyId.HasValue)
+                query = query.Where(f => f.User.CompanyId == companyId.Value);
 
-            if (employeeFamilyId.HasValue && employeeFamilyId.Value > 0)
-                query = query.Where(c => c.FamilyId == employeeFamilyId.Value);
+            if (branchId.HasValue)
+                query = query.Where(f => f.User.BranchId == branchId.Value);
+
+            // Other filters
+            if (targetUserId.HasValue)
+                query = query.Where(f => f.UserId == targetUserId.Value);
+
+            if (employeeFamilyId.HasValue)
+                query = query.Where(f => f.FamilyId == employeeFamilyId.Value);
 
             if (isActive.HasValue)
-                query = query.Where(c => c.IsActive == isActive.Value);
+                query = query.Where(f => f.IsActive == isActive.Value);
 
-           
+            if (!string.IsNullOrWhiteSpace(searchText))
+                query = query.Where(f =>
+                    f.MemberName.Contains(searchText) ||
+                    f.Relationship.Contains(searchText));
 
             var totalCount = await query.CountAsync(ct);
 
-            var courses = await query
-                .OrderByDescending(c => c.CreatedAt)
+            var result = await query
+                .OrderByDescending(f => f.CreatedAt)
                 .Skip((pageNo - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync(ct);
-            return (courses, totalCount);
+
+            return (result, totalCount);
         }
+
 
 
         public async Task<EmployeeFamily> AddAsync(EmployeeFamily entity, CancellationToken ct = default)

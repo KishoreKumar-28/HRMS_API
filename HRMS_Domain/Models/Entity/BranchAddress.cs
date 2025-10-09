@@ -7,7 +7,7 @@ public partial class BranchAddress
 {
     public short BranchAddressId { get; set; }
 
-    public short? FlatNo { get; set; }
+    public string? FlatNo { get; set; }
 
     public string? BlockName { get; set; }
 
