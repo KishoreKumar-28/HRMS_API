@@ -26,6 +26,10 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     EmpTypeId = leavePolicyDto.EmpTypeId,
                     LeaveTypeId = leavePolicyDto.LeaveTypeId,
                     YearlyLeaveLimit = leavePolicyDto.YearlyLeaveLimit,
+                    CompanyId = leavePolicyDto.CompanyId,
+                    BranchId = leavePolicyDto.BranchId,
+                    Gender = leavePolicyDto.Gender,
+                    MaritalStatus = leavePolicyDto.MaritalStatus,
                     IsMonthlyCredit = leavePolicyDto.IsMonthlyCredit,
                     MonthlyCredit = leavePolicyDto.MonthlyCredit,
                     CarryForwardType = leavePolicyDto.CarryForwardType,
@@ -135,6 +139,10 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                            EmpTypeId = lt.EmpTypeId,
                            LeaveTypeId = lt.LeaveTypeId,
                            YearlyLeaveLimit = lt.YearlyLeaveLimit,
+                           CompanyId = lt.CompanyId,
+                           BranchId = lt.BranchId,
+                           Gender = lt.Gender,
+                           MaritalStatus = lt.MaritalStatus,
                            IsMonthlyCredit = lt.IsMonthlyCredit,
                            MonthlyCredit = lt.MonthlyCredit,
                            CarryForwardType = lt.CarryForwardType,
@@ -151,9 +159,11 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                        .ToListAsync();
         }
 
-        public async Task<IEnumerable<LeavePolicyDto>> GetLeavePolicyAsync(int? empTypeId = null, int? leaveTypeId = null)
+        public async Task<IEnumerable<LeavePolicyDto>> GetLeavePolicyAsync(Guid? companyId = null, int? branchId = null, int? empTypeId = null, int? leaveTypeId = null)
         {
             return await _context.LeavePolicies.Where(lp =>
+                        (!companyId.HasValue || lp.CompanyId == companyId) &&
+                        (!branchId.HasValue || lp.BranchId == branchId) &&
                         (!empTypeId.HasValue || lp.EmpTypeId == empTypeId) &&
                         (!leaveTypeId.HasValue || lp.LeaveTypeId == leaveTypeId))
                         .Select(lt => new LeavePolicyDto
@@ -162,6 +172,10 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                             EmpTypeId = lt.EmpTypeId,
                             LeaveTypeId = lt.LeaveTypeId,
                             YearlyLeaveLimit = lt.YearlyLeaveLimit,
+                            CompanyId = lt.CompanyId,
+                            BranchId = lt.BranchId,
+                            Gender = lt.Gender,
+                            MaritalStatus = lt.MaritalStatus,
                             IsMonthlyCredit = lt.IsMonthlyCredit,
                             MonthlyCredit = lt.MonthlyCredit,
                             CarryForwardType = lt.CarryForwardType,
@@ -188,6 +202,10 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                                        EmpTypeId = lt.EmpTypeId,
                                        LeaveTypeId = lt.LeaveTypeId,
                                        YearlyLeaveLimit = lt.YearlyLeaveLimit,
+                                       CompanyId = lt.CompanyId,
+                                       BranchId = lt.BranchId,
+                                       Gender = lt.Gender,
+                                       MaritalStatus = lt.MaritalStatus,
                                        IsMonthlyCredit = lt.IsMonthlyCredit,
                                        MonthlyCredit = lt.MonthlyCredit,
                                        CarryForwardType = lt.CarryForwardType,
@@ -232,6 +250,10 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 leavePolicy.EmpTypeId = leavePolicyDto.EmpTypeId;
                 leavePolicy.LeaveTypeId = leavePolicyDto.LeaveTypeId;
                 leavePolicy.YearlyLeaveLimit = leavePolicyDto.YearlyLeaveLimit;
+                leavePolicy.CompanyId = leavePolicyDto.CompanyId;
+                leavePolicy.BranchId = leavePolicyDto.BranchId;
+                leavePolicy.Gender = leavePolicy.Gender;
+                leavePolicy.MaritalStatus = leavePolicyDto.MaritalStatus;
                 leavePolicy.IsMonthlyCredit = leavePolicyDto.IsMonthlyCredit;
                 leavePolicy.MonthlyCredit = leavePolicyDto.MonthlyCredit;
                 leavePolicy.CarryForwardType = leavePolicyDto.CarryForwardType;

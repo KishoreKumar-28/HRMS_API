@@ -299,6 +299,8 @@ public partial class User
 
     public virtual ICollection<Language> LanguageEditedByNavigations { get; set; } = new List<Language>();
 
+    public virtual ICollection<LeaveEntitlement> LeaveEntitlements { get; set; } = new List<LeaveEntitlement>();
+
     public virtual ICollection<LeaveTransaction> LeaveTransactionEmps { get; set; } = new List<LeaveTransaction>();
 
     public virtual ICollection<LeaveTransaction> LeaveTransactionStatusChangedByNavigations { get; set; } = new List<LeaveTransaction>();
@@ -409,12 +411,6 @@ public partial class User
 
     public virtual ICollection<QuarterlyReview> QuarterlyReviewEditedByNavigations { get; set; } = new List<QuarterlyReview>();
 
-    public virtual ICollection<ReAllocationAllowane> ReAllocationAllowaneCreatedByNavigations { get; set; } = new List<ReAllocationAllowane>();
-
-    public virtual ICollection<ReAllocationAllowane> ReAllocationAllowaneEditedByNavigations { get; set; } = new List<ReAllocationAllowane>();
-
-    public virtual ICollection<ReAllocationAllowane> ReAllocationAllowaneUsers { get; set; } = new List<ReAllocationAllowane>();
-
     public virtual ICollection<RegularizationTypeMaster> RegularizationTypeMasterCreatedByNavigations { get; set; } = new List<RegularizationTypeMaster>();
 
     public virtual ICollection<RegularizationTypeMaster> RegularizationTypeMasterEditedByNavigations { get; set; } = new List<RegularizationTypeMaster>();
@@ -427,6 +423,18 @@ public partial class User
 
     public virtual ICollection<Reimbursement> Reimbursements { get; set; } = new List<Reimbursement>();
 
+    public virtual ICollection<RelocationAllowance> RelocationAllowanceCreatedByNavigations { get; set; } = new List<RelocationAllowance>();
+
+    public virtual ICollection<RelocationAllowance> RelocationAllowanceEditedByNavigations { get; set; } = new List<RelocationAllowance>();
+
+    public virtual ICollection<RelocationAllowance> RelocationAllowanceFinanceApprovedByNavigations { get; set; } = new List<RelocationAllowance>();
+
+    public virtual ICollection<RelocationAllowance> RelocationAllowanceHrmanagerApprovedByNavigations { get; set; } = new List<RelocationAllowance>();
+
+    public virtual ICollection<RelocationAllowance> RelocationAllowanceReportingHeadApprovedByNavigations { get; set; } = new List<RelocationAllowance>();
+
+    public virtual ICollection<RelocationAllowance> RelocationAllowanceUsers { get; set; } = new List<RelocationAllowance>();
+
     public virtual User? ReportingToNavigation { get; set; }
 
     public virtual Role? Role { get; set; }
@@ -437,11 +445,17 @@ public partial class User
 
     public virtual Shift? Shift { get; set; }
 
-    public virtual ICollection<ShiftAllowane> ShiftAllowaneCreatedByNavigations { get; set; } = new List<ShiftAllowane>();
+    public virtual ICollection<ShiftAllowance> ShiftAllowanceCreatedByNavigations { get; set; } = new List<ShiftAllowance>();
 
-    public virtual ICollection<ShiftAllowane> ShiftAllowaneEditedByNavigations { get; set; } = new List<ShiftAllowane>();
+    public virtual ICollection<ShiftAllowance> ShiftAllowanceEditedByNavigations { get; set; } = new List<ShiftAllowance>();
 
-    public virtual ICollection<ShiftAllowane> ShiftAllowaneUsers { get; set; } = new List<ShiftAllowane>();
+    public virtual ICollection<ShiftAllowance> ShiftAllowanceFinanceApprovedByNavigations { get; set; } = new List<ShiftAllowance>();
+
+    public virtual ICollection<ShiftAllowance> ShiftAllowanceHrmanagerApprovedByNavigations { get; set; } = new List<ShiftAllowance>();
+
+    public virtual ICollection<ShiftAllowance> ShiftAllowanceReportingHeadApprovedByNavigations { get; set; } = new List<ShiftAllowance>();
+
+    public virtual ICollection<ShiftAllowance> ShiftAllowanceUsers { get; set; } = new List<ShiftAllowance>();
 
     public virtual ICollection<Shift> ShiftCreatedByNavigations { get; set; } = new List<Shift>();
 

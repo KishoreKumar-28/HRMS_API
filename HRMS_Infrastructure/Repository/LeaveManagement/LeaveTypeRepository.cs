@@ -16,15 +16,16 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             _context = context;
         }
 
-        public async Task<LeaveType> CreateLeaveTypeAsync(LeaveTypeDto leaveTypeDto)
+        public async Task<LeaveTypeDto> CreateLeaveTypeAsync(LeaveTypeDto leaveTypeDto)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
                 var leaveType = new LeaveType
                 {
-                    LeaveTypeName = leaveTypeDto.LeaveTypeName?.Trim()
-                          ?? throw new ArgumentException("Leave type name is required"),
+                    LeaveTypeName = leaveTypeDto.LeaveTypeName,
+                    ShortCode = leaveTypeDto.ShortCode,
+                    IsPaidLeave = leaveTypeDto.IsPaidLeave,
                     IsActive = leaveTypeDto.IsActive,
                     CreatedBy = leaveTypeDto.CreatedBy,
                     CreatedAt = DateTime.UtcNow,
@@ -56,7 +57,8 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
                 await transaction.CommitAsync();
 
-                return leaveType;
+                var createdEntity = await GetLeaveTypeAsync(leaveTypeDto.LeaveTypeId);
+                return createdEntity;
             }
             catch
             {
@@ -124,6 +126,8 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                         {
                             LeaveTypeId = lt.LeaveTypeId,
                             LeaveTypeName = lt.LeaveTypeName,
+                            ShortCode = lt.ShortCode,
+                            IsPaidLeave = lt.IsPaidLeave,
                             IsActive = lt.IsActive,
                             CreatedBy = lt.CreatedBy,
                             EditedBy = lt.EditedBy,
@@ -142,6 +146,8 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                                    {
                                        LeaveTypeId = lt.LeaveTypeId,
                                        LeaveTypeName = lt.LeaveTypeName,
+                                       ShortCode = lt.ShortCode,
+                                       IsPaidLeave = lt.IsPaidLeave,
                                        IsActive = lt.IsActive,
                                        CreatedBy = lt.CreatedBy,
                                        EditedBy = lt.EditedBy,
@@ -152,7 +158,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                                    .FirstOrDefaultAsync() ?? new();
         }
 
-        public async Task<LeaveType> UpdateLeaveTypeAsync(LeaveTypeDto leaveTypeDto)
+        public async Task<LeaveTypeDto> UpdateLeaveTypeAsync(LeaveTypeDto leaveTypeDto)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync();
 
@@ -177,7 +183,9 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 };
 
                 // Apply updates
-                leaveType.LeaveTypeName = leaveTypeDto.LeaveTypeName.Trim();
+                leaveType.LeaveTypeName = leaveTypeDto.LeaveTypeName;
+                leaveType.ShortCode = leaveTypeDto.ShortCode;
+                leaveType.IsPaidLeave = leaveTypeDto.IsPaidLeave;
                 leaveType.IsActive = leaveTypeDto.IsActive;
                 leaveType.EditedBy = leaveTypeDto.EditedBy;
                 leaveType.UpdatedAt = DateTime.UtcNow;
@@ -194,7 +202,8 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
                 await transaction.CommitAsync();
 
-                return leaveType;
+                var updatedEntity = await GetLeaveTypeAsync(leaveTypeDto.LeaveTypeId);
+                return updatedEntity;
             }
             catch
             {

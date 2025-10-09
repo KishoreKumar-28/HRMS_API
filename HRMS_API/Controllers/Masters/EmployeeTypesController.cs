@@ -1,7 +1,12 @@
 ﻿using HRMS_Application.Interfaces.Masters;
 using HRMS_Domain.Models.DTOs.Masters;
 using HRMS_Domain.Utilities.JWT;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace HRMS_API.Controllers.Masters
 {
@@ -9,8 +14,14 @@ namespace HRMS_API.Controllers.Masters
     /// Controller for managing Employee Types.
     /// Provides endpoints to create, read, update, and delete employee types.
     /// </summary>
+    /// <remarks>
+    /// All endpoints require authentication and return standard HTTP status codes:
+    /// 200 for success, 201 for creation, 204 for no content, 400 for bad requests, 404 for not found, and 500 for internal errors.
+    /// </remarks>
+    [Authorize]
     [Route("api/[controller]")]
     [ApiController]
+    [Produces("application/json")]
     public class EmployeeTypesController : ControllerBase
     {
         private readonly IEmployeeTypeService _service;
@@ -20,17 +31,24 @@ namespace HRMS_API.Controllers.Masters
         /// Initializes a new instance of the EmployeeTypesController class.
         /// </summary>
         /// <param name="service">Service for employee type business logic.</param>
+        /// <param name="user">Current user accessor for user information.</param>
         public EmployeeTypesController(IEmployeeTypeService service, CurrentUserAccessor user)
         {
-            _service = service;
-            _user = user;
+            _service = service ?? throw new ArgumentNullException(nameof(service));
+            _user = user ?? throw new ArgumentNullException(nameof(user));
         }
 
         /// <summary>
         /// Gets all employee types.
         /// </summary>
-        /// <returns>HTTP 200 with IEnumerable EmployeeTypesDto.</returns>
+        /// <returns>HTTP 200 with collection of employee types.</returns>
+        /// <response code="200">Returns the collection of employee types</response>
+        /// <response code="401">If user is not authenticated</response>
+        /// <response code="500">If there was an internal server error</response>
         [HttpGet]
+        [ProducesResponseType(typeof(IEnumerable<EmployeeTypeDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetAll()
         {
             var empTypes = await _service.GetAllEmployeeTypesAsync();
@@ -41,13 +59,22 @@ namespace HRMS_API.Controllers.Masters
         /// Gets a specific employee type by ID.
         /// </summary>
         /// <param name="id">Employee type ID.</param>
-        /// <returns>HTTP 200 with EmployeeTypesDto if found, otherwise HTTP 404.</returns>
+        /// <returns>HTTP 200 with EmployeeTypeDto if found, otherwise HTTP 404.</returns>
+        /// <response code="200">Returns the employee type with the specified ID</response>
+        /// <response code="401">If user is not authenticated</response>
+        /// <response code="404">If employee type with the specified ID is not found</response>
+        /// <response code="500">If there was an internal server error</response>
         [HttpGet("{id}")]
+        [ProducesResponseType(typeof(EmployeeTypeDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetById(int id)
         {
             var empType = await _service.GetEmployeeTypeAsync(id);
             if (empType == null)
-                return NotFound();
+                return NotFound(new { message = $"Employee type with ID {id} not found" });
+                
             return Ok(empType);
         }
 
@@ -55,18 +82,27 @@ namespace HRMS_API.Controllers.Masters
         /// Creates a new employee type.
         /// </summary>
         /// <param name="empTypeDto">Employee type data.</param>
-        /// <returns>HTTP 201 with created EmployeeTypesDto, or HTTP 400/500 on error.</returns>
+        /// <returns>HTTP 201 with created EmployeeTypeDto, or HTTP 400/500 on error.</returns>
+        /// <response code="201">Returns the newly created employee type</response>
+        /// <response code="400">If the employee type data is null or invalid</response>
+        /// <response code="401">If user is not authenticated</response>
+        /// <response code="500">If there was an internal server error</response>
         [HttpPost]
+        [ProducesResponseType(typeof(EmployeeTypeDto), StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Create([FromBody] EmployeeTypeDto empTypeDto)
         {
             if (empTypeDto == null)
-                return BadRequest();
+                return BadRequest(new { message = "Employee type data cannot be null" });
 
             empTypeDto.CreatedBy = _user.UserIdInt();
 
             var createdDto = await _service.CreateEmployeeTypeAsync(empTypeDto);
             if (createdDto == null)
-                return StatusCode(500, "A problem happened while handling your request.");
+                return StatusCode(StatusCodes.Status500InternalServerError, 
+                    new { message = "A problem happened while handling your request." });
 
             return CreatedAtAction(nameof(GetById), new { id = createdDto.EmpTypeId }, createdDto);
         }
@@ -74,17 +110,31 @@ namespace HRMS_API.Controllers.Masters
         /// <summary>
         /// Updates an existing employee type.
         /// </summary>
+        /// <param name="id">The employee type ID.</param>
         /// <param name="empTypeDto">Updated employee type data.</param>
-        /// <returns>HTTP 204 on success, HTTP 400/404 on error.</returns>
-        [HttpPut]
-        public async Task<IActionResult> Update([FromBody] EmployeeTypeDto empTypeDto)
+        /// <returns>HTTP 200 on success with updated entity, HTTP 400/404 on error.</returns>
+        /// <response code="200">Returns the updated employee type</response>
+        /// <response code="400">If the employee type data is null or invalid, or if IDs don't match</response>
+        /// <response code="401">If user is not authenticated</response>
+        /// <response code="404">If employee type with the specified ID is not found</response>
+        /// <response code="500">If there was an internal server error</response>
+        [HttpPut("{id}")]
+        [ProducesResponseType(typeof(EmployeeTypeDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> Update(int id, [FromBody] EmployeeTypeDto empTypeDto)
         {
             if (empTypeDto == null)
-                return BadRequest();
+                return BadRequest(new { message = "Employee type data cannot be null" });
+                
+            if (id != empTypeDto.EmpTypeId)
+                return BadRequest(new { message = "ID in route must match ID in request body" });
 
             var empType = await _service.GetEmployeeTypeAsync(empTypeDto.EmpTypeId);
             if (empType == null)
-                return NotFound();
+                return NotFound(new { message = $"Employee type with ID {id} not found" });
 
             empTypeDto.EditedBy = _user.UserIdInt();
 
@@ -94,16 +144,24 @@ namespace HRMS_API.Controllers.Masters
         }
 
         /// <summary>
-        /// Deletes a employee type by ID.
+        /// Deletes an employee type by ID.
         /// </summary>
         /// <param name="id">Employee type ID.</param>
         /// <returns>HTTP 204 on success, HTTP 404 if not found.</returns>
+        /// <response code="204">If employee type was successfully deleted</response>
+        /// <response code="401">If user is not authenticated</response>
+        /// <response code="404">If employee type with the specified ID is not found</response>
+        /// <response code="500">If there was an internal server error</response>
         [HttpDelete("{id}")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Delete(int id)
         {
             var empType = await _service.GetEmployeeTypeAsync(id);
             if (empType == null)
-                return NotFound();
+                return NotFound(new { message = $"Employee type with ID {id} not found" });
 
             var userId = _user.UserIdInt();
 

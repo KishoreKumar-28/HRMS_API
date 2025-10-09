@@ -31,11 +31,34 @@ namespace HRMS_Application.Services.LeaveManagement
                 throw new KeyNotFoundException("The specified leave type does not exist.");
             }
 
+            // Validation: Validate Company exists in the system
+            var companyExists = await _context.Companies.FindAsync(leavePolicyDto.CompanyId);
+            if (companyExists == null)
+            {
+                throw new KeyNotFoundException("The specified company does not exist.");
+            }
+
+            // Validate branch exists (if specified)
+            if (leavePolicyDto.BranchId.HasValue)
+            {
+                var branchExists = await _context.Branches.FindAsync(leavePolicyDto.BranchId.Value);
+                if (branchExists == null)
+                {
+                    throw new KeyNotFoundException($"The branch with ID {leavePolicyDto.BranchId.Value} does not exist.");
+                }
+
+                // Optional: Validate that branch belongs to the specified company
+                if (branchExists.CompanyId != leavePolicyDto.CompanyId)
+                {
+                    throw new InvalidOperationException($"The branch with ID {leavePolicyDto.BranchId.Value} does not belong to the specified company.");
+                }
+            }
+
             // Validation: Check if a leave policy already exists for the given employee type and leave type
-            var existingPolicy = await _repository.GetLeavePolicyAsync(leavePolicyDto.EmpTypeId, leavePolicyDto.LeaveTypeId);
+            var existingPolicy = await _repository.GetLeavePolicyAsync(leavePolicyDto.CompanyId, leavePolicyDto.BranchId, leavePolicyDto.EmpTypeId, leavePolicyDto.LeaveTypeId);
             if (existingPolicy != null && existingPolicy.Any())
             {
-                throw new InvalidOperationException("A leave policy already exists for the given employee type and leave type.");
+                throw new InvalidOperationException($"A leave policy already exists for the given employee type and leave type for this company (ID: {leavePolicyDto.CompanyId}) or branch (ID: {leavePolicyDto.BranchId})");
             }
 
             // Validation: If expiry type is 'Never', expiry period must be null
@@ -83,9 +106,9 @@ namespace HRMS_Application.Services.LeaveManagement
             return leavePolicies;
         }
 
-        public async Task<IEnumerable<LeavePolicyDto>> GetLeavePolicyAsync(int? empTypeId = null, int? leaveTypeId = null)
+        public async Task<IEnumerable<LeavePolicyDto>> GetLeavePolicyAsync(Guid? companyId = null,int? branchId = null , int? empTypeId = null, int? leaveTypeId = null)
         {
-            var leavePolicies = await _repository.GetLeavePolicyAsync(empTypeId, leaveTypeId);
+            var leavePolicies = await _repository.GetLeavePolicyAsync(companyId, empTypeId, leaveTypeId);
             leavePolicies = leavePolicies.OrderByDescending(x => x.CreatedAt);
 
             return leavePolicies;

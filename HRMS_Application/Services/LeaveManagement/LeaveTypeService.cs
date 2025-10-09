@@ -27,17 +27,7 @@ namespace HRMS_Application.Services.LeaveManagement
 
             var createdEntity = await _repository.CreateLeaveTypeAsync(leaveTypeDto);
 
-            return new LeaveTypeDto
-            {
-                LeaveTypeId = createdEntity.LeaveTypeId,
-                LeaveTypeName = createdEntity.LeaveTypeName,
-                IsActive = createdEntity.IsActive,
-                CreatedBy = createdEntity.CreatedBy,
-                EditedBy = createdEntity.EditedBy,
-                CreatedAt = createdEntity.CreatedAt,
-                UpdatedAt = createdEntity.UpdatedAt,
-                AuditId = createdEntity.AuditId
-            };
+            return createdEntity;
         }
 
         public async Task<bool> DeleteLeaveTypeAsync(int leaveTypeId, int deletedBy)
@@ -70,17 +60,7 @@ namespace HRMS_Application.Services.LeaveManagement
 
             var updatedEntity = await _repository.UpdateLeaveTypeAsync(leaveTypeDto);
 
-            return new LeaveTypeDto
-            {
-                LeaveTypeId = updatedEntity.LeaveTypeId,
-                LeaveTypeName = updatedEntity.LeaveTypeName,
-                IsActive = updatedEntity.IsActive,
-                CreatedBy = updatedEntity.CreatedBy,
-                EditedBy = updatedEntity.EditedBy,
-                CreatedAt = updatedEntity.CreatedAt,
-                UpdatedAt = updatedEntity.UpdatedAt,
-                AuditId = updatedEntity.AuditId
-            };
+            return updatedEntity;
         }
     }
 }
