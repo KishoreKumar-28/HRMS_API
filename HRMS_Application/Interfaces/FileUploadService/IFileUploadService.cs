@@ -8,6 +8,8 @@ namespace HRMS_Application.Interfaces.FileUploadService
 {
     public interface IFileUploadService
     {
-        Task<string> UploadBase64File(string base64File, string fileName);
+        Task<string> UploadBase64File(string base64File, string fileName, string containerName);
+        Task<List<string>> GetAllFilesInContainer(string containerName);
+        Task<List<string>> GetAllContainers();
     }
 }
