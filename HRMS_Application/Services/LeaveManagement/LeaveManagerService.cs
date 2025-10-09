@@ -245,16 +245,17 @@ namespace HRMS_Application.Services.LeaveManagement
             if (availableBalance < requestedDays)
                 return LeaveValidationResult.Invalid("Insufficient leave balance.");
 
-            // 5. Ensure the leave dates do not overlap with existing approved leaves.
+            // 5. Ensure the leave dates do not overlap with any existing leaves.
             IEnumerable<LeaveTransactionDto>? existingLeaves = await _leaveTransactionService.GetLeaveTransactionsByEmployeeIdAsync(empId);
             bool hasOverlap = existingLeaves.Any(leave =>
-            {
+            {           
                 DateTime leaveStart = leave.FromDate.ToDateTime(TimeOnly.MinValue);
                 DateTime leaveEnd = leave.ToDate.ToDateTime(TimeOnly.MinValue);
-                return (startDateTime <= leaveEnd) && (endDateTime >= leaveStart) && leave.LeaveStatus == LeaveStatusConstants.Approved;
+                return (startDateTime <= leaveEnd) && (endDateTime >= leaveStart) && 
+                      (leave.LeaveStatus == LeaveStatusConstants.Approved || leave.LeaveStatus == LeaveStatusConstants.Pending);
             });
             if (hasOverlap)
-                return LeaveValidationResult.Invalid("Leave dates overlap with existing approved leaves.");
+                return LeaveValidationResult.Invalid("Leave dates overlap with existing leave requests.");
 
             // All checks passed
             return LeaveValidationResult.Valid();
