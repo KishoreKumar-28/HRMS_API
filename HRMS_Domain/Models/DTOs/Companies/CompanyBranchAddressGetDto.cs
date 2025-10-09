@@ -10,7 +10,7 @@ namespace HRMS_Domain.Models.DTOs.Companies
     public class CompanyBranchAddressGetDto
     {
         public short BranchAddressId { get; set; }
-        public short? FlatNo { get; set; }
+        public string? FlatNo { get; set; }
         public string? BlockName { get; set; }
         public string? Address { get; set; }        
         public CityDto? City { get; set; }        

@@ -18,6 +18,7 @@ namespace HRMS_Infrastructure.Interfaces.CompanyBranchWithAddressRepository
         Task<(IEnumerable<Branch> Branches, int TotalCount)> GetBranchesAsync(
             Guid? companyId = null,
             short? branchId = null,
+            string? searchTerm = null,
             int pageNo = 1,
             int pageSize = 10,
             CancellationToken ct = default);
