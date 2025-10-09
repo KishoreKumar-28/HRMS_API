@@ -74,12 +74,16 @@ namespace HRMS_Application.Services.UserManagement.EmployeeReferenceService
 
             var oldValue = entity;
 
+            var pendingStatus = await _repo.GetStatusByActionAsync("Pending", ct)
+                               ?? throw new InvalidOperationException("Pending status not found.");
+
             entity.ReferrerName = dto.ReferrerName;
             entity.CompanyCollegeName = dto.CompanyCollegeName;
             entity.Designation = dto.Designation;
             entity.Address = dto.Address;
             entity.PhoneNo = dto.PhoneNo;
             entity.EditedBy = userId;
+            entity.StatusId = pendingStatus.StatusId;
             entity.UserId = dto.UserId;
             entity.EditedAt = DateTime.UtcNow;
 

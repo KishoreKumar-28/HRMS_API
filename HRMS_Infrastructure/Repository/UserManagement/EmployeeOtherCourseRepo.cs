@@ -77,6 +77,8 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
         public async Task UpdateAsync(EmployeeOtherCourse entity, CancellationToken ct = default)
         {
+          
+
             _hRMSDbContext.EmployeeOtherCourses.Update(entity);
             await _hRMSDbContext.SaveChangesAsync(ct);
         }

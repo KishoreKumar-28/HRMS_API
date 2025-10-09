@@ -41,6 +41,8 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public string? CompanyName { get; set; }
         public string? ProfileImage { get; set; }
+
+        public string? Gender { get; set; }
     }
 
     public class UserDto
@@ -114,6 +116,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public DateOnly? JoiningDate { get; set; }
         public int? EmpTypeId { get; set; }
         public string? EmpTypeName { get; set; } = null!;
+        public string? Gender { get; set; }
     }
 
     public class UserInDto
@@ -163,6 +166,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public DateOnly? JoiningDate { get; set; }
         public int? EmpTypeId { get; set; }
+        public string? Gender { get; set; }
     }
 
     public class UserUpdateInDto
@@ -212,6 +216,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public DateOnly? JoiningDate { get; set; }
         public int? EmpTypeId { get; set; }
+        public string? Gender { get; set; }
     }
     public partial class PersonalDatumInDto
     {

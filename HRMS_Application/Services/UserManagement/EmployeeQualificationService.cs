@@ -185,13 +185,34 @@ namespace HRMS_Application.Services.UserManagement
         }
 
 
-        public async Task<bool> UpdateEmployeeQualificationAsync(EmployeeQualificationUpdateDto dto, int userId, CancellationToken ct = default)
+        public async Task<bool> UpdateEmployeeQualificationAsync(
+     EmployeeQualificationUpdateDto dto,
+     int userId,
+     CancellationToken ct = default)
         {
+            // 1️⃣ Fetch existing entity
             var entity = await _repo.GetByIdAsync(dto.QualificationId, ct)
-                         ?? throw new KeyNotFoundException($"Qualification {dto.QualificationId} not found.");
+                ?? throw new KeyNotFoundException($"Qualification {dto.QualificationId} not found.");
 
-            var oldSnapshot = entity;
+            // 2️⃣ Take a snapshot for audit logging (without navigation properties)
+            var oldSnapshot = new
+            {
+                entity.QualificationId,
+                entity.Qualification,
+                entity.Specialization,
+                entity.University,
+                entity.Institute,
+                entity.MediumOfInstruction,
+                entity.YearOfPassing,
+                entity.CourseType,
+                entity.CourseAppraisal,
+                entity.StatusId,
+                entity.ReasonId,
+                entity.EditedBy,
+                entity.EditedAt
+            };
 
+            // 3️⃣ Update entity fields
             entity.Qualification = dto.Qualification;
             entity.Specialization = dto.Specialization;
             entity.University = dto.University;
@@ -203,22 +224,49 @@ namespace HRMS_Application.Services.UserManagement
             entity.EditedBy = userId;
             entity.EditedAt = DateTime.UtcNow;
 
+            // 4️⃣ Set status to Pending
+            var pendingStatus = await _context.Statuses
+                .FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct)
+                ?? throw new Exception("Pending status not found.");
+
+            entity.StatusId = pendingStatus.StatusId;
+
+            // 5️⃣ Save updated entity
             await _repo.UpdateAsync(entity, ct);
 
-
-            var reasonId = await _auditRepository.AddAsync(nameof(EmployeeQualification),
+            // 6️⃣ Log audit entry
+            var reasonId = await _auditRepository.AddAsync(
+                nameof(EmployeeQualification),
                 entity.QualificationId.ToString(),
-                oldValue: null,
-                newValue: entity,
-               dto.ReasonToEdit ?? "Employee Qualification Updated",
+                oldSnapshot,  // safe snapshot
+                new
+                {
+                    entity.QualificationId,
+                    entity.Qualification,
+                    entity.Specialization,
+                    entity.University,
+                    entity.Institute,
+                    entity.MediumOfInstruction,
+                    entity.YearOfPassing,
+                    entity.CourseType,
+                    entity.CourseAppraisal,
+                    entity.StatusId,
+                    entity.ReasonId,
+                    entity.EditedBy,
+                    entity.EditedAt
+                },
+                dto.ReasonToEdit ?? "Employee Qualification Updated",
                 userId,
-                ct);
+                ct
+            );
 
+            // 7️⃣ Update ReasonId after logging
             entity.ReasonId = reasonId;
             await _repo.UpdateAsync(entity, ct);
 
             return true;
         }
+
 
         public async Task<bool> DeleteEmployeeQualificationAsync(int qualificationId, int deletedBy, string reasonText, CancellationToken ct = default)
         {
