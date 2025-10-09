@@ -93,6 +93,7 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchWithAddressRepository
         public async Task<(IEnumerable<Branch> Branches, int TotalCount)> GetBranchesAsync(
             Guid? companyId = null,
             short? branchId = null,
+            string? searchTerm = null,
             int pageNo = 1,
             int pageSize = 10,
             CancellationToken ct = default)
@@ -114,6 +115,9 @@ namespace HRMS_Infrastructure.Repository.CompanyBranchWithAddressRepository
 
             if (branchId.HasValue)
                 query = query.Where(b => b.BranchId == branchId.Value);
+
+            if (!string.IsNullOrWhiteSpace(searchTerm))
+                query = query.Where(b => b.BranchName.ToLower().Contains(searchTerm.ToLower()));
 
             var totalCount = await query.CountAsync(ct);
 
