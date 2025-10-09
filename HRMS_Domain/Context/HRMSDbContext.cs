@@ -189,7 +189,7 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<Shift> Shifts { get; set; }
 
-    public virtual DbSet<ShiftAllowane> ShiftAllowanes { get; set; }
+    public virtual DbSet<ShiftAllowance> ShiftAllowances { get; set; }
 
     public virtual DbSet<ShiftType> ShiftTypes { get; set; }
 
@@ -202,6 +202,7 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<User> Users { get; set; }
 
     public virtual DbSet<WeekSchedule> WeekSchedules { get; set; }
+
     public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -209,7 +210,9 @@ public partial class HRMSDbContext : DbContext
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
+
         modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
+
         modelBuilder.Entity<AchievementType>(entity =>
         {
             entity.HasKey(e => e.AchievementTypeId).HasName("AchievementTypes_pkey");
@@ -2935,48 +2938,70 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_shift_shifttype");
         });
 
-        modelBuilder.Entity<ShiftAllowane>(entity =>
+        modelBuilder.Entity<ShiftAllowance>(entity =>
         {
-            entity.HasKey(e => e.MobileBillReimbursementId).HasName("ShiftAllowane_pkey");
+            entity.HasKey(e => e.ShiftAllowancesId).HasName("ShiftAllowances_pkey");
 
-            entity.ToTable("ShiftAllowane");
-
-            entity.Property(e => e.MobileBillReimbursementId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.ShiftAllowancesId).UseIdentityAlwaysColumn();
             entity.Property(e => e.Amount).HasPrecision(18, 2);
-            entity.Property(e => e.BillNo).HasMaxLength(50);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.Description).HasMaxLength(500);
             entity.Property(e => e.DocumentUrl).HasMaxLength(500);
-            entity.Property(e => e.Status)
-                .HasMaxLength(50)
-                .HasDefaultValueSql("'Pending'::character varying");
+            entity.Property(e => e.HrmanagerApprovedAt).HasColumnName("HRManagerApprovedAt");
+            entity.Property(e => e.HrmanagerApprovedBy).HasColumnName("HRManagerApprovedBy");
+            entity.Property(e => e.HrmanagerStatusId).HasColumnName("HRManagerStatusId");
+            entity.Property(e => e.Period).HasMaxLength(50);
             entity.Property(e => e.TotalAmount).HasPrecision(18, 2);
 
-            entity.HasOne(d => d.Branch).WithMany(p => p.ShiftAllowanes)
+            entity.HasOne(d => d.Branch).WithMany(p => p.ShiftAllowances)
                 .HasForeignKey(d => d.BranchId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_reimbursement_branch");
 
-            entity.HasOne(d => d.Company).WithMany(p => p.ShiftAllowanes)
+            entity.HasOne(d => d.Company).WithMany(p => p.ShiftAllowances)
                 .HasForeignKey(d => d.CompanyId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_reimbursement_company");
 
-            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.ShiftAllowaneCreatedByNavigations)
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.ShiftAllowanceCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_reimbursement_createdby");
 
-            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.ShiftAllowaneEditedByNavigations)
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.ShiftAllowanceEditedByNavigations)
                 .HasForeignKey(d => d.EditedBy)
                 .HasConstraintName("fk_reimbursement_editedby");
 
-            entity.HasOne(d => d.StatusNavigation).WithMany(p => p.ShiftAllowanes)
+            entity.HasOne(d => d.FinanceApprovedByNavigation).WithMany(p => p.ShiftAllowanceFinanceApprovedByNavigations)
+                .HasForeignKey(d => d.FinanceApprovedBy)
+                .HasConstraintName("fk_finance_approvedby");
+
+            entity.HasOne(d => d.FinanceStatus).WithMany(p => p.ShiftAllowanceFinanceStatuses)
+                .HasForeignKey(d => d.FinanceStatusId)
+                .HasConstraintName("fk_reimbursement_financestatusid");
+
+            entity.HasOne(d => d.HrmanagerApprovedByNavigation).WithMany(p => p.ShiftAllowanceHrmanagerApprovedByNavigations)
+                .HasForeignKey(d => d.HrmanagerApprovedBy)
+                .HasConstraintName("fk_hr_manager_approvedby");
+
+            entity.HasOne(d => d.HrmanagerStatus).WithMany(p => p.ShiftAllowanceHrmanagerStatuses)
+                .HasForeignKey(d => d.HrmanagerStatusId)
+                .HasConstraintName("fk_reimbursement_hrmanagerstatusid");
+
+            entity.HasOne(d => d.ReportingHeadApprovedByNavigation).WithMany(p => p.ShiftAllowanceReportingHeadApprovedByNavigations)
+                .HasForeignKey(d => d.ReportingHeadApprovedBy)
+                .HasConstraintName("fk_reporting_head_approvedby");
+
+            entity.HasOne(d => d.ReportingHeadStatus).WithMany(p => p.ShiftAllowanceReportingHeadStatuses)
+                .HasForeignKey(d => d.ReportingHeadStatusId)
+                .HasConstraintName("fk_reimbursement_reportingheadstatusid");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.ShiftAllowanceStatuses)
                 .HasForeignKey(d => d.StatusId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_reimbursement_status");
+                .HasConstraintName("fk_reimbursement_statusid");
 
-            entity.HasOne(d => d.User).WithMany(p => p.ShiftAllowaneUsers)
+            entity.HasOne(d => d.User).WithMany(p => p.ShiftAllowanceUsers)
                 .HasForeignKey(d => d.UserId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_reimbursement_user");

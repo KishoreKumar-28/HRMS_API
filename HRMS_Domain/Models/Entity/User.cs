@@ -445,11 +445,17 @@ public partial class User
 
     public virtual Shift? Shift { get; set; }
 
-    public virtual ICollection<ShiftAllowane> ShiftAllowaneCreatedByNavigations { get; set; } = new List<ShiftAllowane>();
+    public virtual ICollection<ShiftAllowance> ShiftAllowanceCreatedByNavigations { get; set; } = new List<ShiftAllowance>();
 
-    public virtual ICollection<ShiftAllowane> ShiftAllowaneEditedByNavigations { get; set; } = new List<ShiftAllowane>();
+    public virtual ICollection<ShiftAllowance> ShiftAllowanceEditedByNavigations { get; set; } = new List<ShiftAllowance>();
 
-    public virtual ICollection<ShiftAllowane> ShiftAllowaneUsers { get; set; } = new List<ShiftAllowane>();
+    public virtual ICollection<ShiftAllowance> ShiftAllowanceFinanceApprovedByNavigations { get; set; } = new List<ShiftAllowance>();
+
+    public virtual ICollection<ShiftAllowance> ShiftAllowanceHrmanagerApprovedByNavigations { get; set; } = new List<ShiftAllowance>();
+
+    public virtual ICollection<ShiftAllowance> ShiftAllowanceReportingHeadApprovedByNavigations { get; set; } = new List<ShiftAllowance>();
+
+    public virtual ICollection<ShiftAllowance> ShiftAllowanceUsers { get; set; } = new List<ShiftAllowance>();
 
     public virtual ICollection<Shift> ShiftCreatedByNavigations { get; set; } = new List<Shift>();
 

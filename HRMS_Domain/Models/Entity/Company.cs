@@ -75,7 +75,7 @@ public partial class Company
 
     public virtual ICollection<Role> Roles { get; set; } = new List<Role>();
 
-    public virtual ICollection<ShiftAllowane> ShiftAllowanes { get; set; } = new List<ShiftAllowane>();
+    public virtual ICollection<ShiftAllowance> ShiftAllowances { get; set; } = new List<ShiftAllowance>();
 
     public virtual ICollection<Team> Teams { get; set; } = new List<Team>();
 
