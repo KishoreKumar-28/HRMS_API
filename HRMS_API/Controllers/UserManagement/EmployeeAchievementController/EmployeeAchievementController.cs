@@ -3,6 +3,7 @@ using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.EmployeeAchievement;
 using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -31,34 +32,44 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeAchievementController
         /// Add EmployeeAchievements by own User as well as Hr
         /// </summary>
         [HttpPost]
-        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Add([FromBody] EmployeeAchievementDto dto, CancellationToken cancellationToken = default)
-        {           
+        {
+            if (dto == null)
+                return BadRequest("Invalid request payload.");
+
             var userId = _user.UserIdInt();
             if (userId <= 0)
-            {
                 return Unauthorized("Invalid user information in token.");
-            }
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
+            if (dto.UserId <= 0)
+                return BadRequest("UserId in payload must be a valid positive integer.");
+            
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, cancellationToken))
             {
-                if (dto.UserId == userId)
+                if (dto.UserId != userId)
                 {
-                    await _service.AddEmployeeAchievement(dto, userId);
+                    AppLogger.Warn($"[EmployeeAchievementController] Unauthorized add attempt. TokenUser={userId}, PayloadUser={dto.UserId}");
+                    return Forbid("You are not allowed to add achievements for another user.");
                 }
+
+                await _service.AddEmployeeAchievement(dto, userId);
+                return StatusCode(StatusCodes.Status201Created, "Achievement added successfully.");
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
             {
                 await _service.AddEmployeeAchievement(dto, userId);
+                return StatusCode(StatusCodes.Status201Created, "Achievement added successfully.");
             }
 
-
-            return StatusCode(StatusCodes.Status201Created);
+            AppLogger.Warn($"[EmployeeAchievementController] Forbidden add attempt by User={userId}");
+            return Forbid("You do not have permission to add employee achievements.");
         }
+
 
         /// <summary>
         /// Update Employee Achievements by own User as well as Hr 
@@ -66,35 +77,45 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeAchievementController
 
         [HttpPut]
         [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
-        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Update([FromBody] EmployeeAchievementDto dto, CancellationToken cancellationToken = default)
         {
             if (dto == null)
-            {
-                throw new ArgumentNullException(nameof(dto));
-            }
+                return BadRequest("Invalid request payload.");
+
             var userId = _user.UserIdInt();
             if (userId <= 0)
-            {
                 return Unauthorized("Invalid user information in token.");
+
+            if (dto.UserId <= 0)
+                return BadRequest("UserId in payload must be a valid positive integer.");
+
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, cancellationToken))
+            {
+                if (dto.UserId != userId)
+                {
+                    AppLogger.Warn($"[EmployeeAchievementController] Unauthorized update attempt. TokenUser={userId}, PayloadUser={dto.UserId}");
+                    return Forbid("You are not allowed to update achievements for another user.");
+                }
+
+                await _service.UpdateEmployeeAchievement(dto, userId);
+                return Ok("Achievement updated successfully.");
             }
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
-            {
-                if (dto.UserId == userId)
-                {
-                    await _service.UpdateEmployeeAchievement(dto, userId);
-                }
-            }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
             {
                 await _service.UpdateEmployeeAchievement(dto, userId);
+                return Ok("Achievement updated successfully.");
             }
-            return Ok();
+
+            AppLogger.Warn($"[EmployeeAchievementController] Forbidden update attempt by User={userId}");
+            return Forbid("You do not have permission to update employee achievements.");
         }
+
 
         /// <summary>
         /// Get EmployeeAchievement by Own User as well as HR use
@@ -108,6 +129,8 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeAchievementController
         public async Task<IActionResult> Get([FromQuery] int? achievementId, [FromQuery] int? targetUserId, [FromQuery] string? searchText, int? pageNo = 1, int? pageSize = 10, CancellationToken cancellationToken = default)
         {
             var callerUserId = _user.UserIdInt();
+            var companyId = _user.CompanyId();
+            var branchId = (short)_user.BranchId();
 
             if (callerUserId <= 0)
                 return Unauthorized("Invalid user information in token.");
@@ -115,14 +138,14 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeAchievementController
             if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ManageHr, cancellationToken))
             {
                 var data = await _service.GetEmployeeAchievementsAsync(
-                    callerUserId, achievementId, targetUserId, searchText, pageNo, pageSize, cancellationToken);
+                    callerUserId, achievementId, targetUserId, searchText, pageNo, pageSize, companyId, branchId, cancellationToken);
                 return Ok(data);
             }
             
             else if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ViewOwn, cancellationToken))
             {                
                 var data = await _service.GetEmployeeAchievementsAsync(
-                    callerUserId, achievementId, null, searchText, pageNo, pageSize, cancellationToken);
+                    callerUserId, achievementId, null, searchText, pageNo, pageSize, companyId, branchId, cancellationToken);
                 return Ok(data);
             }
 

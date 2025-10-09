@@ -37,17 +37,18 @@ namespace HRMS_Application.Services.UserManagement
      string? searchText = null,
      int pageNo = 1,
      int pageSize = 10,
+     Guid? companyId = null,
+     short? branchId = null,
      CancellationToken ct = default)
         {
             AppLogger.Debug($"[Service] Fetching EmployeeOtherCourses. LoggedInUserId={loggedInUserId}, " +
-                            $"UserId={userId}, EmployeeOtherCourseId={employeeOtherCourseId}, IsActive={isActive}, " +
-                            $"SearchText={searchText}, PageNo={pageNo}, PageSize={pageSize}");
+                            $"UserId={userId}, CompanyId={companyId}, BranchId={branchId}, EmployeeOtherCourseId={employeeOtherCourseId}, " +
+                            $"IsActive={isActive}, SearchText={searchText}, PageNo={pageNo}, PageSize={pageSize}");
 
-           
             var (entities, totalCount) = await _employeeOtherCourseRepo.GetEmployeeOtherCoursesAsync(
-                userId, isActive, pageNo, pageSize, ct);
+                userId, isActive, pageNo, pageSize, companyId, branchId, ct);
 
-           
+            // (keep your existing filters)
             if (userId.HasValue)
             {
                 entities = entities.Where(c => c.UserId == userId.Value).ToList();
@@ -59,14 +60,12 @@ namespace HRMS_Application.Services.UserManagement
                 totalCount = entities.Count();
             }
 
-           
             if (employeeOtherCourseId.HasValue)
             {
                 entities = entities.Where(c => c.CourseId == employeeOtherCourseId.Value).ToList();
                 totalCount = entities.Count();
             }
 
-          
             if (!string.IsNullOrWhiteSpace(searchText))
             {
                 string lowerSearch = searchText.Trim().ToLower();
@@ -76,11 +75,9 @@ namespace HRMS_Application.Services.UserManagement
                     (c.CreatedByNavigation?.UserName != null && c.CreatedByNavigation.UserName.ToLower().Contains(lowerSearch)) ||
                     (c.EditedByNavigation?.UserName != null && c.EditedByNavigation.UserName.ToLower().Contains(lowerSearch))
                 ).ToList();
-
                 totalCount = entities.Count();
             }
 
-            
             var result = entities.Select(c => new EmployeeOtherCourseDto
             {
                 CourseId = c.CourseId,
@@ -112,6 +109,7 @@ namespace HRMS_Application.Services.UserManagement
                 PageSize = pageSize
             };
         }
+
 
 
         public async Task<bool> CreateEmployeeOtherCourseAsync(

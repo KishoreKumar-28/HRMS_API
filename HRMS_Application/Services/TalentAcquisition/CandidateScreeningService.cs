@@ -174,6 +174,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 ExpectedCtc = dto.ExpectedCtc,
                 Experience=dto.Experience,
                 Location = dto.Location,
+                CompanyId=_currentUser.CompanyId(),
                 Availability = dto.Availability,
                 Hrremark = dto.Hrremark,
                 EmployeeSource = dto.EmployeeSource,
@@ -272,24 +273,26 @@ namespace HRMS_Application.Services.TalentAcquisition
             return true;
         }
         public async Task<PagedResult<CandidateScreeningDtos>> GetCandidateListAsyncs(
-    int loggedInUserId,
-    int? candidateId = null,
-    int? mrfId = null,
-    bool? isActive = null,
-    string? searchText = null,
-    int pageNo = 1,
-    int pageSize = 10,
-    CancellationToken ct = default)
+     int loggedInUserId,
+     Guid companyId,
+     int? candidateId = null,
+     int? mrfId = null,
+     bool? isActive = null,
+     string? searchText = null,
+     int pageNo = 1,
+     int pageSize = 10,
+     CancellationToken ct = default)
         {
             AppLogger.Debug($"[Service] Fetching candidates. User={loggedInUserId}, Candidate={candidateId}, MRF={mrfId}, Search={searchText}");
 
             var (data, totalCount) = await _candidateRepo.GetCandidateListAsyncs(
-                candidateId: candidateId,
-                mrfId: mrfId,
-                isActive: isActive,
-                pageNo: pageNo,
-                pageSize: pageSize,
-                ct: ct);
+                companyId,
+                candidateId,
+                mrfId,
+                isActive,
+                pageNo,
+                pageSize,
+                ct);
 
             if (!string.IsNullOrWhiteSpace(searchText))
             {
@@ -320,9 +323,33 @@ namespace HRMS_Application.Services.TalentAcquisition
                 Location = c.Location,
                 EmployeeSource = c.EmployeeSource,
                 IsActive = c.IsActive,
-                status = c.Status.StatusAction,        
+                status = c.Status?.StatusAction ?? string.Empty,
 
-            });
+              
+                Interviews = c.Interviews?.Select(i => new InterviewDto
+                {
+                    InterviewId = i.InterviewId,
+                    CandidateScreeningId = i.CandidateScreeningId,
+                    InterviewType = i.InterviewType,
+                    ScheduledDate = i.ScheduledDate,
+                    InterviewRound = i.InterviewRound,
+                    Feedback = i.Feedback ?? string.Empty,
+                    Status = i.Status?.StatusAction ?? string.Empty,
+                    StatusId = i.StatusId,
+                    PrimaryInterviewer = i.PrimaryInterviewer,
+                    SecondaryInterviewer = i.SecondaryInterviewer,
+                    IsMailToCandidate = i.IsMailToCandidate,
+                    MeetingLink = i.MeetingLink,
+                    IsActive = i.IsActive,
+                    CreatedBy = i.CreatedBy,
+                    CreatedByName = i.CreatedByNavigation?.UserName,
+                    CreatedAt = i.CreatedAt,
+                    EditedBy = i.EditedBy,
+                    EditedByName = i.EditedByNavigation?.UserName,
+                    UpdatedAt = i.UpdatedAt
+                }).ToList() ?? new List<InterviewDto>()
+            }).ToList();
+
             return new PagedResult<CandidateScreeningDtos>
             {
                 Items = result,
@@ -331,6 +358,9 @@ namespace HRMS_Application.Services.TalentAcquisition
                 PageSize = pageSize
             };
         }
+
+
+
         public async Task<bool> ApproveCandidateAsync(int loggedInUserId, CandidateApprovalRequest request, CancellationToken ct = default)
         {
             var candidate = await _candidateRepo.GetByIdAsync(request.CandidateId, ct);

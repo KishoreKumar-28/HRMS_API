@@ -14,6 +14,5 @@ namespace HRMS_Application.Interfaces.Attendance
         Task<RegTypeOutDto> CreateAsync(RegTypeCreateDto dto, int createdBy, string reason, CancellationToken ct = default);
         Task<RegTypeOutDto> UpdateAsync(int id, RegTypeUpdateDto dto, int editedBy, string reason, CancellationToken ct = default);
         Task ActivateAsync(int id, bool active, int editedBy, string reason, CancellationToken ct = default);
-        Task DeleteAsync(int id, int editedBy, string reason, CancellationToken ct = default);
     }
 }

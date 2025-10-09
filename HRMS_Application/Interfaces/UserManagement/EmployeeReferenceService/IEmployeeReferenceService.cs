@@ -13,7 +13,7 @@ namespace HRMS_Application.Interfaces.UserManagement.EmployeeReferenceService
         Task AddEmployeeReference(EmployeeReferenceDto dto, int userId, CancellationToken cancellationToken = default);
         Task UpdateEmployeeReference(EmployeeReferenceDto dto, int userId, CancellationToken cancellationToken = default);       
         Task DeleteEmployeeReference(int referenceId, int userId, string reasonText, CancellationToken cancellationToken = default);
-        Task UpdateEmployeeReferenceStatus(int referenceId, int statusId, int userId, CancellationToken cancellationToken = default);        
+        Task UpdateEmployeeReferenceStatus(int referenceId, int statusId, int userId, CancellationToken cancellationToken = default);
 
         Task<PagedResult<EmployeeReferenceGetDto>> GetEmployeeReferencesAsync(
             int userId,
@@ -22,6 +22,8 @@ namespace HRMS_Application.Interfaces.UserManagement.EmployeeReferenceService
             string? searchText = null,
             int? pageNo = null,
             int? pageSize = null,
+            Guid? companyId = null,
+            short? branchId = null,
             CancellationToken ct = default);
     }
 }

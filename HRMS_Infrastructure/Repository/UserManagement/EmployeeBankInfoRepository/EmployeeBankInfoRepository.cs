@@ -2,6 +2,7 @@
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.UserManagement.EmployeeBankInfoRepository;
 using Microsoft.EntityFrameworkCore;
+using SendGrid.Helpers.Mail;
 
 namespace HRMS_Infrastructure.Repository.UserManagement.EmployeeBankInfoRepository
 {
@@ -42,6 +43,8 @@ namespace HRMS_Infrastructure.Repository.UserManagement.EmployeeBankInfoReposito
             string? searchText = null,
             int? pageNo = null,
             int? pageSize = null,
+            Guid? companyId = null,
+            short? branchId = null,
             CancellationToken ct = default)
         {
             var query = _db.EmployeeBankInfos
@@ -91,5 +94,24 @@ namespace HRMS_Infrastructure.Repository.UserManagement.EmployeeBankInfoReposito
 
             return (items, totalCount);
         }
+
+
+        public async Task<bool> EmployeeBankInfoExistsAsync(
+            int userId,
+            string bankAccountName,
+            string bankAccountNo,
+            string ifsccode,
+            CancellationToken ct)
+        {
+            return await _db.EmployeeBankInfos
+                .AnyAsync(x =>
+                    x.UserId == userId &&
+                    x.IsActive == true &&
+                    x.BankAccountName.ToLower() == bankAccountName.ToLower() &&
+                    x.BankAccountNo == bankAccountNo &&
+                    x.Ifsccode.ToLower() == ifsccode.ToLower(),
+                    ct);
+        }
+
     }
 }

@@ -80,37 +80,61 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeBankInfoController
         /// Update Employee Bank by own User as well as Hr
         /// </summary>
 
-        [HttpPut]        
-        [ProducesResponseType(StatusCodes.Status201Created)]
+        /// <summary>
+        /// Update Employee Bank Info (Self or HR)
+        /// </summary>
+        [HttpPut]
+        [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Update([FromBody] EmployeeBankInfoDto dto, CancellationToken cancellationToken = default)
         {
+            AppLogger.Info($"Attempting to update Employee Bank Info for UserId: {dto?.UserId}");
+           
             if (dto == null)
             {
                 throw new ArgumentNullException(nameof(dto));
+            }
+
+            if (dto.BankInfoId <= 0)
+            {
+                AppLogger.Warn("BankInfoId is invalid or missing in the request payload.");
+                return BadRequest("Valid BankInfoId is required for update.");
             }
             var userId = _user.UserIdInt();
             if (userId <= 0)
             {
                 return Unauthorized("Invalid user information in token.");
             }
-
+            
             if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
             {
-                if (dto.UserId == userId)
+                if (dto.UserId != userId)
                 {
-                    await _service.UpdateEmployeeBankInfo(dto, userId, cancellationToken);
+                    AppLogger.Warn($"User {userId} attempted to update another user's bank info (TargetUserId={dto.UserId}).");
+                    return Forbid("You can only update your own bank information.");
                 }
-            }
+
+                await _service.UpdateEmployeeBankInfo(dto, userId, cancellationToken);
+                AppLogger.Info($"Employee Bank Info updated successfully by self user {userId}.");
+            }            
             else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
             {
                 await _service.UpdateEmployeeBankInfo(dto, userId, cancellationToken);
+                AppLogger.Info($"Employee Bank Info updated successfully by HR user {userId} for employee {dto.UserId}.");
+            }           
+            else
+            {
+                AppLogger.Warn($"User {userId} attempted to update bank info without sufficient permissions.");
+                return Forbid("You do not have permission to update employee bank information.");
             }
-            
-            return Ok();
+
+            return Ok(new { Message = "Employee Bank Info updated successfully." });
         }
+
 
         /// <summary>
         /// Get EmployeeBankInfo for own user or HR (with targetUserId), supports search & pagination
@@ -125,19 +149,22 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeBankInfoController
         public async Task<IActionResult> Get([FromQuery] int? bankInfoId, [FromQuery] int? targetUserId, [FromQuery] string? searchText, [FromQuery] int? pageNo = null, [FromQuery] int? pageSize = null, CancellationToken cancellationToken = default)
         {
             var callerUserId = _user.UserIdInt();
+            var companyId = _user.CompanyId();
+            var branchId = (short)_user.BranchId();
+
             if (callerUserId <= 0)
                 return Unauthorized("Invalid user information in token.");
 
             if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ManageHr, cancellationToken))
             {
                 var data = await _service.GetEmployeeBankInfosAsync(
-                    callerUserId, bankInfoId, targetUserId, searchText, pageNo, pageSize, cancellationToken);
+                    callerUserId, bankInfoId, targetUserId, searchText, pageNo, pageSize, companyId, branchId, cancellationToken);
                 return Ok(data);
             }
             else if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ViewOwn, cancellationToken))
             {
                 var data = await _service.GetEmployeeBankInfosAsync(
-                    callerUserId, bankInfoId, null, searchText, pageNo, pageSize, cancellationToken);
+                    callerUserId, bankInfoId, null, searchText, pageNo, pageSize, companyId, branchId, cancellationToken);
                 return Ok(data);
             }
 

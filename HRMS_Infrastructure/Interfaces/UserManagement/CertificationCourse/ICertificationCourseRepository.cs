@@ -20,16 +20,20 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement.CertificationCourse
         Task<Status?> GetStatusById(int statusId, CancellationToken cancellationToken);
         Task<bool> IsActiveUserExists(int userId, CancellationToken cancellationToken = default);
         Task<Status?> GetStatusByAction(string action, CancellationToken cancellationToken);
-        Task UpdateCertificationCourseStatus(int courseId, int statusId, int userId, CancellationToken cancellationToken = default);                   
+        Task UpdateCertificationCourseStatus(int courseId, int statusId, int userId, CancellationToken cancellationToken = default);
+        Task<bool> CertificationCourseExistsAsync(int userId, string certificationCourseName, CancellationToken cancellationToken = default);
+
 
         Task<(IEnumerable<HRMS_Domain.Models.Entity.CertificationCourse> Courses, int TotalCount)> GetCertificationCoursesAsync(
-       int userId,
-       int? courseId = null,
-       int? targetUserId = null,
-       string? searchText = null,
-       int? pageNo = 1,
-       int? pageSize = 10,
-       CancellationToken cancellationToken = default);
+     int userId,
+     int? courseId = null,
+     int? targetUserId = null,
+     string? searchText = null,
+     int? pageNo = 1,
+     int? pageSize = 10,
+     Guid? companyId = null,
+     short? branchId = null,
+     CancellationToken cancellationToken = default);
 
     }
 }

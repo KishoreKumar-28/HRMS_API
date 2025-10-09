@@ -15,6 +15,8 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
       bool? isActive = null,
       int pageNo = 1,
       int pageSize = 10,
+      Guid? companyId = null,
+      short? branchId = null,
       CancellationToken ct = default);
         Task AddAsync(PreviousEmployment entity, CancellationToken ct);
         Task UpdateAsync(PreviousEmployment entity, CancellationToken ct);

@@ -82,21 +82,5 @@ namespace HRMS_Infrastructure.Repository.Attendance
             }
             catch { await tx.RollbackAsync(ct); throw; }
         }
-
-        public async Task DeleteAsync(int id, string reason, int editedBy, CancellationToken ct = default)
-        {
-            using var tx = await _db.Database.BeginTransactionAsync(ct);
-            try
-            {
-                var e = await _db.DeviceTypeMasters.FindAsync(new object[] { id }, ct)
-                    ?? throw new InvalidOperationException("Record not found.");
-                var old = new { e.DeviceTypeCode, e.DeviceTypeName, e.IsActive };
-                _db.DeviceTypeMasters.Remove(e);
-                await _db.SaveChangesAsync(ct);
-                await _auditRepo.AddAsync("DeviceTypeMaster", id.ToString(), old, null, reason, editedBy, ct);
-                await tx.CommitAsync(ct);
-            }
-            catch { await tx.RollbackAsync(ct); throw; }
-        }
     }
 }

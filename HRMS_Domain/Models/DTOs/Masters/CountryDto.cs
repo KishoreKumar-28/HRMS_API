@@ -21,7 +21,8 @@ namespace HRMS_Domain.Models.DTOs.Masters
     {
         public short StateId { get; set; }
         public string StateName { get; set; } = null!;
-   
+        public short? CountryId { get; set; }
+        public string CountryName { get; set; } = null!;
         public bool IsActive { get; set; }
         public int CreatedBy { get; set; }
         public int? EditedBy { get; set; }
@@ -34,6 +35,10 @@ namespace HRMS_Domain.Models.DTOs.Masters
     {
         public short CityId { get; set; }
         public string CityName { get; set; } = null!;
+        public short? StateId { get; set; }
+        public string StateName { get; set; } = null!;
+        public short? CountryId { get; set; }
+        public string CountryName { get; set; } = null!;
         public bool IsActive { get; set; }
         public int CreatedBy { get; set; }
         public int? EditedBy { get; set; }

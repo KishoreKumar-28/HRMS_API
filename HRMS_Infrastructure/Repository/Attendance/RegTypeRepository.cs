@@ -83,20 +83,5 @@ namespace HRMS_Infrastructure.Repository.Attendance
             catch { await tx.RollbackAsync(ct); throw; }
         }
 
-        public async Task DeleteAsync(int id, string reason, int editedBy, CancellationToken ct = default)
-        {
-            using var tx = await _db.Database.BeginTransactionAsync(ct);
-            try
-            {
-                var e = await _db.RegularizationTypeMasters.FindAsync(new object[] { id }, ct)
-                    ?? throw new InvalidOperationException("Record not found.");
-                var old = new { e.RegularizationTypeCode, e.RegularizationTypeName, e.IsActive };
-                _db.RegularizationTypeMasters.Remove(e);
-                await _db.SaveChangesAsync(ct);
-                await _auditRepo.AddAsync("RegularizationTypeMaster", id.ToString(), old, null, reason, editedBy, ct);
-                await tx.CommitAsync(ct);
-            }
-            catch { await tx.RollbackAsync(ct); throw; }
-        }
     }
 }

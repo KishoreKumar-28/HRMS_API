@@ -9,8 +9,11 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         public int EmpId { get; set; }
 
         public int LeaveTypeId { get; set; }
+       
         public string? LeaveTypeName { get; set; } = null;
+        
         public int EmpTypeId { get; set; }
+        
         public string? EmpTypeName { get; set; } = null;
 
         public decimal TotalAllocated { get; set; }

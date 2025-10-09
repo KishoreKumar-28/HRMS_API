@@ -36,6 +36,6 @@ namespace HRMS_Application.Interfaces.UserManagement
         Task<List<UserHierarchyDto>> GetCompanyEmployeeArchitectureHierarchyAsync(
             Guid companyId,
             CancellationToken ct = default);
-
+        Task<User?> GetUserByIdAsync(int userId, CancellationToken ct);
     }
 }

@@ -10,6 +10,5 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
         Task<RegularizationTypeMaster> CreateAsync(RegularizationTypeMaster entity, string reason, int createdBy, CancellationToken ct = default);
         Task<RegularizationTypeMaster> UpdateAsync(RegularizationTypeMaster entity, object oldSnapshot, string reason, int editedBy, CancellationToken ct = default);
         Task ActivateAsync(int id, bool active, string reason, int editedBy, CancellationToken ct = default);
-        Task DeleteAsync(int id, string reason, int editedBy, CancellationToken ct = default);
     }
 }

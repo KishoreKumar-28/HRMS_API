@@ -1236,9 +1236,12 @@ namespace HRMS_Application.Services.UserManagement
                 };
             }
 
-           
-        
 
+
+        public async Task<User?> GetUserByIdAsync(int userId, CancellationToken ct)
+        {
+            return await _userManagement.GetByIdAsync(userId, ct);
+        }
 
     }
 }

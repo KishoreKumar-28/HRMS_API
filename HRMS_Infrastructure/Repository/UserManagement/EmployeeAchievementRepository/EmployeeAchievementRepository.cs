@@ -96,6 +96,14 @@ namespace HRMS_Infrastructure.Repository.UserManagement.EmployeeAchievementRepos
             await _context.SaveChangesAsync(cancellationToken);
         }
 
+        public async Task<bool> EmployeeAchievementExistsAsync(int userId, string achievementName, CancellationToken ct)
+        {
+            var query = _context.EmployeeAchievements
+                .Where(x => x.UserId == userId && x.Achievement.ToLower() == achievementName.ToLower() && x.IsActive == true);
+          
+            return await query.AnyAsync(ct);
+        }
+
         public async Task DeleteEmployeeAchievement(EmployeeAchievement achievement, int userId, CancellationToken cancellationToken = default)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
@@ -133,6 +141,8 @@ namespace HRMS_Infrastructure.Repository.UserManagement.EmployeeAchievementRepos
     string? searchText = null,
     int? pageNo = 1,
     int? pageSize = 10,
+    Guid? companyId = null,
+    short? branchId = null,
     CancellationToken cancellationToken = default)
         {
             var query = _context.EmployeeAchievements

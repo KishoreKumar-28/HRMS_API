@@ -22,21 +22,23 @@ namespace HRMS_Infrastructure.Repository.UserManagement
         }
 
         public async Task<(IEnumerable<PreviousEmployment> PreviousEmployments, int TotalCount)> GetAsync(
-    int? userId = null,
-    int? roleId = null,
-    int? designationId = null,
-    bool? isActive = null,
-    int pageNo = 1,
-    int pageSize = 10,
-    CancellationToken ct = default)
+      int? userId = null,
+      int? roleId = null,
+      int? designationId = null,
+      bool? isActive = null,
+      int pageNo = 1,
+      int pageSize = 10,
+      Guid? companyId = null,
+      short? branchId = null,
+      CancellationToken ct = default)
         {
             var query = _context.PreviousEmployments
                 .Include(p => p.CreatedByNavigation)
                 .Include(p => p.EditedByNavigation)
                 .Include(p => p.Role)
                 .Include(p => p.Designation)
-                .Include(p => p.Status) 
-                .Include(p => p.User)
+                .Include(p => p.Status)
+                .Include(p => p.User) // for company & branch filtering
                 .AsQueryable();
 
             if (userId.HasValue)
@@ -50,6 +52,12 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
             if (isActive.HasValue)
                 query = query.Where(p => p.IsActive == isActive.Value);
+
+            if (companyId.HasValue)
+                query = query.Where(p => p.User.CompanyId == companyId.Value);
+
+            if (branchId.HasValue)
+                query = query.Where(p => p.User.BranchId == branchId.Value);
 
             var totalCount = await query.CountAsync(ct);
 

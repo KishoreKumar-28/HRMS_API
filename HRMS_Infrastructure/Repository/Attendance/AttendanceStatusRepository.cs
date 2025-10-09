@@ -112,28 +112,5 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 throw;
             }
         }
-
-        public async Task DeleteAsync(int id, string reasonText, int editedBy, CancellationToken ct = default)
-        {
-            using var tx = await _db.Database.BeginTransactionAsync(ct);
-            try
-            {
-                var e = await _db.AttendanceStatusMasters.FindAsync(new object[] { id }, ct)
-                    ?? throw new InvalidOperationException("Record not found.");
-
-                var old = new { e.StatusCode, e.StatusName, e.IsActive };
-
-                _db.AttendanceStatusMasters.Remove(e);
-                await _db.SaveChangesAsync(ct);
-
-                await _auditRepo.AddAsync("AttendanceStatusMaster", id.ToString(), old, null, reasonText, editedBy, ct);
-                await tx.CommitAsync(ct);
-            }
-            catch
-            {
-                await tx.RollbackAsync(ct);
-                throw;
-            }
-        }
     }
 }

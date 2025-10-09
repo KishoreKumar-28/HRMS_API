@@ -92,13 +92,5 @@ namespace HRMS_Application.Services.Attendance
             Guard.Reason(reason);
             return _repo.ActivateAsync(id, active, reason, editedBy, ct);
         }
-
-        public Task DeleteAsync(int id, int editedBy, string reason, CancellationToken ct = default)
-        {
-            Guard.Positive(id, nameof(id));
-            Guard.Positive(editedBy, nameof(editedBy));
-            Guard.Reason(reason);
-            return _repo.DeleteAsync(id, reason, editedBy, ct);
-        }
     }
 }

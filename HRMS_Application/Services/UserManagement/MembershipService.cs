@@ -67,7 +67,8 @@ namespace HRMS_Application.Services.UserManagement
             {
                 return true;
             }
-
+            if (await _membership.IsDuplicateMembershipAsync(dto, ct))
+                throw new InvalidOperationException("Duplicate membership found for this user.");
 
             Guard.NotNull(dto, nameof(dto));
             Guard.Positive((int)dto.UserId, nameof(dto.UserId));
@@ -116,6 +117,8 @@ namespace HRMS_Application.Services.UserManagement
 
         public async Task<bool> UpdateMembershipAsync(MembershipInDto dto, CancellationToken ct = default)
         {
+            if (await _membership.IsDuplicateMembershipAsync(dto, ct))
+                throw new InvalidOperationException("Duplicate membership found for this user.");
             Guard.NotNull(dto, nameof(dto));
             Guard.Positive(dto.MembershipId, nameof(dto.MembershipId));
             Guard.Positive((int)dto.UserId, nameof(dto.UserId));

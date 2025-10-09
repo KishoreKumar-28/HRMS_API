@@ -10,6 +10,5 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
         Task<AttendanceStatusMaster> CreateAsync(AttendanceStatusMaster entity, string reasonText, int createdBy, CancellationToken ct = default);
         Task<AttendanceStatusMaster> UpdateAsync(AttendanceStatusMaster entity, object oldSnapshot, string reasonText, int editedBy, CancellationToken ct = default);
         Task ActivateAsync(int id, bool active, string reasonText, int editedBy, CancellationToken ct = default);
-        Task DeleteAsync(int id, string reasonText, int editedBy, CancellationToken ct = default);
     }
 }

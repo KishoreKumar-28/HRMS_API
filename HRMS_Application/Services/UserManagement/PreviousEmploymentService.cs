@@ -39,37 +39,35 @@ namespace HRMS_Application.Services.UserManagement
         }
 
         public async Task<PagedResult<PreviousEmploymentDto>> GetPreviousEmploymentsAsync(
-      int loggedInUserId,
-      int? userId = null,
-      int? previousEmploymentId = null,
-      int? roleId = null,
-      int? designationId = null,
-      bool? isActive = null,
-      string? searchText = null,
-      int pageNo = 1,
-      int pageSize = 10,
-      CancellationToken ct = default)
+    int loggedInUserId,
+    int? userId = null,
+    int? previousEmploymentId = null,
+    int? roleId = null,
+    int? designationId = null,
+    bool? isActive = null,
+    string? searchText = null,
+    int pageNo = 1,
+    int pageSize = 10,
+    Guid? companyId = null,
+    short? branchId = null,
+    CancellationToken ct = default)
         {
             AppLogger.Debug($"[Service] Fetching PreviousEmployments. LoggedInUserId={loggedInUserId}, " +
                             $"UserId={userId}, PreviousEmploymentId={previousEmploymentId}, RoleId={roleId}, " +
-                            $"DesignationId={designationId}, IsActive={isActive}, SearchText={searchText}, " +
-                            $"PageNo={pageNo}, PageSize={pageSize}");
+                            $"DesignationId={designationId}, IsActive={isActive}, CompanyId={companyId}, BranchId={branchId}, " +
+                            $"SearchText={searchText}, PageNo={pageNo}, PageSize={pageSize}");
 
-            var (entities, totalCount) = await _repo.GetAsync(userId, roleId, designationId, isActive, pageNo, pageSize, ct);
+            var (entities, totalCount) = await _repo.GetAsync(
+                userId, roleId, designationId, isActive, pageNo, pageSize, companyId, branchId, ct);
 
-            // Filter by userId (or loggedInUserId for Basic User)
-            if (userId.HasValue)
-            {
-                entities = entities.Where(p => p.UserId == userId.Value).ToList();
-                totalCount = entities.Count();
-            }
-            else
+            // Filter by userId for basic users
+            if (!userId.HasValue)
             {
                 entities = entities.Where(p => p.UserId == loggedInUserId || p.UserId != 0).ToList();
                 totalCount = entities.Count();
             }
 
-            // Filter by PreviousEmploymentId if provided
+            // Filter by previousEmploymentId
             if (previousEmploymentId.HasValue)
             {
                 entities = entities.Where(p => p.Id == previousEmploymentId.Value).ToList();
@@ -89,7 +87,6 @@ namespace HRMS_Application.Services.UserManagement
                     (p.CreatedByNavigation?.UserName != null && p.CreatedByNavigation.UserName.ToLower().Contains(lowerSearch)) ||
                     (p.EditedByNavigation?.UserName != null && p.EditedByNavigation.UserName.ToLower().Contains(lowerSearch))
                 ).ToList();
-
                 totalCount = entities.Count();
             }
 
@@ -383,7 +380,18 @@ namespace HRMS_Application.Services.UserManagement
             var checkListObj = await _masterRepo.GetApproveCheckListByAction("Previous Employment", ct);
 
             // 3. Query all records with Status = Pending
-            var (pendingList, count) = await _repo.GetAsync(null, null, null, null, 1, 500, ct);
+            var (pendingList, count) = await _repo.GetAsync(
+             userId: null,
+             roleId: null,
+             designationId: null,
+             isActive: null,
+             pageNo: 1,
+             pageSize: 500,
+             companyId: null,   // pass null if you don't want to filter by company
+             branchId: null,    // pass null if you don't want to filter by branch
+             ct: ct
+         );
+
             var pendingRecords = pendingList
                 .Where(pe => pe.StatusId == statusObj.StatusId)
                 .OrderByDescending(pe => pe.Id);

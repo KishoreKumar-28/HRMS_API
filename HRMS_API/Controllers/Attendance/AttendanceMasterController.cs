@@ -242,7 +242,7 @@ namespace HRMS_API.Controllers.Attendance
                 return BadRequest("X-Reason header is required (min 3 chars).");
 
             AppLogger.Warn($"[Master:Status] Delete | User={uid}, Id={id}, Reason={reason}");
-            await _status.DeleteAsync(id, uid, reason.Trim(), ct);
+            await _status.ActivateAsync(id, false,uid, reason.Trim(), ct);
             return NoContent();
         }
 
@@ -412,7 +412,7 @@ namespace HRMS_API.Controllers.Attendance
                 return BadRequest("X-Reason header is required (min 3 chars).");
 
             AppLogger.Warn($"[Master:PunchType] Delete | User={uid}, Id={id}, Reason={reason}");
-            await _ptype.DeleteAsync(id, uid, reason.Trim(), ct);
+            await _ptype.ActivateAsync(id, false, uid, reason.Trim(), ct);
             return NoContent();
         }
 
@@ -580,7 +580,7 @@ namespace HRMS_API.Controllers.Attendance
                 return BadRequest("X-Reason header is required (min 3 chars).");
 
             AppLogger.Warn($"[Master:PunchMode] Delete | User={uid}, Id={id}, Reason={reason}");
-            await _pmode.DeleteAsync(id, uid, reason.Trim(), ct);
+            await _pmode.ActivateAsync(id, false, uid, reason.Trim(), ct);
             return NoContent();
         }
 
@@ -748,7 +748,7 @@ namespace HRMS_API.Controllers.Attendance
                 return BadRequest("X-Reason header is required (min 3 chars).");
 
             AppLogger.Warn($"[Master:DeviceType] Delete | User={uid}, Id={id}, Reason={reason}");
-            await _dtype.DeleteAsync(id, uid, reason.Trim(), ct);
+            await _dtype.ActivateAsync(id, false, uid, reason.Trim(), ct);
             return NoContent();
         }
 
@@ -917,7 +917,7 @@ namespace HRMS_API.Controllers.Attendance
                 return BadRequest("X-Reason header is required (min 3 chars).");
 
             AppLogger.Warn($"[Master:RegularizationType] Delete | User={uid}, Id={id}, Reason={reason}");
-            await _rtype.DeleteAsync(id, uid, reason.Trim(), ct);
+            await _rtype.ActivateAsync(id, false, uid, reason.Trim(), ct);
             return NoContent();
         }
 
@@ -1087,7 +1087,7 @@ namespace HRMS_API.Controllers.Attendance
                 return BadRequest("X-Reason header is required (min 3 chars).");
 
             AppLogger.Warn($"[Master:AttendanceDevice] Delete | User={uid}, Id={id}, Reason={reason}");
-            await _adevice.DeleteAsync(id, uid, reason.Trim(), ct);
+            await _adevice.ActivateAsync(id, false, uid, reason.Trim(), ct);
             return NoContent();
         }
     }

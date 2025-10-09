@@ -14,6 +14,5 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
         Task<AttendanceDeviceOutDto> CreateAsync(AttendanceDeviceCreateDto dto, int createdBy, string reason, CancellationToken ct = default);
         Task<AttendanceDeviceOutDto> UpdateAsync(int id, AttendanceDeviceUpdateDto dto, int editedBy, string reason, CancellationToken ct = default);
         Task ActivateAsync(int id, bool active, int editedBy, string reason, CancellationToken ct = default);
-        Task DeleteAsync(int id, int editedBy, string reason, CancellationToken ct = default);
     }
 }
