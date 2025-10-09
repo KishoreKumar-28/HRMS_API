@@ -991,6 +991,132 @@
 
 #                 Write-Host "Deployment completed successfully."
 
+# trigger:
+#   - master
+
+# pool:
+#   vmImage: 'windows-latest'
+
+# variables:
+#   buildConfiguration: 'Release'
+#   dotnetVersion: '9.0.x'
+#   deployPath: 'C:\inetpub\wwwroot\HRMS\API'   # IIS deployment path
+
+# stages:
+# - stage: Build
+#   displayName: 'Build and Publish API'
+#   jobs:
+#   - job: Build
+#     displayName: 'Build and Publish API'
+#     steps:
+#     # Install .NET SDK
+#     - task: UseDotNet@2
+#       displayName: 'Install .NET SDK'
+#       inputs:
+#         packageType: 'sdk'
+#         version: '$(dotnetVersion)'
+
+#     # Auto-detect API .csproj
+#     - task: PowerShell@2
+#       displayName: 'Detect API .csproj'
+#       inputs:
+#         targetType: 'inline'
+#         script: |
+#           Write-Host "Searching for API .csproj file..."
+#           $projectFiles = Get-ChildItem -Path "$(Build.SourcesDirectory)" -Recurse -Filter "*.csproj" | Where-Object { $_.FullName -match "API" }
+#           if ($projectFiles.Count -eq 0) {
+#               Write-Host "ERROR: No API .csproj files found!"
+#               exit 1
+#           }
+#           $apiProject = $projectFiles[0].FullName
+#           Write-Host "✅ Found API project: $apiProject"
+#           Write-Host "##vso[task.setvariable variable=ApiProjectPath]$apiProject"
+
+#     # Restore dependencies
+#     - task: DotNetCoreCLI@2
+#       displayName: 'Restore API Dependencies'
+#       inputs:
+#         command: 'restore'
+#         projects: '$(ApiProjectPath)'
+
+#     # Build API
+#     - task: DotNetCoreCLI@2
+#       displayName: 'Build API'
+#       inputs:
+#         command: 'build'
+#         projects: '$(ApiProjectPath)'
+#         arguments: '--configuration $(buildConfiguration)'
+
+#     # Publish API
+#     - task: DotNetCoreCLI@2
+#       displayName: 'Publish API'
+#       inputs:
+#         command: 'publish'
+#         projects: '$(ApiProjectPath)'
+#         arguments: '--configuration $(buildConfiguration) --output $(Build.ArtifactStagingDirectory)/publish'
+
+#     # Publish artifact (optional ZIP for pipeline storage)
+#     - task: PublishBuildArtifacts@1
+#       displayName: 'Publish Build Artifact'
+#       inputs:
+#         pathToPublish: '$(Build.ArtifactStagingDirectory)/publish'
+#         artifactName: 'drop'
+
+# - stage: Deploy
+#   displayName: 'Deploy API to IIS'
+#   jobs:
+#   - deployment: DeployToVM
+#     displayName: 'Deploy API to Windows VM'
+#     environment:
+#       name: 'HRMS_Dev'
+#       resourceName: 'KTPL'
+#       resourceType: 'virtualMachine'
+#     strategy:
+#       runOnce:
+#         deploy:
+#           steps:
+#           # Download artifact (already extracted folder)
+#           - task: DownloadBuildArtifacts@0
+#             displayName: 'Download Build Artifacts'
+#             inputs:
+#               buildType: 'current'
+#               artifactName: 'drop'
+#               downloadPath: '$(Pipeline.Workspace)'
+
+#           # Deploy to IIS (direct copy, no ZIP)
+#           - task: PowerShell@2
+#             displayName: 'Deploy API to IIS (Extracted Folder)'
+#             inputs:
+#               targetType: 'inline'
+#               script: |
+#                 $sourceFolder = "$(Pipeline.Workspace)/drop"
+#                 $deployFolder = "$(deployPath)"
+
+#                 # Stop IIS
+#                 Write-Host "Stopping IIS..."
+#                 Stop-Service -Name W3SVC -Force
+
+#                 # Clean deploy folder except wwwroot
+#                 if (Test-Path $deployFolder) {
+#                     Write-Host "Cleaning old files (preserve wwwroot)..."
+#                     $items = Get-ChildItem -Path $deployFolder
+#                     foreach ($item in $items) {
+#                         if ($item.Name -ieq "wwwroot") { continue }
+#                         Remove-Item -Recurse -Force $item.FullName
+#                     }
+#                 } else {
+#                     New-Item -ItemType Directory -Force -Path $deployFolder
+#                 }
+
+#                 # Copy all files from pipeline artifact to IIS folder
+#                 Write-Host "Copying API files to IIS folder..."
+#                 Copy-Item -Path "$sourceFolder\*" -Destination $deployFolder -Recurse -Force
+
+#                 Write-Host "✅ Files deployed to $deployFolder (fully extracted)"
+
+#                 # Restart IIS
+#                 IISReset
+
 trigger:
   - master
 
@@ -1009,58 +1135,58 @@ stages:
   - job: Build
     displayName: 'Build and Publish API'
     steps:
-    # Install .NET SDK
-    - task: UseDotNet@2
-      displayName: 'Install .NET SDK'
-      inputs:
-        packageType: 'sdk'
-        version: '$(dotnetVersion)'
+      # Install .NET SDK
+      - task: UseDotNet@2
+        displayName: 'Install .NET SDK'
+        inputs:
+          packageType: 'sdk'
+          version: '$(dotnetVersion)'
 
-    # Auto-detect API .csproj
-    - task: PowerShell@2
-      displayName: 'Detect API .csproj'
-      inputs:
-        targetType: 'inline'
-        script: |
-          Write-Host "Searching for API .csproj file..."
-          $projectFiles = Get-ChildItem -Path "$(Build.SourcesDirectory)" -Recurse -Filter "*.csproj" | Where-Object { $_.FullName -match "API" }
-          if ($projectFiles.Count -eq 0) {
-              Write-Host "ERROR: No API .csproj files found!"
-              exit 1
-          }
-          $apiProject = $projectFiles[0].FullName
-          Write-Host "✅ Found API project: $apiProject"
-          Write-Host "##vso[task.setvariable variable=ApiProjectPath]$apiProject"
+      # Auto-detect API .csproj
+      - task: PowerShell@2
+        displayName: 'Detect API .csproj'
+        inputs:
+          targetType: 'inline'
+          script: |
+            Write-Host "Searching for API .csproj file..."
+            $projectFiles = Get-ChildItem -Path "$(Build.SourcesDirectory)" -Recurse -Filter "*.csproj" | Where-Object { $_.FullName -match "API" }
+            if ($projectFiles.Count -eq 0) {
+                Write-Host "ERROR: No API .csproj files found!"
+                exit 1
+            }
+            $apiProject = $projectFiles[0].FullName
+            Write-Host "✅ Found API project: $apiProject"
+            Write-Host "##vso[task.setvariable variable=ApiProjectPath]$apiProject"
 
-    # Restore dependencies
-    - task: DotNetCoreCLI@2
-      displayName: 'Restore API Dependencies'
-      inputs:
-        command: 'restore'
-        projects: '$(ApiProjectPath)'
+      # Restore dependencies
+      - task: DotNetCoreCLI@2
+        displayName: 'Restore API Dependencies'
+        inputs:
+          command: 'restore'
+          projects: '$(ApiProjectPath)'
 
-    # Build API
-    - task: DotNetCoreCLI@2
-      displayName: 'Build API'
-      inputs:
-        command: 'build'
-        projects: '$(ApiProjectPath)'
-        arguments: '--configuration $(buildConfiguration)'
+      # Build API
+      - task: DotNetCoreCLI@2
+        displayName: 'Build API'
+        inputs:
+          command: 'build'
+          projects: '$(ApiProjectPath)'
+          arguments: '--configuration $(buildConfiguration)'
 
-    # Publish API
-    - task: DotNetCoreCLI@2
-      displayName: 'Publish API'
-      inputs:
-        command: 'publish'
-        projects: '$(ApiProjectPath)'
-        arguments: '--configuration $(buildConfiguration) --output $(Build.ArtifactStagingDirectory)/publish'
+      # Publish API to folder
+      - task: DotNetCoreCLI@2
+        displayName: 'Publish API to Folder'
+        inputs:
+          command: 'publish'
+          projects: '$(ApiProjectPath)'
+          arguments: '--configuration $(buildConfiguration) --output $(Build.ArtifactStagingDirectory)/publish'
 
-    # Publish artifact (optional ZIP for pipeline storage)
-    - task: PublishBuildArtifacts@1
-      displayName: 'Publish Build Artifact'
-      inputs:
-        pathToPublish: '$(Build.ArtifactStagingDirectory)/publish'
-        artifactName: 'drop'
+      # Publish the folder as artifact (no ZIP)
+      - task: PublishBuildArtifacts@1
+        displayName: 'Publish Folder Artifact'
+        inputs:
+          pathToPublish: '$(Build.ArtifactStagingDirectory)/publish'
+          artifactName: 'drop'
 
 - stage: Deploy
   displayName: 'Deploy API to IIS'
@@ -1075,30 +1201,28 @@ stages:
       runOnce:
         deploy:
           steps:
-          # Download artifact (already extracted folder)
+          # Download artifact (folder)
           - task: DownloadBuildArtifacts@0
-            displayName: 'Download Build Artifacts'
+            displayName: 'Download Folder Artifact'
             inputs:
               buildType: 'current'
               artifactName: 'drop'
               downloadPath: '$(Pipeline.Workspace)'
 
-          # Deploy to IIS (direct copy, no ZIP)
+          # Copy published folder directly to IIS
           - task: PowerShell@2
-            displayName: 'Deploy API to IIS (Extracted Folder)'
+            displayName: 'Deploy API to IIS (Extracted)'
             inputs:
               targetType: 'inline'
               script: |
                 $sourceFolder = "$(Pipeline.Workspace)/drop"
                 $deployFolder = "$(deployPath)"
 
-                # Stop IIS
                 Write-Host "Stopping IIS..."
                 Stop-Service -Name W3SVC -Force
 
                 # Clean deploy folder except wwwroot
                 if (Test-Path $deployFolder) {
-                    Write-Host "Cleaning old files (preserve wwwroot)..."
                     $items = Get-ChildItem -Path $deployFolder
                     foreach ($item in $items) {
                         if ($item.Name -ieq "wwwroot") { continue }
@@ -1108,7 +1232,7 @@ stages:
                     New-Item -ItemType Directory -Force -Path $deployFolder
                 }
 
-                # Copy all files from pipeline artifact to IIS folder
+                # Copy folder contents directly
                 Write-Host "Copying API files to IIS folder..."
                 Copy-Item -Path "$sourceFolder\*" -Destination $deployFolder -Recurse -Force
 
@@ -1116,3 +1240,4 @@ stages:
 
                 # Restart IIS
                 IISReset
+
