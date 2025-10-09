@@ -35,19 +35,23 @@ namespace HRMS_Application.Services.UserManagement
         }
 
         public async Task<PagedResult<EmployeeQualificationDto>> GetEmployeeQualificationsAsync(
-    int loggedInUserId,
-    int? userId = null,
-    int? qualificationId = null,
-    bool? isActive = null,
-    string? searchText = null,
-    int pageNo = 1,
-    int pageSize = 10,
-    CancellationToken ct = default)
+     int loggedInUserId,
+     int? userId = null,
+     int? qualificationId = null,
+     bool? isActive = null,
+     string? searchText = null,
+     int pageNo = 1,
+     int pageSize = 10,
+     Guid? companyId = null,
+     short? branchId = null,
+     CancellationToken ct = default)
         {
             AppLogger.Debug($"[Service] Fetching EmployeeQualifications. LoggedInUserId={loggedInUserId}, " +
-                            $"UserId={userId}, QualificationId={qualificationId}, IsActive={isActive}, " +
-                            $"SearchText={searchText}, PageNo={pageNo}, PageSize={pageSize}");
-            var (entities, totalCount) = await _repo.GetAsync(userId, isActive, pageNo, pageSize, ct);
+                            $"UserId={userId}, CompanyId={companyId}, BranchId={branchId}, QualificationId={qualificationId}, " +
+                            $"IsActive={isActive}, SearchText={searchText}, PageNo={pageNo}, PageSize={pageSize}");
+
+            var (entities, totalCount) = await _repo.GetAsync(
+                userId, isActive, pageNo, pageSize, companyId, branchId, ct);
 
             if (userId.HasValue)
             {
@@ -60,14 +64,12 @@ namespace HRMS_Application.Services.UserManagement
                 totalCount = entities.Count();
             }
 
-            // Filter by qualificationId if provided
             if (qualificationId.HasValue)
             {
                 entities = entities.Where(q => q.QualificationId == qualificationId.Value).ToList();
                 totalCount = entities.Count();
             }
 
-            // Search filter
             if (!string.IsNullOrWhiteSpace(searchText))
             {
                 string lowerSearch = searchText.Trim().ToLower();
@@ -79,9 +81,9 @@ namespace HRMS_Application.Services.UserManagement
                     (q.CreatedByNavigation?.UserName != null && q.CreatedByNavigation.UserName.ToLower().Contains(lowerSearch)) ||
                     (q.EditedByNavigation?.UserName != null && q.EditedByNavigation.UserName.ToLower().Contains(lowerSearch))
                 ).ToList();
-
                 totalCount = entities.Count();
             }
+
             var result = entities.Select(q => new EmployeeQualificationDto
             {
                 QualificationId = q.QualificationId,
@@ -116,6 +118,7 @@ namespace HRMS_Application.Services.UserManagement
                 PageSize = pageSize
             };
         }
+
 
 
         public async Task<bool> CreateEmployeeQualificationAsync(EmployeeQualificationInDto dto, int loggedInUserId, CancellationToken ct = default)
@@ -341,7 +344,14 @@ namespace HRMS_Application.Services.UserManagement
             var checkListObj = await _masterRepo.GetApproveCheckListByAction("Academy Qualification", ct);
 
             // 3. Query all records (paged, similar to your repo pattern)
-            var (pendingList,count) = await _repo.GetAsync(null, null, 1, 500, ct);
+            var (pendingList, count) = await _repo.GetAsync(
+           userId: null,
+           isActive: null,
+           pageNo: 1,
+           pageSize: 500,
+           companyId: null,   // or pass actual companyId if available
+           branchId: null,    // or pass actual branchId if available
+           ct: ct);
 
             // 4. Filter only Pending and order
             var pendingRecords = pendingList

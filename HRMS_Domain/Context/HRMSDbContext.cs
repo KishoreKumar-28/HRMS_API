@@ -203,9 +203,12 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<User> Users { get; set; }
 
     public virtual DbSet<WeekSchedule> WeekSchedules { get; set; }
+    
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -1327,6 +1330,8 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.StatusId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("fk_employeefamily_status");
+
+            entity.HasOne(d => d.User).WithMany(p => p.EmployeeOtherCourseUsers).HasForeignKey(d => d.UserId);
         });
 
         modelBuilder.Entity<EmployeePreOfferDocument>(entity =>

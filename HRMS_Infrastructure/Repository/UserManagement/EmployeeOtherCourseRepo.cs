@@ -23,23 +23,32 @@ namespace HRMS_Infrastructure.Repository.UserManagement
         }
 
         public async Task<(IEnumerable<EmployeeOtherCourse> Courses, int TotalCount)> GetEmployeeOtherCoursesAsync(
-     int? userId = null,
-     bool? isActive = null,
-     int pageNo = 1,
-     int pageSize = 10,
-     CancellationToken ct = default)
+      int? userId = null,
+      bool? isActive = null,
+      int pageNo = 1,
+      int pageSize = 10,
+      Guid? companyId = null,
+      short? branchId = null,
+      CancellationToken ct = default)
         {
             var query = _hRMSDbContext.EmployeeOtherCourses
                 .Include(c => c.CreatedByNavigation)
                 .Include(c => c.EditedByNavigation)
-                 .Include(c => c.StatusNavigation)
-                 .AsQueryable();
+                .Include(c => c.StatusNavigation)
+                .Include(c => c.User) // assuming EmployeeOtherCourse has navigation to User
+                .AsQueryable();
 
             if (userId.HasValue)
                 query = query.Where(c => c.UserId == userId.Value);
 
             if (isActive.HasValue)
                 query = query.Where(c => c.IsActive == isActive.Value);
+
+            if (companyId.HasValue)
+                query = query.Where(c => c.User.CompanyId == companyId.Value);
+
+            if (branchId.HasValue)
+                query = query.Where(c => c.User.BranchId == branchId.Value);
 
             var totalCount = await query.CountAsync(ct);
 
