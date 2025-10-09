@@ -146,11 +146,6 @@ namespace HRMS_Application.Services.UserManagement
                 ReportingTo = u.ReportingTo,
                 ReportingToName = u.ReportingToNavigation?.UserName,
 
-                WeekScheduleId = u.WeekScheduleId,
-                WeekScheduleName = u.WeekSchedule?.ScheduleName,
-                StartDay = u.WeekSchedule?.StartDay,
-                EndDay = u.WeekSchedule?.EndDay,
-
                 ShiftId = u.ShiftId,
                 ShiftName = u.Shift?.ShiftName,
                 StartTime = u.Shift?.StartTime,
@@ -220,7 +215,6 @@ namespace HRMS_Application.Services.UserManagement
                 TeamId = dto.TeamId,
                 DesignationId = dto.DesignationId,
                 ReportingTo = dto.ReportingTo,
-                WeekScheduleId = dto.WeekScheduleId,
                 ShiftId = dto.ShiftId,
                 IsProbation = dto.IsProbation ?? false,
                 ProbationMonths = dto.ProbationMonths,
@@ -270,7 +264,6 @@ namespace HRMS_Application.Services.UserManagement
             user.TeamId = dto.TeamId;
             user.DesignationId = dto.DesignationId;
             user.ReportingTo = dto.ReportingTo;
-            user.WeekScheduleId = dto.WeekScheduleId;
             user.ShiftId = dto.ShiftId;
             user.IsActive = dto.IsActive;
             user.EmpTypeId = dto.EmpTypeId;
@@ -483,11 +476,6 @@ namespace HRMS_Application.Services.UserManagement
 
                 ReportingTo = u.ReportingTo,
                 ReportingToName = u.ReportingToNavigation?.UserName,
-
-                WeekScheduleId = u.WeekScheduleId,
-                WeekScheduleName = u.WeekSchedule?.ScheduleName,
-                StartDay = u.WeekSchedule?.StartDay,
-                EndDay = u.WeekSchedule?.EndDay,
 
                 ShiftId = u.ShiftId,
                 ShiftName = u.Shift?.ShiftName,

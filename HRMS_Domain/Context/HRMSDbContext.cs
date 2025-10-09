@@ -200,10 +200,8 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<Team> Teams { get; set; }
 
     public virtual DbSet<User> Users { get; set; }
-
-    public virtual DbSet<WeekSchedule> WeekSchedules { get; set; }
-
     public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
+
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -211,7 +209,6 @@ public partial class HRMSDbContext : DbContext
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
 
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder.Entity<AchievementType>(entity =>
         {
             entity.HasKey(e => e.AchievementTypeId).HasName("AchievementTypes_pkey");
@@ -3109,8 +3106,6 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasIndex(e => e.TeamId, "idx_users_team");
 
-            entity.HasIndex(e => e.WeekScheduleId, "idx_users_week");
-
             entity.Property(e => e.UserId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.Email).HasMaxLength(200);
@@ -3176,30 +3171,10 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.TeamId)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_users_team");
-
-            entity.HasOne(d => d.WeekSchedule).WithMany(p => p.Users)
-                .HasForeignKey(d => d.WeekScheduleId)
-                .OnDelete(DeleteBehavior.SetNull)
-                .HasConstraintName("fk_users_week");
-        });
-
-        modelBuilder.Entity<WeekSchedule>(entity =>
-        {
-            entity.HasKey(e => e.WeekScheduleId).HasName("WeekSchedule_pkey");
-
-            entity.ToTable("WeekSchedule");
-
-            entity.Property(e => e.WeekScheduleId).UseIdentityAlwaysColumn();
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.EndDay).HasMaxLength(20);
-            entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.ScheduleName).HasMaxLength(50);
-            entity.Property(e => e.StartDay).HasMaxLength(20);
         });
         modelBuilder.HasSequence("Reason_ReasonId_seq");
         modelBuilder.HasSequence("reimbursement_approval_id_seq");
-
-
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         OnModelCreatingPartial(modelBuilder);
     }
