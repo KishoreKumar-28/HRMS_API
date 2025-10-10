@@ -16,7 +16,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             _context = context;
         }
 
-        public async Task<LeaveTransaction> CreateLeaveTransactionAsync(LeaveTransactionDto leaveTransactionDto)
+        public async Task<LeaveTransactionDto> CreateLeaveTransactionAsync(LeaveTransactionDto leaveTransactionDto)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
@@ -65,7 +65,9 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
                 await transaction.CommitAsync();
 
-                return leaveTransaction;
+                var createdEntity = await GetLeaveTransactionByIdAsync(leaveTransaction.LeaveTransactionId);
+                
+                return createdEntity;
             }
             catch
             {
@@ -130,10 +132,12 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
         {
             return _context.LeaveTransactions
            .AsNoTracking()
+           .Include(t => t.Emp)
            .Select(t => new LeaveTransactionDto
            {
                LeaveTransactionId = t.LeaveTransactionId,
                EmpId = t.EmpId,
+               EmployeeName = t.Emp.UserName,
                LeaveTypeId = t.LeaveTypeId,
                FromDate = t.FromDate,
                FromLeaveDayPart = t.FromLeaveDayPart,
@@ -157,11 +161,13 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
         {
             return await _context.LeaveTransactions
                 .AsNoTracking()
+                .Include(t => t.Emp)
                 .Where(t => t.LeaveTransactionId == id)
                 .Select(t => new LeaveTransactionDto
                 {
                     LeaveTransactionId = t.LeaveTransactionId,
                     EmpId = t.EmpId,
+                    EmployeeName = t.Emp.UserName,
                     LeaveTypeId = t.LeaveTypeId,
                     FromDate = t.FromDate,
                     FromLeaveDayPart = t.FromLeaveDayPart,
@@ -182,7 +188,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 .FirstOrDefaultAsync() ?? new();
         }
 
-        public async Task<LeaveTransaction> UpdateLeaveTransactionAsync(LeaveTransactionDto leaveTransactionDto)
+        public async Task<LeaveTransactionDto> UpdateLeaveTransactionAsync(LeaveTransactionDto leaveTransactionDto)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync();
 
@@ -234,7 +240,9 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
                 await transaction.CommitAsync();
 
-                return leaveTransaction;
+                var updatedEntity = await GetLeaveTransactionByIdAsync(leaveTransaction.LeaveTransactionId);
+                
+                return updatedEntity;
             }
             catch
             {
@@ -248,11 +256,13 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
         {
             return await _context.LeaveTransactions
                 .AsNoTracking()
+                .Include(t => t.Emp)
                 .Where(t => t.EmpId == empId)
                 .Select(t => new LeaveTransactionDto
                 {
                     LeaveTransactionId = t.LeaveTransactionId,
                     EmpId = t.EmpId,
+                    EmployeeName = t.Emp.UserName,
                     LeaveTypeId = t.LeaveTypeId,
                     FromDate = t.FromDate,
                     FromLeaveDayPart = t.FromLeaveDayPart,

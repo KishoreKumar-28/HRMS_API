@@ -355,21 +355,9 @@ namespace HRMS_Infrastructure.Repository.Masters
             await _context.SaveChangesAsync(ct);
         }
 
-        public async Task<IEnumerable<Shift>> GetShiftsAsync(int? shiftId = null, bool? isActive = null, CancellationToken ct = default)
-        {
-            var query = _context.Set<Shift>().AsQueryable();
+       
 
-            if (shiftId.HasValue)
-                query = query.Where(s => s.ShiftId == shiftId.Value);
-
-            if (isActive.HasValue)
-                query = query.Where(s => s.IsActive == isActive.Value);
-            query = query.OrderByDescending(c => c.CreatedAt);
-
-            return await query.ToListAsync(ct);
-        }
-
-        public async Task<Shift?> GetShiftByIdAsync(int shiftId, CancellationToken ct = default)
+        public async Task<Shift?> GetShiftByIdAsync(short shiftId, CancellationToken ct = default)
         {
             return await _context.Set<Shift>().FindAsync(new object[] { shiftId }, ct);
         }
@@ -380,18 +368,31 @@ namespace HRMS_Infrastructure.Repository.Masters
             await _context.SaveChangesAsync(ct);
             return shift;
         }
-        public async Task<IEnumerable<Shift>> GetShiftsAsync(int? shiftId, string shiftName, CancellationToken ct = default)
+        public async Task<IEnumerable<Shift>> GetShiftsAsync(
+     int? shiftId,
+     string? Name,
+     Guid companyId,
+     CancellationToken ct = default)
         {
-            var query = _context.Shifts.AsQueryable();
+            var query = _context.Shifts
+                .Include(s => s.ShiftType) // Include to fetch ShiftTypeName
+                .Include(s => s.CreatedByNavigation)
+                .Include(s => s.EditedByNavigation)
+                .AsQueryable();
+
+            // Filter by company
+            query = query.Where(s => s.CompanyId == companyId);
 
             if (shiftId.HasValue)
                 query = query.Where(s => s.ShiftId == shiftId.Value);
 
-            if (!string.IsNullOrEmpty(shiftName))
-                query = query.Where(s => s.ShiftName == shiftName);
+            // Case-insensitive search by ShiftName (partial match)
+            if (!string.IsNullOrWhiteSpace(Name))
+                query = query.Where(s => EF.Functions.ILike(s.ShiftName, $"%{Name.Trim()}%"));
 
             return await query.ToListAsync(ct);
         }
+
 
         public async Task UpdateShiftAsync(Shift shift, CancellationToken ct = default)
         {

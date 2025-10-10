@@ -296,6 +296,8 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int MaritalInfoId { get; set; }  
         public string MaritalStatus { get; set; }
         public DateTime? WeddingDate { get; set; }
+        public int UserId { get; set; }
+        public string ReasonToEdit { get; set; } = string.Empty;
     }
 
     public partial class DrivingDataDto
@@ -900,6 +902,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
     public class EmployeeFamilyUpdateDto
     {
         public int FamilyId { get; set; }
+        public int UserId { get; set; }
         public string MemberName { get; set; } = string.Empty;
         public string Relationship { get; set; } = string.Empty;
         public DateTime? DateOfBirth { get; set; }

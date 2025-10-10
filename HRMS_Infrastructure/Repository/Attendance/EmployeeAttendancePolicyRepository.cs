@@ -57,7 +57,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
         public async Task DeleteAsync(
             EmployeeAttendancePolicy entity, CancellationToken ct = default)
         {
-            _db.EmployeeAttendancePolicies.Update(entity); // soft-delete
+            _db.EmployeeAttendancePolicies.Update(entity);
             await _db.SaveChangesAsync(ct);
         }
     }

@@ -2,6 +2,7 @@
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Constants;
+using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
@@ -9,6 +10,7 @@ using HRMS_Domain.Utilities.Logging;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using SendGrid.Helpers.Errors.Model;
 using System.ComponentModel.Design;
@@ -79,12 +81,12 @@ namespace HRMS_API.Controllers.UserManagement
                 companyId ??= loggedCompanyId;
 
                 if (companyId != loggedCompanyId)
-                    return Forbid("You can only view users within your own company.");
+                    throw new InvalidOperationException("You can only view users within your own company.");
 
                 return await GetUserListAsync(companyId, branchId, userId, userName, departmentId, teamId, reportingToId, IsActive, ct);
             }
 
-            return Forbid("You do not have permission to view users.");
+             throw new InvalidOperationException("You do not have permission to view users.");
         }
 
         private async Task<IActionResult> GetUserListAsync(Guid? companyId,
@@ -123,11 +125,11 @@ namespace HRMS_API.Controllers.UserManagement
             else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
             {
                 if (dto.CompanyId != loggedCompanyId)
-                    return Forbid("You can only create users for your own company.");
+                    throw new InvalidOperationException("You can only create users for your own company.");
 
                 return await CreateUserInternalAsync(dto, ct);
             }
-            return Forbid("You do not have permission to create users.");
+            throw new InvalidOperationException("You do not have permission to create users.");
         }
 
         private async Task<IActionResult> CreateUserInternalAsync(UserInDto dto, CancellationToken ct)
@@ -167,12 +169,12 @@ namespace HRMS_API.Controllers.UserManagement
                     return NotFound($"User {dto.UserId} not found.");
 
                 if (targetUser.CompanyId != loggedCompanyId)
-                    return Forbid("You can only update users within your own company.");
+                    throw new InvalidOperationException("You can only update users within your own company.");
 
                 return await UpdateUserInternalAsync(dto, ct);
             }
 
-            return Forbid("You do not have permission to update users.");
+            throw new InvalidOperationException("You do not have permission to update users.");
 
         }
 
@@ -211,12 +213,12 @@ namespace HRMS_API.Controllers.UserManagement
                     return NotFound($"User {userId} not found.");
 
                 if (targetUser.CompanyId != loggedCompanyId)
-                    return Forbid("You can only delete users from your own company.");
+                    throw new InvalidOperationException("You can only delete users from your own company.");
 
                 return await DeleteUserInternalAsync(userId, loggedUserId, reason, ct);
             }
 
-            return Forbid("You do not have permission to delete users.");
+            throw new InvalidOperationException("You do not have permission to delete users.");
 
         }
 
@@ -262,13 +264,13 @@ namespace HRMS_API.Controllers.UserManagement
                 companyId ??= loggedCompanyId;
 
                 if (companyId != loggedCompanyId)
-                    return Forbid("You can only view users within your own company.");
+                    throw new InvalidOperationException("You can only view users within your own company.");
 
                 var result = await _userManagementService.GetUserListPagedAsync(companyId, searchText, pageNo, pageSize, ct);
                 return Ok(result);
             }
 
-            return Forbid("You do not have permission to view users.");
+            throw new InvalidOperationException("You do not have permission to view users.");
         }
         /// <summary>
         /// Gets a list of reporting-to users filtered by company, branch, and department.
@@ -302,19 +304,19 @@ namespace HRMS_API.Controllers.UserManagement
             else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ManageUsers, ct))
             {
                 if (companyId != loggedCompanyId)
-                    return Forbid("You can only view users within your own company.");
+                    throw new InvalidOperationException("You can only view users within your own company.");
 
                 return await GetReportToListAsync(companyId, branchId, departmentId, ct);
             }
             else if(await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ViewUsers, ct))
             {
                 if (companyId != loggedCompanyId)
-                    return Forbid("You can only view users within your own company.");
+                    throw new InvalidOperationException("You can only view users within your own company.");
 
                 return await GetReportToListAsync(companyId, branchId, departmentId, ct);
             }
 
-                return Forbid("You do not have permission to view users.");
+                throw new InvalidOperationException("You do not have permission to view users.");
         }
 
         private async Task<IActionResult> GetReportToListAsync(Guid companyId,int? branchId,int? departmentId,CancellationToken ct)
@@ -355,7 +357,7 @@ namespace HRMS_API.Controllers.UserManagement
                     return NotFound($"User {userId} not found.");
 
                 if (targetUser.CompanyId != loggedCompanyId)
-                    return Forbid("You can only update profile images for users in your own company.");
+                    throw new InvalidOperationException("You can only update profile images for users in your own company.");
 
                 return await UpdateUserProfileImageInternalAsync(userId, profileImageUrl, ct);
             }
@@ -370,7 +372,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return await UpdateUserProfileImageInternalAsync(userId, profileImageUrl, ct);
             }
 
-            return Forbid("You do not have permission to update profile images.");
+            throw new InvalidOperationException("You do not have permission to update profile images.");
         }
 
         private async Task<IActionResult> UpdateUserProfileImageInternalAsync(int userId, string profileImageUrl, CancellationToken ct)
@@ -403,9 +405,7 @@ namespace HRMS_API.Controllers.UserManagement
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetUserContactAndFamilyAsync(int userId, CancellationToken ct)
         {
-            try
-            {
-                var loggedUserId = _user.UserIdInt();
+              var loggedUserId = _user.UserIdInt();
                 if (loggedUserId <= 0)
                 {
                     return Unauthorized("Invalid user information in token.");
@@ -413,7 +413,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 var loggedCompanyId = _user.CompanyId();
                 if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct))
-                     await GetUserContactAndFamilyInternalAsync(userId, ct);
+                     return await GetUserContactAndFamilyInternalAsync(userId, ct);
                 else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ManageUsers, ct))
                 {
                     var targetUser = await _userManagementService.GetUserByIdAsync(userId, ct);
@@ -421,36 +421,33 @@ namespace HRMS_API.Controllers.UserManagement
                         return NotFound($"User {userId} not found.");
 
                     if (targetUser.CompanyId != loggedCompanyId)
-                        return Forbid("You can only update profile images for users in your own company.");
+                        throw new InvalidOperationException("You can only update profile images for users in your own company.");
 
-                    await GetUserContactAndFamilyInternalAsync(userId, ct);
+                    return await GetUserContactAndFamilyInternalAsync(userId, ct);
                 }
                 else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ViewUsers, ct))
                 {
                     if (userId != loggedUserId)
-                        return Forbid("You can only update profile images of your own.");
+                        throw new InvalidOperationException("You can only update profile images of your own.");
                     var targetUser = await _userManagementService.GetUserByIdAsync(userId, ct);
                     if (targetUser == null)
                         return NotFound($"User {userId} not found.");
 
-                    await GetUserContactAndFamilyInternalAsync(userId, ct);
+                    return await GetUserContactAndFamilyInternalAsync(userId, ct);
                 }
 
-                return Forbid("You do not have permission to retrieving contact and family details.");
+                throw new InvalidOperationException("You do not have permission to retrieving contact and family details.");
 
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(StatusCodes.Status500InternalServerError,
-                    $"An error occurred while retrieving contact and family details: {ex.Message}");
-            }
+            
         }
 
         private async Task<IActionResult> GetUserContactAndFamilyInternalAsync(int userId, CancellationToken ct)
         {
             var result = await _userManagementService.GetUserContactAndFamilyAsync(userId, ct);
             if (result == null)
-                return NotFound($"No contact or family details found for user with ID {userId}.");
+            {
+                return NoContent();
+            }
             return Ok(result);
         }
 
@@ -473,52 +470,210 @@ namespace HRMS_API.Controllers.UserManagement
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetUserSkillProfileAsync(int userId, CancellationToken ct)
         {
-            try
-            {
-                var result = await _userManagementService.GetUserSkillProfileAsync(userId, ct);
+            
+                var loggedUserId = _user.UserIdInt();
+                if (loggedUserId <= 0)
+                {
+                    return Unauthorized("Invalid user information in token.");
+                }
 
-                if (result == null)
-                    return NotFound($"No skill profile found for user with ID {userId}.");
+                var loggedCompanyId = _user.CompanyId();
+                if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct))
+                    return await GetUserSkillProfile(userId, ct);
+                else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ManageUsers, ct))
+                {
+                    var targetUser = await _userManagementService.GetUserByIdAsync(userId, ct);
+                    if (targetUser == null)
+                        return NotFound($"User {userId} not found.");
 
-                return Ok(result);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(StatusCodes.Status500InternalServerError,
-                    $"Error while fetching skill profile: {ex.Message}");
-            }
+                    if (targetUser.CompanyId != loggedCompanyId)
+                        throw new InvalidOperationException("You can only view user skill for users in your own company.");
+
+                    return await GetUserSkillProfile(userId, ct);
+                }
+                else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ViewUsers, ct))
+                {
+                    if (userId != loggedUserId)
+                        throw new InvalidOperationException("You can only view user skill of your own.");
+                    var targetUser = await _userManagementService.GetUserByIdAsync(userId, ct);
+                    if (targetUser == null)
+                        return NotFound($"User {userId} not found.");
+
+                    return await GetUserSkillProfile(userId, ct);
+                }
+                throw new InvalidOperationException("You do not have permission to retrieving contact and family details.");
+           
         }
+
+        private async Task<IActionResult> GetUserSkillProfile(int userId, CancellationToken ct)
+        {
+            var result = await _userManagementService.GetUserSkillProfileAsync(userId, ct);
+            //if (result == null)
+            //    return NotFound($"No skill profile found for user with ID {userId}.");
+            if (result == null)
+            {
+                return NoContent();
+            }
+            return Ok(result);
+        }
+
+
 
         [HttpGet("view-user-personal-info/{userId}")]
         public async Task<IActionResult> ViewUserInfo(int userId, CancellationToken ct)
         {
-            var result = await _userManagementService.ViewPersonalUserInfoAsync(userId, ct);
-            if (result == null)
-                return NotFound($"No user found with ID {userId}");
+            var loggedUserId = _user.UserIdInt();
+            if (loggedUserId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
 
+            var loggedCompanyId = _user.CompanyId();
+            if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct))
+                return await GetViewUserInfo(userId, ct);
+            else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ManageUsers, ct))
+            {
+                var targetUser = await _userManagementService.GetUserByIdAsync(userId, ct);
+                if (targetUser == null)
+                    return NotFound($"User {userId} not found.");
+
+                if (targetUser.CompanyId != loggedCompanyId)
+                    throw new InvalidOperationException("You can only view user personal info of users in your own company.");
+
+                return await GetViewUserInfo(userId, ct);
+            }
+            else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ViewUsers, ct))
+            {
+                if (userId != loggedUserId)
+                    throw new InvalidOperationException("You can only view user personal info of your own.");
+                var targetUser = await _userManagementService.GetUserByIdAsync(userId, ct);
+                if (targetUser == null)
+                    return NotFound($"User {userId} not found.");
+
+                return await GetViewUserInfo(userId, ct);
+            }
+            throw new InvalidOperationException("You do not have permission to retrieving personal info of users.");
+        }
+
+
+        private async Task<IActionResult> GetViewUserInfo(int userId, CancellationToken ct)
+        {
+            var result = await _userManagementService.ViewPersonalUserInfoAsync(userId, ct);
+            //if (result == null)
+            //    return NotFound($"No user found with ID {userId}");
+            if (result == null)
+            {
+                return NoContent();
+            }
             return Ok(result);
         }
 
         [HttpGet("userprofile/others")]
         public async Task<IActionResult> GetEmployeeProfile(int userId, CancellationToken ct = default)
-        {            
+        {
+            var loggedUserId = _user.UserIdInt();
+            if (loggedUserId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
+
+            var loggedCompanyId = _user.CompanyId();
+            if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct))
+                return await GetEmployeeProfileAsync(userId, ct);
+            else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ManageUsers, ct))
+            {
+                var targetUser = await _userManagementService.GetUserByIdAsync(userId, ct);
+                if (targetUser == null)
+                    return NotFound($"User {userId} not found.");
+
+                if (targetUser.CompanyId != loggedCompanyId)
+                    throw new InvalidOperationException("You can only view employee profile in your own company.");
+
+                return await GetEmployeeProfileAsync(userId, ct);
+            }
+            else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ViewUsers, ct))
+            {
+                if (userId != loggedUserId)
+                    throw new InvalidOperationException("You can only view your own employee profile.");
+                var targetUser = await _userManagementService.GetUserByIdAsync(userId, ct);
+                if (targetUser == null)
+                    return NotFound($"User {userId} not found.");
+
+                return await GetEmployeeProfileAsync(userId, ct);
+            }
+            throw new InvalidOperationException("You do not have permission to retrieving personal info of users.");
+        }
+
+        private async Task<IActionResult> GetEmployeeProfileAsync(int userId, CancellationToken ct = default)
+        {
             var profile = await _userManagementService.GetEmployeeProfileAsync(userId);
+            if (profile == null)
+            {
+                return NoContent();
+            }
             return Ok(profile);
         }
+
+
+        /// <summary>
+        /// Retrieves educational details for a specified user.
+        /// HR can view any employee’s details.
+        /// Regular users can view only their own details.
+        /// </summary>
         [HttpGet("educational-details")]
         [Authorize]
+        [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetEmployeeEducationDetails([FromQuery] int userId, CancellationToken ct)
         {
+            AppLogger.Debug("[Controller] Entering GetEmployeeEducationDetails");
+
             if (userId <= 0)
             {
+                AppLogger.Warn("[Controller] Invalid userId received.");
                 return BadRequest("Invalid userId.");
             }
 
-            var result = await _userManagementService.GetEmployeeEducationDetailsAsync(userId, ct);
-            return Ok(result);
+            var loggedInUserId = _user.UserIdInt();
+            if (loggedInUserId <= 0)
+            {
+                AppLogger.Warn("[Controller] Invalid or missing User ID in token.");
+                return Unauthorized("Invalid or missing User ID in token.");
+            }
+
+            // HR permission — can view any user's education details
+            if (await _user.HasPermissionAsync(loggedInUserId, _options.UserManagement.ManageHr, ct))
+            {
+                var result = await _userManagementService.GetEmployeeEducationDetailsAsync(userId, ct);
+                AppLogger.Info($"[Controller] HR fetched education details for UserId={userId} by LoggedInUser={loggedInUserId}");
+                AppLogger.Debug("[Controller] Exiting GetEmployeeEducationDetails");
+                return Ok(result);
+            }
+
+            //  Self-view permission — can view only own details
+            if (await _user.HasPermissionAsync(loggedInUserId, _options.UserManagement.ViewOwn, ct))
+            {
+                if (userId != loggedInUserId)
+                {
+                    AppLogger.Warn($"[Controller] Unauthorized view attempt. TokenUser={loggedInUserId}, PayloadUser={userId}");
+                    return Forbid("You are not allowed to view other users' education details.");
+                }
+
+                var result = await _userManagementService.GetEmployeeEducationDetailsAsync(userId, ct);
+                AppLogger.Info($"[Controller] User fetched own education details. UserId={userId}");
+                AppLogger.Debug("[Controller] Exiting GetEmployeeEducationDetails");
+                return Ok(result);
+            }
+
+            AppLogger.Warn($"[Controller] Forbidden view attempt by User={loggedInUserId}");
+            AppLogger.Debug("[Controller] Exiting GetEmployeeEducationDetails");
+            return Forbid("You do not have permission to view education details.");
         }
+
 
         [HttpGet("{userId:int}/portfolio")]
         public async Task<IActionResult> GetPortfolio(int userId, CancellationToken ct)
@@ -550,20 +705,20 @@ namespace HRMS_API.Controllers.UserManagement
             return Ok(dto);
         }
 
-        [HttpGet("company-Employee-Architecture-hierarchy")]
-        public async Task<IActionResult> GetCompanyHierarchy(Guid companyId, CancellationToken ct)
-        {
-            var TokenCompanyId = _user.CompanyId();
+        //[HttpGet("company-Employee-Architecture-hierarchy")]
+        //public async Task<IActionResult> GetCompanyHierarchy(Guid companyId, CancellationToken ct)
+        //{
+        //    var TokenCompanyId = _user.CompanyId();
 
-            if (companyId == Guid.Empty || companyId != TokenCompanyId)
-            {
-                AppLogger.Warn($"[Controller] Unauthorized GetWhatsNew attempt for Company={companyId}");
-                return Unauthorized("Invalid company information in token");
-            }
+        //    if (companyId == Guid.Empty || companyId != TokenCompanyId)
+        //    {
+        //        AppLogger.Warn($"[Controller] Unauthorized GetWhatsNew attempt for Company={companyId}");
+        //        return Unauthorized("Invalid company information in token");
+        //    }
 
-            var result = await _userManagementService.GetCompanyEmployeeArchitectureHierarchyAsync(companyId, ct);
-            return Ok(result);
-        }
+        //    var result = await _userManagementService.GetCompanyEmployeeArchitectureHierarchyAsync(companyId, ct);
+        //    return Ok(result);
+        //}
 
 
 

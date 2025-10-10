@@ -2,29 +2,32 @@
 using HRMS_Application.Services.Attendance;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Attendance;
-using HRMS_Domain.Utilities.JWT;
 using HRMS_Infrastructure.Repository.Attendance;
 using HRMS_Infrastructure.Repository.Audit;
-using HRMS_UnitTests.TestHelpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using System;
+using System.IO;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using Xunit;
 
 namespace HRMS_UnitTests.API.Attendance
 {
-    public class EmployeeAttendancePolicyServiceIntegrationTests
+    public sealed class EmployeeAttendancePolicyServiceIntegrationTests
     {
         private static readonly object _fileLock = new();
-        private readonly HRMSDbContext _dbContext;
-        private readonly EmployeeAttendancePolicyService _empPolicyService;
+        private readonly string _connectionString;
+        private readonly DbContextOptions<HRMSDbContext> _options;
+        private readonly EmployeeAttendancePolicyService _service;
 
         private static readonly string SolutionRoot =
             Directory.GetParent(AppContext.BaseDirectory)!.Parent!.Parent!.Parent!.FullName;
-
         private static readonly string LogDirectory =
-            Path.Combine(SolutionRoot, "TestLogs", "EmployeeAttendancePolicyService");
-
+            Path.Combine(SolutionRoot, "TestLogs", "Attendance");
         private static readonly string LogFile =
-            Path.Combine(LogDirectory, "EmpPolicyServiceTestResults.txt");
+            Path.Combine(LogDirectory, "EmployeeAttendancePolicyLifecycle.txt");
 
         public EmployeeAttendancePolicyServiceIntegrationTests()
         {
@@ -33,146 +36,95 @@ namespace HRMS_UnitTests.API.Attendance
                 .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
                 .Build();
 
-            var connectionString = config.GetConnectionString("DefaultConnection");
-
-            var options = new DbContextOptionsBuilder<HRMSDbContext>()
-                .UseNpgsql(connectionString)
+            _connectionString = config.GetConnectionString("DefaultConnection")!;
+            _options = new DbContextOptionsBuilder<HRMSDbContext>()
+                .UseNpgsql(_connectionString)
                 .Options;
 
-            _dbContext = new HRMSDbContext(options);
-
-            var repo = new EmployeeAttendancePolicyRepository(_dbContext);
-            var auditRepo = new AuditRepository(_dbContext);
-            var fakeHttpContext = new FakeHttpContextAccessor(7, "Muralitharan", "HR Manager");
-            var currentUser = new CurrentUserAccessor(fakeHttpContext, _dbContext);
-
-            _empPolicyService = new EmployeeAttendancePolicyService(repo, auditRepo, _dbContext);
+            var db = new HRMSDbContext(_options);
+            var audit = new AuditRepository(db);
+            var repo = new EmployeeAttendancePolicyRepository(db);
+            _service = new EmployeeAttendancePolicyService(repo, audit, db);
         }
 
-        private async Task LogResult(string testName, bool passed, object inputData, int httpStatusCode, string? errorMessage = null)
+        private async Task LogResult(string step, bool passed, object? data = null, string? message = null)
         {
             Directory.CreateDirectory(LogDirectory);
-
-            var status = passed ? "PASS" : "FAIL";
-            var logEntry = new System.Text.StringBuilder();
+            var logEntry = new StringBuilder();
+            logEntry.AppendLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] STEP: {step}");
+            logEntry.AppendLine($"STATUS: {(passed ? "✅ PASS" : "❌ FAIL")}");
+            if (data != null)
+                logEntry.AppendLine($"DATA: {System.Text.Json.JsonSerializer.Serialize(data)}");
+            if (!string.IsNullOrEmpty(message))
+                logEntry.AppendLine($"MESSAGE: {message}");
             logEntry.AppendLine("--------------------------------------------------");
-            logEntry.AppendLine($"Test Method : {testName}");
-            logEntry.AppendLine($"Status      : {status}");
-            logEntry.AppendLine($"Http Code   : {httpStatusCode}");
-            logEntry.AppendLine($"Timestamp   : {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
-            logEntry.AppendLine($"Input Data  : {System.Text.Json.JsonSerializer.Serialize(inputData)}");
-
-            if (!passed && !string.IsNullOrEmpty(errorMessage))
-                logEntry.AppendLine($"Error       : {errorMessage}");
-
-            logEntry.AppendLine("--------------------------------------------------");
-            logEntry.AppendLine();
 
             lock (_fileLock)
-            {
-                File.AppendAllTextAsync(LogFile, logEntry.ToString());
-            }
+                File.AppendAllText(LogFile, logEntry.ToString());
         }
 
-        // ---------------- CREATE ----------------
-        [Fact]
-        public async Task CreateEmployeePolicyAsync_ShouldPass()
+        [Fact(DisplayName = "EmployeeAttendancePolicy - Full Lifecycle (Create, Update, Get, List, Deactivate, Reactivate)")]
+        public async Task EmployeeAttendancePolicy_FullLifecycle_ShouldWork()
         {
-            var dto = new EmployeeAttendancePolicyCreateDto
+            var ct = CancellationToken.None;
+
+            // ---------- CREATE ----------
+            var createDto = new EmployeeAttendancePolicyCreateDto
             {
-                UserId = 7,
+                UserId = 4,
                 PolicyId = 1,
-                EffectiveFrom = DateOnly.FromDateTime(DateTime.Today.AddDays(new Random().Next(1, 1000))),
-                EffectiveTo = DateOnly.FromDateTime(DateTime.Today).AddMonths(3)
+                EffectiveFrom = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-1)),
+                EffectiveTo = DateOnly.FromDateTime(DateTime.UtcNow.AddMonths(1))
             };
 
-            var result = await _empPolicyService.CreateAsync(dto, 7, "assign test policy", default);
+            var created = await _service.CreateAsync(createDto, createdBy: 4, reasonText: "integration create", ct);
+            created.Should().NotBeNull();
+            created.UserId.Should().Be(createDto.UserId);
+            await LogResult("CREATE", true, created);
 
-            result.Should().NotBeNull();
-            result.UserId.Should().Be(dto.UserId);
+            // ---------- GET ----------
+            var fetched = await _service.GetAsync(created.MappingId, ct);
+            fetched.Should().NotBeNull();
+            fetched!.PolicyId.Should().Be(createDto.PolicyId);
+            await LogResult("GET", true, fetched);
 
-            await LogResult(nameof(CreateEmployeePolicyAsync_ShouldPass), true, dto, 201);
-        }
+            // ---------- LIST ----------
+            var list = await _service.ListAsync(created.UserId, true, ct);
+            list.Should().NotBeNull();
+            list.Should().Contain(x => x.MappingId == created.MappingId);
+            await LogResult("LIST", true, new { Count = list.Count });
 
-
-        // ---------------- GET ----------------
-        [Fact]
-        public async Task GetEmployeePolicyAsync_ShouldPass()
-        {
-            var existing = _dbContext.EmployeeAttendancePolicies
-                .AsNoTracking()
-                .First();
-
-            var result = await _empPolicyService.GetAsync(existing.MappingId, default);
-
-            result.Should().NotBeNull();
-            result!.MappingId.Should().Be(existing.MappingId);
-
-            await LogResult(nameof(GetEmployeePolicyAsync_ShouldPass), true, new { existing.MappingId }, 200);
-        }
-
-        // ---------------- LIST ----------------
-        [Fact]
-        public async Task ListEmployeePoliciesAsync_ShouldPass()
-        {
-            var result = await _empPolicyService.ListAsync(7, true, default);
-            result.Should().NotBeEmpty();
-
-            await LogResult(nameof(ListEmployeePoliciesAsync_ShouldPass), true, new { UserId = 7 }, 200);
-        }
-
-        // ---------------- UPDATE ----------------
-        [Fact]
-        public async Task UpdateEmployeePolicyAsync_ShouldPass()
-        {
-            var existing = _dbContext.EmployeeAttendancePolicies
-                .AsNoTracking()
-                .First();
-
-            var dto = new EmployeeAttendancePolicyUpdateDto
+            // ---------- UPDATE ----------
+            var updateDto = new EmployeeAttendancePolicyUpdateDto
             {
-                PolicyId = existing.PolicyId,
-                EffectiveFrom = existing.EffectiveFrom,
-                EffectiveTo = DateOnly.FromDateTime(DateTime.Today).AddMonths(6),
+                PolicyId = 2,
+                EffectiveFrom = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-2)),
+                EffectiveTo = DateOnly.FromDateTime(DateTime.UtcNow.AddMonths(2)),
                 IsActive = true
             };
 
-            var result = await _empPolicyService.UpdateAsync(existing.MappingId, dto, 7, "update test", default);
+            var updated = await _service.UpdateAsync(created.MappingId, updateDto, editedBy: 4, reasonText: "integration update", ct);
+            updated.Should().NotBeNull();
+            updated.PolicyId.Should().Be(updateDto.PolicyId);
+            await LogResult("UPDATE", true, updated);
 
-            result.EffectiveTo.Should().Be(dto.EffectiveTo);
-            await LogResult(nameof(UpdateEmployeePolicyAsync_ShouldPass), true, dto, 200);
-        }
+            // ---------- DEACTIVATE ----------
+            await _service.ActivateAsync(created.MappingId, active: false, editedBy: 4, reasonText: "integration deactivate", ct);
+            var listAfterDeactivate = await _service.ListAsync(created.UserId, false, ct);
+            listAfterDeactivate.Should().Contain(x => x.MappingId == created.MappingId);
+            await LogResult("DEACTIVATE", true, new { Count = listAfterDeactivate.Count });
 
-        // ---------------- ACTIVATE ----------------
-        [Fact]
-        public async Task ActivateEmployeePolicyAsync_ShouldPass()
-        {
-            var existing = _dbContext.EmployeeAttendancePolicies
-                .AsNoTracking()
-                .First();
+            // ---------- REACTIVATE ----------
+            await _service.ActivateAsync(created.MappingId, active: true, editedBy: 4, reasonText: "integration reactivate", ct);
+            var listAfterReactivate = await _service.ListAsync(created.UserId, true, ct);
+            listAfterReactivate.Should().Contain(x => x.MappingId == created.MappingId);
+            await LogResult("REACTIVATE", true, new { Count = listAfterReactivate.Count });
 
-            await _empPolicyService.ActivateAsync(existing.MappingId, true, 7, "activate test", default);
-
-            var reloaded = await _empPolicyService.GetAsync(existing.MappingId, default);
-            reloaded!.IsActive.Should().BeTrue();
-
-            await LogResult(nameof(ActivateEmployeePolicyAsync_ShouldPass), true, new { existing.MappingId }, 200);
-        }
-
-        // ---------------- DELETE ----------------
-        [Fact]
-        public async Task DeleteEmployeePolicyAsync_ShouldPass()
-        {
-            var existing = _dbContext.EmployeeAttendancePolicies
-                .AsNoTracking()
-                .First();
-
-            await _empPolicyService.DeleteAsync(existing.MappingId, 7, "delete test", default);
-
-            var reloaded = await _empPolicyService.GetAsync(existing.MappingId, default);
-            reloaded!.IsActive.Should().BeFalse();
-
-            await LogResult(nameof(DeleteEmployeePolicyAsync_ShouldPass), true, new { existing.MappingId }, 200);
+            // ---------- CLEANUP ----------
+            await _service.DeleteAsync(created.MappingId, editedBy: 4, reasonText: "integration cleanup", ct);
+            var listAfterCleanup = await _service.ListAsync(created.UserId, false, ct);
+            listAfterCleanup.Should().Contain(x => x.MappingId == created.MappingId);
+            await LogResult("CLEANUP", true, new { Count = listAfterCleanup.Count });
         }
     }
 }

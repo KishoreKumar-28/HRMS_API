@@ -1,4 +1,4 @@
-﻿/*using FluentAssertions;
+﻿using FluentAssertions;
 using HRMS_Application.Services.Attendance;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Attendance;
@@ -26,7 +26,7 @@ namespace HRMS_UnitTests.API.Attendance
             Directory.GetParent(AppContext.BaseDirectory)!.Parent!.Parent!.Parent!.FullName;
 
         private static readonly string LogDirectory =
-            Path.Combine(SolutionRoot, "TestLogs", "AttendanceDeviceService");
+            Path.Combine(SolutionRoot, "TestLogs", "Attendance");
 
         private static readonly string LogFile =
             Path.Combine(LogDirectory, "DeviceServiceLifecycleResults.txt");
@@ -43,17 +43,13 @@ namespace HRMS_UnitTests.API.Attendance
                 .UseNpgsql(_connectionString)
                 .Options;
 
-            // Initialize one-time service context
             var dbContext = new HRMSDbContext(_options);
             var auditRepo = new AuditRepository(dbContext);
             var repo = new AttendanceDeviceRepository(dbContext, auditRepo);
             _deviceService = new AttendanceDeviceService(repo);
         }
 
-        private HRMSDbContext CreateNewContext()
-        {
-            return new HRMSDbContext(_options);
-        }
+        private HRMSDbContext CreateNewContext() => new HRMSDbContext(_options);
 
         private async Task LogResult(string step, bool passed, object? data = null, string? message = null)
         {
@@ -70,18 +66,19 @@ namespace HRMS_UnitTests.API.Attendance
 
             lock (_fileLock)
             {
-                File.AppendAllTextAsync(LogFile, logEntry.ToString());
+                File.AppendAllText(LogFile, logEntry.ToString());
             }
         }
 
-        [Fact(DisplayName = "Full Device Lifecycle - Create, Update, Get, List, Delete, Activate")]
-        public async Task AttendanceDevice_FullLifecycle_ShouldWorkWithoutAffectingExistingData()
+        [Fact(DisplayName = "Full Device Lifecycle - Create, Update, Get, List, Deactivate, Reactivate")]
+        public async Task AttendanceDevice_FullLifecycle_ShouldWork_Correctly()
         {
             // ---------- STEP 1: CREATE ----------
-            var createDto = new AttendanceDeviceCreateDto($"Device_{Guid.NewGuid():N}", 1, true);
-            var created = await _deviceService.CreateAsync(createDto, 4, "integration create test", default);
+            var createDto = new AttendanceDeviceCreateDto($"Device_{Guid.NewGuid():N}", 1);
+            var created = await _deviceService.CreateAsync(createDto, createdBy: 4, reason: "integration create test");
 
             created.Should().NotBeNull();
+            created.DeviceName.Should().Be(createDto.DeviceName);
             await LogResult("CREATE", true, created);
 
             using (var verifyCtx = CreateNewContext())
@@ -91,13 +88,15 @@ namespace HRMS_UnitTests.API.Attendance
                     .FirstOrDefaultAsync(x => x.DeviceId == created.DeviceId);
                 dbCreated.Should().NotBeNull();
                 dbCreated!.DeviceName.Should().Be(createDto.DeviceName);
+                dbCreated.IsActive.Should().BeTrue();
             }
 
             // ---------- STEP 2: UPDATE ----------
-            var updateDto = new AttendanceDeviceUpdateDto($"Updated_{Guid.NewGuid():N}", 1, true);
-            var updated = await _deviceService.UpdateAsync(created.DeviceId, updateDto, 4, "integration update test", default);
+            var updateDto = new AttendanceDeviceUpdateDto($"Updated_{Guid.NewGuid():N}", 1);
+            var updated = await _deviceService.UpdateAsync(created.DeviceId, updateDto, editedBy: 4, reason: "integration update test");
 
             updated.Should().NotBeNull();
+            updated.DeviceId.Should().Be(created.DeviceId);
             updated.DeviceName.Should().Be(updateDto.DeviceName);
             await LogResult("UPDATE", true, updated);
 
@@ -111,55 +110,56 @@ namespace HRMS_UnitTests.API.Attendance
             }
 
             // ---------- STEP 3: GET ----------
-            var fetched = await _deviceService.GetAsync(created.DeviceId, default);
+            var fetched = await _deviceService.GetAsync(created.DeviceId);
             fetched.Should().NotBeNull();
             fetched!.DeviceId.Should().Be(created.DeviceId);
             fetched.DeviceName.Should().Be(updateDto.DeviceName);
             await LogResult("GET", true, fetched);
 
             // ---------- STEP 4: LIST ----------
-            var allDevices = await _deviceService.ListAsync(null, null, default);
-            allDevices.Should().Contain(x => x.DeviceId == created.DeviceId);
-            await LogResult("LIST", true, new { Count = allDevices.Count, ContainsCreated = true });
+            var pagedDevices = await _deviceService.ListAsync(isActive: null, q: null, page: 1, pageSize: 100);
+            pagedDevices.Should().NotBeNull();
+            pagedDevices.Items.Should().NotBeEmpty();
+            pagedDevices.Items.Should().Contain(x => x.DeviceId == created.DeviceId);
+            await LogResult("LIST", true, new { Count = pagedDevices.Items.Count, ContainsCreated = true });
 
-            // ---------- STEP 5: DELETE ----------
-            await _deviceService.DeleteAsync(created.DeviceId, 4, "integration delete test", default);
+            // ---------- STEP 5: DEACTIVATE (Soft Delete) ----------
+            await _deviceService.ActivateAsync(created.DeviceId, active: false, editedBy: 4, reason: "integration deactivate test");
 
             using (var verifyCtx = CreateNewContext())
             {
-                var deletedEntity = await verifyCtx.AttendanceDevices
+                var deactivated = await verifyCtx.AttendanceDevices
                     .AsNoTracking()
                     .FirstOrDefaultAsync(x => x.DeviceId == created.DeviceId);
-                deletedEntity.Should().NotBeNull();
-                deletedEntity!.IsActive.Should().BeFalse();
-                await LogResult("DELETE", true, new { created.DeviceId, deletedEntity.IsActive });
+                deactivated.Should().NotBeNull();
+                deactivated!.IsActive.Should().BeFalse();
+                await LogResult("DEACTIVATE", true, new { deactivated.DeviceId, deactivated.IsActive });
             }
 
-            // ---------- STEP 6: ACTIVATE ----------
-            await _deviceService.ActivateAsync(created.DeviceId, true, 4, "integration activate test", default);
+            // ---------- STEP 6: REACTIVATE ----------
+            await _deviceService.ActivateAsync(created.DeviceId, active: true, editedBy: 4, reason: "integration reactivate test");
 
             using (var verifyCtx = CreateNewContext())
             {
-                var reactivatedEntity = await verifyCtx.AttendanceDevices
+                var reactivated = await verifyCtx.AttendanceDevices
                     .AsNoTracking()
                     .FirstOrDefaultAsync(x => x.DeviceId == created.DeviceId);
-                reactivatedEntity.Should().NotBeNull();
-                reactivatedEntity!.IsActive.Should().BeTrue();
-                await LogResult("ACTIVATE", true, new { reactivatedEntity.DeviceId, reactivatedEntity.IsActive });
+                reactivated.Should().NotBeNull();
+                reactivated!.IsActive.Should().BeTrue();
+                await LogResult("REACTIVATE", true, new { reactivated.DeviceId, reactivated.IsActive });
             }
 
             // ---------- CLEANUP ----------
-            await _deviceService.ActivateAsync(created.DeviceId, false, 4, "integration deactivate cleanup", default);
+            await _deviceService.ActivateAsync(created.DeviceId, active: false, editedBy: 4, reason: "integration cleanup test");
 
             using (var verifyCtx = CreateNewContext())
             {
-                var finalEntity = await verifyCtx.AttendanceDevices
+                var final = await verifyCtx.AttendanceDevices
                     .AsNoTracking()
                     .FirstOrDefaultAsync(x => x.DeviceId == created.DeviceId);
-                finalEntity!.IsActive.Should().BeFalse();
-                await LogResult("CLEANUP", true, new { finalEntity.DeviceId, finalEntity.IsActive });
+                final!.IsActive.Should().BeFalse();
+                await LogResult("CLEANUP", true, new { final.DeviceId, final.IsActive });
             }
         }
     }
 }
-*/

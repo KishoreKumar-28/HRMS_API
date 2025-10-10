@@ -65,11 +65,17 @@ namespace HRMS_API.Controllers.UserManagement
             {
                 return Unauthorized("Invalid user information in token.");
             }
+            if(dto== null)
+                return BadRequest("Invalid personal data.");
             var loggedCompanyId = _user.CompanyId();
 
             if (await _permissionValidator.IsSuperAdmin(userId, ct))
             {
-                return Forbid("Super admin no need to create user personal data.");
+                if(dto.UserId <= 0)
+                    return BadRequest("Invalid user ID in personal data.");
+                if(dto.UserId!=userId)
+                    throw new InvalidOperationException("You do not have permission to create personal data of users.");
+                return await CreatePersonalDataAsync(dto, ct);
             }
             else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
             {
@@ -78,19 +84,19 @@ namespace HRMS_API.Controllers.UserManagement
                     return NotFound($"User {dto.UserId} not found.");
                 
                 if (targetUser.CompanyId != loggedCompanyId)
-                    return Forbid("You can only create personal data of users for your own company.");
+                    throw new InvalidOperationException("You can only create personal data of users for your own company.");
 
                 return await CreatePersonalDataAsync(dto, ct);
             }
-            return Forbid("You do not have permission to create personal data of users.");
+            throw new InvalidOperationException("You do not have permission to create personal data of users.");
         }
 
         private async Task<IActionResult> CreatePersonalDataAsync(PersonalDatumInDto dto, CancellationToken ct)
         {
             var result = await _personalDataService.CreatePersonalDataAsync(dto, ct);
             return result
-                ? StatusCode(StatusCodes.Status201Created, "User created successfully.")
-                : StatusCode(StatusCodes.Status500InternalServerError, "User creation failed.");
+                ? StatusCode(StatusCodes.Status201Created, "User  personal data created successfully.")
+                : StatusCode(StatusCodes.Status500InternalServerError, "User personal data creation failed.");
         }
 
         /// <summary>
@@ -105,36 +111,49 @@ namespace HRMS_API.Controllers.UserManagement
         public async Task<IActionResult> UpdatePersonalData([FromBody] PersonalDatumInDto dto, CancellationToken ct)
         {
             var userId = _user.UserIdInt();
-            if (userId <= 0)
-            {
+            if (userId <= 0)           
                 return Unauthorized("Invalid user information in token.");
-            }
+            if (dto == null)
+                return BadRequest("Invalid personal data.");
+
             var loggedCompanyId = _user.CompanyId();
 
             if (await _permissionValidator.IsSuperAdmin(userId, ct))
             {
-                return Forbid("Super admin no need to update user personal data.");
+                if (dto.UserId <= 0)
+                    return BadRequest("Invalid user ID in personal data.");
+                if (dto.UserId != userId)
+                    throw new InvalidOperationException("Super admin no need to update user personal data.");
+                return await UpdatePersonalDataAsync(dto, ct);
+              
             }
             else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
             {
+                var targetData = await _personalDataService.GetPersonalDataListAsync(null, dto.PersonalId, true, ct);
+                var targetDto = targetData?.FirstOrDefault();
+
+                if (targetDto == null)
+                    return NotFound($"Personal data {dto.PersonalId} not found.");
                 var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
                 if (targetUser == null)
                     return NotFound($"User {dto.UserId} not found.");
+                if (targetDto == null || targetDto.UserId != dto.UserId)
+                    throw new InvalidOperationException("personal data does not belong to the specified user.");
 
                 if (targetUser.CompanyId != loggedCompanyId)
-                    return Forbid("You can only update personal data of users for your own company.");
+                    throw new InvalidOperationException("You can only update personal data of users for your own company.");
 
                 return await UpdatePersonalDataAsync(dto, ct);
             }
-            return Forbid("You do not have permission to update personal data of users.");
+            throw new InvalidOperationException("You do not have permission to update personal data of users.");
         }
 
         private async Task<IActionResult> UpdatePersonalDataAsync(PersonalDatumInDto dto, CancellationToken ct)
         {
             var result = await _personalDataService.UpdatePersonalDataAsync(dto, ct);
             return result
-                ? StatusCode(StatusCodes.Status201Created, "User created successfully.")
-                : StatusCode(StatusCodes.Status500InternalServerError, "User creation failed.");
+                ? StatusCode(StatusCodes.Status201Created, "User personal data updated successfully.")
+                : StatusCode(StatusCodes.Status500InternalServerError, "User  personal data update failed.");
         }
 
         /// <summary>
@@ -162,8 +181,16 @@ namespace HRMS_API.Controllers.UserManagement
 
             if (await _permissionValidator.IsSuperAdmin(userId, ct))
             {
-               // return await DeletePersonalDataAsync(personalId, userId, reason, ct);
-                return Forbid("Super admin no need to delete user personal data.");
+                var targetPersonalData = await _personalDataService.GetPersonalDataListAsync(null, personalId, true, ct);
+                if (targetPersonalData == null || !targetPersonalData.Any())
+                    return NotFound($"Personal data {personalId} not found.");
+                var dto = targetPersonalData.First();
+                if (dto.UserId <= 0)
+                    return BadRequest("Invalid user ID in personal data.");
+                if (dto.UserId != userId)
+                    throw new InvalidOperationException("Super admin no need to delete user personal data.");
+                return await DeletePersonalDataAsync(personalId, userId, reason, ct);
+                
             }
             else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
             {
@@ -176,11 +203,11 @@ namespace HRMS_API.Controllers.UserManagement
                     return NotFound($"User {dto.UserId} not found.");
 
                 if (targetUser.CompanyId != loggedCompanyId)
-                    return Forbid("You can only delete personal data of users for your own company.");
+                    throw new InvalidOperationException("You can only delete personal data of users for your own company.");
 
                 return await DeletePersonalDataAsync(personalId, userId, reason, ct);
             }
-            return Forbid("You do not have permission to delete personal data of users.");
+            throw new InvalidOperationException("You do not have permission to delete personal data of users.");
 
         }
 
@@ -250,7 +277,7 @@ namespace HRMS_API.Controllers.UserManagement
                         return NotFound($"User {dto.UserId} not found.");
 
                     if (targetUser.CompanyId != loggedCompanyId)
-                        return Forbid("You can only view personal data of users in your own company.");
+                        throw new InvalidOperationException("You can only view personal data of users in your own company.");
                     
                    
                 }
@@ -291,7 +318,7 @@ namespace HRMS_API.Controllers.UserManagement
                     ? NotFound("No personal data found for your account.")
                     : Ok(result);
             }
-            return Forbid("You do not have permission to view personal data of users.");
+            throw new InvalidOperationException("You do not have permission to view personal data of users.");
 
         }
 
@@ -312,8 +339,8 @@ namespace HRMS_API.Controllers.UserManagement
                     pageSize,
                     ct);
 
-            if (result == null || !result.Items.Any())
-                return NotFound("No personal data found matching criteria.");
+            //if (result == null || !result.Items.Any())
+            //    return NotFound("No personal data found matching criteria.");
 
             return Ok(result);
         }

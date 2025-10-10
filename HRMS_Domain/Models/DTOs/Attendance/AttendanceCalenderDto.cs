@@ -81,5 +81,18 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         TimeOnly? CheckIn,
         TimeOnly? CheckOut,
         string Status);
-
+    public sealed record LateEarlyReportDto(
+        int UserId,
+        string EmployeeCode,
+        string EmployeeName,
+        DateOnly AttendanceDate,
+        TimeOnly? CheckInTime,
+        TimeOnly? CheckOutTime,
+        decimal WorkingHours,
+        string AttendanceStatus,
+        bool IsLate,
+        bool IsEarly,
+        string? LateBy,
+        string? LeftEarlyBy
+    );
 }

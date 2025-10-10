@@ -9,5 +9,6 @@
         public int PageSize { get; set; } = 12;
         public string? SortOrder { get; set; } = "desc"; // "asc" or "desc"
         public string? SortBy { get; set; } = "CreatedAt"; // e.g., "CreatedAt"
+        public string? SearchTerm { get; set; } = null;
     }
 }

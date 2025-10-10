@@ -82,7 +82,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
         public IQueryable<LanguageDatum> GetLanguageDataQueryable(
     string? searchText,
     int? userId,
-    int? languageId,
+    int? languageDataId,
     bool? isActive)
         {
             var query = _dbContext.LanguageData
@@ -97,8 +97,8 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             if (userId.HasValue)
                 query = query.Where(l => l.UserId == userId.Value);
 
-            if (languageId.HasValue)
-                query = query.Where(l => l.LanguageId == languageId.Value);
+            if (languageDataId.HasValue)
+                query = query.Where(l => l.LanguageDataId == languageDataId.Value);
 
             if (isActive.HasValue)
                 query = query.Where(l => l.IsActive == isActive.Value);
@@ -122,7 +122,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
         public async Task<bool> ExistsAsync(int UserId,int LanguageId, CancellationToken ct)
         {
             return await _dbContext.LanguageData.AnyAsync(u =>
-                u.UserId == UserId && u.LanguageId == LanguageId && u.IsActive==true , ct);
+                          u.UserId == UserId && u.LanguageId == LanguageId && u.IsActive == true, ct);
         }
 
         

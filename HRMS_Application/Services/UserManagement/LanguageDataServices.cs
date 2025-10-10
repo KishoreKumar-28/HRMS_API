@@ -174,18 +174,23 @@ namespace HRMS_Application.Services.UserManagement
             var entity = await _languageDataRepo.GetByIdAsync(dto.LanguageDataId, ct);
             if (entity == null) throw new KeyNotFoundException($"Language record {dto.LanguageDataId} not found.");
 
-            if (await _languageDataRepo.ExistsAsync(entity.UserId, dto.LanguageId, ct))
+            if(entity.LanguageId != dto.LanguageId)
             {
-                throw new InvalidOperationException("Language data for this language already exists for the user.");
+                if (await _languageDataRepo.ExistsAsync(dto.UserId, dto.LanguageId, ct))
+                {
+                    throw new InvalidOperationException("Language data for this language already exists for the user.");
+                }
             }
 
             // var oldSnapshot = JsonSerializer.Serialize(entity);
             var oldSnapshot = JsonSerializer.Serialize(ToAuditObject(entity));
+            var pendingStatus = await _statusRepository.GetStatusByAction("Pending", ct);
+            dto.StatusId = pendingStatus?.StatusId ?? throw new Exception("Pending status not found in the system.");
             entity.LanguageId = dto.LanguageId;
             entity.Read = dto.Read;
             entity.Write = dto.Write;
             entity.Speak = dto.Speak;
-           
+            entity.StatusId = dto.StatusId;
             entity.EditedBy = loggedInUserId;
             entity.EditedAt = DateTime.UtcNow;
 
@@ -356,7 +361,7 @@ namespace HRMS_Application.Services.UserManagement
 
             await _languageDataRepo.UpdateAsync(entity, ct);
 
-            // 🔹 6. Audit log
+           
             var auditMessage = $"LanguageData status changed from {oldStatusId?.ToString() ?? "null"} to {statusId}";
             var auditId = await _auditRepository.AddAsync(
                 nameof(LanguageDatum),
@@ -367,7 +372,7 @@ namespace HRMS_Application.Services.UserManagement
                 userId,
                 ct);
 
-            // 🔹 7. Save ReasonId with audit reference
+          
             entity.ReasonId = auditId;
             await _languageDataRepo.UpdateAsync(entity, ct);
 

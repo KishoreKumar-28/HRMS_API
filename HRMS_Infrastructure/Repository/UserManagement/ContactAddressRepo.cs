@@ -13,17 +13,21 @@ public class ContactAddressRepo : IContactAddress
     public ContactAddressRepo(HRMSDbContext dbContext) => _dbContext = dbContext;
 
     public async Task<(IEnumerable<ContactAddress> ContactAddresses, int TotalCount)> GetContactAddressListAsync(
+     int loggedInUserId,
      int? userId = null,
      int? addressId = null,
      bool? isActive = null,
+     string? searchText = null,
      int pageNo = 1,
      int pageSize = 10,
+     Guid? companyId = null,
+     short? branchId = null,
      CancellationToken ct = default)
     {
         var query = _dbContext.ContactAddresses
             .Include(ca => ca.CreatedByNavigation)
             .Include(ca => ca.EditedByNavigation)
-            .Include(ca=>ca.City)
+            .Include(ca => ca.City)
             .Include(ca => ca.Country)
             .Include(ca => ca.State)
             .Include(ca => ca.User)
@@ -31,6 +35,12 @@ public class ContactAddressRepo : IContactAddress
             .Include(ca => ca.PermanentCountry)
             .Include(ca => ca.PermanentState)
             .AsQueryable();
+
+        if (companyId.HasValue)
+            query = query.Where(ca => ca.User.CompanyId == companyId.Value);
+
+        if (branchId.HasValue)
+            query = query.Where(ca => ca.User.BranchId == branchId.Value);
 
         if (userId.HasValue)
             query = query.Where(ca => ca.UserId == userId.Value);
@@ -41,16 +51,22 @@ public class ContactAddressRepo : IContactAddress
         if (isActive.HasValue)
             query = query.Where(ca => ca.IsActive == isActive.Value);
 
+        if (!string.IsNullOrWhiteSpace(searchText))
+            query = query.Where(ca =>
+                ca.Address.ToLower().Contains(searchText.ToLower()) ||
+                (ca.City != null && ca.City.CityName.ToLower().Contains(searchText.ToLower())));
+
         var totalCount = await query.CountAsync(ct);
 
         var addresses = await query
-            .OrderBy(ca => ca.AddressId) 
+            .OrderByDescending(ca => ca.CreatedAt)
             .Skip((pageNo - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync(ct);
 
         return (addresses, totalCount);
     }
+
     public async Task<bool> IsActiveUserExists(int userId, CancellationToken cancellationToken = default)
     {
         return await _dbContext.Users
