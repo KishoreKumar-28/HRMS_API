@@ -12,7 +12,7 @@ namespace HRMS_Application.Interfaces.HolidayService
         // HR use
         Task AddHoliday(HolidaysDto dto, int userId, CancellationToken ct = default);
         Task UpdateHoliday(HolidaysDto dto, int userId, CancellationToken ct = default);
-        Task<IEnumerable<HolidaysGetDto>> GetHolidays(Guid companyId, short branchId, string? holidayTypeFilter = null, int? year = null, CancellationToken ct = default);
+        Task<IEnumerable<HolidaysGetDto>> GetHolidays(Guid companyId, short branchId, string? holidayTypeFilter = null, int? year = null, string? fromDate = null, string? toDate = null, CancellationToken ct = default);
         Task DeleteHolidays(short holidayId, int userId, Guid companyId, short branchId, CancellationToken ct = default);
         Task<IEnumerable<HolidaysGetDto>> GetUpcomingHolidaysAsync(
             Guid companyId,

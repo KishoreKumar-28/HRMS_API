@@ -65,7 +65,7 @@ namespace HRMS_API.Controllers.CertificationCourseController
                 return StatusCode(StatusCodes.Status201Created);
             }
 
-            if (await _user.HasPermissionAsync(tokenUserId, _options.UserManagement.ManageHr))
+            else if (await _user.HasPermissionAsync(tokenUserId, _options.UserManagement.ManageHr))
             {
                 await _service.AddCertificationCourse(dto, tokenUserId);
             }
@@ -166,6 +166,7 @@ namespace HRMS_API.Controllers.CertificationCourseController
 
             if (branchId <= 0)
                 return BadRequest("Branch ID is missing or invalid.");
+            
 
             if (await _user.HasPermissionAsync(CallerUserId, _options.UserManagement.ManageHr , cancellationToken))
             {             
@@ -209,13 +210,12 @@ namespace HRMS_API.Controllers.CertificationCourseController
             {
                 return Unauthorized("Invalid user information in token.");
             }
-
+            
             if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
             {
                 await _service.DeleteCertificationCourse(courseId, userId, reasonText);
             }
-
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, cancellationToken))
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, cancellationToken))
             {
                 await _service.DeleteCertificationCourse(courseId, userId, reasonText);
             }
