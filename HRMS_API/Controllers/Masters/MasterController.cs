@@ -1090,10 +1090,6 @@ namespace HRMS_API.Controllers.Masters
             return NoContent();
         }
 
-
-        /// <summary>
-        /// Get shifts, optionally filterable by ShiftId or IsActive, with paging support
-        /// </summary>
         [Authorize]
         [HttpGet("Shifts")]
         [EnableRateLimiting(PolicyNames.SlidingPerIp)]
@@ -1102,26 +1098,35 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetShiftList(
-            CancellationToken ct,
-            [FromQuery] int? shiftId = null,
-            [FromQuery] bool? isActive = null,
-            [FromQuery] int? pageNo = null,
-            [FromQuery] int? pageSize = null)
+      CancellationToken ct,
+      [FromQuery] int? shiftId = null,
+      [FromQuery] bool? isActive = null,
+      [FromQuery] int? pageNo = null,
+      [FromQuery] int? pageSize = null)
         {
+            // Validate shiftId
             if (shiftId.HasValue && shiftId <= 0)
                 return BadRequest("shiftId must be greater than zero.");
 
+            // Validate user ID
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            AppLogger.Info($"Fetching shifts for UserId={loggedInUserId}, shiftId={shiftId}, isActive={isActive}, PageNo={pageNo}, PageSize={pageSize}");
+            // Get companyId from user context
+            var companyId = _user.CompanyId();
+            if (companyId == Guid.Empty)
+                return Unauthorized("Invalid or missing Company ID in token.");
 
+            AppLogger.Info($"Fetching shifts for UserId={loggedInUserId}, CompanyId={companyId}, ShiftId={shiftId}, IsActive={isActive}, PageNo={pageNo}, PageSize={pageSize}");
+
+            // Call service
             PagedResult<ShiftDto> result;
 
+            // Optional: restrict Basic Users to only active shifts
             if (_user.Roles.Contains("Basic User"))
-                result = await _masterService.GetShiftsAsync(null, true, pageNo, pageSize, ct);
+                result = await _masterService.GetShiftsAsync(companyId, null, true, pageNo, pageSize, ct);
             else
-                result = await _masterService.GetShiftsAsync(shiftId, isActive, pageNo, pageSize, ct);
+                result = await _masterService.GetShiftsAsync(companyId, shiftId, isActive, pageNo, pageSize, ct);
 
             if (!result.Items.Any())
                 AppLogger.Warn("No shifts found for the given criteria.");
@@ -1129,16 +1134,12 @@ namespace HRMS_API.Controllers.Masters
             return Ok(result);
         }
 
+
         /// <summary>
         /// Create a new shift
         /// </summary>
         [HttpPost("Shifts")]
         [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(StatusCodes.Status403Forbidden)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> CreateShiftAsync([FromBody] ShiftInDto dto, CancellationToken ct)
         {
             if (dto == null)
@@ -1147,13 +1148,21 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userIdFromToken))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            AppLogger.Info($"Creating shift for UserId={userIdFromToken}: {dto.ShiftName}");
+            // Get companyId from user context
+            var companyId = _user.CompanyId();
+            if (companyId == Guid.Empty)
+                return Unauthorized("Invalid or missing Company ID in token.");
 
-            var result = await _masterService.CreateShiftAsync(dto, userIdFromToken, ct);
+            AppLogger.Info($"Creating shift for UserId={userIdFromToken}, CompanyId={companyId}: {dto.ShiftName}");
+
+            // Call service with userId and companyId (companyId is not passed in DTO)
+            var result = await _masterService.CreateShiftAsync(dto, userIdFromToken, companyId, ct);
+
             return result
                 ? Ok("Shift record created successfully.")
                 : StatusCode(StatusCodes.Status500InternalServerError, "Creation failed.");
         }
+
 
         /// <summary>
         /// Update an existing shift

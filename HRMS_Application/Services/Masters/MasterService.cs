@@ -2,6 +2,7 @@
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Masters;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Domain.Utilities.Validation;
@@ -24,13 +25,14 @@ namespace HRMS_Application.Services.Masters
     public class MasterService : IMasterService
     {
         private readonly IMasterRepo _masterRepository;
-      
+        private readonly CurrentUserAccessor _user;
         private readonly IAuditRepository _auditRepository;
-        public MasterService(IMasterRepo roleRepository, HRMSDbContext context, IAuditRepository auditRepository )
+        public MasterService(IMasterRepo roleRepository, HRMSDbContext context, IAuditRepository auditRepository , CurrentUserAccessor user)
         {
             _masterRepository = roleRepository;
          
             _auditRepository = auditRepository;
+            _user = user;
         }
 
         public async Task<PagedResult<RoleDto>> GetRolesAsync(
@@ -1825,30 +1827,23 @@ public async Task AddTeamAsync(Guid companyId, string teamName, int userId, Canc
 
 
         public async Task<PagedResult<ShiftDto>> GetShiftsAsync(
+             Guid companyId,
      int? shiftId = null,
      bool? isActive = null,
      int? pageNo = null,
      int? pageSize = null,
+    
      CancellationToken ct = default)
         {
-            AppLogger.Info($"[Service] Fetching Shifts. ShiftId={shiftId}, IsActive={isActive}, PageNo={pageNo}, PageSize={pageSize}");
+            AppLogger.Info($"[Service] Fetching Shifts. ShiftId={shiftId}, IsActive={isActive}, CompanyId={companyId}, PageNo={pageNo}, PageSize={pageSize}");
 
-            var shifts = await _masterRepository.GetShiftsAsync(shiftId, isActive, ct);
+            var shifts = await _masterRepository.GetShiftsAsync(shiftId, null, companyId, ct); 
 
-            var reasonIds = shifts
-                .Where(s => s.ReasonId.HasValue)
-                .Select(s => s.ReasonId!.Value)
-                .Distinct()
-                .ToList();
+            // Optional: filter by isActive
+            if (isActive.HasValue)
+                shifts = shifts.Where(s => s.IsActive == isActive.Value);
 
-            var reasons = reasonIds.Any()
-                ? await _auditRepository.GetAuditLogs(reasonIds, ct)
-                : new List<AuditLog>();
-
-            var reasonDict = reasons
-                .DistinctBy(r => r.AuditId)
-                .ToDictionary(r => r.AuditId, r => r.AuditInfo);
-
+            // Map to DTO
             var shiftDtos = shifts.Select(s => new ShiftDto
             {
                 ShiftId = s.ShiftId,
@@ -1864,29 +1859,22 @@ public async Task AddTeamAsync(Guid companyId, string teamName, int userId, Canc
                 MinHours = s.MinHours,
                 MaxHours = s.MaxHours,
                 IsActive = s.IsActive,
-
                 CreatedBy = s.CreatedBy,
                 CreatedByName = s.CreatedByNavigation?.UserName,
-
                 EditedBy = s.EditedBy,
                 EditedByName = s.EditedByNavigation?.UserName,
-
                 CreatedAt = s.CreatedAt,
                 EditedAt = s.EditedAt,
-
                 ReasonId = s.ReasonId
             });
 
             int totalCount = shiftDtos.Count();
 
-          
+            // Pagination
             if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
             {
-                var pagedItems = shiftDtos
-                    .Skip((pageNo.Value - 1) * pageSize.Value)
-                    .Take(pageSize.Value);
-
-                AppLogger.Info($"[Service] Retrieved {pagedItems.Count()} Shifts out of {totalCount} total");
+                var pagedItems = shiftDtos.Skip((pageNo.Value - 1) * pageSize.Value)
+                                          .Take(pageSize.Value);
 
                 return new PagedResult<ShiftDto>
                 {
@@ -1896,9 +1884,6 @@ public async Task AddTeamAsync(Guid companyId, string teamName, int userId, Canc
                     PageSize = pageSize.Value
                 };
             }
-
-          
-            AppLogger.Info($"[Service] Retrieved all {totalCount} Shifts without pagination");
 
             return new PagedResult<ShiftDto>
             {
@@ -1910,69 +1895,76 @@ public async Task AddTeamAsync(Guid companyId, string teamName, int userId, Canc
         }
 
 
-  
-public async Task<bool> CreateShiftAsync(ShiftInDto dto, int userId, CancellationToken ct = default)
-    {
-        Guard.NotNull(dto, nameof(dto));
-        Guard.Positive(userId, nameof(userId));
 
-        // Normalize shift name
-        var normalizedShiftName = Regex.Replace(dto.ShiftName.Trim(), @"\s+", " ");
+        public async Task<bool> CreateShiftAsync(ShiftInDto dto, int userId, Guid companyId, CancellationToken ct = default)
+        {
+            Guard.NotNull(dto, nameof(dto));
+            Guard.Positive(userId, nameof(userId));
 
-        AppLogger.Info($"[Service] Creating Shift. Code={dto.ShiftCode}, Name={normalizedShiftName}, UserId={userId}");
+            // Normalize shift name
+            var normalizedShiftName = Regex.Replace(dto.ShiftName.Trim(), @"\s+", " ");
+
+            AppLogger.Info($"[Service] Creating Shift. Code={dto.ShiftCode}, Name={normalizedShiftName}, UserId={userId}");
+
             if (!Regex.IsMatch(normalizedShiftName, @"^[A-Za-z\s]+$"))
                 throw new ValidationException("Shift name can only contain letters and spaces. Numbers or special characters are not allowed.");
+
             // Check for duplicate shift names
-            var existingShifts = await _masterRepository.GetShiftsAsync(null, (string?)null, ct);
-        if (existingShifts.Any(s =>
-            string.Equals(Regex.Replace(s.ShiftName.Trim(), @"\s+", " "), normalizedShiftName, StringComparison.OrdinalIgnoreCase)))
-        {
-            AppLogger.Warn($"[Service] Duplicate Shift creation attempt. Name='{normalizedShiftName}', UserId={userId}");
-            throw new InvalidOperationException($"Shift '{normalizedShiftName}' already exists.");
+            // Get existing shifts for duplicate check for the same company
+            var existingShifts = await _masterRepository.GetShiftsAsync(null, null, companyId, ct);
+
+            if (existingShifts.Any(s =>
+                string.Equals(Regex.Replace(s.ShiftName.Trim(), @"\s+", " "), normalizedShiftName, StringComparison.OrdinalIgnoreCase) &&
+                s.CompanyId == companyId))
+            {
+                AppLogger.Warn($"[Service] Duplicate Shift creation attempt. Name='{normalizedShiftName}', UserId={userId}");
+                throw new InvalidOperationException($"Shift '{normalizedShiftName}' already exists for your company.");
+            }
+
+            var entity = new Shift
+            {
+                
+                ShiftTypeId = dto.ShiftTypeId,
+                ShiftName = normalizedShiftName,
+                StartTime = dto.StartTime,
+                EndTime = dto.EndTime,
+                CrossMidnight = dto.CrossMidnight,
+                BreakMinutes = dto.BreakMinutes,
+                GraceInMinutes = dto.GraceInMinutes,
+                GraceOutMinutes = dto.GraceOutMinutes,
+                MinHours = dto.MinHours,
+                MaxHours = dto.MaxHours,
+                IsActive = true,
+                CreatedBy = userId,
+                CreatedAt = DateTime.UtcNow,
+                CompanyId = companyId
+            };
+
+            using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
+
+            var savedShift = await _masterRepository.AddShiftAsync(entity, ct);
+
+            var auditId = await _auditRepository.AddAsync(
+                nameof(Shift),
+                savedShift.ShiftId.ToString(),
+                oldValue: null,
+                newValue: entity,
+                reasonText: "Created new shift record",
+                userId,
+                ct
+            );
+
+            savedShift.ReasonId = auditId;
+            await _masterRepository.UpdateShiftAsync(savedShift, ct);
+
+            scope.Complete();
+
+            AppLogger.Info($"[Service] Shift created successfully. Id={savedShift.ShiftId}, AuditId={auditId}");
+            return true;
         }
 
-        var entity = new Shift
-        {
-            ShiftCode = dto.ShiftCode,
-            ShiftTypeId = dto.ShiftTypeId,
-            ShiftName = normalizedShiftName,
-            StartTime = dto.StartTime,
-            EndTime = dto.EndTime,
-            CrossMidnight = dto.CrossMidnight,
-            BreakMinutes = dto.BreakMinutes,
-            GraceInMinutes = dto.GraceInMinutes,
-            GraceOutMinutes = dto.GraceOutMinutes,
-            MinHours = dto.MinHours,
-            MaxHours = dto.MaxHours,
-            IsActive = true,
-            CreatedBy = userId,
-            CreatedAt = DateTime.UtcNow
-        };
 
-        using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
-
-        var savedShift = await _masterRepository.AddShiftAsync(entity, ct);
-
-        var auditId = await _auditRepository.AddAsync(
-            nameof(Shift),
-            savedShift.ShiftId.ToString(),
-            oldValue: null,
-            newValue: entity,
-            reasonText: "Created new shift record",
-            userId,
-            ct
-        );
-
-        savedShift.ReasonId = auditId;
-        await _masterRepository.UpdateShiftAsync(savedShift, ct);
-
-        scope.Complete();
-
-        AppLogger.Info($"[Service] Shift created successfully. Id={savedShift.ShiftId}, AuditId={auditId}");
-        return true;
-    }
-
-    public async Task<bool> UpdateShiftAsync(ShiftUpdateDto dto, int userId, CancellationToken ct = default)
+        public async Task<bool> UpdateShiftAsync(ShiftUpdateDto dto, int userId, CancellationToken ct = default)
     {
         Guard.NotNull(dto, nameof(dto));
         Guard.Positive(userId, nameof(userId));
@@ -1992,9 +1984,12 @@ public async Task<bool> CreateShiftAsync(ShiftInDto dto, int userId, Cancellatio
 
         var oldSnapshot = entity;
 
-        // Check for duplicate shift name
-        var existingShifts = await _masterRepository.GetShiftsAsync(null, (string?)null, ct);
-        if (existingShifts.Any(s =>
+            // Check for duplicate shift name
+            var companyIdClaim = _user.CompanyId(); // Assuming you have companyId in _user
+            if (companyIdClaim == Guid.Empty)
+                throw new UnauthorizedAccessException("CompanyId missing in token.");
+            var existingShifts = await _masterRepository.GetShiftsAsync(null, null, companyIdClaim, ct);
+            if (existingShifts.Any(s =>
             s.ShiftId != dto.ShiftId &&
             string.Equals(Regex.Replace(s.ShiftName.Trim(), @"\s+", " "), normalizedShiftName, StringComparison.OrdinalIgnoreCase)))
         {

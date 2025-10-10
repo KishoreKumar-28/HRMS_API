@@ -117,12 +117,14 @@ namespace HRMS_Application.Interfaces.Masters
 
         Task<bool> DeleteTeamAsync(Guid companyId, short id, int userId, CancellationToken ct = default);
         Task<PagedResult<ShiftDto>> GetShiftsAsync(
+              Guid companyId,
       int? shiftId = null,
       bool? isActive = null,
       int? pageNo = null,
       int? pageSize = null,
+
       CancellationToken ct = default);
-        Task<bool> CreateShiftAsync(ShiftInDto dto, int userIdFromToken, CancellationToken ct = default);
+        Task<bool> CreateShiftAsync(ShiftInDto dto, int userId, Guid companyId, CancellationToken ct = default);
         Task<bool> UpdateShiftAsync(ShiftUpdateDto dto, int userIdFromToken, CancellationToken ct = default);
         Task<bool> DeleteShiftAsync(int shiftId, int deletedBy, string reasonText, CancellationToken ct = default);
         Task<PagedResult<AchievementTypeDto>> GetAchievementTypesAsync(
