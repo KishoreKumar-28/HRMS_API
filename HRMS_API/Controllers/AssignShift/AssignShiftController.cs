@@ -35,12 +35,9 @@ namespace HRMS_API.Controllers.AssignShiftController
             if (dto == null)
                 return BadRequest("Request body is empty.");
 
-            var userId = _user.UserIdInt();
-            if (userId <= 0)
+            var currentUserId = _user.UserIdInt();
+            if (currentUserId <= 0)
                 return Unauthorized("Invalid user.");
-
-            if (!await _user.HasPermissionAsync(userId, _permissions.UserManagement.ManageHr, cancellationToken))
-                throw new SecurityException("You do not have permission to assign shifts.");
 
             dto.FromDate = dto.FromDate.ToUniversalTime().Date;
             dto.ToDate = dto.ToDate.ToUniversalTime().Date;
@@ -48,7 +45,24 @@ namespace HRMS_API.Controllers.AssignShiftController
             if (dto.FromDate > dto.ToDate)
                 return BadRequest("FromDate must be earlier than or equal to ToDate.");
 
-            await _service.AddAssignShift(dto, userId, cancellationToken);
+            var isHR = await _user.HasPermissionAsync(currentUserId, _permissions.UserManagement.ManageHr, cancellationToken);
+
+            if (!isHR)
+            {
+                // Get the list of user IDs that report to current user
+                var reportees = await _user.GetReportingTeamUserIdsAsync(currentUserId, cancellationToken);
+
+                // Check if ALL users in dto.UserIds are within the reportees
+                if (dto.UserIds == null || !dto.UserIds.Any())
+                    return BadRequest("UserIds list cannot be empty.");
+
+                var unauthorizedUsers = dto.UserIds.Except(reportees).ToList();
+
+                if (unauthorizedUsers.Any())
+                    return Forbid("You can only assign shifts to your direct reportees.");
+            }
+
+            await _service.AddAssignShift(dto, currentUserId, cancellationToken);
             return StatusCode(StatusCodes.Status201Created, new { message = "Shifts assigned successfully." });
         }
 
@@ -59,19 +73,29 @@ namespace HRMS_API.Controllers.AssignShiftController
             if (userId <= 0)
                 return Unauthorized("Invalid user.");
 
-            if (dto == null || dto.UserId <= 0 || dto.ShiftId <= 0 || dto.ShiftDate == default)
+            if (dto == null || dto.UserIds == null || !dto.UserIds.Any() || dto.ShiftId <= 0)
                 return BadRequest("Invalid input.");
+
+            dto.FromDate = dto.FromDate.ToUniversalTime().Date;
+            dto.ToDate = dto.ToDate.ToUniversalTime().Date;
+
+            if (dto.FromDate > dto.ToDate)
+                return BadRequest("FromDate must be earlier than or equal to ToDate.");
 
             if (!await _user.HasPermissionAsync(userId, _permissions.UserManagement.ManageHr, cancellationToken))
                 throw new SecurityException("You do not have permission to update shifts.");
 
-            dto.ShiftDate = dto.ShiftDate.ToUniversalTime();
             await _service.UpdateAssignShift(dto, userId, cancellationToken);
-            return Ok(new { message = "Shift updated successfully." });
+            return Ok(new { message = "Shifts updated successfully." });
         }
 
         [HttpGet]
-        public async Task<IActionResult> Get([FromQuery] int? assignShiftId, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> Get(
+            [FromQuery] int? assignShiftId,
+            [FromQuery] string? searchTerm,
+            [FromQuery] int pageNumber = 1,
+            [FromQuery] int pageSize = 10,
+            CancellationToken cancellationToken = default)
         {
             var userId = _user.UserIdInt();
             if (userId <= 0)
@@ -80,12 +104,20 @@ namespace HRMS_API.Controllers.AssignShiftController
             if (!await _user.HasPermissionAsync(userId, _permissions.UserManagement.ViewUsers, cancellationToken))
                 throw new SecurityException("You do not have permission to view assigned shifts.");
 
-            var data = await _service.GetAssignShifts(assignShiftId, cancellationToken);
+            var (data, totalCount) = await _service.GetAssignShifts(assignShiftId, searchTerm, pageNumber, pageSize, cancellationToken);
+
             return Ok(new
             {
                 Success = true,
                 Message = data.Any() ? "Records retrieved successfully." : "No records found.",
-                Data = data
+                Data = data,
+                Pagination = new
+                {
+                    PageNumber = pageNumber,
+                    PageSize = pageSize,
+                    TotalRecords = totalCount,
+                    TotalPages = (int)Math.Ceiling(totalCount / (double)pageSize)
+                }
             });
         }
 
