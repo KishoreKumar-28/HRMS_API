@@ -50,7 +50,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
         {
             var upper = name.Trim().ToUpperInvariant();
             return await _db.AttendanceDevices.AsNoTracking()
-                .AnyAsync(x => x.IsActive && x.DeviceName.ToUpper() == upper &&
+                .AnyAsync(x => x.DeviceName.ToUpper() == upper &&
                                x.DeviceTypeId == deviceTypeId &&
                                (!excludeId.HasValue || x.DeviceId != excludeId), ct);
         }
