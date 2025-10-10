@@ -202,9 +202,9 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<Team> Teams { get; set; }
 
     public virtual DbSet<User> Users { get; set; }
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
-    public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
 
+    public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder
@@ -899,6 +899,10 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.State).WithMany(p => p.ContactAddressStates)
                 .HasForeignKey(d => d.StateId)
                 .HasConstraintName("fk_contactaddress_state");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.ContactAddresses)
+                .HasForeignKey(d => d.StatusId)
+                .HasConstraintName("fk_status");
 
             entity.HasOne(d => d.User).WithMany(p => p.ContactAddressUsers)
                 .HasForeignKey(d => d.UserId)
@@ -3236,14 +3240,20 @@ public partial class HRMSDbContext : DbContext
         });
 
         modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
+
         modelBuilder.Entity<VwWhatsNew>(entity =>
         {
             entity
                 .HasNoKey()
                 .ToView("vw_whats_new");
 
-            entity.Property(e => e.Designation).HasMaxLength(50);
+            entity.Property(e => e.Designation)
+                .HasMaxLength(50)
+                .HasColumnName("designation");
+            entity.Property(e => e.Eventdata).HasColumnName("eventdata");
+            entity.Property(e => e.ExtraInfo).HasColumnName("extra_info");
             entity.Property(e => e.ProfileImage).HasMaxLength(500);
+            entity.Property(e => e.Section).HasColumnName("section");
             entity.Property(e => e.UserName).HasColumnType("character varying");
         });
         modelBuilder.HasSequence("Reason_ReasonId_seq");
