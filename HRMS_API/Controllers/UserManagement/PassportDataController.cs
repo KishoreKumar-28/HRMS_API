@@ -207,7 +207,7 @@ namespace HRMS_API.Controllers.UserManagement
                     throw new InvalidOperationException("Super admin no need to delete user passport data.");
               
                 return await DeletePassportDataAsync(passportId, userId, reason, ct);
-                throw new InvalidOperationException("Super admin no need to delete user passport data.");
+              
             }
             else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
             {
@@ -321,6 +321,19 @@ namespace HRMS_API.Controllers.UserManagement
             }
             else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewUsers, ct))
             {
+                if (userId.HasValue && userId.Value != loguserId)
+                    return Forbid("You are only allowed to view your own passport data.");
+
+                if (passportId.HasValue)
+                {
+                    var passportData = await _passportDataService.GetPassportDataListAsync(null, passportId, true, ct);
+                    var dto = passportData?.FirstOrDefault();
+                    if (dto == null)
+                        return NotFound($"Passport data {passportId} not found.");
+                    if (dto.UserId != loguserId)
+                        return Forbid("You are only allowed to view your own passport data.");
+                }
+
                 var result = await _passportDataService.GetPassportDataListPagedAsync(
                     searchText,
                     loguserId,

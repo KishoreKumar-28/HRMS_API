@@ -305,6 +305,19 @@ namespace HRMS_API.Controllers.UserManagement
             }
             else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewUsers, ct))
             {
+                if (userId.HasValue && userId.Value != loguserId)
+                    return Forbid("You are only allowed to view your own personal data.");
+
+                if (personalId.HasValue)
+                {
+                    var personalData = await _personalDataService.GetPersonalDataListAsync(null, personalId, true, ct);
+                    var dto = personalData?.FirstOrDefault();
+                    if (dto == null)
+                        return NotFound($"Personal data {personalId} not found.");
+                    if (dto.UserId != loguserId)
+                        return Forbid("You are only allowed to view your own personal data.");
+                }
+
                 var result = await _personalDataService.GetPersonalDataListPagedAsync(
                     searchText,
                     loguserId,

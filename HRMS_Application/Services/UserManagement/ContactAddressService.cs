@@ -24,42 +24,31 @@ public class ContactAddressService : IContactAddressService
     }
 
     public async Task<PagedResult<ContactAddressDto>> GetContactAddressListAsync(
-      int loggedInUserId,
-      int? userId = null,
-      int? addressId = null,
-      bool? isActive = null,
-      string? searchText = null,
-      int pageNo = 1,
-      int pageSize = 10,
-      CancellationToken ct = default)
+     int loggedInUserId,
+     int? userId = null,
+     int? addressId = null,
+     bool? isActive = null,
+     string? searchText = null,
+     int pageNo = 1,
+     int pageSize = 10,
+     Guid? companyId = null,
+     short? branchId = null,
+     CancellationToken ct = default)
     {
-        AppLogger.Debug($"[Service] Fetching ContactAddresses. LoggedInUserId={loggedInUserId}, UserId={userId}, " +
-                        $"AddressId={addressId}, IsActive={isActive}, SearchText={searchText}, PageNo={pageNo}, PageSize={pageSize}");
+        AppLogger.Debug($"[Service] Fetching ContactAddresses. LoggedInUserId={loggedInUserId}, CompanyId={companyId}, BranchId={branchId}");
 
         var (addresses, totalCount) = await _contactAddressRepo.GetContactAddressListAsync(
-            userId, addressId, isActive, pageNo, pageSize, ct);
+            loggedInUserId,
+            userId,
+            addressId,
+            isActive,
+            searchText,
+            pageNo,
+            pageSize,
+            companyId,
+            branchId,
+            ct);
 
-      
-        //int effectiveUserId = userId.HasValue && userId > 0
-        //    ? userId.Value
-        //    : loggedInUserId;
-
-        //addresses = addresses.Where(a => a.UserId == effectiveUserId).ToList();
-        totalCount = addresses.Count();
-
-       
-        if (!string.IsNullOrWhiteSpace(searchText))
-        {
-            string lowerSearch = searchText.Trim().ToLower();
-            addresses = addresses.Where(a =>
-                (a.Address != null && a.Address.ToLower().Contains(lowerSearch)) ||
-                (a.CreatedByNavigation?.UserName != null && a.CreatedByNavigation.UserName.ToLower().Contains(lowerSearch)) ||
-                (a.EditedByNavigation?.UserName != null && a.EditedByNavigation.UserName.ToLower().Contains(lowerSearch))
-            ).ToList();
-
-            totalCount = addresses.Count();
-        }
-        addresses = addresses.OrderByDescending(a => a.AddressId);
         var result = addresses.Select(a => new ContactAddressDto
         {
             AddressId = a.AddressId,
@@ -76,7 +65,7 @@ public class ContactAddressService : IContactAddressService
             CountryId = a.CountryId,
             CountryName = a.Country?.CountryName,
             StateId = a.StateId,
-            StateName  = a.State?.StateName,
+            StateName = a.State?.StateName,
             CityId = a.CityId,
             CityName = a.City?.CityName,
             CityOthers = a.CityOthers,
@@ -91,10 +80,7 @@ public class ContactAddressService : IContactAddressService
             PermanentCityName = a.PermanentCity?.CityName,
             PermanentCityOthers = a.PermanentCityOthers,
             PermanentPinCode = a.PermanentPinCode
-             
-        });
-
-        AppLogger.Debug($"[Service] Retrieved {result.Count()} contact addresses. TotalCount={totalCount}");
+        }).ToList();
 
         return new PagedResult<ContactAddressDto>
         {
@@ -105,7 +91,7 @@ public class ContactAddressService : IContactAddressService
         };
     }
 
-   
+
     public async Task<bool> CreateContactAddressAsync(ContactAddressInDto dto, int loggedInUserId, CancellationToken ct = default)
     {
         if (dto == null)
@@ -121,9 +107,9 @@ public class ContactAddressService : IContactAddressService
         {
             UserId = targetUserId,
             Address = dto.Address,
-            CountryId = (short?)dto.CountryId,
-            StateId = (short?)dto.StateId,
-            CityId = (short?)dto.CityId,
+            CountryId = dto.CountryId,
+            StateId = dto.StateId,
+            CityId = dto.CityId,
             CityOthers = dto.CityOthers,
             PinCode = dto.PinCode,
             MobileNo = dto.MobileNo,

@@ -1,0 +1,12 @@
+[2025-10-10 15:03:29] STEP: CREATE
+STATUS: ✅ PASS
+DATA: {"MappingId":19,"UserId":4,"PolicyId":1,"EffectiveFrom":"2025-10-09","EffectiveTo":"2025-11-10","IsActive":true,"CreatedBy":4,"EditedBy":null,"CreatedAt":"2025-10-10T09:33:22.4731162Z","EditedAt":null}
+--------------------------------------------------
+[2025-10-10 15:03:30] STEP: GET
+STATUS: ✅ PASS
+DATA: {"MappingId":19,"UserId":4,"PolicyId":1,"EffectiveFrom":"2025-10-09","EffectiveTo":"2025-11-10","IsActive":true,"CreatedBy":4,"EditedBy":null,"CreatedAt":"2025-10-10T09:33:22.473116Z","EditedAt":null}
+--------------------------------------------------
+[2025-10-10 15:03:30] STEP: LIST
+STATUS: ✅ PASS
+DATA: {"Count":1}
+--------------------------------------------------

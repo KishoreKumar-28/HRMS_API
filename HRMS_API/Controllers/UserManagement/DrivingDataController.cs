@@ -1,6 +1,9 @@
-﻿using HRMS_Application.Interfaces.UserManagement;
+﻿using HRMS_Application.Interfaces.Auth;
+using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Application.Services.UserManagement;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using Microsoft.AspNetCore.Authorization;
@@ -8,6 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using SendGrid.Helpers.Errors.Model;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -28,16 +32,20 @@ namespace HRMS_API.Controllers.UserManagement
         private readonly IDrivingDataService _drivingDataService;
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _options;
+        private readonly IUserPermissionValidator _permissionValidator;
+        private readonly IUserManagementService _userManagementService;
         /// <summary>
         /// Initializes a new instance of the DrivingDataController.
         /// </summary>
         /// <param name="drivingDataService">Service for driving data operations.</param>
         /// <param name="user">Accessor for current user information.</param>
-        public DrivingDataController(IDrivingDataService drivingDataService, CurrentUserAccessor user, IOptions<PermissionSettings> options)
+        public DrivingDataController(IDrivingDataService drivingDataService, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator permissionValidator, IUserManagementService userManagementService)
         {
             _drivingDataService = drivingDataService;
             _user = user;
             _options = options.Value;
+            _permissionValidator = permissionValidator;
+            _userManagementService = userManagementService;
         }
         
         /// <summary>
@@ -51,26 +59,56 @@ namespace HRMS_API.Controllers.UserManagement
         [HttpPost("create")]
         public async Task<IActionResult> CreateDrivingDataAsync([FromBody] DrivingDatumInDto dto, CancellationToken ct)
         {
+            var userId = _user.UserIdInt();
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
             {
                 AppLogger.Warn("[Controller] Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
             }
+            if (dto == null)
+                return BadRequest("Invalid driving data.");
+            var loggedCompanyId = _user.CompanyId();
 
-            dto.CreatedBy = loggedInUserId;
-            dto.UserId = loggedInUserId;
+            if (await _permissionValidator.IsSuperAdmin(userId, ct))
+            {
+                if (dto.UserId <= 0)
+                    return BadRequest("Invalid user ID in driving data.");
+                if (dto.UserId != userId)
+                    throw new InvalidOperationException("You do not have permission to create driving data of users.");
 
-            try
-            {
-                var result = await _drivingDataService.CreateDrivingDataAsync(dto, loggedInUserId, ct);
-                return result ? Ok("Driving data created successfully.") : StatusCode(500, "Driving data creation failed.");
+                return await CreateDrivingData(dto, userId, ct);
             }
-            catch (Exception ex)
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
             {
-                AppLogger.Error($"[Controller] Error creating driving data: {ex.Message}");
-                return StatusCode(500, ex.Message);
+                var targetUser = await _userManagementService.GetUserByIdAsync((int)dto.UserId, ct);
+                if (targetUser == null)
+                    return NotFound($"User {dto.UserId} not found.");
+
+                if (targetUser.CompanyId != loggedCompanyId)
+                    throw new InvalidOperationException("You can only create driving data of users for your own company.");
+
+                return await CreateDrivingData(dto, userId, ct);
             }
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewUsers, ct))
+            {
+                var targetUser = await _userManagementService.GetUserByIdAsync((int)dto.UserId, ct);
+                if (targetUser == null)
+                    return NotFound($"User {dto.UserId} not found.");
+                if (targetUser.UserId != userId)
+                    throw new InvalidOperationException("You can only create driving data for your own profile.");
+
+                return await CreateDrivingData(dto, userId, ct);
+            }
+            throw new InvalidOperationException("You do not have permission to create driving data of users.");
+
+
         }
+        private async Task<IActionResult> CreateDrivingData(DrivingDatumInDto dto, int loggedInUserId, CancellationToken ct)
+        {
+            var result = await _drivingDataService.CreateDrivingDataAsync(dto, loggedInUserId, ct);
+            return result ? Ok("Driving data created successfully.") : StatusCode(500, "Driving data creation failed.");
+        }
+
         /// <summary>
         /// Updates an existing driving data record for the current user.
         /// </summary>
@@ -87,20 +125,59 @@ namespace HRMS_API.Controllers.UserManagement
                 AppLogger.Warn("[Controller] Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
             }
+            var userId = _user.UserIdInt();
+            if (dto == null)
+                return BadRequest("Request payload is missing.");
+            var loggedCompanyId = _user.CompanyId();
 
-            dto.EditedBy = loggedInUserId;
+            if (await _permissionValidator.IsSuperAdmin(userId, ct))
+            {
+                if (dto.UserId <= 0)
+                    return BadRequest("Invalid user ID in driving data.");
+                if (dto.UserId != userId)
+                    throw new InvalidOperationException("Super admin no need to update user driving data.");
+                return await UpdateDrivingData(dto, userId, ct);
+            }
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
+            {
+                var targetData = await _drivingDataService.GetDrivingDataListAsync(userId,null, dto.Dlid,true,null);
+                var targetDto = targetData?.Items?.FirstOrDefault();
 
-            try
-            {
-                var result = await _drivingDataService.UpdateDrivingDataAsync(dto, loggedInUserId, ct);
-                return result ? Ok("Driving data updated successfully.") : StatusCode(500, "Driving data update failed.");
+                if (targetDto == null)
+                    return NotFound($"driving data {dto.Dlid} not found.");
+
+                var targetUser = await _userManagementService.GetUserByIdAsync(targetDto.UserId, ct);
+                if (targetUser == null)
+                    return NotFound($"User {dto.UserId} not found.");
+
+                if (targetDto == null || targetDto.UserId != dto.UserId)
+                    throw new InvalidOperationException("driving data does not belong to the specified user.");
+
+                if (targetUser.CompanyId != loggedCompanyId)
+                    throw new InvalidOperationException("You can only update driving data of users for your own company.");
+
+                return await UpdateDrivingData(dto, userId, ct);
             }
-            catch (Exception ex)
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewUsers, ct))
             {
-                AppLogger.Error($"[Controller] Error updating driving data: {ex.Message}");
-                return StatusCode(500, ex.Message);
+                var targetUser = await _userManagementService.GetUserByIdAsync((int)dto.UserId, ct);
+                if (targetUser == null)
+                    return NotFound($"User {dto.UserId} not found.");
+                if (targetUser.UserId != userId)
+                    throw new InvalidOperationException("You can only update of your own driving.");
+
+                return await UpdateDrivingData(dto, userId, ct);
             }
+            throw new InvalidOperationException("You do not have permission to update driving data of users.");
+
         }
+
+        private async Task<IActionResult> UpdateDrivingData(DrivingDatumInDto dto, int loggedInUserId, CancellationToken ct = default)
+        {
+            var result = await _drivingDataService.UpdateDrivingDataAsync(dto, loggedInUserId, ct);
+            return result ? Ok("Driving data updated successfully.") : StatusCode(500, "Driving data update failed.");
+        }
+
         /// <summary>
         /// Deletes (soft delete) a driving data record by ID for the current user.
         /// </summary>
@@ -113,32 +190,61 @@ namespace HRMS_API.Controllers.UserManagement
         [HttpDelete("delete/{dlId}")]
         public async Task<IActionResult> DeleteDrivingData(int dlId, [FromQuery] string reason, CancellationToken ct)
         {
-            if (!int.TryParse(_user.UserId, out int loggedInUserId))
-            {
-                AppLogger.Warn("[Controller] Invalid or missing User ID in token.");
-                return Unauthorized("Invalid or missing User ID in token.");
-            }
+            //if (!int.TryParse(_user.UserId, out int loggedInUserId))
+            //{
+            //    AppLogger.Warn("[Controller] Invalid or missing User ID in token.");
+            //    return Unauthorized("Invalid or missing User ID in token.");
+            //}
 
-            if (dlId <= 0)
-            {
-                AppLogger.Warn("[Controller] Invalid dlId received.");
-                return BadRequest("Invalid driving license id.");
-            }
+            //if (dlId <= 0)
+            //{
+            //    AppLogger.Warn("[Controller] Invalid dlId received.");
+            //    return BadRequest("Invalid driving license id.");
+            //}
 
-            try
+
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
             {
-                var result = await _drivingDataService.DeleteDrivingDataAsync(dlId, loggedInUserId, reason, ct);
-                return result ? Ok("Driving data deleted successfully.") : StatusCode(500, "Failed to delete driving data.");
+                return Unauthorized("Invalid user information in token.");
             }
-            catch (KeyNotFoundException ex)
+            var loggedCompanyId = _user.CompanyId();
+
+            if (await _permissionValidator.IsSuperAdmin(userId, ct))
             {
-                return NotFound(ex.Message);
+                var targetData = await _drivingDataService.GetDrivingDataListAsync(userId, null, dlId, true, null);
+                var targetDto = targetData?.Items?.FirstOrDefault();
+
+                if (targetDto.UserId <= 0)
+                    return BadRequest("Invalid user ID in driving data.");
+                if (targetDto.UserId != userId)
+                    throw new InvalidOperationException("Super admin no need to delete user driving data.");
+
+                return await DeleteDrivingData(dlId, userId, reason, ct);
+
             }
-            catch (Exception ex)
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
             {
-                AppLogger.Error($"[Controller] Error deleting driving data: {ex.Message}");
-                return StatusCode(500, ex.Message);
+                var targetData = await _drivingDataService.GetDrivingDataListAsync(userId, null, dlId, true, null);
+                var targetDto = targetData?.Items?.FirstOrDefault();
+
+                var targetUser = await _userManagementService.GetUserByIdAsync(targetDto.UserId, ct);
+                if (targetUser == null)
+                    return NotFound($"User not found.");
+
+                if (targetUser.CompanyId != loggedCompanyId)
+                    throw new InvalidOperationException("You can only delete driving data of users for your own company.");
+
+                return await DeleteDrivingData(dlId, userId, reason, ct);
             }
+            throw new InvalidOperationException("You do not have permission to delete driving data of users.");
+
+        }
+
+        private async Task<IActionResult> DeleteDrivingData(int dlId, int loggedInUserId, string reason, CancellationToken ct = default)
+        {
+            var result = await _drivingDataService.DeleteDrivingDataAsync(dlId, loggedInUserId, reason, ct);
+            return result ? Ok("Driving data deleted successfully.") : StatusCode(500, "Failed to delete driving data.");
         }
 
         /// <summary>
@@ -167,38 +273,160 @@ namespace HRMS_API.Controllers.UserManagement
             int? pageNo = null,
             int? pageSize = null)
         {
+            //var loguserId = _user.UserIdInt();
+            //if (loguserId <= 0)
+            //{
+            //    return Unauthorized("Invalid user information in token.");
+            //}
+
+            //if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewUsers))
+            //{
+            //    if (userId != loguserId)
+            //    {
+            //        throw new ForbiddenException("You are only allowed to view driving data for your own account.");
+            //    }
+            //}
+            //else if (!await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageUsers))
+            //{
+            //    throw new ForbiddenException("You do not have permission to view driving data.");
+            //}
+
+            //var result = await _drivingDataService.GetDrivingDataListPagedAsync(
+            //    searchText,
+            //    userId,
+            //    dlId,
+            //    isActive,
+            //    pageNo,
+            //    pageSize,
+            //    ct);
+
+            //if (result == null || !result.Items.Any())
+            //    return NotFound("No driving data found matching criteria.");
+
+            //return Ok(result);
+
             var loguserId = _user.UserIdInt();
             if (loguserId <= 0)
             {
                 return Unauthorized("Invalid user information in token.");
             }
+            var loggedCompanyId = _user.CompanyId();
 
-            if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewUsers))
+            if (await _permissionValidator.IsSuperAdmin(loguserId, ct))
             {
-                if (userId != loguserId)
+                return await GetDrivingDataList(
+               searchText,
+               userId,
+               dlId,
+               isActive,
+               pageNo,
+               pageSize,
+               ct);
+            }
+            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageUsers, ct))
+            {
+                if (dlId.HasValue)
                 {
-                    throw new ForbiddenException("You are only allowed to view driving data for your own account.");
-                }
-            }
-            else if (!await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageUsers))
-            {
-                throw new ForbiddenException("You do not have permission to view driving data.");
-            }
+                    var targetData = await _drivingDataService.GetDrivingDataListAsync(loguserId, null, dlId, true, null);
+                    var targetDto = targetData?.Items?.FirstOrDefault();
 
+                    if (targetDto == null)
+                        return NotFound($"driving data {dlId} not found.");
+
+                    var targetUser = await _userManagementService.GetUserByIdAsync(targetDto.UserId, ct);
+                    if (targetUser == null)
+                        return NotFound($"User not found.");
+
+                    if (targetUser.CompanyId != loggedCompanyId)
+                        throw new InvalidOperationException("You can only view driving data of users in your own company.");
+
+                            return await GetDrivingDataList(
+                       searchText,
+                       userId,
+                       dlId,
+                       isActive,
+                       pageNo,
+                       pageSize,
+                       ct);
+                }
+                // Normal case — filter by company users
+                var companyUsers = await _userManagementService.GetUserListAsync(loggedCompanyId, null, null, null, null, null, null, true, ct);
+                var companyUserIds = companyUsers.Select(u => u.UserId).ToList();
+
+                var result = await _drivingDataService.GetDrivingDataListPagedAsync(
+              searchText,
+              userId,
+              dlId,
+              isActive,
+              pageNo,
+              pageSize,
+              ct);
+
+                // Filter backend results (only same-company users)
+                var filtered = result.Items.Where(r => companyUserIds.Contains(r.UserId)).ToList();
+
+                if (!filtered.Any())
+                    return NotFound("No driving data found for your company users.");
+
+                return Ok(filtered);
+
+            }
+            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewUsers, ct))
+            {
+                if (userId.HasValue && userId.Value != loguserId)
+                    return Forbid("You are only allowed to view your own driving data.");
+
+                if (dlId.HasValue)
+                {
+                    var drivingData = await _drivingDataService.GetDrivingDataListAsync(loguserId, null, dlId, true, null);
+                    var dto = drivingData?.Items?.FirstOrDefault();
+                    if (dto == null)
+                        return NotFound($"Driving data {dlId} not found.");
+                    if (dto.UserId != loguserId)
+                        return Forbid("You are only allowed to view your own driving data.");
+                }
+
+                var result = await _drivingDataService.GetDrivingDataListPagedAsync(
+                    searchText,
+                    loguserId,
+                    dlId,
+                    isActive,
+                    pageNo,
+                    pageSize,
+                    ct);
+
+                return result == null || !result.Items.Any()
+                    ? NotFound("No driving data found for your account.")
+                    : Ok(result);
+            }
+            throw new InvalidOperationException("You do not have permission to view driving data of users.");
+
+
+
+        }
+
+        private async Task<IActionResult> GetDrivingDataList(
+   string? searchText = null,
+   int? userId = null,
+   int? dlId = null,
+   bool? isActive = null,
+   int? pageNo = 1,
+   int? pageSize = 10,
+   CancellationToken ct = default)
+        {
             var result = await _drivingDataService.GetDrivingDataListPagedAsync(
-                searchText,
-                userId,
-                dlId,
-                isActive,
-                pageNo,
-                pageSize,
-                ct);
+               searchText,
+               userId,
+               dlId,
+               isActive,
+               pageNo,
+               pageSize,
+               ct);
 
             if (result == null || !result.Items.Any())
                 return NotFound("No driving data found matching criteria.");
 
             return Ok(result);
         }
-
     }
 }

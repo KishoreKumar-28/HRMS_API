@@ -17,13 +17,29 @@ namespace HRMS_Infrastructure.Repository.Attendance
             _auditRepo = auditRepo;
         }
 
-        public async Task<IReadOnlyList<AttendanceDevice>> ListAsync(bool? isActive, string? q, CancellationToken ct = default)
+        public async Task<(IReadOnlyList<AttendanceDevice> Items, int TotalCount)> ListAsync(
+            bool? isActive, string? q, int page, int pageSize, CancellationToken ct = default)
         {
+            if (page <= 0) throw new ArgumentOutOfRangeException(nameof(page));
+            if (pageSize <= 0) throw new ArgumentOutOfRangeException(nameof(pageSize));
+
             var query = _db.AttendanceDevices.Include(x => x.DeviceType).AsNoTracking();
-            if (isActive is not null) query = query.Where(x => x.IsActive == isActive);
+
+            if (isActive is not null)
+                query = query.Where(x => x.IsActive == isActive);
+
             if (!string.IsNullOrWhiteSpace(q))
                 query = query.Where(x => EF.Functions.ILike(x.DeviceName, $"%{q.Trim()}%"));
-            return await query.OrderBy(x => x.DeviceName).ToListAsync(ct);
+
+            var totalCount = await query.CountAsync(ct);
+
+            var items = await query
+                .OrderBy(x => x.DeviceName)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(ct);
+
+            return (items, totalCount);
         }
 
         public Task<AttendanceDevice?> GetAsync(int id, CancellationToken ct = default)
