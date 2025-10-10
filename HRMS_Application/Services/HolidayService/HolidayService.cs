@@ -96,7 +96,7 @@ namespace HRMS_Application.Services.HolidayService
             AppLogger.Info($"HolidayService.UpdateHoliday | Id={dto.HolidayId} User={userId}");
         }
 
-        public async Task<IEnumerable<HolidaysGetDto>> GetHolidays(Guid companyId, short branchId, string? holidayTypeFilter = null, int? year = null, CancellationToken ct = default)
+        public async Task<IEnumerable<HolidaysGetDto>> GetHolidays(Guid companyId, short branchId, string? holidayTypeFilter = null, int? year = null, string? fromDate = null, string? toDate = null, CancellationToken ct = default)
         {
 
             if (companyId == Guid.Empty)
@@ -105,7 +105,7 @@ namespace HRMS_Application.Services.HolidayService
             if (branchId <= 0)
                 throw new ArgumentException("Invalid branchId.");
 
-            var entities = await _repo.GetAllByCompanyAndBranchAsync(companyId, branchId, holidayTypeFilter, year, ct);
+            var entities = await _repo.GetAllByCompanyAndBranchAsync(companyId, branchId, holidayTypeFilter, year, fromDate, toDate, ct);
 
 
             var holidayDtos =  entities.Select(h => new HolidaysGetDto
@@ -179,7 +179,7 @@ namespace HRMS_Application.Services.HolidayService
                 companyId,
                 branchId,
                 holidayTypeFilter: null,
-                year: selectedYear,
+                year: selectedYear, null, null,
                 ct);
 
             if (entities == null || !entities.Any())

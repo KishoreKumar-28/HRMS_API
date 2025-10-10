@@ -47,7 +47,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
             var upper = name.Trim().ToUpperInvariant();
             return await _db.AttendanceStatusMasters
                 .AsNoTracking()
-                .AnyAsync(x => x.IsActive && x.StatusName.ToUpper() == upper &&
+                .AnyAsync(x => x.StatusName.ToUpper() == upper &&
                                (!excludeId.HasValue || x.StatusId != excludeId), ct);
         }
 
