@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.Auth;
 using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Application.Services.UserManagement;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Utilities.JWT;
@@ -8,6 +9,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using SendGrid.Helpers.Errors.Model;
+using System.Drawing;
 
 namespace HRMS_API.Controllers.UserManagement
 {
@@ -27,16 +29,18 @@ namespace HRMS_API.Controllers.UserManagement
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _options;
         private readonly IUserPermissionValidator _permissionValidator;
+        private readonly IUserManagementService _userManagementService;
         /// <summary>
         /// Initializes a new instance of the PassportDataController.
         /// </summary>
         /// <param name="passportDataService">Service for passport data operations.</param>
-        public PassportDataController(IPassportDataService passportDataService, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator permissionValidator)
+        public PassportDataController(IPassportDataService passportDataService, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator permissionValidator, IUserManagementService userManagementService)
         {
             _passportDataService = passportDataService;
             _user = user;
             _options = options.Value;
             _permissionValidator = permissionValidator;
+            _userManagementService = userManagementService;
         }
         
         /// <summary>
@@ -50,19 +54,52 @@ namespace HRMS_API.Controllers.UserManagement
         [HttpPost("create")]
         public async Task<IActionResult> CreatePassportData([FromBody] PassportDatumInDto dto, CancellationToken ct)
         {
+            
             var userId = _user.UserIdInt();
-            if (userId <= 0)
-            {
+            if (userId <= 0)          
                 return Unauthorized("Invalid user information in token.");
-            }
+            if(dto == null)
+                return BadRequest("Invalid passport data.");
 
-           
-            await _permissionValidator.ValidatePermissionAsync(userId, dto.UserId, "passport data", "create", ct);
+            var loggedCompanyId = _user.CompanyId();
+
+            if (await _permissionValidator.IsSuperAdmin(userId, ct))
+            {
+                throw new InvalidOperationException("Super admin no need to create user passport data.");
+            }
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
+            {
+                var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
+                if (targetUser == null)
+                    return NotFound($"User {dto.UserId} not found.");
+
+                if (targetUser.CompanyId != loggedCompanyId)
+                    throw new InvalidOperationException("You can only create passport data of users for your own company.");
+
+                return await CreatePassportDataAsync(dto, ct);
+            }
+            else if(await _user.HasPermissionAsync(userId, _options.UserManagement.ViewUsers, ct))
+            {
+                var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
+                if (targetUser == null)
+                    return NotFound($"User {dto.UserId} not found.");
+                if (targetUser.UserId != userId)
+                    throw new InvalidOperationException("You can only create passport data for your own profile.");
+
+                return await CreatePassportDataAsync(dto, ct);
+            }
+                throw new InvalidOperationException("You do not have permission to create passport data of users.");
+
+        }
+
+        private async Task<IActionResult> CreatePassportDataAsync(PassportDatumInDto dto, CancellationToken ct)
+        {
             var result = await _passportDataService.CreatePassportDataAsync(dto, ct);
             return result
                 ? StatusCode(StatusCodes.Status201Created, "Passport data created successfully.")
                 : StatusCode(StatusCodes.Status500InternalServerError, "Passport data creation failed.");
         }
+
         /// <summary>
         /// Updates an existing passport data record.
         /// </summary>
@@ -79,14 +116,56 @@ namespace HRMS_API.Controllers.UserManagement
             {
                 return Unauthorized("Invalid user information in token.");
             }
+            if (dto == null)
+                return BadRequest("Request payload is missing.");
+            var loggedCompanyId = _user.CompanyId();
 
-            await _permissionValidator.ValidatePermissionAsync(userId, dto.UserId, "passport data", "update", ct);
+            if (await _permissionValidator.IsSuperAdmin(userId, ct))
+            {
+                throw new InvalidOperationException("Super admin no need to update user passport data.");
+            }
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
+            {
+                var targetData = await _passportDataService.GetPassportDataListAsync(null,dto.PassportId, true, ct);
+                var targetDto = targetData?.FirstOrDefault();
 
+                if (dto == null)
+                    return NotFound($"Passport data {dto.PassportId} not found.");
+
+                var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
+                if (targetUser == null)
+                    return NotFound($"User {dto.UserId} not found.");
+
+                if(targetDto == null || targetDto.UserId != dto.UserId)
+                    throw new InvalidOperationException("Passport data does not belong to the specified user.");
+
+                if (targetUser.CompanyId != loggedCompanyId)
+                    throw new InvalidOperationException("You can only update passport data of users for your own company.");
+
+                return await UpdatePassportDataAsync(dto, ct);
+            }
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewUsers, ct))
+            {
+                var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
+                if (targetUser == null)
+                    return NotFound($"User {dto.UserId} not found.");
+                if (targetUser.UserId != userId)
+                    throw new InvalidOperationException("You can only update of your own passport.");
+
+                return await UpdatePassportDataAsync(dto, ct);
+            }
+            throw new InvalidOperationException("You do not have permission to update passport data of users.");
+
+        }
+
+        private async Task<IActionResult> UpdatePassportDataAsync(PassportDatumInDto dto, CancellationToken ct)
+        {
             var result = await _passportDataService.UpdatePassportDataAsync(dto, ct);
             return result
                 ? Ok("Passport data updated successfully.")
                 : StatusCode(StatusCodes.Status500InternalServerError, "Passport data update failed.");
         }
+
         /// <summary>
         /// Deletes (soft delete) a passport data record by ID.
         /// </summary>
@@ -98,22 +177,48 @@ namespace HRMS_API.Controllers.UserManagement
         /// 200 OK on success, 500 InternalServerError on failure.
         /// </returns>
         [HttpDelete("delete/{passportId}")]
-        public async Task<IActionResult> DeletePassportData(int passportId, [FromQuery] int deletedBy, [FromQuery] string reason, CancellationToken ct)
+        public async Task<IActionResult> DeletePassportData(int passportId,[FromQuery] string reason, CancellationToken ct)
         {
             var userId = _user.UserIdInt();
             if (userId <= 0)
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            
-            await _permissionValidator.ValidatePermissionAsync(deletedBy, userId, "passport data", "delete", ct);
+            var loggedCompanyId = _user.CompanyId();
 
-           
+            if (await _permissionValidator.IsSuperAdmin(userId, ct))
+            {
+                // return await DeletePassportDataAsync(passportId, userId, reason, ct);
+                throw new InvalidOperationException("Super admin no need to delete user passport data.");
+            }
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
+            {
+                var targetPassportData = await _passportDataService.GetPassportDataListAsync(null, passportId, true, ct);
+                if (targetPassportData == null || !targetPassportData.Any())
+                    return NotFound($"Passport data {passportId} not found.");
+                var dto = targetPassportData.First();
+                var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
+                if (targetUser == null)
+                    return NotFound($"User {dto.UserId} not found.");
+
+                if (targetUser.CompanyId != loggedCompanyId)
+                    throw new InvalidOperationException("You can only delete passport data of users for your own company.");
+
+                return await DeletePassportDataAsync(passportId, userId, reason, ct);
+            }
+            throw new InvalidOperationException("You do not have permission to delete passport data of users.");
+
+
+        }
+
+        private async Task<IActionResult> DeletePassportDataAsync(int passportId, int deletedBy, string reason, CancellationToken ct)
+        {
             var result = await _passportDataService.DeletePassportDataAsync(passportId, deletedBy, reason, ct);
             return result
                 ? Ok("Passport data deleted successfully.")
                 : StatusCode(StatusCodes.Status500InternalServerError, "Failed to delete passport data.");
         }
+
         /// <summary>
         /// Gets a paged list of passport data with optional filters (userId, passportId, isActive, searchText).
         /// </summary>
@@ -144,12 +249,43 @@ namespace HRMS_API.Controllers.UserManagement
                 return Unauthorized("Invalid user information in token.");
             }
 
-            if (userId.HasValue)
-                await _permissionValidator.ValidatePermissionAsync(loguserId, (int)userId, "passport data", "view", ct);
-            else
-                await _permissionValidator.ValidateUserManagementAdmin(loguserId, ct);
+            var loggedCompanyId = _user.CompanyId();
 
-            var result = await _passportDataService.GetPassportDataListPagedAsync(
+            if (await _permissionValidator.IsSuperAdmin(loguserId, ct))
+            {
+                return await GetPassportDataListPaged(
+                    searchText,
+                    userId,
+                    passportId,
+                    isActive,
+                    pageNo,
+                    pageSize,
+                    ct);
+            }
+            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageUsers, ct))
+            {
+                if (passportId.HasValue)
+                {
+                    var targetData = await _passportDataService.GetPassportDataListAsync(null, passportId, true, ct);
+                    var dto = targetData?.FirstOrDefault();
+
+                    if (dto == null)
+                        return NotFound($"Passport data {passportId} not found.");
+
+                    var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
+                    if (targetUser == null)
+                        return NotFound($"User {dto.UserId} not found.");
+
+                    if (targetUser.CompanyId != loggedCompanyId)
+                        throw new InvalidOperationException("You can only view passport data of users in your own company.");
+
+
+                }
+                // Normal case — filter by company users
+                var companyUsers = await _userManagementService.GetUserListAsync(loggedCompanyId, null, null, null, null, null, null, true, ct);
+                var companyUserIds = companyUsers.Select(u => u.UserId).ToList();
+
+                var result = await _passportDataService.GetPassportDataListPagedAsync(
                     searchText,
                     userId,
                     passportId,
@@ -158,11 +294,56 @@ namespace HRMS_API.Controllers.UserManagement
                     pageSize,
                     ct);
 
-            if (result == null || !result.Items.Any())
-                return NotFound("No passport data found matching criteria.");
+                // Filter backend results (only same-company users)
+                var filtered = result.Items.Where(r => companyUserIds.Contains(r.UserId)).ToList();
+
+                if (!filtered.Any())
+                    return NotFound("No passport data found for your company users.");
+
+                return Ok(filtered);
+
+            }
+            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewUsers, ct))
+            {
+                var result = await _passportDataService.GetPassportDataListPagedAsync(
+                    searchText,
+                    loguserId,
+                    passportId,
+                    isActive,
+                    pageNo,
+                    pageSize,
+                    ct);
+
+                return result == null || !result.Items.Any()
+                    ? NotFound("No passport data found for your account.")
+                    : Ok(result);
+            }
+            throw new InvalidOperationException("You do not have permission to view passport data of users.");
+
+        }
+
+        private async Task<IActionResult> GetPassportDataListPaged(
+    string? searchText,
+    int? userId,
+    int? passportId,
+    bool? isActive,
+   int? pageNo = null,
+    int? pageSize = null,
+    CancellationToken ct = default)
+        {
+            var result = await _passportDataService.GetPassportDataListPagedAsync(
+                   searchText,
+                   userId,
+                   passportId,
+                   isActive,
+                   pageNo,
+                   pageSize,
+                   ct);
+
+            //if (result == null || !result.Items.Any())
+            //    return NotFound("No passport data found matching criteria.");
 
             return Ok(result);
         }
-
     }
 }

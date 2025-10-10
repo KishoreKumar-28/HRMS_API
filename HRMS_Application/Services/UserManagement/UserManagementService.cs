@@ -52,7 +52,6 @@ namespace HRMS_Application.Services.UserManagement
             if (dto.BranchId <= 0) invalidParams.Add(nameof(dto.BranchId));
             if (dto.DepartmentId <= 0) invalidParams.Add(nameof(dto.DepartmentId));
             if (dto.TeamId <= 0) invalidParams.Add(nameof(dto.TeamId));
-            //if (dto.WeekScheduleId <= 0) invalidParams.Add(nameof(dto.WeekScheduleId));
             if (dto.ShiftId <= 0) invalidParams.Add(nameof(dto.ShiftId));
             if (dto.DesignationId <= 0) invalidParams.Add(nameof(dto.DesignationId));
             if (dto.ReportingTo <= 0) invalidParams.Add(nameof(dto.ReportingTo));
@@ -75,7 +74,6 @@ namespace HRMS_Application.Services.UserManagement
             if (dto.BranchId <= 0) invalidParams.Add(nameof(dto.BranchId));
             if (dto.DepartmentId <= 0) invalidParams.Add(nameof(dto.DepartmentId));
             if (dto.TeamId <= 0) invalidParams.Add(nameof(dto.TeamId));
-            //if (dto.WeekScheduleId <= 0) invalidParams.Add(nameof(dto.WeekScheduleId));
             if (dto.ShiftId <= 0) invalidParams.Add(nameof(dto.ShiftId));
             if (dto.DesignationId <= 0) invalidParams.Add(nameof(dto.DesignationId));
             if (dto.ReportingTo <= 0) invalidParams.Add(nameof(dto.ReportingTo));
@@ -146,11 +144,6 @@ namespace HRMS_Application.Services.UserManagement
                 ReportingTo = u.ReportingTo,
                 ReportingToName = u.ReportingToNavigation?.UserName,
 
-               /* WeekScheduleId = u.WeekScheduleId,
-                WeekScheduleName = u.WeekSchedule?.ScheduleName,
-                StartDay = u.WeekSchedule?.StartDay,
-                EndDay = u.WeekSchedule?.EndDay,*/
-
                 ShiftId = u.ShiftId,
                 ShiftName = u.Shift?.ShiftName,
                 StartTime = u.Shift?.StartTime,
@@ -178,7 +171,8 @@ namespace HRMS_Application.Services.UserManagement
                 JoiningDate = u.JoiningDate,
                 ProbationMonths = u.ProbationMonths,
                 EmpTypeId = u.EmpTypeId,
-                EmpTypeName = u.EmpType?.EmpTypeName
+                EmpTypeName = u.EmpType?.EmpTypeName,
+                Gender = u.Gender
             });
 
             return result;
@@ -219,13 +213,13 @@ namespace HRMS_Application.Services.UserManagement
                 TeamId = dto.TeamId,
                 DesignationId = dto.DesignationId,
                 ReportingTo = dto.ReportingTo,
-                //WeekScheduleId = dto.WeekScheduleId,
                 ShiftId = dto.ShiftId,
                 IsProbation = dto.IsProbation ?? false,
                 ProbationMonths = dto.ProbationMonths,
                 JoiningDate = dto.JoiningDate,
                 IsActive = true,
-                EmpTypeId = dto.EmpTypeId
+                EmpTypeId = dto.EmpTypeId,
+                Gender = dto.Gender
             };
 
             var userId = await _userManagement.AddAsync(user, ct);
@@ -268,7 +262,6 @@ namespace HRMS_Application.Services.UserManagement
             user.TeamId = dto.TeamId;
             user.DesignationId = dto.DesignationId;
             user.ReportingTo = dto.ReportingTo;
-            //user.WeekScheduleId = dto.WeekScheduleId;
             user.ShiftId = dto.ShiftId;
             user.IsActive = dto.IsActive;
             user.EmpTypeId = dto.EmpTypeId;
@@ -278,6 +271,7 @@ namespace HRMS_Application.Services.UserManagement
             user.ProbationMonths = dto.ProbationMonths;
             user.IsConfirmed = dto.IsConfirmed ?? user.IsConfirmed;
             user.ConfirmedDate = dto.ConfirmedDate;
+            user.Gender = dto.Gender;
 
             user.EditedBy = dto.EditedBy;
             user.EditedAt = DateTime.UtcNow;
@@ -401,7 +395,8 @@ namespace HRMS_Application.Services.UserManagement
                 ReasonName = u.ReasonId.HasValue && reasonDict.TryGetValue(u.ReasonId.Value, out var reasonName) ? reasonName : null,
                 IsActive = u.IsActive,
                 EmpTypeId = u.EmpTypeId,
-                EmpTypeName = u.EmpType?.EmpTypeName
+                EmpTypeName = u.EmpType?.EmpTypeName,
+                Gender = u.Gender
             });
 
             return new PagedResult<UserDto>
@@ -480,11 +475,6 @@ namespace HRMS_Application.Services.UserManagement
                 ReportingTo = u.ReportingTo,
                 ReportingToName = u.ReportingToNavigation?.UserName,
 
-                /*WeekScheduleId = u.WeekScheduleId,
-                WeekScheduleName = u.WeekSchedule?.ScheduleName,
-                StartDay = u.WeekSchedule?.StartDay,
-                EndDay = u.WeekSchedule?.EndDay,*/
-
                 ShiftId = u.ShiftId,
                 ShiftName = u.Shift?.ShiftName,
                 StartTime = u.Shift?.StartTime,
@@ -512,7 +502,8 @@ namespace HRMS_Application.Services.UserManagement
                 JoiningDate = u.JoiningDate,
                 ProbationMonths = u.ProbationMonths,
                 EmpTypeId = u.EmpTypeId,
-                EmpTypeName = u.EmpType?.EmpTypeName
+                EmpTypeName = u.EmpType?.EmpTypeName,
+                Gender = u.Gender
             });
 
             return result;

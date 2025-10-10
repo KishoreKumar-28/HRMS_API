@@ -85,6 +85,11 @@ namespace HRMS_Application.Services.LeaveManagement
                 {
                     throw new Exception("Carry forward expiry must be greater than 0 when carry forward type is not 'None'");
                 }
+
+                if (leavePolicyDto.CarryForwardType != LeaveConstants.ToCarryForwardDisplayText(LeaveConstants.CarryForward_None) && leavePolicyDto.ExpiryType == LeaveConstants.ToLeaveExpiryDisplayText(LeaveConstants.LeaveExpiry_Never))
+                {
+                    throw new InvalidOperationException("Carry forward is not allowed when leave expiry type is set to 'Never'. Please either disable carry forward or set an expiration policy for leaves.");
+                }
             }
 
             var createdEntity = await _repository.CreateLeavePolicyAsync(leavePolicyDto);
@@ -157,6 +162,11 @@ namespace HRMS_Application.Services.LeaveManagement
                 if (!leavePolicyDto.CarryForwardExpiry.HasValue || leavePolicyDto.CarryForwardExpiry.Value <= 0)
                 {
                     throw new Exception("Carry forward expiry must be greater than 0 when carry forward type is not 'None'");
+                }
+
+                if (leavePolicyDto.CarryForwardType != LeaveConstants.ToCarryForwardDisplayText(LeaveConstants.CarryForward_None) && leavePolicyDto.ExpiryType == LeaveConstants.ToLeaveExpiryDisplayText(LeaveConstants.LeaveExpiry_Never))
+                {
+                    throw new InvalidOperationException("Carry forward is not allowed when leave expiry type is set to 'Never'. Please either disable carry forward or set an expiration policy for leaves.");
                 }
             }
 

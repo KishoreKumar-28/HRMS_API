@@ -5,8 +5,12 @@ namespace HRMS_Infrastructure.Interfaces.Reimbursement
     public interface IRelocationAllowanceRepository
     {
         Task<RelocationAllowance?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
-        Task<IEnumerable<RelocationAllowance>> GetAllAsync(Guid companyId, CancellationToken cancellationToken = default);
-        Task<int> CreateAsync(RelocationAllowance entity, CancellationToken cancellationToken = default);
+        Task<(IEnumerable<RelocationAllowance> Items, int TotalCount)> GetAllAsync(
+                Guid companyId,
+                string? searchBillNo,
+                int pageNumber,
+                int pageSize,
+                CancellationToken cancellationToken = default); Task<int> CreateAsync(RelocationAllowance entity, CancellationToken cancellationToken = default);
         Task UpdateAsync(RelocationAllowance entity, CancellationToken cancellationToken = default);
         Task DeleteAsync(int id, CancellationToken cancellationToken = default);
 

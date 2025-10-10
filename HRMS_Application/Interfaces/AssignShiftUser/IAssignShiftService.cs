@@ -9,7 +9,7 @@ namespace HRMS_Application.Interfaces.AssignShiftUser
 
         Task UpdateAssignShift(UpdateAssignShiftDto dto, int userId, CancellationToken cancellationToken = default);
 
-        Task<IEnumerable<AssignShiftDto>> GetAssignShifts(int? assignShiftId = null, CancellationToken cancellationToken = default);
+        Task<IEnumerable<AssignShiftResponseDto>> GetAssignShifts(int? assignShiftId = null, CancellationToken cancellationToken = default);
 
         Task DeleteAssignShift(int assignShiftId, int userId, CancellationToken cancellationToken = default);
 

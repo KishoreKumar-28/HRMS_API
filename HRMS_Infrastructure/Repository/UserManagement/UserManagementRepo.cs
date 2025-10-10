@@ -52,7 +52,6 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 .Include(u => u.Team)
                 .Include(u => u.Designation)
                 .Include(u => u.ReportingToNavigation)
-                //.Include(u => u.WeekSchedule)
                 .Include(u => u.Shift)
                 .Include(u => u.CreatedByNavigation)
                 .Include(u => u.EditedByNavigation)

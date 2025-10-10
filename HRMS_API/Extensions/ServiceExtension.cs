@@ -222,6 +222,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IRelocationAllowanceService, RelocationAllowanceService>();
             services.AddScoped<IShiftAllowanceRepository, ShiftAllowanceRepository>();
             services.AddScoped<IShiftAllowanceService, ShiftAllowanceService>();
+            services.AddScoped<ICertificateReimbursementRepository, CertificateReimbursementRepository>();
+            services.AddScoped<ICertificateReimbursementService, CertificateReimbursementService>();
 
 
 

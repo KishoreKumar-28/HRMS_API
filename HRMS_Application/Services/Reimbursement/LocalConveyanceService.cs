@@ -94,9 +94,12 @@ namespace HRMS_Application.Services.Reimbursement
             return entity == null ? null : MapToDto(entity);
         }
 
-        public async Task<IEnumerable<LocalConveyanceDto>> GetAllAsync(Guid companyId, CancellationToken cancellationToken = default)
+        public async Task<(IEnumerable<LocalConveyanceDto> Items, int TotalCount)> GetAllAsync(
+            Guid companyId,
+            LocalConveyanceQueryParameters queryParams,
+            CancellationToken cancellationToken = default)
         {
-            var entities = await _repository.GetAllAsync(companyId, cancellationToken);
+            var (entities, totalCount) = await _repository.GetAllAsync(companyId, queryParams, cancellationToken);
 
             var allStatusIds = entities.Select(e => e.StatusId).Distinct();
             var allFinanceStatusIds = entities
@@ -120,7 +123,7 @@ namespace HRMS_Application.Services.Reimbursement
                 }
             }
 
-            return entities.Select(x => new LocalConveyanceDto
+            var result = entities.Select(x => new LocalConveyanceDto
             {
                 LocalConveyanceId = x.LocalConveyanceId,
                 Amount = x.Amount,
@@ -131,10 +134,14 @@ namespace HRMS_Application.Services.Reimbursement
                 DocumentUrl = x.DocumentUrl!,
                 Description = x.Description!,
                 ApprovalStatus = statusNameDict.TryGetValue(x.StatusId, out var status) ? status : "Unknown",
-                FinanceStatus = x.FinanceStatusId.HasValue && statusNameDict.TryGetValue(x.FinanceStatusId.Value, out var finStatus)
-                    ? finStatus
-                    : "Unknown"
+                //FinanceStatus = x.FinanceStatusId.HasValue
+                //    ? (statusNameDict.TryGetValue(x.FinanceStatusId.Value, out var financeStatus) && financeStatus == "Approved"
+                //        ? financeStatus
+                //        : "Pending")
+                //    : "Pending"
             });
+
+            return (result, totalCount);
         }
 
         public async Task DeleteAsync(int id, Guid companyId, int userId, CancellationToken cancellationToken = default)

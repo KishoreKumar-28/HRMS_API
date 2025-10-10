@@ -45,10 +45,22 @@ namespace HRMS_API.Controllers.Reimbursement
             var result = await _service.GetByIdAsync(id, _user.CompanyId(), cancellationToken);
             return result == null ? NotFound(new { Message = "Not found." }) : Ok(result);
         }
-
         [HttpGet("get-all")]
-        public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
-            => Ok(await _service.GetAllAsync(_user.CompanyId(), cancellationToken));
+        public async Task<IActionResult> GetAll(
+            [FromQuery] LocalConveyanceQueryParameters queryParams,
+            CancellationToken cancellationToken)
+        {
+            var (items, totalCount) = await _service.GetAllAsync(_user.CompanyId(), queryParams, cancellationToken);
+
+            return Ok(new
+            {
+                TotalCount = totalCount,
+                PageNumber = queryParams.PageNumber,
+                PageSize = queryParams.PageSize,
+                Data = items
+            });
+        }
+
 
         [HttpDelete("delete/{id}")]
         public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
@@ -75,23 +87,19 @@ namespace HRMS_API.Controllers.Reimbursement
             var statusPendingFinance = await _service.GetStatusIdByNameAsync("PendingFinance", cancellationToken);
             var statusClosed = await _service.GetStatusIdByNameAsync("Closed", cancellationToken);
 
-            // Get permissions
             var hasManagerPermission = await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsManager, cancellationToken);
             var hasHRPermission = await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsHR, cancellationToken);
             var hasFinancePermission = await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsFinance, cancellationToken);
 
-            // === Manager Stage ===
             if (currentStatusId == statusPendingManager)
             {
                 if (!hasManagerPermission)
                     return Forbid("You do not have Manager approval rights.");
 
-                // Let the service handle the check for whether this user is actually the creator's reporting manager
                 await _service.ApproveAsync(id, userId, cancellationToken);
                 return Ok(new { Message = "Approved by Manager. Sent to HR." });
             }
 
-            // === HR Stage ===
             if (currentStatusId == statusPendingHR)
             {
                 if (!hasHRPermission)
