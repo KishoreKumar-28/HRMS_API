@@ -21,12 +21,14 @@ namespace HRMS_API.Controllers.UserManagement
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _options;
         private readonly IUserPermissionValidator _permissionValidator;
-        public MembershipController(IMembershipService membershipService, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator userPermissionValidator)
+        private readonly IUserManagementService _userManagementService;
+        public MembershipController(IMembershipService membershipService, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator userPermissionValidator, IUserManagementService userManagementService)
         {
             _membershipService = membershipService;
             _user = user;
             _options = options.Value;
             _permissionValidator = userPermissionValidator;
+            _userManagementService = userManagementService;
         }
         
         /// <summary>
@@ -39,20 +41,45 @@ namespace HRMS_API.Controllers.UserManagement
         [HttpPost("create")]
         public async Task<IActionResult> CreateMembershipAsync([FromBody] MembershipInDto dto, CancellationToken ct)
         {
-            if (dto == null) return BadRequest("Invalid membership input.");
-
+            if (dto == null) return BadRequest("Invalid membership data.");
             var userId = _user.UserIdInt();
-            if (userId <= 0)
+            if (userId <= 0) return Unauthorized("Invalid user information in token.");
+            var loggedCompanyId = _user.CompanyId();
+
+            if (await _permissionValidator.IsSuperAdmin(userId, ct))
             {
-                return Unauthorized("Invalid user information in token.");
+                if (dto.UserId != userId)
+                    throw new InvalidOperationException("Super admin cannot create membership data for other users.");
+
+                return await CreateMembershipInternalAsync(dto, userId, ct);
             }
-            await _permissionValidator.ValidatePermissionAsync(userId, dto.UserId ?? 0, "membership data", "create", ct);
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
+            {
+                var targetUser = await _userManagementService.GetUserByIdAsync((int)dto.UserId, ct)
+                    ?? throw new KeyNotFoundException($"User {dto.UserId} not found.");
+
+                if (targetUser.CompanyId != loggedCompanyId)
+                    throw new InvalidOperationException("You can only create membership data for users within your own company.");
+
+                return await CreateMembershipInternalAsync(dto, userId, ct);
+            }
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewUsers, ct))
+            {
+                if (dto.UserId != userId)
+                    throw new InvalidOperationException("You can only create membership data for your own profile.");
+
+                return await CreateMembershipInternalAsync(dto, userId, ct);
+            }
+
+            throw new InvalidOperationException("You do not have permission to create membership data.");
+
+        }
+
+        private async Task<IActionResult> CreateMembershipInternalAsync(MembershipInDto dto, int userId, CancellationToken ct)
+        {
             dto.CreatedBy = userId;
-            if (!dto.CreatedBy.HasValue || dto.CreatedBy <= 0)
-                return BadRequest("CreatedBy is required.");
             var result = await _membershipService.CreateMembershipAsync(dto, ct);
-                return result ? Ok("Membership created successfully.") : StatusCode(500, "Membership creation failed.");
-           
+            return result ? Ok("Membership created successfully.") : StatusCode(500, "Membership creation failed.");
         }
         /// <summary>
         /// Updates an existing membership.
@@ -63,24 +90,44 @@ namespace HRMS_API.Controllers.UserManagement
         [HttpPut("update")]
         public async Task<IActionResult> UpdateMembershipAsync([FromBody] MembershipInDto dto, CancellationToken ct)
         {
-            if (dto == null) return BadRequest("Invalid membership input.");
+            if (dto == null) return BadRequest("Invalid membership data.");
             var userId = _user.UserIdInt();
-            if (userId <= 0)
-            {
-                return Unauthorized("Invalid user information in token.");
-            }
-            await _permissionValidator.ValidatePermissionAsync(userId, dto.UserId ?? 0, "membership data", "update", ct);
-            dto.EditedBy = _user.UserIdInt();
+            if (userId <= 0) return Unauthorized("Invalid user information in token.");
+            var loggedCompanyId = _user.CompanyId();
 
-            try
+            if (await _permissionValidator.IsSuperAdmin(userId, ct))
             {
-                var result = await _membershipService.UpdateMembershipAsync(dto, ct);
-                return result ? Ok("Membership updated successfully.") : StatusCode(500, "Membership update failed.");
+                if (dto.UserId != userId)
+                    throw new InvalidOperationException("Super admin cannot update membership data of other users.");
+
+                return await UpdateMembershipInternalAsync(dto, userId, ct);
             }
-            catch (Exception ex)
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
             {
-                return StatusCode(500, ex.Message);
+                var targetUser = await _userManagementService.GetUserByIdAsync((int)dto.UserId, ct)
+                    ?? throw new KeyNotFoundException($"User {dto.UserId} not found.");
+
+                if (targetUser.CompanyId != loggedCompanyId)
+                    throw new InvalidOperationException("You can only update membership data for your own company users.");
+
+                return await UpdateMembershipInternalAsync(dto, userId, ct);
             }
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewUsers, ct))
+            {
+                if (dto.UserId != userId)
+                    throw new InvalidOperationException("You can only update your own membership data.");
+
+                return await UpdateMembershipInternalAsync(dto, userId, ct);
+            }
+
+            throw new InvalidOperationException("You do not have permission to update membership data.");
+
+        }
+        private async Task<IActionResult> UpdateMembershipInternalAsync(MembershipInDto dto, int userId, CancellationToken ct)
+        {
+            dto.EditedBy = userId;
+            var result = await _membershipService.UpdateMembershipAsync(dto, ct);
+            return result ? Ok("Membership updated successfully.") : StatusCode(500, "Membership update failed.");
         }
         /// <summary>
         /// Deletes a membership by its ID.
