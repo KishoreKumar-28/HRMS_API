@@ -127,10 +127,11 @@ namespace HRMS_UnitTests.API.Attendance
             await LogResult("GET", true, fetched);
 
             // ---------- STEP 4: LIST ----------
-            var all = await _service.ListAsync(null, null, default);
-            all.Should().NotBeEmpty();
-            all.Should().Contain(x => x.DeviceTypeId == created.DeviceTypeId);
-            await LogResult("LIST", true, new { Count = all.Count, ContainsCreated = true });
+            var pagedStatuses = await _service.ListAsync(isActive: null, q: null, page: 1, pageSize: 100);
+            pagedStatuses.Should().NotBeNull();
+            pagedStatuses.Items.Should().NotBeEmpty();
+            pagedStatuses.Items.Should().Contain(x => x.DeviceTypeId == created.DeviceTypeId);
+            await LogResult("LIST", true, new { Count = pagedStatuses.Items.Count });
 
             // ---------- STEP 5: DEACTIVATE ----------
             await _service.ActivateAsync(created.DeviceTypeId, false, 4, "integration deactivate", default);

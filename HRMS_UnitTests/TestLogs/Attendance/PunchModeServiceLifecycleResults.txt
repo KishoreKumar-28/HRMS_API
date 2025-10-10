@@ -53,3 +53,111 @@ DATA: {
   "IsActive": false
 }
 --------------------------------------------------
+[2025-10-10 14:30:10] STEP: CREATE
+STATUS: ✅ PASS
+DATA: {
+  "PunchModeId": 14,
+  "PunchModeCode": "PUNCHMODE_D92503",
+  "PunchModeName": "PunchMode_D92503",
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 14:30:11] STEP: UPDATE
+STATUS: ✅ PASS
+DATA: {
+  "PunchModeId": 14,
+  "PunchModeCode": "UPDATEDMODE_214BF0",
+  "PunchModeName": "UpdatedMode_214BF0",
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 14:30:11] STEP: GET
+STATUS: ✅ PASS
+DATA: {
+  "PunchModeId": 14,
+  "PunchModeCode": "UPDATEDMODE_214BF0",
+  "PunchModeName": "UpdatedMode_214BF0",
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 14:30:11] STEP: LIST
+STATUS: ✅ PASS
+DATA: {
+  "Count": 12
+}
+--------------------------------------------------
+[2025-10-10 14:30:12] STEP: DEACTIVATE
+STATUS: ✅ PASS
+DATA: {
+  "PunchModeId": 14,
+  "IsActive": false
+}
+--------------------------------------------------
+[2025-10-10 14:30:12] STEP: REACTIVATE
+STATUS: ✅ PASS
+DATA: {
+  "PunchModeId": 14,
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 14:30:12] STEP: CLEANUP
+STATUS: ✅ PASS
+DATA: {
+  "PunchModeId": 14,
+  "IsActive": false
+}
+--------------------------------------------------
+[2025-10-10 14:50:42] STEP: CREATE
+STATUS: ✅ PASS
+DATA: {
+  "PunchModeId": 15,
+  "PunchModeCode": "PUNCHMODE_1CC558",
+  "PunchModeName": "PunchMode_1CC558",
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 14:50:42] STEP: UPDATE
+STATUS: ✅ PASS
+DATA: {
+  "PunchModeId": 15,
+  "PunchModeCode": "UPDATEDMODE_7384B7",
+  "PunchModeName": "UpdatedMode_7384B7",
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 14:50:42] STEP: GET
+STATUS: ✅ PASS
+DATA: {
+  "PunchModeId": 15,
+  "PunchModeCode": "UPDATEDMODE_7384B7",
+  "PunchModeName": "UpdatedMode_7384B7",
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 14:50:42] STEP: LIST
+STATUS: ✅ PASS
+DATA: {
+  "Count": 13
+}
+--------------------------------------------------
+[2025-10-10 14:50:43] STEP: DEACTIVATE
+STATUS: ✅ PASS
+DATA: {
+  "PunchModeId": 15,
+  "IsActive": false
+}
+--------------------------------------------------
+[2025-10-10 14:50:43] STEP: REACTIVATE
+STATUS: ✅ PASS
+DATA: {
+  "PunchModeId": 15,
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 14:50:43] STEP: CLEANUP
+STATUS: ✅ PASS
+DATA: {
+  "PunchModeId": 15,
+  "IsActive": false
+}
+--------------------------------------------------

@@ -1,4 +1,5 @@
-﻿using HRMS_Application.Interfaces.UserManagement;
+﻿using HRMS_Application.Interfaces.Auth;
+using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Models.DTOs.UserManagement;
@@ -27,16 +28,18 @@ namespace HRMS_API.Controllers.UserManagement
         private readonly IEmployeeFamilyService _employeeFamilyService;
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _options;
+        private readonly IUserPermissionValidator _permissionValidator;
         /// <summary>
         /// Initializes a new instance of the EmployeeFamilyController.
         /// </summary>
         /// <param name="employeeFamilyService">Service for employee family operations.</param>
         /// <param name="user">Accessor for current user information.</param>
-        public EmployeeFamilyController(IEmployeeFamilyService employeeFamilyService, CurrentUserAccessor user, IOptions<PermissionSettings> options)
+        public EmployeeFamilyController(IEmployeeFamilyService employeeFamilyService, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator permissionValidator)
         {
             _employeeFamilyService = employeeFamilyService;
             _user = user;
             _options = options.Value;
+            _permissionValidator = permissionValidator;
         }
         /// <summary>
         /// Gets a paged list of employee family records with optional filters (userId, isActive).
@@ -144,6 +147,15 @@ namespace HRMS_API.Controllers.UserManagement
 
             try
             {
+                if (await _permissionValidator.IsSuperAdmin(dto.UserId))
+                {
+                    if (dto.UserId != userId)
+                    {
+                        return StatusCode(StatusCodes.Status403Forbidden, new { Message = "You do not have permission" });
+                    }
+                    await _employeeFamilyService.CreateEmployeeFamilyAsync(dto, userId);
+                    return StatusCode(StatusCodes.Status201Created);
+                }
                 if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
                 {
                     if (dto.UserId == userId)
@@ -182,22 +194,49 @@ namespace HRMS_API.Controllers.UserManagement
         [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateEmployeeFamilyAsync([FromBody] EmployeeFamilyUpdateDto dto, CancellationToken ct)
         {
             if (dto == null)
                 return BadRequest("Invalid input.");
 
-            if (!int.TryParse(_user.UserId, out int userIdFromToken))
+            if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            var result = await _employeeFamilyService.UpdateEmployeeFamilyAsync(dto, userIdFromToken, ct);
-            return result
-                ? Ok("Employee family record updated successfully.")
-                : StatusCode(500, "Update failed.");
+            // SuperAdmin check — can only update their own record
+            if (await _permissionValidator.IsSuperAdmin(dto.UserId))
+            {
+                if (dto.UserId != userId)
+                    return StatusCode(StatusCodes.Status403Forbidden, new { Message = "You do not have permission" });
 
+                await _employeeFamilyService.UpdateEmployeeFamilyAsync(dto, userId, ct);
+                return StatusCode(StatusCodes.Status201Created);
+            }
+
+            // HR permission — can update any employee's family record
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            {
+                await _employeeFamilyService.UpdateEmployeeFamilyAsync(dto, userId, ct);
+                return Ok("Employee family record updated successfully.");
+            }
+
+            // Regular user — can update only their own record
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
+            {
+                if (dto.UserId != userId)
+                    return Forbid("You are not allowed to update another user's family record.");
+
+                await _employeeFamilyService.UpdateEmployeeFamilyAsync(dto, userId, ct);
+                return Ok("Employee family record updated successfully.");
+            }
+
+            // Forbidden for all others
+            return Forbid("You do not have permission to update this record.");
         }
+
+
 
         /// <summary>
         /// Deletes (soft delete) an employee family record by ID.

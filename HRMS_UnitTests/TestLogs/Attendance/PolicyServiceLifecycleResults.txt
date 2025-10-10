@@ -26,3 +26,59 @@ DATA: {"PolicyId":22,"IsActive":true}
 STATUS: ✅ PASS
 DATA: {"PolicyId":22,"IsActive":false}
 --------------------------------------------------
+[2025-10-10 14:30:13] STEP: CREATE
+STATUS: ✅ PASS
+DATA: {"PolicyId":23,"PolicyName":"Policy_26c8ac55add44e80964513bc3cf4e0c1","Description":"Integration test policy","StandardWorkingHours":8,"MinWorkingHours":6,"MaxWorkingHours":12,"BreakTime":1,"IsBreakDeductible":true,"GracePeriodMinutes":15,"MaxLateAllowedMinutes":60,"EarlyGoingAllowedMinutes":30,"OvertimeStartsAfter":8,"OvertimeMultiplier":1.5,"MaxOvertimeHours":4,"WeekendOvertimeMultiplier":2,"HolidayOvertimeMultiplier":2.5,"HalfDayThresholdHours":4,"IsActive":true,"EffectiveFrom":"2025-10-10","EffectiveTo":null,"CreatedBy":7,"EditedBy":null,"CreatedAt":"2025-10-10T09:00:13.2966029Z","EditedAt":null}
+--------------------------------------------------
+[2025-10-10 14:30:14] STEP: UPDATE
+STATUS: ✅ PASS
+DATA: {"PolicyId":23,"PolicyName":"Updated_3e651dc9f0f7494281c459ef40b144c9","Description":"Updated integration policy","StandardWorkingHours":8.00,"MinWorkingHours":6.00,"MaxWorkingHours":12.00,"BreakTime":1.00,"IsBreakDeductible":true,"GracePeriodMinutes":15,"MaxLateAllowedMinutes":60,"EarlyGoingAllowedMinutes":30,"OvertimeStartsAfter":8.00,"OvertimeMultiplier":1.50,"MaxOvertimeHours":4.00,"WeekendOvertimeMultiplier":2.00,"HolidayOvertimeMultiplier":2.50,"HalfDayThresholdHours":4.00,"IsActive":true,"EffectiveFrom":"2025-10-10","EffectiveTo":null,"CreatedBy":7,"EditedBy":7,"CreatedAt":"2025-10-10T09:00:13.296602Z","EditedAt":"2025-10-10T09:00:14.0345251Z"}
+--------------------------------------------------
+[2025-10-10 14:30:14] STEP: GET
+STATUS: ✅ PASS
+DATA: {"PolicyId":23,"PolicyName":"Updated_3e651dc9f0f7494281c459ef40b144c9","Description":"Updated integration policy","StandardWorkingHours":8.00,"MinWorkingHours":6.00,"MaxWorkingHours":12.00,"BreakTime":1.00,"IsBreakDeductible":true,"GracePeriodMinutes":15,"MaxLateAllowedMinutes":60,"EarlyGoingAllowedMinutes":30,"OvertimeStartsAfter":8.00,"OvertimeMultiplier":1.50,"MaxOvertimeHours":4.00,"WeekendOvertimeMultiplier":2.00,"HolidayOvertimeMultiplier":2.50,"HalfDayThresholdHours":4.00,"IsActive":true,"EffectiveFrom":"2025-10-10","EffectiveTo":null,"CreatedBy":7,"EditedBy":7,"CreatedAt":"2025-10-10T09:00:13.296602Z","EditedAt":"2025-10-10T09:00:14.034525Z"}
+--------------------------------------------------
+[2025-10-10 14:30:14] STEP: LIST
+STATUS: ✅ PASS
+DATA: {"Count":17,"ContainsCreated":true}
+--------------------------------------------------
+[2025-10-10 14:30:15] STEP: DELETE
+STATUS: ✅ PASS
+DATA: {"PolicyId":23,"IsActive":false}
+--------------------------------------------------
+[2025-10-10 14:30:15] STEP: ACTIVATE
+STATUS: ✅ PASS
+DATA: {"PolicyId":23,"IsActive":true}
+--------------------------------------------------
+[2025-10-10 14:30:15] STEP: CLEANUP
+STATUS: ✅ PASS
+DATA: {"PolicyId":23,"IsActive":false}
+--------------------------------------------------
+[2025-10-10 14:50:37] STEP: CREATE
+STATUS: ✅ PASS
+DATA: {"PolicyId":24,"PolicyName":"Policy_1a35cc43a1494a46b0baf5829057147c","Description":"Integration test policy","StandardWorkingHours":8,"MinWorkingHours":6,"MaxWorkingHours":12,"BreakTime":1,"IsBreakDeductible":true,"GracePeriodMinutes":15,"MaxLateAllowedMinutes":60,"EarlyGoingAllowedMinutes":30,"OvertimeStartsAfter":8,"OvertimeMultiplier":1.5,"MaxOvertimeHours":4,"WeekendOvertimeMultiplier":2,"HolidayOvertimeMultiplier":2.5,"HalfDayThresholdHours":4,"IsActive":true,"EffectiveFrom":"2025-10-10","EffectiveTo":null,"CreatedBy":7,"EditedBy":null,"CreatedAt":"2025-10-10T09:20:35.5348191Z","EditedAt":null}
+--------------------------------------------------
+[2025-10-10 14:50:37] STEP: UPDATE
+STATUS: ✅ PASS
+DATA: {"PolicyId":24,"PolicyName":"Updated_c23efcf75948490a933cceea13dcc2ce","Description":"Updated integration policy","StandardWorkingHours":8.00,"MinWorkingHours":6.00,"MaxWorkingHours":12.00,"BreakTime":1.00,"IsBreakDeductible":true,"GracePeriodMinutes":15,"MaxLateAllowedMinutes":60,"EarlyGoingAllowedMinutes":30,"OvertimeStartsAfter":8.00,"OvertimeMultiplier":1.50,"MaxOvertimeHours":4.00,"WeekendOvertimeMultiplier":2.00,"HolidayOvertimeMultiplier":2.50,"HalfDayThresholdHours":4.00,"IsActive":true,"EffectiveFrom":"2025-10-10","EffectiveTo":null,"CreatedBy":7,"EditedBy":7,"CreatedAt":"2025-10-10T09:20:35.534819Z","EditedAt":"2025-10-10T09:20:37.6003913Z"}
+--------------------------------------------------
+[2025-10-10 14:50:38] STEP: GET
+STATUS: ✅ PASS
+DATA: {"PolicyId":24,"PolicyName":"Updated_c23efcf75948490a933cceea13dcc2ce","Description":"Updated integration policy","StandardWorkingHours":8.00,"MinWorkingHours":6.00,"MaxWorkingHours":12.00,"BreakTime":1.00,"IsBreakDeductible":true,"GracePeriodMinutes":15,"MaxLateAllowedMinutes":60,"EarlyGoingAllowedMinutes":30,"OvertimeStartsAfter":8.00,"OvertimeMultiplier":1.50,"MaxOvertimeHours":4.00,"WeekendOvertimeMultiplier":2.00,"HolidayOvertimeMultiplier":2.50,"HalfDayThresholdHours":4.00,"IsActive":true,"EffectiveFrom":"2025-10-10","EffectiveTo":null,"CreatedBy":7,"EditedBy":7,"CreatedAt":"2025-10-10T09:20:35.534819Z","EditedAt":"2025-10-10T09:20:37.600391Z"}
+--------------------------------------------------
+[2025-10-10 14:50:38] STEP: LIST
+STATUS: ✅ PASS
+DATA: {"Count":17,"ContainsCreated":true}
+--------------------------------------------------
+[2025-10-10 14:50:38] STEP: DELETE
+STATUS: ✅ PASS
+DATA: {"PolicyId":24,"IsActive":false}
+--------------------------------------------------
+[2025-10-10 14:50:39] STEP: ACTIVATE
+STATUS: ✅ PASS
+DATA: {"PolicyId":24,"IsActive":true}
+--------------------------------------------------
+[2025-10-10 14:50:39] STEP: CLEANUP
+STATUS: ✅ PASS
+DATA: {"PolicyId":24,"IsActive":false}
+--------------------------------------------------

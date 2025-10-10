@@ -20,12 +20,23 @@ namespace HRMS_Application.Services.Attendance
             return clean.ToUpperInvariant();
         }
 
-        public async Task<IReadOnlyList<DeviceTypeOutDto>> ListAsync(bool? isActive, string? q, CancellationToken ct = default)
+        public async Task<PagedResult<DeviceTypeOutDto>> ListAsync(
+            bool? isActive,
+            string? q,
+            int page = 1,
+            int pageSize = 12,
+            CancellationToken ct = default)
         {
-            var list = await _repo.ListAsync(isActive, q, ct);
-            return list.Select(e => new DeviceTypeOutDto(e.DeviceTypeId, e.DeviceTypeCode, e.DeviceTypeName, e.IsActive)).ToList();
-        }
+            Guard.Positive(page, nameof(page));
+            Guard.Positive(pageSize, nameof(pageSize));
 
+            var (entities, totalCount) = await _repo.ListAsync(isActive, q, page, pageSize, ct);
+            var items = entities
+                .Select(e => new DeviceTypeOutDto(e.DeviceTypeId, e.DeviceTypeCode, e.DeviceTypeName, e.IsActive))
+                .ToList();
+
+            return new PagedResult<DeviceTypeOutDto>(page, pageSize, totalCount, items);
+        }
         public async Task<DeviceTypeOutDto?> GetAsync(int id, CancellationToken ct = default)
         {
             Guard.Positive(id, nameof(id));

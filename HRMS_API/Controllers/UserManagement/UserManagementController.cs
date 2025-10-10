@@ -2,6 +2,7 @@
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Constants;
+using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
@@ -9,6 +10,7 @@ using HRMS_Domain.Utilities.Logging;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using SendGrid.Helpers.Errors.Model;
 using System.ComponentModel.Design;
@@ -133,9 +135,19 @@ namespace HRMS_API.Controllers.UserManagement
         private async Task<IActionResult> CreateUserInternalAsync(UserInDto dto, CancellationToken ct)
         {
             var result = await _userManagementService.CreateUserAsync(dto, ct);
-            return result
-                ? StatusCode(StatusCodes.Status201Created, "User created successfully.")
-                : StatusCode(StatusCodes.Status500InternalServerError, "User creation failed.");
+            if (result > 0)
+            {
+                return StatusCode(StatusCodes.Status201Created, new
+                {
+                    Message = "User created successfully.",
+                    UserId = result
+                });
+            }
+
+            return StatusCode(StatusCodes.Status500InternalServerError, new
+            {
+                Message = "User creation failed."
+            });
         }
 
 
@@ -613,20 +625,65 @@ namespace HRMS_API.Controllers.UserManagement
         }
 
 
+        /// <summary>
+        /// Retrieves educational details for a specified user.
+        /// HR can view any employee’s details.
+        /// Regular users can view only their own details.
+        /// </summary>
         [HttpGet("educational-details")]
         [Authorize]
+        [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetEmployeeEducationDetails([FromQuery] int userId, CancellationToken ct)
         {
+            AppLogger.Debug("[Controller] Entering GetEmployeeEducationDetails");
+
             if (userId <= 0)
             {
+                AppLogger.Warn("[Controller] Invalid userId received.");
                 return BadRequest("Invalid userId.");
             }
 
-            var result = await _userManagementService.GetEmployeeEducationDetailsAsync(userId, ct);
-            return Ok(result);
+            var loggedInUserId = _user.UserIdInt();
+            if (loggedInUserId <= 0)
+            {
+                AppLogger.Warn("[Controller] Invalid or missing User ID in token.");
+                return Unauthorized("Invalid or missing User ID in token.");
+            }
+
+            // HR permission — can view any user's education details
+            if (await _user.HasPermissionAsync(loggedInUserId, _options.UserManagement.ManageHr, ct))
+            {
+                var result = await _userManagementService.GetEmployeeEducationDetailsAsync(userId, ct);
+                AppLogger.Info($"[Controller] HR fetched education details for UserId={userId} by LoggedInUser={loggedInUserId}");
+                AppLogger.Debug("[Controller] Exiting GetEmployeeEducationDetails");
+                return Ok(result);
+            }
+
+            //  Self-view permission — can view only own details
+            if (await _user.HasPermissionAsync(loggedInUserId, _options.UserManagement.ViewOwn, ct))
+            {
+                if (userId != loggedInUserId)
+                {
+                    AppLogger.Warn($"[Controller] Unauthorized view attempt. TokenUser={loggedInUserId}, PayloadUser={userId}");
+                    return Forbid("You are not allowed to view other users' education details.");
+                }
+
+                var result = await _userManagementService.GetEmployeeEducationDetailsAsync(userId, ct);
+                AppLogger.Info($"[Controller] User fetched own education details. UserId={userId}");
+                AppLogger.Debug("[Controller] Exiting GetEmployeeEducationDetails");
+                return Ok(result);
+            }
+
+            AppLogger.Warn($"[Controller] Forbidden view attempt by User={loggedInUserId}");
+            AppLogger.Debug("[Controller] Exiting GetEmployeeEducationDetails");
+            return Forbid("You do not have permission to view education details.");
         }
+
 
         [HttpGet("{userId:int}/portfolio")]
         public async Task<IActionResult> GetPortfolio(int userId, CancellationToken ct)
@@ -658,20 +715,20 @@ namespace HRMS_API.Controllers.UserManagement
             return Ok(dto);
         }
 
-        [HttpGet("company-Employee-Architecture-hierarchy")]
-        public async Task<IActionResult> GetCompanyHierarchy(Guid companyId, CancellationToken ct)
-        {
-            var TokenCompanyId = _user.CompanyId();
+        //[HttpGet("company-Employee-Architecture-hierarchy")]
+        //public async Task<IActionResult> GetCompanyHierarchy(Guid companyId, CancellationToken ct)
+        //{
+        //    var TokenCompanyId = _user.CompanyId();
 
-            if (companyId == Guid.Empty || companyId != TokenCompanyId)
-            {
-                AppLogger.Warn($"[Controller] Unauthorized GetWhatsNew attempt for Company={companyId}");
-                return Unauthorized("Invalid company information in token");
-            }
+        //    if (companyId == Guid.Empty || companyId != TokenCompanyId)
+        //    {
+        //        AppLogger.Warn($"[Controller] Unauthorized GetWhatsNew attempt for Company={companyId}");
+        //        return Unauthorized("Invalid company information in token");
+        //    }
 
-            var result = await _userManagementService.GetCompanyEmployeeArchitectureHierarchyAsync(companyId, ct);
-            return Ok(result);
-        }
+        //    var result = await _userManagementService.GetCompanyEmployeeArchitectureHierarchyAsync(companyId, ct);
+        //    return Ok(result);
+        //}
 
 
 

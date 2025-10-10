@@ -51,11 +51,11 @@ namespace HRMS_Application.Services.UserManagement
         public async Task<bool> CreateMaritalDataAsync(MaritalDatumInDto dto, int userId, CancellationToken ct = default)
         {
             Guard.NotNull(dto, nameof(dto));
-            Guard.Positive(userId, nameof(userId));            
+            Guard.Positive(dto.UserId, nameof(dto.UserId));            
 
             var entity = new MaritalDatum
             {
-                UserId = userId,
+                UserId = dto.UserId,
                 MaritalStatus = dto.MaritalStatus,
                 WeddingDate = dto.WeddingDate,
                 CreatedBy = userId,
@@ -92,10 +92,11 @@ namespace HRMS_Application.Services.UserManagement
                          ?? throw new KeyNotFoundException($"Marital record with ID {dto.MaritalInfoId} not found.");
 
             var oldValue = JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true });
-
+            entity.UserId = dto.UserId;
             entity.MaritalStatus = dto.MaritalStatus;
             entity.WeddingDate = dto.WeddingDate;
             entity.EditedBy = userId;
+            
             entity.EditedAt = DateTime.UtcNow;
 
             await _maritalData.UpdateAsync(entity, ct);
@@ -105,7 +106,7 @@ namespace HRMS_Application.Services.UserManagement
                 entity.MaritalInfoId.ToString(),
                 oldValue,
                 JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true }),
-                "Updated marital data",
+                dto.ReasonToEdit ?? "Updated marital data",
                 userId,
                 ct);
 

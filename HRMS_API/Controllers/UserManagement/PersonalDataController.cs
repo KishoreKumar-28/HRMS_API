@@ -65,11 +65,17 @@ namespace HRMS_API.Controllers.UserManagement
             {
                 return Unauthorized("Invalid user information in token.");
             }
+            if(dto== null)
+                return BadRequest("Invalid personal data.");
             var loggedCompanyId = _user.CompanyId();
 
             if (await _permissionValidator.IsSuperAdmin(userId, ct))
             {
-                throw new InvalidOperationException("Super admin no need to create user personal data.");
+                if(dto.UserId <= 0)
+                    return BadRequest("Invalid user ID in personal data.");
+                if(dto.UserId!=userId)
+                    throw new InvalidOperationException("You do not have permission to create personal data of users.");
+                return await CreatePersonalDataAsync(dto, ct);
             }
             else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
             {
@@ -114,7 +120,12 @@ namespace HRMS_API.Controllers.UserManagement
 
             if (await _permissionValidator.IsSuperAdmin(userId, ct))
             {
-                throw new InvalidOperationException("Super admin no need to update user personal data.");
+                if (dto.UserId <= 0)
+                    return BadRequest("Invalid user ID in personal data.");
+                if (dto.UserId != userId)
+                    throw new InvalidOperationException("Super admin no need to update user personal data.");
+                return await UpdatePersonalDataAsync(dto, ct);
+              
             }
             else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
             {
@@ -170,8 +181,16 @@ namespace HRMS_API.Controllers.UserManagement
 
             if (await _permissionValidator.IsSuperAdmin(userId, ct))
             {
-               // return await DeletePersonalDataAsync(personalId, userId, reason, ct);
-                throw new InvalidOperationException("Super admin no need to delete user personal data.");
+                var targetPersonalData = await _personalDataService.GetPersonalDataListAsync(null, personalId, true, ct);
+                if (targetPersonalData == null || !targetPersonalData.Any())
+                    return NotFound($"Personal data {personalId} not found.");
+                var dto = targetPersonalData.First();
+                if (dto.UserId <= 0)
+                    return BadRequest("Invalid user ID in personal data.");
+                if (dto.UserId != userId)
+                    throw new InvalidOperationException("Super admin no need to delete user personal data.");
+                return await DeletePersonalDataAsync(personalId, userId, reason, ct);
+                
             }
             else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
             {
@@ -286,6 +305,19 @@ namespace HRMS_API.Controllers.UserManagement
             }
             else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewUsers, ct))
             {
+                if (userId.HasValue && userId.Value != loguserId)
+                    return Forbid("You are only allowed to view your own personal data.");
+
+                if (personalId.HasValue)
+                {
+                    var personalData = await _personalDataService.GetPersonalDataListAsync(null, personalId, true, ct);
+                    var dto = personalData?.FirstOrDefault();
+                    if (dto == null)
+                        return NotFound($"Personal data {personalId} not found.");
+                    if (dto.UserId != loguserId)
+                        return Forbid("You are only allowed to view your own personal data.");
+                }
+
                 var result = await _personalDataService.GetPersonalDataListPagedAsync(
                     searchText,
                     loguserId,

@@ -5,7 +5,7 @@ using System.ComponentModel.DataAnnotations;
 public class AssignShiftDto
 {
     [Required]
-    public int UserId { get; set; }
+    public List<int> UserIds { get; set; } = new();
 
     [Required]
     public short ShiftId { get; set; }
@@ -45,17 +45,16 @@ public class UpdateAssignShiftDto
 {
 
     [Required]
-    public int AssignShiftId { get; set; }
-
-    [Required]
-    public int UserId { get; set; }
+    public List<int> UserIds { get; set; } = new();
 
     [Required]
     public short ShiftId { get; set; }
-
     [Required]
-    public DateTime ShiftDate { get; set; }
+    public DateTime FromDate { get; set; }
+    [Required]
+    public DateTime ToDate { get; set; }
 }
+
 public class AssignShiftResponseDto
 {
     public int AssignShiftId { get; set; }

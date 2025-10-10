@@ -17,13 +17,29 @@ namespace HRMS_Infrastructure.Repository.Attendance
             _auditRepo = auditRepo;
         }
 
-        public async Task<IReadOnlyList<RegularizationTypeMaster>> ListAsync(bool? isActive, string? q, CancellationToken ct = default)
+        public async Task<(IReadOnlyList<RegularizationTypeMaster> Items, int TotalCount)> ListAsync(
+            bool? isActive, string? q, int page, int pageSize, CancellationToken ct = default)
         {
+            if (page <= 0) throw new ArgumentOutOfRangeException(nameof(page));
+            if (pageSize <= 0) throw new ArgumentOutOfRangeException(nameof(pageSize));
+
             var query = _db.RegularizationTypeMasters.AsNoTracking();
-            if (isActive is not null) query = query.Where(x => x.IsActive == isActive);
+
+            if (isActive is not null)
+                query = query.Where(x => x.IsActive == isActive);
+
             if (!string.IsNullOrWhiteSpace(q))
                 query = query.Where(x => EF.Functions.ILike(x.RegularizationTypeName, $"%{q.Trim()}%"));
-            return await query.OrderBy(x => x.RegularizationTypeName).ToListAsync(ct);
+
+            var totalCount = await query.CountAsync(ct);
+
+            var items = await query
+                .OrderBy(x => x.RegularizationTypeName)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(ct);
+
+            return (items, totalCount);
         }
 
         public Task<RegularizationTypeMaster?> GetAsync(int id, CancellationToken ct = default)

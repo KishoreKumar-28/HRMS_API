@@ -53,3 +53,111 @@ DATA: {
   "IsActive": false
 }
 --------------------------------------------------
+[2025-10-10 14:30:10] STEP: CREATE
+STATUS: ✅ PASS
+DATA: {
+  "RegularizationTypeId": 15,
+  "RegularizationTypeCode": "REGTYPE_FF0DB8",
+  "RegularizationTypeName": "RegType_FF0DB8",
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 14:30:11] STEP: UPDATE
+STATUS: ✅ PASS
+DATA: {
+  "RegularizationTypeId": 15,
+  "RegularizationTypeCode": "UPDATEDREG_622336",
+  "RegularizationTypeName": "UpdatedReg_622336",
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 14:30:11] STEP: GET
+STATUS: ✅ PASS
+DATA: {
+  "RegularizationTypeId": 15,
+  "RegularizationTypeCode": "UPDATEDREG_622336",
+  "RegularizationTypeName": "UpdatedReg_622336",
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 14:30:11] STEP: LIST
+STATUS: ✅ PASS
+DATA: {
+  "Count": 12
+}
+--------------------------------------------------
+[2025-10-10 14:30:11] STEP: DEACTIVATE
+STATUS: ✅ PASS
+DATA: {
+  "RegularizationTypeId": 15,
+  "IsActive": false
+}
+--------------------------------------------------
+[2025-10-10 14:30:12] STEP: REACTIVATE
+STATUS: ✅ PASS
+DATA: {
+  "RegularizationTypeId": 15,
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 14:30:12] STEP: CLEANUP
+STATUS: ✅ PASS
+DATA: {
+  "RegularizationTypeId": 15,
+  "IsActive": false
+}
+--------------------------------------------------
+[2025-10-10 14:50:39] STEP: CREATE
+STATUS: ✅ PASS
+DATA: {
+  "RegularizationTypeId": 16,
+  "RegularizationTypeCode": "REGTYPE_826D6D",
+  "RegularizationTypeName": "RegType_826D6D",
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 14:50:40] STEP: UPDATE
+STATUS: ✅ PASS
+DATA: {
+  "RegularizationTypeId": 16,
+  "RegularizationTypeCode": "UPDATEDREG_B0CE69",
+  "RegularizationTypeName": "UpdatedReg_B0CE69",
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 14:50:40] STEP: GET
+STATUS: ✅ PASS
+DATA: {
+  "RegularizationTypeId": 16,
+  "RegularizationTypeCode": "UPDATEDREG_B0CE69",
+  "RegularizationTypeName": "UpdatedReg_B0CE69",
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 14:50:40] STEP: LIST
+STATUS: ✅ PASS
+DATA: {
+  "Count": 15
+}
+--------------------------------------------------
+[2025-10-10 14:50:41] STEP: DEACTIVATE
+STATUS: ✅ PASS
+DATA: {
+  "RegularizationTypeId": 16,
+  "IsActive": false
+}
+--------------------------------------------------
+[2025-10-10 14:50:41] STEP: REACTIVATE
+STATUS: ✅ PASS
+DATA: {
+  "RegularizationTypeId": 16,
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 14:50:41] STEP: CLEANUP
+STATUS: ✅ PASS
+DATA: {
+  "RegularizationTypeId": 16,
+  "IsActive": false
+}
+--------------------------------------------------
