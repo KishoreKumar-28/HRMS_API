@@ -78,7 +78,7 @@ namespace HRMS_API.Controllers.CompanyBranchController
             if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters))
             {
                 AppLogger.Warn($"User {userId} attempted to create branch without permission.");
-                return Forbid("You do not have permission to manage branch master data.");
+                return StatusCode(StatusCodes.Status403Forbidden, new { Message = "You do not have permission to manage branch master data." });
             }
 
             await _service.AddBranchWithAddressAsync(dto, userId, cancellationToken);
@@ -111,8 +111,8 @@ namespace HRMS_API.Controllers.CompanyBranchController
 
             if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters))
             {
-                AppLogger.Warn($"User {userId} attempted to update branch without permission.");
-                return Forbid("You do not have permission to manage branch master data.");
+                AppLogger.Warn($"User {userId} attempted to update branch without permission.");                
+                return StatusCode(StatusCodes.Status403Forbidden, new { Message = "You do not have permission to manage branch master data." });
             }
 
             await _service.UpdateBranchWithAddressAsync(dto, userId, cancellationToken);
@@ -144,8 +144,8 @@ namespace HRMS_API.Controllers.CompanyBranchController
 
             if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters))
             {
-                AppLogger.Warn($"User {userId} attempted to delete branch without permission.");
-                return Forbid("You do not have permission to delete branch master data.");
+                AppLogger.Warn($"User {userId} attempted to delete branch without permission.");                
+                return StatusCode(StatusCodes.Status403Forbidden, new { Message = "You do not have permission to manage branch master data." });
             }
 
             await _service.DeleteBranchAsync(branchId, userId, cancellationToken);

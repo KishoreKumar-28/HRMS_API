@@ -25,27 +25,7 @@ namespace HRMS_Application.Services.LeaveManagement
         {
             var createdEntity = await _repository.CreateLeaveTransactionAsync(leaveTransactionDto);
 
-            return new LeaveTransactionDto
-            {
-                LeaveTransactionId = createdEntity.LeaveTransactionId,
-                EmpId = createdEntity.EmpId,
-                LeaveTypeId = createdEntity.LeaveTypeId,
-                FromDate = createdEntity.FromDate,
-                FromLeaveDayPart = createdEntity.FromLeaveDayPart,
-                ToDate = createdEntity.ToDate,
-                ToLeaveDayPart = createdEntity.ToLeaveDayPart,
-                NumberOfDays = createdEntity.NumberOfDays,
-                LeaveReason = createdEntity.LeaveReason,
-                LeaveDetail = createdEntity.LeaveDetail,
-                LeaveStatus = createdEntity.LeaveStatus,
-                StatusChangedBy = createdEntity.StatusChangedBy,
-                IsActive = createdEntity.IsActive,
-                CreatedBy = createdEntity.CreatedBy,
-                EditedBy = createdEntity.EditedBy,
-                CreatedAt = createdEntity.CreatedAt,
-                UpdatedAt = createdEntity.UpdatedAt,
-                AuditId = createdEntity.AuditId
-            };
+            return createdEntity;
         }
 
         public async Task<bool> DeleteLeaveTransactionAsync(long leaveTransactionId, int deletedBy)
@@ -70,7 +50,7 @@ namespace HRMS_Application.Services.LeaveManagement
 
                 var employeeIdList = employeeList.Select(e => e.UserId).ToList();
 
-                if (employeeIdList.Count != 0)
+                if (employeeIdList.Count > 0)
                     query = query.Where(t => employeeIdList.Contains(t.EmpId));
             }
 
@@ -88,6 +68,17 @@ namespace HRMS_Application.Services.LeaveManagement
             else
             {
                 query = query.OrderByDescending(t => t.CreatedAt);
+            }
+
+            // Search EmployeeName, LeaveReason, LeaveDetail
+            if (!string.IsNullOrWhiteSpace(leaveHistoryQuery.SearchTerm))
+            {
+                var searchTerm = leaveHistoryQuery.SearchTerm.Trim();
+                query = query.Where(t =>
+                    (t.EmployeeName != null && t.EmployeeName.Contains(searchTerm, StringComparison.CurrentCultureIgnoreCase)) ||
+                    (t.LeaveReason != null && t.LeaveReason.Contains(searchTerm, StringComparison.CurrentCultureIgnoreCase)) ||
+                    (t.LeaveDetail != null && t.LeaveDetail.Contains(searchTerm, StringComparison.CurrentCultureIgnoreCase))
+                );
             }
 
             // Count before paging
@@ -120,27 +111,7 @@ namespace HRMS_Application.Services.LeaveManagement
         {
             var updatedEntity = await _repository.UpdateLeaveTransactionAsync(leaveTransactionDto);
 
-            return new LeaveTransactionDto
-            {
-                LeaveTransactionId = updatedEntity.LeaveTransactionId,
-                EmpId = updatedEntity.EmpId,
-                LeaveTypeId = updatedEntity.LeaveTypeId,
-                FromDate = updatedEntity.FromDate,
-                FromLeaveDayPart = updatedEntity.FromLeaveDayPart,
-                ToDate = updatedEntity.ToDate,
-                ToLeaveDayPart = updatedEntity.ToLeaveDayPart,
-                NumberOfDays = updatedEntity.NumberOfDays,
-                LeaveReason = updatedEntity.LeaveReason,
-                LeaveDetail = updatedEntity.LeaveDetail,
-                LeaveStatus = updatedEntity.LeaveStatus,
-                StatusChangedBy = updatedEntity.StatusChangedBy,
-                IsActive = updatedEntity.IsActive,
-                CreatedBy = updatedEntity.CreatedBy,
-                EditedBy = updatedEntity.EditedBy,
-                CreatedAt = updatedEntity.CreatedAt,
-                UpdatedAt = updatedEntity.UpdatedAt,
-                AuditId = updatedEntity.AuditId
-            };
+            return updatedEntity;
         }
 
         public async Task<IEnumerable<LeaveTransactionDto>> GetLeaveTransactionsByEmployeeIdAsync(long empId)
@@ -148,6 +119,7 @@ namespace HRMS_Application.Services.LeaveManagement
             // order by CreatedAt descending in repository method
             var leaveTransactions = await _repository.GetLeaveTransactionsByEmployeeIdAsync(empId);
             leaveTransactions = leaveTransactions.OrderByDescending(x => x.CreatedAt);
+            
             return leaveTransactions;
         }
     }
