@@ -40,47 +40,57 @@ namespace HRMS_Infrastructure.Repository.Attendance
         public async Task<DeviceTypeMaster> CreateAsync(DeviceTypeMaster entity, string reason, int createdBy, CancellationToken ct = default)
         {
             using var tx = await _db.Database.BeginTransactionAsync(ct);
-            try
-            {
-                _db.DeviceTypeMasters.Add(entity);
-                await _db.SaveChangesAsync(ct);
-                await _auditRepo.AddAsync("DeviceTypeMaster", entity.DeviceTypeId.ToString(), null, entity, reason, createdBy, ct);
-                await tx.CommitAsync(ct);
-                return entity;
-            }
-            catch { await tx.RollbackAsync(ct); throw; }
+            _db.DeviceTypeMasters.Add(entity);
+            await _db.SaveChangesAsync(ct);
+            await _auditRepo.AddAsync("DeviceTypeMaster", entity.DeviceTypeId.ToString(), null, entity, reason, createdBy, ct);
+            await tx.CommitAsync(ct);
+            return entity;
         }
 
-        public async Task<DeviceTypeMaster> UpdateAsync(DeviceTypeMaster entity, object oldSnapshot, string reason, int editedBy, CancellationToken ct = default)
+        public async Task<DeviceTypeMaster> UpdateAsync(
+            DeviceTypeMaster entity,
+            object oldSnapshot,
+            string reason,
+            int editedBy,
+            CancellationToken ct = default)
         {
             using var tx = await _db.Database.BeginTransactionAsync(ct);
-            try
-            {
-                _db.DeviceTypeMasters.Update(entity);
-                await _db.SaveChangesAsync(ct);
-                await _auditRepo.AddAsync("DeviceTypeMaster", entity.DeviceTypeId.ToString(), oldSnapshot, entity, reason, editedBy, ct);
-                await tx.CommitAsync(ct);
-                return entity;
-            }
-            catch { await tx.RollbackAsync(ct); throw; }
+            var tracked = _db.ChangeTracker.Entries<DeviceTypeMaster>()
+                    .FirstOrDefault(e => e.Entity.DeviceTypeId == entity.DeviceTypeId);
+            if (tracked != null)
+                tracked.State = EntityState.Detached;
+
+            var dbEntity = await _db.DeviceTypeMasters
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.DeviceTypeId == entity.DeviceTypeId, ct)
+                ?? throw new InvalidOperationException("Record not found.");
+
+            dbEntity.DeviceTypeName = entity.DeviceTypeName;
+            dbEntity.DeviceTypeCode = entity.DeviceTypeCode;
+            dbEntity.EditedBy = editedBy;
+            dbEntity.EditedAt = DateTime.UtcNow;
+            dbEntity.IsActive = entity.IsActive;
+
+            _db.Entry(dbEntity).State = EntityState.Modified;
+            await _db.SaveChangesAsync(ct);
+
+            await _auditRepo.AddAsync("DeviceTypeMaster", dbEntity.DeviceTypeId.ToString(), oldSnapshot, dbEntity, reason, editedBy, ct);
+            await tx.CommitAsync(ct);
+            return dbEntity;
         }
 
         public async Task ActivateAsync(int id, bool active, string reason, int editedBy, CancellationToken ct = default)
         {
             using var tx = await _db.Database.BeginTransactionAsync(ct);
-            try
-            {
-                var e = await _db.DeviceTypeMasters.FindAsync(new object[] { id }, ct)
-                    ?? throw new InvalidOperationException("Record not found.");
-                var old = new { e.IsActive };
-                e.IsActive = active;
-                e.EditedBy = editedBy;
-                e.EditedAt = DateTime.UtcNow;
-                await _db.SaveChangesAsync(ct);
-                await _auditRepo.AddAsync("DeviceTypeMaster", e.DeviceTypeId.ToString(), old, e, reason, editedBy, ct);
-                await tx.CommitAsync(ct);
-            }
-            catch { await tx.RollbackAsync(ct); throw; }
+            var e = await _db.DeviceTypeMasters.FindAsync(new object[] { id }, ct)
+                   ?? throw new InvalidOperationException("Record not found.");
+            var old = new { e.IsActive };
+            e.IsActive = active;
+            e.EditedBy = editedBy;
+            e.EditedAt = DateTime.UtcNow;
+            await _db.SaveChangesAsync(ct);
+            await _auditRepo.AddAsync("DeviceTypeMaster", e.DeviceTypeId.ToString(), old, e, reason, editedBy, ct);
+            await tx.CommitAsync(ct);
         }
     }
 }
