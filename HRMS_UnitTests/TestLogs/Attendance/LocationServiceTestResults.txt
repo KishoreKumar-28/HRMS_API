@@ -1,0 +1,84 @@
+[2025-10-10 10:15:05] STEP: CREATE
+STATUS: ✅ PASS
+DATA: {"LocationId":33,"LocationName":"Loc_dbc5892550a84cd4907b758f0069f471","Latitude":12.9,"Longitude":77.6,"RadiusMeters":100,"IsGeoFencingEnabled":false,"IsActive":true}
+--------------------------------------------------
+[2025-10-10 10:15:05] STEP: UPDATE
+STATUS: ✅ PASS
+DATA: {"LocationId":33,"LocationName":"Updated_c1b11dffb2624933a537b90a7de17931","Latitude":13.5,"Longitude":77.8,"RadiusMeters":150,"IsGeoFencingEnabled":true,"IsActive":true}
+--------------------------------------------------
+[2025-10-10 10:15:05] STEP: GET
+STATUS: ✅ PASS
+DATA: {"LocationId":33,"LocationName":"Updated_c1b11dffb2624933a537b90a7de17931","Latitude":13.500000,"Longitude":77.800000,"RadiusMeters":150,"IsGeoFencingEnabled":true,"IsActive":true}
+--------------------------------------------------
+[2025-10-10 10:15:05] STEP: LIST
+STATUS: ✅ PASS
+DATA: {"Count":9,"ContainsCreated":true}
+--------------------------------------------------
+[2025-10-10 10:15:06] STEP: DELETE
+STATUS: ✅ PASS
+DATA: {"LocationId":33,"IsActive":false}
+--------------------------------------------------
+[2025-10-10 10:15:06] STEP: ACTIVATE
+STATUS: ✅ PASS
+DATA: {"LocationId":33,"IsActive":true}
+--------------------------------------------------
+[2025-10-10 10:15:07] STEP: CLEANUP
+STATUS: ✅ PASS
+DATA: {"LocationId":33,"IsActive":false}
+--------------------------------------------------
+[2025-10-10 14:30:10] STEP: CREATE
+STATUS: ✅ PASS
+DATA: {"LocationId":34,"LocationName":"Loc_b7a709827a444fa8afaa343ae40d4698","Latitude":12.9,"Longitude":77.6,"RadiusMeters":100,"IsGeoFencingEnabled":false,"IsActive":true}
+--------------------------------------------------
+[2025-10-10 14:30:10] STEP: UPDATE
+STATUS: ✅ PASS
+DATA: {"LocationId":34,"LocationName":"Updated_54e59250384c45eca21414ddfe8d5b87","Latitude":13.5,"Longitude":77.8,"RadiusMeters":150,"IsGeoFencingEnabled":true,"IsActive":true}
+--------------------------------------------------
+[2025-10-10 14:30:11] STEP: GET
+STATUS: ✅ PASS
+DATA: {"LocationId":34,"LocationName":"Updated_54e59250384c45eca21414ddfe8d5b87","Latitude":13.500000,"Longitude":77.800000,"RadiusMeters":150,"IsGeoFencingEnabled":true,"IsActive":true}
+--------------------------------------------------
+[2025-10-10 14:30:12] STEP: LIST
+STATUS: ✅ PASS
+DATA: {"Count":9,"ContainsCreated":true}
+--------------------------------------------------
+[2025-10-10 14:30:12] STEP: DELETE
+STATUS: ✅ PASS
+DATA: {"LocationId":34,"IsActive":false}
+--------------------------------------------------
+[2025-10-10 14:30:12] STEP: ACTIVATE
+STATUS: ✅ PASS
+DATA: {"LocationId":34,"IsActive":true}
+--------------------------------------------------
+[2025-10-10 14:30:13] STEP: CLEANUP
+STATUS: ✅ PASS
+DATA: {"LocationId":34,"IsActive":false}
+--------------------------------------------------
+[2025-10-10 14:50:39] STEP: CREATE
+STATUS: ✅ PASS
+DATA: {"LocationId":35,"LocationName":"Loc_4b3e248b8b2b4f3a9bb60af2fe6db360","Latitude":12.9,"Longitude":77.6,"RadiusMeters":100,"IsGeoFencingEnabled":false,"IsActive":true}
+--------------------------------------------------
+[2025-10-10 14:50:40] STEP: UPDATE
+STATUS: ✅ PASS
+DATA: {"LocationId":35,"LocationName":"Updated_e5eb618bdfa840d3b98ef817fe1a2ae4","Latitude":13.5,"Longitude":77.8,"RadiusMeters":150,"IsGeoFencingEnabled":true,"IsActive":true}
+--------------------------------------------------
+[2025-10-10 14:50:40] STEP: GET
+STATUS: ✅ PASS
+DATA: {"LocationId":35,"LocationName":"Updated_e5eb618bdfa840d3b98ef817fe1a2ae4","Latitude":13.500000,"Longitude":77.800000,"RadiusMeters":150,"IsGeoFencingEnabled":true,"IsActive":true}
+--------------------------------------------------
+[2025-10-10 14:50:40] STEP: LIST
+STATUS: ✅ PASS
+DATA: {"Count":9,"ContainsCreated":true}
+--------------------------------------------------
+[2025-10-10 14:50:40] STEP: DELETE
+STATUS: ✅ PASS
+DATA: {"LocationId":35,"IsActive":false}
+--------------------------------------------------
+[2025-10-10 14:50:41] STEP: ACTIVATE
+STATUS: ✅ PASS
+DATA: {"LocationId":35,"IsActive":true}
+--------------------------------------------------
+[2025-10-10 14:50:41] STEP: CLEANUP
+STATUS: ✅ PASS
+DATA: {"LocationId":35,"IsActive":false}
+--------------------------------------------------

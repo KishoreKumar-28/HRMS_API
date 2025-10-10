@@ -27,5 +27,10 @@ namespace HRMS_Application.Interfaces.Attendance
     int userId, int year, int month, CancellationToken ct);
         Task<WorkScheduleDto> GetWorkScheduleAsync(int userId, CancellationToken ct);
         Task<List<CalendarRosterDto>> GetCalendarRosterAsync(int userId, int year, int month, CancellationToken ct);
+        Task<List<LateEarlyReportDto>> GetLateEarlyReportAsync(
+            DateOnly from,
+            DateOnly to,
+            CurrentUserAccessor me,
+            CancellationToken ct);
     }
 }

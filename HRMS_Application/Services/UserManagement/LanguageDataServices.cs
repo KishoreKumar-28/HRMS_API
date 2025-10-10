@@ -184,11 +184,13 @@ namespace HRMS_Application.Services.UserManagement
 
             // var oldSnapshot = JsonSerializer.Serialize(entity);
             var oldSnapshot = JsonSerializer.Serialize(ToAuditObject(entity));
+            var pendingStatus = await _statusRepository.GetStatusByAction("Pending", ct);
+            dto.StatusId = pendingStatus?.StatusId ?? throw new Exception("Pending status not found in the system.");
             entity.LanguageId = dto.LanguageId;
             entity.Read = dto.Read;
             entity.Write = dto.Write;
             entity.Speak = dto.Speak;
-           
+            entity.StatusId = dto.StatusId;
             entity.EditedBy = loggedInUserId;
             entity.EditedAt = DateTime.UtcNow;
 
@@ -359,7 +361,7 @@ namespace HRMS_Application.Services.UserManagement
 
             await _languageDataRepo.UpdateAsync(entity, ct);
 
-            // 🔹 6. Audit log
+           
             var auditMessage = $"LanguageData status changed from {oldStatusId?.ToString() ?? "null"} to {statusId}";
             var auditId = await _auditRepository.AddAsync(
                 nameof(LanguageDatum),
@@ -370,7 +372,7 @@ namespace HRMS_Application.Services.UserManagement
                 userId,
                 ct);
 
-            // 🔹 7. Save ReasonId with audit reference
+          
             entity.ReasonId = auditId;
             await _languageDataRepo.UpdateAsync(entity, ct);
 

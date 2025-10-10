@@ -26,7 +26,7 @@ namespace HRMS_UnitTests.API.Attendance
             Directory.GetParent(AppContext.BaseDirectory)!.Parent!.Parent!.Parent!.FullName;
 
         private static readonly string LogDirectory =
-            Path.Combine(SolutionRoot, "TestLogs", "AttendancePolicyService");
+            Path.Combine(SolutionRoot, "TestLogs", "Attendance");
 
         private static readonly string LogFile =
             Path.Combine(LogDirectory, "PolicyServiceLifecycleResults.txt");

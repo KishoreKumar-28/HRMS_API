@@ -296,6 +296,8 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int MaritalInfoId { get; set; }  
         public string MaritalStatus { get; set; }
         public DateTime? WeddingDate { get; set; }
+        public int UserId { get; set; }
+        public string ReasonToEdit { get; set; } = string.Empty;
     }
 
     public partial class DrivingDataDto

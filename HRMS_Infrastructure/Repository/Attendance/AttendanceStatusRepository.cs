@@ -17,7 +17,8 @@ namespace HRMS_Infrastructure.Repository.Attendance
             _auditRepo = auditRepo;
         }
 
-        public async Task<IReadOnlyList<AttendanceStatusMaster>> ListAsync(bool? isActive, string? q, CancellationToken ct = default)
+        public async Task<(IReadOnlyList<AttendanceStatusMaster> Items, int TotalCount)> ListAsync(
+            bool? isActive, string? q, int page, int pageSize, CancellationToken ct = default)
         {
             var query = _db.AttendanceStatusMasters.AsNoTracking();
 
@@ -27,7 +28,15 @@ namespace HRMS_Infrastructure.Repository.Attendance
             if (!string.IsNullOrWhiteSpace(q))
                 query = query.Where(x => EF.Functions.ILike(x.StatusName, $"%{q.Trim()}%"));
 
-            return await query.OrderBy(x => x.StatusName).ToListAsync(ct);
+            var totalCount = await query.CountAsync(ct);
+
+            var items = await query
+                .OrderBy(x => x.StatusName)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(ct);
+
+            return (items, totalCount);
         }
 
         public Task<AttendanceStatusMaster?> GetAsync(int id, CancellationToken ct = default)
@@ -48,69 +57,72 @@ namespace HRMS_Infrastructure.Repository.Attendance
             CancellationToken ct = default)
         {
             using var tx = await _db.Database.BeginTransactionAsync(ct);
-            try
-            {
-                _db.AttendanceStatusMasters.Add(entity);
-                await _db.SaveChangesAsync(ct);
+            _db.AttendanceStatusMasters.Add(entity);
+            await _db.SaveChangesAsync(ct);
 
-                await _auditRepo.AddAsync("AttendanceStatusMaster", entity.StatusId.ToString(), null, entity, reasonText, createdBy, ct);
-                await tx.CommitAsync(ct);
+            await _auditRepo.AddAsync("AttendanceStatusMaster", entity.StatusId.ToString(), null, entity, reasonText, createdBy, ct);
+            await tx.CommitAsync(ct);
 
-                return entity;
-            }
-            catch
-            {
-                await tx.RollbackAsync(ct);
-                throw;
-            }
+            return entity;
         }
 
         public async Task<AttendanceStatusMaster> UpdateAsync(
-            AttendanceStatusMaster entity, object oldSnapshot,
-            string reasonText, int editedBy, CancellationToken ct = default)
+            AttendanceStatusMaster entity,
+            object oldSnapshot,
+            string reasonText,
+            int editedBy,
+            CancellationToken ct = default)
         {
             using var tx = await _db.Database.BeginTransactionAsync(ct);
-            try
-            {
-                _db.AttendanceStatusMasters.Update(entity);
-                await _db.SaveChangesAsync(ct);
 
-                await _auditRepo.AddAsync("AttendanceStatusMaster", entity.StatusId.ToString(), oldSnapshot, entity, reasonText, editedBy, ct);
-                await tx.CommitAsync(ct);
+            var tracked = _db.ChangeTracker.Entries<AttendanceStatusMaster>()
+                .FirstOrDefault(e => e.Entity.StatusId == entity.StatusId);
+            if (tracked != null)
+                tracked.State = EntityState.Detached;
 
-                return entity;
-            }
-            catch
-            {
-                await tx.RollbackAsync(ct);
-                throw;
-            }
+            var dbEntity = await _db.AttendanceStatusMasters
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.StatusId == entity.StatusId, ct)
+                ?? throw new InvalidOperationException("Record not found.");
+
+            dbEntity.StatusName = entity.StatusName;
+            dbEntity.StatusCode = entity.StatusCode;
+            dbEntity.EditedBy = editedBy;
+            dbEntity.EditedAt = DateTime.UtcNow;
+            dbEntity.IsActive = entity.IsActive;
+
+            _db.Entry(dbEntity).State = EntityState.Modified;
+            await _db.SaveChangesAsync(ct);
+
+            await _auditRepo.AddAsync(
+                "AttendanceStatusMaster",
+                dbEntity.StatusId.ToString(),
+                oldSnapshot,
+                dbEntity,
+                reasonText,
+                editedBy,
+                ct);
+
+            await tx.CommitAsync(ct);
+            return dbEntity;
         }
 
         public async Task ActivateAsync(int id, bool active, string reasonText, int editedBy, CancellationToken ct = default)
         {
             using var tx = await _db.Database.BeginTransactionAsync(ct);
-            try
-            {
-                var e = await _db.AttendanceStatusMasters.FindAsync(new object[] { id }, ct)
-                    ?? throw new InvalidOperationException("Record not found.");
+            var e = await _db.AttendanceStatusMasters.FindAsync(new object[] { id }, ct)
+                ?? throw new InvalidOperationException("Record not found.");
 
-                var old = new { e.IsActive };
+            var old = new { e.IsActive };
 
-                e.IsActive = active;
-                e.EditedBy = editedBy;
-                e.EditedAt = DateTime.UtcNow;
+            e.IsActive = active;
+            e.EditedBy = editedBy;
+            e.EditedAt = DateTime.UtcNow;
 
-                await _db.SaveChangesAsync(ct);
-                await _auditRepo.AddAsync("AttendanceStatusMaster", e.StatusId.ToString(), old, e, reasonText, editedBy, ct);
+            await _db.SaveChangesAsync(ct);
+            await _auditRepo.AddAsync("AttendanceStatusMaster", e.StatusId.ToString(), old, e, reasonText, editedBy, ct);
 
-                await tx.CommitAsync(ct);
-            }
-            catch
-            {
-                await tx.RollbackAsync(ct);
-                throw;
-            }
+            await tx.CommitAsync(ct);
         }
     }
 }

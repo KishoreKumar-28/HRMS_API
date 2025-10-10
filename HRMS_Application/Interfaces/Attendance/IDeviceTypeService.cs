@@ -4,7 +4,12 @@ namespace HRMS_Application.Interfaces.Attendance
 {
     public interface IDeviceTypeService
     {
-        Task<IReadOnlyList<DeviceTypeOutDto>> ListAsync(bool? isActive, string? q, CancellationToken ct = default);
+        Task<PagedResult<DeviceTypeOutDto>> ListAsync(
+            bool? isActive,
+            string? q,
+            int page = 1,
+            int pageSize = 12,
+            CancellationToken ct = default);
         Task<DeviceTypeOutDto?> GetAsync(int id, CancellationToken ct = default);
         Task<DeviceTypeOutDto> CreateAsync(DeviceTypeCreateDto dto, int createdBy, string reason, CancellationToken ct = default);
         Task<DeviceTypeOutDto> UpdateAsync(int id, DeviceTypeUpdateDto dto, int editedBy, string reason, CancellationToken ct = default);
