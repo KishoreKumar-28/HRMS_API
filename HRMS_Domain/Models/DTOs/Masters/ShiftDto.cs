@@ -10,6 +10,7 @@ namespace HRMS_Domain.Models.DTOs.Masters
     {
         public int ShiftId { get; set; }
         public int ShiftTypeId { get; set; }
+        public string ShiftTypeName { get; set; } = null!;
         public string ShiftCode { get; set; } = null!;
         public string ShiftName { get; set; } = null!;
         public decimal StartTime { get; set; }

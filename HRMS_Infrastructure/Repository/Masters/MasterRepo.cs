@@ -368,9 +368,17 @@ namespace HRMS_Infrastructure.Repository.Masters
             await _context.SaveChangesAsync(ct);
             return shift;
         }
-        public async Task<IEnumerable<Shift>> GetShiftsAsync(int? shiftId, string? shiftName, Guid companyId, CancellationToken ct = default)
+        public async Task<IEnumerable<Shift>> GetShiftsAsync(
+     int? shiftId,
+     string? Name,
+     Guid companyId,
+     CancellationToken ct = default)
         {
-            var query = _context.Shifts.AsQueryable();
+            var query = _context.Shifts
+                .Include(s => s.ShiftType) // Include to fetch ShiftTypeName
+                .Include(s => s.CreatedByNavigation)
+                .Include(s => s.EditedByNavigation)
+                .AsQueryable();
 
             // Filter by company
             query = query.Where(s => s.CompanyId == companyId);
@@ -378,11 +386,13 @@ namespace HRMS_Infrastructure.Repository.Masters
             if (shiftId.HasValue)
                 query = query.Where(s => s.ShiftId == shiftId.Value);
 
-            if (!string.IsNullOrEmpty(shiftName))
-                query = query.Where(s => s.ShiftName == shiftName);
+            // Case-insensitive search by ShiftName (partial match)
+            if (!string.IsNullOrWhiteSpace(Name))
+                query = query.Where(s => EF.Functions.ILike(s.ShiftName, $"%{Name.Trim()}%"));
 
             return await query.ToListAsync(ct);
         }
+
 
         public async Task UpdateShiftAsync(Shift shift, CancellationToken ct = default)
         {
