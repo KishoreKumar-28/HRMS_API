@@ -1,75 +1,167 @@
-﻿//using FluentAssertions;
-//using HRMS_Application.Services.Attendance;
-//using HRMS_Domain.Context;
-//using HRMS_Domain.Models.DTOs.Attendance;
-//using HRMS_Infrastructure.Repository.Attendance;
-//using HRMS_Infrastructure.Repository.Audit;
-//using Microsoft.EntityFrameworkCore;
-//using Microsoft.Extensions.Configuration;
-//using System.Text;
+﻿using FluentAssertions;
+using HRMS_Application.Services.Attendance;
+using HRMS_Domain.Context;
+using HRMS_Domain.Models.DTOs.Attendance;
+using HRMS_Infrastructure.Repository.Attendance;
+using HRMS_Infrastructure.Repository.Audit;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
-//namespace HRMS_UnitTests.API.Attendance
-//{
-//    public class PunchModeServiceIntegrationTests
-//    {
-//        private static readonly object _fileLock = new();
-//        private readonly HRMSDbContext _dbContext;
-//        private readonly PunchModeService _service;
+namespace HRMS_UnitTests.API.Attendance
+{
+    public class PunchModeServiceIntegrationTests
+    {
+        private static readonly object _fileLock = new();
+        private readonly DbContextOptions<HRMSDbContext> _options;
+        private readonly PunchModeService _service;
 
-//        private static readonly string SolutionRoot =
-//            Directory.GetParent(AppContext.BaseDirectory)!.Parent!.Parent!.Parent!.FullName;
+        private static readonly string SolutionRoot =
+            Directory.GetParent(AppContext.BaseDirectory)!.Parent!.Parent!.Parent!.FullName;
 
-//        private static readonly string LogDirectory = Path.Combine(SolutionRoot, "TestLogs", "PunchModeService");
-//        private static readonly string LogFile = Path.Combine(LogDirectory, "PunchModeServiceTestResults.txt");
+        private static readonly string LogDirectory = Path.Combine(SolutionRoot, "TestLogs", "Attendance");
+        private static readonly string LogFile = Path.Combine(LogDirectory, "PunchModeServiceLifecycleResults.txt");
 
-//        public PunchModeServiceIntegrationTests()
-//        {
-//            var config = new ConfigurationBuilder()
-//                .SetBasePath(Directory.GetCurrentDirectory())
-//                .AddJsonFile("appsettings.json", false, true)
-//                .Build();
+        public PunchModeServiceIntegrationTests()
+        {
+            var config = new ConfigurationBuilder()
+                .SetBasePath(Directory.GetCurrentDirectory())
+                .AddJsonFile("appsettings.json", false, true)
+                .Build();
 
-//            var options = new DbContextOptionsBuilder<HRMSDbContext>()
-//                .UseNpgsql(config.GetConnectionString("DefaultConnection"))
-//                .Options;
+            _options = new DbContextOptionsBuilder<HRMSDbContext>()
+                .UseNpgsql(config.GetConnectionString("DefaultConnection"))
+                .Options;
 
-//            _dbContext = new HRMSDbContext(options);
-//            var auditRepo = new AuditRepository(_dbContext);
-//            var repo = new PunchModeRepository(_dbContext);
-//            _service = new PunchModeService(repo, auditRepo, _dbContext);
-//        }
+            var dbContext = new HRMSDbContext(_options);
+            var auditRepo = new AuditRepository(dbContext);
+            var repo = new PunchModeRepository(dbContext, auditRepo);
+            _service = new PunchModeService(repo);
+        }
 
-//        private async Task Log(string test, bool ok, object data, int code, string? err = null)
-//        {
-//            Directory.CreateDirectory(LogDirectory);
-//            var sb = new StringBuilder();
-//            sb.AppendLine($"--- {DateTime.Now} ---");
-//            sb.AppendLine($"Test: {test}");
-//            sb.AppendLine($"Status: {(ok ? "PASS" : "FAIL")}");
-//            sb.AppendLine($"Code: {code}");
-//            sb.AppendLine($"Data: {System.Text.Json.JsonSerializer.Serialize(data)}");
-//            if (err != null) sb.AppendLine($"Error: {err}");
-//            sb.AppendLine("----------------------------\n");
-//            lock (_fileLock) File.AppendAllText(LogFile, sb.ToString());
-//        }
+        // ✅ Corrected helper method
+        private HRMSDbContext CreateContext() => new HRMSDbContext(_options);
 
-//        [Fact]
-//        public async Task CRUD_ShouldWork()
-//        {
-//            var dto = new PunchModeCreateDto($"PM_{Guid.NewGuid():N}".Substring(0, 8), "PunchMode", true);
-//            var created = await _service.CreateAsync(dto, 4, "create", default);
+        private async Task Log(string step, bool passed, object? data = null, string? message = null)
+        {
+            Directory.CreateDirectory(LogDirectory);
 
-//            created.PunchModeCode.Should().Be(dto.PunchModeCode);
+            var options = new JsonSerializerOptions
+            {
+                WriteIndented = true,
+                ReferenceHandler = ReferenceHandler.IgnoreCycles
+            };
 
-//            var upd = new PunchModeUpdateDto("UpdatedMode", true);
-//            var updated = await _service.UpdateAsync(created.PunchModeId, upd, 4, "update", default);
-//            updated.PunchModeName.Should().Be("UpdatedMode");
+            var sb = new StringBuilder();
+            sb.AppendLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] STEP: {step}");
+            sb.AppendLine($"STATUS: {(passed ? "✅ PASS" : "❌ FAIL")}");
+            if (data != null) sb.AppendLine($"DATA: {JsonSerializer.Serialize(data, options)}");
+            if (!string.IsNullOrEmpty(message)) sb.AppendLine($"MESSAGE: {message}");
+            sb.AppendLine("--------------------------------------------------");
 
-//            await _service.DeleteAsync(created.PunchModeId, 4, "delete", default);
-//            var after = await _service.GetAsync(created.PunchModeId, default);
-//            after!.IsActive.Should().BeFalse();
+            lock (_fileLock)
+            {
+                File.AppendAllText(LogFile, sb.ToString());
+            }
+        }
 
-//            await Log(nameof(CRUD_ShouldWork), true, dto, 200);
-//        }
-//    }
-//}
+        [Fact(DisplayName = "Full PunchMode Lifecycle - Create, Update, Get, List, Deactivate, Reactivate")]
+        public async Task PunchMode_FullLifecycle_ShouldWorkCorrectly()
+        {
+            // ---------- STEP 1: CREATE ----------
+            var uniqueSuffix = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+            var uniqueName = $"PunchMode_{uniqueSuffix}";
+
+            var createDto = new PunchModeCreateDto(uniqueName);
+            var created = await _service.CreateAsync(createDto, 4, "integration create", default);
+
+            created.Should().NotBeNull();
+            created.PunchModeName.Should().Be(uniqueName);
+            await Log("CREATE", true, created);
+
+            using (var ctx = CreateContext())
+            {
+                var dbCreated = await ctx.PunchModeMasters
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(x => x.PunchModeId == created.PunchModeId);
+                dbCreated.Should().NotBeNull();
+                dbCreated!.PunchModeName.Should().Be(uniqueName);
+                dbCreated.IsActive.Should().BeTrue();
+            }
+
+            // ---------- STEP 2: UPDATE ----------
+            var updateSuffix = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+            var updatedName = $"UpdatedMode_{updateSuffix}";
+            var updateDto = new PunchModeUpdateDto(updatedName);
+
+            var updated = await _service.UpdateAsync(created.PunchModeId, updateDto, 4, "integration update", default);
+
+            updated.Should().NotBeNull();
+            updated.PunchModeName.Should().Be(updatedName);
+            await Log("UPDATE", true, updated);
+
+            using (var ctx = CreateContext())
+            {
+                var dbUpdated = await ctx.PunchModeMasters
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(x => x.PunchModeId == created.PunchModeId);
+                dbUpdated.Should().NotBeNull();
+                dbUpdated!.PunchModeName.Should().Be(updatedName);
+            }
+
+            // ---------- STEP 3: GET ----------
+            var fetched = await _service.GetAsync(created.PunchModeId, default);
+            fetched.Should().NotBeNull();
+            fetched!.PunchModeId.Should().Be(created.PunchModeId);
+            fetched.PunchModeName.Should().Be(updatedName);
+            await Log("GET", true, fetched);
+
+            // ---------- STEP 4: LIST ----------
+            var all = await _service.ListAsync(null, null, default);
+            all.Should().NotBeEmpty();
+            all.Should().Contain(x => x.PunchModeId == created.PunchModeId);
+            await Log("LIST", true, new { Count = all.Count, ContainsCreated = true });
+
+            // ---------- STEP 5: DEACTIVATE ----------
+            await _service.ActivateAsync(created.PunchModeId, false, 4, "integration deactivate", default);
+
+            using (var ctx = CreateContext())
+            {
+                var deactivated = await ctx.PunchModeMasters
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(x => x.PunchModeId == created.PunchModeId);
+                deactivated.Should().NotBeNull();
+                deactivated!.IsActive.Should().BeFalse();
+                await Log("DEACTIVATE", true, new { deactivated.PunchModeId, deactivated.IsActive });
+            }
+
+            // ---------- STEP 6: REACTIVATE ----------
+            await _service.ActivateAsync(created.PunchModeId, true, 4, "integration reactivate", default);
+
+            using (var ctx = CreateContext())
+            {
+                var reactivated = await ctx.PunchModeMasters
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(x => x.PunchModeId == created.PunchModeId);
+                reactivated.Should().NotBeNull();
+                reactivated!.IsActive.Should().BeTrue();
+                await Log("REACTIVATE", true, new { reactivated.PunchModeId, reactivated.IsActive });
+            }
+
+            // ---------- CLEANUP ----------
+            await _service.ActivateAsync(created.PunchModeId, false, 4, "integration cleanup", default);
+
+            using (var ctx = CreateContext())
+            {
+                var final = await ctx.PunchModeMasters
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(x => x.PunchModeId == created.PunchModeId);
+                final.Should().NotBeNull();
+                final!.IsActive.Should().BeFalse();
+                await Log("CLEANUP", true, new { final.PunchModeId, final.IsActive });
+            }
+        }
+    }
+}

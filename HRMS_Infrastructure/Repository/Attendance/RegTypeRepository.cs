@@ -51,18 +51,43 @@ namespace HRMS_Infrastructure.Repository.Attendance
             catch { await tx.RollbackAsync(ct); throw; }
         }
 
-        public async Task<RegularizationTypeMaster> UpdateAsync(RegularizationTypeMaster entity, object oldSnapshot, string reason, int editedBy, CancellationToken ct = default)
+        public async Task<RegularizationTypeMaster> UpdateAsync(
+            RegularizationTypeMaster entity,
+            object oldSnapshot,
+            string reason,
+            int editedBy,
+            CancellationToken ct = default)
         {
             using var tx = await _db.Database.BeginTransactionAsync(ct);
-            try
-            {
-                _db.RegularizationTypeMasters.Update(entity);
-                await _db.SaveChangesAsync(ct);
-                await _auditRepo.AddAsync("RegularizationTypeMaster", entity.RegularizationTypeId.ToString(), oldSnapshot, entity, reason, editedBy, ct);
-                await tx.CommitAsync(ct);
-                return entity;
-            }
-            catch { await tx.RollbackAsync(ct); throw; }
+            var tracked = _db.ChangeTracker.Entries<RegularizationTypeMaster>()
+                 .FirstOrDefault(e => e.Entity.RegularizationTypeId == entity.RegularizationTypeId);
+            if (tracked != null)
+                tracked.State = EntityState.Detached;
+
+            var dbEntity = await _db.RegularizationTypeMasters
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.RegularizationTypeId == entity.RegularizationTypeId, ct)
+                ?? throw new InvalidOperationException("Record not found.");
+
+            dbEntity.RegularizationTypeName = entity.RegularizationTypeName;
+            dbEntity.RegularizationTypeCode = entity.RegularizationTypeCode;
+            dbEntity.EditedBy = editedBy;
+            dbEntity.EditedAt = DateTime.UtcNow;
+            dbEntity.IsActive = entity.IsActive;
+
+            _db.Entry(dbEntity).State = EntityState.Modified;
+            await _db.SaveChangesAsync(ct);
+
+            await _auditRepo.AddAsync("RegularizationTypeMaster",
+                dbEntity.RegularizationTypeId.ToString(),
+                oldSnapshot,
+                dbEntity,
+                reason,
+                editedBy,
+                ct);
+
+            await tx.CommitAsync(ct);
+            return dbEntity;
         }
 
         public async Task ActivateAsync(int id, bool active, string reason, int editedBy, CancellationToken ct = default)

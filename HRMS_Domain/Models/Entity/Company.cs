@@ -33,6 +33,8 @@ public partial class Company
 
     public virtual ICollection<CandidateScreening> CandidateScreenings { get; set; } = new List<CandidateScreening>();
 
+    public virtual ICollection<CertificateReimbursement> CertificateReimbursements { get; set; } = new List<CertificateReimbursement>();
+
     public virtual User? CreatedByNavigation { get; set; }
 
     public virtual ICollection<DataReimbursement> DataReimbursements { get; set; } = new List<DataReimbursement>();
@@ -76,6 +78,8 @@ public partial class Company
     public virtual ICollection<Role> Roles { get; set; } = new List<Role>();
 
     public virtual ICollection<ShiftAllowance> ShiftAllowances { get; set; } = new List<ShiftAllowance>();
+
+    public virtual ICollection<Shift> Shifts { get; set; } = new List<Shift>();
 
     public virtual ICollection<Team> Teams { get; set; } = new List<Team>();
 

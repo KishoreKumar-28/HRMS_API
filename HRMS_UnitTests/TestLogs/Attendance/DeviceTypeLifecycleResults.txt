@@ -1,0 +1,55 @@
+[2025-10-10 10:14:57] STEP: CREATE
+STATUS: ✅ PASS
+DATA: {
+  "DeviceTypeId": 14,
+  "DeviceTypeCode": "BIOREADER_51A31B",
+  "DeviceTypeName": "BioReader_51A31B",
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 10:14:58] STEP: UPDATE
+STATUS: ✅ PASS
+DATA: {
+  "DeviceTypeId": 14,
+  "DeviceTypeCode": "UPDATEDTYPE_F35BBA",
+  "DeviceTypeName": "UpdatedType_F35BBA",
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 10:14:59] STEP: GET
+STATUS: ✅ PASS
+DATA: {
+  "DeviceTypeId": 14,
+  "DeviceTypeCode": "UPDATEDTYPE_F35BBA",
+  "DeviceTypeName": "UpdatedType_F35BBA",
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 10:14:59] STEP: LIST
+STATUS: ✅ PASS
+DATA: {
+  "Count": 7,
+  "ContainsCreated": true
+}
+--------------------------------------------------
+[2025-10-10 10:14:59] STEP: DEACTIVATE
+STATUS: ✅ PASS
+DATA: {
+  "DeviceTypeId": 14,
+  "IsActive": false
+}
+--------------------------------------------------
+[2025-10-10 10:15:00] STEP: REACTIVATE
+STATUS: ✅ PASS
+DATA: {
+  "DeviceTypeId": 14,
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 10:15:01] STEP: CLEANUP
+STATUS: ✅ PASS
+DATA: {
+  "DeviceTypeId": 14,
+  "IsActive": false
+}
+--------------------------------------------------

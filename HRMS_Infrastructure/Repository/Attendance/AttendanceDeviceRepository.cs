@@ -53,18 +53,43 @@ namespace HRMS_Infrastructure.Repository.Attendance
             catch { await tx.RollbackAsync(ct); throw; }
         }
 
-        public async Task<AttendanceDevice> UpdateAsync(AttendanceDevice entity, object oldSnapshot, string reason, int editedBy, CancellationToken ct = default)
+        public async Task<AttendanceDevice> UpdateAsync(
+            AttendanceDevice entity,
+            object oldSnapshot,
+            string reason,
+            int editedBy,
+            CancellationToken ct = default)
         {
             using var tx = await _db.Database.BeginTransactionAsync(ct);
             try
             {
-                _db.AttendanceDevices.Update(entity);
+                var tracked = _db.ChangeTracker.Entries<AttendanceDevice>()
+                    .FirstOrDefault(e => e.Entity.DeviceId == entity.DeviceId);
+                if (tracked != null)
+                    tracked.State = EntityState.Detached;
+
+                var dbEntity = await _db.AttendanceDevices
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(x => x.DeviceId == entity.DeviceId, ct)
+                    ?? throw new InvalidOperationException("Record not found.");
+
+                dbEntity.DeviceName = entity.DeviceName;
+                dbEntity.DeviceTypeId = entity.DeviceTypeId;
+                dbEntity.EditedBy = entity.EditedBy;
+                dbEntity.EditedAt = DateTime.UtcNow;
+
+                _db.Entry(dbEntity).State = EntityState.Modified;
                 await _db.SaveChangesAsync(ct);
-                await _auditRepo.AddAsync("AttendanceDevice", entity.DeviceId.ToString(), oldSnapshot, entity, reason, editedBy, ct);
+
+                await _auditRepo.AddAsync("AttendanceDevice", dbEntity.DeviceId.ToString(), oldSnapshot, dbEntity, reason, editedBy, ct);
                 await tx.CommitAsync(ct);
-                return entity;
+                return dbEntity;
             }
-            catch { await tx.RollbackAsync(ct); throw; }
+            catch
+            {
+                await tx.RollbackAsync(ct);
+                throw;
+            }
         }
 
         public async Task ActivateAsync(int id, bool active, string reason, int editedBy, CancellationToken ct = default)

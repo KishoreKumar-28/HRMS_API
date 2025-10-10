@@ -1,0 +1,28 @@
+[2025-10-10 10:14:57] STEP: CREATE
+STATUS: ✅ PASS
+DATA: {"DeviceId":22,"DeviceName":"Device_351c94d5ea2049438cb20679ab35390b","DeviceTypeId":1,"IsActive":true}
+--------------------------------------------------
+[2025-10-10 10:14:59] STEP: UPDATE
+STATUS: ✅ PASS
+DATA: {"DeviceId":22,"DeviceName":"Updated_df151ac6e3b64dd68dde2f3ac9ed08d3","DeviceTypeId":1,"IsActive":true}
+--------------------------------------------------
+[2025-10-10 10:14:59] STEP: GET
+STATUS: ✅ PASS
+DATA: {"DeviceId":22,"DeviceName":"Updated_df151ac6e3b64dd68dde2f3ac9ed08d3","DeviceTypeId":1,"IsActive":true}
+--------------------------------------------------
+[2025-10-10 10:14:59] STEP: LIST
+STATUS: ✅ PASS
+DATA: {"Count":19,"ContainsCreated":true}
+--------------------------------------------------
+[2025-10-10 10:15:00] STEP: DEACTIVATE
+STATUS: ✅ PASS
+DATA: {"DeviceId":22,"IsActive":false}
+--------------------------------------------------
+[2025-10-10 10:15:00] STEP: REACTIVATE
+STATUS: ✅ PASS
+DATA: {"DeviceId":22,"IsActive":true}
+--------------------------------------------------
+[2025-10-10 10:15:01] STEP: CLEANUP
+STATUS: ✅ PASS
+DATA: {"DeviceId":22,"IsActive":false}
+--------------------------------------------------

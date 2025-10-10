@@ -16,7 +16,6 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
 
     public virtual DbSet<AssignShift> AssignShifts { get; set; }
 
@@ -43,6 +42,8 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<BranchAddress> BranchAddresses { get; set; }
 
     public virtual DbSet<CandidateScreening> CandidateScreenings { get; set; }
+
+    public virtual DbSet<CertificateReimbursement> CertificateReimbursements { get; set; }
 
     public virtual DbSet<CertificationCourse> CertificationCourses { get; set; }
 
@@ -201,18 +202,14 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<Team> Teams { get; set; }
 
     public virtual DbSet<User> Users { get; set; }
-
-    public virtual DbSet<WeekSchedule> WeekSchedules { get; set; }
-    
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
-
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder.Entity<AchievementType>(entity =>
         {
             entity.HasKey(e => e.AchievementTypeId).HasName("AchievementTypes_pkey");
@@ -698,6 +695,68 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.Status).WithMany(p => p.CandidateScreenings)
                 .HasForeignKey(d => d.StatusId)
                 .HasConstraintName("fk_candidate_status");
+        });
+
+        modelBuilder.Entity<CertificateReimbursement>(entity =>
+        {
+            entity.HasKey(e => e.CertificateReimbursementId).HasName("CertificateReimbursement_pkey");
+
+            entity.ToTable("CertificateReimbursement");
+
+            entity.Property(e => e.CertificateReimbursementId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.Amount).HasPrecision(18, 2);
+            entity.Property(e => e.CertificateName).HasMaxLength(50);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.Description).HasMaxLength(500);
+            entity.Property(e => e.DocumentUrl).HasMaxLength(500);
+            entity.Property(e => e.HrmanagerApprovedAt).HasColumnName("HRManagerApprovedAt");
+            entity.Property(e => e.HrmanagerApprovedBy).HasColumnName("HRManagerApprovedBy");
+            entity.Property(e => e.TotalAmount).HasPrecision(18, 2);
+
+            entity.HasOne(d => d.Branch).WithMany(p => p.CertificateReimbursements)
+                .HasForeignKey(d => d.BranchId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_reimbursement_branch");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.CertificateReimbursements)
+                .HasForeignKey(d => d.CompanyId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_reimbursement_company");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.CertificateReimbursementCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_reimbursement_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.CertificateReimbursementEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .HasConstraintName("fk_reimbursement_editedby");
+
+            entity.HasOne(d => d.FinanceApprovedByNavigation).WithMany(p => p.CertificateReimbursementFinanceApprovedByNavigations)
+                .HasForeignKey(d => d.FinanceApprovedBy)
+                .HasConstraintName("fk_finance_approvedby");
+
+            entity.HasOne(d => d.FinanceStatus).WithMany(p => p.CertificateReimbursementFinanceStatuses)
+                .HasForeignKey(d => d.FinanceStatusId)
+                .HasConstraintName("fk_reimbursement_financestatusid");
+
+            entity.HasOne(d => d.HrmanagerApprovedByNavigation).WithMany(p => p.CertificateReimbursementHrmanagerApprovedByNavigations)
+                .HasForeignKey(d => d.HrmanagerApprovedBy)
+                .HasConstraintName("fk_hr_manager_approvedby");
+
+            entity.HasOne(d => d.ReportingHeadApprovedByNavigation).WithMany(p => p.CertificateReimbursementReportingHeadApprovedByNavigations)
+                .HasForeignKey(d => d.ReportingHeadApprovedBy)
+                .HasConstraintName("fk_reporting_head_approvedby");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.CertificateReimbursementStatuses)
+                .HasForeignKey(d => d.StatusId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_reimbursement_statusid");
+
+            entity.HasOne(d => d.User).WithMany(p => p.CertificateReimbursementUsers)
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_reimbursement_user");
         });
 
         modelBuilder.Entity<CertificationCourse>(entity =>
@@ -2919,6 +2978,10 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.ShiftTypeId).HasDefaultValue(1);
             entity.Property(e => e.StartTime).HasPrecision(4, 2);
 
+            entity.HasOne(d => d.Company).WithMany(p => p.Shifts)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("fk_shift_company");
+
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.ShiftCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
                 .OnDelete(DeleteBehavior.ClientSetNull)
@@ -3106,12 +3169,11 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasIndex(e => e.TeamId, "idx_users_team");
 
-            entity.HasIndex(e => e.WeekScheduleId, "idx_users_week");
-
             entity.Property(e => e.UserId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.Email).HasMaxLength(200);
             entity.Property(e => e.EmployeeCode).HasMaxLength(10);
+            entity.Property(e => e.Gender).HasMaxLength(10);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.IsConfirmed).HasDefaultValue(false);
             entity.Property(e => e.IsProbation).HasDefaultValue(false);
@@ -3172,27 +3234,6 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.TeamId)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_users_team");
-
-            entity.HasOne(d => d.WeekSchedule).WithMany(p => p.Users)
-                .HasForeignKey(d => d.WeekScheduleId)
-                .OnDelete(DeleteBehavior.SetNull)
-                .HasConstraintName("fk_users_week");
-        });
-
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
-
-        modelBuilder.Entity<WeekSchedule>(entity =>
-        {
-            entity.HasKey(e => e.WeekScheduleId).HasName("WeekSchedule_pkey");
-
-            entity.ToTable("WeekSchedule");
-
-            entity.Property(e => e.WeekScheduleId).UseIdentityAlwaysColumn();
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.EndDay).HasMaxLength(20);
-            entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.ScheduleName).HasMaxLength(50);
-            entity.Property(e => e.StartDay).HasMaxLength(20);
         });
         modelBuilder.HasSequence("Reason_ReasonId_seq");
         modelBuilder.HasSequence("reimbursement_approval_id_seq");

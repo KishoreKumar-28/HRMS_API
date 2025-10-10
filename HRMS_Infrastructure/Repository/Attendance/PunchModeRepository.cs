@@ -52,18 +52,51 @@ namespace HRMS_Infrastructure.Repository.Attendance
             catch { await tx.RollbackAsync(ct); throw; }
         }
 
-        public async Task<PunchModeMaster> UpdateAsync(PunchModeMaster entity, object oldSnapshot, string reason, int editedBy, CancellationToken ct = default)
+        public async Task<PunchModeMaster> UpdateAsync(
+            PunchModeMaster entity,
+            object oldSnapshot,
+            string reason,
+            int editedBy,
+            CancellationToken ct = default)
         {
             using var tx = await _db.Database.BeginTransactionAsync(ct);
             try
             {
-                _db.PunchModeMasters.Update(entity);
+                var tracked = _db.ChangeTracker.Entries<PunchModeMaster>()
+                    .FirstOrDefault(e => e.Entity.PunchModeId == entity.PunchModeId);
+                if (tracked != null)
+                    tracked.State = EntityState.Detached;
+
+                var dbEntity = await _db.PunchModeMasters
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(x => x.PunchModeId == entity.PunchModeId, ct)
+                    ?? throw new InvalidOperationException("Record not found.");
+
+                dbEntity.PunchModeName = entity.PunchModeName;
+                dbEntity.PunchModeCode = entity.PunchModeCode;
+                dbEntity.EditedBy = editedBy;
+                dbEntity.EditedAt = DateTime.UtcNow;
+                dbEntity.IsActive = entity.IsActive;
+
+                _db.Entry(dbEntity).State = EntityState.Modified;
                 await _db.SaveChangesAsync(ct);
-                await _auditRepo.AddAsync("PunchModeMaster", entity.PunchModeId.ToString(), oldSnapshot, entity, reason, editedBy, ct);
+
+                await _auditRepo.AddAsync("PunchModeMaster",
+                    dbEntity.PunchModeId.ToString(),
+                    oldSnapshot,
+                    dbEntity,
+                    reason,
+                    editedBy,
+                    ct);
+
                 await tx.CommitAsync(ct);
-                return entity;
+                return dbEntity;
             }
-            catch { await tx.RollbackAsync(ct); throw; }
+            catch
+            {
+                await tx.RollbackAsync(ct);
+                throw;
+            }
         }
 
         public async Task ActivateAsync(int id, bool active, string reason, int editedBy, CancellationToken ct = default)

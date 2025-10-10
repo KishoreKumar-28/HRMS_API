@@ -1,0 +1,54 @@
+[2025-10-10 10:15:05] STEP: CREATE
+STATUS: ✅ PASS
+DATA: {
+  "StatusId": 51,
+  "StatusCode": "STATUS_89F7AD",
+  "StatusName": "Status_89F7AD",
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 10:15:05] STEP: UPDATE
+STATUS: ✅ PASS
+DATA: {
+  "StatusId": 51,
+  "StatusCode": "UPDATED_6FDE06",
+  "StatusName": "Updated_6FDE06",
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 10:15:05] STEP: GET
+STATUS: ✅ PASS
+DATA: {
+  "StatusId": 51,
+  "StatusCode": "UPDATED_6FDE06",
+  "StatusName": "Updated_6FDE06",
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 10:15:05] STEP: LIST
+STATUS: ✅ PASS
+DATA: {
+  "Count": 17
+}
+--------------------------------------------------
+[2025-10-10 10:15:06] STEP: DEACTIVATE
+STATUS: ✅ PASS
+DATA: {
+  "StatusId": 51,
+  "IsActive": false
+}
+--------------------------------------------------
+[2025-10-10 10:15:06] STEP: REACTIVATE
+STATUS: ✅ PASS
+DATA: {
+  "StatusId": 51,
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 10:15:07] STEP: CLEANUP
+STATUS: ✅ PASS
+DATA: {
+  "StatusId": 51,
+  "IsActive": false
+}
+--------------------------------------------------
