@@ -197,12 +197,15 @@ namespace HRMS_Application.Services.UserManagement
 
 
             var oldSnapshot = entity;
-            if (await _passportDataRepo.ExistsAsync(dto.PassportNumber, entity.UserId, ct))
-            {
-                throw new InvalidOperationException("Passport data already exists for the user.");
-            }
 
-          
+            if(entity.PassportNumber != dto.PassportNumber && !string.IsNullOrWhiteSpace(dto.PassportNumber))
+            {
+                if (await _passportDataRepo.ExistsAsync(dto.PassportNumber, entity.UserId, ct))
+                {
+                    throw new InvalidOperationException("Passport data already exists for the user.");
+                }
+            }
+  
             entity.HasPassport = dto.HasPassport;
             entity.PassportNumber = dto.PassportNumber;
             entity.Name = dto.Name;

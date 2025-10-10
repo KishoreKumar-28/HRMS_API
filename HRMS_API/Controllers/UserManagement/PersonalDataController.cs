@@ -89,8 +89,8 @@ namespace HRMS_API.Controllers.UserManagement
         {
             var result = await _personalDataService.CreatePersonalDataAsync(dto, ct);
             return result
-                ? StatusCode(StatusCodes.Status201Created, "User created successfully.")
-                : StatusCode(StatusCodes.Status500InternalServerError, "User creation failed.");
+                ? StatusCode(StatusCodes.Status201Created, "User  personal data created successfully.")
+                : StatusCode(StatusCodes.Status500InternalServerError, "User personal data creation failed.");
         }
 
         /// <summary>
@@ -133,8 +133,8 @@ namespace HRMS_API.Controllers.UserManagement
         {
             var result = await _personalDataService.UpdatePersonalDataAsync(dto, ct);
             return result
-                ? StatusCode(StatusCodes.Status201Created, "User created successfully.")
-                : StatusCode(StatusCodes.Status500InternalServerError, "User creation failed.");
+                ? StatusCode(StatusCodes.Status201Created, "User personal data updated successfully.")
+                : StatusCode(StatusCodes.Status500InternalServerError, "User  personal data update failed.");
         }
 
         /// <summary>
