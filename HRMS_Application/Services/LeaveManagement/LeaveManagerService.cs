@@ -451,9 +451,9 @@ namespace HRMS_Application.Services.LeaveManagement
             // If leave is for a single day
             if (fromDate == toDate)
             {
-                if (fromLeaveDayPart == (int)LeaveDayPartConstants.FullDay)
+                if (fromLeaveDayPart == LeaveDayPartConstants.FullDay)
                     return 1.0m;
-                if (fromLeaveDayPart == (int)LeaveDayPartConstants.FirstHalf || fromLeaveDayPart == (int)LeaveDayPartConstants.SecondHalf)
+                if (fromLeaveDayPart == LeaveDayPartConstants.FirstHalf || fromLeaveDayPart == LeaveDayPartConstants.SecondHalf)
                     return 0.5m;
             }
             else
@@ -461,16 +461,9 @@ namespace HRMS_Application.Services.LeaveManagement
                 // Multiple days
                 decimal days = (decimal)((toDate.ToDateTime(TimeOnly.MinValue) - fromDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1);
 
-                // Exclude weekends (Saturday and Sunday)
-                int weekendDays = 0;
-                for (DateTime date = fromDate.ToDateTime(TimeOnly.MinValue); date <= toDate.ToDateTime(TimeOnly.MinValue); date = date.AddDays(1))
-                {
-                    if (date.DayOfWeek == DayOfWeek.Saturday || date.DayOfWeek == DayOfWeek.Sunday)
-                        weekendDays++;
-                }
-                days -= weekendDays;
-                if (days <= 0)
-                    return 0.0m;
+                // TODO: Get WEEKOFF Days based on Employee Shift
+
+                // TODO: Exclude holidays based on the Company and Branch with HOLIDAYS APIs
 
                 // Adjust for leave day parts
                 decimal firstDay = (fromLeaveDayPart == LeaveDayPartConstants.FullDay) ? 1.0m : 0.5m;
