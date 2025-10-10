@@ -7,6 +7,9 @@ using HRMS_Infrastructure.Interfaces.LeaveManagement;
 
 namespace HRMS_Application.Services.LeaveManagement
 {
+    /// <summary>
+    /// Service implementation for managing leave policies in the HR system
+    /// </summary>
     public class LeavePolicyService : ILeavePolicyService
     {
         private readonly ILeavePolicyRepository _repository;
@@ -17,6 +20,7 @@ namespace HRMS_Application.Services.LeaveManagement
             _context = context;
         }
 
+        /// <inheritdoc />
         public async Task<LeavePolicyDto> CreateLeavePolicyAsync(LeavePolicyDto leavePolicyDto)
         {
             ArgumentNullException.ThrowIfNull(leavePolicyDto, nameof(leavePolicyDto));
@@ -102,12 +106,14 @@ namespace HRMS_Application.Services.LeaveManagement
             return createdEntity;
         }
 
+        /// <inheritdoc />
         public async Task<bool> DeleteLeavePolicyAsync(long leavePolicyId, int deletedBy)
         {
             // TODO: Allow delete only if leave policy is not in use
             return await _repository.DeleteLeavePolicyAsync(leavePolicyId, deletedBy);
         }
 
+        /// <inheritdoc />
         public async Task<IEnumerable<LeavePolicyDto>> GetAllLeavePolicyAsync()
         {
             var leavePolicies = await _repository.GetAllLeavePolicyAsync();
@@ -116,6 +122,7 @@ namespace HRMS_Application.Services.LeaveManagement
             return leavePolicies;
         }
 
+        /// <inheritdoc />
         public async Task<IEnumerable<LeavePolicyDto>> GetLeavePolicyAsync(Guid? companyId = null, int? branchId = null, int? empTypeId = null, int? leaveTypeId = null)
         {
             var leavePolicies = await _repository.GetLeavePolicyAsync(companyId, branchId, empTypeId, leaveTypeId);
@@ -124,11 +131,13 @@ namespace HRMS_Application.Services.LeaveManagement
             return leavePolicies;
         }
 
+        /// <inheritdoc />
         public async Task<LeavePolicyDto> GetLeavePolicyByIdAsync(long leavePolicyId)
         {
             return await _repository.GetLeavePolicyByIdAsync(leavePolicyId);
         }
 
+        /// <inheritdoc />
         public async Task<LeavePolicyDto> UpdateLeavePolicyAsync(LeavePolicyDto leavePolicyDto)
         {
             ArgumentNullException.ThrowIfNull(leavePolicyDto, nameof(leavePolicyDto));
