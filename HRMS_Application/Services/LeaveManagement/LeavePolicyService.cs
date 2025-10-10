@@ -157,6 +157,29 @@ namespace HRMS_Application.Services.LeaveManagement
                 throw new KeyNotFoundException("The specified leave type does not exist.");
             }
 
+            // Validation: Validate Company exists in the system
+            var companyExists = await _context.Companies.FindAsync(leavePolicyDto.CompanyId);
+            if (companyExists == null)
+            {
+                throw new KeyNotFoundException("The specified company does not exist.");
+            }
+
+            // Validate branch exists (if specified)
+            if (leavePolicyDto.BranchId.HasValue)
+            {
+                var branchExists = await _context.Branches.FindAsync(leavePolicyDto.BranchId.Value);
+                if (branchExists == null)
+                {
+                    throw new KeyNotFoundException($"The branch with ID {leavePolicyDto.BranchId.Value} does not exist.");
+                }
+
+                // Optional: Validate that branch belongs to the specified company
+                if (branchExists.CompanyId != leavePolicyDto.CompanyId)
+                {
+                    throw new InvalidOperationException($"The branch with ID {leavePolicyDto.BranchId.Value} does not belong to the specified company.");
+                }
+            }
+
             // Validation: If expiry type is 'Never', expiry period must be null
             if (leavePolicyDto.ExpiryType == LeaveConstants.ToLeaveExpiryDisplayText(LeaveConstants.LeaveExpiry_Never))
             {
