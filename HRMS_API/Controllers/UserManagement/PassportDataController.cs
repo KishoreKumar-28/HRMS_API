@@ -68,7 +68,7 @@ namespace HRMS_API.Controllers.UserManagement
                 if (dto.UserId <= 0)
                     return BadRequest("Invalid user ID in passport data.");
                 if (dto.UserId != userId)
-                    throw new InvalidOperationException("You do not have permission to create passport data of users.");
+                    throw new ForbiddenException("You do not have permission to create passport data of users.");
 
                 return await CreatePassportDataAsync(dto, ct);
             }
@@ -79,7 +79,7 @@ namespace HRMS_API.Controllers.UserManagement
                     return NotFound($"User {dto.UserId} not found.");
 
                 if (targetUser.CompanyId != loggedCompanyId)
-                    throw new InvalidOperationException("You can only create passport data of users for your own company.");
+                    throw new ForbiddenException("You can only create passport data of users for your own company.");
 
                 return await CreatePassportDataAsync(dto, ct);
             }
@@ -89,11 +89,11 @@ namespace HRMS_API.Controllers.UserManagement
                 if (targetUser == null)
                     return NotFound($"User {dto.UserId} not found.");
                 if (targetUser.UserId != userId)
-                    throw new InvalidOperationException("You can only create passport data for your own profile.");
+                    throw new ForbiddenException("You can only create passport data for your own profile.");
 
                 return await CreatePassportDataAsync(dto, ct);
             }
-                throw new InvalidOperationException("You do not have permission to create passport data of users.");
+                throw new ForbiddenException("You do not have permission to create passport data of users.");
 
         }
 
@@ -130,7 +130,7 @@ namespace HRMS_API.Controllers.UserManagement
                 if (dto.UserId <= 0)
                     return BadRequest("Invalid user ID in passport data.");
                 if (dto.UserId != userId)
-                    throw new InvalidOperationException("Super admin no need to update user passport data.");
+                    throw new ForbiddenException("Super admin no need to update user passport data.");
                 return await UpdatePassportDataAsync(dto, ct);
             }
             else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
@@ -146,10 +146,10 @@ namespace HRMS_API.Controllers.UserManagement
                     return NotFound($"User {dto.UserId} not found.");
 
                 if(targetDto == null || targetDto.UserId != dto.UserId)
-                    throw new InvalidOperationException("Passport data does not belong to the specified user.");
+                    throw new ForbiddenException("Passport data does not belong to the specified user.");
 
                 if (targetUser.CompanyId != loggedCompanyId)
-                    throw new InvalidOperationException("You can only update passport data of users for your own company.");
+                    throw new ForbiddenException("You can only update passport data of users for your own company.");
 
                 return await UpdatePassportDataAsync(dto, ct);
             }
@@ -159,11 +159,11 @@ namespace HRMS_API.Controllers.UserManagement
                 if (targetUser == null)
                     return NotFound($"User {dto.UserId} not found.");
                 if (targetUser.UserId != userId)
-                    throw new InvalidOperationException("You can only update of your own passport.");
+                    throw new ForbiddenException("You can only update of your own passport.");
 
                 return await UpdatePassportDataAsync(dto, ct);
             }
-            throw new InvalidOperationException("You do not have permission to update passport data of users.");
+            throw new ForbiddenException("You do not have permission to update passport data of users.");
 
         }
 
@@ -204,7 +204,7 @@ namespace HRMS_API.Controllers.UserManagement
                 if (dto.UserId <= 0)
                     return BadRequest("Invalid user ID in passport data.");
                 if (dto.UserId != userId)
-                    throw new InvalidOperationException("Super admin no need to delete user passport data.");
+                    throw new ForbiddenException("Super admin no need to delete user passport data.");
               
                 return await DeletePassportDataAsync(passportId, userId, reason, ct);
               
@@ -220,11 +220,11 @@ namespace HRMS_API.Controllers.UserManagement
                     return NotFound($"User {dto.UserId} not found.");
 
                 if (targetUser.CompanyId != loggedCompanyId)
-                    throw new InvalidOperationException("You can only delete passport data of users for your own company.");
+                    throw new ForbiddenException("You can only delete passport data of users for your own company.");
 
                 return await DeletePassportDataAsync(passportId, userId, reason, ct);
             }
-            throw new InvalidOperationException("You do not have permission to delete passport data of users.");
+            throw new ForbiddenException("You do not have permission to delete passport data of users.");
         }
 
         private async Task<IActionResult> DeletePassportDataAsync(int passportId, int deletedBy, string reason, CancellationToken ct)
@@ -293,7 +293,7 @@ namespace HRMS_API.Controllers.UserManagement
                         return NotFound($"User {dto.UserId} not found.");
 
                     if (targetUser.CompanyId != loggedCompanyId)
-                        throw new InvalidOperationException("You can only view passport data of users in your own company.");
+                        throw new ForbiddenException("You can only view passport data of users in your own company.");
 
 
                 }
@@ -322,16 +322,16 @@ namespace HRMS_API.Controllers.UserManagement
             else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewUsers, ct))
             {
                 if (userId.HasValue && userId.Value != loguserId)
-                    return Forbid("You are only allowed to view your own passport data.");
+                    throw new ForbiddenException("You are only allowed to view your own passport data.");
 
                 if (passportId.HasValue)
                 {
                     var passportData = await _passportDataService.GetPassportDataListAsync(null, passportId, true, ct);
                     var dto = passportData?.FirstOrDefault();
                     if (dto == null)
-                        return NotFound($"Passport data {passportId} not found.");
+                        throw new ForbiddenException($"Passport data {passportId} not found.");
                     if (dto.UserId != loguserId)
-                        return Forbid("You are only allowed to view your own passport data.");
+                        throw new ForbiddenException("You are only allowed to view your own passport data.");
                 }
 
                 var result = await _passportDataService.GetPassportDataListPagedAsync(
@@ -347,7 +347,7 @@ namespace HRMS_API.Controllers.UserManagement
                     ? NotFound("No passport data found for your account.")
                     : Ok(result);
             }
-            throw new InvalidOperationException("You do not have permission to view passport data of users.");
+            throw new ForbiddenException("You do not have permission to view passport data of users.");
 
         }
 
