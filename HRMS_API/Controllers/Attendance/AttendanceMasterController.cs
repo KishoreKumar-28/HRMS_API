@@ -87,6 +87,8 @@ namespace HRMS_API.Controllers.Attendance
         /// <param name="id">Optional Status ID. If specified, fetches only that record.</param>
         /// <param name="isActive">Optional active/inactive filter. If null, returns all.</param>
         /// <param name="q">Optional search text to match against name or code.</param>
+        /// <param name="page"></param>
+        /// <param name="pageSize"></param>
         /// <param name="ct">Cancellation token for the request.</param>
         /// <returns>
         /// <para>
@@ -102,26 +104,25 @@ namespace HRMS_API.Controllers.Attendance
             [FromQuery] int? id,
             [FromQuery] bool? isActive,
             [FromQuery] string? q,
-            CancellationToken ct)
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 12,
+            CancellationToken ct = default)
         {
             var uid = _me.UserIdInt();
             if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ViewMasters, ct))
                 throw new SecurityException("You do not have permission to view master data.");
 
-            AppLogger.Info($"[Master:Status] Get/List | User={uid}, Id={id}, Active={isActive}, Query={q}");
-
             if (id.HasValue && id.Value > 0)
             {
                 var dto = await _status.GetAsync(id.Value, ct);
-                if (dto is null)
-                {
-                    AppLogger.Warn($"[Master:Status] NotFound | Id={id}");
-                    return NotFound();
-                }
-                return Ok(dto);
+                return dto is null ? NotFound() : Ok(dto);
             }
 
-            return Ok(await _status.ListAsync(isActive, string.IsNullOrWhiteSpace(q) ? null : q.Trim(), ct));
+            if (page <= 0 || pageSize <= 0)
+                return BadRequest("Page number and page size must be positive integers.");
+
+            var result = await _status.ListAsync(isActive, q, page, pageSize, ct);
+            return Ok(result);
         }
 
         /// <summary>
@@ -258,6 +259,8 @@ namespace HRMS_API.Controllers.Attendance
         /// <param name="id">Optional Punch Type ID. If specified, fetches only that record.</param>
         /// <param name="isActive">Optional active/inactive filter. If null, returns all.</param>
         /// <param name="q">Optional search query (matches name or code).</param>
+        /// <param name="page"></param>
+        /// <param name="pageSize"></param>
         /// <param name="ct">Cancellation token for the request.</param>
         /// <returns>
         /// Returns a single <see cref="PunchTypeOutDto"/> if <paramref name="id"/> is provided,
@@ -271,26 +274,25 @@ namespace HRMS_API.Controllers.Attendance
             [FromQuery] int? id,
             [FromQuery] bool? isActive,
             [FromQuery] string? q,
-            CancellationToken ct)
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 12,
+            CancellationToken ct = default)
         {
             var uid = _me.UserIdInt();
             if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ViewMasters, ct))
                 throw new SecurityException("You do not have permission to view master data.");
 
-            AppLogger.Info($"[Master:PunchType] Get/List | User={uid}, Id={id}, Active={isActive}, Query={q}");
-
             if (id.HasValue && id.Value > 0)
             {
                 var dto = await _ptype.GetAsync(id.Value, ct);
-                if (dto is null)
-                {
-                    AppLogger.Warn($"[Master:PunchType] NotFound | Id={id}");
-                    return NotFound();
-                }
-                return Ok(dto);
+                return dto is null ? NotFound() : Ok(dto);
             }
 
-            return Ok(await _ptype.ListAsync(isActive, string.IsNullOrWhiteSpace(q) ? null : q.Trim(), ct));
+            if (page <= 0 || pageSize <= 0)
+                return BadRequest("Page number and page size must be positive integers.");
+
+            var result = await _ptype.ListAsync(isActive, q, page, pageSize, ct);
+            return Ok(result);
         }
 
         /// <summary>
@@ -427,6 +429,8 @@ namespace HRMS_API.Controllers.Attendance
         /// <param name="id">Optional Punch Mode ID. If provided, fetches only that record.</param>
         /// <param name="isActive">Optional filter for active/inactive status. If null, returns all.</param>
         /// <param name="q">Optional search text to match against mode name.</param>
+        /// <param name="page"></param>
+        /// <param name="pageSize"></param>
         /// <param name="ct">Cancellation token for the request.</param>
         /// <returns>
         /// Returns a single <see cref="PunchModeOutDto"/> if <paramref name="id"/> is specified,
@@ -440,26 +444,25 @@ namespace HRMS_API.Controllers.Attendance
             [FromQuery] int? id,
             [FromQuery] bool? isActive,
             [FromQuery] string? q,
-            CancellationToken ct)
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 12,
+            CancellationToken ct = default)
         {
             var uid = _me.UserIdInt();
             if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ViewMasters, ct))
                 throw new SecurityException("You do not have permission to view master data.");
 
-            AppLogger.Info($"[Master:PunchMode] Get/List | User={uid}, Id={id}, Active={isActive}, Query={q}");
-
             if (id.HasValue && id.Value > 0)
             {
                 var dto = await _pmode.GetAsync(id.Value, ct);
-                if (dto is null)
-                {
-                    AppLogger.Warn($"[Master:PunchMode] NotFound | Id={id}");
-                    return NotFound();
-                }
-                return Ok(dto);
+                return dto is null ? NotFound() : Ok(dto);
             }
 
-            return Ok(await _pmode.ListAsync(isActive, string.IsNullOrWhiteSpace(q) ? null : q.Trim(), ct));
+            if (page <= 0 || pageSize <= 0)
+                return BadRequest("Page number and page size must be positive integers.");
+
+            var result = await _pmode.ListAsync(isActive, q, page, pageSize, ct);
+            return Ok(result);
         }
 
         /// <summary>
@@ -595,6 +598,8 @@ namespace HRMS_API.Controllers.Attendance
         /// <param name="id">Optional Device Type ID. If provided, fetches only that record.</param>
         /// <param name="isActive">Optional filter to show only active/inactive items. If null, returns all.</param>
         /// <param name="q">Optional search text to match against name.</param>
+        /// <param name="page"></param>
+        /// <param name="pageSize"></param>
         /// <param name="ct">Cancellation token for the request.</param>
         /// <returns>
         /// Returns a single <see cref="DeviceTypeOutDto"/> if <paramref name="id"/> is specified,
@@ -608,26 +613,25 @@ namespace HRMS_API.Controllers.Attendance
             [FromQuery] int? id,
             [FromQuery] bool? isActive,
             [FromQuery] string? q,
-            CancellationToken ct)
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 12,
+            CancellationToken ct = default)
         {
             var uid = _me.UserIdInt();
             if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ViewMasters, ct))
                 throw new SecurityException("You do not have permission to view master data.");
 
-            AppLogger.Info($"[Master:DeviceType] Get/List | User={uid}, Id={id}, Active={isActive}, Query={q}");
-
             if (id.HasValue && id.Value > 0)
             {
                 var dto = await _dtype.GetAsync(id.Value, ct);
-                if (dto is null)
-                {
-                    AppLogger.Warn($"[Master:DeviceType] NotFound | Id={id}");
-                    return NotFound();
-                }
-                return Ok(dto);
+                return dto is null ? NotFound() : Ok(dto);
             }
 
-            return Ok(await _dtype.ListAsync(isActive, string.IsNullOrWhiteSpace(q) ? null : q.Trim(), ct));
+            if (page <= 0 || pageSize <= 0)
+                return BadRequest("Page number and page size must be positive integers.");
+
+            var result = await _dtype.ListAsync(isActive, q, page, pageSize, ct);
+            return Ok(result);
         }
 
         /// <summary>
@@ -763,6 +767,8 @@ namespace HRMS_API.Controllers.Attendance
         /// <param name="id">Optional Regularization Type ID. If provided, fetches only that record.</param>
         /// <param name="isActive">Optional filter to show only active/inactive items. If null, returns all.</param>
         /// <param name="q">Optional search text to match against name.</param>
+        /// <param name="page"></param>
+        /// <param name="pageSize"></param>
         /// <param name="ct">Cancellation token for the request.</param>
         /// <returns>
         /// Returns a single <see cref="RegTypeOutDto"/> if <paramref name="id"/> is specified,
@@ -776,26 +782,25 @@ namespace HRMS_API.Controllers.Attendance
             [FromQuery] int? id,
             [FromQuery] bool? isActive,
             [FromQuery] string? q,
-            CancellationToken ct)
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 12,
+            CancellationToken ct = default)
         {
             var uid = _me.UserIdInt();
             if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ViewMasters, ct))
                 throw new SecurityException("You do not have permission to view master data.");
 
-            AppLogger.Info($"[Master:RegularizationType] Get/List | User={uid}, Id={id}, Active={isActive}, Query={q}");
-
             if (id.HasValue && id.Value > 0)
             {
                 var dto = await _rtype.GetAsync(id.Value, ct);
-                if (dto is null)
-                {
-                    AppLogger.Warn($"[Master:RegularizationType] NotFound | Id={id}");
-                    return NotFound();
-                }
-                return Ok(dto);
+                return dto is null ? NotFound() : Ok(dto);
             }
 
-            return Ok(await _rtype.ListAsync(isActive, string.IsNullOrWhiteSpace(q) ? null : q.Trim(), ct));
+            if (page <= 0 || pageSize <= 0)
+                return BadRequest("Page number and page size must be positive integers.");
+
+            var result = await _rtype.ListAsync(isActive, q, page, pageSize, ct);
+            return Ok(result);
         }
 
         /// <summary>
@@ -932,6 +937,8 @@ namespace HRMS_API.Controllers.Attendance
         /// <param name="id">Optional Device ID. If provided, fetches only that record.</param>
         /// <param name="isActive">Optional filter to show only active/inactive devices. If null, returns all.</param>
         /// <param name="q">Optional search text to match against device name, code, or location.</param>
+        /// <param name="page"></param>
+        /// <param name="pageSize"></param>
         /// <param name="ct">Cancellation token for the request.</param>
         /// <returns>
         /// Returns a single <see cref="AttendanceDeviceOutDto"/> if <paramref name="id"/> is provided,
@@ -945,26 +952,25 @@ namespace HRMS_API.Controllers.Attendance
             [FromQuery] int? id,
             [FromQuery] bool? isActive,
             [FromQuery] string? q,
-            CancellationToken ct)
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 12,
+            CancellationToken ct = default)
         {
             var uid = _me.UserIdInt();
             if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ViewMasters, ct))
                 throw new SecurityException("You do not have permission to view master data.");
 
-            AppLogger.Info($"[Master:AttendanceDevice] Get/List | User={uid}, Id={id}, Active={isActive}, Query={q}");
-
             if (id.HasValue && id.Value > 0)
             {
                 var dto = await _adevice.GetAsync(id.Value, ct);
-                if (dto is null)
-                {
-                    AppLogger.Warn($"[Master:AttendanceDevice] NotFound | Id={id}");
-                    return NotFound();
-                }
-                return Ok(dto);
+                return dto is null ? NotFound() : Ok(dto);
             }
 
-            return Ok(await _adevice.ListAsync(isActive, string.IsNullOrWhiteSpace(q) ? null : q.Trim(), ct));
+            if (page <= 0 || pageSize <= 0)
+                return BadRequest("Page number and page size must be positive integers.");
+
+            var result = await _adevice.ListAsync(isActive, q, page, pageSize, ct);
+            return Ok(result);
         }
 
         /// <summary>

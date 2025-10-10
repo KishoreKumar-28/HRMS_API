@@ -17,14 +17,29 @@ namespace HRMS_Infrastructure.Repository.Attendance
             _auditRepo = auditRepo;
         }
 
-        public async Task<IReadOnlyList<PunchModeMaster>> ListAsync(bool? isActive, string? q, CancellationToken ct = default)
+        public async Task<(IReadOnlyList<PunchModeMaster> Items, int TotalCount)> ListAsync(
+            bool? isActive, string? q, int page, int pageSize, CancellationToken ct = default)
         {
+            if (page <= 0) throw new ArgumentOutOfRangeException(nameof(page));
+            if (pageSize <= 0) throw new ArgumentOutOfRangeException(nameof(pageSize));
+
             var query = _db.PunchModeMasters.AsNoTracking();
+
             if (isActive is not null)
                 query = query.Where(x => x.IsActive == isActive);
+
             if (!string.IsNullOrWhiteSpace(q))
                 query = query.Where(x => EF.Functions.ILike(x.PunchModeName, $"%{q.Trim()}%"));
-            return await query.OrderBy(x => x.PunchModeName).ToListAsync(ct);
+
+            var totalCount = await query.CountAsync(ct);
+
+            var items = await query
+                .OrderBy(x => x.PunchModeName)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(ct);
+
+            return (items, totalCount);
         }
 
         public Task<PunchModeMaster?> GetAsync(int id, CancellationToken ct = default)

@@ -4,7 +4,8 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
 {
     public interface IAttendanceStatusRepository
     {
-        Task<IReadOnlyList<AttendanceStatusMaster>> ListAsync(bool? isActive, string? q, CancellationToken ct = default);
+        Task<(IReadOnlyList<AttendanceStatusMaster> Items, int TotalCount)> ListAsync(
+            bool? isActive, string? q, int page, int pageSize, CancellationToken ct = default);
         Task<AttendanceStatusMaster?> GetAsync(int id, CancellationToken ct = default);
         Task<bool> ExistsByNameAsync(string name, int? excludeId = null, CancellationToken ct = default);
         Task<AttendanceStatusMaster> CreateAsync(AttendanceStatusMaster entity, string reasonText, int createdBy, CancellationToken ct = default);

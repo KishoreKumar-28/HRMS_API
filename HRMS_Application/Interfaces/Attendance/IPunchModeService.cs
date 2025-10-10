@@ -9,7 +9,12 @@ namespace HRMS_Application.Interfaces.Attendance
 {
     public interface IPunchModeService
     {
-        Task<IReadOnlyList<PunchModeOutDto>> ListAsync(bool? isActive, string? q, CancellationToken ct = default);
+        Task<PagedResult<PunchModeOutDto>> ListAsync(
+            bool? isActive,
+            string? q,
+            int page = 1,
+            int pageSize = 12,
+            CancellationToken ct = default);
         Task<PunchModeOutDto?> GetAsync(int id, CancellationToken ct = default);
         Task<PunchModeOutDto> CreateAsync(PunchModeCreateDto dto, int createdBy, string reason, CancellationToken ct = default);
         Task<PunchModeOutDto> UpdateAsync(int id, PunchModeUpdateDto dto, int editedBy, string reason, CancellationToken ct = default);
