@@ -1,0 +1,28 @@
+[2025-10-10 10:15:04] STEP: CREATE
+STATUS: ✅ PASS
+DATA: {"PolicyId":22,"PolicyName":"Policy_3ee55440eb7b452099e152c1fd014900","Description":"Integration test policy","StandardWorkingHours":8,"MinWorkingHours":6,"MaxWorkingHours":12,"BreakTime":1,"IsBreakDeductible":true,"GracePeriodMinutes":15,"MaxLateAllowedMinutes":60,"EarlyGoingAllowedMinutes":30,"OvertimeStartsAfter":8,"OvertimeMultiplier":1.5,"MaxOvertimeHours":4,"WeekendOvertimeMultiplier":2,"HolidayOvertimeMultiplier":2.5,"HalfDayThresholdHours":4,"IsActive":true,"EffectiveFrom":"2025-10-10","EffectiveTo":null,"CreatedBy":7,"EditedBy":null,"CreatedAt":"2025-10-10T04:45:03.135383Z","EditedAt":null}
+--------------------------------------------------
+[2025-10-10 10:15:04] STEP: UPDATE
+STATUS: ✅ PASS
+DATA: {"PolicyId":22,"PolicyName":"Updated_314e23f45cb149f78b4f4bc0f9a4ea04","Description":"Updated integration policy","StandardWorkingHours":8.00,"MinWorkingHours":6.00,"MaxWorkingHours":12.00,"BreakTime":1.00,"IsBreakDeductible":true,"GracePeriodMinutes":15,"MaxLateAllowedMinutes":60,"EarlyGoingAllowedMinutes":30,"OvertimeStartsAfter":8.00,"OvertimeMultiplier":1.50,"MaxOvertimeHours":4.00,"WeekendOvertimeMultiplier":2.00,"HolidayOvertimeMultiplier":2.50,"HalfDayThresholdHours":4.00,"IsActive":true,"EffectiveFrom":"2025-10-10","EffectiveTo":null,"CreatedBy":7,"EditedBy":7,"CreatedAt":"2025-10-10T04:45:03.135383Z","EditedAt":"2025-10-10T04:45:04.3861826Z"}
+--------------------------------------------------
+[2025-10-10 10:15:04] STEP: GET
+STATUS: ✅ PASS
+DATA: {"PolicyId":22,"PolicyName":"Updated_314e23f45cb149f78b4f4bc0f9a4ea04","Description":"Updated integration policy","StandardWorkingHours":8.00,"MinWorkingHours":6.00,"MaxWorkingHours":12.00,"BreakTime":1.00,"IsBreakDeductible":true,"GracePeriodMinutes":15,"MaxLateAllowedMinutes":60,"EarlyGoingAllowedMinutes":30,"OvertimeStartsAfter":8.00,"OvertimeMultiplier":1.50,"MaxOvertimeHours":4.00,"WeekendOvertimeMultiplier":2.00,"HolidayOvertimeMultiplier":2.50,"HalfDayThresholdHours":4.00,"IsActive":true,"EffectiveFrom":"2025-10-10","EffectiveTo":null,"CreatedBy":7,"EditedBy":7,"CreatedAt":"2025-10-10T04:45:03.135383Z","EditedAt":"2025-10-10T04:45:04.386182Z"}
+--------------------------------------------------
+[2025-10-10 10:15:04] STEP: LIST
+STATUS: ✅ PASS
+DATA: {"Count":17,"ContainsCreated":true}
+--------------------------------------------------
+[2025-10-10 10:15:05] STEP: DELETE
+STATUS: ✅ PASS
+DATA: {"PolicyId":22,"IsActive":false}
+--------------------------------------------------
+[2025-10-10 10:15:05] STEP: ACTIVATE
+STATUS: ✅ PASS
+DATA: {"PolicyId":22,"IsActive":true}
+--------------------------------------------------
+[2025-10-10 10:15:06] STEP: CLEANUP
+STATUS: ✅ PASS
+DATA: {"PolicyId":22,"IsActive":false}
+--------------------------------------------------

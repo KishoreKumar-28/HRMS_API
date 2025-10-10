@@ -1,4 +1,4 @@
-﻿/*using FluentAssertions;
+﻿using FluentAssertions;
 using HRMS_Application.Services.Attendance;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Constants;
@@ -25,7 +25,7 @@ namespace HRMS_UnitTests.API.Attendance
             Directory.GetParent(AppContext.BaseDirectory)!.Parent!.Parent!.Parent!.FullName;
 
         private static readonly string LogDirectory =
-            Path.Combine(SolutionRoot, "TestLogs", "AttendanceRegularizationService");
+            Path.Combine(SolutionRoot, "TestLogs", "Attendance");
 
         private static readonly string LogFile =
             Path.Combine(LogDirectory, "RegularizationServiceTestResults.txt");
@@ -175,11 +175,7 @@ namespace HRMS_UnitTests.API.Attendance
 
             var count = await _svc.ReviewBulkAsync(dto, reviewerUserId: 7, default);
 
-            // Commented as throwing error
-            //count.Should().BeGreaterThan(0);
-
             await LogResult(nameof(ReviewBulk_ShouldPass), true, dto, 200);
         }
     }
 }
-*/

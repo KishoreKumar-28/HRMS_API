@@ -396,5 +396,94 @@ namespace HRMS_Application.Services.Attendance
             return list;
         }
         #endregion
+        #region Late/Early Report
+        public async Task<List<LateEarlyReportDto>> GetLateEarlyReportAsync(
+            DateOnly from,
+            DateOnly to,
+            CurrentUserAccessor me,
+            CancellationToken ct)
+        {
+            var qry = await _repo.QueryDailyAttendanceAsync(ct);
+
+            qry = qry.Where(a =>
+                a.User.CompanyId == me.CompanyId() &&
+                a.User.BranchId == me.BranchId() &&
+                a.AttendanceDate >= from &&
+                a.AttendanceDate <= to);
+
+            var list = await qry
+                .Include(a => a.User)
+                    .ThenInclude(u => u.AssignShiftUsers)
+                        .ThenInclude(s => s.Shift)
+                .Include(a => a.AttendanceStatus)
+                .ToListAsync(ct);
+
+            var report = new List<LateEarlyReportDto>();
+
+            foreach (var att in list)
+            {
+                if (att.CheckInTime == null || att.CheckOutTime == null)
+                    continue;
+
+                var shift = att.User.AssignShiftUsers?
+                    .FirstOrDefault(s => DateOnly.FromDateTime(s.ShiftDate) == att.AttendanceDate)?.Shift;
+
+                if (shift == null)
+                    continue;
+
+                int graceIn = Convert.ToInt32(shift.GraceInMinutes);
+                int graceOut = Convert.ToInt32(shift.GraceOutMinutes);
+
+                var shiftStart = TimeOnly.FromTimeSpan(TimeSpan.FromHours((double)shift.StartTime));
+                var shiftEnd = TimeOnly.FromTimeSpan(TimeSpan.FromHours((double)shift.EndTime));
+
+                var allowedLateTime = shiftStart.AddMinutes(graceIn);
+                var allowedEarlyTime = shiftEnd.AddMinutes(-graceOut);
+
+                var checkIn = TimeOnly.FromDateTime(att.CheckInTime.Value);
+                var checkOut = TimeOnly.FromDateTime(att.CheckOutTime.Value);
+
+                bool isLate = checkIn > allowedLateTime;
+                bool isEarly = checkOut < allowedEarlyTime;
+
+                string? lateBy = null;
+                string? leftEarlyBy = null;
+
+                if (isLate)
+                {
+                    var diff = checkIn - allowedLateTime;
+                    lateBy = $"{diff.Hours:D2}:{diff.Minutes:D2}";
+                }
+
+                if (isEarly)
+                {
+                    var diff = allowedEarlyTime - checkOut;
+                    leftEarlyBy = $"{diff.Hours:D2}:{diff.Minutes:D2}";
+                }
+
+                if (isLate || isEarly)
+                {
+                    report.Add(new LateEarlyReportDto(
+                        att.UserId,
+                        att.User.EmployeeCode ?? "N/A",
+                        att.User.UserName ?? "N/A",
+                        att.AttendanceDate,
+                        checkIn,
+                        checkOut,
+                        att.WorkingHours ?? 0,
+                        att.AttendanceStatus?.StatusCode ?? "N/A",
+                        isLate,
+                        isEarly,
+                        lateBy,
+                        leftEarlyBy
+                    ));
+                }
+            }
+
+            return report.OrderBy(x => x.AttendanceDate)
+                         .ThenBy(x => x.EmployeeCode)
+                         .ToList();
+        }
+        #endregion
     }
 }

@@ -208,6 +208,44 @@ namespace HRMS_API.Controllers.Attendance
             var result = await _svc.GetCalendarRosterAsync(uid, year, month, ct);
             return Ok(result);
         }
+        /// <summary>
+        /// Retrieves a report of employees who arrived late or left early
+        /// based on their assigned attendance policy and shift timings.
+        /// </summary>
+        /// <remarks>
+        /// <para><b>Purpose:</b> Enables HR to view late/early attendance violations for their company/branch.</para>
+        /// <para><b>Permissions:</b></para>
+        /// <list type="bullet">
+        ///   <item><description><c>UserManagement.ManageHr</c> → Required to view this report.</description></item>
+        /// </list>
+        /// </remarks>
+        /// <param name="fromDate">Start date for the report (inclusive).</param>
+        /// <param name="toDate">End date for the report (inclusive).</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>
+        /// <list type="bullet">
+        ///   <item><description><c>200 OK</c> → Returns list of late/early attendance records.</description></item>
+        ///   <item><description><c>403 Forbidden</c> → If user lacks permission.</description></item>
+        /// </list>
+        /// </returns>
+        [HttpGet("late-early-report")]
+        [ProducesResponseType(typeof(List<LateEarlyReportDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        public async Task<ActionResult<List<LateEarlyReportDto>>> GetLateEarlyReport(
+            [FromQuery] DateOnly fromDate,
+            [FromQuery] DateOnly toDate,
+            CancellationToken ct)
+        {
+            var uid = _me.UserIdInt();
+
+            var canViewAll = await _me.HasPermissionAsync(uid, _permissions.UserManagement.ManageHr, ct);
+            if (!canViewAll)
+                throw new SecurityException("You do not have permission to view late/early report.");
+
+            var result = await _svc.GetLateEarlyReportAsync(fromDate, toDate, _me, ct);
+            return Ok(result);
+        }
 
     }
 }
