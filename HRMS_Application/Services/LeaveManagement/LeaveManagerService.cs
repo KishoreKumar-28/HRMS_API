@@ -19,7 +19,10 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly ILeaveTransactionService _leaveTransactionService;
         private readonly ILeaveEmailService _leaveEmailService;
         private readonly IMaritalDataService _maritalDataService;
-        public LeaveManagerService(HRMSDbContext context, IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService, ILeaveTransactionService leaveTransactionService, ILeaveEmailService leaveEmailService, IMaritalDataService maritalDataService)
+        private readonly ILeaveTypeService _leaveTypeService;
+
+        public LeaveManagerService(HRMSDbContext context, IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService, ILeaveTransactionService leaveTransactionService, ILeaveEmailService leaveEmailService, IMaritalDataService maritalDataService,
+            ILeaveTypeService leaveTypeService)
         {
             _userManagementService = userManagementService;
             _leavePolicyService = leavePolicyService;
@@ -27,6 +30,7 @@ namespace HRMS_Application.Services.LeaveManagement
             _leaveTransactionService = leaveTransactionService;
             _leaveEmailService = leaveEmailService;
             _maritalDataService = maritalDataService;
+            _leaveTypeService = leaveTypeService;
         }
 
         public async Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest, int createdBy)
@@ -231,6 +235,10 @@ namespace HRMS_Application.Services.LeaveManagement
 
             int requestedDays = (endDateTime - startDateTime).Days + 1;
 
+            // Get LeaveTypeId for Sick Leave from LeaveTypeService
+            var leaveTypes = await _leaveTypeService.GetAllLeaveTypesAsync();
+            var sickLeaveType = leaveTypes.FirstOrDefault(lt => lt.LeaveTypeName.Equals("Sick Leave", StringComparison.OrdinalIgnoreCase)) ?? new();
+
             // 1. Check if the employee exists and is active.
             IEnumerable<UserDto>? employeeList = await _userManagementService.GetUserListAsync(userId: empId);
             UserDto? employee = employeeList.FirstOrDefault();
@@ -240,6 +248,12 @@ namespace HRMS_Application.Services.LeaveManagement
             // 2. Validate the leave request dates.
             if (startDateTime > endDateTime || startDateTime < DateTime.UtcNow.Date)
                 return LeaveValidationResult.Invalid("Invalid leave range.");
+
+            // Sick Leave cannot be future date
+            if (leaveTypeId == sickLeaveType.LeaveTypeId && startDateTime > DateTime.UtcNow.Date)
+            {
+                return LeaveValidationResult.Invalid("Sick leave cannot be applied for future dates.");
+            }
 
             // Validate LeaveDayPart
             // If FromLeaveDayPart is FirstHalf the startDate and endDate date should be the same
