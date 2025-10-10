@@ -1,11 +1,13 @@
 ﻿using HRMS_Application.Interfaces.Auth;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using SendGrid.Helpers.Errors.Model;
 
@@ -49,142 +51,276 @@ namespace HRMS_API.Controllers.UserManagement
         /// <returns>
         /// 200 OK with paged contact address list, 401 Unauthorized if user is invalid.
         /// </returns>
+        /// <summary>
+        /// Retrieves a paginated list of employee contact addresses for the logged-in user or all employees (for HR).
+        /// </summary>
+        /// <param name="ct">Cancellation token.</param>
+        /// <param name="addressId">Filter by specific address ID.</param>
+        /// <param name="isActive">Filter by active status.</param>
+        /// <param name="userId">Optional target user ID (HR only).</param>
+        /// <param name="searchText">Search text for filtering addresses.</param>
+        /// <param name="pageNo">Page number (default 1).</param>
+        /// <param name="pageSize">Page size (default 10).</param>
+        /// <returns>Paginated list of contact addresses.</returns>
         [HttpGet("get-all-contact-addresses")]
+        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetContactAddressList(
-    CancellationToken ct,
-    int? addressId = null,
-    bool? isActive = null,
-    int? userId = null,
-    string? searchText = null,   
-    int pageNo = 1,
-    int pageSize = 10)
+            CancellationToken ct,
+            int? addressId = null,
+            bool? isActive = null,
+            int? userId = null,
+            string? searchText = null,
+            int pageNo = 1,
+            int pageSize = 10)
         {
-            AppLogger.Debug("[Controller] Entering GetAllContactAddresses");
+            AppLogger.Debug("[Controller] Entering GetContactAddressList");
 
-            var loguserId = _user.UserIdInt();
-            if (loguserId <= 0)
-            {
-                return Unauthorized("Invalid user information in token.");
-            }
-            var targetUserId = userId ?? 0;
-            await _permissionValidator.ValidatePermissionAsync(loguserId, (int)targetUserId, "contact address", "view", ct);
+            if (pageNo <= 0)
+                return BadRequest("pageNo must be greater than zero.");
+            if (pageSize <= 0)
+                return BadRequest("pageSize must be greater than zero.");
 
+            var loggedInUserId = _user.UserIdInt();
+            var companyId = _user.CompanyId();
+            var branchId = (short)_user.BranchId();
 
-            var result = await _contactAddressService.GetContactAddressListAsync(
-                loguserId, userId, addressId, isActive, searchText, pageNo, pageSize, ct);
-
-            AppLogger.Info($"[Controller] UserId={userId} fetched contact addresses. " +
-                           $"Count={result.Items.Count()} TotalCount={result.TotalCount}");
-            AppLogger.Debug("[Controller] Exiting GetAllContactAddresses");
-
-            return Ok(result);
-        }
-
-        /// <summary>
-        /// Creates a new contact address record for the current user.
-        /// </summary>
-        /// <param name="dto">Contact address transfer object.</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>
-        /// 200 OK on success, 401 Unauthorized if user is invalid, 500 InternalServerError on failure.
-        /// </returns>
-
-
-        [HttpPost("create")]
-        public async Task<IActionResult> CreateContactAddressAsync([FromBody] ContactAddressInDto dto, CancellationToken ct)
-        {
-            AppLogger.Debug("[Controller] Entering CreateContactAddressAsync");
-
-            if (!int.TryParse(_user.UserId, out int loggedInUserId))
-            {
-                AppLogger.Warn("[Controller] Invalid or missing User ID in token.");
+            if (loggedInUserId <= 0)
                 return Unauthorized("Invalid or missing User ID in token.");
+
+            try
+            {
+                if (await _user.HasPermissionAsync(loggedInUserId, _options.UserManagement.ManageHr, ct))
+                {
+                    // HR can view any employee’s contact address within same company/branch
+                    var result = await _contactAddressService.GetContactAddressListAsync(
+                        loggedInUserId,
+                        userId,
+                        addressId,
+                        isActive,
+                        searchText,
+                        pageNo,
+                        pageSize,
+                        companyId,
+                        branchId,
+                        ct);
+
+                    return Ok(result);
+                }
+                else if (await _user.HasPermissionAsync(loggedInUserId, _options.UserManagement.ViewOwn, ct))
+                {
+                    // Regular employee can view only their own contact address
+                    var result = await _contactAddressService.GetContactAddressListAsync(
+                        loggedInUserId,
+                        loggedInUserId, // restrict to own data
+                        addressId,
+                        isActive,
+                        searchText,
+                        pageNo,
+                        pageSize,
+                        companyId,
+                        branchId,
+                        ct);
+
+                    return Ok(result);
+                }
+
+                return Forbid();
             }
-
-            dto.CreatedBy = loggedInUserId;
-           
-            await _permissionValidator.ValidatePermissionAsync(loggedInUserId, (int)dto.UserId, "contact address", "create", ct);
-
-
-
-            var result = await _contactAddressService.CreateContactAddressAsync(dto,loggedInUserId, ct);
-
-            if (result)
-                AppLogger.Info($"[Controller] Contact address created successfully. UserId={loggedInUserId}");
-            else
-                AppLogger.Error("[Controller] Failed to create contact address.");
-
-            AppLogger.Debug("[Controller] Exiting CreateContactAddressAsync");
-            return result ? Ok("Contact address created successfully.") : StatusCode(500, "Contact address creation failed.");
+            catch (Exception ex)
+            {
+                AppLogger.Error("[Controller] Error in GetContactAddressList");
+                return StatusCode(StatusCodes.Status500InternalServerError, $"Internal server error: {ex.Message}");
+            }
+            finally
+            {
+                AppLogger.Debug("[Controller] Exiting GetContactAddressList");
+            }
         }
+
+
         /// <summary>
-        /// Updates an existing contact address record for the current user.
+        /// Creates a new employee contact address record for the current user.
         /// </summary>
-        /// <param name="dto">Contact address transfer object with updated information.</param>
+        /// <param name="dto">Employee contact address transfer object.</param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>
-        /// 200 OK on success, 401 Unauthorized if user is invalid, 500 InternalServerError on failure.
+        /// 201 Created on success, 400 BadRequest if input is invalid, 
+        /// 401 Unauthorized if user is invalid, 403 Forbidden if no permission, 
+        /// 500 InternalServerError on failure.
         /// </returns>
+        [HttpPost("create")]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> CreateEmployeeContactAddressAsync([FromBody] ContactAddressInDto dto, CancellationToken ct)
+        {
+            if (dto == null)
+                return BadRequest("Invalid input.");
+
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            try
+            {
+                // Check if the user has permission to add their own contact address
+                if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
+                {
+                    if (dto.UserId == userId)
+                    {
+                        await _contactAddressService.CreateContactAddressAsync(dto, userId, ct);
+                    }
+                    else
+                    {
+                        return Forbid(); // Prevent creating for another user without HR rights
+                    }
+                }
+                // HRs can create contact address for any employee
+                else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
+                {
+                    await _contactAddressService.CreateContactAddressAsync(dto, userId, ct);
+                }
+                else
+                {
+                    return Forbid(); // No sufficient permission
+                }
+
+                return StatusCode(StatusCodes.Status201Created);
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"[Controller] Error while creating contact address for UserId={userId}");
+                return StatusCode(StatusCodes.Status500InternalServerError, $"Internal server error: {ex.Message}");
+            }
+        }
+        /// <summary>
+        /// Updates an existing contact address record.
+        /// </summary>
         [HttpPut("update")]
+        [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateContactAddressAsync([FromBody] ContactAddressInDto dto, CancellationToken ct)
         {
             AppLogger.Debug("[Controller] Entering UpdateContactAddressAsync");
 
-            if (!int.TryParse(_user.UserId, out int loggedInUserId))
-            {
-                AppLogger.Warn("[Controller] Invalid or missing User ID in token.");
+            if (dto == null)
+                return BadRequest("Invalid request payload.");
+
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
                 return Unauthorized("Invalid or missing User ID in token.");
+
+            if (dto.UserId <= 0)
+                return BadRequest("UserId in payload must be a valid positive integer.");
+
+            try
+            {
+                
+                if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+                {
+                    await _contactAddressService.UpdateContactAddressAsync(dto, userId, ct);
+                    AppLogger.Info($"[Controller] Contact address updated successfully by HR. AddressId={dto.AddressId}, UserId={userId}");
+                    return Ok("Contact address updated successfully.");
+                }
+
+              
+                else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
+                {
+                    if (dto.UserId != userId)
+                    {
+                        AppLogger.Warn($"[Controller] Unauthorized update attempt. TokenUser={userId}, PayloadUser={dto.UserId}");
+                        return Forbid("You are not allowed to update another user's contact address.");
+                    }
+
+                    await _contactAddressService.UpdateContactAddressAsync(dto, userId, ct);
+                    AppLogger.Info($"[Controller] Contact address updated successfully by User. AddressId={dto.AddressId}, UserId={userId}");
+                    return Ok("Contact address updated successfully.");
+                }
+
+                AppLogger.Warn($"[Controller] Forbidden update attempt by User={userId}");
+                return Forbid("You do not have permission to update contact address.");
             }
-
-            dto.EditedBy = loggedInUserId;
-            await _permissionValidator.ValidatePermissionAsync(loggedInUserId, (int)dto.UserId, "contact address", "update", ct);
-
-
-            var result = await _contactAddressService.UpdateContactAddressAsync(dto, loggedInUserId, ct);
-
-            if (result)
-                AppLogger.Info($"[Controller] Contact address updated successfully. AddressId={dto.AddressId}, UserId={loggedInUserId}");
-            else
-                AppLogger.Error($"[Controller] Failed to update contact address. AddressId={dto.AddressId}");
-
-            AppLogger.Debug("[Controller] Exiting UpdateContactAddressAsync");
-            return result ? Ok("Contact address updated successfully.") : StatusCode(500, "Contact address update failed.");
+            catch (Exception ex)
+            {
+                AppLogger.Error($"[Controller] Error updating contact address. UserId={userId}, Message={ex.Message}");
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+            finally
+            {
+                AppLogger.Debug("[Controller] Exiting UpdateContactAddressAsync");
+            }
         }
+
         /// <summary>
-        /// Deletes (soft delete) a contact address record by ID for the current user.
+        /// Deletes (soft delete) a cHrontact address record by ID for the current user or HR.
         /// </summary>
-        /// <param name="addressId">ID of the contact address record to delete. Must be greater than zero.</param>
-        /// <param name="reason">Reason for deletion.</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>
-        /// 200 OK on success, 400 BadRequest if addressId is invalid, 401 Unauthorized if user is invalid, 500 InternalServerError on failure.
-        /// </returns>
         [HttpDelete("delete/{addressId}")]
-        public async Task<IActionResult> DeleteContactAddress(int addressId, [FromQuery] string reason, CancellationToken ct)
+        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> DeleteContactAddress(int addressId, [FromQuery] string reason, [FromQuery] int userIdInPayload, CancellationToken ct)
         {
             AppLogger.Debug("[Controller] Entering DeleteContactAddress");
 
-            if (!int.TryParse(_user.UserId, out int loggedInUserId))
-            {
-                AppLogger.Warn("[Controller] Invalid or missing User ID in token.");
-                return Unauthorized("Invalid or missing User ID in token.");
-            }
-
             if (addressId <= 0)
-            {
-                AppLogger.Warn("[Controller] Invalid addressId received.");
                 return BadRequest("Invalid addressId.");
+
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            try
+            {
+                // ✅ HR Permission
+                if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+                {
+                    await _contactAddressService.DeleteContactAddressAsync(addressId, userId, ct);
+                    AppLogger.Info($"[Controller] Contact address deleted successfully by HR. AddressId={addressId}, UserId={userId}");
+                    return Ok("Contact address deleted successfully.");
+                }
+
+                // ✅ Self-delete Permission
+                else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
+                {
+                    if (userIdInPayload != userId)
+                    {
+                        AppLogger.Warn($"[Controller] Unauthorized delete attempt. TokenUser={userId}, PayloadUser={userIdInPayload}");
+                        return Forbid("You are not allowed to delete another user's contact address.");
+                    }
+
+                    await _contactAddressService.DeleteContactAddressAsync(addressId, userId, ct);
+                    AppLogger.Info($"[Controller] Contact address deleted successfully by User. AddressId={addressId}, UserId={userId}");
+                    return Ok("Contact address deleted successfully.");
+                }
+
+                AppLogger.Warn($"[Controller] Forbidden delete attempt by User={userId}");
+                return Forbid("You do not have permission to delete contact address.");
             }
-
-            var result = await _contactAddressService.DeleteContactAddressAsync(addressId, loggedInUserId, ct);
-
-            if (result)
-                AppLogger.Info($"[Controller] Contact address soft deleted successfully. AddressId={addressId}, UserId={loggedInUserId}");
-            else
-                AppLogger.Error($"[Controller] Failed to delete contact address. AddressId={addressId}");
-
-            AppLogger.Debug("[Controller] Exiting DeleteContactAddress");
-            return result ? Ok("Contact address deleted successfully.") : StatusCode(500, "Failed to delete contact address.");
+            catch (Exception ex)
+            {
+                AppLogger.Error($"[Controller] Error deleting contact address. UserId={userId}, Message={ex.Message}");
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+            finally
+            {
+                AppLogger.Debug("[Controller] Exiting DeleteContactAddress");
+            }
         }
+
     }
 }

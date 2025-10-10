@@ -10,12 +10,16 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
     {
         Task<bool> IsActiveUserExists(int userId, CancellationToken cancellationToken = default);
         Task<(IEnumerable<ContactAddress> ContactAddresses, int TotalCount)> GetContactAddressListAsync(
-     int? userId = null,
-     int? addressId = null,
-     bool? isActive = null,
-     int pageNo = 1,
-     int pageSize = 10,
-     CancellationToken ct = default);
+      int loggedInUserId,
+      int? userId = null,
+      int? addressId = null,
+      bool? isActive = null,
+      string? searchText = null,
+      int pageNo = 1,
+      int pageSize = 10,
+      Guid? companyId = null,
+      short? branchId = null,
+      CancellationToken ct = default);
 
         Task<ContactAddress?> GetByIdAsync(int addressId, CancellationToken ct = default);
 
