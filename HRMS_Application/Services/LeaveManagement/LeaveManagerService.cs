@@ -260,6 +260,13 @@ namespace HRMS_Application.Services.LeaveManagement
                 return LeaveValidationResult.Invalid("FullDay leave must be followed by FirstHalf or FullDay leave.");
             }
 
+            // Validate startDate and endDate are not weekends (Saturday or Sunday)
+            if (startDate.DayOfWeek == DayOfWeek.Saturday || startDate.DayOfWeek == DayOfWeek.Sunday ||
+                 endDate.DayOfWeek == DayOfWeek.Saturday || endDate.DayOfWeek == DayOfWeek.Sunday)
+            {
+                return LeaveValidationResult.Invalid("Leave dates cannot fall on weekends.");
+            }
+
             // Validate number of days including both start and end dates with leave day parts
             var calculatedNumberOfDays = await CalculateLeaveDays(startDate, fromLeaveDayPart, endDate, toLeaveDayPart);
 
