@@ -658,20 +658,20 @@ namespace HRMS_API.Controllers.UserManagement
             return Ok(dto);
         }
 
-        [HttpGet("company-Employee-Architecture-hierarchy")]
-        public async Task<IActionResult> GetCompanyHierarchy(Guid companyId, CancellationToken ct)
-        {
-            var TokenCompanyId = _user.CompanyId();
+        //[HttpGet("company-Employee-Architecture-hierarchy")]
+        //public async Task<IActionResult> GetCompanyHierarchy(Guid companyId, CancellationToken ct)
+        //{
+        //    var TokenCompanyId = _user.CompanyId();
 
-            if (companyId == Guid.Empty || companyId != TokenCompanyId)
-            {
-                AppLogger.Warn($"[Controller] Unauthorized GetWhatsNew attempt for Company={companyId}");
-                return Unauthorized("Invalid company information in token");
-            }
+        //    if (companyId == Guid.Empty || companyId != TokenCompanyId)
+        //    {
+        //        AppLogger.Warn($"[Controller] Unauthorized GetWhatsNew attempt for Company={companyId}");
+        //        return Unauthorized("Invalid company information in token");
+        //    }
 
-            var result = await _userManagementService.GetCompanyEmployeeArchitectureHierarchyAsync(companyId, ct);
-            return Ok(result);
-        }
+        //    var result = await _userManagementService.GetCompanyEmployeeArchitectureHierarchyAsync(companyId, ct);
+        //    return Ok(result);
+        //}
 
 
 
