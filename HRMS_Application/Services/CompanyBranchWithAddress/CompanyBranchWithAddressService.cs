@@ -165,9 +165,26 @@ namespace HRMS_Application.Services.CompanyBranchWithAddress
             existingAddress.Address = !string.IsNullOrWhiteSpace(addressDto.Address)
                 ? addressDto.Address
                 : existingAddress.Address;
-            existingAddress.CityId = addressDto.CityId ?? existingAddress.CityId;
-            existingAddress.StateId = addressDto.StateId ?? existingAddress.StateId;
-            existingAddress.CountryId = addressDto.CountryId ?? existingAddress.CountryId;
+
+            if (addressDto.CityId.HasValue)
+            {
+                existingAddress.CityId = addressDto.CityId.Value;
+                existingAddress.City = null;
+            }
+
+            if (addressDto.StateId.HasValue)
+            {
+                existingAddress.StateId = addressDto.StateId.Value;
+                existingAddress.State = null;
+            }
+                
+            if (addressDto.CountryId.HasValue)
+            {
+                existingAddress.CountryId = addressDto.CountryId.Value;
+                existingAddress.Country = null;
+
+            }
+
             existingAddress.Pincode = addressDto.Pincode ?? existingAddress.Pincode;
 
             existingAddress.EditedBy = userId;
