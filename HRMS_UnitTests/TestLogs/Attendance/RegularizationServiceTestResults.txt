@@ -38,3 +38,83 @@ Timestamp   : 2025-10-10 10:15:04
 Input Data  : {"RegularizationId":3}
 --------------------------------------------------
 
+--------------------------------------------------
+Test Method : ReviewBulk_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-10-10 14:30:10
+Input Data  : {"RegularizationIds":[3,7],"Approve":false,"ReviewerComments":"Bulk reject test"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : ListRegularizations_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-10-10 14:30:11
+Input Data  : {"Page":1,"PageSize":10,"Month":null,"Year":null,"Search":null,"Status":null,"DepartmentId":null,"DesignationId":null,"UserId":null,"RegularizationId":null,"SortBy":"Date","SortDir":"asc"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : ApplyRegularization_ShouldPass
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-10-10 14:30:12
+Input Data  : {"AttendanceId":1,"AttendanceDate":"2025-10-10","RegularizationTypeId":1,"Remarks":"Integration test regularization"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : ReviewRegularization_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-10-10 14:30:13
+Input Data  : {"RegularizationId":4,"Approve":true,"ReviewerComments":"Approved in integration test"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetByIdAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-10-10 14:30:13
+Input Data  : {"RegularizationId":5}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : ReviewBulk_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-10-10 14:50:38
+Input Data  : {"RegularizationIds":[5,6],"Approve":false,"ReviewerComments":"Bulk reject test"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : ListRegularizations_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-10-10 14:50:39
+Input Data  : {"Page":1,"PageSize":10,"Month":null,"Year":null,"Search":null,"Status":null,"DepartmentId":null,"DesignationId":null,"UserId":null,"RegularizationId":null,"SortBy":"Date","SortDir":"asc"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : ApplyRegularization_ShouldPass
+Status      : PASS
+Http Code   : 201
+Timestamp   : 2025-10-10 14:50:39
+Input Data  : {"AttendanceId":1,"AttendanceDate":"2025-10-10","RegularizationTypeId":1,"Remarks":"Integration test regularization"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : ReviewRegularization_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-10-10 14:50:40
+Input Data  : {"RegularizationId":8,"Approve":true,"ReviewerComments":"Approved in integration test"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetByIdAsync_ShouldPass
+Status      : PASS
+Http Code   : 200
+Timestamp   : 2025-10-10 14:50:40
+Input Data  : {"RegularizationId":20}
+--------------------------------------------------
+

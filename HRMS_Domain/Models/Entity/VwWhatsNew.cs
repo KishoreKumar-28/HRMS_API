@@ -19,7 +19,7 @@ public partial class VwWhatsNew
 
     public string? Designation { get; set; }
 
-    public DateOnly? Eventdata { get; set; }
+    public DateOnly? EventData { get; set; }
 
     public string? ExtraInfo { get; set; }
 

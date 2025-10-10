@@ -17,7 +17,8 @@ namespace HRMS_Infrastructure.Repository.Attendance
             _auditRepo = auditRepo;
         }
 
-        public async Task<IReadOnlyList<AttendanceStatusMaster>> ListAsync(bool? isActive, string? q, CancellationToken ct = default)
+        public async Task<(IReadOnlyList<AttendanceStatusMaster> Items, int TotalCount)> ListAsync(
+            bool? isActive, string? q, int page, int pageSize, CancellationToken ct = default)
         {
             var query = _db.AttendanceStatusMasters.AsNoTracking();
 
@@ -27,7 +28,15 @@ namespace HRMS_Infrastructure.Repository.Attendance
             if (!string.IsNullOrWhiteSpace(q))
                 query = query.Where(x => EF.Functions.ILike(x.StatusName, $"%{q.Trim()}%"));
 
-            return await query.OrderBy(x => x.StatusName).ToListAsync(ct);
+            var totalCount = await query.CountAsync(ct);
+
+            var items = await query
+                .OrderBy(x => x.StatusName)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(ct);
+
+            return (items, totalCount);
         }
 
         public Task<AttendanceStatusMaster?> GetAsync(int id, CancellationToken ct = default)

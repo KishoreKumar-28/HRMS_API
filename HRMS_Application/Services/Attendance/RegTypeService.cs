@@ -20,12 +20,23 @@ namespace HRMS_Application.Services.Attendance
             return clean.ToUpperInvariant();
         }
 
-        public async Task<IReadOnlyList<RegTypeOutDto>> ListAsync(bool? isActive, string? q, CancellationToken ct = default)
+        public async Task<PagedResult<RegTypeOutDto>> ListAsync(
+            bool? isActive,
+            string? q,
+            int page = 1,
+            int pageSize = 12,
+            CancellationToken ct = default)
         {
-            var list = await _repo.ListAsync(isActive, q, ct);
-            return list.Select(e => new RegTypeOutDto(e.RegularizationTypeId, e.RegularizationTypeCode, e.RegularizationTypeName, e.IsActive)).ToList();
-        }
+            Guard.Positive(page, nameof(page));
+            Guard.Positive(pageSize, nameof(pageSize));
 
+            var (entities, totalCount) = await _repo.ListAsync(isActive, q, page, pageSize, ct);
+            var items = entities
+                .Select(e => new RegTypeOutDto(e.RegularizationTypeId, e.RegularizationTypeCode, e.RegularizationTypeName, e.IsActive))
+                .ToList();
+
+            return new PagedResult<RegTypeOutDto>(page, pageSize, totalCount, items);
+        }
         public async Task<RegTypeOutDto?> GetAsync(int id, CancellationToken ct = default)
         {
             Guard.Positive(id, nameof(id));

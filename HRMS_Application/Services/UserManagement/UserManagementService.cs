@@ -183,7 +183,7 @@ namespace HRMS_Application.Services.UserManagement
             ValidateUserInputDtoDetails(dto);
             dto.CreatedBy = _currentUser.UserIdInt();
             if (dto.CreatedBy == null || dto.CreatedBy <= 0)
-                throw new ArgumentException("CreatedBy is required");
+                throw new ArgumentException("CreatedBy is required", nameof(dto.CreatedBy));
 
             var normalizedUserName = Guard.Normalize(dto.UserName);
             var normalizedEmail = Guard.Normalize(dto.Email)?.ToLowerInvariant();
@@ -196,6 +196,9 @@ namespace HRMS_Application.Services.UserManagement
                 throw new ArgumentException("UserName is required.", nameof(dto.UserName));
             if (string.IsNullOrWhiteSpace(normalizedEmail))
                 throw new ArgumentException("Email is required.", nameof(dto.Email));
+            if (!string.IsNullOrWhiteSpace(normalizedEmployeeCode) && normalizedEmployeeCode.Length > 10)
+                throw new ArgumentException("EmployeeCode cannot be more than 10 characters.", nameof(dto.EmployeeCode));
+
             var hashedPassword = BCrypt.Net.BCrypt.HashPassword(dto.Password);
 
             var user = new User
@@ -250,6 +253,9 @@ namespace HRMS_Application.Services.UserManagement
                 throw new ArgumentException("UserName is required.", nameof(dto.UserName));
             if (string.IsNullOrWhiteSpace(normalizedEmail))
                 throw new ArgumentException("Email is required.", nameof(dto.Email));
+
+            if (!string.IsNullOrWhiteSpace(normalizedEmployeeCode) && normalizedEmployeeCode.Length > 10)
+                throw new ArgumentException("EmployeeCode cannot be more than 10 characters.", nameof(dto.EmployeeCode));
 
             var oldUserSnapshot = user;
             user.UserName = normalizedUserName;

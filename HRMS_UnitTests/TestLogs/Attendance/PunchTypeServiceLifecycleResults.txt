@@ -53,3 +53,84 @@ DATA: {
   "IsActive": false
 }
 --------------------------------------------------
+[2025-10-10 14:30:13] STEP: CREATE
+STATUS: ✅ PASS
+DATA: {
+  "PunchTypeId": 16,
+  "PunchTypeCode": "PUNCHTYPE_FA229D",
+  "PunchTypeName": "PunchType_FA229D",
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 14:30:14] STEP: UPDATE
+STATUS: ✅ PASS
+DATA: {
+  "PunchTypeId": 16,
+  "PunchTypeCode": "UPDATEDPT_897E6E",
+  "PunchTypeName": "UpdatedPT_897E6E",
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 14:30:14] STEP: GET
+STATUS: ✅ PASS
+DATA: {
+  "PunchTypeId": 16,
+  "PunchTypeCode": "UPDATEDPT_897E6E",
+  "PunchTypeName": "UpdatedPT_897E6E",
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 14:50:37] STEP: CREATE
+STATUS: ✅ PASS
+DATA: {
+  "PunchTypeId": 17,
+  "PunchTypeCode": "PUNCHTYPE_B69722",
+  "PunchTypeName": "PunchType_B69722",
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 14:50:38] STEP: UPDATE
+STATUS: ✅ PASS
+DATA: {
+  "PunchTypeId": 17,
+  "PunchTypeCode": "UPDATEDPT_AB5FCE",
+  "PunchTypeName": "UpdatedPT_AB5FCE",
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 14:50:38] STEP: GET
+STATUS: ✅ PASS
+DATA: {
+  "PunchTypeId": 17,
+  "PunchTypeCode": "UPDATEDPT_AB5FCE",
+  "PunchTypeName": "UpdatedPT_AB5FCE",
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 14:50:38] STEP: LIST
+STATUS: ✅ PASS
+DATA: {
+  "Count": 15
+}
+--------------------------------------------------
+[2025-10-10 14:50:38] STEP: DEACTIVATE
+STATUS: ✅ PASS
+DATA: {
+  "PunchTypeId": 17,
+  "IsActive": false
+}
+--------------------------------------------------
+[2025-10-10 14:50:39] STEP: REACTIVATE
+STATUS: ✅ PASS
+DATA: {
+  "PunchTypeId": 17,
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 14:50:39] STEP: CLEANUP
+STATUS: ✅ PASS
+DATA: {
+  "PunchTypeId": 17,
+  "IsActive": false
+}
+--------------------------------------------------
