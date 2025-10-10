@@ -16,13 +16,29 @@ namespace HRMS_Infrastructure.Repository.Attendance
             _auditRepo = auditRepo;
         }
 
-        public async Task<IReadOnlyList<PunchTypeMaster>> ListAsync(bool? isActive, string? q, CancellationToken ct = default)
+        public async Task<(IReadOnlyList<PunchTypeMaster> Items, int TotalCount)> ListAsync(
+            bool? isActive, string? q, int page, int pageSize, CancellationToken ct = default)
         {
+            if (page <= 0) throw new ArgumentOutOfRangeException(nameof(page), "Page number must be greater than zero.");
+            if (pageSize <= 0) throw new ArgumentOutOfRangeException(nameof(pageSize), "Page size must be greater than zero.");
+
             var query = _db.PunchTypeMasters.AsNoTracking();
-            if (isActive is not null) query = query.Where(x => x.IsActive == isActive);
+
+            if (isActive is not null)
+                query = query.Where(x => x.IsActive == isActive);
+
             if (!string.IsNullOrWhiteSpace(q))
                 query = query.Where(x => EF.Functions.ILike(x.PunchTypeName, $"%{q.Trim()}%"));
-            return await query.OrderBy(x => x.PunchTypeName).ToListAsync(ct);
+
+            var totalCount = await query.CountAsync(ct);
+
+            var items = await query
+                .OrderBy(x => x.PunchTypeName)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(ct);
+
+            return (items, totalCount);
         }
 
         public Task<PunchTypeMaster?> GetAsync(int id, CancellationToken ct = default)

@@ -117,10 +117,11 @@ namespace HRMS_UnitTests.API.Attendance
             await LogResult("GET", true, fetched);
 
             // ---------- STEP 4: LIST ----------
-            var allDevices = await _deviceService.ListAsync(isActive: null, q: null);
-            allDevices.Should().NotBeEmpty();
-            allDevices.Should().Contain(x => x.DeviceId == created.DeviceId);
-            await LogResult("LIST", true, new { Count = allDevices.Count, ContainsCreated = true });
+            var pagedDevices = await _deviceService.ListAsync(isActive: null, q: null, page: 1, pageSize: 100);
+            pagedDevices.Should().NotBeNull();
+            pagedDevices.Items.Should().NotBeEmpty();
+            pagedDevices.Items.Should().Contain(x => x.DeviceId == created.DeviceId);
+            await LogResult("LIST", true, new { Count = pagedDevices.Items.Count, ContainsCreated = true });
 
             // ---------- STEP 5: DEACTIVATE (Soft Delete) ----------
             await _deviceService.ActivateAsync(created.DeviceId, active: false, editedBy: 4, reason: "integration deactivate test");

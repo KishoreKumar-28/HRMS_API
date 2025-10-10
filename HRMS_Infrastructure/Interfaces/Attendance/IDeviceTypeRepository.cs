@@ -4,7 +4,12 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
 {
     public interface IDeviceTypeRepository
     {
-        Task<IReadOnlyList<DeviceTypeMaster>> ListAsync(bool? isActive, string? q, CancellationToken ct = default);
+        Task<(IReadOnlyList<DeviceTypeMaster> Items, int TotalCount)> ListAsync(
+            bool? isActive,
+            string? q,
+            int page,
+            int pageSize,
+            CancellationToken ct = default);
         Task<DeviceTypeMaster?> GetAsync(int id, CancellationToken ct = default);
         Task<bool> ExistsByNameAsync(string name, int? excludeId = null, CancellationToken ct = default);
         Task<DeviceTypeMaster> CreateAsync(DeviceTypeMaster entity, string reason, int createdBy, CancellationToken ct = default);
