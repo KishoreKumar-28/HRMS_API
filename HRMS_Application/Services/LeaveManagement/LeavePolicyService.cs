@@ -2,6 +2,7 @@
 using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
+using HRMS_Domain.Utilities.Data;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
 
 namespace HRMS_Application.Services.LeaveManagement
@@ -18,6 +19,10 @@ namespace HRMS_Application.Services.LeaveManagement
 
         public async Task<LeavePolicyDto> CreateLeavePolicyAsync(LeavePolicyDto leavePolicyDto)
         {
+            ArgumentNullException.ThrowIfNull(leavePolicyDto, nameof(leavePolicyDto));
+
+            DataHelper.SanitizeLeavePolicyDto(leavePolicyDto);
+
             // Validation: Validate employee type and leave type exist in the system
             var empTypeExists = await _context.EmployeeTypes.FindAsync(leavePolicyDto.EmpTypeId);
             if (empTypeExists == null)
@@ -126,6 +131,10 @@ namespace HRMS_Application.Services.LeaveManagement
 
         public async Task<LeavePolicyDto> UpdateLeavePolicyAsync(LeavePolicyDto leavePolicyDto)
         {
+            ArgumentNullException.ThrowIfNull(leavePolicyDto, nameof(leavePolicyDto));
+
+            DataHelper.SanitizeLeavePolicyDto(leavePolicyDto);
+
             // Validation: Validate employee type and leave type exist in the system
             var empTypeExists = await _context.EmployeeTypes.FindAsync(leavePolicyDto.EmpTypeId);
             if (empTypeExists == null)
