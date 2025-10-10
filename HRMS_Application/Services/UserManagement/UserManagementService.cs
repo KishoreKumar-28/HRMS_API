@@ -178,7 +178,7 @@ namespace HRMS_Application.Services.UserManagement
             return result;
         }
 
-        public async Task<bool> CreateUserAsync(UserInDto dto, CancellationToken ct)
+        public async Task<int> CreateUserAsync(UserInDto dto, CancellationToken ct)
         {
             ValidateUserInputDtoDetails(dto);
             dto.CreatedBy = _currentUser.UserIdInt();
@@ -226,7 +226,7 @@ namespace HRMS_Application.Services.UserManagement
             var auditId = await _auditRepository.AddAsync(nameof(User), userId.ToString(), null, ToDto(user), "Created new user", dto.CreatedBy.Value, ct);
             user.ReasonId = auditId;
             await _userManagement.UpdateAsync(user, ct);
-            return true;
+            return userId;
         }
 
         public async Task<bool> UpdateUserAsync(UserUpdateInDto dto, CancellationToken ct)

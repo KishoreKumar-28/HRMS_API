@@ -133,9 +133,19 @@ namespace HRMS_API.Controllers.UserManagement
         private async Task<IActionResult> CreateUserInternalAsync(UserInDto dto, CancellationToken ct)
         {
             var result = await _userManagementService.CreateUserAsync(dto, ct);
-            return result
-                ? StatusCode(StatusCodes.Status201Created, "User created successfully.")
-                : StatusCode(StatusCodes.Status500InternalServerError, "User creation failed.");
+            if (result > 0)
+            {
+                return StatusCode(StatusCodes.Status201Created, new
+                {
+                    Message = "User created successfully.",
+                    UserId = result
+                });
+            }
+
+            return StatusCode(StatusCodes.Status500InternalServerError, new
+            {
+                Message = "User creation failed."
+            });
         }
 
 
