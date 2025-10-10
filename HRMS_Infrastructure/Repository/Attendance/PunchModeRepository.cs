@@ -49,7 +49,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
         {
             var upper = name.Trim().ToUpperInvariant();
             return await _db.PunchModeMasters.AsNoTracking()
-                .AnyAsync(x => x.IsActive && x.PunchModeName.ToUpper() == upper &&
+                .AnyAsync(x => x.PunchModeName.ToUpper() == upper &&
                                (!excludeId.HasValue || x.PunchModeId != excludeId), ct);
         }
 

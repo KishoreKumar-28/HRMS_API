@@ -1,4 +1,5 @@
-﻿using HRMS_Application.Interfaces.UserManagement.EmployeeReferenceService;
+﻿using HRMS_Application.Interfaces.Auth;
+using HRMS_Application.Interfaces.UserManagement.EmployeeReferenceService;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.EmployeeReference;
 using HRMS_Domain.Models.DTOs.RateLimiting;
@@ -20,12 +21,14 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeReferenceController
         private readonly IEmployeeReferenceService _service;
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _options;
+        private readonly IUserPermissionValidator _permissionValidator;
 
-        public EmployeeReferenceController(IEmployeeReferenceService service, CurrentUserAccessor user, IOptions<PermissionSettings> options)
+        public EmployeeReferenceController(IEmployeeReferenceService service, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator userPermissionValidator)
         {
             _service = service;
             _user = user;
             _options = options.Value;
+            _permissionValidator = userPermissionValidator;
         }
 
         /// <summary>
@@ -49,8 +52,17 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeReferenceController
                 return Unauthorized("Invalid user information in token.");
             }
 
-            
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
+            if (await _permissionValidator.IsSuperAdmin(dto.UserId))
+            {
+                if (dto.UserId != userId)
+                {
+                    return StatusCode(StatusCodes.Status403Forbidden, new { Message = "You do not have permission" });
+                }
+                await _service.AddEmployeeReference(dto, userId);
+                return StatusCode(StatusCodes.Status201Created);
+            }
+
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
             {
                 await _service.AddEmployeeReference(dto, userId, cancellationToken);
             }
@@ -86,8 +98,17 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeReferenceController
                 return Unauthorized("Invalid user information in token.");
             }
 
-            
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
+            if (await _permissionValidator.IsSuperAdmin(dto.UserId))
+            {
+                if (dto.UserId != userId)
+                {
+                    return StatusCode(StatusCodes.Status403Forbidden, new { Message = "You do not have permission" });
+                }
+                await _service.UpdateEmployeeReference(dto, userId);
+                return StatusCode(StatusCodes.Status201Created);
+            }
+
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
             {
                 await _service.UpdateEmployeeReference(dto, userId, cancellationToken);
             }

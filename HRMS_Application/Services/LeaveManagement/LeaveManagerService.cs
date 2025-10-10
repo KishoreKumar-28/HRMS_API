@@ -19,7 +19,10 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly ILeaveTransactionService _leaveTransactionService;
         private readonly ILeaveEmailService _leaveEmailService;
         private readonly IMaritalDataService _maritalDataService;
-        public LeaveManagerService(HRMSDbContext context, IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService, ILeaveTransactionService leaveTransactionService, ILeaveEmailService leaveEmailService, IMaritalDataService maritalDataService)
+        private readonly ILeaveTypeService _leaveTypeService;
+
+        public LeaveManagerService(HRMSDbContext context, IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService, ILeaveTransactionService leaveTransactionService, ILeaveEmailService leaveEmailService, IMaritalDataService maritalDataService,
+            ILeaveTypeService leaveTypeService)
         {
             _userManagementService = userManagementService;
             _leavePolicyService = leavePolicyService;
@@ -27,6 +30,7 @@ namespace HRMS_Application.Services.LeaveManagement
             _leaveTransactionService = leaveTransactionService;
             _leaveEmailService = leaveEmailService;
             _maritalDataService = maritalDataService;
+            _leaveTypeService = leaveTypeService;
         }
 
         public async Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest, int createdBy)
@@ -231,6 +235,10 @@ namespace HRMS_Application.Services.LeaveManagement
 
             int requestedDays = (endDateTime - startDateTime).Days + 1;
 
+            // Get LeaveTypeId for Sick Leave from LeaveTypeService
+            var leaveTypes = await _leaveTypeService.GetAllLeaveTypesAsync();
+            var sickLeaveType = leaveTypes.FirstOrDefault(lt => lt.LeaveTypeName.Equals("Sick Leave", StringComparison.OrdinalIgnoreCase)) ?? new();
+
             // 1. Check if the employee exists and is active.
             IEnumerable<UserDto>? employeeList = await _userManagementService.GetUserListAsync(userId: empId);
             UserDto? employee = employeeList.FirstOrDefault();
@@ -241,23 +249,36 @@ namespace HRMS_Application.Services.LeaveManagement
             if (startDateTime > endDateTime || startDateTime < DateTime.UtcNow.Date)
                 return LeaveValidationResult.Invalid("Invalid leave range.");
 
+            // Sick Leave cannot be future date
+            if (leaveTypeId == sickLeaveType.LeaveTypeId && startDateTime > DateTime.UtcNow.Date)
+            {
+                return LeaveValidationResult.Invalid("Sick leave cannot be applied for future dates.");
+            }
+
             // Validate LeaveDayPart
             // If FromLeaveDayPart is FirstHalf the startDate and endDate date should be the same
-            if (fromLeaveDayPart == (int)LeaveDayPartConstants.FirstHalf && startDate != endDate)
+            if (fromLeaveDayPart == LeaveDayPartConstants.FirstHalf && startDate != endDate)
             {
                 return LeaveValidationResult.Invalid("FirstHalf leave must be taken on the same day.");
             }
 
-            // If FromLeaveDayPart is SecondHalf the toLeaveDayPart must be FirstHalf or Full Day
-            if (fromLeaveDayPart == (int)LeaveDayPartConstants.SecondHalf && toLeaveDayPart.HasValue && toLeaveDayPart != (int)LeaveDayPartConstants.FirstHalf && toLeaveDayPart != (int)LeaveDayPartConstants.FullDay)
+            // If FromLeaveDayPart is SecondHalf the toLeaveDayPart must be FirstHalf or Full Day when startDate is less than endDate
+            if (fromLeaveDayPart == LeaveDayPartConstants.SecondHalf && toLeaveDayPart.HasValue && toLeaveDayPart != LeaveDayPartConstants.FirstHalf && toLeaveDayPart != LeaveDayPartConstants.FullDay && startDate < endDate)
             {
                 return LeaveValidationResult.Invalid("SecondHalf leave must be followed by FirstHalf or FullDay leave.");
             }
 
             // If FromLeaveDayPart is FullDay the toLeaveDayPart must be FirstHalf or FullDay
-            if (fromLeaveDayPart == (int)LeaveDayPartConstants.FullDay && toLeaveDayPart.HasValue && toLeaveDayPart != (int)LeaveDayPartConstants.FirstHalf && toLeaveDayPart != (int)LeaveDayPartConstants.FullDay)
+            if (fromLeaveDayPart == LeaveDayPartConstants.FullDay && toLeaveDayPart.HasValue && toLeaveDayPart != LeaveDayPartConstants.FirstHalf && toLeaveDayPart != LeaveDayPartConstants.FullDay)
             {
                 return LeaveValidationResult.Invalid("FullDay leave must be followed by FirstHalf or FullDay leave.");
+            }
+
+            // Validate startDate and endDate are not weekends (Saturday or Sunday)
+            if (startDate.DayOfWeek == DayOfWeek.Saturday || startDate.DayOfWeek == DayOfWeek.Sunday ||
+                 endDate.DayOfWeek == DayOfWeek.Saturday || endDate.DayOfWeek == DayOfWeek.Sunday)
+            {
+                return LeaveValidationResult.Invalid("Leave dates cannot fall on weekends.");
             }
 
             // Validate number of days including both start and end dates with leave day parts
@@ -277,7 +298,7 @@ namespace HRMS_Application.Services.LeaveManagement
             // 4. Check if the leave entitlement is expiredOn or not active
             IEnumerable<LeaveEntitlementDto>? leaveEntitlementsForType = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId, leaveTypeId: leaveTypeId);
             LeaveEntitlementDto? leaveEntitlementForType = leaveEntitlementsForType?.FirstOrDefault(le => le.LeaveTypeId == leaveTypeId && le.Year == DateTime.UtcNow.Year);
-            
+
             if (leaveEntitlementForType == null || (leaveEntitlementForType.ExpiresOn.HasValue && leaveEntitlementForType.ExpiresOn.Value < DateTime.UtcNow) || !leaveEntitlementForType.IsActive)
                 return LeaveValidationResult.Invalid("Leave entitlement is expired or inactive.");
 
@@ -291,10 +312,10 @@ namespace HRMS_Application.Services.LeaveManagement
             // 6. Ensure the leave dates do not overlap with any existing leaves.
             IEnumerable<LeaveTransactionDto>? existingLeaves = await _leaveTransactionService.GetLeaveTransactionsByEmployeeIdAsync(empId);
             bool hasOverlap = existingLeaves.Any(leave =>
-            {           
+            {
                 DateTime leaveStart = leave.FromDate.ToDateTime(TimeOnly.MinValue);
                 DateTime leaveEnd = leave.ToDate.ToDateTime(TimeOnly.MinValue);
-                return (startDateTime <= leaveEnd) && (endDateTime >= leaveStart) && 
+                return (startDateTime <= leaveEnd) && (endDateTime >= leaveStart) &&
                       (leave.LeaveStatus == LeaveStatusConstants.Approved || leave.LeaveStatus == LeaveStatusConstants.Pending);
             });
             if (hasOverlap)
@@ -405,7 +426,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 var entitlement = leaveEntitlements.FirstOrDefault(le => le.Year == DateTime.UtcNow.Year && le.LeaveTypeId == leaveTransaction.LeaveTypeId);
                 if (entitlement == null)
                 {
-                    return false; 
+                    return false;
                 }
                 else
                 {
@@ -444,9 +465,9 @@ namespace HRMS_Application.Services.LeaveManagement
             // If leave is for a single day
             if (fromDate == toDate)
             {
-                if (fromLeaveDayPart == (int)LeaveDayPartConstants.FullDay)
+                if (fromLeaveDayPart == LeaveDayPartConstants.FullDay)
                     return 1.0m;
-                if (fromLeaveDayPart == (int)LeaveDayPartConstants.FirstHalf || fromLeaveDayPart == (int)LeaveDayPartConstants.SecondHalf)
+                if (fromLeaveDayPart == LeaveDayPartConstants.FirstHalf || fromLeaveDayPart == LeaveDayPartConstants.SecondHalf)
                     return 0.5m;
             }
             else
@@ -454,14 +475,18 @@ namespace HRMS_Application.Services.LeaveManagement
                 // Multiple days
                 decimal days = (decimal)((toDate.ToDateTime(TimeOnly.MinValue) - fromDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1);
 
+                // TODO: Get WEEKOFF Days based on Employee Shift
+
+                // TODO: Exclude holidays based on the Company and Branch with HOLIDAYS APIs
+
                 // Adjust for leave day parts
-                decimal firstDay = (fromLeaveDayPart == (int)LeaveDayPartConstants.FullDay) ? 1.0m : 0.5m;
+                decimal firstDay = (fromLeaveDayPart == LeaveDayPartConstants.FullDay) ? 1.0m : 0.5m;
                 decimal lastDay = 1.0m;
                 if (toLeaveDayPart.HasValue)
                 {
-                    if (toLeaveDayPart.Value == (int)LeaveDayPartConstants.FullDay)
+                    if (toLeaveDayPart.Value == LeaveDayPartConstants.FullDay)
                         lastDay = 1.0m;
-                    else if (toLeaveDayPart.Value == (int)LeaveDayPartConstants.FirstHalf || toLeaveDayPart.Value == (int)LeaveDayPartConstants.SecondHalf)
+                    else if (toLeaveDayPart.Value == LeaveDayPartConstants.FirstHalf || toLeaveDayPart.Value == LeaveDayPartConstants.SecondHalf)
                         lastDay = 0.5m;
                 }
                 // Subtract 2 (first and last day) and add their calculated values

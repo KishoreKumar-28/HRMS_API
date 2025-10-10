@@ -1,4 +1,5 @@
-﻿using HRMS_Application.Interfaces.UserManagement.EmployeeBankInfoService;
+﻿using HRMS_Application.Interfaces.Auth;
+using HRMS_Application.Interfaces.UserManagement.EmployeeBankInfoService;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.EmployeeBank;
 using HRMS_Domain.Models.DTOs.RateLimiting;
@@ -20,12 +21,14 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeBankInfoController
         private readonly IEmployeeBankInfoService _service;
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _options;
+        private readonly IUserPermissionValidator _permissionValidator;
 
-        public EmployeeBankInfoController(IEmployeeBankInfoService service, CurrentUserAccessor user, IOptions<PermissionSettings> options)
+        public EmployeeBankInfoController(IEmployeeBankInfoService service, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator userPermissionValidator)
         {
             _service = service;
             _user = user;
             _options = options.Value;
+            _permissionValidator = userPermissionValidator;
         }
 
         /// <summary>
@@ -51,8 +54,18 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeBankInfoController
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
+
+            if (await _permissionValidator.IsSuperAdmin(dto.UserId))
+            {
+                if (dto.UserId != userId)
+                {
+                    return StatusCode(StatusCodes.Status403Forbidden, new { Message = "You do not have permission" });
+                }
+                await _service.AddEmployeeBankInfo(dto, userId);
+                return StatusCode(StatusCodes.Status201Created);
+            }
+
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
             {
                 await _service.AddEmployeeBankInfo(dto, userId, cancellationToken);
                 AppLogger.Info($"Employee Bank Info added successfully by HR user {userId} for employee {dto.UserId}.");
@@ -110,8 +123,17 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeBankInfoController
             {
                 return Unauthorized("Invalid user information in token.");
             }
-                        
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
+
+            if (await _permissionValidator.IsSuperAdmin(dto.UserId))
+            {
+                if (dto.UserId != userId)
+                {
+                    return StatusCode(StatusCodes.Status403Forbidden, new { Message = "You do not have permission" });
+                }
+                await _service.UpdateEmployeeBankInfo(dto, userId);
+                return StatusCode(StatusCodes.Status201Created);
+            }
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
             {
                 await _service.UpdateEmployeeBankInfo(dto, userId, cancellationToken);
                 AppLogger.Info($"Employee Bank Info updated successfully by HR user {userId} for employee {dto.UserId}.");

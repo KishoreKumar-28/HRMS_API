@@ -39,9 +39,15 @@ namespace HRMS_API.Controllers
             if (!await _user.HasPermissionAsync(userId, _permissions.UserManagement.ManageHr, cancellationToken))
                 throw new SecurityException("You do not have permission to create events.");
 
-            var id = await _service.CreateEvent(dto, userId, cancellationToken);
-            return StatusCode(StatusCodes.Status201Created, new { EventId = id, Message = "Event created successfully" });
+            var eventIds = await _service.CreateEvent(dto, userId, cancellationToken);
+
+            return StatusCode(StatusCodes.Status201Created, new
+            {
+                EventIds = eventIds,
+                Message = eventIds.Count == 1 ? "Event created successfully" : $"{eventIds.Count} events created successfully"
+            });
         }
+
 
         [HttpPut("update/{id}")]
         public async Task<IActionResult> UpdateEvent(int id, [FromBody] EventDto dto, CancellationToken cancellationToken = default)
