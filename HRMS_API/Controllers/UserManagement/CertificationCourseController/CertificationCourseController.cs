@@ -55,8 +55,7 @@ namespace HRMS_API.Controllers.CertificationCourseController
             {
                 await _service.AddCertificationCourse(dto, tokenUserId);
             }
-
-            if (await _user.HasPermissionAsync(tokenUserId, _options.UserManagement.ViewOwn))
+            else if (await _user.HasPermissionAsync(tokenUserId, _options.UserManagement.ViewOwn))
             {
                 if (dto.UserId != tokenUserId)
                 {

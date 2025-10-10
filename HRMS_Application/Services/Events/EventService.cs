@@ -212,7 +212,7 @@ namespace HRMS_Application.Services.Events
                 UserName = e.UserName,
                 ProfileImage = e.ProfileImage,
                 Designation = e.Designation,
-                EventDate = e.Eventdata,
+                EventDate = e.EventData,
                 ExtraInfo = e.ExtraInfo,
                 BranchId = e.BranchId.Value
             }).ToList();
@@ -230,7 +230,7 @@ namespace HRMS_Application.Services.Events
                 UserName = entity.UserName,
                 ProfileImage = entity.ProfileImage,
                 Designation = entity.Designation,
-                EventDate = entity.Eventdata,
+                EventDate = entity.EventData,
                 ExtraInfo = entity.ExtraInfo
             };
         }

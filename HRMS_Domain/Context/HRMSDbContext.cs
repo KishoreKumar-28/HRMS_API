@@ -1,8 +1,8 @@
-﻿using HRMS_Domain.Models.DTOs.UserManagement;
+﻿using System;
+using System.Collections.Generic;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
 
 namespace HRMS_Domain.Context;
 
@@ -197,19 +197,16 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<State> States { get; set; }
 
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
-
-
     public virtual DbSet<Status> Statuses { get; set; }
 
     public virtual DbSet<Team> Teams { get; set; }
 
     public virtual DbSet<User> Users { get; set; }
-
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
+    public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -2961,8 +2958,6 @@ public partial class HRMSDbContext : DbContext
 
             entity.ToTable("Shift");
 
-            entity.HasIndex(e => e.ShiftCode, "Shifts_ShiftCode_key").IsUnique();
-
             entity.Property(e => e.ShiftId).UseIdentityAlwaysColumn();
             entity.Property(e => e.BreakMinutes).HasDefaultValue((short)60);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
@@ -3239,10 +3234,20 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_users_team");
         });
-        modelBuilder.HasSequence("Reason_ReasonId_seq");
-        modelBuilder.HasSequence("reimbursement_approval_id_seq");
 
         modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
+        modelBuilder.Entity<VwWhatsNew>(entity =>
+        {
+            entity
+                .HasNoKey()
+                .ToView("vw_whats_new");
+
+            entity.Property(e => e.Designation).HasMaxLength(50);
+            entity.Property(e => e.ProfileImage).HasMaxLength(500);
+            entity.Property(e => e.UserName).HasColumnType("character varying");
+        });
+        modelBuilder.HasSequence("Reason_ReasonId_seq");
+        modelBuilder.HasSequence("reimbursement_approval_id_seq");
 
         OnModelCreatingPartial(modelBuilder);
     }
