@@ -116,7 +116,7 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
                 {
                     return StatusCode(StatusCodes.Status403Forbidden, new { Message = "You do not have permission" });
                 }
-                await _service.AddCoreSkill(dto, userId);
+                await _service.UpdateCoreSkill(dto, userId);
                 return StatusCode(StatusCodes.Status201Created);
             }
 
