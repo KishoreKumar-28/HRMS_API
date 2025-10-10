@@ -515,6 +515,54 @@ namespace HRMS_Application.Services.UserManagement
             return result;
         }
 
+        public async Task<IEnumerable<DashboardReportingToDto>> GetDashboardReportingToAsync(
+    Guid companyId,
+    int UserId,
+    CancellationToken ct)
+        {
+            if (companyId == Guid.Empty)
+                throw new ArgumentException("CompanyId is required.", nameof(companyId));
+
+            // fetch users with companyId + optional filters
+            var users = await _userManagement.GetUserListAsync(
+                companyId: companyId,
+                branchId: null,
+                userId: UserId,
+                userName: null,
+                departmentId: null,
+                teamId: null,
+                reportingToId: null,
+                isActive: true,
+                ct: ct);
+            var user = users.FirstOrDefault();
+            
+            var reportToUsers = await _userManagement.GetUserListAsync(
+                companyId: companyId,
+                branchId: null,
+                userId: user.ReportingTo,
+                userName: null,
+                departmentId: null,
+                teamId: null,
+                reportingToId: null,
+                isActive: true,
+                ct: ct);
+
+
+            // map to DTO
+            var result = reportToUsers.Select(u => new DashboardReportingToDto
+            {
+                UserId = u.UserId,
+                UserName = u.UserName,
+
+                DesignationId = u.DesignationId,
+                Designation = u.Designation?.DesignationName,
+
+                ProfileImage=u.ProfileImage
+            });
+
+            return result;
+        }
+
         public async Task<bool> UpdateUserProfileImageAsync(int userId, string profileImageUrl, CancellationToken ct)
         {
             if (string.IsNullOrWhiteSpace(profileImageUrl))
