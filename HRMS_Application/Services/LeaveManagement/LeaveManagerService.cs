@@ -454,14 +454,25 @@ namespace HRMS_Application.Services.LeaveManagement
                 // Multiple days
                 decimal days = (decimal)((toDate.ToDateTime(TimeOnly.MinValue) - fromDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1);
 
+                // Exclude weekends (Saturday and Sunday)
+                int weekendDays = 0;
+                for (DateTime date = fromDate.ToDateTime(TimeOnly.MinValue); date <= toDate.ToDateTime(TimeOnly.MinValue); date = date.AddDays(1))
+                {
+                    if (date.DayOfWeek == DayOfWeek.Saturday || date.DayOfWeek == DayOfWeek.Sunday)
+                        weekendDays++;
+                }
+                days -= weekendDays;
+                if (days <= 0)
+                    return 0.0m;
+
                 // Adjust for leave day parts
-                decimal firstDay = (fromLeaveDayPart == (int)LeaveDayPartConstants.FullDay) ? 1.0m : 0.5m;
+                decimal firstDay = (fromLeaveDayPart == LeaveDayPartConstants.FullDay) ? 1.0m : 0.5m;
                 decimal lastDay = 1.0m;
                 if (toLeaveDayPart.HasValue)
                 {
-                    if (toLeaveDayPart.Value == (int)LeaveDayPartConstants.FullDay)
+                    if (toLeaveDayPart.Value == LeaveDayPartConstants.FullDay)
                         lastDay = 1.0m;
-                    else if (toLeaveDayPart.Value == (int)LeaveDayPartConstants.FirstHalf || toLeaveDayPart.Value == (int)LeaveDayPartConstants.SecondHalf)
+                    else if (toLeaveDayPart.Value == LeaveDayPartConstants.FirstHalf || toLeaveDayPart.Value == LeaveDayPartConstants.SecondHalf)
                         lastDay = 0.5m;
                 }
                 // Subtract 2 (first and last day) and add their calculated values
