@@ -2,6 +2,7 @@
 using HRMS_Domain.Models.DTOs.JWT;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using SendGrid.Helpers.Mail;
 using System.Globalization;
 using System.Net;
 using System.Security.Claims;
@@ -105,6 +106,16 @@ namespace HRMS_Domain.Utilities.JWT
             var permissions = await query.Distinct().ToListAsync(ct);
             return permissions.Contains(requiredPermission, StringComparer.OrdinalIgnoreCase);
         }
+
+        public async Task<List<int>> GetReportingTeamUserIdsAsync(int managerUserId, CancellationToken cancellationToken)
+        {
+            return await _db.Users
+                .Where(u => u.ReportingTo == managerUserId)
+                .Select(u => u.UserId)
+                .ToListAsync(cancellationToken);
+        }
+
+
 
         public string? CompanyName => User?.FindFirst(JwtClaims.CompanyName)?.Value;
         public string? BranchName => User?.FindFirst(JwtClaims.BranchName)?.Value;
