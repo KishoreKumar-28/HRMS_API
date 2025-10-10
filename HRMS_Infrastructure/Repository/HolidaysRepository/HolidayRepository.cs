@@ -43,6 +43,8 @@ namespace HRMS_Infrastructure.Repository.HolidaysRepository
     short branchId,
     string? holidayTypeFilter = null,
     int? year = null,
+    string? fromDate = null,
+    string? toDate = null,
     CancellationToken ct = default)
         {
             var query = _db.Holidays
@@ -57,6 +59,18 @@ namespace HRMS_Infrastructure.Repository.HolidaysRepository
 
             if (year.HasValue)
                 query = query.Where(h => h.Year == year.Value);
+
+            if (!string.IsNullOrWhiteSpace(fromDate) && DateTime.TryParse(fromDate, out var from))
+            {
+                var fromDateOnly = DateOnly.FromDateTime(from);
+                query = query.Where(h => h.Date >= fromDateOnly);
+            }
+
+            if (!string.IsNullOrWhiteSpace(toDate) && DateTime.TryParse(toDate, out var to))
+            {
+                var toDateOnly = DateOnly.FromDateTime(to);
+                query = query.Where(h => h.Date <= toDateOnly);
+            }
 
             return await query
                 .OrderBy(h => h.Date)

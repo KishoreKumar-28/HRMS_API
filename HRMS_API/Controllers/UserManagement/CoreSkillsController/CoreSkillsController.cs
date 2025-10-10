@@ -1,4 +1,5 @@
-﻿using HRMS_Application.Interfaces.UserManagement.CoreSkillsService;
+﻿using HRMS_Application.Interfaces.Auth;
+using HRMS_Application.Interfaces.UserManagement.CoreSkillsService;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.CoreSkills;
 using HRMS_Domain.Models.DTOs.RateLimiting;
@@ -21,11 +22,13 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
         private readonly ICoreSkillsService _service;
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _options;
-        public CoreSkillsController(ICoreSkillsService service, CurrentUserAccessor user, IOptions<PermissionSettings> options)
+        private readonly IUserPermissionValidator _permissionValidator;
+        public CoreSkillsController(ICoreSkillsService service, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator userPermissionValidator)
         {
             _service = service;
             _user = user;
             _options = options.Value;
+            _permissionValidator = userPermissionValidator;
         }
         
 
@@ -53,7 +56,23 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
                 return BadRequest("UserId cannot be 0.");
             }
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, cancellationToken))
+
+            if (await _permissionValidator.IsSuperAdmin(dto.UserId))
+            {
+                if (dto.UserId != userId)
+                {
+                    return StatusCode(StatusCodes.Status403Forbidden, new { Message = "You do not have permission" });
+                }
+                await _service.AddCoreSkill(dto, userId);
+                return StatusCode(StatusCodes.Status201Created);
+            }
+
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
+            {
+                await _service.AddCoreSkill(dto, userId);
+                return StatusCode(StatusCodes.Status201Created);
+            }
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, cancellationToken))
             {
                 if (dto.UserId != userId)
                 {
@@ -63,12 +82,7 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
                 await _service.AddCoreSkill(dto, userId);
                 return StatusCode(StatusCodes.Status201Created);
             }
-
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
-            {
-                await _service.AddCoreSkill(dto, userId);
-                return StatusCode(StatusCodes.Status201Created);
-            }
+            
 
             return Forbid();
         }
@@ -96,8 +110,17 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
             if (dto.UserId <= 0)
                 return BadRequest("UserId in payload must be a valid positive integer.");
 
-           
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
+            if (await _permissionValidator.IsSuperAdmin(dto.UserId))
+            {
+                if (dto.UserId != userId)
+                {
+                    return StatusCode(StatusCodes.Status403Forbidden, new { Message = "You do not have permission" });
+                }
+                await _service.AddCoreSkill(dto, userId);
+                return StatusCode(StatusCodes.Status201Created);
+            }
+
+           else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
             {
                 await _service.UpdateCoreSkill(dto, userId);
                 return Ok("Core skill updated successfully.");

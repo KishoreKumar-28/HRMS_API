@@ -109,6 +109,8 @@ namespace HRMS_API.Controllers.HolidayController
         public async Task<IActionResult> GetHolidayList(
             [FromQuery] string? holidayTypeFilter = null,
             [FromQuery] int? year = null,
+            [FromQuery] string? fromDate = null,
+            [FromQuery] string? toDate = null,
             CancellationToken cancellationToken = default)
         {
             var companyId = _user.CompanyId();
@@ -126,7 +128,7 @@ namespace HRMS_API.Controllers.HolidayController
                 return BadRequest("Branch ID is missing or invalid.");
             }
 
-            var holidays = await _service.GetHolidays(companyId, branchId, holidayTypeFilter, year, cancellationToken)
+            var holidays = await _service.GetHolidays(companyId, branchId, holidayTypeFilter, year, fromDate, toDate, cancellationToken)
                             ?? Enumerable.Empty<HolidaysGetDto>();
 
             var holidayList = holidays.ToList();

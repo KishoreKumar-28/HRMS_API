@@ -169,8 +169,7 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
             {
                 throw new KeyNotFoundException("Certification course not found.");
             }
-            
-
+           
             var oldValue = JsonSerializer.Serialize(course);
              
             course.IsActive = false;
