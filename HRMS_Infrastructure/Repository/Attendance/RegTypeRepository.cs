@@ -49,7 +49,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
         {
             var upper = name.Trim().ToUpperInvariant();
             return await _db.RegularizationTypeMasters.AsNoTracking()
-                .AnyAsync(x => x.IsActive && x.RegularizationTypeName.ToUpper() == upper &&
+                .AnyAsync(x => x.RegularizationTypeName.ToUpper() == upper &&
                                (!excludeId.HasValue || x.RegularizationTypeId != excludeId), ct);
         }
 
