@@ -6,6 +6,8 @@
 
         public int EmpId { get; set; }
 
+        public string? EmployeeName { get; set; } = null;
+
         public int LeaveTypeId { get; set; }
 
         public DateOnly FromDate { get; set; }
