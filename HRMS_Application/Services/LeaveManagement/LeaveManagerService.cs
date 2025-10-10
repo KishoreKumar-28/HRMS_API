@@ -243,19 +243,19 @@ namespace HRMS_Application.Services.LeaveManagement
 
             // Validate LeaveDayPart
             // If FromLeaveDayPart is FirstHalf the startDate and endDate date should be the same
-            if (fromLeaveDayPart == (int)LeaveDayPartConstants.FirstHalf && startDate != endDate)
+            if (fromLeaveDayPart == LeaveDayPartConstants.FirstHalf && startDate != endDate)
             {
                 return LeaveValidationResult.Invalid("FirstHalf leave must be taken on the same day.");
             }
 
-            // If FromLeaveDayPart is SecondHalf the toLeaveDayPart must be FirstHalf or Full Day
-            if (fromLeaveDayPart == (int)LeaveDayPartConstants.SecondHalf && toLeaveDayPart.HasValue && toLeaveDayPart != (int)LeaveDayPartConstants.FirstHalf && toLeaveDayPart != (int)LeaveDayPartConstants.FullDay)
+            // If FromLeaveDayPart is SecondHalf the toLeaveDayPart must be FirstHalf or Full Day when startDate is less than endDate
+            if (fromLeaveDayPart == LeaveDayPartConstants.SecondHalf && toLeaveDayPart.HasValue && toLeaveDayPart != LeaveDayPartConstants.FirstHalf && toLeaveDayPart != LeaveDayPartConstants.FullDay && startDate < endDate)
             {
                 return LeaveValidationResult.Invalid("SecondHalf leave must be followed by FirstHalf or FullDay leave.");
             }
 
             // If FromLeaveDayPart is FullDay the toLeaveDayPart must be FirstHalf or FullDay
-            if (fromLeaveDayPart == (int)LeaveDayPartConstants.FullDay && toLeaveDayPart.HasValue && toLeaveDayPart != (int)LeaveDayPartConstants.FirstHalf && toLeaveDayPart != (int)LeaveDayPartConstants.FullDay)
+            if (fromLeaveDayPart == LeaveDayPartConstants.FullDay && toLeaveDayPart.HasValue && toLeaveDayPart != LeaveDayPartConstants.FirstHalf && toLeaveDayPart != LeaveDayPartConstants.FullDay)
             {
                 return LeaveValidationResult.Invalid("FullDay leave must be followed by FirstHalf or FullDay leave.");
             }
@@ -277,7 +277,7 @@ namespace HRMS_Application.Services.LeaveManagement
             // 4. Check if the leave entitlement is expiredOn or not active
             IEnumerable<LeaveEntitlementDto>? leaveEntitlementsForType = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId, leaveTypeId: leaveTypeId);
             LeaveEntitlementDto? leaveEntitlementForType = leaveEntitlementsForType?.FirstOrDefault(le => le.LeaveTypeId == leaveTypeId && le.Year == DateTime.UtcNow.Year);
-            
+
             if (leaveEntitlementForType == null || (leaveEntitlementForType.ExpiresOn.HasValue && leaveEntitlementForType.ExpiresOn.Value < DateTime.UtcNow) || !leaveEntitlementForType.IsActive)
                 return LeaveValidationResult.Invalid("Leave entitlement is expired or inactive.");
 
@@ -291,10 +291,10 @@ namespace HRMS_Application.Services.LeaveManagement
             // 6. Ensure the leave dates do not overlap with any existing leaves.
             IEnumerable<LeaveTransactionDto>? existingLeaves = await _leaveTransactionService.GetLeaveTransactionsByEmployeeIdAsync(empId);
             bool hasOverlap = existingLeaves.Any(leave =>
-            {           
+            {
                 DateTime leaveStart = leave.FromDate.ToDateTime(TimeOnly.MinValue);
                 DateTime leaveEnd = leave.ToDate.ToDateTime(TimeOnly.MinValue);
-                return (startDateTime <= leaveEnd) && (endDateTime >= leaveStart) && 
+                return (startDateTime <= leaveEnd) && (endDateTime >= leaveStart) &&
                       (leave.LeaveStatus == LeaveStatusConstants.Approved || leave.LeaveStatus == LeaveStatusConstants.Pending);
             });
             if (hasOverlap)
@@ -405,7 +405,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 var entitlement = leaveEntitlements.FirstOrDefault(le => le.Year == DateTime.UtcNow.Year && le.LeaveTypeId == leaveTransaction.LeaveTypeId);
                 if (entitlement == null)
                 {
-                    return false; 
+                    return false;
                 }
                 else
                 {
