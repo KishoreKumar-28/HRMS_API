@@ -40,15 +40,11 @@ namespace HRMS_Infrastructure.Repository.Attendance
         public async Task<RegularizationTypeMaster> CreateAsync(RegularizationTypeMaster entity, string reason, int createdBy, CancellationToken ct = default)
         {
             using var tx = await _db.Database.BeginTransactionAsync(ct);
-            try
-            {
-                _db.RegularizationTypeMasters.Add(entity);
-                await _db.SaveChangesAsync(ct);
-                await _auditRepo.AddAsync("RegularizationTypeMaster", entity.RegularizationTypeId.ToString(), null, entity, reason, createdBy, ct);
-                await tx.CommitAsync(ct);
-                return entity;
-            }
-            catch { await tx.RollbackAsync(ct); throw; }
+            _db.RegularizationTypeMasters.Add(entity);
+            await _db.SaveChangesAsync(ct);
+            await _auditRepo.AddAsync("RegularizationTypeMaster", entity.RegularizationTypeId.ToString(), null, entity, reason, createdBy, ct);
+            await tx.CommitAsync(ct);
+            return entity;
         }
 
         public async Task<RegularizationTypeMaster> UpdateAsync(
@@ -93,19 +89,15 @@ namespace HRMS_Infrastructure.Repository.Attendance
         public async Task ActivateAsync(int id, bool active, string reason, int editedBy, CancellationToken ct = default)
         {
             using var tx = await _db.Database.BeginTransactionAsync(ct);
-            try
-            {
-                var e = await _db.RegularizationTypeMasters.FindAsync(new object[] { id }, ct)
-                    ?? throw new InvalidOperationException("Record not found.");
-                var old = new { e.IsActive };
-                e.IsActive = active;
-                e.EditedBy = editedBy;
-                e.EditedAt = DateTime.UtcNow;
-                await _db.SaveChangesAsync(ct);
-                await _auditRepo.AddAsync("RegularizationTypeMaster", e.RegularizationTypeId.ToString(), old, e, reason, editedBy, ct);
-                await tx.CommitAsync(ct);
-            }
-            catch { await tx.RollbackAsync(ct); throw; }
+            var e = await _db.RegularizationTypeMasters.FindAsync(new object[] { id }, ct)
+                   ?? throw new InvalidOperationException("Record not found.");
+            var old = new { e.IsActive };
+            e.IsActive = active;
+            e.EditedBy = editedBy;
+            e.EditedAt = DateTime.UtcNow;
+            await _db.SaveChangesAsync(ct);
+            await _auditRepo.AddAsync("RegularizationTypeMaster", e.RegularizationTypeId.ToString(), old, e, reason, editedBy, ct);
+            await tx.CommitAsync(ct);
         }
 
     }

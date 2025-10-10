@@ -75,7 +75,6 @@ namespace HRMS_Infrastructure.Repository.Attendance
         {
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
 
-            // ✅ Detach any existing tracked entity with the same key
             var tracked = _db.ChangeTracker.Entries<AttendancePolicy>()
                 .FirstOrDefault(e => e.Entity.PolicyId == newEntity.PolicyId);
             if (tracked != null)
@@ -100,7 +99,6 @@ namespace HRMS_Infrastructure.Repository.Attendance
         {
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
 
-            // ✅ Detach any existing tracked entity
             var tracked = _db.ChangeTracker.Entries<AttendancePolicy>()
                 .FirstOrDefault(e => e.Entity.PolicyId == newEntity.PolicyId);
             if (tracked != null)
@@ -125,7 +123,6 @@ namespace HRMS_Infrastructure.Repository.Attendance
         {
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
 
-            // ✅ Detach tracked copy before update
             var tracked = _db.ChangeTracker.Entries<AttendancePolicy>()
                 .FirstOrDefault(e => e.Entity.PolicyId == newEntity.PolicyId);
             if (tracked != null)

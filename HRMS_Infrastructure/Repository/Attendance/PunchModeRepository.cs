@@ -41,15 +41,11 @@ namespace HRMS_Infrastructure.Repository.Attendance
         public async Task<PunchModeMaster> CreateAsync(PunchModeMaster entity, string reason, int createdBy, CancellationToken ct = default)
         {
             using var tx = await _db.Database.BeginTransactionAsync(ct);
-            try
-            {
-                _db.PunchModeMasters.Add(entity);
-                await _db.SaveChangesAsync(ct);
-                await _auditRepo.AddAsync("PunchModeMaster", entity.PunchModeId.ToString(), null, entity, reason, createdBy, ct);
-                await tx.CommitAsync(ct);
-                return entity;
-            }
-            catch { await tx.RollbackAsync(ct); throw; }
+            _db.PunchModeMasters.Add(entity);
+            await _db.SaveChangesAsync(ct);
+            await _auditRepo.AddAsync("PunchModeMaster", entity.PunchModeId.ToString(), null, entity, reason, createdBy, ct);
+            await tx.CommitAsync(ct);
+            return entity;
         }
 
         public async Task<PunchModeMaster> UpdateAsync(
@@ -60,61 +56,49 @@ namespace HRMS_Infrastructure.Repository.Attendance
             CancellationToken ct = default)
         {
             using var tx = await _db.Database.BeginTransactionAsync(ct);
-            try
-            {
-                var tracked = _db.ChangeTracker.Entries<PunchModeMaster>()
-                    .FirstOrDefault(e => e.Entity.PunchModeId == entity.PunchModeId);
-                if (tracked != null)
-                    tracked.State = EntityState.Detached;
+            var tracked = _db.ChangeTracker.Entries<PunchModeMaster>()
+                   .FirstOrDefault(e => e.Entity.PunchModeId == entity.PunchModeId);
+            if (tracked != null)
+                tracked.State = EntityState.Detached;
 
-                var dbEntity = await _db.PunchModeMasters
-                    .AsNoTracking()
-                    .FirstOrDefaultAsync(x => x.PunchModeId == entity.PunchModeId, ct)
-                    ?? throw new InvalidOperationException("Record not found.");
+            var dbEntity = await _db.PunchModeMasters
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.PunchModeId == entity.PunchModeId, ct)
+                ?? throw new InvalidOperationException("Record not found.");
 
-                dbEntity.PunchModeName = entity.PunchModeName;
-                dbEntity.PunchModeCode = entity.PunchModeCode;
-                dbEntity.EditedBy = editedBy;
-                dbEntity.EditedAt = DateTime.UtcNow;
-                dbEntity.IsActive = entity.IsActive;
+            dbEntity.PunchModeName = entity.PunchModeName;
+            dbEntity.PunchModeCode = entity.PunchModeCode;
+            dbEntity.EditedBy = editedBy;
+            dbEntity.EditedAt = DateTime.UtcNow;
+            dbEntity.IsActive = entity.IsActive;
 
-                _db.Entry(dbEntity).State = EntityState.Modified;
-                await _db.SaveChangesAsync(ct);
+            _db.Entry(dbEntity).State = EntityState.Modified;
+            await _db.SaveChangesAsync(ct);
 
-                await _auditRepo.AddAsync("PunchModeMaster",
-                    dbEntity.PunchModeId.ToString(),
-                    oldSnapshot,
-                    dbEntity,
-                    reason,
-                    editedBy,
-                    ct);
+            await _auditRepo.AddAsync("PunchModeMaster",
+                dbEntity.PunchModeId.ToString(),
+                oldSnapshot,
+                dbEntity,
+                reason,
+                editedBy,
+                ct);
 
-                await tx.CommitAsync(ct);
-                return dbEntity;
-            }
-            catch
-            {
-                await tx.RollbackAsync(ct);
-                throw;
-            }
+            await tx.CommitAsync(ct);
+            return dbEntity;
         }
 
         public async Task ActivateAsync(int id, bool active, string reason, int editedBy, CancellationToken ct = default)
         {
             using var tx = await _db.Database.BeginTransactionAsync(ct);
-            try
-            {
-                var e = await _db.PunchModeMasters.FindAsync(new object[] { id }, ct)
+            var e = await _db.PunchModeMasters.FindAsync(new object[] { id }, ct)
                     ?? throw new InvalidOperationException("Record not found.");
-                var old = new { e.IsActive };
-                e.IsActive = active;
-                e.EditedBy = editedBy;
-                e.EditedAt = DateTime.UtcNow;
-                await _db.SaveChangesAsync(ct);
-                await _auditRepo.AddAsync("PunchModeMaster", e.PunchModeId.ToString(), old, e, reason, editedBy, ct);
-                await tx.CommitAsync(ct);
-            }
-            catch { await tx.RollbackAsync(ct); throw; }
+            var old = new { e.IsActive };
+            e.IsActive = active;
+            e.EditedBy = editedBy;
+            e.EditedAt = DateTime.UtcNow;
+            await _db.SaveChangesAsync(ct);
+            await _auditRepo.AddAsync("PunchModeMaster", e.PunchModeId.ToString(), old, e, reason, editedBy, ct);
+            await tx.CommitAsync(ct);
         }
     }
 }

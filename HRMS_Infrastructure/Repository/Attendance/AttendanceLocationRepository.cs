@@ -63,17 +63,14 @@ namespace HRMS_Infrastructure.Repository.Attendance
             return entity;
         }
 
-        // ✅ FIXED UpdateAsync
         public async Task<AttendanceLocation> UpdateAsync(AttendanceLocation oldEntity, AttendanceLocation newEntity, string reason, int userId, CancellationToken ct = default)
         {
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
 
-            // 🔹 Detach any existing tracked entity
             var local = _db.AttendanceLocations.Local.FirstOrDefault(x => x.LocationId == newEntity.LocationId);
             if (local != null)
                 _db.Entry(local).State = EntityState.Detached;
 
-            // 🔹 Attach and mark as modified
             _db.Attach(newEntity);
             _db.Entry(newEntity).State = EntityState.Modified;
 
@@ -92,7 +89,6 @@ namespace HRMS_Infrastructure.Repository.Attendance
             return newEntity;
         }
 
-        // ✅ FIXED ActivateAsync
         public async Task ActivateAsync(AttendanceLocation oldEntity, AttendanceLocation newEntity, string reason, int userId, CancellationToken ct = default)
         {
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
@@ -120,7 +116,6 @@ namespace HRMS_Infrastructure.Repository.Attendance
             await tx.CommitAsync(ct);
         }
 
-        // ✅ FIXED DeleteAsync
         public async Task DeleteAsync(AttendanceLocation oldEntity, AttendanceLocation newEntity, string reason, int userId, CancellationToken ct = default)
         {
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
