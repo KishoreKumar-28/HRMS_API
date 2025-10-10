@@ -65,7 +65,12 @@ namespace HRMS_API.Controllers.UserManagement
 
             if (await _permissionValidator.IsSuperAdmin(userId, ct))
             {
-                throw new InvalidOperationException("Super admin no need to create user passport data.");
+                if (dto.UserId <= 0)
+                    return BadRequest("Invalid user ID in passport data.");
+                if (dto.UserId != userId)
+                    throw new InvalidOperationException("You do not have permission to create passport data of users.");
+
+                return await CreatePassportDataAsync(dto, ct);
             }
             else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
             {
@@ -122,14 +127,18 @@ namespace HRMS_API.Controllers.UserManagement
 
             if (await _permissionValidator.IsSuperAdmin(userId, ct))
             {
-                throw new InvalidOperationException("Super admin no need to update user passport data.");
+                if (dto.UserId <= 0)
+                    return BadRequest("Invalid user ID in passport data.");
+                if (dto.UserId != userId)
+                    throw new InvalidOperationException("Super admin no need to update user passport data.");
+                return await UpdatePassportDataAsync(dto, ct);
             }
             else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
             {
                 var targetData = await _passportDataService.GetPassportDataListAsync(null,dto.PassportId, true, ct);
                 var targetDto = targetData?.FirstOrDefault();
 
-                if (dto == null)
+                if (targetDto == null)
                     return NotFound($"Passport data {dto.PassportId} not found.");
 
                 var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
@@ -188,7 +197,16 @@ namespace HRMS_API.Controllers.UserManagement
 
             if (await _permissionValidator.IsSuperAdmin(userId, ct))
             {
-                // return await DeletePassportDataAsync(passportId, userId, reason, ct);
+                var targetPassportData = await _passportDataService.GetPassportDataListAsync(null, passportId, true, ct);
+                if (targetPassportData == null || !targetPassportData.Any())
+                    return NotFound($"Passport data {passportId} not found.");
+                var dto = targetPassportData.First();
+                if (dto.UserId <= 0)
+                    return BadRequest("Invalid user ID in passport data.");
+                if (dto.UserId != userId)
+                    throw new InvalidOperationException("Super admin no need to delete user passport data.");
+              
+                return await DeletePassportDataAsync(passportId, userId, reason, ct);
                 throw new InvalidOperationException("Super admin no need to delete user passport data.");
             }
             else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
@@ -207,8 +225,6 @@ namespace HRMS_API.Controllers.UserManagement
                 return await DeletePassportDataAsync(passportId, userId, reason, ct);
             }
             throw new InvalidOperationException("You do not have permission to delete passport data of users.");
-
-
         }
 
         private async Task<IActionResult> DeletePassportDataAsync(int passportId, int deletedBy, string reason, CancellationToken ct)
