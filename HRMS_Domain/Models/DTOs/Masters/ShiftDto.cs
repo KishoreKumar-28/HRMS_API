@@ -47,7 +47,7 @@ namespace HRMS_Domain.Models.DTOs.Masters
 
     public class ShiftUpdateDto : ShiftInDto
     {
-        public int ShiftId { get; set; }
+        public short ShiftId { get; set; }
         public string? ReasonToEdit { get; set; }
     }
 }

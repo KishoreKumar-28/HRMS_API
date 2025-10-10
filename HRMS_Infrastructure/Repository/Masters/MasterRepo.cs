@@ -357,7 +357,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
        
 
-        public async Task<Shift?> GetShiftByIdAsync(int shiftId, CancellationToken ct = default)
+        public async Task<Shift?> GetShiftByIdAsync(short shiftId, CancellationToken ct = default)
         {
             return await _context.Set<Shift>().FindAsync(new object[] { shiftId }, ct);
         }

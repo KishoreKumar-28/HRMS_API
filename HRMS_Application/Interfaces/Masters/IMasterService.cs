@@ -126,7 +126,7 @@ namespace HRMS_Application.Interfaces.Masters
       CancellationToken ct = default);
         Task<bool> CreateShiftAsync(ShiftInDto dto, int userId, Guid companyId, CancellationToken ct = default);
         Task<bool> UpdateShiftAsync(ShiftUpdateDto dto, int userIdFromToken, CancellationToken ct = default);
-        Task<bool> DeleteShiftAsync(int shiftId, int deletedBy, string reasonText, CancellationToken ct = default);
+        Task<bool> DeleteShiftAsync(short shiftId, int deletedBy, string reasonText, CancellationToken ct = default);
         Task<PagedResult<AchievementTypeDto>> GetAchievementTypesAsync(
       int? id = null,
       string? name = null,

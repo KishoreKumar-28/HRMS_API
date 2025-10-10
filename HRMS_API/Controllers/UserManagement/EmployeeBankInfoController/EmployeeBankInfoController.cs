@@ -51,7 +51,13 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeBankInfoController
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
+            
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
+            {
+                await _service.AddEmployeeBankInfo(dto, userId, cancellationToken);
+                AppLogger.Info($"Employee Bank Info added successfully by HR user {userId} for employee {dto.UserId}.");
+            }
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
             {
                 if (dto.UserId != userId)
                 {
@@ -61,11 +67,6 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeBankInfoController
 
                 await _service.AddEmployeeBankInfo(dto, userId, cancellationToken);
                 AppLogger.Info($"Employee Bank Info added successfully for user {userId} (self).");
-            }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
-            {
-                await _service.AddEmployeeBankInfo(dto, userId, cancellationToken);
-                AppLogger.Info($"Employee Bank Info added successfully by HR user {userId} for employee {dto.UserId}.");
             }
             else
             {
@@ -109,8 +110,13 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeBankInfoController
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
+                        
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
+            {
+                await _service.UpdateEmployeeBankInfo(dto, userId, cancellationToken);
+                AppLogger.Info($"Employee Bank Info updated successfully by HR user {userId} for employee {dto.UserId}.");
+            }
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
             {
                 if (dto.UserId != userId)
                 {
@@ -120,12 +126,7 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeBankInfoController
 
                 await _service.UpdateEmployeeBankInfo(dto, userId, cancellationToken);
                 AppLogger.Info($"Employee Bank Info updated successfully by self user {userId}.");
-            }            
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
-            {
-                await _service.UpdateEmployeeBankInfo(dto, userId, cancellationToken);
-                AppLogger.Info($"Employee Bank Info updated successfully by HR user {userId} for employee {dto.UserId}.");
-            }           
+            }
             else
             {
                 AppLogger.Warn($"User {userId} attempted to update bank info without sufficient permissions.");

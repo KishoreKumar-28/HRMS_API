@@ -21,8 +21,32 @@ namespace HRMS_Infrastructure.Repositories.Reimbursement
         public async Task<MobileBillReimbursement?> GetByIdAsync(int id, CancellationToken cancellationToken = default) =>
             await _context.MobileBillReimbursements.FirstOrDefaultAsync(x => x.MobileBillReimbursementId == id, cancellationToken);
 
-        public async Task<IEnumerable<MobileBillReimbursement>> GetAllAsync(Guid companyId, CancellationToken cancellationToken = default) =>
-            await _context.MobileBillReimbursements.Where(x => x.CompanyId == companyId).ToListAsync(cancellationToken);
+        public async Task<(IEnumerable<MobileBillReimbursement> Items, int TotalCount)> GetAllAsync(
+            Guid companyId,
+            string? searchBillNo = null,
+            int pageNumber = 1,
+            int pageSize = 10,
+            CancellationToken cancellationToken = default)
+        {
+            var query = _context.MobileBillReimbursements.AsQueryable();
+
+            query = query.Where(x => x.CompanyId == companyId);
+
+            if (!string.IsNullOrWhiteSpace(searchBillNo))
+            {
+                query = query.Where(x => x.BillNo.Contains(searchBillNo));
+            }
+
+            var totalCount = await query.CountAsync(cancellationToken);
+
+            var items = await query
+                .OrderByDescending(x => x.BillDate)  // Example ordering
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(cancellationToken);
+
+            return (items, totalCount);
+        }
 
         public async Task<int> CreateAsync(MobileBillReimbursement entity, CancellationToken cancellationToken = default)
         {
@@ -73,5 +97,10 @@ namespace HRMS_Infrastructure.Repositories.Reimbursement
                 .Include(u => u.Role)
                 .FirstOrDefaultAsync(u => u.Role != null && u.Role.RoleName == roleName && u.IsActive == true, cancellationToken);
         }
+        public IQueryable<MobileBillReimbursement> Query()
+        {
+            return _context.MobileBillReimbursements.AsQueryable();
+        }
+
     }
 }

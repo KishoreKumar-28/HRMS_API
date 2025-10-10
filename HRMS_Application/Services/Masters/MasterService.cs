@@ -1910,7 +1910,6 @@ public async Task AddTeamAsync(Guid companyId, string teamName, int userId, Canc
                 throw new ValidationException("Shift name can only contain letters and spaces. Numbers or special characters are not allowed.");
 
             // Check for duplicate shift names
-            // Get existing shifts for duplicate check for the same company
             var existingShifts = await _masterRepository.GetShiftsAsync(null, null, companyId, ct);
 
             if (existingShifts.Any(s =>
@@ -1921,9 +1920,14 @@ public async Task AddTeamAsync(Guid companyId, string teamName, int userId, Canc
                 throw new InvalidOperationException($"Shift '{normalizedShiftName}' already exists for your company.");
             }
 
+            // ✅ Auto-generate ShiftCode if not provided
+            var shiftCode = !string.IsNullOrWhiteSpace(dto.ShiftCode)
+                ? dto.ShiftCode.Trim()
+                : $"SFT-{DateTime.UtcNow:yyyyMMddHHmmssfff}";
+
             var entity = new Shift
             {
-                
+                ShiftCode = shiftCode, // ✅ REQUIRED
                 ShiftTypeId = dto.ShiftTypeId,
                 ShiftName = normalizedShiftName,
                 StartTime = dto.StartTime,
@@ -1962,6 +1966,7 @@ public async Task AddTeamAsync(Guid companyId, string teamName, int userId, Canc
             AppLogger.Info($"[Service] Shift created successfully. Id={savedShift.ShiftId}, AuditId={auditId}");
             return true;
         }
+
 
 
         public async Task<bool> UpdateShiftAsync(ShiftUpdateDto dto, int userId, CancellationToken ct = default)
@@ -2037,7 +2042,7 @@ public async Task AddTeamAsync(Guid companyId, string teamName, int userId, Canc
 
 
 
-    public async Task<bool> DeleteShiftAsync(int shiftId, int deletedBy, string reasonText, CancellationToken ct = default)
+    public async Task<bool> DeleteShiftAsync(short shiftId, int deletedBy, string reasonText, CancellationToken ct = default)
         {
             AppLogger.Info($"[Service] Soft deleting Shift. Id={shiftId}, DeletedBy={deletedBy}");
 

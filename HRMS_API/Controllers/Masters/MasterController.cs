@@ -1201,7 +1201,7 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> DeleteShift(int id, [FromQuery] int deletedBy, [FromQuery] string reason, CancellationToken ct)
+        public async Task<IActionResult> DeleteShift(short id, [FromQuery] int deletedBy, [FromQuery] string reason, CancellationToken ct)
         {
             if (id <= 0 || deletedBy <= 0)
                 return BadRequest("Invalid id or deletedBy.");

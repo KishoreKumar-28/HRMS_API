@@ -57,7 +57,7 @@ namespace HRMS_Infrastructure.Interfaces.Masters
         Task UpdateTeamAsync(Team team, CancellationToken ct = default);
         Task DeleteTeamAsync(Team team, CancellationToken ct = default);
         Task<IEnumerable<Shift>> GetShiftsAsync(int? shiftId, string? shiftName, Guid companyId, CancellationToken ct = default);
-        Task<Shift?> GetShiftByIdAsync(int shiftId, CancellationToken ct = default);
+        Task<Shift?> GetShiftByIdAsync(short shiftId, CancellationToken ct = default);
         Task<Shift> AddShiftAsync(Shift shift, CancellationToken ct = default);
      
         Task UpdateShiftAsync(Shift shift, CancellationToken ct = default);
