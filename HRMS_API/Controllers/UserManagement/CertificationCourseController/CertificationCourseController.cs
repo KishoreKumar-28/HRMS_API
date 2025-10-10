@@ -116,7 +116,7 @@ namespace HRMS_API.Controllers.CertificationCourseController
                     return StatusCode(StatusCodes.Status403Forbidden, new { Message = "You do not have permission" });
                 }
                 await _service.UpdateCertificationCourse(dto, userId);
-                return StatusCode(StatusCodes.Status201Created);
+                return StatusCode(StatusCodes.Status200OK);
             }
 
             if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
