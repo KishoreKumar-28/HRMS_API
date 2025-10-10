@@ -8,6 +8,7 @@ using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using HRMS_Infrastructure.Repository.UserManagement;
 using Microsoft.EntityFrameworkCore;
+using Newtonsoft.Json;
 using System.Text.Json;
 
 namespace HRMS_Application.Services.UserManagement
@@ -135,7 +136,7 @@ namespace HRMS_Application.Services.UserManagement
                 nameof(PassportDatum),
                 passportId.ToString(),
                 null,
-                entity,
+                System.Text.Json.JsonSerializer.Serialize(ToAuditObject(entity)),
                 "Created new passport data",
                 dto.CreatedBy.Value,
                 ct);
@@ -169,7 +170,7 @@ namespace HRMS_Application.Services.UserManagement
 
                 foreach (var passport in userPassports)
                 {
-                    var oldSnapshotObj = passport; // keep before change
+                    var oldSnapshotObj = passport; 
 
                     passport.IsActive = false;
                     passport.EditedBy = dto.EditedBy.Value;
@@ -181,8 +182,8 @@ namespace HRMS_Application.Services.UserManagement
                     var auditIdVal = await _auditRepository.AddAsync(
                         nameof(PassportDatum),
                         passport.PassportId.ToString(),
-                        oldSnapshotObj,
-                        passport,
+                        System.Text.Json.JsonSerializer.Serialize(ToAuditObject(oldSnapshotObj)),
+                        System.Text.Json.JsonSerializer.Serialize(ToAuditObject(passport)),
                         dto.ReasonToEdit ?? "Deactivated passport (HasPassport = false)",
                         dto.EditedBy.Value,
                         ct);
@@ -222,8 +223,8 @@ namespace HRMS_Application.Services.UserManagement
             var auditId = await _auditRepository.AddAsync(
                 nameof(PassportDatum),
                 entity.PassportId.ToString(),
-                oldSnapshot,
-                entity,
+                 System.Text.Json.JsonSerializer.Serialize(ToAuditObject(oldSnapshot)),
+                 System.Text.Json.JsonSerializer.Serialize(ToAuditObject(entity)),
                 dto.ReasonToEdit ?? "Updated passport data",
                 dto.EditedBy.Value,
                 ct);
@@ -255,8 +256,8 @@ namespace HRMS_Application.Services.UserManagement
             var auditId = await _auditRepository.AddAsync(
                 nameof(PassportDatum),
                 entity.PassportId.ToString(),
-                oldSnapshot,
-                entity,
+                System.Text.Json.JsonSerializer.Serialize(ToAuditObject(oldSnapshot)),
+                 System.Text.Json.JsonSerializer.Serialize(ToAuditObject(entity)),
                 string.IsNullOrWhiteSpace(reasonText) ? "Soft deleted passport data" : reasonText,
                 deletedBy,
                 ct);
@@ -265,6 +266,28 @@ namespace HRMS_Application.Services.UserManagement
             await _passportDataRepo.UpdateAsync(entity, ct);
 
             return true;
+        }
+        public PassportDatumInDto ToAuditObject(PassportDatum entity)
+        {
+            if (entity == null)
+                throw new ArgumentNullException(nameof(entity));
+
+            return new PassportDatumInDto
+            {
+                PassportId = entity.PassportId,
+                UserId = entity.UserId,
+                HasPassport = entity.HasPassport,
+                PassportNumber = entity.PassportNumber,
+                Name = entity.Name,
+                PlaceOfIssue = entity.PlaceOfIssue,
+                IssuedOn = entity.IssuedOn,
+                ValidityExpired = entity.ValidityExpired,
+                Ecnrstatus = entity.Ecnrstatus,
+                IsActive = entity.IsActive,
+                CreatedBy = entity.CreatedBy,
+                EditedBy = entity.EditedBy,
+                ReasonToEdit = entity.ReasonId.HasValue ? $"Audit Reason ID: {entity.ReasonId}" : string.Empty
+            };
         }
 
         public async Task<PagedResult<PassportDataDto>> GetPassportDataListPagedAsync(
