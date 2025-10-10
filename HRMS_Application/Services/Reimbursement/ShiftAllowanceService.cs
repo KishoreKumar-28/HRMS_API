@@ -106,11 +106,16 @@ namespace HRMS_Application.Services.Reimbursement
             };
         }
 
-        public async Task<IEnumerable<ShiftAllowanceDto>> GetAllAsync(Guid companyId, CancellationToken cancellationToken = default)
+        public async Task<(IEnumerable<ShiftAllowanceDto> Items, int TotalCount)> GetAllAsync(
+            Guid companyId,
+            string? searchTerm,
+            int pageNumber,
+            int pageSize,
+            CancellationToken cancellationToken = default)
         {
-            var entities = await _repository.GetAllAsync(companyId, cancellationToken);
+            var (entities, totalCount) = await _repository.GetAllAsync(companyId, searchTerm, pageNumber, pageSize, cancellationToken);
 
-            // Gather all status IDs to reduce DB calls
+            // Gather status ids
             var statusIds = entities.Select(e => e.StatusId).Distinct().ToList();
             var financeIds = entities.Where(e => e.FinanceStatusId.HasValue).Select(e => e.FinanceStatusId!.Value).Distinct().ToList();
             var allIds = statusIds.Union(financeIds).ToList();
@@ -121,26 +126,20 @@ namespace HRMS_Application.Services.Reimbursement
                 statusDict[sid] = await _repository.GetStatusNameByIdAsync(sid, cancellationToken);
             }
 
-            var result = new List<ShiftAllowanceDto>();
-            foreach (var e in entities)
+            var result = entities.Select(e => new ShiftAllowanceDto
             {
-                result.Add(new ShiftAllowanceDto
-                {
-                    ShiftAllowancesId = e.ShiftAllowancesId,
-                    Amount = e.Amount,
-                    TotalAmount = e.TotalAmount,
-                    Period = e.Period,
-                    Date = e.Date,
-                    DocumentUrl = e.DocumentUrl!,
-                    Description = e.Description!,
-                    ApprovalStatus = statusDict.TryGetValue(e.StatusId, out var st) ? st : "Unknown",
-                    FinanceStatus = e.FinanceStatusId.HasValue && statusDict.TryGetValue(e.FinanceStatusId.Value, out var fs)
-                                   ? fs
-                                   : null
-                });
-            }
+                ShiftAllowancesId = e.ShiftAllowancesId,
+                Amount = e.Amount,
+                TotalAmount = e.TotalAmount,
+                Period = e.Period,
+                Date = e.Date,
+                DocumentUrl = e.DocumentUrl ?? string.Empty,
+                Description = e.Description ?? string.Empty,
+                ApprovalStatus = statusDict.TryGetValue(e.StatusId, out var st) ? st : "Unknown",
+                FinanceStatus = e.FinanceStatusId.HasValue && statusDict.TryGetValue(e.FinanceStatusId.Value, out var fs) ? fs : null
+            });
 
-            return result;
+            return (result, totalCount);
         }
 
         public async Task DeleteAsync(int id, Guid companyId, int userId, CancellationToken cancellationToken = default)

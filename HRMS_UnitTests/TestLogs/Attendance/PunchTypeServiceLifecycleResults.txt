@@ -1,0 +1,55 @@
+[2025-10-10 10:15:02] STEP: CREATE
+STATUS: ✅ PASS
+DATA: {
+  "PunchTypeId": 15,
+  "PunchTypeCode": "PUNCHTYPE_0D9B8B",
+  "PunchTypeName": "PunchType_0D9B8B",
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 10:15:03] STEP: UPDATE
+STATUS: ✅ PASS
+DATA: {
+  "PunchTypeId": 15,
+  "PunchTypeCode": "UPDATEDPT_25C93B",
+  "PunchTypeName": "UpdatedPT_25C93B",
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 10:15:03] STEP: GET
+STATUS: ✅ PASS
+DATA: {
+  "PunchTypeId": 15,
+  "PunchTypeCode": "UPDATEDPT_25C93B",
+  "PunchTypeName": "UpdatedPT_25C93B",
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 10:15:03] STEP: LIST
+STATUS: ✅ PASS
+DATA: {
+  "Count": 13,
+  "ContainsCreated": true
+}
+--------------------------------------------------
+[2025-10-10 10:15:03] STEP: DEACTIVATE
+STATUS: ✅ PASS
+DATA: {
+  "PunchTypeId": 15,
+  "IsActive": false
+}
+--------------------------------------------------
+[2025-10-10 10:15:04] STEP: REACTIVATE
+STATUS: ✅ PASS
+DATA: {
+  "PunchTypeId": 15,
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 10:15:04] STEP: CLEANUP
+STATUS: ✅ PASS
+DATA: {
+  "PunchTypeId": 15,
+  "IsActive": false
+}
+--------------------------------------------------

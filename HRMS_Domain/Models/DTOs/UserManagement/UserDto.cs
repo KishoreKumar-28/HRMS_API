@@ -41,6 +41,8 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public string? CompanyName { get; set; }
         public string? ProfileImage { get; set; }
+
+        public string? Gender { get; set; }
     }
 
     public class UserDto
@@ -78,10 +80,6 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int? ReportingTo { get; set; }
         public string? ReportingToName { get; set; } = null!;
 
-        public short? WeekScheduleId { get; set; }
-        public string? WeekScheduleName { get; set; } = null!;
-        public string? StartDay { get; set; } = null!;
-        public string EndDay { get; set; } = null!;
         public short? ShiftId { get; set; }
         public string? ShiftName { get; set; } = null!;
         public Decimal? StartTime { get; set; } = 0;
@@ -114,6 +112,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public DateOnly? JoiningDate { get; set; }
         public int? EmpTypeId { get; set; }
         public string? EmpTypeName { get; set; } = null!;
+        public string? Gender { get; set; }
     }
 
     public class UserInDto
@@ -141,8 +140,6 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public int ReportingTo { get; set; }
 
-        public short? WeekScheduleId { get; set; } = 0;
-
         public short ShiftId { get; set; }
 
         public bool IsActive { get; set; } = true;
@@ -163,6 +160,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public DateOnly? JoiningDate { get; set; }
         public int? EmpTypeId { get; set; }
+        public string? Gender { get; set; }
     }
 
     public class UserUpdateInDto
@@ -190,8 +188,6 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public int ReportingTo { get; set; }
 
-        public short? WeekScheduleId { get; set; } = 1;
-
         public short ShiftId { get; set; }
 
         public bool IsActive { get; set; } = true;
@@ -212,6 +208,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public DateOnly? JoiningDate { get; set; }
         public int? EmpTypeId { get; set; }
+        public string? Gender { get; set; }
     }
     public partial class PersonalDatumInDto
     {

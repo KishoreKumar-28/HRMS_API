@@ -15,5 +15,12 @@ namespace HRMS_Domain.Models.DTOs.Reimbursement
         public string? ApprovalStatus { get; set; }
         public string? FinanceStatus { get; set; }
     }
+    public class ReimbursementQueryParameters
+    {
+        public int PageNumber { get; set; } = 1; 
+        public int PageSize { get; set; } = 10; 
+        public string? SearchTerm { get; set; } 
+    }
+
 }
 

@@ -27,8 +27,6 @@ public partial class User
 
     public int? ReportingTo { get; set; }
 
-    public short? WeekScheduleId { get; set; }
-
     public short? ShiftId { get; set; }
 
     public bool? IsActive { get; set; }
@@ -60,6 +58,8 @@ public partial class User
     public int? EmpTypeId { get; set; }
 
     public string? ProfileImage { get; set; }
+
+    public string Gender { get; set; } = null!;
 
     public virtual ICollection<AchievementType> AchievementTypeCreatedByNavigations { get; set; } = new List<AchievementType>();
 
@@ -110,6 +110,18 @@ public partial class User
     public virtual ICollection<CandidateScreening> CandidateScreeningEditedByNavigations { get; set; } = new List<CandidateScreening>();
 
     public virtual ICollection<CandidateScreening> CandidateScreeningReferralEmployees { get; set; } = new List<CandidateScreening>();
+
+    public virtual ICollection<CertificateReimbursement> CertificateReimbursementCreatedByNavigations { get; set; } = new List<CertificateReimbursement>();
+
+    public virtual ICollection<CertificateReimbursement> CertificateReimbursementEditedByNavigations { get; set; } = new List<CertificateReimbursement>();
+
+    public virtual ICollection<CertificateReimbursement> CertificateReimbursementFinanceApprovedByNavigations { get; set; } = new List<CertificateReimbursement>();
+
+    public virtual ICollection<CertificateReimbursement> CertificateReimbursementHrmanagerApprovedByNavigations { get; set; } = new List<CertificateReimbursement>();
+
+    public virtual ICollection<CertificateReimbursement> CertificateReimbursementReportingHeadApprovedByNavigations { get; set; } = new List<CertificateReimbursement>();
+
+    public virtual ICollection<CertificateReimbursement> CertificateReimbursementUsers { get; set; } = new List<CertificateReimbursement>();
 
     public virtual ICollection<CertificationCourse> CertificationCourseCreatedByNavigations { get; set; } = new List<CertificationCourse>();
 
@@ -476,6 +488,4 @@ public partial class User
     public virtual ICollection<Team> TeamCreatedByNavigations { get; set; } = new List<Team>();
 
     public virtual ICollection<Team> TeamEditedByNavigations { get; set; } = new List<Team>();
-
-    public virtual WeekSchedule? WeekSchedule { get; set; }
 }

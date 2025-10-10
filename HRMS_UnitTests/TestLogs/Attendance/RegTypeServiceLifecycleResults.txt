@@ -1,0 +1,55 @@
+[2025-10-10 10:15:00] STEP: CREATE
+STATUS: ✅ PASS
+DATA: {
+  "RegularizationTypeId": 14,
+  "RegularizationTypeCode": "REGTYPE_399F2E",
+  "RegularizationTypeName": "RegType_399F2E",
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 10:15:01] STEP: UPDATE
+STATUS: ✅ PASS
+DATA: {
+  "RegularizationTypeId": 14,
+  "RegularizationTypeCode": "UPDATEDREG_D47A6B",
+  "RegularizationTypeName": "UpdatedReg_D47A6B",
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 10:15:01] STEP: GET
+STATUS: ✅ PASS
+DATA: {
+  "RegularizationTypeId": 14,
+  "RegularizationTypeCode": "UPDATEDREG_D47A6B",
+  "RegularizationTypeName": "UpdatedReg_D47A6B",
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 10:15:01] STEP: LIST
+STATUS: ✅ PASS
+DATA: {
+  "Count": 13,
+  "ContainsCreated": true
+}
+--------------------------------------------------
+[2025-10-10 10:15:02] STEP: DEACTIVATE
+STATUS: ✅ PASS
+DATA: {
+  "RegularizationTypeId": 14,
+  "IsActive": false
+}
+--------------------------------------------------
+[2025-10-10 10:15:02] STEP: REACTIVATE
+STATUS: ✅ PASS
+DATA: {
+  "RegularizationTypeId": 14,
+  "IsActive": true
+}
+--------------------------------------------------
+[2025-10-10 10:15:02] STEP: CLEANUP
+STATUS: ✅ PASS
+DATA: {
+  "RegularizationTypeId": 14,
+  "IsActive": false
+}
+--------------------------------------------------

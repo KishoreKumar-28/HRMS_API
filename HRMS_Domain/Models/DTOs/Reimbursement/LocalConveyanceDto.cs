@@ -13,6 +13,13 @@ namespace HRMS_Domain.Models.DTOs.Reimbursement
         public decimal Amount { get; set; }
         public string DocumentUrl { get; set; } = string.Empty;
         public string? ApprovalStatus { get; set; }
-        public string? FinanceStatus { get; set; }
+        //public string? FinanceStatus { get; set; }
     }
+    public class LocalConveyanceQueryParameters
+    {
+        public int PageNumber { get; set; } = 1;
+        public int PageSize { get; set; } = 10;
+        public string? SearchBillNo { get; set; }
+    }
+
 }

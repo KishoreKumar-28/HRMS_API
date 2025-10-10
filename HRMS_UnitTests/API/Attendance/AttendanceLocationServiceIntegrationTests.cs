@@ -1,4 +1,4 @@
-﻿/*using FluentAssertions;
+﻿using FluentAssertions;
 using HRMS_Application.Services.Attendance;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Attendance;
@@ -26,7 +26,7 @@ namespace HRMS_UnitTests.API.Attendance
             Directory.GetParent(AppContext.BaseDirectory)!.Parent!.Parent!.Parent!.FullName;
 
         private static readonly string LogDirectory =
-            Path.Combine(SolutionRoot, "TestLogs", "AttendanceLocationService");
+            Path.Combine(SolutionRoot, "TestLogs", "Attendance");
 
         private static readonly string LogFile =
             Path.Combine(LogDirectory, "LocationServiceTestResults.txt");
@@ -156,4 +156,3 @@ namespace HRMS_UnitTests.API.Attendance
         }
     }
 }
-*/

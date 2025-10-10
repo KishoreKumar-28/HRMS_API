@@ -18,14 +18,15 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly ILeaveEntitlementService _leaveEntitlementService;
         private readonly ILeaveTransactionService _leaveTransactionService;
         private readonly ILeaveEmailService _leaveEmailService;
-
-        public LeaveManagerService(HRMSDbContext context, IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService, ILeaveTransactionService leaveTransactionService, ILeaveEmailService leaveEmailService)
+        private readonly IMaritalDataService _maritalDataService;
+        public LeaveManagerService(HRMSDbContext context, IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService, ILeaveTransactionService leaveTransactionService, ILeaveEmailService leaveEmailService, IMaritalDataService maritalDataService)
         {
             _userManagementService = userManagementService;
             _leavePolicyService = leavePolicyService;
             _leaveEntitlementService = leaveEntitlementService;
             _leaveTransactionService = leaveTransactionService;
             _leaveEmailService = leaveEmailService;
+            _maritalDataService = maritalDataService;
         }
 
         public async Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest, int createdBy)
@@ -42,6 +43,10 @@ namespace HRMS_Application.Services.LeaveManagement
             // 1. Fetch employee details using employeeId.
             var employee = await _userManagementService.GetUserListAsync(userId: creditLeaveRequest.EmpId);
             var employeeDetails = employee.FirstOrDefault() ?? throw new Exception("Employee not found");
+
+            // Get Employee Marital Status from MaritalDataService
+            var maritalStatus = await _maritalDataService.GetMaritalDataListAsync(userId: employeeDetails.UserId);
+            var maritalData = maritalStatus?.FirstOrDefault() ?? new();
 
             if (!(employeeDetails.IsActive ?? false))
             {
@@ -75,6 +80,39 @@ namespace HRMS_Application.Services.LeaveManagement
                 {
                     continue;
                 }
+
+                // Filter Gender and Marital Status and employee type and leave type wide policies according to the employee details
+                var filteredPolicy = policy;
+
+                // Skip if the policy has gender restrictions and doesn't match the employee's gender
+                if (!string.IsNullOrEmpty(policy.Gender) && policy.Gender != employeeDetails.Gender)
+                {
+                    continue;
+                }
+
+                // Skip if the policy has marital status restrictions and doesn't match the employee's marital status
+                if (!string.IsNullOrEmpty(policy.MaritalStatus) && policy.MaritalStatus != maritalData.MaritalStatus)
+                {
+                    continue;
+                }
+
+                // Skip if the policy is for a different employee type
+                if (policy.EmpTypeId != employeeDetails.EmpTypeId.Value)
+                {
+                    continue;
+                }
+
+                // Skip if this leave type already has an active entitlement for the current year
+                var existingEntitlement = existingEntitlements?.FirstOrDefault(e =>
+                    e.LeaveTypeId == policy.LeaveTypeId &&
+                    e.Year == DateTime.UtcNow.Year &&
+                    e.IsActive);
+
+                if (existingEntitlement != null)
+                {
+                    continue;
+                }
+
 
                 // EXPIRY policies implementation.
                 DateTime? leaveExpiresOn = null;
@@ -236,25 +274,31 @@ namespace HRMS_Application.Services.LeaveManagement
             if (leavePolicy == null || leavePolicy.YearlyLeaveLimit <= 0)
                 return LeaveValidationResult.Invalid("Leave type not applicable.");
 
-            // 4. Verify the employee has sufficient leave balance for the requested leave type.
-            IEnumerable<LeaveEntitlementDto>? leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId, leaveTypeId: leaveTypeId);
-            LeaveEntitlementDto? leaveEntitlement = leaveEntitlements?.FirstOrDefault(le => le.LeaveTypeId == leaveTypeId && le.Year == DateTime.UtcNow.Year) ?? new();
-            var totalAllocated = leaveEntitlement.TotalAllocated;
-            var totalUsed = leaveEntitlement.TotalUsed;
+            // 4. Check if the leave entitlement is expiredOn or not active
+            IEnumerable<LeaveEntitlementDto>? leaveEntitlementsForType = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId, leaveTypeId: leaveTypeId);
+            LeaveEntitlementDto? leaveEntitlementForType = leaveEntitlementsForType?.FirstOrDefault(le => le.LeaveTypeId == leaveTypeId && le.Year == DateTime.UtcNow.Year);
+            
+            if (leaveEntitlementForType == null || (leaveEntitlementForType.ExpiresOn.HasValue && leaveEntitlementForType.ExpiresOn.Value < DateTime.UtcNow) || !leaveEntitlementForType.IsActive)
+                return LeaveValidationResult.Invalid("Leave entitlement is expired or inactive.");
+
+            // 5. Verify the employee has sufficient leave balance for the requested leave type.
+            var totalAllocated = leaveEntitlementForType.TotalAllocated;
+            var totalUsed = leaveEntitlementForType.TotalUsed;
             var availableBalance = totalAllocated - totalUsed;
             if (availableBalance < requestedDays)
                 return LeaveValidationResult.Invalid("Insufficient leave balance.");
 
-            // 5. Ensure the leave dates do not overlap with existing approved leaves.
+            // 6. Ensure the leave dates do not overlap with any existing leaves.
             IEnumerable<LeaveTransactionDto>? existingLeaves = await _leaveTransactionService.GetLeaveTransactionsByEmployeeIdAsync(empId);
             bool hasOverlap = existingLeaves.Any(leave =>
-            {
+            {           
                 DateTime leaveStart = leave.FromDate.ToDateTime(TimeOnly.MinValue);
                 DateTime leaveEnd = leave.ToDate.ToDateTime(TimeOnly.MinValue);
-                return (startDateTime <= leaveEnd) && (endDateTime >= leaveStart) && leave.LeaveStatus == LeaveStatusConstants.Approved;
+                return (startDateTime <= leaveEnd) && (endDateTime >= leaveStart) && 
+                      (leave.LeaveStatus == LeaveStatusConstants.Approved || leave.LeaveStatus == LeaveStatusConstants.Pending);
             });
             if (hasOverlap)
-                return LeaveValidationResult.Invalid("Leave dates overlap with existing approved leaves.");
+                return LeaveValidationResult.Invalid("Leave dates overlap with existing leave requests.");
 
             // All checks passed
             return LeaveValidationResult.Valid();
@@ -355,10 +399,23 @@ namespace HRMS_Application.Services.LeaveManagement
                 leaveTransaction.LeaveStatus = LeaveStatusConstants.Cancelled;
                 leaveTransaction.StatusChangedBy = cancelledBy;
                 await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+
+                // CancelLeave should restore used leave
+                var leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(leaveTransaction.EmpId, leaveTypeId: leaveTransaction.LeaveTypeId);
+                var entitlement = leaveEntitlements.FirstOrDefault(le => le.Year == DateTime.UtcNow.Year && le.LeaveTypeId == leaveTransaction.LeaveTypeId);
+                if (entitlement == null)
+                {
+                    return false; 
+                }
+                else
+                {
+                    entitlement.TotalUsed -= leaveTransaction.NumberOfDays;
+                    await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
+                }
+
                 return true;
             }
 
-            // TODO: 3. Notify the employee about the leave cancellation.
             return false;
         }
 

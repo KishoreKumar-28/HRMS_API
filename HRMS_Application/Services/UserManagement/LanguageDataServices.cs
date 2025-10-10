@@ -174,9 +174,12 @@ namespace HRMS_Application.Services.UserManagement
             var entity = await _languageDataRepo.GetByIdAsync(dto.LanguageDataId, ct);
             if (entity == null) throw new KeyNotFoundException($"Language record {dto.LanguageDataId} not found.");
 
-            if (await _languageDataRepo.ExistsAsync(entity.UserId, dto.LanguageId, ct))
+            if(entity.LanguageId != dto.LanguageId)
             {
-                throw new InvalidOperationException("Language data for this language already exists for the user.");
+                if (await _languageDataRepo.ExistsAsync(dto.UserId, dto.LanguageId, ct))
+                {
+                    throw new InvalidOperationException("Language data for this language already exists for the user.");
+                }
             }
 
             // var oldSnapshot = JsonSerializer.Serialize(entity);

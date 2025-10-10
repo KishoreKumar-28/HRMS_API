@@ -21,6 +21,10 @@ public partial class Status
 
     public virtual ICollection<CandidateScreening> CandidateScreenings { get; set; } = new List<CandidateScreening>();
 
+    public virtual ICollection<CertificateReimbursement> CertificateReimbursementFinanceStatuses { get; set; } = new List<CertificateReimbursement>();
+
+    public virtual ICollection<CertificateReimbursement> CertificateReimbursementStatuses { get; set; } = new List<CertificateReimbursement>();
+
     public virtual ICollection<CertificationCourse> CertificationCourses { get; set; } = new List<CertificationCourse>();
 
     public virtual ICollection<CoreSkill> CoreSkills { get; set; } = new List<CoreSkill>();

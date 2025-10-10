@@ -160,11 +160,33 @@ namespace HRMS_Application.Services.UserManagement
 
         public async Task<bool> UpdateEmployeeFamilyAsync(EmployeeFamilyUpdateDto dto, int userId, CancellationToken ct = default)
         {
+            // 1️⃣ Fetch existing entity
             var entity = await _repo.GetByIdAsync(dto.FamilyId, ct);
-            if (entity == null) throw new KeyNotFoundException($"Family record {dto.FamilyId} not found.");
+            if (entity == null)
+                throw new KeyNotFoundException($"Family record {dto.FamilyId} not found.");
 
-            var oldSnapshot = entity;
+            // Take a snapshot of the entity for audit logging
+            var oldSnapshot = new EmployeeFamily
+            {
+                FamilyId = entity.FamilyId,
+                MemberName = entity.MemberName,
+                Relationship = entity.Relationship,
+                DateOfBirth = entity.DateOfBirth,
+                Occupation = entity.Occupation,
+                IncomePerAnnum = entity.IncomePerAnnum,
+                NomineeForPf = entity.NomineeForPf,
+                PfsharePercentage = entity.PfsharePercentage,
+                NomineeForGratuity = entity.NomineeForGratuity,
+                GratuitySharePercentage = entity.GratuitySharePercentage,
+                StatusId = entity.StatusId,
+                ReasonId = entity.ReasonId,
+                EditedBy = entity.EditedBy,
+                EditedAt = entity.EditedAt
+            };
 
+            
+           
+           
             entity.MemberName = dto.MemberName;
             entity.Relationship = dto.Relationship;
             entity.DateOfBirth = dto.DateOfBirth;
@@ -176,22 +198,44 @@ namespace HRMS_Application.Services.UserManagement
             entity.GratuitySharePercentage = dto.GratuitySharePercentage;
             entity.EditedBy = userId;
             entity.EditedAt = DateTime.UtcNow;
+           
 
+            // 4️⃣ Save updated entity first
             await _repo.UpdateAsync(entity, ct);
+
+            // 5️⃣ Log audit entry (serialize safely without cycles)
             var reasonId = await _auditRepository.AddAsync(
                 nameof(EmployeeFamily),
                 entity.FamilyId.ToString(),
-                oldSnapshot,
-                entity,
-               dto.ReasonToEdit ?? "Employee Family Details Updated",   
+                oldSnapshot,  // safe snapshot without navigation cycles
+                new
+                {
+                    entity.FamilyId,
+                    entity.MemberName,
+                    entity.Relationship,
+                    entity.DateOfBirth,
+                    entity.Occupation,
+                    entity.IncomePerAnnum,
+                    entity.NomineeForPf,
+                    entity.PfsharePercentage,
+                    entity.NomineeForGratuity,
+                    entity.GratuitySharePercentage,
+                    entity.StatusId,
+                    entity.ReasonId,
+                    entity.EditedBy,
+                    entity.EditedAt
+                },
+                dto.ReasonToEdit ?? "Employee Family Details Updated",
                 userId
             );
 
+            // 6️⃣ Update ReasonId after logging
             entity.ReasonId = reasonId;
             await _repo.UpdateAsync(entity, ct);
 
             return true;
         }
+
 
         public async Task<bool> DeleteEmployeeFamilyAsync(int familyId, int deletedBy, string reasonText, CancellationToken ct = default)
         {

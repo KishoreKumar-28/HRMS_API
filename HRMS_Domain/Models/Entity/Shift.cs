@@ -41,7 +41,11 @@ public partial class Shift
 
     public int ShiftTypeId { get; set; }
 
+    public Guid? CompanyId { get; set; }
+
     public virtual ICollection<AssignShift> AssignShifts { get; set; } = new List<AssignShift>();
+
+    public virtual Company? Company { get; set; }
 
     public virtual User CreatedByNavigation { get; set; } = null!;
 

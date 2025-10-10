@@ -29,6 +29,8 @@ public partial class Branch
 
     public virtual ICollection<BranchAddress> BranchAddresses { get; set; } = new List<BranchAddress>();
 
+    public virtual ICollection<CertificateReimbursement> CertificateReimbursements { get; set; } = new List<CertificateReimbursement>();
+
     public virtual Company Company { get; set; } = null!;
 
     public virtual User? CreatedByNavigation { get; set; }

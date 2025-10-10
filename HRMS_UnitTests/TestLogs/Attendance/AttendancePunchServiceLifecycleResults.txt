@@ -1,0 +1,96 @@
+[2025-10-10 10:14:57] STEP: CHECK-IN
+STATUS: ✅ PASS
+DATA: {
+  "Punch": {
+    "PunchId": 105,
+    "UserId": 35,
+    "PunchDateTime": "2025-10-10T04:44:44.2601752Z",
+    "PunchTypeCode": "CHECK_IN",
+    "PunchModeCode": "WEB_PORTAL"
+  },
+  "Summary": {
+    "AttendanceDate": "2025-10-10",
+    "CheckInTime": "2025-10-10T04:44:44.260175Z",
+    "CheckOutTime": null,
+    "TotalHours": null,
+    "WorkingHours": null,
+    "BreakHours": 0,
+    "AttendanceStatusId": 2
+  }
+}
+--------------------------------------------------
+[2025-10-10 10:14:57] STEP: BREAK-OUT
+STATUS: ✅ PASS
+DATA: {
+  "Punch": {
+    "PunchId": 106,
+    "UserId": 35,
+    "PunchDateTime": "2025-10-10T04:44:57.4279767Z",
+    "PunchTypeCode": "BREAK_OUT",
+    "PunchModeCode": "WEB_PORTAL"
+  },
+  "Summary": {
+    "AttendanceDate": "2025-10-10",
+    "CheckInTime": "2025-10-10T04:44:44.260175Z",
+    "CheckOutTime": null,
+    "TotalHours": null,
+    "WorkingHours": null,
+    "BreakHours": 0,
+    "AttendanceStatusId": 2
+  }
+}
+--------------------------------------------------
+[2025-10-10 10:14:58] STEP: BREAK-IN
+STATUS: ✅ PASS
+DATA: {
+  "Punch": {
+    "PunchId": 107,
+    "UserId": 35,
+    "PunchDateTime": "2025-10-10T04:44:57.8463738Z",
+    "PunchTypeCode": "BREAK_IN",
+    "PunchModeCode": "WEB_PORTAL"
+  },
+  "Summary": {
+    "AttendanceDate": "2025-10-10",
+    "CheckInTime": "2025-10-10T04:44:44.260175Z",
+    "CheckOutTime": null,
+    "TotalHours": null,
+    "WorkingHours": null,
+    "BreakHours": 0.00,
+    "AttendanceStatusId": 2
+  }
+}
+--------------------------------------------------
+[2025-10-10 10:14:58] STEP: CHECK-OUT
+STATUS: ✅ PASS
+DATA: {
+  "Punch": {
+    "PunchId": 108,
+    "UserId": 35,
+    "PunchDateTime": "2025-10-10T04:44:58.3779903Z",
+    "PunchTypeCode": "CHECK_OUT",
+    "PunchModeCode": "WEB_PORTAL"
+  },
+  "Summary": {
+    "AttendanceDate": "2025-10-10",
+    "CheckInTime": "2025-10-10T04:44:44.260175Z",
+    "CheckOutTime": "2025-10-10T04:44:58.37799Z",
+    "TotalHours": 0.00,
+    "WorkingHours": 0.00,
+    "BreakHours": 0.00,
+    "AttendanceStatusId": 2
+  }
+}
+--------------------------------------------------
+[2025-10-10 10:14:58] STEP: SUMMARY
+STATUS: ✅ PASS
+DATA: {
+  "AttendanceDate": "2025-10-10",
+  "CheckInTime": "2025-10-10T04:44:44.260175Z",
+  "CheckOutTime": "2025-10-10T04:44:58.37799Z",
+  "TotalHours": 0.00,
+  "WorkingHours": 0.00,
+  "BreakHours": 0.00,
+  "AttendanceStatusId": 2
+}
+--------------------------------------------------
