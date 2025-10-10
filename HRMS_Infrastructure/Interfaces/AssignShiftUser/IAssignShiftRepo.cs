@@ -9,13 +9,17 @@ namespace HRMS_Infrastructure.Interfaces.AssignShiftUser
         Task UpdateAssignShift(AssignShift entity, CancellationToken cancellationToken = default);
 
         Task<AssignShift?> GetAssignShiftById(int assignShiftId, CancellationToken cancellationToken = default);
-
         Task<(IEnumerable<AssignShiftResponseDto> Data, int TotalCount)> GetAssignShiftsAsync(
-        int? assignShiftId = null,
-        string? searchTerm = null,
-        int pageNumber = 1,
-        int pageSize = 10,
-        CancellationToken cancellationToken = default);
+            int? assignShiftId = null,
+            string? searchTerm = null,
+            int? employeeId = null,                  
+            DateTime? fromDate = null,
+            DateTime? toDate = null,
+            int pageNumber = 1,
+            int pageSize = 10,
+            CancellationToken cancellationToken = default);
+
+
 
         Task DeleteAssignShift(AssignShift entity, CancellationToken cancellationToken = default);
 
