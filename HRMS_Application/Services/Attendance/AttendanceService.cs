@@ -1,6 +1,7 @@
 ﻿using HRMS_Application.Interfaces.Attendance;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Attendance;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.Attendance;
@@ -33,10 +34,8 @@ namespace HRMS_Application.Services.Attendance
             var qry = await _repo.QueryDailyAttendanceAsync(ct);
             int currentUserId = me.UserIdInt();
 
-            // ✅ Permission-based filtering
             if (canViewAll)
             {
-                // HR can see all employees under their company and branch
                 qry = qry.Where(a => a.User.CompanyId == me.CompanyId() && a.User.BranchId == me.BranchId());
             }
             else if (canViewOwn)
@@ -48,7 +47,6 @@ namespace HRMS_Application.Services.Attendance
                 throw new UnauthorizedAccessException("You do not have permission to view attendance.");
             }
 
-            // ✅ Only apply userId filter if explicitly provided
             int? userId = req.UserId;
 
             if (req.FromDate == null || req.ToDate == null)
@@ -68,13 +66,12 @@ namespace HRMS_Application.Services.Attendance
 
             if (canViewAll && !userId.HasValue)
             {
-                var userIds = await qry.Select(a => a.UserId).Distinct().ToListAsync(ct);
+                var users = await _repo.GetUsersByCompanyBranchAsync(me.CompanyId(), (short)me.BranchId(), ct);
 
-                foreach (var uid in userIds)
-                {
-                    await BuildAttendanceForUserAsync(uid, req, effectiveTo, ct, days);
-                }
+                var tasks = users.Select(u => BuildAttendanceForUserAsync(u.UserId, req, effectiveTo, ct, days));
+                await Task.WhenAll(tasks);
             }
+
             else
             {
                 await BuildAttendanceForUserAsync(userId ?? currentUserId, req, effectiveTo, ct, days);
@@ -207,16 +204,19 @@ namespace HRMS_Application.Services.Attendance
                 .ToListAsync(ct);
 
             var summaries = new List<AttendanceSummaryDto>();
-            var users = grouped.GroupBy(x => new { x.UserId, x.User.UserName, x.User.EmployeeCode });
 
-            foreach (var userGroup in users)
+            var usersInBranch = await _repo.GetUsersByCompanyBranchAsync(me.CompanyId(), (short)me.BranchId(), ct);
+
+            var groupedByUser = grouped.GroupBy(x => x.UserId).ToDictionary(g => g.Key, g => g.ToList());
+
+            foreach (var user in usersInBranch)
             {
-                int userId = userGroup.Key.UserId;
+                int userId = user.UserId;
+                var attendances = groupedByUser.ContainsKey(userId) ? groupedByUser[userId] : new List<DailyAttendance>();
 
                 var shifts = await _repo.GetAssignedShiftsAsync(userId, start, effectiveEnd, ct);
                 var holidays = await _repo.GetHolidaysAsync(userId, start, effectiveEnd, ct);
                 var leaves = await _repo.GetLeavesAsync(userId, start, effectiveEnd, ct);
-                var attendances = userGroup.ToList();
 
                 int totalDays = 0, presentDays = 0, absentDays = 0, leaveDays = 0,
                     halfDays = 0, holidayDays = 0, weekOffDays = 0;
@@ -250,10 +250,10 @@ namespace HRMS_Application.Services.Attendance
                         absentDays++;
                 }
 
-                var summary = new AttendanceSummaryDto(
+                summaries.Add(new AttendanceSummaryDto(
                     userId,
-                    userGroup.Key.UserName,
-                    userGroup.Key.EmployeeCode ?? "N/A",
+                    user.UserName ?? "N/A",
+                    user.EmployeeCode ?? "N/A",
                     totalDays,
                     presentDays,
                     absentDays,
@@ -261,9 +261,7 @@ namespace HRMS_Application.Services.Attendance
                     halfDays,
                     holidayDays,
                     weekOffDays
-                );
-
-                summaries.Add(summary);
+                ));
             }
 
             return summaries.OrderBy(x => x.EmployeeCode).ToList();

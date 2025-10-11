@@ -91,6 +91,13 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .Select(u => new UserBasicDto(u.UserId, u.UserName, u.EmployeeCode))
                 .FirstOrDefaultAsync(ct);
         }
+        public async Task<List<UserBasicDto>> GetUsersByCompanyBranchAsync(Guid companyId, short branchId, CancellationToken ct)
+        {
+            return await _db.Users
+                .Where(u => u.CompanyId == companyId && u.BranchId == branchId && u.IsActive == true)
+                .Select(u => new UserBasicDto (u.UserId, u.UserName, u.EmployeeCode))
+                .ToListAsync(ct);
+        }
 
     }
 }
