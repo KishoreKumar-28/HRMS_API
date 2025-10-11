@@ -18,7 +18,12 @@ namespace HRMS_Infrastructure.Repository.Masters
             _auditRepository = auditRepository;
             _context = context;
         }
-        public async Task<IEnumerable<Role>> GetRolesAsync(short? id, string? name, Guid companyId, CancellationToken ct = default)
+        public async Task<IEnumerable<Role>> GetRolesAsync(
+       short? id,
+       string? name,
+       Guid companyId,
+       string? sortOrder = "asc",
+       CancellationToken ct = default)
         {
             var query = _context.Roles
                 .Where(r => r.IsActive && r.CompanyId == companyId)
@@ -28,13 +33,16 @@ namespace HRMS_Infrastructure.Repository.Masters
                 query = query.Where(r => r.RoleId == id.Value);
 
             if (!string.IsNullOrWhiteSpace(name))
-                query = query.Where(r => r.RoleName==name);
-            query = query.OrderByDescending(r => r.CreatedAt);
+                query = query.Where(r => r.RoleName != null &&
+                                         r.RoleName.Contains(name, StringComparison.OrdinalIgnoreCase));
+
+          
+            query = sortOrder?.ToLower() == "desc"
+                ? query.OrderByDescending(r => r.RoleName)
+                : query.OrderBy(r => r.RoleName);
 
             return await query.ToListAsync(ct);
         }
-
-
         public async Task<Role?> GetRoleByIdAsync(short id, CancellationToken ct = default)
         {
             return await _context.Roles.FindAsync(new object[] { id }, ct);
@@ -60,7 +68,20 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.Roles.Update(role);
             await _context.SaveChangesAsync(ct);
         }
-        public async Task<IEnumerable<Country>> GetCountriesAsync(short? id, string? name, CancellationToken ct = default)
+        public async Task<bool> IsRoleInUseAsync(short roleId, CancellationToken ct = default)
+        {
+            
+            var inUse = await _context.Users.AnyAsync(u => u.RoleId == roleId, ct);
+
+           
+
+            return inUse;
+        }
+        public async Task<IEnumerable<Country>> GetCountriesAsync(
+     short? id,
+     string? name,
+     string? sortOrder = "asc",  // new parameter
+     CancellationToken ct = default)
         {
             var query = _context.Countries.Where(c => c.IsActive).AsQueryable();
 
@@ -69,10 +90,15 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             if (!string.IsNullOrWhiteSpace(name))
                 query = query.Where(c => c.CountryName.Contains(name));
-            query = query.OrderByDescending(c => c.CreatedAt);
+
+           
+            query = sortOrder?.ToLower() == "desc"
+                ? query.OrderByDescending(c => c.CountryName)
+                : query.OrderBy(c => c.CountryName); // default ascending
 
             return await query.ToListAsync(ct);
         }
+
 
         public async Task<Country?> GetCountryByIdAsync(short id, CancellationToken ct = default)
         {
@@ -97,34 +123,46 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.Countries.Update(country);
             await _context.SaveChangesAsync(ct);
         }
-
-
-        public async Task<IEnumerable<State>> GetStatesAsync(short? id, string? name, short? countryId, CancellationToken ct = default)
+        public async Task<bool> IsCountryInUseAsync(short countryId, CancellationToken ct = default)
         {
-            // Start with base query (only active states)
+            // Check if country is used in either States or ContactAddresses
+            bool isUsed = await _context.States.AnyAsync(s => s.CountryId == countryId && s.IsActive == true, ct)
+                           || await _context.ContactAddresses.AnyAsync(a => a.CountryId == countryId && a.IsActive == true, ct);
+
+            return isUsed;
+        }
+
+
+
+        public async Task<IEnumerable<State>> GetStatesAsync(
+      short? id,
+      string? name,
+      short? countryId,
+      string? sortOrder = "asc",
+      CancellationToken ct = default)
+        {
             var query = _context.States
-                .Include(s => s.Country) // Include related country for DTO mapping
+                .Include(s => s.Country)
                 .Where(s => s.IsActive)
                 .AsQueryable();
 
-            // Filter by StateId
             if (id.HasValue)
                 query = query.Where(s => s.StateId == id.Value);
 
-            // Filter by StateName
             if (!string.IsNullOrWhiteSpace(name))
                 query = query.Where(s => s.StateName.Contains(name));
 
-            // Filter by CountryId
             if (countryId.HasValue && countryId > 0)
                 query = query.Where(s => s.CountryId == countryId.Value);
 
-            // Sort results
-            query = query.OrderByDescending(s => s.CreatedAt);
+            // Dynamic sorting by StateName
+            query = sortOrder?.ToLower() == "desc"
+                ? query.OrderByDescending(s => s.StateName)
+                : query.OrderBy(s => s.StateName); // default ascending
 
-            // Execute query
             return await query.ToListAsync(ct);
         }
+
 
         public async Task<State?> GetStateByIdAsync(short id, CancellationToken ct = default)
         {
@@ -150,25 +188,43 @@ namespace HRMS_Infrastructure.Repository.Masters
             await _context.SaveChangesAsync(ct);
         }
 
+        public async Task<bool> IsStateInUseAsync(short stateId, CancellationToken ct = default)
+        {
+            // Check if state is referenced in either Cities or ContactAddresses
+            bool isUsed = await _context.Cities.AnyAsync(c => c.StateId == stateId && c.IsActive==true, ct)
+                          || await _context.ContactAddresses.AnyAsync(a => a.StateId == stateId && a.IsActive==true, ct);
 
-        public async Task<IEnumerable<City>> GetCitiesAsync(short? stateId, string? name, CancellationToken ct = default)
-{
-    var query = _context.Cities
-                        .Include(c => c.State)
-                        .ThenInclude(s => s.Country) // Include Country
-                        .Where(c => c.IsActive)
-                        .AsQueryable();
+            return isUsed;
+        }
 
-    if (stateId.HasValue)
-        query = query.Where(c => c.StateId == stateId.Value);
+        public async Task<IEnumerable<City>> GetCitiesAsync(
+     short? stateId,
+     string? name,
+     string? sortOrder = null, // optional
+     CancellationToken ct = default)
+        {
+            var query = _context.Cities
+                                .Include(c => c.State)
+                                .ThenInclude(s => s.Country)
+                                .Where(c => c.IsActive)
+                                .AsQueryable();
 
-    if (!string.IsNullOrWhiteSpace(name))
-        query = query.Where(c => c.CityName.Contains(name));
+            if (stateId.HasValue)
+                query = query.Where(c => c.StateId == stateId.Value);
 
-    query = query.OrderByDescending(c => c.CreatedAt);
+            if (!string.IsNullOrWhiteSpace(name))
+                query = query.Where(c => c.CityName.Contains(name));
 
-    return await query.ToListAsync(ct);
-}
+            // Default to "asc" if null or invalid
+            bool descending = string.Equals(sortOrder, "desc", StringComparison.OrdinalIgnoreCase);
+            query = descending
+                ? query.OrderByDescending(c => c.CityName)
+                : query.OrderBy(c => c.CityName);
+
+            return await query.ToListAsync(ct);
+        }
+
+
 
 
 
@@ -195,19 +251,39 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.Cities.Update(city);
             await _context.SaveChangesAsync(ct);
         }
-
-
-
-        public async Task<IEnumerable<Department>> GetDepartmentsAsync(short? id, string? name, CancellationToken ct = default)
+        public async Task<bool> IsCityInUseAsync(short cityId, CancellationToken ct = default)
         {
-            var query = _context.Departments.Where(d => d.IsActive).AsQueryable();
+            // Check if city is referenced in ContactAddresses
+            return await _context.ContactAddresses.AnyAsync(a => a.CityId == cityId && a.IsActive==true, ct);
+        }
+
+
+
+        public async Task<IEnumerable<Department>> GetDepartmentsAsync(
+     short? id,
+     string? name,
+     string sortOrder = "asc",
+     CancellationToken ct = default)
+        {
+            if (_context.Departments == null)
+                throw new InvalidOperationException("Departments DbSet is not initialized.");
+
+            var query = _context.Departments
+                                .Where(d => d.IsActive)
+                                .AsQueryable();
 
             if (id.HasValue)
                 query = query.Where(d => d.DepartmentId == id.Value);
 
             if (!string.IsNullOrWhiteSpace(name))
-                query = query.Where(d => d.DepartmentName.Contains(name));
-            query = query.OrderByDescending(c => c.CreatedAt);
+                query = query.Where(d => d.DepartmentName != null &&
+                                         d.DepartmentName.Contains(name));
+
+            sortOrder = string.IsNullOrWhiteSpace(sortOrder) ? "asc" : sortOrder.ToLower();
+
+            query = sortOrder == "desc"
+                ? query.OrderByDescending(d => d.DepartmentName)
+                : query.OrderBy(d => d.DepartmentName);
 
             return await query.ToListAsync(ct);
         }
@@ -236,8 +312,16 @@ namespace HRMS_Infrastructure.Repository.Masters
             await _context.SaveChangesAsync(ct);
         }
 
+        public async Task<bool> IsDepartmentUsedInUsersAsync(short departmentId, CancellationToken ct = default)
+        {
+            return await _context.Users.AnyAsync(u => u.DepartmentId == departmentId && u.IsActive==true, ct);
+        }
 
-        public async Task<IEnumerable<Designation>> GetDesignationsAsync(short? id, string? name, CancellationToken ct = default)
+        public async Task<IEnumerable<Designation>> GetDesignationsAsync(
+    short? id,
+    string? name,
+    string? sortOrder = null,   // nullable
+    CancellationToken ct = default)
         {
             var query = _context.Designations.AsQueryable();
 
@@ -245,8 +329,13 @@ namespace HRMS_Infrastructure.Repository.Masters
                 query = query.Where(d => d.DesignationId == id.Value);
 
             if (!string.IsNullOrWhiteSpace(name))
-                query = query.Where(d => d.DesignationName.Contains(name));
-            query = query.OrderByDescending(c => c.CreatedAt);
+                query = query.Where(d => d.DesignationName != null &&
+                                         d.DesignationName==name);
+
+            // Default to ascending if null or invalid
+            bool descending = string.Equals(sortOrder, "desc", StringComparison.OrdinalIgnoreCase);
+            query = descending ? query.OrderByDescending(d => d.DesignationName)
+                               : query.OrderBy(d => d.DesignationName);
 
             return await query.ToListAsync(ct);
         }
@@ -275,21 +364,37 @@ namespace HRMS_Infrastructure.Repository.Masters
             await _context.SaveChangesAsync(ct);
         }
 
-
-
-        public async Task<IEnumerable<Language>> GetLanguagesAsync(short? id, string? name, CancellationToken ct = default)
+        public async Task<bool> IsDesignationUsedAsync(short designationId, CancellationToken ct = default)
         {
-            var query = _context.Set<Language>().Where(l => l.IsActive).AsQueryable();
+            return await _context.Users.AnyAsync(u => u.DesignationId == designationId && u.IsActive==true, ct);
+        }
+
+
+        public async Task<IEnumerable<Language>> GetLanguagesAsync(
+     short? id,
+     string? name,
+     string? sortOrder = "asc", // nullable, default ascending
+     CancellationToken ct = default)
+        {
+            var query = _context.Set<Language>()
+                                .Where(l => l.IsActive)
+                                .AsQueryable();
 
             if (id.HasValue)
                 query = query.Where(l => l.LanguageId == id.Value);
 
             if (!string.IsNullOrWhiteSpace(name))
-                query = query.Where(l => l.LanguageName.Contains(name));
-            query = query.OrderByDescending(c => c.CreatedAt);
+                query = query.Where(l => l.LanguageName != null &&
+                                         l.LanguageName.Contains(name));
+
+            // Apply sorting by LanguageName
+            query = sortOrder?.ToLower() == "desc"
+                ? query.OrderByDescending(l => l.LanguageName)
+                : query.OrderBy(l => l.LanguageName);
 
             return await query.ToListAsync(ct);
         }
+
 
         public async Task<Language?> GetLanguageByIdAsync(short id, CancellationToken ct = default)
         {
@@ -315,21 +420,37 @@ namespace HRMS_Infrastructure.Repository.Masters
             await _context.SaveChangesAsync(ct);
         }
 
-
-
-        public async Task<IEnumerable<Team>> GetTeamsAsync(short? id, string? name, CancellationToken ct = default)
+        public async Task<bool> IsLanguageReferencedAsync(short languageId, CancellationToken ct = default)
         {
-            var query = _context.Set<Team>().Where(t => t.IsActive).AsQueryable();
+            return await _context.LanguageData
+                .AnyAsync(ld => ld.LanguageId == languageId && ld.IsActive==true, ct);
+        }
+
+
+        public async Task<IEnumerable<Team>> GetTeamsAsync(
+     short? id,
+     string? name,
+     string? sortOrder = "asc",   // nullable, default ascending
+     CancellationToken ct = default)
+        {
+            var query = _context.Set<Team>()
+                                .Where(t => t.IsActive)
+                                .AsQueryable();
 
             if (id.HasValue)
                 query = query.Where(t => t.TeamId == id.Value);
 
             if (!string.IsNullOrWhiteSpace(name))
-                query = query.Where(t => t.TeamName.Contains(name));
-            query = query.OrderByDescending(c => c.CreatedAt);
+                query = query.Where(t => t.TeamName != null && t.TeamName.Contains(name));
+
+            // Apply sorting by TeamName
+            query = sortOrder?.ToLower() == "desc"
+                ? query.OrderByDescending(t => t.TeamName)
+                : query.OrderBy(t => t.TeamName);
 
             return await query.ToListAsync(ct);
         }
+
 
         public async Task<Team?> GetTeamByIdAsync(short id, CancellationToken ct = default)
         {
@@ -355,7 +476,12 @@ namespace HRMS_Infrastructure.Repository.Masters
             await _context.SaveChangesAsync(ct);
         }
 
-       
+        public async Task<bool> IsTeamReferencedAsync(short teamId, CancellationToken ct = default)
+        {
+            return await _context.Users
+                .AnyAsync(u => u.TeamId == teamId && u.IsActive==true, ct);
+        }
+
 
         public async Task<Shift?> GetShiftByIdAsync(short shiftId, CancellationToken ct = default)
         {
@@ -369,13 +495,14 @@ namespace HRMS_Infrastructure.Repository.Masters
             return shift;
         }
         public async Task<IEnumerable<Shift>> GetShiftsAsync(
-     int? shiftId,
-     string? Name,
-     Guid companyId,
-     CancellationToken ct = default)
+      int? shiftId,
+      string? Name,
+      Guid companyId,
+      string? sortOrder = "asc", // nullable, default ascending
+      CancellationToken ct = default)
         {
             var query = _context.Shifts
-                .Include(s => s.ShiftType) // Include to fetch ShiftTypeName
+                .Include(s => s.ShiftType)
                 .Include(s => s.CreatedByNavigation)
                 .Include(s => s.EditedByNavigation)
                 .AsQueryable();
@@ -386,12 +513,17 @@ namespace HRMS_Infrastructure.Repository.Masters
             if (shiftId.HasValue)
                 query = query.Where(s => s.ShiftId == shiftId.Value);
 
-            // Case-insensitive search by ShiftName (partial match)
             if (!string.IsNullOrWhiteSpace(Name))
                 query = query.Where(s => EF.Functions.ILike(s.ShiftName, $"%{Name.Trim()}%"));
 
+            // Apply sorting
+            query = sortOrder?.ToLower() == "desc"
+                ? query.OrderByDescending(s => s.ShiftName)
+                : query.OrderBy(s => s.ShiftName); // default ascending
+
             return await query.ToListAsync(ct);
         }
+
 
 
         public async Task UpdateShiftAsync(Shift shift, CancellationToken ct = default)
@@ -405,7 +537,17 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.Set<Shift>().Update(shift);
             await _context.SaveChangesAsync(ct);
         }
-        public async Task<IEnumerable<AchievementType>> GetAchievementTypesAsync(int? id = null, string? typeName = null, CancellationToken ct = default)
+        public async Task<bool> IsShiftReferencedAsync(short shiftId, CancellationToken ct = default)
+        {
+            return await _context.AssignShifts
+                .AnyAsync(a => a.ShiftId == shiftId && a.IsActive==true, ct);
+        }
+
+        public async Task<IEnumerable<AchievementType>> GetAchievementTypesAsync(
+     int? id = null,
+     string? typeName = null,
+     string? sortOrder = "asc",
+     CancellationToken ct = default)
         {
             var query = _context.Set<AchievementType>().AsQueryable();
 
@@ -416,10 +558,15 @@ namespace HRMS_Infrastructure.Repository.Masters
                 query = query.Where(a => a.TypeName.ToLower().Contains(typeName.ToLower()));
 
             query = query.Where(a => a.IsActive);
-            query = query.OrderByDescending(c => c.CreatedAt);
+
+            // ✅ Apply sorting
+            query = sortOrder?.ToLower() == "desc"
+                ? query.OrderByDescending(a => a.TypeName)
+                : query.OrderBy(a => a.TypeName);
 
             return await query.ToListAsync(ct);
         }
+
 
         public async Task<AchievementType?> GetByIdAsync(int id, CancellationToken ct = default)
         {
@@ -443,6 +590,11 @@ namespace HRMS_Infrastructure.Repository.Masters
         {
             _context.Set<AchievementType>().Update(entity);
             await _context.SaveChangesAsync(ct);
+        }
+        public async Task<bool> IsAchievementTypeInUseAsync(int achievementTypeId, CancellationToken ct = default)
+        {
+            return await _context.EmployeeAchievements
+                .AnyAsync(a => a.AchievementTypeId == achievementTypeId && a.IsActive==true, ct);
         }
 
         public async Task<IEnumerable<Menu>> GetMenusAsync(int? id = null, CancellationToken ct = default)
@@ -553,19 +705,32 @@ namespace HRMS_Infrastructure.Repository.Masters
         {
             return await _context.Set<MasterMetum>().FindAsync(new object[] { id }, ct);
         }
-
-        public async Task<IEnumerable<MasterMetum>> GetMasterMetaAsync(short? id = null, string? name = null, CancellationToken ct = default)
+        public async Task<IEnumerable<MasterMetum>> GetMasterMetaAsync(
+      short? id = null,
+      string? name = null,
+      string? sortOrder = "asc",
+      CancellationToken ct = default)
         {
             var query = _context.Set<MasterMetum>().AsQueryable();
-            if (id.HasValue) query = query.Where(m => m.MasterId == id.Value);
-            if (!string.IsNullOrWhiteSpace(name)) query = query.Where(m => m.MasterName.Contains(name));
-            query = query.OrderByDescending(c => c.CreatedAt);
+
+            if (id.HasValue)
+                query = query.Where(m => m.MasterId == id.Value);
+
+            if (!string.IsNullOrWhiteSpace(name))
+                query = query.Where(m => m.MasterName.Contains(name));
+
+           
+            query = sortOrder?.ToLower() == "desc"
+                ? query.OrderByDescending(c => c.MasterName)
+                : query.OrderBy(c => c.MasterName);
+
             return await query.ToListAsync(ct);
         }
-
-
-
-        public async Task<IEnumerable<ShiftType>> GetShiftTypesAsync(int? id, string? name, CancellationToken ct = default)
+        public async Task<IEnumerable<ShiftType>> GetShiftTypesAsync(
+      int? id,
+      string? name,
+      string? sortOrder = "asc",  // new optional parameter
+      CancellationToken ct = default)
         {
             var query = _context.Set<ShiftType>().Where(s => s.IsActive).AsQueryable();
 
@@ -574,10 +739,15 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             if (!string.IsNullOrWhiteSpace(name))
                 query = query.Where(s => s.ShiftTypeName.Contains(name));
-            query = query.OrderByDescending(c => c.CreatedAt);
+
+            
+            query = sortOrder?.ToLower() == "desc"
+                ? query.OrderByDescending(s => s.CreatedAt)
+                : query.OrderBy(s => s.CreatedAt);
 
             return await query.ToListAsync(ct);
         }
+
 
         public async Task<ShiftType?> GetByshiftIdAsync(int id, CancellationToken ct = default)
         {
@@ -600,6 +770,12 @@ namespace HRMS_Infrastructure.Repository.Masters
         {
             _context.Set<ShiftType>().Update(entity);
             await _context.SaveChangesAsync(ct);
+        }
+        public async Task<IEnumerable<Shift>> GetShiftsByShiftTypeIdAsync(int shiftTypeId, CancellationToken ct = default)
+        {
+            return await _context.Shifts
+                .Where(s => s.ShiftTypeId == shiftTypeId && s.IsActive)
+                .ToListAsync(ct);
         }
 
         public async Task<IEnumerable<ApproveCheckList>> GetApproveCheckListsAsync(
