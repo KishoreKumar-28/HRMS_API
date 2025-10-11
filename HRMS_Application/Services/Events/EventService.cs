@@ -191,7 +191,7 @@ namespace HRMS_Application.Services.Events
             });
         }
 
-        public async Task<List<WhatsNewDto>> GetWhatsNewAsync(Guid companyId, short branchId, CancellationToken ct = default)
+        public async Task<List<WhatsNewDto>> GetWhatsNewAsync(Guid companyId, short branchId, int loggedInUserId,  CancellationToken ct = default)
         {
             if (companyId == Guid.Empty)
                 throw new ArgumentException("CompanyId is required.");
@@ -204,11 +204,18 @@ namespace HRMS_Application.Services.Events
             if (entities == null || !entities.Any())
                 return new List<WhatsNewDto>();
 
-            return entities.Select(e => new WhatsNewDto
+            var filteredEntities = entities
+                .Where(e => e.UserId != loggedInUserId)
+                .ToList();
+
+
+            return filteredEntities.Select(e => new WhatsNewDto
             {
-                EventsOptionId = e.EventsOptionId,
+                EventsOptionId = e.EventsOptionId,                
                 TemplateId = e.TemplateId,
+                CompanyId = e.CompanyId.Value,
                 Section = e.Section,
+                UserId = e.UserId.Value,
                 UserName = e.UserName,
                 ProfileImage = e.ProfileImage,
                 Designation = e.Designation,
