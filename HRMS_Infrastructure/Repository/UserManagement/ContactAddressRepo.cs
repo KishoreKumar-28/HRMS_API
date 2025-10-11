@@ -80,12 +80,20 @@ public class ContactAddressRepo : IContactAddress
 
     public async Task SaveAsync(ContactAddress entity, CancellationToken ct = default)
     {
+        var pendingStatus = await _dbContext.Statuses
+               .FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct)
+               ?? throw new Exception("Pending status not found.");
+            entity.StatusId = pendingStatus.StatusId;
         await _dbContext.ContactAddresses.AddAsync(entity, ct);
         await _dbContext.SaveChangesAsync(ct);
     }
 
     public async Task UpdateAsync(ContactAddress entity, CancellationToken ct = default)
     {
+        var pendingStatus = await _dbContext.Statuses
+               .FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct)
+               ?? throw new Exception("Pending status not found.");
+        entity.StatusId = pendingStatus.StatusId;
         _dbContext.ContactAddresses.Update(entity);
         await _dbContext.SaveChangesAsync(ct);
     }

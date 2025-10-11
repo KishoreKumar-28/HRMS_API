@@ -35,24 +35,36 @@ namespace HRMS_API.Controllers.Masters
         /// </summary>
         [Authorize]
         [HttpGet("Roles")]
-       
         public async Task<ActionResult<PagedResult<RoleDto>>> GetRoles(
-        [FromQuery] short? id,
-        [FromQuery] string? name,
-        [FromQuery] int? pageNo,
-        [FromQuery] int? pageSize,
-        CancellationToken ct)
-            {
-            AppLogger.Info($"Fetching Roles. Id={id}, Name={name}, PageNo={pageNo}, PageSize={pageSize}");
+     [FromQuery] short? id,
+     [FromQuery] string? name,
+     [FromQuery] int? pageNo,
+     [FromQuery] int? pageSize,
+     [FromQuery] string? sortOrder,
+     [FromQuery] Guid? companyId,  // optional query param
+     CancellationToken ct)
+        {
+            AppLogger.Info($"Fetching Roles. Id={id}, Name={name}, PageNo={pageNo}, PageSize={pageSize}, SortOrder={sortOrder}, CompanyId={companyId}");
 
-            var companyIdClaim = User.FindFirst("companyid")?.Value;
-            if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
+            // Resolve companyId: use query param if provided, otherwise token
+            Guid resolvedCompanyId;
+            if (companyId.HasValue && companyId.Value != Guid.Empty)
             {
-                AppLogger.Warn("Invalid or missing Company ID in token.");
-                return Unauthorized("Invalid or missing Company ID in token.");
+                resolvedCompanyId = companyId.Value;
+                AppLogger.Info($"Using companyId from query: {resolvedCompanyId}");
+            }
+            else
+            {
+                var companyIdClaim = User.FindFirst("companyid")?.Value;
+                if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out resolvedCompanyId))
+                {
+                    AppLogger.Warn("Invalid or missing Company ID in token.");
+                    return Unauthorized("Invalid or missing Company ID in token.");
+                }
+                AppLogger.Info($"Using companyId from token: {resolvedCompanyId}");
             }
 
-            var result = await _masterService.GetRolesAsync(id, name, companyId, pageNo, pageSize, ct);
+            var result = await _masterService.GetRolesAsync(id, name, resolvedCompanyId, sortOrder, pageNo, pageSize, ct);
 
             if (!result.Items.Any())
             {
@@ -67,9 +79,9 @@ namespace HRMS_API.Controllers.Masters
             }
 
             AppLogger.Debug($"Fetched {result.Items.Count()} role(s). TotalCount={result.TotalCount}");
-
             return Ok(result);
         }
+
 
 
         /// <summary>
@@ -82,7 +94,7 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> AddRole([FromQuery] string roleName, CancellationToken ct)
+        public async Task<IActionResult> AddRole([FromQuery] string roleName, [FromQuery] Guid? companyId, CancellationToken ct)
         {
             AppLogger.Info($"Adding new Role: {roleName}");
 
@@ -97,20 +109,35 @@ namespace HRMS_API.Controllers.Masters
                 AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
             }
+
             if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
                 throw new SecurityException("You do not have permission.");
 
-            var companyIdClaim = User.FindFirst("companyid")?.Value;
-            if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
+           
+            Guid resolvedCompanyId;
+            if (companyId.HasValue && companyId.Value != Guid.Empty)
             {
-                AppLogger.Warn("Invalid or missing Company ID in token.");
-                return Unauthorized("Invalid or missing Company ID in token.");
+                resolvedCompanyId = companyId.Value;
+                AppLogger.Info($"Using companyId from query: {resolvedCompanyId}");
+            }
+            else
+            {
+                var companyIdClaim = User.FindFirst("companyid")?.Value;
+                if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out resolvedCompanyId))
+                {
+                    AppLogger.Warn("Invalid or missing Company ID in token.");
+                    return Unauthorized("Invalid or missing Company ID in token.");
+                }
+
+                AppLogger.Info($"Using companyId from token: {resolvedCompanyId}");
             }
 
-            await _masterService.AddRoleAsync(roleName, userId, companyId, ct);
-            AppLogger.Info($"Role '{roleName}' added successfully by UserId={userId}.");
+            await _masterService.AddRoleAsync(roleName, userId, resolvedCompanyId, ct);
+
+            AppLogger.Info($"Role '{roleName}' added successfully by UserId={userId} for CompanyId={resolvedCompanyId}.");
             return StatusCode(StatusCodes.Status201Created);
         }
+
         /// <summary>
         /// Update Roles by Super Admin
         /// </summary>
@@ -204,17 +231,17 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-      
         public async Task<ActionResult<PagedResult<CountryDto>>> GetCountries(
-          [FromQuery] short? id,
-          [FromQuery] string? name,
-          [FromQuery] int? pageNo,
-          [FromQuery] int? pageSize,
-          CancellationToken ct)
+     [FromQuery] short? id,
+     [FromQuery] string? name,
+     [FromQuery] int? pageNo,
+     [FromQuery] int? pageSize,
+     [FromQuery] string? sortOrder,  
+     CancellationToken ct)
         {
-            AppLogger.Info($"Fetching Countries. Id={id}, Name={name}, PageNo={pageNo}, PageSize={pageSize}");
+            AppLogger.Info($"Fetching Countries. Id={id}, Name={name}, PageNo={pageNo}, PageSize={pageSize}, SortOrder={sortOrder}");
 
-            var countries = await _masterService.GetCountriesAsync(id, name, pageNo, pageSize, ct);
+            var countries = await _masterService.GetCountriesAsync(id, name, pageNo, pageSize, sortOrder ?? "asc", ct);
 
             if (!countries.Items.Any())
                 AppLogger.Warn("No countries found for the given criteria.");
@@ -223,6 +250,7 @@ namespace HRMS_API.Controllers.Masters
 
             return Ok(countries);
         }
+
 
         /// <summary>
         /// Add Countries by SuperAdmin
@@ -340,27 +368,24 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<PagedResult<StateDto>>> GetStates(
-        [FromQuery] short? stateId,
-        [FromQuery] string? name,
-        [FromQuery] short? countryId,
-        [FromQuery] int? pageNo,
-        [FromQuery] int? pageSize,
-        CancellationToken ct)
+     [FromQuery] short? stateId,
+     [FromQuery] string? name,
+     [FromQuery] short? countryId,
+     [FromQuery] int? pageNo,
+     [FromQuery] int? pageSize,
+     [FromQuery] string? sortOrder, 
+     CancellationToken ct)
         {
-            AppLogger.Info($"[Controller] Fetching States. StateId={stateId}, Name={name}, CountryId={countryId}, PageNo={pageNo}, PageSize={pageSize}");
+            AppLogger.Info($"[Controller] Fetching States. StateId={stateId}, Name={name}, CountryId={countryId}, SortOrder={sortOrder}, PageNo={pageNo}, PageSize={pageSize}");
 
-            // Call service method with countryId filter
-            var states = await _masterService.GetStatesAsync(stateId, name, countryId, pageNo, pageSize, ct);
+            var states = await _masterService.GetStatesAsync(stateId, name, countryId, pageNo, pageSize, sortOrder ?? "asc", ct);
 
             if (states == null || !states.Items.Any())
-            {
-                AppLogger.Warn("[Controller] No states found for the given criteria.");
                 return NotFound("No states found for the given criteria.");
-            }
 
-            AppLogger.Debug($"[Controller] Retrieved {states.Items.Count()} state record(s) out of {states.TotalCount}.");
             return Ok(states);
         }
+
 
 
         /// <summary>
@@ -455,24 +480,23 @@ namespace HRMS_API.Controllers.Masters
         /// <summary>
         /// Get all cities with optional filters and pagination
         /// </summary>
-        [Authorize]
         [HttpGet("cities")]
         [EnableRateLimiting(PolicyNames.SlidingPerIp)]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<PagedResult<CityDto>>> GetCities(
-     [FromQuery] short? id,          // cityId (optional)
-     [FromQuery] short? stateId,     // optional filter by state
-     [FromQuery] short? countryId,   // optional filter by country
-     [FromQuery] string? name,
-     [FromQuery] int? pageNo,
-     [FromQuery] int? pageSize,
-     CancellationToken ct)
+        [FromQuery] short? stateId,
+        [FromQuery] short? countryId,
+        [FromQuery] string? name, 
+        [FromQuery] int? pageNo,
+        [FromQuery] int? pageSize,
+         [FromQuery] string? sortOrder ,
+        CancellationToken ct)
         {
-            AppLogger.Info($"Fetching Cities. Id={id}, StateId={stateId}, CountryId={countryId}, Name={name}, PageNo={pageNo}, PageSize={pageSize}");
+            AppLogger.Info($"Fetching Cities. StateId={stateId}, CountryId={countryId}, Name={name}, SortOrder={sortOrder}, PageNo={pageNo}, PageSize={pageSize}");
 
-            var cities = await _masterService.GetCitiesAsync(stateId, countryId, name, pageNo, pageSize, ct);
+            var cities = await _masterService.GetCitiesAsync(stateId, countryId, name, sortOrder, pageNo, pageSize, ct);
 
             if (!cities.Items.Any())
             {
@@ -483,8 +507,6 @@ namespace HRMS_API.Controllers.Masters
             AppLogger.Debug($"Fetched {cities.Items.Count()} city record(s). TotalCount={cities.TotalCount}");
             return Ok(cities);
         }
-
-
         /// <summary>
         /// Add a new city (SuperAdmin only)
         /// </summary>
@@ -586,13 +608,14 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<PagedResult<DepartmentDto>>> GetDepartments(
-            [FromQuery] short? id,
-            [FromQuery] string? name,
-            [FromQuery] int? pageNo,
-            [FromQuery] int? pageSize,
-            CancellationToken ct)
+    [FromQuery] short? id,
+    [FromQuery] string? name,
+    [FromQuery] string? sortOrder,  
+    [FromQuery] int? pageNo,
+    [FromQuery] int? pageSize,
+    CancellationToken ct)
         {
-            AppLogger.Info($"Fetching Departments. Id={id}, Name={name}, PageNo={pageNo}, PageSize={pageSize}");
+            AppLogger.Info($"Fetching Departments. Id={id}, Name={name}, SortOrder={sortOrder}, PageNo={pageNo}, PageSize={pageSize}");
 
             var companyIdClaim = User.FindFirst("companyid")?.Value;
             if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
@@ -601,7 +624,10 @@ namespace HRMS_API.Controllers.Masters
                 return Unauthorized("Invalid or missing Company ID in token.");
             }
 
-            var departments = await _masterService.GetDepartmentsAsync(companyId, id, name, pageNo, pageSize, ct);
+           
+            sortOrder = string.IsNullOrWhiteSpace(sortOrder) ? "asc" : sortOrder.ToLower();
+            
+            var departments = await _masterService.GetDepartmentsAsync(companyId, id, name, sortOrder, pageNo, pageSize, ct);
 
             if (!departments.Items.Any())
                 AppLogger.Warn("No departments found for the given criteria.");
@@ -610,6 +636,7 @@ namespace HRMS_API.Controllers.Masters
 
             return Ok(departments);
         }
+
 
         /// <summary>
         /// Add a new Department (SuperAdmin only)
@@ -710,27 +737,23 @@ namespace HRMS_API.Controllers.Masters
         /// <summary>
         /// Get designations by CompanyId, filterable by Id or Name
         /// </summary>
-        [Authorize]
         [HttpGet("designations")]
         [EnableRateLimiting(PolicyNames.SlidingPerIp)]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<PagedResult<DesignationDto>>> GetDesignations(
-            [FromQuery] short? id,
-            [FromQuery] string? name,
-            [FromQuery] int? pageNo,
-            [FromQuery] int? pageSize,
-            CancellationToken ct)
+      [FromQuery] short? id,
+      [FromQuery] string? name,
+      [FromQuery] int? pageNo,
+      [FromQuery] int? pageSize,
+       [FromQuery] string? sortOrder , // nullable
+      CancellationToken ct)
         {
-            AppLogger.Info($"Fetching Designations. Id={id}, Name={name}, PageNo={pageNo}, PageSize={pageSize}");
+            AppLogger.Info($"Fetching Designations. Id={id}, Name={name}, SortOrder={sortOrder}, PageNo={pageNo}, PageSize={pageSize}");
 
             var companyIdClaim = User.FindFirst("companyid")?.Value;
             if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
                 return Unauthorized("Invalid or missing Company ID in token.");
 
-            var designations = await _masterService.GetDesignationsAsync(companyId, id, name, pageNo, pageSize, ct);
+            var designations = await _masterService.GetDesignationsAsync(companyId, id, name, sortOrder, pageNo, pageSize, ct);
 
             if (!designations.Items.Any())
                 AppLogger.Warn("No designations found for the given criteria.");
@@ -739,6 +762,7 @@ namespace HRMS_API.Controllers.Masters
 
             return Ok(designations);
         }
+
 
         /// <summary>
         /// Add a new Designation (SuperAdmin only)
@@ -851,15 +875,16 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<PagedResult<LanguageDto>>> GetLanguages(
-            [FromQuery] short? id,
-            [FromQuery] string? name,
-            [FromQuery] int? pageNo,
-            [FromQuery] int? pageSize,
-            CancellationToken ct)
+     [FromQuery] short? id,
+     [FromQuery] string? name,
+     [FromQuery] string? sortOrder = "asc",
+     [FromQuery] int? pageNo = null,
+     [FromQuery] int? pageSize = null,
+     CancellationToken ct = default)
         {
-            AppLogger.Info($"Fetching Languages. Id={id}, Name={name}, PageNo={pageNo}, PageSize={pageSize}");
+            AppLogger.Info($"Fetching Languages. Id={id}, Name={name}, SortOrder={sortOrder}, PageNo={pageNo}, PageSize={pageSize}");
 
-            var languages = await _masterService.GetLanguagesAsync(id, name, pageNo, pageSize, ct);
+            var languages = await _masterService.GetLanguagesAsync(id, name, sortOrder, pageNo, pageSize, ct);
 
             if (!languages.Items.Any())
                 AppLogger.Warn("No languages found for the given criteria.");
@@ -968,19 +993,23 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<PagedResult<TeamDto>>> GetTeams(
-            [FromQuery] short? id,
-            [FromQuery] string? name,
-            [FromQuery] int? pageNo,
-            [FromQuery] int? pageSize,
-            CancellationToken ct)
+    [FromQuery] short? id,
+    [FromQuery] string? name,
+    [FromQuery] string? sortOrder,      // pass "asc" or "desc"
+    [FromQuery] int? pageNo,
+    [FromQuery] int? pageSize,
+    CancellationToken ct)
         {
-            AppLogger.Info($"Fetching Teams. Id={id}, Name={name}, PageNo={pageNo}, PageSize={pageSize}");
+            AppLogger.Info($"Fetching Teams. Id={id}, Name={name}, SortOrder={sortOrder}, PageNo={pageNo}, PageSize={pageSize}");
 
             var companyIdClaim = User.FindFirst("companyid")?.Value;
             if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
                 return Unauthorized("Invalid or missing Company ID in token.");
 
-            var teams = await _masterService.GetTeamsAsync(companyId, id, name, pageNo, pageSize, ct);
+            // Default to ascending if sortOrder is null or invalid
+            sortOrder = string.IsNullOrWhiteSpace(sortOrder) ? "asc" : sortOrder;
+
+            var teams = await _masterService.GetTeamsAsync(companyId, id, name, sortOrder, pageNo, pageSize, ct);
 
             if (!teams.Items.Any())
                 AppLogger.Warn("No teams found for the given criteria.");
@@ -989,6 +1018,7 @@ namespace HRMS_API.Controllers.Masters
 
             return Ok(teams);
         }
+
 
         /// <summary>
         /// Add a new Team (SuperAdmin only)
@@ -1098,12 +1128,13 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetShiftList(
-      CancellationToken ct,
-      [FromQuery] int? shiftId = null,
-      [FromQuery] string? Name = null,  
-      [FromQuery] bool? isActive = null,
-      [FromQuery] int? pageNo = null,
-      [FromQuery] int? pageSize = null)
+     CancellationToken ct,
+     [FromQuery] int? shiftId = null,
+     [FromQuery] string? Name = null,
+     [FromQuery] bool? isActive = null,
+     [FromQuery] string? sortOrder = null, // asc/desc, nullable
+     [FromQuery] int? pageNo = null,
+     [FromQuery] int? pageSize = null)
         {
             if (shiftId.HasValue && shiftId <= 0)
                 return BadRequest("shiftId must be greater than zero.");
@@ -1115,20 +1146,21 @@ namespace HRMS_API.Controllers.Masters
             if (companyId == Guid.Empty)
                 return Unauthorized("Invalid or missing Company ID in token.");
 
-            AppLogger.Info($"Fetching shifts for UserId={loggedInUserId}, CompanyId={companyId}, ShiftId={shiftId}, ShiftName='{Name}', IsActive={isActive}, PageNo={pageNo}, PageSize={pageSize}");
+            AppLogger.Info($"Fetching shifts for UserId={loggedInUserId}, CompanyId={companyId}, ShiftId={shiftId}, ShiftName='{Name}', IsActive={isActive}, SortOrder={sortOrder}, PageNo={pageNo}, PageSize={pageSize}");
 
             PagedResult<ShiftDto> result;
 
             if (_user.Roles.Contains("Basic User"))
-                result = await _masterService.GetShiftsAsync(companyId, null, Name, true, pageNo, pageSize, ct);
+                result = await _masterService.GetShiftsAsync(companyId, null, Name, true, sortOrder, pageNo, pageSize, ct);
             else
-                result = await _masterService.GetShiftsAsync(companyId, shiftId, Name, isActive, pageNo, pageSize, ct);
+                result = await _masterService.GetShiftsAsync(companyId, shiftId, Name, isActive, sortOrder, pageNo, pageSize, ct);
 
             if (!result.Items.Any())
                 AppLogger.Warn("No shifts found for the given criteria.");
 
             return Ok(result);
         }
+
 
 
 
@@ -1152,13 +1184,18 @@ namespace HRMS_API.Controllers.Masters
 
             AppLogger.Info($"Creating shift for UserId={userIdFromToken}, CompanyId={companyId}: {dto.ShiftName}");
 
-            // Call service with userId and companyId (companyId is not passed in DTO)
-            var result = await _masterService.CreateShiftAsync(dto, userIdFromToken, companyId, ct);
+            // Call service with userId and companyId
+            var createdShift = await _masterService.CreateShiftAsync(dto, userIdFromToken, companyId, ct);
 
-            return result
-                ? Ok("Shift record created successfully.")
-                : StatusCode(StatusCodes.Status500InternalServerError, "Creation failed.");
+            AppLogger.Info($"Shift created successfully. Id={createdShift.ShiftId}, Name={createdShift.ShiftName}");
+
+            return CreatedAtAction(
+                nameof(GetShiftList), // or any GET method to fetch shifts
+                new { shiftId = createdShift.ShiftId },
+                createdShift
+            );
         }
+
 
 
         /// <summary>
@@ -1231,21 +1268,23 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<PagedResult<AchievementTypeDto>>> GetAchievementTypes(
-            [FromQuery] int? id,
-            [FromQuery] string? name,
-            [FromQuery] int? pageNo,
-            [FromQuery] int? pageSize,
-            CancellationToken ct)
+     [FromQuery] int? id,
+     [FromQuery] string? name,
+     [FromQuery] int? pageNo,
+     [FromQuery] int? pageSize,
+     [FromQuery] string? sortOrder , 
+     CancellationToken ct = default)
         {
-            AppLogger.Info($"Fetching AchievementTypes. Id={id}, TypeName={name}, PageNo={pageNo}, PageSize={pageSize}");
+            AppLogger.Info($"Fetching AchievementTypes. Id={id}, TypeName={name}, SortOrder={sortOrder}, PageNo={pageNo}, PageSize={pageSize}");
 
-            var achievementTypes = await _masterService.GetAchievementTypesAsync(id, name, pageNo, pageSize, ct);
+            var result = await _masterService.GetAchievementTypesAsync(id, name, pageNo, pageSize, sortOrder, ct);
 
-            if (!achievementTypes.Items.Any())
+            if (!result.Items.Any())
                 AppLogger.Warn("No AchievementTypes found for the given criteria.");
 
-            return Ok(achievementTypes);
+            return Ok(result);
         }
+
 
         /// <summary>
         /// Add a new achievement type
@@ -1513,13 +1552,27 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<IEnumerable<MenuTransactionResponseDto>>> GetMenuTransactions(
-            [FromQuery] long? id,
-            [FromQuery] short? roleId,
-            CancellationToken ct)
+     [FromQuery] long? id,
+     [FromQuery] short? roleId,
+     [FromQuery] Guid? companyId,
+     CancellationToken ct)
         {
-            AppLogger.Info($"Fetching menu transactions. Id={id}, RoleId={roleId}");
-            var menuTransactions = await _masterService.GetMenuTransactionsAsync(id, roleId, ct);
-            AppLogger.Info($"Fetched {menuTransactions.Count()} menu transactions.");
+            // Take companyId from token if not provided
+            if (!companyId.HasValue || companyId == Guid.Empty)
+            {
+                var companyIdClaim = User.FindFirst("companyid")?.Value;
+                if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out var tokenCompanyId))
+                {
+                    AppLogger.Warn("Invalid or missing Company ID in token.");
+                    return Unauthorized("Invalid or missing Company ID.");
+                }
+                companyId = tokenCompanyId;
+            }
+
+            AppLogger.Info($"Fetching MenuTransactions. Id={id}, RoleId={roleId}, CompanyId={companyId}");
+            var menuTransactions = await _masterService.GetMenuTransactionsAsync(id, roleId, companyId, ct);
+
+            AppLogger.Info($"Fetched {menuTransactions.Count()} menu transactions for CompanyId={companyId}");
             return Ok(menuTransactions);
         }
 
@@ -1638,17 +1691,21 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<PagedResult<MasterMetaDto>>> GetMasterMeta(
-            [FromQuery] short? id,
-            [FromQuery] string? name,
-            [FromQuery] int? pageNo,
-            [FromQuery] int? pageSize,
-            CancellationToken ct)
+    [FromQuery] short? id,
+    [FromQuery] string? name,
+    [FromQuery] string? sortOrder , 
+    [FromQuery] int? pageNo,
+    [FromQuery] int? pageSize,
+    CancellationToken ct)
         {
-            AppLogger.Info($"Fetching MasterMeta. Id={id}, Name={name}, PageNo={pageNo}, PageSize={pageSize}");
-            var result = await _masterService.GetMasterMetaAsync(id, name, pageNo, pageSize, ct);
+            AppLogger.Info($"Fetching MasterMeta. Id={id}, Name={name}, SortOrder={sortOrder}, PageNo={pageNo}, PageSize={pageSize}");
+
+            var result = await _masterService.GetMasterMetaAsync(id, name, sortOrder, pageNo, pageSize, ct);
+
             AppLogger.Info($"Fetched {result.Items.Count()} MasterMeta records out of {result.TotalCount}");
             return Ok(result);
         }
+
 
         /// <summary>
         /// Add a new MasterMeta record
@@ -1786,17 +1843,21 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<PagedResult<ShiftTypeDto>>> GetShiftTypes(
-            [FromQuery] int? id,
-            [FromQuery] string? name,
-            [FromQuery] int? pageNo,
-            [FromQuery] int? pageSize,
-            CancellationToken ct)
+     [FromQuery] int? id,
+     [FromQuery] string? name,
+     [FromQuery] int? pageNo,
+     [FromQuery] int? pageSize,
+     [FromQuery] string? sortOrder = "asc",   
+     CancellationToken ct = default)
         {
-            AppLogger.Info($"Fetching ShiftTypes. Id={id}, Name={name}, PageNo={pageNo}, PageSize={pageSize}");
-            var result = await _masterService.GetShiftTypesAsync(id, name, pageNo, pageSize, ct);
+            AppLogger.Info($"Fetching ShiftTypes. Id={id}, Name={name}, SortOrder={sortOrder}, PageNo={pageNo}, PageSize={pageSize}");
+
+            var result = await _masterService.GetShiftTypesAsync(id, name, pageNo, pageSize, sortOrder, ct);
+
             AppLogger.Info($"Fetched {result.Items.Count()} ShiftTypes out of {result.TotalCount}");
             return Ok(result);
         }
+
 
         /// <summary>
         /// Adds a new ShiftType to the system.
