@@ -14,14 +14,15 @@ namespace HRMS_Domain.Configuration
         public AttendancePermissions Attendance { get; set; } = new();
         public UserManagementPermissions UserManagement { get; set; } = new();
         public GlobalMasterPermissions GlobalMasters { get; set; } = new();
-        public LeavePermissions LeaveManagement { get; set; } = new(); 
+        public LeavePermissions LeaveManagement { get; set; } = new();
         public MRFPermissions MRFPermissions { get; set; } = new();
         public HRAllocations HRAllocations { get; set; } = new();
         public Reimbursement Reimbursement { get; set; } = new();
-       
+
         public Holidays Holidays { get; set; } = new();
         public CandidateScreenings CandidateScreenings { get; set; } = new();
-       
+        public PermissionsManagement PermissionsManagement { get; set; } = new();
+
 
     }
 
@@ -44,14 +45,14 @@ namespace HRMS_Domain.Configuration
         public string GlobalManageMasters { get; set; } = string.Empty;
 
     }
-    public class  GlobalMasterPermissions
+    public class GlobalMasterPermissions
     {
         public string GlobalManageMasters { get; set; } = string.Empty;
 
     }
     public class MRFPermissions
     {
-        public string MRFManage{ get; set; } = string.Empty;
+        public string MRFManage { get; set; } = string.Empty;
         public string MRFView { get; set; } = string.Empty;
 
     }
@@ -65,7 +66,7 @@ namespace HRMS_Domain.Configuration
     public class Holidays
     {
         public string HolidayManage { get; set; } = string.Empty;
-      
+
         public string HolidayHrManage { get; set; } = string.Empty;
 
     }
@@ -73,7 +74,7 @@ namespace HRMS_Domain.Configuration
     {
         public string CandidateManage { get; set; } = string.Empty;
         public string CandidateView { get; set; } = string.Empty;
-       
+
 
     }
     public class UserManagementPermissions
@@ -104,6 +105,9 @@ namespace HRMS_Domain.Configuration
         public string ApproveAsManager { get; set; } = string.Empty;
         public string ApproveAsFinance { get; set; } = string.Empty;
     }
-
+    public class PermissionsManagement
+    {
+        public string ManagePermissions { get; set; } = string.Empty;
+    }
 }
 
