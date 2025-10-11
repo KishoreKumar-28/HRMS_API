@@ -27,7 +27,8 @@ namespace HRMS_Domain.Utilities.JWT
         public string? UserName =>
             User?.FindFirst(JwtClaims.UserName)?.Value
             ?? User?.Identity?.Name;
-
+        public string? EmpCode =>
+            User?.FindFirst(JwtClaims.EmpCode)?.Value;           
         public string? Email =>
             User?.FindFirst(JwtClaims.Email)?.Value;
 

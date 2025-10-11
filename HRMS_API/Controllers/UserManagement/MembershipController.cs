@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.Auth;
 using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Application.Services.UserManagement;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Utilities.JWT;
@@ -9,6 +10,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using SendGrid.Helpers.Errors.Model;
+using System.Drawing;
 
 namespace HRMS_API.Controllers.UserManagement
 {
@@ -147,20 +149,49 @@ namespace HRMS_API.Controllers.UserManagement
                 return Unauthorized("Invalid user information in token.");
             }
 
-            try
+             var loggedCompanyId = _user.CompanyId();
+
+            if (await _permissionValidator.IsSuperAdmin(userId, ct))
             {
-                var result = await _membershipService.DeleteMembershipAsync(membershipId, userId, ct);
-                return result ? Ok("Membership deleted successfully.") : StatusCode(500, "Failed to delete membership.");
+                var targetData = await _membershipService.GetMembershipDataListPagedAsync(null, null, membershipId, null, null, null, ct);
+                var targetDto = targetData?.Items?.FirstOrDefault();
+
+                if (targetDto == null)
+                    return NotFound($"Membership data with ID {membershipId} not found.");
+                if (targetDto.UserId <= 0)
+                    return BadRequest("Invalid user ID in membership data.");
+                if (targetDto.UserId != userId)
+                    throw new InvalidOperationException("Super admin no need to delete other user membership data.");
+
+                return await DeleteMembershipAsync(membershipId, userId, ct);
             }
-            catch (KeyNotFoundException ex)
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
             {
-                return NotFound(ex.Message);
+                var targetData = await _membershipService.GetMembershipDataListPagedAsync(null, null, membershipId, null, null, null, ct);
+                var targetDto = targetData?.Items?.FirstOrDefault();
+
+                if (targetDto == null)
+                    return NotFound($"Membership data with ID {membershipId} not found.");
+                if (targetDto.UserId <= 0)
+                    return BadRequest("Invalid user ID in membership data.");
+                var targetUser = await _userManagementService.GetUserByIdAsync((int)targetDto.UserId, ct);
+                if (targetUser == null)
+                    return NotFound($"User {targetDto.UserId} not found.");
+
+                if (targetUser.CompanyId != loggedCompanyId)
+                    throw new InvalidOperationException("You can only delete membership data of users for your own company.");
+
+                return await DeleteMembershipAsync(membershipId, userId, ct);
             }
-            catch (Exception ex)
-            {
-                return StatusCode(500, ex.Message);
-            }
+            throw new InvalidOperationException("You do not have permission to delete membership data of users.");
         }
+
+        private async Task<IActionResult> DeleteMembershipAsync(int membershipId, int userId,CancellationToken ct)
+        {
+            var result = await _membershipService.DeleteMembershipAsync(membershipId, userId, ct);
+            return result ? Ok("Membership deleted successfully.") : StatusCode(500, "Failed to delete membership.");
+        }
+
         /// <summary>
         /// Gets a paged list of membership data with optional filters (userId, membershipId, isActive, searchText).
         /// </summary>
