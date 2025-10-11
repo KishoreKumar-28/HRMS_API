@@ -23,7 +23,7 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
         Task<IReadOnlyList<LeaveTransaction>> GetLeavesAsync(
             int userId, DateOnly from, DateOnly to, CancellationToken ct);
         Task<UserBasicDto?> GetUserBasicAsync(int userId, CancellationToken ct);
-
+        Task<List<UserBasicDto>> GetUsersByCompanyBranchAsync(Guid companyId, short branchId, CancellationToken ct);
 
     }
 }

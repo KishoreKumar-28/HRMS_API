@@ -41,24 +41,30 @@ namespace HRMS_Infrastructure.Repository.Attendance
             );
         }
 
-        public async Task<IReadOnlyList<AssignShift>> GetAssignedShiftsAsync(int userId, DateOnly from, DateOnly to, CancellationToken ct)
+        public async Task<IReadOnlyList<AssignShift>> GetAssignedShiftsAsync(
+            int userId,
+            DateOnly from,
+            DateOnly to,
+            CancellationToken ct)
         {
             var fromDateTime = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
             var toDateTime = to.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc);
 
             return await _db.AssignShifts
+                .AsNoTracking()              
                 .Include(a => a.Shift)
                 .Where(a => a.UserId == userId &&
                             a.ShiftDate >= fromDateTime &&
                             a.ShiftDate <= toDateTime &&
                             a.IsActive)
-                .ToListAsync(ct);
-
+                .ToListAsync(ct)
+                .ConfigureAwait(false);   
         }
 
         public async Task<IReadOnlyList<DailyAttendance>> GetDailyAttendanceAsync(int userId, DateOnly from, DateOnly to, CancellationToken ct)
         {
             return await _db.DailyAttendances
+                .AsNoTracking()
                 .Include(d => d.AttendanceStatus)
                 .Include(d => d.User)
                 .Where(d => d.UserId == userId && d.AttendanceDate >= from && d.AttendanceDate <= to && d.IsActive)
@@ -90,6 +96,13 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .Where(u => u.UserId == userId)
                 .Select(u => new UserBasicDto(u.UserId, u.UserName, u.EmployeeCode))
                 .FirstOrDefaultAsync(ct);
+        }
+        public async Task<List<UserBasicDto>> GetUsersByCompanyBranchAsync(Guid companyId, short branchId, CancellationToken ct)
+        {
+            return await _db.Users
+                .Where(u => u.CompanyId == companyId && u.BranchId == branchId && u.IsActive == true)
+                .Select(u => new UserBasicDto (u.UserId, u.UserName, u.EmployeeCode))
+                .ToListAsync(ct);
         }
 
     }
