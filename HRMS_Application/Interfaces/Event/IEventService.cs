@@ -9,8 +9,7 @@ namespace HRMS_Application.Interfaces.Event
 {
     public interface IEventService
     {
-        Task<int> CreateEvent(EventDto dto, int userId, CancellationToken cancellationToken = default);
-
+        Task<List<int>> CreateEvent(EventDto dto, int userId, CancellationToken cancellationToken = default);
         Task UpdateEvent(int eventId, EventDto dto, int userId, CancellationToken cancellationToken = default);
 
         Task<EventDto?> GetEventById(int eventId, CancellationToken cancellationToken = default);

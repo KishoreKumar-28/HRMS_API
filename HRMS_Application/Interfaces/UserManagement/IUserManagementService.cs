@@ -37,5 +37,9 @@ namespace HRMS_Application.Interfaces.UserManagement
             Guid companyId,
             CancellationToken ct = default);
         Task<User?> GetUserByIdAsync(int userId, CancellationToken ct);
+        Task<IEnumerable<DashboardReportingToDto>> GetDashboardReportingToAsync(
+    Guid companyId,
+    int UserId,
+    CancellationToken ct);
     }
 }

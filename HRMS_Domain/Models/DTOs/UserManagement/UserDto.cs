@@ -613,7 +613,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
     public partial class MembershipInDto
     {
         public int MembershipId { get; set; }
-
+      
         public bool? IsMember { get; set; }
 
         public string? Name { get; set; }
@@ -990,5 +990,18 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public IEnumerable<EmployeeOtherCourseDto> OtherCourses { get; set; }
         public IEnumerable<CertificationCourseGetDto> CertificationCourses { get; set; }
     }
+
+    #region Dashboard Dto
+    public class DashboardReportingToDto 
+    {
+        public int UserId { get; set; }
+        public string UserName { get; set; } = string.Empty;
+        public string ProfileImage { get; set; }
+        public short? DesignationId { get; set; }
+        public string? Designation { get; set; } = null!;
+
+    }
+
+    #endregion
 
 }

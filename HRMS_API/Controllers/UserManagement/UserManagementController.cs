@@ -57,12 +57,12 @@ namespace HRMS_API.Controllers.UserManagement
         /// <param name="departmentId">Optional department ID filter.</param>
         /// <param name="teamId">Optional team ID filter.</param>
         /// <param name="reportingToId">Optional reporting-to user ID filter.</param>
-        /// <param name="IsActive">Optional active status filter.</param>
+        /// <param name="isActive">Optional active status filter.</param>
         /// <returns>
         /// 200 OK with user list, 404 NotFound if no users match criteria.
         /// </returns>
         [HttpGet("get-user-list")]
-        public async Task<IActionResult> GetUserListAsync(CancellationToken ct,Guid? companyId=null, int? branchId = null, int? userId = null, string? userName = null, int? departmentId = null, int? teamId = null, int? reportingToId = null, bool? IsActive = null)
+        public async Task<IActionResult> GetUserListAsync(CancellationToken ct,Guid? companyId=null, int? branchId = null, int? userId = null, string? userName = null, int? departmentId = null, int? teamId = null, int? reportingToId = null, bool? isActive = null)
         {
             var loggedUserId = _user.UserIdInt();
             var loggedCompanyId = _user.CompanyId();
@@ -73,7 +73,7 @@ namespace HRMS_API.Controllers.UserManagement
            
             if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct))
             {
-                return await GetUserListAsync(companyId, branchId, userId, userName, departmentId, teamId, reportingToId, IsActive, ct);
+                return await GetUserListInternalAsync(companyId, branchId, userId, userName, departmentId, teamId, reportingToId, isActive, ct);
             }
             else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ManageUsers, ct))
             {
@@ -81,15 +81,15 @@ namespace HRMS_API.Controllers.UserManagement
                 companyId ??= loggedCompanyId;
 
                 if (companyId != loggedCompanyId)
-                    throw new InvalidOperationException("You can only view users within your own company.");
+                    throw new ForbiddenException("You can only view users within your own company.");
 
-                return await GetUserListAsync(companyId, branchId, userId, userName, departmentId, teamId, reportingToId, IsActive, ct);
+                return await GetUserListInternalAsync(companyId, branchId, userId, userName, departmentId, teamId, reportingToId, isActive, ct);
             }
 
-             throw new InvalidOperationException("You do not have permission to view users.");
+             throw new ForbiddenException("You do not have permission to view users.");
         }
 
-        private async Task<IActionResult> GetUserListAsync(Guid? companyId,
+        private async Task<IActionResult> GetUserListInternalAsync(Guid? companyId,
      int? branchId, int? userId, string? userName,
      int? departmentId, int? teamId, int? reportingToId,
      bool? isActive, CancellationToken ct)
@@ -125,11 +125,11 @@ namespace HRMS_API.Controllers.UserManagement
             else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
             {
                 if (dto.CompanyId != loggedCompanyId)
-                    throw new InvalidOperationException("You can only create users for your own company.");
+                    throw new ForbiddenException("You can only create users for your own company.");
 
                 return await CreateUserInternalAsync(dto, ct);
             }
-            throw new InvalidOperationException("You do not have permission to create users.");
+            throw new ForbiddenException("You do not have permission to create users.");
         }
 
         private async Task<IActionResult> CreateUserInternalAsync(UserInDto dto, CancellationToken ct)
@@ -179,12 +179,12 @@ namespace HRMS_API.Controllers.UserManagement
                     return NotFound($"User {dto.UserId} not found.");
 
                 if (targetUser.CompanyId != loggedCompanyId)
-                    throw new InvalidOperationException("You can only update users within your own company.");
+                    throw new ForbiddenException("You can only update users within your own company.");
 
                 return await UpdateUserInternalAsync(dto, ct);
             }
 
-            throw new InvalidOperationException("You do not have permission to update users.");
+            throw new ForbiddenException("You do not have permission to update users.");
 
         }
 
@@ -199,7 +199,6 @@ namespace HRMS_API.Controllers.UserManagement
         /// Deletes (soft delete) a user by ID.
         /// </summary>
         /// <param name="userId">ID of the user to delete.</param>
-        /// <param name="deletedBy">ID of the user performing the deletion.</param>
         /// <param name="reason">Reason for deletion.</param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>
@@ -214,7 +213,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return Unauthorized("Invalid user information in token.");
             }
             var loggedCompanyId = _user.CompanyId();
-            if (await _permissionValidator.IsSuperAdmin(userId, ct))
+            if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct))
                 return await DeleteUserInternalAsync(userId, loggedUserId, reason, ct);
             if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ManageUsers, ct))
             {
@@ -223,12 +222,12 @@ namespace HRMS_API.Controllers.UserManagement
                     return NotFound($"User {userId} not found.");
 
                 if (targetUser.CompanyId != loggedCompanyId)
-                    throw new InvalidOperationException("You can only delete users from your own company.");
+                    throw new ForbiddenException("You can only delete users from your own company.");
 
                 return await DeleteUserInternalAsync(userId, loggedUserId, reason, ct);
             }
 
-            throw new InvalidOperationException("You do not have permission to delete users.");
+            throw new ForbiddenException("You do not have permission to delete users.");
 
         }
 
@@ -274,20 +273,18 @@ namespace HRMS_API.Controllers.UserManagement
                 companyId ??= loggedCompanyId;
 
                 if (companyId != loggedCompanyId)
-                    throw new InvalidOperationException("You can only view users within your own company.");
+                    throw new ForbiddenException("You can only view users within your own company.");
 
                 var result = await _userManagementService.GetUserListPagedAsync(companyId, searchText, pageNo, pageSize, ct);
                 return Ok(result);
             }
 
-            throw new InvalidOperationException("You do not have permission to view users.");
+            throw new ForbiddenException("You do not have permission to view users.");
         }
         /// <summary>
-        /// Gets a list of reporting-to users filtered by company, branch, and department.
+        /// Gets a reporting-to user from logged user.
         /// </summary>
         /// <param name="companyId">Company ID (required).</param>
-        /// <param name="branchId">Optional branch ID filter.</param>
-        /// <param name="departmentId">Optional department ID filter.</param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>
         /// 200 OK with reporting-to user list, 400 BadRequest if companyId is empty, 404 NotFound if no users match criteria.
@@ -295,8 +292,6 @@ namespace HRMS_API.Controllers.UserManagement
         [HttpGet("get-reporting-to")]
         public async Task<IActionResult> GetReportListAsync(
     [FromQuery] Guid companyId,
-    [FromQuery] int? branchId,
-    [FromQuery] int? departmentId,
     CancellationToken ct)
         {
             if (companyId == Guid.Empty)
@@ -309,29 +304,29 @@ namespace HRMS_API.Controllers.UserManagement
 
             if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct))
             {
-                return await GetReportToListAsync(companyId, branchId, departmentId, ct);
+                return await GetReportToListAsync(companyId, loggedUserId, ct);
             }
             else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ManageUsers, ct))
             {
                 if (companyId != loggedCompanyId)
-                    throw new InvalidOperationException("You can only view users within your own company.");
+                    throw new ForbiddenException("You can only view users within your own company.");
 
-                return await GetReportToListAsync(companyId, branchId, departmentId, ct);
+                return await GetReportToListAsync(companyId, loggedUserId, ct);
             }
             else if(await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ViewUsers, ct))
             {
                 if (companyId != loggedCompanyId)
-                    throw new InvalidOperationException("You can only view users within your own company.");
+                    throw new ForbiddenException("You can only view users within your own company.");
 
-                return await GetReportToListAsync(companyId, branchId, departmentId, ct);
+                return await GetReportToListAsync(companyId, loggedUserId, ct);
             }
 
-                throw new InvalidOperationException("You do not have permission to view users.");
+                throw new ForbiddenException("You do not have permission to view users.");
         }
 
-        private async Task<IActionResult> GetReportToListAsync(Guid companyId,int? branchId,int? departmentId,CancellationToken ct)
+        private async Task<IActionResult> GetReportToListAsync(Guid companyId,int UserId,CancellationToken ct)
         {
-            var result = await _userManagementService.GetReportListAsync(companyId, branchId, departmentId, ct);
+            var result = await _userManagementService.GetDashboardReportingToAsync(companyId, UserId,ct);
             if (result == null || !result.Any())
                 return NotFound("No users found matching criteria.");
             return Ok(result);
@@ -367,7 +362,7 @@ namespace HRMS_API.Controllers.UserManagement
                     return NotFound($"User {userId} not found.");
 
                 if (targetUser.CompanyId != loggedCompanyId)
-                    throw new InvalidOperationException("You can only update profile images for users in your own company.");
+                    throw new ForbiddenException("You can only update profile images for users in your own company.");
 
                 return await UpdateUserProfileImageInternalAsync(userId, profileImageUrl, ct);
             }
@@ -382,7 +377,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return await UpdateUserProfileImageInternalAsync(userId, profileImageUrl, ct);
             }
 
-            throw new InvalidOperationException("You do not have permission to update profile images.");
+            throw new ForbiddenException("You do not have permission to update profile images.");
         }
 
         private async Task<IActionResult> UpdateUserProfileImageInternalAsync(int userId, string profileImageUrl, CancellationToken ct)
@@ -431,22 +426,22 @@ namespace HRMS_API.Controllers.UserManagement
                         return NotFound($"User {userId} not found.");
 
                     if (targetUser.CompanyId != loggedCompanyId)
-                        throw new InvalidOperationException("You can only update profile images for users in your own company.");
+                        throw new ForbiddenException("You can only retrieve contact and family details for users in your own company.");
 
-                    return await GetUserContactAndFamilyInternalAsync(userId, ct);
+                return await GetUserContactAndFamilyInternalAsync(userId, ct);
                 }
                 else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ViewUsers, ct))
                 {
                     if (userId != loggedUserId)
-                        throw new InvalidOperationException("You can only update profile images of your own.");
-                    var targetUser = await _userManagementService.GetUserByIdAsync(userId, ct);
+                        throw new ForbiddenException("You can only retrieve your own contact and family details.");
+                var targetUser = await _userManagementService.GetUserByIdAsync(userId, ct);
                     if (targetUser == null)
                         return NotFound($"User {userId} not found.");
 
                     return await GetUserContactAndFamilyInternalAsync(userId, ct);
                 }
 
-                throw new InvalidOperationException("You do not have permission to retrieving contact and family details.");
+                throw new ForbiddenException("You do not have permission to retrieve contact and family details.");
 
             
         }
@@ -497,21 +492,21 @@ namespace HRMS_API.Controllers.UserManagement
                         return NotFound($"User {userId} not found.");
 
                     if (targetUser.CompanyId != loggedCompanyId)
-                        throw new InvalidOperationException("You can only view user skill for users in your own company.");
+                        throw new ForbiddenException("You can only view user skill for users in your own company.");
 
                     return await GetUserSkillProfile(userId, ct);
                 }
                 else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ViewUsers, ct))
                 {
                     if (userId != loggedUserId)
-                        throw new InvalidOperationException("You can only view user skill of your own.");
+                        throw new ForbiddenException("You can only view user skill of your own.");
                     var targetUser = await _userManagementService.GetUserByIdAsync(userId, ct);
                     if (targetUser == null)
                         return NotFound($"User {userId} not found.");
 
                     return await GetUserSkillProfile(userId, ct);
                 }
-                throw new InvalidOperationException("You do not have permission to retrieving contact and family details.");
+                throw new ForbiddenException("You do not have permission to retrieve contact and family details.");
            
         }
 
@@ -548,21 +543,21 @@ namespace HRMS_API.Controllers.UserManagement
                     return NotFound($"User {userId} not found.");
 
                 if (targetUser.CompanyId != loggedCompanyId)
-                    throw new InvalidOperationException("You can only view user personal info of users in your own company.");
+                    throw new ForbiddenException("You can only view user personal info of users in your own company.");
 
                 return await GetViewUserInfo(userId, ct);
             }
             else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ViewUsers, ct))
             {
                 if (userId != loggedUserId)
-                    throw new InvalidOperationException("You can only view user personal info of your own.");
+                    throw new ForbiddenException("You can only view user personal info of your own.");
                 var targetUser = await _userManagementService.GetUserByIdAsync(userId, ct);
                 if (targetUser == null)
                     return NotFound($"User {userId} not found.");
 
                 return await GetViewUserInfo(userId, ct);
             }
-            throw new InvalidOperationException("You do not have permission to retrieving personal info of users.");
+            throw new ForbiddenException("You do not have permission to retrieve personal info of users.");
         }
 
 
@@ -579,7 +574,7 @@ namespace HRMS_API.Controllers.UserManagement
         }
 
         [HttpGet("userprofile/others")]
-        public async Task<IActionResult> GetEmployeeProfile(int userId, CancellationToken ct = default)
+        public async Task<IActionResult> GetEmployeeProfile([FromQuery] int userId, CancellationToken ct = default)
         {
             var loggedUserId = _user.UserIdInt();
             if (loggedUserId <= 0)
@@ -597,21 +592,21 @@ namespace HRMS_API.Controllers.UserManagement
                     return NotFound($"User {userId} not found.");
 
                 if (targetUser.CompanyId != loggedCompanyId)
-                    throw new InvalidOperationException("You can only view employee profile in your own company.");
+                    throw new ForbiddenException("You can only view employee profile in your own company.");
 
                 return await GetEmployeeProfileAsync(userId, ct);
             }
             else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ViewUsers, ct))
             {
                 if (userId != loggedUserId)
-                    throw new InvalidOperationException("You can only view your own employee profile.");
+                    throw new ForbiddenException("You can only view your own employee profile.");
                 var targetUser = await _userManagementService.GetUserByIdAsync(userId, ct);
                 if (targetUser == null)
                     return NotFound($"User {userId} not found.");
 
                 return await GetEmployeeProfileAsync(userId, ct);
             }
-            throw new InvalidOperationException("You do not have permission to retrieving personal info of users.");
+            throw new ForbiddenException("You do not have permission to retrieve personal info of users.");
         }
 
         private async Task<IActionResult> GetEmployeeProfileAsync(int userId, CancellationToken ct = default)
