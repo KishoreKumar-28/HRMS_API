@@ -160,7 +160,7 @@ namespace HRMS_Application.Services.Attendance
         }
 
         #region Attendance Summary
-        public async Task<List<AttendanceSummaryDto>> GetSummaryAsync(
+        public async Task<PagedResult<AttendanceSummaryDto>> GetSummaryAsync(
             AttendanceSummaryRequestDto req,
             CurrentUserAccessor me,
             CancellationToken ct,
@@ -266,7 +266,19 @@ namespace HRMS_Application.Services.Attendance
                 ));
             }
 
-            return summaries.OrderBy(x => x.EmployeeCode).ToList();
+            var orderedSummaries = summaries.OrderBy(x => x.EmployeeCode).ToList();
+
+            int page = req.Page <= 0 ? 1 : req.Page;
+            int pageSize = req.PageSize <= 0 ? 25 : req.PageSize;
+            int total = orderedSummaries.Count;
+
+            var pagedData = orderedSummaries
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToList();
+
+            return new PagedResult<AttendanceSummaryDto>(page, pageSize, total, pagedData);
+
         }
         #endregion
 

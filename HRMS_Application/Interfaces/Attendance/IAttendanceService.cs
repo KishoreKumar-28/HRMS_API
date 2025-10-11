@@ -17,7 +17,7 @@ namespace HRMS_Application.Interfaces.Attendance
             bool canViewAll,
             bool canViewOwn);
 
-        Task<List<AttendanceSummaryDto>> GetSummaryAsync(
+        Task<PagedResult<AttendanceSummaryDto>> GetSummaryAsync(
             AttendanceSummaryRequestDto req,
             CurrentUserAccessor me,
             CancellationToken ct,
