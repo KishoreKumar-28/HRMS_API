@@ -33,6 +33,7 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
         IQueryable<DrivingDatum> GetDrivingDataQueryable(string? searchText = null, int? userId = null, int? dlId = null, bool? isActive = null);
         Task<IEnumerable<DrivingDatum>> GetByUserIdAsync(int userId, CancellationToken ct = default);
         Task<int> SaveChangesAsync(CancellationToken ct = default);
+        Task<bool> IsDuplicateLicenseAsync(DrivingDatumInDto dto, CancellationToken ct = default);
     }
 
 }
