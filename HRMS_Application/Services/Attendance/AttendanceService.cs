@@ -68,14 +68,16 @@ namespace HRMS_Application.Services.Attendance
             {
                 var users = await _repo.GetUsersByCompanyBranchAsync(me.CompanyId(), (short)me.BranchId(), ct);
 
-                var tasks = users.Select(u => BuildAttendanceForUserAsync(u.UserId, req, effectiveTo, ct, days));
-                await Task.WhenAll(tasks);
+                foreach (var user in users)
+                {
+                    await BuildAttendanceForUserAsync(user.UserId, req, effectiveTo, ct, days);
+                }
             }
-
             else
             {
                 await BuildAttendanceForUserAsync(userId ?? currentUserId, req, effectiveTo, ct, days);
             }
+
 
             var page = req.Page <= 0 ? 1 : req.Page;
             var pageSize = req.PageSize <= 0 ? 25 : req.PageSize;
