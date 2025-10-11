@@ -133,7 +133,10 @@ namespace HRMS_API.Controllers
                 return BadRequest("BranchId is mandatory and must be greater than zero.");
             }
 
-            var result = await _service.GetWhatsNewAsync(companyId, branchId, ct);
+            var userId = _user.UserIdInt();
+
+
+            var result = await _service.GetWhatsNewAsync(companyId, branchId, userId, ct);
 
             if (result == null || !result.Any())
             {
