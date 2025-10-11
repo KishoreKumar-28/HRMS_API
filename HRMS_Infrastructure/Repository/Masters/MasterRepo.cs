@@ -634,20 +634,39 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.Set<Menu>().Update(entity);
             await _context.SaveChangesAsync(ct);
         }
-       
-            public async Task<IEnumerable<MenuTransaction>> GetAsync(long? id = null, short? roleId = null, CancellationToken ct = default)
-            {
-                var query = _context.Set<MenuTransaction>().AsQueryable();
 
-                if (id.HasValue)
-                    query = query.Where(mt => mt.MenuTransactionId == id.Value);
+        public async Task<IEnumerable<MenuTransaction>> GetMenuTransactionsAsync(
+     long? id = null,
+     short? roleId = null,
+     Guid companyId = default,
+     CancellationToken ct = default)
+        {
+            // Start with MenuTransactions
+            var query = _context.MenuTransactions
+                .AsQueryable()
+                .Where(mt => mt.IsActive);
 
-                if (roleId.HasValue)
-                    query = query.Where(mt => mt.RoleId == roleId.Value);
-            query = query.OrderByDescending(c => c.CreatedAt);
+            // Filter by Id if provided
+            if (id.HasValue)
+                query = query.Where(mt => mt.MenuTransactionId == id.Value);
+
+            // Filter by RoleId if provided
+            if (roleId.HasValue)
+                query = query.Where(mt => mt.RoleId == roleId.Value);
+
+            // Join with Role table to filter by CompanyId
+            query = query.Join(
+                _context.Roles.Where(r => r.IsActive && r.CompanyId == companyId),
+                mt => mt.RoleId,
+                r => r.RoleId,
+                (mt, r) => mt
+            );
+
+            query = query.OrderBy(mt => mt.MenuTransactionId); // Optional ordering
 
             return await query.ToListAsync(ct);
-            }
+        }
+
         public async Task<IEnumerable<GetMenusDto>> GetMenusByIdsAsync(IEnumerable<int> menuIds, CancellationToken ct = default)
         {
             if (menuIds == null || !menuIds.Any())

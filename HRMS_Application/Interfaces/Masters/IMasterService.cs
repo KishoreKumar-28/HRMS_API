@@ -150,7 +150,11 @@ namespace HRMS_Application.Interfaces.Masters
         Task AddMenuAsync(MenuDto menuDto, int userId, CancellationToken ct = default);
         Task<bool> UpdateMenuAsync(int id, MenuDto menuDto, int userId, CancellationToken ct = default);
         Task<bool> DeleteMenuAsync(int id, int userId, CancellationToken ct = default);
-        Task<IEnumerable<MenuTransactionResponseDto>> GetMenuTransactionsAsync(long? id = null, short? roleId = null, CancellationToken ct = default);
+        Task<IEnumerable<MenuTransactionResponseDto>> GetMenuTransactionsAsync(
+      long? id = null,
+      short? roleId = null,
+      Guid? companyId = null,
+      CancellationToken ct = default);
         Task AddMenuTransactionAsync(MenuTransactionInDto dto, int userId, CancellationToken ct = default);
         Task<bool> UpdateMenuTransactionAsync(short roleId, MenuTransactionInDto dto, int userId, CancellationToken ct = default);
         Task<bool> DeleteMenuTransactionsByRoleAsync(short roleId, int userId, CancellationToken ct = default);

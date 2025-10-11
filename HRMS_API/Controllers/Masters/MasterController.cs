@@ -36,23 +36,35 @@ namespace HRMS_API.Controllers.Masters
         [Authorize]
         [HttpGet("Roles")]
         public async Task<ActionResult<PagedResult<RoleDto>>> GetRoles(
-    [FromQuery] short? id,
-    [FromQuery] string? name,
-    [FromQuery] int? pageNo,
-    [FromQuery] int? pageSize,
-    [FromQuery] string? sortOrder,
-    CancellationToken ct)
+     [FromQuery] short? id,
+     [FromQuery] string? name,
+     [FromQuery] int? pageNo,
+     [FromQuery] int? pageSize,
+     [FromQuery] string? sortOrder,
+     [FromQuery] Guid? companyId,  // optional query param
+     CancellationToken ct)
         {
-            AppLogger.Info($"Fetching Roles. Id={id}, Name={name}, PageNo={pageNo}, PageSize={pageSize}, SortOrder={sortOrder}");
+            AppLogger.Info($"Fetching Roles. Id={id}, Name={name}, PageNo={pageNo}, PageSize={pageSize}, SortOrder={sortOrder}, CompanyId={companyId}");
 
-            var companyIdClaim = User.FindFirst("companyid")?.Value;
-            if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
+            // Resolve companyId: use query param if provided, otherwise token
+            Guid resolvedCompanyId;
+            if (companyId.HasValue && companyId.Value != Guid.Empty)
             {
-                AppLogger.Warn("Invalid or missing Company ID in token.");
-                return Unauthorized("Invalid or missing Company ID in token.");
+                resolvedCompanyId = companyId.Value;
+                AppLogger.Info($"Using companyId from query: {resolvedCompanyId}");
+            }
+            else
+            {
+                var companyIdClaim = User.FindFirst("companyid")?.Value;
+                if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out resolvedCompanyId))
+                {
+                    AppLogger.Warn("Invalid or missing Company ID in token.");
+                    return Unauthorized("Invalid or missing Company ID in token.");
+                }
+                AppLogger.Info($"Using companyId from token: {resolvedCompanyId}");
             }
 
-            var result = await _masterService.GetRolesAsync(id, name, companyId, sortOrder, pageNo, pageSize, ct);
+            var result = await _masterService.GetRolesAsync(id, name, resolvedCompanyId, sortOrder, pageNo, pageSize, ct);
 
             if (!result.Items.Any())
             {
@@ -71,6 +83,7 @@ namespace HRMS_API.Controllers.Masters
         }
 
 
+
         /// <summary>
         /// Add Roles by Super Admin
         /// </summary>
@@ -81,7 +94,7 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> AddRole([FromQuery] string roleName, CancellationToken ct)
+        public async Task<IActionResult> AddRole([FromQuery] string roleName, [FromQuery] Guid? companyId, CancellationToken ct)
         {
             AppLogger.Info($"Adding new Role: {roleName}");
 
@@ -96,20 +109,35 @@ namespace HRMS_API.Controllers.Masters
                 AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
             }
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters,ct))
+
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
                 throw new SecurityException("You do not have permission.");
 
-            var companyIdClaim = User.FindFirst("companyid")?.Value;
-            if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
+           
+            Guid resolvedCompanyId;
+            if (companyId.HasValue && companyId.Value != Guid.Empty)
             {
-                AppLogger.Warn("Invalid or missing Company ID in token.");
-                return Unauthorized("Invalid or missing Company ID in token.");
+                resolvedCompanyId = companyId.Value;
+                AppLogger.Info($"Using companyId from query: {resolvedCompanyId}");
+            }
+            else
+            {
+                var companyIdClaim = User.FindFirst("companyid")?.Value;
+                if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out resolvedCompanyId))
+                {
+                    AppLogger.Warn("Invalid or missing Company ID in token.");
+                    return Unauthorized("Invalid or missing Company ID in token.");
+                }
+
+                AppLogger.Info($"Using companyId from token: {resolvedCompanyId}");
             }
 
-            await _masterService.AddRoleAsync(roleName, userId, companyId, ct);
-            AppLogger.Info($"Role '{roleName}' added successfully by UserId={userId}.");
+            await _masterService.AddRoleAsync(roleName, userId, resolvedCompanyId, ct);
+
+            AppLogger.Info($"Role '{roleName}' added successfully by UserId={userId} for CompanyId={resolvedCompanyId}.");
             return StatusCode(StatusCodes.Status201Created);
         }
+
         /// <summary>
         /// Update Roles by Super Admin
         /// </summary>
@@ -1524,13 +1552,27 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<IEnumerable<MenuTransactionResponseDto>>> GetMenuTransactions(
-            [FromQuery] long? id,
-            [FromQuery] short? roleId,
-            CancellationToken ct)
+     [FromQuery] long? id,
+     [FromQuery] short? roleId,
+     [FromQuery] Guid? companyId,
+     CancellationToken ct)
         {
-            AppLogger.Info($"Fetching menu transactions. Id={id}, RoleId={roleId}");
-            var menuTransactions = await _masterService.GetMenuTransactionsAsync(id, roleId, ct);
-            AppLogger.Info($"Fetched {menuTransactions.Count()} menu transactions.");
+            // Take companyId from token if not provided
+            if (!companyId.HasValue || companyId == Guid.Empty)
+            {
+                var companyIdClaim = User.FindFirst("companyid")?.Value;
+                if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out var tokenCompanyId))
+                {
+                    AppLogger.Warn("Invalid or missing Company ID in token.");
+                    return Unauthorized("Invalid or missing Company ID.");
+                }
+                companyId = tokenCompanyId;
+            }
+
+            AppLogger.Info($"Fetching MenuTransactions. Id={id}, RoleId={roleId}, CompanyId={companyId}");
+            var menuTransactions = await _masterService.GetMenuTransactionsAsync(id, roleId, companyId, ct);
+
+            AppLogger.Info($"Fetched {menuTransactions.Count()} menu transactions for CompanyId={companyId}");
             return Ok(menuTransactions);
         }
 

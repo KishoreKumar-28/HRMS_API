@@ -2397,7 +2397,7 @@ namespace HRMS_Application.Services.Masters
                 ReasonId = a.ReasonId
             }).ToList();
 
-            // ✅ Apply pagination if requested
+            
             if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
             {
                 var pagedItems = dtos
@@ -2802,27 +2802,35 @@ namespace HRMS_Application.Services.Masters
             return true;
         }
 
-        public async Task<IEnumerable<MenuTransactionResponseDto>> GetMenuTransactionsAsync(long? id = null, short? roleId = null, CancellationToken ct = default)
+        public async Task<IEnumerable<MenuTransactionResponseDto>> GetMenuTransactionsAsync(
+     long? id = null,
+     short? roleId = null,
+     Guid? companyId = null,
+     CancellationToken ct = default)
         {
-            AppLogger.Info($"Fetching MenuTransactions. Id={id}, RoleId={roleId}");
+            // Validate companyId
+            if (!companyId.HasValue || companyId == Guid.Empty)
+                throw new ArgumentNullException(nameof(companyId), "CompanyId is required.");
 
-            // Fetch MenuTransactions filtered by id or roleId
-            var transactions = await _masterRepository.GetAsync(id, roleId, ct);
+            // Fetch menu transactions filtered by roleId and companyId
+            var transactions = await _masterRepository.GetMenuTransactionsAsync(id, roleId, companyId.Value, ct);
+
+            if (!transactions.Any())
+                return Enumerable.Empty<MenuTransactionResponseDto>();
 
             // Get unique RoleIds
             var roleIds = transactions.Select(t => t.RoleId).Distinct().ToList();
 
-            // Fetch all menus from Menu table
+            // Fetch menuIds for these transactions
             var allMenuIds = transactions
-                .Select(t => t.MenuId)
-                .Where(mid => mid.HasValue)
-                .Select(mid => mid.Value)
+                .Where(t => t.MenuId.HasValue)
+                .Select(t => t.MenuId!.Value)
                 .Distinct()
                 .ToList();
 
-            var menus = await _masterRepository.GetMenusByIdsAsync(allMenuIds, ct); // fetch menuId, name, path
+            var menus = await _masterRepository.GetMenusByIdsAsync(allMenuIds, ct);
 
-            // Group by RoleId and build response
+            // Group transactions by RoleId
             var result = roleIds.Select(rid => new MenuTransactionResponseDto
             {
                 RoleId = rid,
@@ -2869,7 +2877,12 @@ namespace HRMS_Application.Services.Masters
                     throw new ArgumentException("Each MenuId must be greater than zero.", nameof(dto.MenuIds));
 
                 // Check if transaction already exists
-                var existing = await _masterRepository.GetAsync(menuId, dto.RoleId, ct);
+                var existing = await _masterRepository.GetMenuTransactionsAsync(
+      id: menuId,
+      roleId: dto.RoleId,
+      companyId: Guid.Empty, // pass default since add does not need company filter
+      ct: ct
+  );
                 if (existing.Any(mt => mt.IsActive))
                 {
                     AppLogger.Warn($"Duplicate MenuTransaction detected for RoleId {dto.RoleId}, MenuId {menuId}");
@@ -2914,7 +2927,12 @@ namespace HRMS_Application.Services.Masters
                 throw new ArgumentException("At least one MenuId must be provided.", nameof(dto.MenuIds));
 
             // Fetch existing transactions for the role
-            var existingTransactions = await _masterRepository.GetAsync(null, dto.RoleId, ct);
+            var existingTransactions = await _masterRepository.GetMenuTransactionsAsync(
+                id: null,
+                roleId: dto.RoleId,
+                companyId: Guid.Empty, // pass Guid.Empty since companyId is not needed here
+                ct: ct
+            );
 
             // Deactivate old MenuTransactions for this role
             foreach (var old in existingTransactions.Where(x => x.IsActive))
@@ -2963,7 +2981,14 @@ namespace HRMS_Application.Services.Masters
 
             if (roleId <= 0) throw new ArgumentException("RoleId must be greater than 0.", nameof(roleId));
 
-            var entities = await _masterRepository.GetAsync(null, roleId, ct);
+            // Pass Guid.Empty for companyId since delete doesn't require it
+            var entities = await _masterRepository.GetMenuTransactionsAsync(
+                id: null,
+                roleId: roleId,
+                companyId: Guid.Empty,
+                ct: ct
+            );
+
             var activeEntities = entities.Where(mt => mt.IsActive).ToList();
 
             if (!activeEntities.Any())
@@ -2999,6 +3024,7 @@ namespace HRMS_Application.Services.Masters
             AppLogger.Info($"MenuTransactions for RoleId {roleId} soft deleted successfully.");
             return true;
         }
+
 
 
         public async Task<PagedResult<MasterMetaDto>> GetMasterMetaAsync(
