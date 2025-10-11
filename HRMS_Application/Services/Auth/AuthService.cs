@@ -54,6 +54,7 @@ namespace HRMS_Application.Services.Auth
             {
                 UserId = user.UserId.ToString(),
                 UserName = user.UserName,
+                EmpCode = user.EmployeeCode ?? string.Empty,
                 UserProfileUrl = user.ProfileImage ?? string.Empty,
                 Email = user.Email,
                 RoleId = user.RoleId,

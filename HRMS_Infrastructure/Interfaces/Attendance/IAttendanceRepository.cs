@@ -1,4 +1,5 @@
-﻿using HRMS_Domain.Models.Entity;
+﻿using HRMS_Domain.Models.DTOs.Auth;
+using HRMS_Domain.Models.Entity;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -21,6 +22,8 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
 
         Task<IReadOnlyList<LeaveTransaction>> GetLeavesAsync(
             int userId, DateOnly from, DateOnly to, CancellationToken ct);
+        Task<UserBasicDto?> GetUserBasicAsync(int userId, CancellationToken ct);
+
 
     }
 }
