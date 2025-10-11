@@ -64,6 +64,12 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
         Task<List<(User User, string DepartmentName, short DepartmentId)>> GetUsersHierarchyAsync(
             Guid companyId,
             CancellationToken ct = default);
+        Task<bool> ExistsUserEmailAsync(string email, CancellationToken ct = default);
+        Task<bool> ExistsUserEmployeeCodeAsync(string EmployeeCode, CancellationToken ct = default);
+        Task<bool> ExcludeUserEmployeeCodeAsync(string employeeCode, int? excludeUserId = null, CancellationToken ct = default);
+        Task<bool> ExcludeUserEmailExistsAsync(string email, int? excludeUserId = null, CancellationToken ct = default);
+        Task<bool> ExistsUserNameAsync(string userName, CancellationToken ct = default);
+        Task<bool> ExcludeUserUserNameAsync(string userName, int? excludeUserId = null, CancellationToken ct = default);
     }
     
 }
