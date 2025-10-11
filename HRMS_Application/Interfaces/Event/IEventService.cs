@@ -9,8 +9,7 @@ namespace HRMS_Application.Interfaces.Event
 {
     public interface IEventService
     {
-        Task<int> CreateEvent(EventDto dto, int userId, CancellationToken cancellationToken = default);
-
+        Task<List<int>> CreateEvent(EventDto dto, int userId, CancellationToken cancellationToken = default);
         Task UpdateEvent(int eventId, EventDto dto, int userId, CancellationToken cancellationToken = default);
 
         Task<EventDto?> GetEventById(int eventId, CancellationToken cancellationToken = default);
@@ -20,7 +19,7 @@ namespace HRMS_Application.Interfaces.Event
         Task DeleteEvent(int eventId, int userId, CancellationToken cancellationToken = default);
 
         //Events what's new
-        Task<List<WhatsNewDto>> GetWhatsNewAsync(Guid companyId, short branchId, CancellationToken ct = default);
+        Task<List<WhatsNewDto>> GetWhatsNewAsync(Guid companyId, short branchId, int loggedInUserId, CancellationToken ct = default);
         Task<WhatsNewDto?> GetWhatsNewByUserAsync(int userId, string section, Guid companyId, CancellationToken ct = default);
 
         Task<WhatsNewUserLeaveReportDto> GetUserLeaveReportAsync(int userId, CancellationToken ct = default);

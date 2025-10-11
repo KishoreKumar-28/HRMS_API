@@ -2,10 +2,14 @@
 using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
+using HRMS_Domain.Utilities.Data;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
 
 namespace HRMS_Application.Services.LeaveManagement
 {
+    /// <summary>
+    /// Service implementation for managing leave policies in the HR system
+    /// </summary>
     public class LeavePolicyService : ILeavePolicyService
     {
         private readonly ILeavePolicyRepository _repository;
@@ -16,8 +20,13 @@ namespace HRMS_Application.Services.LeaveManagement
             _context = context;
         }
 
+        /// <inheritdoc />
         public async Task<LeavePolicyDto> CreateLeavePolicyAsync(LeavePolicyDto leavePolicyDto)
         {
+            ArgumentNullException.ThrowIfNull(leavePolicyDto, nameof(leavePolicyDto));
+
+            DataHelper.SanitizeLeavePolicyDto(leavePolicyDto);
+
             // Validation: Validate employee type and leave type exist in the system
             var empTypeExists = await _context.EmployeeTypes.FindAsync(leavePolicyDto.EmpTypeId);
             if (empTypeExists == null)
@@ -97,12 +106,14 @@ namespace HRMS_Application.Services.LeaveManagement
             return createdEntity;
         }
 
+        /// <inheritdoc />
         public async Task<bool> DeleteLeavePolicyAsync(long leavePolicyId, int deletedBy)
         {
             // TODO: Allow delete only if leave policy is not in use
             return await _repository.DeleteLeavePolicyAsync(leavePolicyId, deletedBy);
         }
 
+        /// <inheritdoc />
         public async Task<IEnumerable<LeavePolicyDto>> GetAllLeavePolicyAsync()
         {
             var leavePolicies = await _repository.GetAllLeavePolicyAsync();
@@ -111,6 +122,7 @@ namespace HRMS_Application.Services.LeaveManagement
             return leavePolicies;
         }
 
+        /// <inheritdoc />
         public async Task<IEnumerable<LeavePolicyDto>> GetLeavePolicyAsync(Guid? companyId = null, int? branchId = null, int? empTypeId = null, int? leaveTypeId = null)
         {
             var leavePolicies = await _repository.GetLeavePolicyAsync(companyId, branchId, empTypeId, leaveTypeId);
@@ -119,13 +131,19 @@ namespace HRMS_Application.Services.LeaveManagement
             return leavePolicies;
         }
 
+        /// <inheritdoc />
         public async Task<LeavePolicyDto> GetLeavePolicyByIdAsync(long leavePolicyId)
         {
             return await _repository.GetLeavePolicyByIdAsync(leavePolicyId);
         }
 
+        /// <inheritdoc />
         public async Task<LeavePolicyDto> UpdateLeavePolicyAsync(LeavePolicyDto leavePolicyDto)
         {
+            ArgumentNullException.ThrowIfNull(leavePolicyDto, nameof(leavePolicyDto));
+
+            DataHelper.SanitizeLeavePolicyDto(leavePolicyDto);
+
             // Validation: Validate employee type and leave type exist in the system
             var empTypeExists = await _context.EmployeeTypes.FindAsync(leavePolicyDto.EmpTypeId);
             if (empTypeExists == null)
@@ -137,6 +155,29 @@ namespace HRMS_Application.Services.LeaveManagement
             if (leaveTypeExists == null)
             {
                 throw new KeyNotFoundException("The specified leave type does not exist.");
+            }
+
+            // Validation: Validate Company exists in the system
+            var companyExists = await _context.Companies.FindAsync(leavePolicyDto.CompanyId);
+            if (companyExists == null)
+            {
+                throw new KeyNotFoundException("The specified company does not exist.");
+            }
+
+            // Validate branch exists (if specified)
+            if (leavePolicyDto.BranchId.HasValue)
+            {
+                var branchExists = await _context.Branches.FindAsync(leavePolicyDto.BranchId.Value);
+                if (branchExists == null)
+                {
+                    throw new KeyNotFoundException($"The branch with ID {leavePolicyDto.BranchId.Value} does not exist.");
+                }
+
+                // Optional: Validate that branch belongs to the specified company
+                if (branchExists.CompanyId != leavePolicyDto.CompanyId)
+                {
+                    throw new InvalidOperationException($"The branch with ID {leavePolicyDto.BranchId.Value} does not belong to the specified company.");
+                }
             }
 
             // Validation: If expiry type is 'Never', expiry period must be null

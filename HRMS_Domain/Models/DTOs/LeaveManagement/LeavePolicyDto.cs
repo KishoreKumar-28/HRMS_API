@@ -46,7 +46,8 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         /// <summary>
         /// Optional branch identifier if the policy is branch-specific
         /// </summary>
-        [Display(Name = "Branch")]
+        [Display(Name = "Branch Id")]
+        [Range(1, short.MaxValue, ErrorMessage = "{0} range must be between {1} and {2}.")]
         public short? BranchId { get; set; }
 
         /// <summary>
@@ -54,6 +55,7 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         /// </summary>
         [Display(Name = "Gender")]
         [StringLength(10, ErrorMessage = "{0} cannot exceed {1} characters.")]
+        [RegularExpression(@"^(Male|Female|Other|)$", ErrorMessage = "{0} must be 'Male', 'Female' or 'Other'.")]
         public string? Gender { get; set; }
 
         /// <summary>
@@ -61,6 +63,7 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         /// </summary>
         [Display(Name = "Marital Status")]
         [StringLength(10, ErrorMessage = "{0} cannot exceed {1} characters.")]
+        [RegularExpression(@"^(Single|Married|)$", ErrorMessage = "{0} must be 'Single' or 'Married'.")]
         public string? MaritalStatus { get; set; }
 
         /// <summary>
@@ -101,6 +104,7 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         /// Period after which leaves expire (in days)
         /// </summary>
         [Display(Name = "Expiry Period")]
+        [Range(1, 365, ErrorMessage = "{0} must be between {1} and {2} days.")]
         public short? ExpiryPeriod { get; set; }
 
         /// <summary>

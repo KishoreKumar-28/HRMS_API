@@ -14,6 +14,7 @@ using HRMS_Infrastructure.Interfaces.Auth;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using HRMS_Infrastructure.Repository.UserManagement;
 using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
 
 
 namespace HRMS_Application.Services.UserManagement
@@ -198,7 +199,16 @@ namespace HRMS_Application.Services.UserManagement
                 throw new ArgumentException("Email is required.", nameof(dto.Email));
             if (!string.IsNullOrWhiteSpace(normalizedEmployeeCode) && normalizedEmployeeCode.Length > 10)
                 throw new ArgumentException("EmployeeCode cannot be more than 10 characters.", nameof(dto.EmployeeCode));
+            if(dto.IsProbation==true && (dto.ProbationMonths is null or <=0))
+                throw new ArgumentException("ProbationMonths must be > 0 when IsProbation is true.", nameof(dto.ProbationMonths));
+            if(dto.IsConfirmed==true && dto.ConfirmedDate is null)
+                throw new ArgumentException("ConfirmedDate is required when IsConfirmed is true.", nameof(dto.ConfirmedDate));
+            if(dto.IsConfirmed==true && dto.JoiningDate is not null && dto.ConfirmedDate < dto.JoiningDate)
+                throw new ArgumentException("ConfirmedDate cannot be before JoiningDate.", nameof(dto.ConfirmedDate));
+            if(dto.IsProbation==true && dto.IsConfirmed==true)
+                throw new ArgumentException("IsProbation cannot be true when IsConfirmed is true.", nameof(dto.IsProbation));
 
+            NormalizeAndValidate(dto);
             var hashedPassword = BCrypt.Net.BCrypt.HashPassword(dto.Password);
 
             var user = new User
@@ -219,6 +229,8 @@ namespace HRMS_Application.Services.UserManagement
                 ShiftId = dto.ShiftId,
                 IsProbation = dto.IsProbation ?? false,
                 ProbationMonths = dto.ProbationMonths,
+                IsConfirmed = dto.IsConfirmed ?? false,
+                ConfirmedDate = (dto.IsConfirmed == true && dto.ConfirmedDate.HasValue)? dto.ConfirmedDate: null,
                 JoiningDate = dto.JoiningDate,
                 IsActive = true,
                 EmpTypeId = dto.EmpTypeId,
@@ -231,7 +243,92 @@ namespace HRMS_Application.Services.UserManagement
             await _userManagement.UpdateAsync(user, ct);
             return userId;
         }
+        public  void NormalizeAndValidate(UserInDto dto)
+        {
+           
+            dto.IsProbation ??= false;
+            dto.IsConfirmed ??= false;
 
+           
+            if (dto.IsConfirmed == true)
+            {
+                dto.IsProbation = false;
+                if (dto.ConfirmedDate is null)
+                    throw new ValidationException("ConfirmedDate is required when IsConfirmed is true.");
+
+                if (dto.JoiningDate is not null && dto.ConfirmedDate < dto.JoiningDate)
+                    throw new ValidationException("ConfirmedDate cannot be before JoiningDate.");
+            }
+            else
+            {
+               
+                dto.ConfirmedDate = null;
+
+              
+                if (dto.IsProbation == true)
+                {
+                    if (dto.ProbationMonths is null or <= 0)
+                        throw new ValidationException("ProbationMonths must be > 0 when IsProbation is true.");
+                }
+                else
+                {
+                  
+                    dto.ProbationMonths = null;
+                }
+            }
+
+           
+            if (dto.RelievedDate is not null)
+            {
+                if (dto.JoiningDate is not null && dto.RelievedDate < dto.JoiningDate)
+                    throw new ValidationException("RelievedDate cannot be before JoiningDate.");
+                if (dto.ConfirmedDate is not null && dto.RelievedDate < dto.ConfirmedDate)
+                    throw new ValidationException("RelievedDate cannot be before ConfirmedDate.");
+            }
+        }
+        public void NormalizeAndValidate(UserUpdateInDto dto)
+        {
+
+            dto.IsProbation ??= false;
+            dto.IsConfirmed ??= false;
+
+
+            if (dto.IsConfirmed == true)
+            {
+                dto.IsProbation = false;
+                if (dto.ConfirmedDate is null)
+                    throw new ValidationException("ConfirmedDate is required when IsConfirmed is true.");
+
+                if (dto.JoiningDate is not null && dto.ConfirmedDate < dto.JoiningDate)
+                    throw new ValidationException("ConfirmedDate cannot be before JoiningDate.");
+            }
+            else
+            {
+
+                dto.ConfirmedDate = null;
+
+
+                if (dto.IsProbation == true)
+                {
+                    if (dto.ProbationMonths is null or <= 0)
+                        throw new ValidationException("ProbationMonths must be > 0 when IsProbation is true.");
+                }
+                else
+                {
+
+                    dto.ProbationMonths = null;
+                }
+            }
+
+
+            if (dto.RelievedDate is not null)
+            {
+                if (dto.JoiningDate is not null && dto.RelievedDate < dto.JoiningDate)
+                    throw new ValidationException("RelievedDate cannot be before JoiningDate.");
+                if (dto.ConfirmedDate is not null && dto.RelievedDate < dto.ConfirmedDate)
+                    throw new ValidationException("RelievedDate cannot be before ConfirmedDate.");
+            }
+        }
         public async Task<bool> UpdateUserAsync(UserUpdateInDto dto, CancellationToken ct)
         {
             ValidateUserInputDtoDetails(dto);
@@ -256,7 +353,16 @@ namespace HRMS_Application.Services.UserManagement
 
             if (!string.IsNullOrWhiteSpace(normalizedEmployeeCode) && normalizedEmployeeCode.Length > 10)
                 throw new ArgumentException("EmployeeCode cannot be more than 10 characters.", nameof(dto.EmployeeCode));
+            if (dto.IsProbation == true && (dto.ProbationMonths is null or <= 0))
+                throw new ArgumentException("ProbationMonths must be > 0 when IsProbation is true.", nameof(dto.ProbationMonths));
+            if (dto.IsConfirmed == true && dto.ConfirmedDate is null)
+                throw new ArgumentException("ConfirmedDate is required when IsConfirmed is true.", nameof(dto.ConfirmedDate));
+            if (dto.IsConfirmed == true && dto.JoiningDate is not null && dto.ConfirmedDate < dto.JoiningDate)
+                throw new ArgumentException("ConfirmedDate cannot be before JoiningDate.", nameof(dto.ConfirmedDate));
+            if (dto.IsProbation == true && dto.IsConfirmed == true)
+                throw new ArgumentException("IsProbation cannot be true when IsConfirmed is true.", nameof(dto.IsProbation));
 
+            NormalizeAndValidate(dto);
             var oldUserSnapshot = user;
             user.UserName = normalizedUserName;
             user.Email = normalizedEmail;
@@ -276,9 +382,9 @@ namespace HRMS_Application.Services.UserManagement
             user.IsProbation = dto.IsProbation ?? user.IsProbation;
             user.ProbationMonths = dto.ProbationMonths;
             user.IsConfirmed = dto.IsConfirmed ?? user.IsConfirmed;
-            user.ConfirmedDate = dto.ConfirmedDate;
+            user.ConfirmedDate = (dto.IsConfirmed == true && dto.ConfirmedDate.HasValue) ? dto.ConfirmedDate : null;
             user.Gender = dto.Gender;
-
+            
             user.EditedBy = dto.EditedBy;
             user.EditedAt = DateTime.UtcNow;
 
@@ -375,31 +481,52 @@ namespace HRMS_Application.Services.UserManagement
                 UserName = u.UserName,
                 Email = u.Email,
                 EmployeeCode = u.EmployeeCode,
+                
                 CompanyId = u.CompanyId,
                 CompanyName = u.Company?.Name,
+                
                 RoleId = u.RoleId,
                 RoleName = u.Role?.RoleName,
+                
                 BranchId = u.BranchId,
                 BranchName = u.Branch?.BranchName,
+                
                 DepartmentId = u.DepartmentId,
                 DepartmentName = u.Department?.DepartmentName,
+                
                 DesignationId=u.DesignationId,
                 Designation=u.Designation?.DesignationName,
+                
                 ReportingTo = u.ReportingTo,
                 ReportingToName = u.ReportingToNavigation?.UserName,
+                
                 TeamId = u.TeamId,
                 TeamName = u.Team?.TeamName,
+                
                 ShiftId = u.ShiftId,
                 ShiftName = u.Shift?.ShiftName,
+                
                 CreatedBy = u.CreatedBy,
                 CreatedByName = u.CreatedByNavigation?.UserName,
+               
                 EditedBy = u.EditedBy,
                 EditedByName = u.EditedByNavigation?.UserName,
+                
                 CreatedAt = u.CreatedAt,
                 EditedAt = u.EditedAt,
+                
                 ReasonId = u.ReasonId,
                 ReasonName = u.ReasonId.HasValue && reasonDict.TryGetValue(u.ReasonId.Value, out var reasonName) ? reasonName : null,
+                
                 IsActive = u.IsActive,
+
+                IsProbation = u.IsProbation,
+                IsConfirmed = u.IsConfirmed,
+                ConfirmedDate = u.ConfirmedDate,
+                RelievedDate = u.RelievedDate,
+                JoiningDate = u.JoiningDate,
+                ProbationMonths = u.ProbationMonths,
+
                 EmpTypeId = u.EmpTypeId,
                 EmpTypeName = u.EmpType?.EmpTypeName,
                 Gender = u.Gender
@@ -510,6 +637,54 @@ namespace HRMS_Application.Services.UserManagement
                 EmpTypeId = u.EmpTypeId,
                 EmpTypeName = u.EmpType?.EmpTypeName,
                 Gender = u.Gender
+            });
+
+            return result;
+        }
+
+        public async Task<IEnumerable<DashboardReportingToDto>> GetDashboardReportingToAsync(
+    Guid companyId,
+    int UserId,
+    CancellationToken ct)
+        {
+            if (companyId == Guid.Empty)
+                throw new ArgumentException("CompanyId is required.", nameof(companyId));
+
+            // fetch users with companyId + optional filters
+            var users = await _userManagement.GetUserListAsync(
+                companyId: companyId,
+                branchId: null,
+                userId: UserId,
+                userName: null,
+                departmentId: null,
+                teamId: null,
+                reportingToId: null,
+                isActive: true,
+                ct: ct);
+            var user = users.FirstOrDefault();
+            
+            var reportToUsers = await _userManagement.GetUserListAsync(
+                companyId: companyId,
+                branchId: null,
+                userId: user.ReportingTo,
+                userName: null,
+                departmentId: null,
+                teamId: null,
+                reportingToId: null,
+                isActive: true,
+                ct: ct);
+
+
+            // map to DTO
+            var result = reportToUsers.Select(u => new DashboardReportingToDto
+            {
+                UserId = u.UserId,
+                UserName = u.UserName,
+
+                DesignationId = u.DesignationId,
+                Designation = u.Designation?.DesignationName,
+
+                ProfileImage=u.ProfileImage
             });
 
             return result;

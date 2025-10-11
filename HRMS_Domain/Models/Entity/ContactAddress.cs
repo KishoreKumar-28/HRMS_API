@@ -49,6 +49,8 @@ public partial class ContactAddress
 
     public bool? IsActive { get; set; }
 
+    public int? StatusId { get; set; }
+
     public virtual City? City { get; set; }
 
     public virtual Country? Country { get; set; }
@@ -64,6 +66,8 @@ public partial class ContactAddress
     public virtual State? PermanentState { get; set; }
 
     public virtual State? State { get; set; }
+
+    public virtual Status? Status { get; set; }
 
     public virtual User User { get; set; } = null!;
 }

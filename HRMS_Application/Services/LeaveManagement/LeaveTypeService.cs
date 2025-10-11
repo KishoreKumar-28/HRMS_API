@@ -69,7 +69,7 @@ namespace HRMS_Application.Services.LeaveManagement
         public async Task<IEnumerable<LeaveTypeDto>> GetAllLeaveTypesAsync()
         {
             var all = await _leaveTypeRepository.GetAllLeaveTypesAsync();
-            return all.Where(x => x.IsActive).OrderByDescending(x => x.CreatedAt);
+            return all.Where(x => x.IsActive).OrderBy(x => x.LeaveTypeName);
         }
 
         /// <inheritdoc />
