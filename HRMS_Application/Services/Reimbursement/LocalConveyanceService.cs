@@ -134,11 +134,11 @@ namespace HRMS_Application.Services.Reimbursement
                 DocumentUrl = x.DocumentUrl!,
                 Description = x.Description!,
                 ApprovalStatus = statusNameDict.TryGetValue(x.StatusId, out var status) ? status : "Unknown",
-                //FinanceStatus = x.FinanceStatusId.HasValue
-                //    ? (statusNameDict.TryGetValue(x.FinanceStatusId.Value, out var financeStatus) && financeStatus == "Approved"
-                //        ? financeStatus
-                //        : "Pending")
-                //    : "Pending"
+                FinanceStatus = x.FinanceStatusId.HasValue
+                    ? (statusNameDict.TryGetValue(x.FinanceStatusId.Value, out var financeStatus) && financeStatus == "Approved"
+                        ? financeStatus
+                        : "Pending")
+                    : "Pending"
             });
 
             return (result, totalCount);

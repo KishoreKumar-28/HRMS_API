@@ -126,7 +126,7 @@ namespace HRMS_Application.Services.Reimbursement
             var (entities, totalCount) = await _repository.GetAllAsync(companyId, searchCertificateName, pageNumber, pageSize, cancellationToken);
 
             var statusIds = entities.Select(e => e.StatusId).Distinct();
-
+            var statusNameDict = new Dictionary<int, string>();
             var dict = new Dictionary<int, string>();
             foreach (var sid in statusIds)
             {
@@ -142,8 +142,13 @@ namespace HRMS_Application.Services.Reimbursement
                 CertificateDate = (DateOnly)e.CertificateDate,
                 DocumentUrl = e.DocumentUrl ?? string.Empty,
                 Description = e.Description,
-                ApprovalStatus = dict.ContainsKey(e.StatusId) ? dict[e.StatusId] : "Unknown"
-            });
+                ApprovalStatus = dict.ContainsKey(e.StatusId) ? dict[e.StatusId] : "Unknown",
+                FinanceStatus = e.FinanceStatusId.HasValue
+                 ? (statusNameDict.TryGetValue(e.FinanceStatusId.Value, out var financeStatus) && financeStatus == "Approved"
+                     ? financeStatus
+                     : "Pending")
+                 : "Pending"
+                        });
 
             return (dtos, totalCount);
         }
