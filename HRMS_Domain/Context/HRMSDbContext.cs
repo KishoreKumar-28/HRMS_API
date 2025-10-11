@@ -13,6 +13,7 @@ public partial class HRMSDbContext : DbContext
     {
     }
 
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
@@ -202,6 +203,8 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<Team> Teams { get; set; }
 
     public virtual DbSet<User> Users { get; set; }
+
+    public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
 
     public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
     public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
@@ -3239,6 +3242,8 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_users_team");
         });
+
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         modelBuilder.Entity<VwWhatsNew>(entity =>
         {

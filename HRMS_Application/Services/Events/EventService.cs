@@ -25,61 +25,85 @@ namespace HRMS_Application.Services.Events
             _currentUser = currentUser;
         }
 
-        public async Task<int> CreateEvent(EventDto dto, int userId, CancellationToken cancellationToken = default)
+        public async Task<List<int>> CreateEvent(EventDto dto, int userId, CancellationToken cancellationToken = default)
         {
             Guard.NotNull(dto, nameof(dto));
 
             var roles = _currentUser.Roles;
             bool isSuperAdmin = roles.Contains("Super Admin");
 
-            Guid companyId;
-            short? branchId;
+            List<Guid> companyIds = new();
+            List<short> branchIds = new();
 
             if (isSuperAdmin)
             {
-                if (dto.CompanyId == null || dto.BranchId == null)
+                if (dto.CompanyIds == null || dto.BranchIds == null
+                    || !dto.CompanyIds.Any() || !dto.BranchIds.Any())
                 {
-                    throw new ValidationException("CompanyId and BranchId are required for Super Admin users.");
+                    throw new ValidationException("CompanyIds and BranchIds are required for Super Admin users and cannot be empty.");
                 }
 
-                companyId = dto.CompanyId.Value;
-                branchId = dto.BranchId.Value;
+                companyIds = dto.CompanyIds;
+                branchIds = dto.BranchIds;
             }
             else
             {
-                companyId = _currentUser.CompanyId();
-                branchId = (short?)_currentUser.BranchId();
+                // HR Manager: take their company from token
+                var userCompany = _currentUser.CompanyId();
+
+                companyIds.Add(userCompany);
+
+                // Branch override: if they passed a BranchId, validate it
+                if (dto.BranchId.HasValue)
+                {
+                    branchIds.Add(dto.BranchId.Value);
+                }
+                else
+                {
+                    branchIds.Add((short)_currentUser.BranchId());
+                }
             }
 
-            var entity = new Event
+            var createdEventIds = new List<int>();
+
+            foreach (var compId in companyIds)
             {
-                CompanyId = companyId,
-                BranchId = branchId,
-                UserId = userId,
-                Title = dto.Title,
-                Description = dto.Description,
-                CreatedBy = userId,
-                CreatedAt = DateTime.UtcNow,
-                IsActive = true,
-                MediaUrl = dto.MediaUrl
-            };
+                foreach (var brId in branchIds)
+                {
+                    // Optional: you may validate branch belongs to company — using branch repo
+                    var entity = new Event
+                    {
+                        CompanyId = compId,
+                        BranchId = brId,
+                        UserId = userId,
+                        Title = dto.Title,
+                        Description = dto.Description,
+                        CreatedBy = userId,
+                        CreatedAt = DateTime.UtcNow,
+                        IsActive = true,
+                        MediaUrl = dto.MediaUrl
+                    };
 
-            await _repo.AddEvent(entity, cancellationToken);
+                    await _repo.AddEvent(entity, cancellationToken);
 
-            await _auditRepo.AddAsync(new EventAuditLog
-            {
-                EntityType = "Event",
-                EntityId = entity.EventId,
-                Action = "CREATE",
-                Changes = JsonSerializer.Serialize(dto, JsonOpts),
-                UserId = userId,
-                CompanyId = entity.CompanyId,
-                BranchId = entity.BranchId.GetValueOrDefault()
-            }, cancellationToken);
+                    await _auditRepo.AddAsync(new EventAuditLog
+                    {
+                        EntityType = "Event",
+                        EntityId = entity.EventId,
+                        Action = "CREATE",
+                        Changes = JsonSerializer.Serialize(dto, JsonOpts),
+                        UserId = userId,
+                        CompanyId = compId,
+                        BranchId = brId
+                    }, cancellationToken);
 
-            AppLogger.Info($"[Service] Event {entity.EventId} created by User={userId}");
+                    AppLogger.Info($"[Service] Event {entity.EventId} created by User={userId} for Company={compId}, Branch={brId}");
 
-            return entity.EventId;
+                    createdEventIds.Add(entity.EventId);
+                }
+            }
+
+            return createdEventIds;
         }
 
 
@@ -166,6 +190,8 @@ namespace HRMS_Application.Services.Events
                 Description = entity.Description,
                 MediaUrl = entity.MediaUrl,
                 IsActive = entity.IsActive ?? true,
+                CompanyId = entity.CompanyId,
+                BranchId = (short)entity.BranchId!
             };
         }
 
@@ -186,12 +212,14 @@ namespace HRMS_Application.Services.Events
                 Description = entity.Description,
                 MediaUrl = entity.MediaUrl,
                 IsActive = entity.IsActive ?? true,
-                CreatedAt = (DateTime)entity.CreatedAt
+                CreatedAt = (DateTime)entity.CreatedAt,
+                CompanyId = entity.CompanyId,
+                    BranchId = (short)entity.BranchId!
 
-            });
+                });
         }
 
-        public async Task<List<WhatsNewDto>> GetWhatsNewAsync(Guid companyId, short branchId, CancellationToken ct = default)
+        public async Task<List<WhatsNewDto>> GetWhatsNewAsync(Guid companyId, short branchId, int loggedInUserId,  CancellationToken ct = default)
         {
             if (companyId == Guid.Empty)
                 throw new ArgumentException("CompanyId is required.");
@@ -204,15 +232,22 @@ namespace HRMS_Application.Services.Events
             if (entities == null || !entities.Any())
                 return new List<WhatsNewDto>();
 
-            return entities.Select(e => new WhatsNewDto
+            var filteredEntities = entities
+                .Where(e => e.UserId != loggedInUserId)
+                .ToList();
+
+
+            return filteredEntities.Select(e => new WhatsNewDto
             {
-                EventsOptionId = e.EventsOptionId,
+                EventsOptionId = e.EventsOptionId,                
                 TemplateId = e.TemplateId,
+                CompanyId = e.CompanyId.Value,
                 Section = e.Section,
+                UserId = e.UserId.Value,
                 UserName = e.UserName,
                 ProfileImage = e.ProfileImage,
                 Designation = e.Designation,
-               // EventDate = e.EventData,
+                EventDate = e.Eventdata,
                 ExtraInfo = e.ExtraInfo,
                 BranchId = e.BranchId.Value
             }).ToList();
@@ -230,7 +265,7 @@ namespace HRMS_Application.Services.Events
                 UserName = entity.UserName,
                 ProfileImage = entity.ProfileImage,
                 Designation = entity.Designation,
-                //EventDate = entity.EventData,
+                EventDate = entity.Eventdata,
                 ExtraInfo = entity.ExtraInfo
             };
         }

@@ -5,7 +5,7 @@ using System.ComponentModel.DataAnnotations;
 public class AssignShiftDto
 {
     [Required]
-    public int UserId { get; set; }
+    public List<int> UserIds { get; set; } = new();
 
     [Required]
     public short ShiftId { get; set; }
@@ -45,22 +45,22 @@ public class UpdateAssignShiftDto
 {
 
     [Required]
-    public int AssignShiftId { get; set; }
-
-    [Required]
-    public int UserId { get; set; }
+    public List<int> UserIds { get; set; } = new();
 
     [Required]
     public short ShiftId { get; set; }
-
     [Required]
-    public DateTime ShiftDate { get; set; }
+    public DateTime FromDate { get; set; }
+    [Required]
+    public DateTime ToDate { get; set; }
 }
+
 public class AssignShiftResponseDto
 {
     public int AssignShiftId { get; set; }
     public int UserId { get; set; }
     public short ShiftId { get; set; }
+    //public int EmployeeId { get; set; }
     public DateTime FromDate { get; set; }
     public DateTime ToDate { get; set; }
     public string? ShiftName { get; set; }
@@ -74,4 +74,13 @@ public class AssignShiftListResponse
     public bool Success { get; set; }
     public string Message { get; set; }
     public IEnumerable<AssignShiftResponseDto> Data { get; set; }
+}
+public class GetAssignShiftsRequestDto
+{
+    public int? AssignShiftId { get; set; }
+    public string? SearchTerm { get; set; }
+    public DateTime? FromDate { get; set; }
+    public DateTime? ToDate { get; set; }
+    public int PageNumber { get; set; } = 1;
+    public int PageSize { get; set; } = 10;
 }

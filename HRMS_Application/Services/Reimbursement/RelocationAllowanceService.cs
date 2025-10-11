@@ -107,6 +107,7 @@ namespace HRMS_Application.Services.Reimbursement
                 FinanceStatus = entity.FinanceStatusId.HasValue
                     ? await _repository.GetStatusNameByIdAsync(entity.FinanceStatusId.Value, cancellationToken)
                     : null
+
             };
         }
 
@@ -121,7 +122,7 @@ namespace HRMS_Application.Services.Reimbursement
 
             var statusIds = entities.Select(e => e.StatusId).Distinct();
             var financeStatusIds = entities.Where(e => e.FinanceStatusId.HasValue).Select(e => e.FinanceStatusId!.Value).Distinct();
-
+            var statusNameDict = new Dictionary<int, string>();
             var allIds = statusIds.Union(financeStatusIds).ToList();
             var dict = new Dictionary<int, string>();
             foreach (var sid in allIds)
@@ -139,10 +140,12 @@ namespace HRMS_Application.Services.Reimbursement
                 DocumentUrl = e.DocumentUrl!,
                 Description = e.Description!,
                 ApprovalStatus = dict.ContainsKey(e.StatusId) ? dict[e.StatusId] : "Unknown",
-                FinanceStatus = e.FinanceStatusId.HasValue && dict.ContainsKey(e.FinanceStatusId.Value)
-                    ? dict[e.FinanceStatusId.Value]
-                    : null
-            });
+                FinanceStatus = e.FinanceStatusId.HasValue
+                 ? (statusNameDict.TryGetValue(e.FinanceStatusId.Value, out var financeStatus) && financeStatus == "Approved"
+                     ? financeStatus
+                     : "Pending")
+                 : "Pending"
+                        });
 
             return (dtos, totalCount);
         }

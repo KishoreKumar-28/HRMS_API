@@ -119,7 +119,7 @@ namespace HRMS_Application.Services.Reimbursement
             var statusIds = entities.Select(e => e.StatusId).Distinct().ToList();
             var financeIds = entities.Where(e => e.FinanceStatusId.HasValue).Select(e => e.FinanceStatusId!.Value).Distinct().ToList();
             var allIds = statusIds.Union(financeIds).ToList();
-
+            var statusNameDict = new Dictionary<int, string>();
             var statusDict = new Dictionary<int, string>();
             foreach (var sid in allIds)
             {
@@ -136,7 +136,11 @@ namespace HRMS_Application.Services.Reimbursement
                 DocumentUrl = e.DocumentUrl ?? string.Empty,
                 Description = e.Description ?? string.Empty,
                 ApprovalStatus = statusDict.TryGetValue(e.StatusId, out var st) ? st : "Unknown",
-                FinanceStatus = e.FinanceStatusId.HasValue && statusDict.TryGetValue(e.FinanceStatusId.Value, out var fs) ? fs : null
+                FinanceStatus = e.FinanceStatusId.HasValue
+                 ? (statusNameDict.TryGetValue(e.FinanceStatusId.Value, out var financeStatus) && financeStatus == "Approved"
+                     ? financeStatus
+                     : "Pending")
+                 : "Pending"
             });
 
             return (result, totalCount);

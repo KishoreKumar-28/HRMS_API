@@ -195,33 +195,6 @@ namespace HRMS_API.Controllers.UserManagement
             [FromQuery] string reason,
             CancellationToken ct)
         {
-            //if (!int.TryParse(_user.UserId, out int loggedInUserId))
-            //{
-            //    AppLogger.Warn("[Controller] Invalid or missing User ID in token.");
-            //    return Unauthorized("Invalid or missing User ID in token.");
-            //}
-
-            //if (languageDataId <= 0)
-            //{
-            //    AppLogger.Warn("[Controller] Invalid languageDataId received.");
-            //    return BadRequest("Invalid languageDataId.");
-            //}
-
-            //try
-            //{
-            //    var result = await _languageDataService.DeleteLanguageDataAsync(languageDataId, loggedInUserId, reason, ct);
-            //    return result ? Ok("Language data deleted successfully.") : StatusCode(500, "Failed to delete language data.");
-            //}
-            //catch (KeyNotFoundException ex)
-            //{
-            //    return NotFound(ex.Message);
-            //}
-            //catch (Exception ex)
-            //{
-            //    AppLogger.Error($"[Controller] Error deleting language data: {ex.Message}");
-            //    return StatusCode(500, ex.Message);
-            //}
-
             var userId = _user.UserIdInt();
             if (userId <= 0)
             {

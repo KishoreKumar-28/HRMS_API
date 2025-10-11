@@ -1,7 +1,9 @@
-﻿using HRMS_Application.Interfaces.UserManagement.CertificationCourse;
+﻿using HRMS_Application.Interfaces.Auth;
+using HRMS_Application.Interfaces.UserManagement.CertificationCourse;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.CertificationCourse;
 using HRMS_Domain.Models.DTOs.RateLimiting;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using Microsoft.AspNetCore.Authorization;
@@ -19,13 +21,15 @@ namespace HRMS_API.Controllers.CertificationCourseController
     {
         private readonly ICertificationCourseService _service;
         private readonly CurrentUserAccessor _user;
-        private readonly PermissionSettings _options;
+        private readonly PermissionSettings _options; 
+        private readonly IUserPermissionValidator _permissionValidator;
 
-        public CertificationCourseController(ICertificationCourseService service, CurrentUserAccessor user, IOptions<PermissionSettings> options)
+        public CertificationCourseController(ICertificationCourseService service, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator userPermissionValidator)
         {
             _service = service;
             _user = user;
             _options = options.Value;
+            _permissionValidator = userPermissionValidator;
         }
 
         /// <summary>
@@ -50,8 +54,18 @@ namespace HRMS_API.Controllers.CertificationCourseController
                 return BadRequest("UserId is required in the request body.");
             }
 
-            
-            if (await _user.HasPermissionAsync(tokenUserId, _options.UserManagement.ManageHr))
+
+            if (await _permissionValidator.IsSuperAdmin(dto.UserId))
+            {
+                if(dto.UserId != tokenUserId)
+                {
+                    return StatusCode(StatusCodes.Status403Forbidden, new { Message = "You do not have permission" });
+                }
+                await _service.AddCertificationCourse(dto, tokenUserId);
+                return StatusCode(StatusCodes.Status201Created);
+            }
+
+            else if (await _user.HasPermissionAsync(tokenUserId, _options.UserManagement.ManageHr))
             {
                 await _service.AddCertificationCourse(dto, tokenUserId);
             }
@@ -94,8 +108,17 @@ namespace HRMS_API.Controllers.CertificationCourseController
             
             if (dto.UserId <= 0)
                 return BadRequest("UserId in payload must be a valid positive integer.");
-            
-            
+
+            if (await _permissionValidator.IsSuperAdmin(dto.UserId))
+            {
+                if (dto.UserId != userId)
+                {
+                    return StatusCode(StatusCodes.Status403Forbidden, new { Message = "You do not have permission" });
+                }
+                await _service.UpdateCertificationCourse(dto, userId);
+                return StatusCode(StatusCodes.Status200OK);
+            }
+
             if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
             {
                 await _service.UpdateCertificationCourse(dto, userId);
@@ -143,6 +166,7 @@ namespace HRMS_API.Controllers.CertificationCourseController
 
             if (branchId <= 0)
                 return BadRequest("Branch ID is missing or invalid.");
+            
 
             if (await _user.HasPermissionAsync(CallerUserId, _options.UserManagement.ManageHr , cancellationToken))
             {             
@@ -186,13 +210,12 @@ namespace HRMS_API.Controllers.CertificationCourseController
             {
                 return Unauthorized("Invalid user information in token.");
             }
-
+            
             if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
             {
                 await _service.DeleteCertificationCourse(courseId, userId, reasonText);
             }
-
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, cancellationToken))
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, cancellationToken))
             {
                 await _service.DeleteCertificationCourse(courseId, userId, reasonText);
             }
@@ -219,6 +242,11 @@ namespace HRMS_API.Controllers.CertificationCourseController
             }
 
             var userId = _user.UserIdInt();
+
+            if (await _permissionValidator.IsSuperAdmin(userId))
+            {
+                throw new InvalidOperationException("Super admin no need to change the status");
+            }
 
             if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
             {
