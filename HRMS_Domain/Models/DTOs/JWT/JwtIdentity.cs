@@ -9,6 +9,7 @@ namespace HRMS_Domain.Models.DTOs.JWT
     {
         public required string UserId { get; init; }
         public required string UserName { get; init; }
+        public string EmpCode { get; init; } = string.Empty;
         public string UserProfileUrl { get; init; } = string.Empty;
         public string? Email { get; init; }
         public string? TenantId { get; init; }
@@ -35,6 +36,7 @@ namespace HRMS_Domain.Models.DTOs.JWT
             {
                 new(JwtClaims.UserId, UserId),
                 new(JwtClaims.UserName, UserName),
+                new(JwtClaims.EmpCode, EmpCode),
                 new(JwtClaims.CompanyId, CompanyId.ToString()),
                 new(JwtClaims.CompanyName, CompanyName),
                 new(JwtClaims.BranchId, BranchId.ToString()),
