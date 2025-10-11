@@ -35,11 +35,14 @@ namespace HRMS_Infrastructure.Repository.AssignShiftRepository
         }
 
         public async Task<(IEnumerable<AssignShiftResponseDto> Data, int TotalCount)> GetAssignShiftsAsync(
-        int? assignShiftId = null,
-        string? searchTerm = null,
-        int pageNumber = 1,
-        int pageSize = 10,
-        CancellationToken cancellationToken = default)
+         int? assignShiftId = null,
+         string? searchTerm = null,
+         int? employeeId = null,
+         DateTime? fromDate = null,
+         DateTime? toDate = null,
+         int pageNumber = 1,
+         int pageSize = 10,
+         CancellationToken cancellationToken = default)
         {
             var query = _context.AssignShifts
                 .Include(x => x.User)
@@ -53,12 +56,21 @@ namespace HRMS_Infrastructure.Repository.AssignShiftRepository
 
             if (!string.IsNullOrWhiteSpace(searchTerm))
             {
-                searchTerm = searchTerm.ToLower();
+                var loweredTerm = searchTerm.ToLower();
                 query = query.Where(x =>
-                    x.User.UserName.ToLower().Contains(searchTerm) ||
-                    x.User.EmployeeCode.ToLower().Contains(searchTerm) ||
-                    x.Shift.ShiftName.ToLower().Contains(searchTerm));
+                    x.User.UserName.ToLower().Contains(loweredTerm) ||
+                    x.User.EmployeeCode.ToLower().Contains(loweredTerm) ||
+                    x.Shift.ShiftName.ToLower().Contains(loweredTerm));
             }
+
+            if (employeeId.HasValue)
+                query = query.Where(x => x.User.UserId == employeeId.Value);
+
+            if (fromDate.HasValue)
+                query = query.Where(x => x.ShiftDate >= fromDate.Value.Date);
+
+            if (toDate.HasValue)
+                query = query.Where(x => x.ShiftDate <= toDate.Value.Date);
 
             var totalCount = await query.CountAsync(cancellationToken);
 
@@ -82,6 +94,10 @@ namespace HRMS_Infrastructure.Repository.AssignShiftRepository
 
             return (data, totalCount);
         }
+
+
+
+
 
         public async Task DeleteAssignShift(AssignShift entity, CancellationToken cancellationToken = default)
         {

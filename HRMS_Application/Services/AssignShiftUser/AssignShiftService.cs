@@ -92,11 +92,14 @@ namespace HRMS_Application.Services.AssignShiftUser
 
 
         public async Task<(IEnumerable<AssignShiftResponseDto> Data, int TotalCount)> GetAssignShifts(
-            int? assignShiftId = null,
-            string? searchTerm = null,
-            int pageNumber = 1,
-            int pageSize = 10,
-            CancellationToken cancellationToken = default)
+      int? assignShiftId = null,
+      string? searchTerm = null,
+      int? employeeId = null,              
+      DateTime? fromDate = null,
+      DateTime? toDate = null,
+      int pageNumber = 1,
+      int pageSize = 10,
+      CancellationToken cancellationToken = default)
         {
             var query = _context.AssignShifts
                 .Include(x => x.User)
@@ -110,17 +113,26 @@ namespace HRMS_Application.Services.AssignShiftUser
 
             if (!string.IsNullOrWhiteSpace(searchTerm))
             {
-                searchTerm = searchTerm.ToLower();
+                var loweredTerm = searchTerm.ToLower();
                 query = query.Where(x =>
-                    x.User.UserName.ToLower().Contains(searchTerm) ||
-                    x.User.EmployeeCode.ToLower().Contains(searchTerm) ||
-                    x.Shift.ShiftName.ToLower().Contains(searchTerm));
+                    x.User.UserName.ToLower().Contains(loweredTerm) ||
+                    x.User.EmployeeCode.ToLower().Contains(loweredTerm) ||
+                    x.Shift.ShiftName.ToLower().Contains(loweredTerm));
             }
+
+            if (employeeId.HasValue)
+                query = query.Where(x => x.User.UserId == employeeId.Value); 
+
+            if (fromDate.HasValue)
+                query = query.Where(x => x.ShiftDate >= fromDate.Value.Date);
+
+            if (toDate.HasValue)
+                query = query.Where(x => x.ShiftDate <= toDate.Value.Date);
 
             var totalCount = await query.CountAsync(cancellationToken);
 
             var entities = await query
-                .OrderBy(x => x.AssignShiftId)  // or any other ordering you want
+                .OrderBy(x => x.AssignShiftId)
                 .Skip((pageNumber - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync(cancellationToken);
@@ -139,6 +151,8 @@ namespace HRMS_Application.Services.AssignShiftUser
 
             return (data, totalCount);
         }
+
+
 
         public async Task UpdateAssignShift(UpdateAssignShiftDto dto, int editedByUserId, CancellationToken cancellationToken = default)
         {

@@ -49,10 +49,8 @@ namespace HRMS_API.Controllers.AssignShiftController
 
             if (!isHR)
             {
-                // Get the list of user IDs that report to current user
                 var reportees = await _user.GetReportingTeamUserIdsAsync(currentUserId, cancellationToken);
 
-                // Check if ALL users in dto.UserIds are within the reportees
                 if (dto.UserIds == null || !dto.UserIds.Any())
                     return BadRequest("UserIds list cannot be empty.");
 
@@ -91,11 +89,14 @@ namespace HRMS_API.Controllers.AssignShiftController
 
         [HttpGet]
         public async Task<IActionResult> Get(
-            [FromQuery] int? assignShiftId,
-            [FromQuery] string? searchTerm,
-            [FromQuery] int pageNumber = 1,
-            [FromQuery] int pageSize = 10,
-            CancellationToken cancellationToken = default)
+    [FromQuery] int? assignShiftId,
+    [FromQuery] string? searchTerm,
+    [FromQuery] int? employeeId,          
+    [FromQuery] DateTime? fromDate,
+    [FromQuery] DateTime? toDate,
+    [FromQuery] int pageNumber = 1,
+    [FromQuery] int pageSize = 10,
+    CancellationToken cancellationToken = default)
         {
             var userId = _user.UserIdInt();
             if (userId <= 0)
@@ -104,7 +105,15 @@ namespace HRMS_API.Controllers.AssignShiftController
             if (!await _user.HasPermissionAsync(userId, _permissions.UserManagement.ViewUsers, cancellationToken))
                 throw new SecurityException("You do not have permission to view assigned shifts.");
 
-            var (data, totalCount) = await _service.GetAssignShifts(assignShiftId, searchTerm, pageNumber, pageSize, cancellationToken);
+            var (data, totalCount) = await _service.GetAssignShifts(
+                assignShiftId,
+                searchTerm,
+                employeeId,              
+                fromDate,
+                toDate,
+                pageNumber,
+                pageSize,
+                cancellationToken);
 
             return Ok(new
             {
@@ -120,6 +129,8 @@ namespace HRMS_API.Controllers.AssignShiftController
                 }
             });
         }
+
+
 
         [HttpDelete]
         public async Task<IActionResult> Delete([FromQuery] int assignShiftId, CancellationToken cancellationToken = default)
