@@ -1,5 +1,6 @@
 ﻿using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
+using HRMS_Domain.Models.DTOs.Auth;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Infrastructure.Interfaces.Attendance;
@@ -59,6 +60,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
         {
             return await _db.DailyAttendances
                 .Include(d => d.AttendanceStatus)
+                .Include(d => d.User)
                 .Where(d => d.UserId == userId && d.AttendanceDate >= from && d.AttendanceDate <= to && d.IsActive)
                 .ToListAsync(ct);
         }
@@ -82,5 +84,13 @@ namespace HRMS_Infrastructure.Repository.Attendance
                             l.FromDate <= to && l.ToDate >= from)
                 .ToListAsync(ct);
         }
+        public async Task<UserBasicDto?> GetUserBasicAsync(int userId, CancellationToken ct)
+        {
+            return await _db.Users
+                .Where(u => u.UserId == userId)
+                .Select(u => new UserBasicDto(u.UserId, u.UserName, u.EmployeeCode))
+                .FirstOrDefaultAsync(ct);
+        }
+
     }
 }
