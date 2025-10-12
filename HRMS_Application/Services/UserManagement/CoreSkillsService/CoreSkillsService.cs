@@ -78,19 +78,10 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
 
             if (string.IsNullOrWhiteSpace(dto.SkillName))
                 throw new ValidationException("Skill name is required.");
-
-            // Prevent special characters and numbers
-            if (!System.Text.RegularExpressions.Regex.IsMatch(dto.SkillName, @"^[A-Za-z\s]+$"))
-                throw new ValidationException("Skill name can only contain letters and spaces.");
-
+           
             var entity = await _repo.GetByIdAsync((int)dto.SkillId, ct)
                          ?? throw new KeyNotFoundException("Core Skill not found.");
-
-           
-            bool exists = await _repo.CoreSkillExistsAsync(dto.UserId, dto.SkillName, ct);
-            if (exists)
-                throw new InvalidOperationException($"The skill '{dto.SkillName}' already exists for this user.");
-
+        
             var oldValue = entity;
 
             entity.SkillName = dto.SkillName;

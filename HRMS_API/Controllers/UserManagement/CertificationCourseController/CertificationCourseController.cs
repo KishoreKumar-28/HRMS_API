@@ -119,7 +119,7 @@ namespace HRMS_API.Controllers.CertificationCourseController
                 return StatusCode(StatusCodes.Status200OK);
             }
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
             {
                 await _service.UpdateCertificationCourse(dto, userId);
                 return Ok("Certification updated successfully.");
