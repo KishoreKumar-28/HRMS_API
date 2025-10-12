@@ -363,25 +363,51 @@ namespace HRMS_API.Controllers.UserManagement
             if (userId <= 0)
                 return Unauthorized("Invalid user information in token.");
             var membership = await _membershipService.GetMembershipListAsync(null, membershipId, null, ct);
-            var membershipUserId = membership.FirstOrDefault()?.UserId;
-            await _permissionValidator.ValidatePermissionAsync(userId, membershipUserId ?? 0, "membership data", "Approve", ct);
+            var membershipUserId = membership?.FirstOrDefault()?.UserId;
+            var loggedCompanyId = _user.CompanyId();
 
-            try
+            if (await _permissionValidator.IsSuperAdmin(userId, ct))
             {
-                var result = await _membershipService.UpdateMembershipStatus(membershipId, statusId, userId, ct);
+                if (membershipUserId <= 0)
+                    return BadRequest("Invalid user ID in for approval membership data.");
+                if (membershipUserId != userId)
+                    throw new ForbiddenException("You do not have permission to approve membership data of  other users.");
 
-                return result
-                    ? Ok("Membership status updated successfully.")
-                    : StatusCode(500, "Failed to update membership status.");
+                return await UpdateMembershipStatusAsync(membershipId, statusId, userId, ct);
             }
-            catch (KeyNotFoundException ex)
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
             {
-                return NotFound(ex.Message);
+                var targetData = await _membershipService.GetMembershipListAsync(null, membershipId, null, ct);
+                var targetDtoUserId = targetData?.FirstOrDefault()?.UserId;
+
+                if (targetData == null)
+                    return NotFound($"Membership data {membershipId} not found.");
+
+                var targetUser = await _userManagementService.GetUserByIdAsync((int)targetDtoUserId, ct);
+                if (targetUser == null)
+                    return NotFound($"User not found.");
+
+
+                if (targetUser.CompanyId != loggedCompanyId)
+                    throw new ForbiddenException("You can only update membership data of users for your own company.");
+
+                return await UpdateMembershipStatusAsync(membershipId, statusId, userId, ct);
             }
-            catch (Exception ex)
-            {
-                return StatusCode(500, ex.Message);
-            }
+
+            throw new ForbiddenException("You do not have permission to approve language data of  other users.");
+        }
+
+        private async Task<IActionResult> UpdateMembershipStatusAsync(
+   int membershipId,
+   int statusId,
+   int userId,
+   CancellationToken ct = default)
+        {
+            var result = await _membershipService.UpdateMembershipStatus(membershipId, statusId, userId, ct);
+
+            return result
+                ? Ok("Membership status updated successfully.")
+                : StatusCode(500, "Failed to update membership data status.");
         }
 
     }
