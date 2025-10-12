@@ -15,18 +15,18 @@ namespace HRMS_Infrastructure.Repository.UserManagement
         {
             _context = hRMSDbContext;
         }
-        public async Task<(IEnumerable<EmployeeFamily> EmployeeFamilies, int TotalCount)> GetEmployeeFamiliesAsync(
-     int userId,
-     int? targetUserId = null,
-     int? employeeFamilyId = null,
-     bool? isActive = null,
-     string? searchText = null,
-     int pageNo = 1,
-     int pageSize = 10,
-     Guid? companyId = null,
-     short? branchId = null,
-     CancellationToken ct = default)
-        {
+                public async Task<(IEnumerable<EmployeeFamily> EmployeeFamilies, int TotalCount)> GetEmployeeFamiliesAsync(
+             int userId,
+             int? targetUserId = null,
+             int? employeeFamilyId = null,
+             bool? isActive = null,
+             string? searchText = null,
+             int pageNo = 1,
+             int pageSize = 10,
+             Guid? companyId = null,
+             short? branchId = null,
+             CancellationToken ct = default)
+                {
             var query = _context.EmployeeFamilies
                 .Include(f => f.Status)
                 .Include(f => f.CreatedByNavigation)

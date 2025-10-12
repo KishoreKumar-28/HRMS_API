@@ -12,6 +12,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
+using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
 namespace HRMS_Infrastructure.Repository.UserManagement
 {
@@ -106,7 +107,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
     string employeeCode,
     CancellationToken ct = default)
         {
-            // 🔹 Check if any existing user already has this email, username, or employee code
+          
             return await _hRMSDbContext.Users
                 .AnyAsync(u =>
                     u.Email == email ||
@@ -114,6 +115,80 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                     u.EmployeeCode == employeeCode,
                     ct);
         }
+
+        public async Task<bool> ExistsUserNameAsync(
+    string userName,
+    CancellationToken ct = default)
+        {
+
+            return await _hRMSDbContext.Users
+                .AnyAsync(u =>
+                    u.UserName == userName,
+                    ct);
+        }
+        public async Task<bool> ExistsUserEmailAsync(
+    string email,
+    CancellationToken ct = default)
+        {
+       
+            return await _hRMSDbContext.Users
+                .AnyAsync(u =>
+                    u.Email == email, 
+                    ct);
+        }
+        public async Task<bool> ExistsUserEmployeeCodeAsync(
+    string EmployeeCode,
+    CancellationToken ct = default)
+        {
+            
+            return await _hRMSDbContext.Users
+                .AnyAsync(u =>
+                    u.EmployeeCode == EmployeeCode,
+                    ct);
+        }
+
+
+        public async Task<bool> ExcludeUserUserNameAsync(
+    string userName,
+    int? excludeUserId = null,
+    CancellationToken ct = default)
+        {
+            var query = _hRMSDbContext.Users.AsNoTracking()
+                .Where(u => u.UserName == userName);
+
+            if (excludeUserId is int id)
+                query = query.Where(u => u.UserId != id);
+
+            return await query.AnyAsync(ct);
+        }
+        public async Task<bool> ExcludeUserEmployeeCodeAsync(
+    string employeeCode,
+    int? excludeUserId = null,
+    CancellationToken ct = default)
+        {
+            var query = _hRMSDbContext.Users.AsNoTracking()
+                .Where(u => u.EmployeeCode == employeeCode); 
+
+            if (excludeUserId is int id)
+                query = query.Where(u => u.UserId != id);
+
+            return await query.AnyAsync(ct);
+        }
+
+        public async Task<bool> ExcludeUserEmailExistsAsync(
+    string email,
+    int? excludeUserId = null,
+    CancellationToken ct = default)
+        {
+            var query = _hRMSDbContext.Users.AsNoTracking()
+                .Where(u => u.Email == email);
+
+            if (excludeUserId is int id)
+                query = query.Where(u => u.UserId != id);
+
+            return await query.AnyAsync(ct);
+        }
+
         public async Task<int> AddAsync(User entity, CancellationToken ct)
         {
             _hRMSDbContext.Users.Add(entity);

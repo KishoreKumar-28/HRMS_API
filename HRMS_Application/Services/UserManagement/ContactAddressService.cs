@@ -175,11 +175,33 @@ public class ContactAddressService : IContactAddressService
 
         AppLogger.Info($"[Service] Updating ContactAddress Id={dto.AddressId} by UserId={loggedInUserId}");
 
+        // Fetch existing entity
         var entity = await _contactAddressRepo.GetByIdAsync(dto.AddressId, ct);
         if (entity == null) throw new KeyNotFoundException($"ContactAddress record {dto.AddressId} not found.");
 
-        var oldSnapshot = JsonSerializer.Serialize(entity);
+        // Create a simple DTO snapshot for audit before changes
+        var oldSnapshotDto = new
+        {
+            entity.AddressId,
+            entity.Address,
+            entity.CountryId,
+            entity.StateId,
+            entity.CityId,
+            entity.CityOthers,
+            entity.PinCode,
+            entity.MobileNo,
+            entity.IsSameAsPermanent,
+            entity.PermanentAddress,
+            entity.PermanentCountryId,
+            entity.PermanentStateId,
+            entity.PermanentCityId,
+            entity.PermanentCityOthers,
+            entity.PermanentPinCode,
+            entity.StatusId
+        };
+        var oldSnapshot = JsonSerializer.Serialize(oldSnapshotDto, new JsonSerializerOptions { WriteIndented = true });
 
+        // Update entity
         entity.Address = dto.Address;
         entity.CountryId = (short?)dto.CountryId;
         entity.StateId = (short?)dto.StateId;
@@ -194,28 +216,53 @@ public class ContactAddressService : IContactAddressService
         entity.PermanentCityId = (short?)dto.PermanentCityId;
         entity.PermanentCityOthers = dto.PermanentCityOthers;
         entity.PermanentPinCode = dto.PermanentPinCode;
-      
-        entity.EditedBy = loggedInUserId;          
+       
+
+        entity.EditedBy = loggedInUserId;
         entity.EditedAt = DateTime.UtcNow;
 
         await _contactAddressRepo.UpdateAsync(entity, ct);
 
-        var newSnapshot = JsonSerializer.Serialize(entity);
+        // Create snapshot after update for audit
+        var newSnapshotDto = new
+        {
+            entity.AddressId,
+            entity.Address,
+            entity.CountryId,
+            entity.StateId,
+            entity.CityId,
+            entity.CityOthers,
+            entity.PinCode,
+            entity.MobileNo,
+            entity.IsSameAsPermanent,
+            entity.PermanentAddress,
+            entity.PermanentCountryId,
+            entity.PermanentStateId,
+            entity.PermanentCityId,
+            entity.PermanentCityOthers,
+            entity.PermanentPinCode,
+            entity.StatusId
+        };
+        var newSnapshot = JsonSerializer.Serialize(newSnapshotDto, new JsonSerializerOptions { WriteIndented = true });
+
+        // Save audit record
         var auditId = await _auditRepository.AddAsync(
             nameof(ContactAddress),
             entity.AddressId.ToString(),
             oldSnapshot,
             newSnapshot,
             "Updated contact address",
-            loggedInUserId,                         
+            loggedInUserId,
             ct);
 
+        // Optionally store audit reference in entity
         entity.ReasonId = auditId;
         await _contactAddressRepo.UpdateAsync(entity, ct);
 
         AppLogger.Info($"[Service] ContactAddress updated successfully. AddressId={entity.AddressId}");
         return true;
     }
+
 
     public async Task<bool> DeleteContactAddressAsync(int addressId, int loggedInUserId, CancellationToken ct = default)
     {

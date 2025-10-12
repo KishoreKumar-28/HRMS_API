@@ -206,6 +206,7 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
 
+   
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder
@@ -214,6 +215,7 @@ public partial class HRMSDbContext : DbContext
 
         modelBuilder.Entity<AchievementType>(entity =>
         {
+            modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
             entity.HasKey(e => e.AchievementTypeId).HasName("AchievementTypes_pkey");
 
             entity.Property(e => e.AchievementTypeId).UseIdentityAlwaysColumn();
@@ -3226,7 +3228,7 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasOne(d => d.Role).WithMany(p => p.Users)
                 .HasForeignKey(d => d.RoleId)
-                .OnDelete(DeleteBehavior.SetNull)
+                .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("fk_users_role");
 
             entity.HasOne(d => d.Shift).WithMany(p => p.Users)
