@@ -56,7 +56,7 @@ namespace HRMS_API.Controllers.Auth
         public async Task<ActionResult<IEnumerable<PermissionDto>>> GetPermissions(CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.UserManagement.ViewUsers, ct))
+            if (!await _me.HasPermissionAsync(uid, _permissions.PermissionsManagement.ManagePermissions, ct))
                 throw new SecurityException("You do not have permission to view system permissions.");
 
             AppLogger.Info($"[Permissions] Get list | User={uid}");
@@ -79,7 +79,7 @@ namespace HRMS_API.Controllers.Auth
         public async Task<ActionResult<PermissionDto>> Create([FromBody] PermissionCreateDto dto, CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.UserManagement.ManageUsers, ct))
+            if (!await _me.HasPermissionAsync(uid, _permissions.PermissionsManagement.ManagePermissions, ct))
                 throw new SecurityException("You do not have permission to manage system permissions.");
 
             AppLogger.Info($"[Permissions] Create | User={uid}, Name={dto.PermissionName}");
@@ -102,7 +102,7 @@ namespace HRMS_API.Controllers.Auth
         public async Task<ActionResult<PermissionDto>> Update([FromBody] PermissionUpdateDto dto, CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.UserManagement.ManageUsers, ct))
+            if (!await _me.HasPermissionAsync(uid, _permissions.PermissionsManagement.ManagePermissions, ct))
                 throw new SecurityException("You do not have permission to manage system permissions.");
 
             AppLogger.Info($"[Permissions] Update | User={uid}, Id={dto.PermissionId}");
@@ -127,7 +127,7 @@ namespace HRMS_API.Controllers.Auth
         public async Task<ActionResult> Delete(int permissionId, CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.UserManagement.ManageUsers, ct))
+            if (!await _me.HasPermissionAsync(uid, _permissions.PermissionsManagement.ManagePermissions, ct))
                 throw new SecurityException("You do not have permission to manage system permissions.");
 
             AppLogger.Info($"[Permissions] Delete | User={uid}, Id={permissionId}");
@@ -149,7 +149,7 @@ namespace HRMS_API.Controllers.Auth
         public async Task<ActionResult<IEnumerable<RolePermissionDto>>> GetRolePermissions(int roleId, CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.UserManagement.ViewUsers, ct))
+            if (!await _me.HasPermissionAsync(uid, _permissions.PermissionsManagement.ManagePermissions, ct))
                 throw new SecurityException("You do not have permission to view role permissions.");
 
             AppLogger.Info($"[Permissions] GetRolePermissions | User={uid}, Role={roleId}");
@@ -171,7 +171,7 @@ namespace HRMS_API.Controllers.Auth
         public async Task<ActionResult> Assign([FromBody] RolePermissionAssignDto dto, CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.UserManagement.ManageUsers, ct))
+            if (!await _me.HasPermissionAsync(uid, _permissions.PermissionsManagement.ManagePermissions, ct))
                 throw new SecurityException("You do not have permission to manage role permissions.");
 
             AppLogger.Info($"[Permissions] Assign | User={uid}, Role={dto.RoleId}, Count={dto.PermissionIds.Count}");

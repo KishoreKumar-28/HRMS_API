@@ -126,8 +126,8 @@ namespace HRMS_UnitTests.API.Attendance
 
             var summary = await _attendanceService.GetSummaryAsync(summaryReq, _me, ct, canViewAll: true, canViewOwn: false);
             summary.Should().NotBeNull();
-            summary.Should().NotBeEmpty();
-            await LogResult("AttendanceSummary", true, new { Count = summary.Count });
+            summary.Items.Should().NotBeEmpty();
+            await LogResult("AttendanceSummary", true, new { Count = summary.TotalCount });
 
             // ---------- STEP 3: Calendar ----------
             var calendar = await _attendanceService.GetCalendarAsync(
