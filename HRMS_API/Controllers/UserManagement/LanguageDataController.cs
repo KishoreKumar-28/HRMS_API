@@ -415,7 +415,7 @@ namespace HRMS_API.Controllers.UserManagement
                 var targetDto = targetData?.Items.FirstOrDefault();
 
                 if (targetDto == null)
-                    return NotFound($"language data {languageDataId} not found.");
+                    return NotFound($"Language data {languageDataId} not found.");
 
                 var targetUser = await _userManagementService.GetUserByIdAsync(targetDto.UserId, ct);
                 if (targetUser == null)
