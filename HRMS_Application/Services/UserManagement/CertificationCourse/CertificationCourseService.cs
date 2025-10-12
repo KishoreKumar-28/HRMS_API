@@ -114,15 +114,12 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
 
             course.IsCertification = dto.IsCertification;
 
-            if (!string.IsNullOrWhiteSpace(dto.CertificationCourseName))
-            {
-                bool exists = await _repo.CertificationCourseExistsAsync(dto.UserId, dto.CertificationCourseName, cancellationToken);
-                if (exists)
-                    throw new InvalidOperationException($"The certification course '{dto.CertificationCourseName}' already exists for this user.");
-
-                course.CertificationCourseName = dto.CertificationCourseName;
+            if (string.IsNullOrWhiteSpace(dto.CertificationCourseName))
+            {               
+                    throw new InvalidOperationException($"The certification course not to empty.");                
             }
-                
+            course.CertificationCourseName = dto.CertificationCourseName;
+
 
             if (!string.IsNullOrWhiteSpace(dto.InstituteName))
                 course.InstituteName = dto.InstituteName;
