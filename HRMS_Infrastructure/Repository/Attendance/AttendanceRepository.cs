@@ -97,13 +97,37 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .Select(u => new UserBasicDto(u.UserId, u.UserName, u.EmployeeCode))
                 .FirstOrDefaultAsync(ct);
         }
-        public async Task<List<UserBasicDto>> GetUsersByCompanyBranchAsync(Guid companyId, short branchId, CancellationToken ct)
+        public async Task<List<UserBasicDto>> GetUsersByCompanyBranchAsync(
+            Guid companyId,
+            short branchId,
+            CancellationToken ct,
+            int? userId = null,
+            string? employeeCode = null,
+            string? searchText = null)
         {
-            return await _db.Users
-                .Where(u => u.CompanyId == companyId && u.BranchId == branchId && u.IsActive == true)
-                .Select(u => new UserBasicDto (u.UserId, u.UserName, u.EmployeeCode))
+            var qry = _db.Users
+                .AsNoTracking()
+                .Where(u => u.CompanyId == companyId && u.BranchId == branchId && u.IsActive == true);
+
+            if (userId.HasValue)
+                qry = qry.Where(u => u.UserId == userId.Value);
+
+            if (!string.IsNullOrWhiteSpace(employeeCode))
+                qry = qry.Where(u => EF.Functions.ILike(u.EmployeeCode, $"%{employeeCode.Trim()}%"));
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                string search = searchText.Trim();
+                qry = qry.Where(u =>
+                    EF.Functions.ILike(u.UserName, $"%{search}%") ||
+                    EF.Functions.ILike(u.EmployeeCode, $"%{search}%"));
+            }
+
+            qry = qry.OrderBy(u => u.EmployeeCode);
+
+            return await qry
+                .Select(u => new UserBasicDto(u.UserId, u.UserName, u.EmployeeCode))
                 .ToListAsync(ct);
         }
-
     }
 }
