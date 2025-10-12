@@ -159,7 +159,9 @@ namespace HRMS_Application.Services.UserManagement
 
             entity.Name = dto.Name;
             entity.ShortName = dto.ShortName;
-            entity.Dob = dto.Dob;
+            entity.Dob = dto.Dob.HasValue
+            ? DateTime.SpecifyKind(dto.Dob.Value, DateTimeKind.Utc)
+            : (DateTime?)null;
             entity.OfficialEmail = dto.OfficialEmail;
             entity.PersonalEmail = dto.PersonalEmail;
             entity.CountryOfBirth = dto.CountryOfBirth;

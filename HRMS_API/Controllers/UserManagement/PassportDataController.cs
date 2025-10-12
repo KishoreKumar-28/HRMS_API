@@ -123,12 +123,13 @@ namespace HRMS_API.Controllers.UserManagement
             }
             if (dto == null)
                 return BadRequest("Request payload is missing.");
+            if (dto.UserId <= 0)
+                return BadRequest("Invalid user ID in passport data.");
             var loggedCompanyId = _user.CompanyId();
 
             if (await _permissionValidator.IsSuperAdmin(userId, ct))
             {
-                if (dto.UserId <= 0)
-                    return BadRequest("Invalid user ID in passport data.");
+                
                 if (dto.UserId != userId)
                     throw new ForbiddenException("Super admin no need to update user passport data.");
                 return await UpdatePassportDataAsync(dto, ct);
@@ -155,11 +156,12 @@ namespace HRMS_API.Controllers.UserManagement
             }
             else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewUsers, ct))
             {
-                var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
-                if (targetUser == null)
-                    return NotFound($"User {dto.UserId} not found.");
-                if (targetUser.UserId != userId)
-                    throw new ForbiddenException("You can only update of your own passport.");
+                //var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
+                //if (targetUser == null)
+                //    return NotFound($"User {dto.UserId} not found.");
+               // if (targetUser.UserId != userId)
+                    if (dto.UserId != userId)
+                        throw new ForbiddenException("You can only update your own passport data.");
 
                 return await UpdatePassportDataAsync(dto, ct);
             }

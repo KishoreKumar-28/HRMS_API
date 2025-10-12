@@ -59,7 +59,9 @@ namespace HRMS_Domain.Models.DTOs.Attendance
        DateOnly? FromDate,
        DateOnly? ToDate,
        string? EmployeeCode,
-       string? SearchText
+       string? SearchText,
+       int Page = 1,
+       int PageSize = 25
    );
     public sealed record WorkScheduleDto(
         DateOnly WeekStart,

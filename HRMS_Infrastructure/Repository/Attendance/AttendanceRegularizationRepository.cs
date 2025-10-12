@@ -85,9 +85,18 @@ namespace HRMS_Infrastructure.Repository.Attendance
             int userId, DateOnly from, DateOnly to, CancellationToken ct)
         {
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var yesterday = today.AddDays(-1);
 
-            var toClamped = to > today ? today : to;
-            var fromClamped = from;
+            var joiningDate = await _db.Users
+                .Where(u => u.UserId == userId)
+                .Select(u => u.JoiningDate)
+                .FirstOrDefaultAsync(ct);
+
+            if (joiningDate == default)
+                return new List<PendingRegularizationDto>();
+
+            DateOnly fromClamped = (DateOnly)(from < joiningDate ? joiningDate : from);
+            DateOnly toClamped = to > yesterday ? yesterday : to;
 
             if (fromClamped > toClamped)
                 return new List<PendingRegularizationDto>();
@@ -99,17 +108,34 @@ namespace HRMS_Infrastructure.Repository.Attendance
             if (policy == null)
                 return new List<PendingRegularizationDto>();
 
+            var approvedLeaves = await _db.LeaveTransactions
+                .Where(l =>
+                    l.EmpId == userId &&
+                    l.LeaveStatus == LeaveStatusConstants.Approved &&
+                    l.IsActive &&
+                    l.FromDate <= toClamped &&
+                    l.ToDate >= fromClamped)
+                .Select(l => new
+                {
+                    l.FromDate,
+                    l.ToDate,
+                    l.FromLeaveDayPart,
+                    l.ToLeaveDayPart
+                })
+                .ToListAsync(ct);
+
             var qryAbsent = _db.DailyAttendances
                 .Include(att => att.AttendanceStatus)
-                .Where(att => att.UserId == userId
-                              && att.AttendanceDate >= fromClamped
-                              && att.AttendanceDate <= toClamped
-                              && att.IsActive
-                              && att.AttendanceStatus.StatusCode == AttendanceConstants.Absent
-                              && !_db.AttendanceRegularizations.Any(r =>
-                                     r.AttendanceId == att.AttendanceId &&
-                                     r.UserId == userId &&
-                                     r.IsActive))
+                .Where(att =>
+                    att.UserId == userId &&
+                    att.AttendanceDate >= fromClamped &&
+                    att.AttendanceDate <= toClamped &&
+                    att.IsActive &&
+                    att.AttendanceStatus.StatusCode == AttendanceConstants.Absent &&
+                    !_db.AttendanceRegularizations.Any(r =>
+                        r.AttendanceId == att.AttendanceId &&
+                        r.UserId == userId &&
+                        r.IsActive))
                 .Select(att => new PendingRegularizationDto(
                     att.AttendanceId,
                     att.AttendanceDate,
@@ -120,6 +146,10 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             var result = await qryAbsent.ToListAsync(ct);
 
+            result = result
+                .Where(r => !approvedLeaves.Any(l => r.AttendanceDate >= l.FromDate && r.AttendanceDate <= l.ToDate))
+                .ToList();
+
             var dayCount = toClamped.DayNumber - fromClamped.DayNumber + 1;
             if (dayCount < 0) return result;
 
@@ -127,13 +157,14 @@ namespace HRMS_Infrastructure.Repository.Attendance
                                      .Select(offset => fromClamped.AddDays(offset));
 
             var existingDates = await _db.DailyAttendances
-                .Where(a => a.UserId == userId
-                            && a.AttendanceDate >= fromClamped
-                            && a.AttendanceDate <= toClamped)
+                .Where(a => a.UserId == userId &&
+                            a.AttendanceDate >= fromClamped &&
+                            a.AttendanceDate <= toClamped)
                 .Select(a => a.AttendanceDate)
                 .ToListAsync(ct);
 
-            var missingDates = allDates.Except(existingDates);
+            var missingDates = allDates.Except(existingDates)
+                .Where(d => !approvedLeaves.Any(l => d >= l.FromDate && d <= l.ToDate));
 
             var missingDtos = missingDates.Select(d => new PendingRegularizationDto(
                 0,
@@ -145,7 +176,10 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             result.AddRange(missingDtos);
 
-            return result.OrderBy(r => r.AttendanceDate).ToList();
+            return result
+                .Where(r => r.AttendanceDate <= yesterday)
+                .OrderBy(r => r.AttendanceDate)
+                .ToList();
         }
 
         public async Task<DailyAttendance> InsertDailyAsync(DailyAttendance entity, CancellationToken ct)

@@ -171,6 +171,16 @@ namespace HRMS_API.Controllers.UserManagement
 
             try
             {
+                // SuperAdmin check — can only create their own record
+                if (await _permissionValidator.IsSuperAdmin((int)dto.UserId))
+                {
+                    if (dto.UserId != userId)
+                        return StatusCode(StatusCodes.Status403Forbidden, new { Message = "You do not have permission" });
+
+                    await _contactAddressService.CreateContactAddressAsync(dto, userId, ct);
+                    return StatusCode(StatusCodes.Status201Created);
+                }
+
                 // Check if the user has permission to add their own contact address
                 if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
                 {
@@ -197,16 +207,18 @@ namespace HRMS_API.Controllers.UserManagement
             }
             catch (Exception ex)
             {
-                AppLogger.Error($"[Controller] Error while creating contact address for UserId={userId}");
+                AppLogger.Error($"[Controller] Error while creating contact address for UserId={userId}: {ex.Message}");
                 return StatusCode(StatusCodes.Status500InternalServerError, $"Internal server error: {ex.Message}");
             }
         }
+
         /// <summary>
         /// Updates an existing contact address record.
         /// </summary>
         [HttpPut("update")]
         [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
@@ -227,7 +239,21 @@ namespace HRMS_API.Controllers.UserManagement
 
             try
             {
-                
+                // SuperAdmin check — can only update their own contact address
+                if (await _permissionValidator.IsSuperAdmin((int)dto.UserId))
+                {
+                    if (dto.UserId != userId)
+                    {
+                        AppLogger.Warn($"[Controller] SuperAdmin unauthorized update attempt. TokenUser={userId}, PayloadUser={dto.UserId}");
+                        return StatusCode(StatusCodes.Status403Forbidden, new { Message = "You do not have permission" });
+                    }
+
+                    await _contactAddressService.UpdateContactAddressAsync(dto, userId, ct);
+                    AppLogger.Info($"[Controller] Contact address updated successfully by SuperAdmin. AddressId={dto.AddressId}, UserId={userId}");
+                    return StatusCode(StatusCodes.Status201Created);
+                }
+
+                // HR permission — can update any employee contact address
                 if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
                 {
                     await _contactAddressService.UpdateContactAddressAsync(dto, userId, ct);
@@ -235,8 +261,8 @@ namespace HRMS_API.Controllers.UserManagement
                     return Ok("Contact address updated successfully.");
                 }
 
-              
-                else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
+                // Regular user — can update only their own contact address
+                if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
                 {
                     if (dto.UserId != userId)
                     {
@@ -263,6 +289,7 @@ namespace HRMS_API.Controllers.UserManagement
             }
         }
 
+
         /// <summary>
         /// Deletes (soft delete) a cHrontact address record by ID for the current user or HR.
         /// </summary>
@@ -286,7 +313,7 @@ namespace HRMS_API.Controllers.UserManagement
 
             try
             {
-                // ✅ HR Permission
+               
                 if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
                 {
                     await _contactAddressService.DeleteContactAddressAsync(addressId, userId, ct);
@@ -294,7 +321,7 @@ namespace HRMS_API.Controllers.UserManagement
                     return Ok("Contact address deleted successfully.");
                 }
 
-                // ✅ Self-delete Permission
+              
                 else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
                 {
                     if (userIdInPayload != userId)
