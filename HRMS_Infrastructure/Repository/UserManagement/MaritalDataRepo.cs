@@ -76,5 +76,19 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             return query;
         }
 
+        public async Task<bool> MaritalDuplicateExistsAsync(
+    int userId,
+   
+    CancellationToken ct = default)
+        {
+            var count = await _hRMSDbContext.MaritalData
+                .AsNoTracking()
+                .CountAsync(m => m.UserId == userId &&
+                                 m.IsActive==true, ct);
+
+            return count > 1; 
+        }
+
+
     }
 }

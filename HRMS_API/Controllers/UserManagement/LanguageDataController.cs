@@ -79,7 +79,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await CreateLanguageData(dto, userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
             {
                 var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
                 if (targetUser == null)
@@ -90,7 +90,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await CreateLanguageData(dto,userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewUsers, ct))
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
             {
                 var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
                 if (targetUser == null)
@@ -141,7 +141,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return await UpdateLanguageData(dto, userId, ct);
             }
 
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
             {
                 var targetData = await _languageDataService.GetLanguageDataListPagedAsync(null,dto.UserId,dto.LanguageDataId,null,null,null,ct);
                 var targetDto = targetData?.Items.FirstOrDefault();
@@ -161,7 +161,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await UpdateLanguageData(dto, userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewUsers, ct))
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
             {
                 var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
                 if (targetUser == null)
@@ -216,7 +216,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await DeleteLanguageDataAsync(languageDataId, userId, reason, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
             {
                 var targetData = await _languageDataService.GetLanguageDataListPagedAsync(null, null, languageDataId, null, null, null, ct);
                 var targetDto = targetData?.Items?.FirstOrDefault();
@@ -287,7 +287,7 @@ namespace HRMS_API.Controllers.UserManagement
                pageSize,
                ct);
             }
-            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageUsers, ct))
+            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageHr, ct))
             {
                 if (languageDataId.HasValue)
                 {
@@ -335,7 +335,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return Ok(filtered);
 
             }
-            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewUsers, ct))
+            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewOwn, ct))
             {
                 var result = await _languageDataService.GetLanguageDataListPagedAsync(
                     searchText,
@@ -409,7 +409,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await UpdateLanguageDataStatus(languageDataId, statusId, userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
             {
                 var targetData = await _languageDataService.GetLanguageDataListAsync(userId, null, languageDataId, null, null);
                 var targetDto = targetData?.Items.FirstOrDefault();
