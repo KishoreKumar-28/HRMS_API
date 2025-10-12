@@ -133,7 +133,7 @@ Input Data  : {System.Text.Json.JsonSerializer.Serialize(inputData)}
 
             try
             {
-                var result = await _repo.GetRolesAsync(null, null, companyId, ct);
+                var result = await _repo.GetRolesAsync(null, null, companyId);
                 result.Should().NotBeNull();
                 result.Should().Contain(r => r.RoleName == "QA Tester");
 
