@@ -422,6 +422,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public string? Hospitalization { get; set; }
 
         public string? History { get; set; }     
+        public int UserId { get; set; }
     }
 
     public partial class PassportDataDto

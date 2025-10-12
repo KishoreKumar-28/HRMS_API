@@ -20,6 +20,7 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
     int? medicalId,
     bool? isActive);
         Task<IEnumerable<MedicalDatum>> GetByUserIdAsync(int userId, CancellationToken ct = default);
+        Task<bool> MedicalDuplicateExistsAsync(int userId, CancellationToken ct = default);
     }
 
 }

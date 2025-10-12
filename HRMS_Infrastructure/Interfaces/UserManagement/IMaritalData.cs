@@ -15,5 +15,6 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
         Task AddAsync(MaritalDatum entity, CancellationToken ct = default);
         Task UpdateAsync(MaritalDatum entity, CancellationToken ct = default);
         IQueryable<MaritalDatum> GetMaritalDataQueryable(string? searchText, int? userId, int? maritalInfoId, bool? isActive);
+        Task<bool> MaritalDuplicateExistsAsync(int userId, CancellationToken ct = default);
     }
 }
