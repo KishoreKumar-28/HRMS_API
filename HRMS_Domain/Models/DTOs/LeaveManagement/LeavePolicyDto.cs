@@ -108,6 +108,13 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         public short? ExpiryPeriod { get; set; }
 
         /// <summary>
+        /// Allows employees to apply for leave on future dates if true
+        /// </summary>
+        [Display(Name = "Allow Future Date")]
+        [Required(ErrorMessage = "{0} field is required.")]
+        public bool AllowFutureDate { get; set; }
+
+        /// <summary>
         /// Indicates if this leave policy is currently active
         /// </summary>
         [Display(Name = "Is Active")]

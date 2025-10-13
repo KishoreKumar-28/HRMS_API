@@ -85,5 +85,16 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 .Include(p => p.EditedByNavigation)
                 .ToListAsync(ct);
         }
+        public async Task<bool> MedicalDuplicateExistsAsync(
+    int userId,
+    CancellationToken ct = default)
+        {
+            var count = await _hRMSDbContext.MedicalData
+                .AsNoTracking()
+                .CountAsync(m => m.UserId == userId && m.IsActive==true, ct);
+
+            return count > 1; // true = duplicate active record found
+        }
+
     }
 }

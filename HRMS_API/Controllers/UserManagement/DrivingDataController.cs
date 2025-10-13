@@ -6,6 +6,7 @@ using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
+using HRMS_Domain.Utilities.Pagination;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -78,7 +79,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await CreateDrivingData(dto, userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
             {
                 var targetUser = await _userManagementService.GetUserByIdAsync((int)dto.UserId, ct);
                 if (targetUser == null)
@@ -89,7 +90,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await CreateDrivingData(dto, userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewUsers, ct))
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
             {
                 var targetUser = await _userManagementService.GetUserByIdAsync((int)dto.UserId, ct);
                 if (targetUser == null)
@@ -139,7 +140,7 @@ namespace HRMS_API.Controllers.UserManagement
                     throw new InvalidOperationException("Super admin no need to update user driving data.");
                 return await UpdateDrivingData(dto, userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
             {
                 var targetData = await _drivingDataService.GetDrivingDataListAsync(userId,null, dto.Dlid,true,null);
                 var targetDto = targetData?.Items?.FirstOrDefault();
@@ -159,7 +160,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await UpdateDrivingData(dto, userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewUsers, ct))
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
             {
                 var targetUser = await _userManagementService.GetUserByIdAsync((int)dto.UserId, ct);
                 if (targetUser == null)
@@ -225,7 +226,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return await DeleteDrivingData(dlId, userId, reason, ct);
 
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
             {
                 var targetData = await _drivingDataService.GetDrivingDataListAsync(userId, null, dlId, true, null);
                 var targetDto = targetData?.Items?.FirstOrDefault();
@@ -281,14 +282,14 @@ namespace HRMS_API.Controllers.UserManagement
             //    return Unauthorized("Invalid user information in token.");
             //}
 
-            //if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewUsers))
+            //if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewOwn))
             //{
             //    if (userId != loguserId)
             //    {
             //        throw new ForbiddenException("You are only allowed to view driving data for your own account.");
             //    }
             //}
-            //else if (!await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageUsers))
+            //else if (!await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageHr))
             //{
             //    throw new ForbiddenException("You do not have permission to view driving data.");
             //}
@@ -325,7 +326,7 @@ namespace HRMS_API.Controllers.UserManagement
                pageSize,
                ct);
             }
-            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageUsers, ct))
+            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageHr, ct))
             {
                 if (dlId.HasValue)
                 {
@@ -344,7 +345,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                             return await GetDrivingDataList(
                        searchText,
-                       userId,
+                       targetUser.UserId,
                        dlId,
                        isActive,
                        pageNo,
@@ -365,15 +366,21 @@ namespace HRMS_API.Controllers.UserManagement
               ct);
 
                 // Filter backend results (only same-company users)
-                var filtered = result.Items.Where(r => companyUserIds.Contains(r.UserId)).ToList();
+                var filteredItems = result.Items.Where(r => companyUserIds.Contains((int)r.UserId)).ToList();
 
-                if (!filtered.Any())
-                    return NotFound("No driving data found for your company users.");
 
-                return Ok(filtered);
+                var filteredResult = new PagedResult<DrivingDataDto>
+                {
+                    Items = (IEnumerable<DrivingDataDto>)filteredItems,
+                    TotalCount = filteredItems.Count,   // You can also keep result.TotalCount if you want original count
+                    PageNo = result.PageNo,
+                    PageSize = result.PageSize
+                };
+
+                return Ok(filteredResult);
 
             }
-            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewUsers, ct))
+            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewOwn, ct))
             {
                 if (userId.HasValue && userId.Value != loguserId)
                     return Forbid("You are only allowed to view your own driving data.");

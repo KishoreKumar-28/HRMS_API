@@ -100,6 +100,8 @@ namespace HRMS_UnitTests.API.Attendance
                 Page: 1,
                 PageSize: 10,
                 UserId: 4,
+                DepartmentId: null,
+                DivisionId: null,
                 FromDate: from,
                 ToDate: to,
                 EmployeeCode: null,
@@ -116,6 +118,8 @@ namespace HRMS_UnitTests.API.Attendance
             // ---------- STEP 2: Summary ----------
             var summaryReq = new AttendanceSummaryRequestDto(
                 UserId: 4,
+                DepartmentId: null,
+                DivisionId: null,
                 Year: DateTime.UtcNow.Year,
                 Month: DateTime.UtcNow.Month,
                 FromDate: null,
