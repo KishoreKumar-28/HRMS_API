@@ -262,11 +262,19 @@ namespace HRMS_Application.Services.LeaveManagement
             if (leavePolicies == null || !leavePolicies.Any() || leavePolicy.YearlyLeaveLimit <= 0)
                 return LeaveValidationResult.Invalid("Leave type not applicable for this employee.");
 
+
+            #region LeaveDatesValidation
+
             // Validate the leave request dates.
             if (startDateTime > endDateTime || startDateTime < DateTime.UtcNow.Date)
                 return LeaveValidationResult.Invalid("Invalid leave range.");
 
-            #region LeaveDatesValidation
+            // Leave Future Date Policy Check
+            if (leavePolicy.AllowFutureDate)
+            {
+                return LeaveValidationResult.Invalid($"{optedLeaveType.LeaveTypeName} type cannot be applied for future dates.");
+            }
+
             // Ensure the leave dates do not overlap with any existing leaves.
             bool hasOverlap = existingLeaves.Any(leave =>
             {
