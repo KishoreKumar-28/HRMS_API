@@ -20,9 +20,6 @@ namespace HRMS_Application.Services.LeaveManagement
         {
             var createdEntity = await _repository.CreateLeaveEntitlementAsync(leaveEntitlementDto);
 
-            // GetLeavebalance
-            createdEntity.Balance = await GetLeaveBalance(createdEntity.EmpId, createdEntity.LeaveTypeId);
-
             return createdEntity;
         }
 
@@ -56,9 +53,6 @@ namespace HRMS_Application.Services.LeaveManagement
         public async Task<LeaveEntitlementDto> UpdateLeaveEntitlementAsync(LeaveEntitlementDto leaveEntitlementDto)
         {
             var updatedEntity = await _repository.UpdateLeaveEntitlementAsync(leaveEntitlementDto);
-
-            // GetLeavebalance
-            updatedEntity.Balance = await GetLeaveBalance(updatedEntity.EmpId, updatedEntity.LeaveTypeId);
 
             return updatedEntity;
         }
