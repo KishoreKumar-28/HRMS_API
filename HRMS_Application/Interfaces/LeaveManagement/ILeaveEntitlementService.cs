@@ -11,5 +11,6 @@ namespace HRMS_Application.Interfaces.LeaveManagement
         Task<bool> DeleteLeaveEntitlementAsync(long leaveEntitlementId, int deletedBy);
 
         Task<IEnumerable<LeaveEntitlementDto>> GetExpiringLeaveEntitlementsAsync(int empId, int leaveTypeId, int expiryYear, int expiryMonth);
+        Task<decimal> GetLeaveBalance(int empId, int leaveTypeId);
     }
 }
