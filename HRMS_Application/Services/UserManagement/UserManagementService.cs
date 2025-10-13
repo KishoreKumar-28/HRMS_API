@@ -119,8 +119,8 @@ namespace HRMS_Application.Services.UserManagement
         {
             var empCode=Guard.Normalize(code);
             var normalized = ToUpper(code);
-            if (!EmployeeCodePattern.IsMatch(empCode))
-                throw new ValidationException("Employee code must be 3–10 characters, uppercase letters and digits only.");
+            if (!EmployeeCodePattern.IsMatch(normalized))
+                throw new ValidationException("Employee code must be 3–10 characters, uppercase letters and digits only.Allowed special symbols hyphen and space only");
         }
 
         public async Task<IEnumerable<UserDto>> GetUserListAsync(Guid? companyId,
@@ -281,6 +281,7 @@ namespace HRMS_Application.Services.UserManagement
                 JoiningDate = dto.JoiningDate,
                 IsActive = true,
                 EmpTypeId = dto.EmpTypeId,
+                
                 Gender = dto.Gender
             };
 

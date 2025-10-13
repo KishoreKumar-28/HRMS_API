@@ -158,7 +158,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public int? ProbationMonths { get; set; }
 
-        public DateOnly? JoiningDate { get; set; }
+        public DateOnly? JoiningDate { get; set; } = null;
         public int? EmpTypeId { get; set; }
         public string? Gender { get; set; }
     }
@@ -206,7 +206,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public int? ProbationMonths { get; set; }
 
-        public DateOnly? JoiningDate { get; set; }
+        public DateOnly? JoiningDate { get; set; } = null;
         public int? EmpTypeId { get; set; }
         public string? Gender { get; set; }
     }
