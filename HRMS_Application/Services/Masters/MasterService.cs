@@ -2975,17 +2975,18 @@ namespace HRMS_Application.Services.Masters
         }
 
 
-        public async Task<bool> DeleteMenuTransactionsByRoleAsync(short roleId, int userId, CancellationToken ct = default)
+        public async Task<bool> DeleteMenuTransactionsByRoleAsync(short roleId, int userId, Guid companyId, CancellationToken ct = default)
         {
-            AppLogger.Debug($"Deleting MenuTransactions for RoleId {roleId} by user {userId}");
+            AppLogger.Debug($"Deleting MenuTransactions for RoleId={roleId}, CompanyId={companyId}, by UserId={userId}");
 
-            if (roleId <= 0) throw new ArgumentException("RoleId must be greater than 0.", nameof(roleId));
+            if (roleId <= 0)
+                throw new ArgumentException("RoleId must be greater than 0.", nameof(roleId));
 
-            // Pass Guid.Empty for companyId since delete doesn't require it
+            // Fetch MenuTransactions for this role and company (repo handles SuperAdmin)
             var entities = await _masterRepository.GetMenuTransactionsAsync(
                 id: null,
                 roleId: roleId,
-                companyId: Guid.Empty,
+                companyId: companyId,
                 ct: ct
             );
 
@@ -2993,7 +2994,7 @@ namespace HRMS_Application.Services.Masters
 
             if (!activeEntities.Any())
             {
-                AppLogger.Warn($"No active MenuTransactions found for RoleId {roleId}.");
+                AppLogger.Warn($"No active MenuTransactions found for RoleId {roleId} and CompanyId {companyId}.");
                 throw new InvalidOperationException($"No active MenuTransactions found for RoleId {roleId}.");
             }
 
@@ -3021,9 +3022,11 @@ namespace HRMS_Application.Services.Masters
                 await _masterRepository.UpdateAsync(entity, ct);
             }
 
-            AppLogger.Info($"MenuTransactions for RoleId {roleId} soft deleted successfully.");
+            AppLogger.Info($"MenuTransactions for RoleId={roleId}, CompanyId={companyId} soft deleted successfully.");
             return true;
         }
+
+
 
 
 

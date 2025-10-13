@@ -636,36 +636,38 @@ namespace HRMS_Infrastructure.Repository.Masters
         }
 
         public async Task<IEnumerable<MenuTransaction>> GetMenuTransactionsAsync(
-     long? id = null,
-     short? roleId = null,
-     Guid companyId = default,
-     CancellationToken ct = default)
+      long? id = null,
+      short? roleId = null,
+      Guid companyId = default,
+      CancellationToken ct = default)
         {
-            // Start with MenuTransactions
             var query = _context.MenuTransactions
                 .AsQueryable()
                 .Where(mt => mt.IsActive);
 
-            // Filter by Id if provided
             if (id.HasValue)
                 query = query.Where(mt => mt.MenuTransactionId == id.Value);
 
-            // Filter by RoleId if provided
             if (roleId.HasValue)
                 query = query.Where(mt => mt.RoleId == roleId.Value);
 
-            // Join with Role table to filter by CompanyId
-            query = query.Join(
-                _context.Roles.Where(r => r.IsActive && r.CompanyId == companyId),
-                mt => mt.RoleId,
-                r => r.RoleId,
-                (mt, r) => mt
-            );
+           
+            if (companyId != Guid.Empty)
+            {
+                query = query.Join(
+                    _context.Roles.Where(r => r.IsActive && r.CompanyId == companyId),
+                    mt => mt.RoleId,
+                    r => r.RoleId,
+                    (mt, r) => mt
+                );
+            }
 
-            query = query.OrderBy(mt => mt.MenuTransactionId); // Optional ordering
+            query = query.OrderBy(mt => mt.MenuTransactionId);
 
             return await query.ToListAsync(ct);
         }
+
+
 
         public async Task<IEnumerable<GetMenusDto>> GetMenusByIdsAsync(IEnumerable<int> menuIds, CancellationToken ct = default)
         {

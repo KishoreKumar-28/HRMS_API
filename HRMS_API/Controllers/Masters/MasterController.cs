@@ -1655,29 +1655,50 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> DeleteMenuTransaction([FromQuery] short roleid, CancellationToken ct)
+        public async Task<IActionResult> DeleteMenuTransaction([FromQuery] short roleId, CancellationToken ct)
         {
-            if (roleid <= 0)
-                return BadRequest("Id must be greater than 0.");
+            if (roleId <= 0)
+                return BadRequest("RoleId must be greater than 0.");
 
+            // Extract user info
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
+            // Extract role info
+            var roleClaim = User.FindFirst("role")?.Value ??
+                            User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
+
+            var isSuperAdmin = string.Equals(roleClaim, "Super Admin", StringComparison.OrdinalIgnoreCase);
+
+            // Extract companyId (only if not SuperAdmin)
+            Guid companyId = Guid.Empty;
+            if (!isSuperAdmin)
+            {
+                var companyIdClaim = User.FindFirst("companyid")?.Value;
+                if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out companyId))
+                    return Unauthorized("Invalid or missing Company ID in token.");
+            }
+
+            // Permission check
             if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
                 throw new SecurityException("You do not have permission.");
 
-            AppLogger.Info($"Deleting menu transaction Id={roleid} by UserId={userId}");
-            var deleted = await _masterService.DeleteMenuTransactionsByRoleAsync(roleid, userId, ct);
+            AppLogger.Info($"[Controller] Deleting MenuTransactions → RoleId={roleId}, CompanyId={companyId}, UserId={userId}, IsSuperAdmin={isSuperAdmin}");
+
+            // ✅ Pass Guid.Empty for Super Admin — repo will skip filtering
+            var deleted = await _masterService.DeleteMenuTransactionsByRoleAsync(roleId, userId, companyId, ct);
 
             if (!deleted)
             {
-                AppLogger.Warn($"Menu transaction Id={roleid} not found for delete.");
-                return NotFound();
+                AppLogger.Warn($"[Controller] No active MenuTransactions found for RoleId={roleId}, CompanyId={companyId}.");
+                return NotFound($"No active MenuTransactions found for RoleId {roleId}.");
             }
 
-            AppLogger.Info($"Menu transaction Id={roleid} deleted successfully by UserId={userId}");
+            AppLogger.Info($"[Controller] MenuTransactions deleted successfully → RoleId={roleId}, CompanyId={companyId}, UserId={userId}");
             return NoContent();
         }
+
+
 
 
         /// <summary>
