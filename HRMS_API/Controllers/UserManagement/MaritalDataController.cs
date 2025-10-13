@@ -2,8 +2,10 @@
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
+using HRMS_Domain.Utilities.Pagination;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -330,7 +332,14 @@ namespace HRMS_API.Controllers.UserManagement
                     if (targetUser.CompanyId != loggedCompanyId)
                         throw new ForbiddenException("You can only view marital data of users in your own company.");
 
-
+                    return await GetMaritalDataListPagedAsync(
+               searchText,
+               targetUser.UserId,
+               maritalId,
+               isActive,
+               pageNo,
+               pageSize,
+               ct);
                 }
                 // Normal case — filter by company users
                 var companyUsers = await _userManagementService.GetUserListAsync(loggedCompanyId, null, null, null, null, null, null, true, ct);
@@ -346,12 +355,18 @@ namespace HRMS_API.Controllers.UserManagement
                 ct);
 
                 // Filter backend results (only same-company users)
-                var filtered = result.Items.Where(r => companyUserIds.Contains((int)r.UserId)).ToList();
+                var filteredItems = result.Items.Where(r => companyUserIds.Contains((int)r.UserId)).ToList();
 
-                if (!filtered.Any())
-                    return NotFound("No marital data found for your company users.");
 
-                return Ok(filtered);
+                var filteredResult = new PagedResult<MaritalDataDto>
+                {
+                    Items = (IEnumerable<MaritalDataDto>)filteredItems,
+                    TotalCount = filteredItems.Count,   // You can also keep result.TotalCount if you want original count
+                    PageNo = result.PageNo,
+                    PageSize = result.PageSize
+                };
+
+                return Ok(filteredResult);
 
             }
             else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewOwn, ct))
@@ -361,15 +376,15 @@ namespace HRMS_API.Controllers.UserManagement
 
                 if (maritalId.HasValue)
                 {
-                    var membershipData = await _maritalDataService.GetMaritalDataListAsync(null, maritalId, true, ct);
-                    var dto = membershipData?.FirstOrDefault();
+                    var maritalData = await _maritalDataService.GetMaritalDataListAsync(null, maritalId, true, ct);
+                    var dto = maritalData?.FirstOrDefault();
                     if (dto == null)
                         return NotFound($"Marital data {maritalId} not found.");
                     if (dto.UserId != loguserId)
                         throw new ForbiddenException("You are only allowed to view your own marital data.");
                 }
 
-                var result = await _maritalDataService.GetMaritalDataListPagedAsync(
+             return await GetMaritalDataListPagedAsync(
                     searchText,
                     loguserId,
                     maritalId,
@@ -378,9 +393,6 @@ namespace HRMS_API.Controllers.UserManagement
                     pageSize,
                     ct);
 
-                return result == null || !result.Items.Any()
-                    ? NotFound("No marital data found for your account.")
-                    : Ok(result);
             }
             throw new ForbiddenException("You do not have permission to view marital data of users.");
 
@@ -402,9 +414,6 @@ namespace HRMS_API.Controllers.UserManagement
                pageNo,
                pageSize,
                ct);
-
-            if (result == null || !result.Items.Any())
-                return NotFound("No marital data found matching criteria.");
 
             return Ok(result);
         }
