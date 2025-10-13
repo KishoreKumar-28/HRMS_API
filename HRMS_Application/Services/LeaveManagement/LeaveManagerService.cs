@@ -266,7 +266,7 @@ namespace HRMS_Application.Services.LeaveManagement
             #region LeaveDatesValidation
 
             // Validate the leave request dates.
-            if (startDateTime > endDateTime || startDateTime < DateTime.UtcNow.Date)
+            if (startDateTime > endDateTime)
                 return LeaveValidationResult.Invalid("Invalid leave range.");
 
             // Leave Future Date Policy Check
