@@ -207,7 +207,8 @@ namespace HRMS_Application.Services.HierarchyChart
                 TeamId = user.TeamId,
                 TeamName = user.Team?.TeamName,
                 DesignationId = user.DesignationId,
-                DesignationName = user.Designation?.DesignationName
+                DesignationName = user.Designation?.DesignationName,
+                ProfileImage = user.ProfileImage
             };
         }
         public async Task<List<UserCardDto>> GetAllUsersAsync(int? departmentId = null, CancellationToken ct = default)
