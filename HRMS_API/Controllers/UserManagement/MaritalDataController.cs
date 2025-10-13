@@ -1,15 +1,15 @@
-﻿using HRMS_Application.Interfaces.UserManagement;
-using HRMS_Application.Services.UserManagement;
+﻿using HRMS_Application.Interfaces.Auth;
+using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
+using HRMS_Domain.Utilities.Pagination;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using SendGrid.Helpers.Errors.Model;
-using System.Threading;
 
 namespace HRMS_API.Controllers.UserManagement
 {
@@ -29,16 +29,39 @@ namespace HRMS_API.Controllers.UserManagement
         private readonly IMaritalDataService _maritalDataService;
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _options;
+        private readonly IUserPermissionValidator _permissionValidator;
+        private readonly IUserManagementService _userManagementService;
+
         /// <summary>
-        /// Initializes a new instance of the MaritalDataController.
+        /// Initializes a new instance of the <see cref="MaritalDataController"/> class.
         /// </summary>
-        /// <param name="maritalDataService">Service for marital data operations.</param>
-        /// <param name="user">Accessor for current user information.</param>
-        public MaritalDataController(IMaritalDataService maritalDataService, CurrentUserAccessor user, IOptions<PermissionSettings> options)
+        /// <param name="maritalDataService">
+        /// Service responsible for performing all <c>MaritalData</c> domain operations,
+        /// such as create, update, and duplicate validation.
+        /// </param>
+        /// <param name="user">
+        /// Accessor for retrieving information about the currently logged-in user,
+        /// including UserId, Role, and Company context.
+        /// </param>
+        /// <param name="options">
+        /// Application-level permission settings injected through configuration
+        /// using <see cref="IOptions{TOptions}"/>.
+        /// </param>
+        /// <param name="userPermissionValidator">
+        /// Service for validating role-based and permission-based access control
+        /// across endpoints.
+        /// </param>
+        /// <param name="userManagementService">
+        /// Provides access to user-related data, such as employee hierarchy
+        /// and organizational mapping.
+        /// </param>
+        public MaritalDataController(IMaritalDataService maritalDataService, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator userPermissionValidator, IUserManagementService userManagementService)
         {
             _maritalDataService = maritalDataService;
             _user = user;
             _options = options.Value;
+            _permissionValidator = userPermissionValidator;
+            _userManagementService = userManagementService;
         }
 
         /// <summary>
@@ -61,27 +84,63 @@ namespace HRMS_API.Controllers.UserManagement
             if (userId <= 0)
                 return Unauthorized("Invalid user information in token.");
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
-            {
-                await _maritalDataService.CreateMaritalDataAsync(dto, userId);
-                AppLogger.Info($"HR user {userId} created marital data for user {dto.UserId}");
-            }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
+            //if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
+            //{
+            //    await _maritalDataService.CreateMaritalDataAsync(dto, userId);
+            //    AppLogger.Info($"HR user {userId} created marital data for user {dto.UserId}");
+            //}
+            //else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
+            //{
+            //    if (dto.UserId != userId)
+            //        return Forbid("You are not allowed to create marital data for another user.");
+
+            //    await _maritalDataService.CreateMaritalDataAsync(dto, userId);
+            //    AppLogger.Info($"User {userId} created own marital data.");
+            //}
+            //else
+            //{
+            //    AppLogger.Warn($"User {userId} attempted to create marital data without sufficient permissions.");
+            //    return Forbid("You do not have permission to create marital data.");
+            //}
+
+            //return StatusCode(StatusCodes.Status201Created, "Marital data created successfully.");
+
+            var loggedCompanyId = _user.CompanyId();
+
+            if (await _permissionValidator.IsSuperAdmin(userId, ct))
             {
                 if (dto.UserId != userId)
-                    return Forbid("You are not allowed to create marital data for another user.");
+                    throw new ForbiddenException("Super admin cannot create marital data for other users.");
 
-                await _maritalDataService.CreateMaritalDataAsync(dto, userId);
-                AppLogger.Info($"User {userId} created own marital data.");
+                return await CreateMaritalData(dto, userId, ct);
             }
-            else
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
             {
-                AppLogger.Warn($"User {userId} attempted to create marital data without sufficient permissions.");
-                return Forbid("You do not have permission to create marital data.");
+                var targetUser = await _userManagementService.GetUserByIdAsync((int)dto.UserId, ct)
+                    ?? throw new KeyNotFoundException($"User {dto.UserId} not found.");
+
+                if (targetUser.CompanyId != loggedCompanyId)
+                    throw new ForbiddenException("You can only create marital data for users within your own company.");
+                AppLogger.Info($"HR user {userId} created marital data for user {dto.UserId}");
+                return await CreateMaritalData(dto, userId, ct);
+            }
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
+            {
+                if (dto.UserId != userId)
+                    throw new ForbiddenException("You can only create marital data for your own profile.");
+
+                return await CreateMaritalData(dto, userId, ct);
             }
 
-            return StatusCode(StatusCodes.Status201Created, "Marital data created successfully.");
+            throw new ForbiddenException("You do not have permission to create marital data.");
         }
+
+        private async Task<IActionResult> CreateMaritalData(MaritalDatumInDto dto, int userId, CancellationToken ct)
+        {
+            var result = await _maritalDataService.CreateMaritalDataAsync(dto, userId,ct);
+            return result ? StatusCode(StatusCodes.Status201Created, "Marital data created successfully.") : StatusCode(500, "Marital data creation failed.");
+        }
+
         /// <summary>
         /// Updates an existing Marital Data (HR or Self)
         /// </summary>
@@ -104,26 +163,52 @@ namespace HRMS_API.Controllers.UserManagement
             var userId = _user.UserIdInt();
             if (userId <= 0)
                 return Unauthorized("Invalid user information in token.");
+            var loggedCompanyId = _user.CompanyId();
+            if (await _permissionValidator.IsSuperAdmin(userId, ct))
+            {
+                if (dto.UserId != userId)
+                    throw new ForbiddenException("Super admin cannot update marital data of other users.");
 
+                return await UpdateMaritalData(dto, userId, ct);
+            }
             if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
             {
-                await _maritalDataService.UpdateMaritalDataAsync(dto, userId);
-                AppLogger.Info($"HR user {userId} updated marital data for employee {dto.UserId}.");
+                var targetData = await _maritalDataService.GetMaritalDataListAsync(null, dto.MaritalInfoId, true, ct);
+                var targetDto = targetData?.FirstOrDefault();
+
+                if (targetDto == null)
+                    return NotFound($"Marital data {dto.MaritalInfoId} not found.");
+
+                if (targetDto.UserId <= 0)
+                    return BadRequest("Invalid user ID in marital data.");
+
+                var targetUser = await _userManagementService.GetUserByIdAsync((int)targetDto.UserId, ct)
+                    ?? throw new KeyNotFoundException($"User {dto.UserId} not found.");
+
+                if (targetDto == null || targetDto.UserId != dto.UserId)
+                    throw new ForbiddenException("Marital data does not belong to the specified user.");
+
+                if (targetUser.CompanyId != loggedCompanyId)
+                    throw new ForbiddenException("You can only update marital data for your own company users.");
+               
+                return await UpdateMaritalData(dto, userId, ct);
+                
             }
             else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
             {
                 if (dto.UserId != userId)
                     return Forbid("You can only update your own marital data.");
-
-                await _maritalDataService.UpdateMaritalDataAsync(dto, userId);
-                AppLogger.Info($"User {userId} updated own marital data.");
+                return await UpdateMaritalData(dto, userId, ct);
             }
-            else
-            {
-                return Forbid("You do not have permission to update marital data.");
-            }
+            throw new ForbiddenException("You do not have permission to update marital data.");
 
-            return Ok(new { Message = "Marital data updated successfully." });
+        }
+
+        private async Task<IActionResult> UpdateMaritalData(MaritalDatumInDto dto, int userId, CancellationToken ct)
+        {
+            var result=await _maritalDataService.UpdateMaritalDataAsync(dto, userId);
+            AppLogger.Info($"HR user {userId} updated marital data for employee {dto.UserId}.");
+            return result ? Ok(new { Message = "Marital data updated successfully." }) : StatusCode(500, "Marital data update failed.");
         }
         /// <summary>
         /// Delete Marital Data (HR or Self)
@@ -143,22 +228,48 @@ namespace HRMS_API.Controllers.UserManagement
             if (userId <= 0)
                 return Unauthorized("Invalid user information in token.");
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
-            {
-                await _maritalDataService.DeleteMaritalDataAsync(maritalInfoId, userId);
-                AppLogger.Info($"HR user {userId} deleted marital data (ID: {maritalInfoId}).");
-            }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
-            {
-                await _maritalDataService.DeleteMaritalDataAsync(maritalInfoId, userId);
-                AppLogger.Info($"User {userId} deleted own marital data (ID: {maritalInfoId}).");
-            }
-            else
-            {
-                return Forbid("You do not have permission to delete marital data.");
-            }
+            var loggedCompanyId = _user.CompanyId();
 
-            return NoContent();
+            if (await _permissionValidator.IsSuperAdmin(userId, ct))
+            {
+                var targetData = await _maritalDataService.GetMaritalDataListAsync(null, maritalInfoId, true, ct);
+                var targetDto = targetData?.FirstOrDefault();
+
+                if (targetDto == null)
+                    return NotFound($"Marital data with ID {maritalInfoId} not found.");
+                if (targetDto.UserId <= 0)
+                    return BadRequest("Invalid user ID in marital data.");
+                if (targetDto.UserId != userId)
+                    throw new ForbiddenException("Super admin no need to delete other user marital data.");
+
+                return await DeleteMaritalDataAsync(maritalInfoId, userId, ct);
+            }
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            {
+                var targetData = await _maritalDataService.GetMaritalDataListAsync(null, maritalInfoId, true, ct);
+                var targetDto = targetData?.FirstOrDefault();
+
+                if (targetDto == null)
+                    return NotFound($"Marital data with ID {maritalInfoId} not found.");
+                if (targetDto.UserId <= 0)
+                    return BadRequest("Invalid user ID in marital data.");
+                var targetUser = await _userManagementService.GetUserByIdAsync((int)targetDto.UserId, ct);
+                if (targetUser == null)
+                    return NotFound($"User {targetDto.UserId} not found.");
+
+                if (targetUser.CompanyId != loggedCompanyId)
+                    throw new ForbiddenException("You can only delete marital data of users for your own company.");
+
+                return await DeleteMaritalDataAsync(maritalInfoId, userId, ct);
+            }
+            throw new ForbiddenException("You do not have permission to delete marital data of users.");
+
+        }
+
+        private async Task<IActionResult> DeleteMaritalDataAsync(int maritalInfoId, int userId, CancellationToken ct)
+        {
+            var result = await _maritalDataService.DeleteMaritalDataAsync(maritalInfoId, userId, ct);
+            return result ? Ok("Marital data deleted successfully.") : StatusCode(500, "Failed to delete marital data.");
         }
         /// <summary>
         /// Gets a paged list of marital data with optional filters (userId, maritalId, isActive, searchText).
@@ -191,20 +302,50 @@ namespace HRMS_API.Controllers.UserManagement
             {
                 return Unauthorized("Invalid user information in token.");
             }
+            var loggedCompanyId = _user.CompanyId();
 
-            if (!await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageUsers))
+            if (await _permissionValidator.IsSuperAdmin(loguserId, ct))
             {
-                throw new ForbiddenException("You do not have permission to view marital data.");
+                return await GetMaritalDataListPagedAsync(
+               searchText,
+               userId,
+               maritalId,
+               isActive,
+               pageNo,
+               pageSize,
+               ct);
             }
-            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewUsers))
+            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageHr, ct))
             {
-                if (userId != loguserId)
+                if (maritalId.HasValue)
                 {
-                    throw new ForbiddenException("You are only allowed to view marital data for your own account.");
+                    var targetData = await _maritalDataService.GetMaritalDataListAsync(null, maritalId, true, ct);
+                    var targetDto = targetData?.FirstOrDefault();
+                
+                    if (targetDto == null)
+                        return NotFound($"Marital data {maritalId} not found.");
+
+                    var targetUser = await _userManagementService.GetUserByIdAsync((int)targetDto.UserId, ct);
+                    if (targetUser == null)
+                        return NotFound($"User not found.");
+
+                    if (targetUser.CompanyId != loggedCompanyId)
+                        throw new ForbiddenException("You can only view marital data of users in your own company.");
+
+                    return await GetMaritalDataListPagedAsync(
+               searchText,
+               targetUser.UserId,
+               maritalId,
+               isActive,
+               pageNo,
+               pageSize,
+               ct);
                 }
-            }
-            
-            var result = await _maritalDataService.GetMaritalDataListPagedAsync(
+                // Normal case — filter by company users
+                var companyUsers = await _userManagementService.GetUserListAsync(loggedCompanyId, null, null, null, null, null, null, true, ct);
+                var companyUserIds = companyUsers.Select(u => u.UserId).ToList();
+
+                var result = await _maritalDataService.GetMaritalDataListPagedAsync(
                 searchText,
                 userId,
                 maritalId,
@@ -213,11 +354,69 @@ namespace HRMS_API.Controllers.UserManagement
                 pageSize,
                 ct);
 
-            if (result == null || !result.Items.Any())
-                return NotFound("No marital data found matching criteria.");
+                // Filter backend results (only same-company users)
+                var filteredItems = result.Items.Where(r => companyUserIds.Contains((int)r.UserId)).ToList();
+
+
+                var filteredResult = new PagedResult<MaritalDataDto>
+                {
+                    Items = (IEnumerable<MaritalDataDto>)filteredItems,
+                    TotalCount = filteredItems.Count,   // You can also keep result.TotalCount if you want original count
+                    PageNo = result.PageNo,
+                    PageSize = result.PageSize
+                };
+
+                return Ok(filteredResult);
+
+            }
+            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewOwn, ct))
+            {
+                if (userId.HasValue && userId.Value != loguserId)
+                    throw new ForbiddenException("You are only allowed to view your own marital data.");
+
+                if (maritalId.HasValue)
+                {
+                    var maritalData = await _maritalDataService.GetMaritalDataListAsync(null, maritalId, true, ct);
+                    var dto = maritalData?.FirstOrDefault();
+                    if (dto == null)
+                        return NotFound($"Marital data {maritalId} not found.");
+                    if (dto.UserId != loguserId)
+                        throw new ForbiddenException("You are only allowed to view your own marital data.");
+                }
+
+             return await GetMaritalDataListPagedAsync(
+                    searchText,
+                    loguserId,
+                    maritalId,
+                    isActive,
+                    pageNo,
+                    pageSize,
+                    ct);
+
+            }
+            throw new ForbiddenException("You do not have permission to view marital data of users.");
+
+        }
+        private async Task<IActionResult> GetMaritalDataListPagedAsync(
+    string? searchText,
+    int? userId,
+    int? maritalId,
+    bool? isActive,
+    int? pageNo = null,
+    int? pageSize = null,
+    CancellationToken ct = default)
+        {
+            var result = await _maritalDataService.GetMaritalDataListPagedAsync(
+               searchText,
+               userId,
+               maritalId,
+               isActive,
+               pageNo,
+               pageSize,
+               ct);
 
             return Ok(result);
         }
-
     }
 }
+

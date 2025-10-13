@@ -51,7 +51,9 @@ namespace HRMS_Application.Services.UserManagement
         {
             Guard.NotNull(dto, nameof(dto));
             Guard.Positive(userId, nameof(userId));
-
+            var hasDuplicate = await _medicalData.MedicalDuplicateExistsAsync(dto.UserId, ct);
+            if(hasDuplicate)
+                throw new InvalidOperationException("Duplicate active medical record found for this user.");
             var entity = new MedicalDatum
             {
                 UserId = userId,

@@ -123,5 +123,21 @@ namespace HRMS_Infrastructure.Repository.UserManagement
         {
             return await _dbContext.SaveChangesAsync(ct);
         }
+        public async Task<bool> IsDuplicateLicenseAsync(DrivingDatumInDto dto, CancellationToken ct = default)
+        {
+            var licenseNo = dto.LicenseNo?.Trim().ToLower();
+
+            return await _dbContext.DrivingData
+                .AsNoTracking()
+                .AnyAsync(m =>
+                    m.IsActive == true &&
+                    m.UserId == dto.UserId &&
+                    (
+                        (m.LicenseNo == null && licenseNo == null) || 
+                        (m.LicenseNo != null && m.LicenseNo.ToLower() == licenseNo) 
+                    ),
+                    ct);
+        }
+
     }
 }

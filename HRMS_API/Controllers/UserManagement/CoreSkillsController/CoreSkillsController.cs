@@ -1,5 +1,7 @@
 ﻿using HRMS_Application.Interfaces.Auth;
+using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Interfaces.UserManagement.CoreSkillsService;
+using HRMS_Application.Services.UserManagement;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.CoreSkills;
 using HRMS_Domain.Models.DTOs.RateLimiting;
@@ -11,6 +13,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
+using SendGrid.Helpers.Errors.Model;
 
 namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
 {
@@ -23,12 +26,14 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _options;
         private readonly IUserPermissionValidator _permissionValidator;
-        public CoreSkillsController(ICoreSkillsService service, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator userPermissionValidator)
+        private readonly IUserManagementService _userManagementService;
+        public CoreSkillsController(ICoreSkillsService service, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator userPermissionValidator, IUserManagementService userManagementService)
         {
             _service = service;
             _user = user;
             _options = options.Value;
             _permissionValidator = userPermissionValidator;
+            _userManagementService = userManagementService;
         }
         
 
@@ -110,6 +115,8 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
             if (dto.UserId <= 0)
                 return BadRequest("UserId in payload must be a valid positive integer.");
 
+            var companyId = _user.CompanyId();
+            
             if (await _permissionValidator.IsSuperAdmin(dto.UserId))
             {
                 if (dto.UserId != userId)
@@ -122,6 +129,10 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
 
            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
             {
+                var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, cancellationToken);
+                if (targetUser.CompanyId != companyId)
+                    throw new ForbiddenException("You can only update core skill data of users for your own company.");
+
                 await _service.UpdateCoreSkill(dto, userId);
                 return Ok("Core skill updated successfully.");
             }

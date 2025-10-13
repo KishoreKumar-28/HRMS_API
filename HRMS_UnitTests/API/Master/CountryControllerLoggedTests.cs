@@ -102,7 +102,7 @@ Input Data  : {System.Text.Json.JsonSerializer.Serialize(inputData)}
             var ct = new CancellationToken();
             try
             {
-                var result = await _repo.GetCountriesAsync(null, countryName, ct);
+                var result = await _repo.GetCountriesAsync(null, countryName);
                 result.Should().NotBeEmpty();
                 result.Should().Contain(c => c.CountryName == countryName);
 
@@ -122,7 +122,7 @@ Input Data  : {System.Text.Json.JsonSerializer.Serialize(inputData)}
             var ct = new CancellationToken();
             try
             {
-                var result = await _repo.GetCountriesAsync(null, countryName, ct);
+                var result = await _repo.GetCountriesAsync(null, countryName);
                 if (!result.Any())
                 {
                     await LogResult(nameof(GetCountriesAsync_Negative_ShouldReturn404), true, new { countryName }, 404);

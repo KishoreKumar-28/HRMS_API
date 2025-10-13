@@ -84,7 +84,7 @@ namespace HRMS_Infrastructure.Repository.FileUploadRepository
             var containerClient = blobServiceClient.GetBlobContainerClient(containerName);
 
             // Create container if it doesn't exist
-            await containerClient.CreateIfNotExistsAsync(PublicAccessType.None);
+            await containerClient.CreateIfNotExistsAsync(PublicAccessType.Blob);
 
             var blobClient = containerClient.GetBlobClient(fileName);
 

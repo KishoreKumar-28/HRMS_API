@@ -143,10 +143,15 @@ namespace HRMS_Application.Services.UserManagement.EmployeeBankInfoService
                 dto.Ifsccode?.Trim(),
                 ct);
 
-            if (exists)
+            if (exists &&
+     !(entity.BankAccountName.Equals(dto.BankAccountName?.Trim(), StringComparison.OrdinalIgnoreCase) &&
+       entity.BankAccountNo.Equals(dto.BankAccountNo?.Trim(), StringComparison.OrdinalIgnoreCase) &&
+       entity.Ifsccode.Equals(dto.Ifsccode?.Trim(), StringComparison.OrdinalIgnoreCase)))
+            {
                 throw new InvalidOperationException(
                     $"A bank record with the same account name '{dto.BankAccountName}', account number '{dto.BankAccountNo}', and IFSC '{dto.Ifsccode}' already exists."
                 );
+            }
 
             var oldValue = entity;
 

@@ -21,7 +21,7 @@ namespace HRMS_Infrastructure.Repository.Auth
                 .Include(x => x.ReportingToNavigation)
                 .FirstOrDefaultAsync(u =>
                     u.IsActive == true &&
-                    (u.UserName == userOrEmail || u.Email == userOrEmail || u.EmployeeCode == userOrEmail),
+                    (u.Email == userOrEmail || u.EmployeeCode == userOrEmail),
                     ct);
         }
 
