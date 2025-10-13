@@ -28,6 +28,8 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
             short branchId,
             CancellationToken ct,
             int? userId = null,
+            int? departmentId = null,
+            int? divisionId = null,
             string? employeeCode = null,
             string? searchText = null);
 
