@@ -4,6 +4,7 @@ using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Models.Result;
 using HRMS_Domain.Utilities.Logging;
@@ -161,7 +162,7 @@ namespace HRMS_Application.Services.LeaveManagement
                     MonthAllocation = monthlyAllocation,
                     LastCreditedMonth = (short)DateTime.UtcNow.Month,
                     TotalUsed = 0.0m,
-                    Balance = policy.YearlyLeaveLimit + (policy.MonthlyCredit ?? 0.0m) - 0.0m,
+                    Balance = 0.0m,
                     IsExpired = false,
                     ExpiresOn = leaveExpiresOn,
                     IsCarryForwardExpired = null,
@@ -171,6 +172,8 @@ namespace HRMS_Application.Services.LeaveManagement
                     CreatedAt = DateTime.UtcNow,
                     IsActive = true
                 };
+
+                newEntitlementDto.Balance = newEntitlementDto.TotalAllocated - newEntitlementDto.TotalUsed;
 
                 await _leaveEntitlementService.CreateLeaveEntitlementAsync(newEntitlementDto);
             }
@@ -232,16 +235,16 @@ namespace HRMS_Application.Services.LeaveManagement
             #region FetchRequiredData
             IEnumerable<UserDto>? employeeList = await _userManagementService.GetUserListAsync(userId: empId);
             UserDto? employee = employeeList.FirstOrDefault() ?? new();
-            
+
             IEnumerable<LeavePolicyDto>? leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(companyId: employee.CompanyId, branchId: employee.BranchId, empTypeId: employee.EmpTypeId ?? 0);
-            LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveTypeId == leaveTypeId) ?? new();  
-            
+            LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveTypeId == leaveTypeId) ?? new();
+
             var leaveTypes = await _leaveTypeService.GetAllLeaveTypesAsync();
             var optedLeaveType = leaveTypes.FirstOrDefault(lt => lt.LeaveTypeId == leaveTypeId) ?? new();
-            
+
             IEnumerable<LeaveEntitlementDto>? leaveEntitlementsForType = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId, leaveTypeId: leaveTypeId);
             LeaveEntitlementDto? leaveEntitlementForType = leaveEntitlementsForType?.FirstOrDefault(le => le.LeaveTypeId == leaveTypeId && le.Year == DateTime.UtcNow.Year);
-            
+
             IEnumerable<LeaveTransactionDto>? existingLeaves = await _leaveTransactionService.GetLeaveTransactionsByEmployeeIdAsync(empId);
             #endregion
 
@@ -428,6 +431,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 else
                 {
                     entitlement.TotalUsed -= leaveTransaction.NumberOfDays;
+                    entitlement.Balance = (entitlement.TotalAllocated + entitlement.MonthAllocation ?? 0.0m + entitlement.CarryForward ?? 0.0m) - entitlement.TotalUsed;
                     await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
                 }
 

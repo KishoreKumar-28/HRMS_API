@@ -1,6 +1,7 @@
 ﻿using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
+using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
 
 namespace HRMS_Application.Services.LeaveManagement
@@ -18,6 +19,10 @@ namespace HRMS_Application.Services.LeaveManagement
 
         public async Task<LeaveEntitlementDto> CreateLeaveEntitlementAsync(LeaveEntitlementDto leaveEntitlementDto)
         {
+            ArgumentNullException.ThrowIfNull(leaveEntitlementDto, nameof(leaveEntitlementDto));
+
+            // Always recalculate Balance
+            leaveEntitlementDto.Balance = await GetLeaveBalance(leaveEntitlementDto.EmpId, leaveEntitlementDto.LeaveTypeId);
             var createdEntity = await _repository.CreateLeaveEntitlementAsync(leaveEntitlementDto);
 
             return createdEntity;
@@ -38,8 +43,6 @@ namespace HRMS_Application.Services.LeaveManagement
         {
             var listOfEntitlements = await _repository.GetLeaveEntitlementAsync(empId, empTypeId, leaveTypeId, year);
 
-            // TODO: Get Leave Balance for all
-
             listOfEntitlements = listOfEntitlements.OrderByDescending(x => x.CreatedAt);
 
             return listOfEntitlements;
@@ -52,6 +55,10 @@ namespace HRMS_Application.Services.LeaveManagement
 
         public async Task<LeaveEntitlementDto> UpdateLeaveEntitlementAsync(LeaveEntitlementDto leaveEntitlementDto)
         {
+            ArgumentNullException.ThrowIfNull(leaveEntitlementDto, nameof(leaveEntitlementDto));
+
+            leaveEntitlementDto.Balance = await GetLeaveBalance(leaveEntitlementDto.EmpId, leaveEntitlementDto.LeaveTypeId);
+
             var updatedEntity = await _repository.UpdateLeaveEntitlementAsync(leaveEntitlementDto);
 
             return updatedEntity;
@@ -61,14 +68,8 @@ namespace HRMS_Application.Services.LeaveManagement
         {
             IEnumerable<LeaveEntitlementDto>? leaveEntitlements = await _repository.GetLeaveEntitlementAsync(empId, leaveTypeId: leaveTypeId);
 
-            // Calculate leave balance
-            decimal balance = leaveEntitlements.Aggregate(0m, (total, next) =>
-            {
-                total += next.TotalAllocated - next.TotalUsed;
-                return total;
-            });
-
-            return balance;
+            return leaveEntitlements.Sum(leaveEntitlement =>
+                (leaveEntitlement.TotalAllocated + leaveEntitlement.MonthAllocation ?? 0.0m + leaveEntitlement.CarryForward ?? 0.0m) - leaveEntitlement.TotalUsed);
         }
     }
 }
