@@ -6,6 +6,7 @@ using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
+using HRMS_Domain.Utilities.Pagination;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -306,7 +307,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                             return await GetLanguageDataListPagedAsync(
                        searchText,
-                       userId,
+                       targetUser.UserId,
                        languageDataId,
                        isActive,
                        pageNo,
@@ -327,17 +328,25 @@ namespace HRMS_API.Controllers.UserManagement
                 ct);
 
                 // Filter backend results (only same-company users)
-                var filtered = result.Items.Where(r => companyUserIds.Contains(r.UserId)).ToList();
+                var filteredItems = result.Items.Where(r => companyUserIds.Contains((int)r.UserId)).ToList();
 
-                if (!filtered.Any())
-                    return NotFound("No language data found for your company users.");
 
-                return Ok(filtered);
+                var filteredResult = new PagedResult<LanguageDataDto>
+                {
+                    Items = (IEnumerable<LanguageDataDto>)filteredItems,
+                    TotalCount = filteredItems.Count,   // You can also keep result.TotalCount if you want original count
+                    PageNo = result.PageNo,
+                    PageSize = result.PageSize
+                };
+
+                return Ok(filteredResult);
 
             }
             else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewOwn, ct))
             {
-                var result = await _languageDataService.GetLanguageDataListPagedAsync(
+                if (userId.HasValue && userId.Value != loguserId)
+                    throw new ForbiddenException("You are only allowed to view your own language data.");
+                return await GetLanguageDataListPagedAsync(
                     searchText,
                     loguserId,
                     languageDataId,
@@ -346,13 +355,8 @@ namespace HRMS_API.Controllers.UserManagement
                     pageSize,
                     ct);
 
-                return result == null || !result.Items.Any()
-                    ? NotFound("No language data found for your account.")
-                    : Ok(result);
             }
             throw new ForbiddenException("You do not have permission to view language data of users.");
-
-
 
         }
 
