@@ -367,6 +367,7 @@ namespace HRMS_Application.Services.LeaveManagement
                     // Update used leave
                     entitlement.TotalAllocated -= leaveTransaction.NumberOfDays;
                     entitlement.TotalUsed += leaveTransaction.NumberOfDays;
+                    entitlement.Balance = (entitlement.TotalAllocated + entitlement.MonthAllocation ?? 0.0m + entitlement.CarryForward ?? 0.0m) - entitlement.TotalUsed;
                     await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
 
                     // 3. Update the leave transaction record to mark it as approved.
