@@ -285,8 +285,8 @@ namespace HRMS_Application.Services.UserManagement
             var entity = await _drivingDataRepo.GetByIdAsync(dto.Dlid, ct);
             if (entity == null) throw new KeyNotFoundException($"Driving record {dto.Dlid} not found.");
 
-            if (await _drivingDataRepo.IsDuplicateLicenseAsync(dto, ct))
-                throw new InvalidOperationException("Duplicate driving license found for this user.");
+            //if (await _drivingDataRepo.IsDuplicateLicenseAsync(dto, ct))
+            //    throw new InvalidOperationException("Duplicate driving license found for this user.");
 
             var oldSnapshot = JsonSerializer.Serialize(ToAuditObject(entity));
             if(dto.HasLicense==false)

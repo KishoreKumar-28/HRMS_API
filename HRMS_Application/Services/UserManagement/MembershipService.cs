@@ -179,7 +179,8 @@ namespace HRMS_Application.Services.UserManagement
                 Category = dto.Category,
                 SubCategory = dto.SubCategory,
                 Status = dto.Status,
-                MembershipFrom = dto.MembershipFrom,
+                MembershipFrom = dto.MembershipFrom.HasValue ? DateTime.SpecifyKind(dto.MembershipFrom.Value, DateTimeKind.Utc) : null,
+                
                 MembershipTenureYears = dto.MembershipTenureYears,
                 MembershipTenureMonths = dto.MembershipTenureMonths,
                 Notes = dto.Notes,
@@ -286,7 +287,7 @@ namespace HRMS_Application.Services.UserManagement
             entity.Category = dto.Category;
             entity.SubCategory = dto.SubCategory;
             entity.Status = dto.Status;
-            entity.MembershipFrom = dto.MembershipFrom;
+            entity.MembershipFrom = dto.MembershipFrom.HasValue ? DateTime.SpecifyKind(dto.MembershipFrom.Value, DateTimeKind.Utc) : null;
             entity.MembershipTenureYears = dto.MembershipTenureYears;
             entity.MembershipTenureMonths = dto.MembershipTenureMonths;
             entity.Notes = dto.Notes;
