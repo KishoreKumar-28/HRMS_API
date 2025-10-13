@@ -53,6 +53,8 @@ namespace HRMS_Application.Services.Attendance
                 (short)me.BranchId(),
                 ct,
                 userId: req.UserId,
+                departmentId: req.DepartmentId,
+                divisionId: req.DivisionId,
                 employeeCode: req.EmployeeCode,
                 searchText: req.SearchText);
 
@@ -137,7 +139,7 @@ namespace HRMS_Application.Services.Attendance
                     status = AttendanceConstants.Leave;
                     leaveApproved = LeaveStatusConstants.ToDisplayText(leave.LeaveStatus);
                 }
-                else if (att != null)
+                else if (att != null && att.AttendanceRegularizations.Count > 0)
                 {
                     status = att.AttendanceStatus.StatusCode;
                     regStatus = att.AttendanceRegularizations
@@ -158,6 +160,8 @@ namespace HRMS_Application.Services.Attendance
                     employeeName,
                     employeeCode,
                     shift?.Shift?.ShiftName ?? "General Shift",
+                    userBasic?.Department ?? "N/A",
+                    userBasic?.Division ?? "N/A",
                     att?.CheckInTime,
                     att?.CheckOutTime,
                     att?.WorkingHours ?? 0,
@@ -220,6 +224,8 @@ namespace HRMS_Application.Services.Attendance
                 (short)me.BranchId(),
                 ct,
                 userId: req.UserId,
+                departmentId: req.DepartmentId,
+                divisionId: req.DivisionId,
                 employeeCode: req.EmployeeCode,
                 searchText: req.SearchText);
 
@@ -298,6 +304,8 @@ namespace HRMS_Application.Services.Attendance
                     userId,
                     user.UserName ?? "N/A",
                     user.EmployeeCode ?? "N/A",
+                    user.Department ?? "N/A",
+                    user.Division ?? "N/A",
                     totalDays,
                     presentDays,
                     absentDays,
@@ -390,11 +398,6 @@ namespace HRMS_Application.Services.Attendance
                         }
                     }
                 }
-
-                else if (att != null)
-                {
-                    status = att.AttendanceStatus.StatusCode;
-                }
                 else if (d == DateOnly.FromDateTime(DateTime.UtcNow))
                 {
                     status = AttendanceConstants.Today;
@@ -402,6 +405,10 @@ namespace HRMS_Application.Services.Attendance
                 else if (d > DateOnly.FromDateTime(DateTime.UtcNow))
                 {
                     status = AttendanceConstants.Upcoming;
+                }
+                else if (att != null)
+                {
+                    status = att.AttendanceStatus.StatusCode;
                 }
                 else
                 {
@@ -575,10 +582,6 @@ namespace HRMS_Application.Services.Attendance
                         }
                     }
                 }
-                else if (att != null)
-                {
-                    status = att.AttendanceStatus.StatusCode;
-                }
                 else if (d == DateOnly.FromDateTime(DateTime.UtcNow))
                 {
                     status = AttendanceConstants.Today;
@@ -586,6 +589,10 @@ namespace HRMS_Application.Services.Attendance
                 else if (d > DateOnly.FromDateTime(DateTime.UtcNow))
                 {
                     status = AttendanceConstants.Upcoming;
+                }
+                else if (att != null)
+                {
+                    status = att.AttendanceStatus.StatusCode;
                 }
                 else
                 {
