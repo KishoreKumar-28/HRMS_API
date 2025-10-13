@@ -325,20 +325,6 @@ namespace HRMS_Application.Services.LeaveManagement
             return LeaveValidationResult.Valid();
         }
 
-        public async Task<decimal> GetLeaveBalance(int empId, int leaveTypeId)
-        {
-            IEnumerable<LeaveEntitlementDto>? leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId, leaveTypeId: leaveTypeId);
-
-            // Calculate leave balance
-            decimal balance = leaveEntitlements.Aggregate(0m, (total, next) =>
-            {
-                total += next.TotalAllocated - next.TotalUsed;
-                return total;
-            });
-
-            return balance;
-        }
-
         public async Task<PagedResult<LeaveTransactionDto>> GetLeaveHistory(LeaveHistoryQuery query)
         {
             var leaveHistory = await _leaveTransactionService.GetLeaveTransactionsAsync(query);
