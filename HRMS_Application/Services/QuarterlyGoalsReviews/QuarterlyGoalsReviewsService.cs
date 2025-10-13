@@ -109,7 +109,27 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     QuarterTitle = g.QidNavigation?.Title,
                     CompanyId = g.QidNavigation?.CompanyId.ToString(),
                     CompanyName = companyName,
-                    StatusText = status
+                    StatusText = status,
+                    Kras = relatedKras.Select(k => new GoalKraGetDto
+                    {
+                        Kraid = k.Kraid,
+                        GoalId = k.GoalId,
+                        UserId = k.UserId,
+                        StatusId = k.StatusId,
+                        KraTitle = k.KraTitle,
+                        WeightagePercent = k.WeightagePercent,
+                        KpiDescription = k.KpiDescription,
+                        MeasurementCriteria = k.MeasurementCriteria,
+                        Remarks = k.Remarks,
+                        StartDate = k.StartDate,
+                        EndDate = k.EndDate,
+                        IsActive = k.IsActive,
+                        CreatedAt = k.CreatedAt,
+                        EditedAt = k.EditedAt,
+                        CreatedByUserName = k.CreatedByNavigation?.UserName, 
+                        EditedByUserName = k.EditedByNavigation?.UserName
+                    }).ToList()
+
                 };
             });
 
@@ -169,6 +189,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
         }
 
+        // hr approve or reject the goals
         public async Task ReviewGoalKraAsync(int kraId, int managerUserId, string action, CancellationToken ct = default)
         {
             var goalKra = await _repo.GetGoalKraByIdAsync(kraId, ct)

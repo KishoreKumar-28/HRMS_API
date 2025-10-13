@@ -46,14 +46,14 @@ namespace HRMS_Application.Services.Events
                      style='width:50px;height:50px;border-radius:50%;margin-right:10px;' />
                 <div>
                     <strong>{recipient.UserName}</strong><br/>
-                    <span style='font-size:13px;color:#555;'>{recipient.Designation}</span><br/>
+                    <span style='font-size:13px;color:#555;'>{recipient.Designation.DesignationName}</span><br/>
                     <span style='font-size:12px;color:#777;'>{recipient.Email}</span>
                 </div>
             </div>
             <h2 style='font-size:22px;color:#333;'>Wish you many more Happy {template.EventsOption.EventOptionName}, {recipient.UserName}!</h2>
             <p style='font-size:18px;color:#444;margin-top:10px;'>{dto.GreetingMessage}</p>
             <p style='font-size:14px;color:#888;margin-top:20px;'>— Sent by {sender.UserName}</p>
-            <p style='font-size:14px;color:#888;margin-top:20px;'>— Sent by {sender.Designation}</p>
+            <p style='font-size:14px;color:#888;margin-top:20px;'>— Sent by {sender.Designation.DesignationName}</p>
             <p style='font-size:14px;color:#888;margin-top:20px;'>— Sent by {sender.Email}</p>
         </div>";
 
