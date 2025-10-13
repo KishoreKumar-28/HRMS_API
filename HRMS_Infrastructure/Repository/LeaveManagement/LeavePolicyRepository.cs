@@ -36,6 +36,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     CarryForwardExpiry = leavePolicyDto.CarryForwardExpiry,
                     ExpiryType = leavePolicyDto.ExpiryType,
                     ExpiryPeriod = leavePolicyDto.ExpiryPeriod,
+                    AllowFutureDate = leavePolicyDto.AllowFutureDate,
                     CreatedBy = leavePolicyDto.CreatedBy,
                     CreatedAt = DateTime.UtcNow,
                     IsActive = leavePolicyDto.IsActive
@@ -149,6 +150,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                            CarryForwardExpiry = lt.CarryForwardExpiry,
                            ExpiryType = lt.ExpiryType,
                            ExpiryPeriod = lt.ExpiryPeriod,
+                           AllowFutureDate = lt.AllowFutureDate,
                            IsActive = lt.IsActive,
                            CreatedBy = lt.CreatedBy,
                            EditedBy = lt.EditedBy,
@@ -182,6 +184,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                             CarryForwardExpiry = lt.CarryForwardExpiry,
                             ExpiryType = lt.ExpiryType,
                             ExpiryPeriod = lt.ExpiryPeriod,
+                            AllowFutureDate = lt.AllowFutureDate,
                             IsActive = lt.IsActive,
                             CreatedBy = lt.CreatedBy,
                             EditedBy = lt.EditedBy,
@@ -212,6 +215,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                                        CarryForwardExpiry = lt.CarryForwardExpiry,
                                        ExpiryType = lt.ExpiryType,
                                        ExpiryPeriod = lt.ExpiryPeriod,
+                                       AllowFutureDate = lt.AllowFutureDate,
                                        IsActive = lt.IsActive,
                                        CreatedBy = lt.CreatedBy,
                                        EditedBy = lt.EditedBy,
@@ -260,6 +264,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 leavePolicy.CarryForwardExpiry = leavePolicyDto.CarryForwardExpiry;
                 leavePolicy.ExpiryType = leavePolicyDto.ExpiryType;
                 leavePolicy.ExpiryPeriod = leavePolicyDto.ExpiryPeriod;
+                leavePolicy.AllowFutureDate = leavePolicyDto.AllowFutureDate;
 
                 leavePolicy.EditedBy = leavePolicyDto.EditedBy;
                 leavePolicy.UpdatedAt = DateTime.UtcNow;
