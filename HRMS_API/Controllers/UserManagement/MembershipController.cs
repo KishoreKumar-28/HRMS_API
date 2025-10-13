@@ -294,9 +294,9 @@ namespace HRMS_API.Controllers.UserManagement
                 var filteredItems = result.Items.Where(r => companyUserIds.Contains((int)r.UserId)).ToList();
 
                 
-                var filteredResult = new PagedResult<Membership>
+                var filteredResult = new PagedResult<MembershipDto>
                 {
-                    Items = (IEnumerable<Membership>)filteredItems,
+                    Items = (IEnumerable<MembershipDto>)filteredItems,
                     TotalCount = filteredItems.Count,   // You can also keep result.TotalCount if you want original count
                     PageNo = result.PageNo,
                     PageSize = result.PageSize
