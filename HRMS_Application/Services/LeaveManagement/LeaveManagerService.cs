@@ -360,7 +360,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 if (entitlement != null)
                 {
                     // Ensure sufficient leave balance
-                    if (await _leaveEntitlementService.GetLeaveBalance(entitlement) < leaveTransaction.NumberOfDays)
+                    if (entitlement.Balance < leaveTransaction.NumberOfDays)
                         return false; // Not enough leave
 
                     // Update used leave
