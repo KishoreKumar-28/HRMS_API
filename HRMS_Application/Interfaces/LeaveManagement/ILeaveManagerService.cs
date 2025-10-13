@@ -39,5 +39,7 @@ namespace HRMS_Application.Interfaces.LeaveManagement
         /// <param name="year">The year to process carry forward for.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
         Task ProcessYearlyCarryForwardAsync(int year, CancellationToken cancellationToken);
+
+        Task<decimal> CalculateLeaveDays(int employeeId, DateOnly fromDate, int fromLeaveDayPart, DateOnly toDate, int? toLeaveDayPart);
     }
 }

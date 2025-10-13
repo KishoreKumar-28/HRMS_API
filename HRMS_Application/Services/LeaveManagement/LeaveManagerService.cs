@@ -1,5 +1,8 @@
-﻿using HRMS_Application.Interfaces.LeaveManagement;
+﻿using HRMS_Application.Interfaces.AssignShiftUser;
+using HRMS_Application.Interfaces.HolidayService;
+using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Application.Services.AssignShiftUser;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
@@ -21,9 +24,11 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly ILeaveEmailService _leaveEmailService;
         private readonly IMaritalDataService _maritalDataService;
         private readonly ILeaveTypeService _leaveTypeService;
+        private readonly IAssignShiftService _assignShiftService;
+        private readonly IHolidayService _holidayService;
 
         public LeaveManagerService(HRMSDbContext context, IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService, ILeaveTransactionService leaveTransactionService, ILeaveEmailService leaveEmailService, IMaritalDataService maritalDataService,
-            ILeaveTypeService leaveTypeService)
+            ILeaveTypeService leaveTypeService, IAssignShiftService assignShiftService, IHolidayService holidayService)
         {
             _userManagementService = userManagementService;
             _leavePolicyService = leavePolicyService;
@@ -32,6 +37,8 @@ namespace HRMS_Application.Services.LeaveManagement
             _leaveEmailService = leaveEmailService;
             _maritalDataService = maritalDataService;
             _leaveTypeService = leaveTypeService;
+            _assignShiftService = assignShiftService;
+            _holidayService = holidayService;
         }
 
         public async Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest, int createdBy)
@@ -822,6 +829,71 @@ namespace HRMS_Application.Services.LeaveManagement
                 // Log exception
                 System.Diagnostics.Debug.WriteLine($"Error in ProcessYearlyCarryForwardAsync: {ex.Message}");
             }
+        }
+
+        public async Task<decimal> CalculateLeaveDays(int employeeId, DateOnly fromDate, int fromLeaveDayPart, DateOnly toDate, int? toLeaveDayPart)
+        {
+            // If leave is for a single day
+            if (fromDate == toDate)
+            {
+                if (fromLeaveDayPart == LeaveDayPartConstants.FullDay)
+                    return 1.0m;
+                if (fromLeaveDayPart == LeaveDayPartConstants.FirstHalf || fromLeaveDayPart == LeaveDayPartConstants.SecondHalf)
+                    return 0.5m;
+            }
+            else
+            {
+                // Multiple days
+                decimal days = (decimal)((toDate.ToDateTime(TimeOnly.MinValue) - fromDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1);
+
+                // Get WEEKOFF Days based on Employee Shift
+                var empShiftResult = await _assignShiftService.GetAssignShifts(
+                    employeeId: employeeId,
+                    fromDate: fromDate.ToDateTime(TimeOnly.MinValue),
+                    toDate: toDate.ToDateTime(TimeOnly.MinValue)
+                );
+                var empShiftData = empShiftResult.Data ?? Enumerable.Empty<AssignShiftResponseDto>();
+                var weekOffDays = empShiftData
+                    .SelectMany(es => es.ShiftName.StartsWith("Week") ? es.ShiftName.Split(',').Select(d => d.Trim()) : Array.Empty<string>())
+                    .Distinct()
+                    .ToList();
+
+                // Exclude holidays based on the Company and Branch with HOLIDAYS APIs
+                // First, get employee details to fetch company and branch
+                var userList = await _userManagementService.GetUserListAsync(userId: employeeId);
+                var user = userList.FirstOrDefault();
+                List<DateTime> holidayDates = [];
+                if (user != null)
+                {
+                    var holidays = await _holidayService.GetHolidays(
+                        user.CompanyId,
+                        user.BranchId ?? 0,
+                        year: fromDate.Year,
+                        fromDate: fromDate.ToString("yyyy-MM-dd"),
+                        toDate: toDate.ToString("yyyy-MM-dd")
+                    );
+                    holidayDates = holidays
+                        .Select(h => h.Date.ToDateTime(TimeOnly.MinValue))
+                        .ToList();
+                }
+
+                // Adjust for leave day parts
+                decimal firstDay = (fromLeaveDayPart == LeaveDayPartConstants.FullDay) ? 1.0m : 0.5m;
+                decimal lastDay = 1.0m;
+                if (toLeaveDayPart.HasValue)
+                {
+                    if (toLeaveDayPart.Value == LeaveDayPartConstants.FullDay)
+                        lastDay = 1.0m;
+                    else if (toLeaveDayPart.Value == LeaveDayPartConstants.FirstHalf || toLeaveDayPart.Value == LeaveDayPartConstants.SecondHalf)
+                        lastDay = 0.5m;
+                }
+                // Subtract 2 (first and last day) and add their calculated values
+                if (days > 2)
+                    return (days - 2) + firstDay + lastDay;
+                else
+                    return firstDay + lastDay;
+            }
+            return 0.0m;
         }
     }
 }
