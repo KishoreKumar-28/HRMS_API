@@ -206,7 +206,6 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
 
-   
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder
@@ -215,7 +214,6 @@ public partial class HRMSDbContext : DbContext
 
         modelBuilder.Entity<AchievementType>(entity =>
         {
-            modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
             entity.HasKey(e => e.AchievementTypeId).HasName("AchievementTypes_pkey");
 
             entity.Property(e => e.AchievementTypeId).UseIdentityAlwaysColumn();
@@ -1532,10 +1530,6 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_events_branchid");
 
-            entity.HasOne(d => d.Company).WithMany(p => p.Events)
-                .HasForeignKey(d => d.CompanyId)
-                .HasConstraintName("fk_events_companyid");
-
             entity.HasOne(d => d.User).WithMany(p => p.Events)
                 .HasForeignKey(d => d.UserId)
                 .OnDelete(DeleteBehavior.Cascade)
@@ -1958,6 +1952,7 @@ public partial class HRMSDbContext : DbContext
             entity.ToTable("LeavePolicy");
 
             entity.Property(e => e.LeavePolicyId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.AllowFutureDate).HasDefaultValue(true);
             entity.Property(e => e.CarryForwardType).HasMaxLength(100);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.ExpiryType).HasMaxLength(100);
@@ -2098,7 +2093,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.MaritalInfoId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.MaritalStatus).HasMaxLength(20);
+            entity.Property(e => e.MaritalStatus).HasMaxLength(50);
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.MaritalDatumCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
@@ -3242,8 +3237,6 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_users_team");
         });
 
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
-
         modelBuilder.Entity<VwWhatsNew>(entity =>
         {
             entity
@@ -3261,6 +3254,7 @@ public partial class HRMSDbContext : DbContext
         });
         modelBuilder.HasSequence("Reason_ReasonId_seq");
         modelBuilder.HasSequence("reimbursement_approval_id_seq");
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         OnModelCreatingPartial(modelBuilder);
     }
