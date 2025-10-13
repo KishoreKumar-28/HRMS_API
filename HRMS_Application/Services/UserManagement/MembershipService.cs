@@ -196,7 +196,7 @@ namespace HRMS_Application.Services.UserManagement
                 TableConstants.Membership,
                 entity.MembershipId.ToString(),
                 null,
-                JsonSerializer.Serialize(dto),
+                JsonSerializer.Serialize(ToAuditObject(entity)),
                 "Created new membership",
                 (int)dto.CreatedBy,
                 ct);
@@ -300,7 +300,7 @@ namespace HRMS_Application.Services.UserManagement
                 TableConstants.Membership,
                 entity.MembershipId.ToString(),
                 oldValue,
-                JsonSerializer.Serialize(dto),
+                JsonSerializer.Serialize(ToAuditObject(entity)),
                 "Updated membership",
                 (int)dto.EditedBy,
                 ct);
@@ -347,7 +347,7 @@ namespace HRMS_Application.Services.UserManagement
             var entity = await _membership.GetByIdAsync(membershipId, ct)
                          ?? throw new KeyNotFoundException($"Membership {membershipId} not found.");
 
-            var oldValue = JsonSerializer.Serialize(entity);
+            var oldValue = JsonSerializer.Serialize(ToAuditObject(entity));
 
             entity.IsActive = false;
             entity.EditedBy = deletedBy;
@@ -359,7 +359,7 @@ namespace HRMS_Application.Services.UserManagement
                 TableConstants.Membership,
                 entity.MembershipId.ToString(),
                 oldValue,
-                JsonSerializer.Serialize(entity),
+                JsonSerializer.Serialize(ToAuditObject(entity)),
                 "Soft deleted membership",
                 deletedBy,
                 ct);

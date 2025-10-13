@@ -44,17 +44,14 @@ namespace HRMS_API.Controllers.UserManagement
             _permissionValidator = userPermissionValidator;
             _userManagementService = userManagementService;
         }
-        
+
         /// <summary>
-        /// Creates a new medical data record for the current user.
+        /// Creates a new medical data record for the current user. Eye power must be a valid fraction like '6/6' or '2000/6'.
         /// </summary>
         /// <param name="dto">Medical data payload to create. Must not be null.</param>
         /// <param name="ct">Cancellation token to cancel the request.</param>
-        /// <returns>
-        /// 200 OK when creation succeeds.
-        /// 400 BadRequest when the input dto is null.
-        /// 401 Unauthorized when user information in token is invalid.
-        /// 500 InternalServerError when creation fails or an exception occurs.
+        /// <returns>true
+        /// </returns>
         [HttpPost("create")]
         public async Task<IActionResult> CreateMedicalDataAsync([FromBody] MedicalDatumInDto dto, CancellationToken ct)
         {
