@@ -38,7 +38,7 @@ namespace HRMS_Application.Services.UserManagement
                 MaritalInfoId = m.MaritalInfoId,
                 UserId = m.UserId,
                 MaritalStatus = m.MaritalStatus,
-                WeddingDate = m.WeddingDate.HasValue?,
+                WeddingDate = m.WeddingDate,
                 CreatedBy = m.CreatedBy,
                 EditedBy = m.EditedBy,
                 CreatedAt = m.CreatedAt.Value,
