@@ -123,7 +123,7 @@ namespace HRMS_Application.Services.Attendance
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
             var rangeFrom = from ?? today.AddDays(-30);
-            var rangeTo = today.AddDays(-1);
+            var rangeTo = to ?? today.AddDays(-1);
 
             if (rangeTo >= today) rangeTo = today.AddDays(-1);
 
