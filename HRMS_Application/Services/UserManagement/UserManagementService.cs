@@ -118,9 +118,8 @@ namespace HRMS_Application.Services.UserManagement
         public static void ValidateEmployeeCode(string code)
         {
             var empCode=Guard.Normalize(code);
-            var normalized = ToUpper(code);
             if (!EmployeeCodePattern.IsMatch(empCode))
-                throw new ValidationException("Employee code must be 3–10 characters, uppercase letters and digits only.");
+                throw new ValidationException("Employee code must be 3–10 characters, uppercase letters and digits only.Allowed special symbols hyphen and space only");
         }
 
         public async Task<IEnumerable<UserDto>> GetUserListAsync(Guid? companyId,
@@ -281,6 +280,7 @@ namespace HRMS_Application.Services.UserManagement
                 JoiningDate = dto.JoiningDate,
                 IsActive = true,
                 EmpTypeId = dto.EmpTypeId,
+                
                 Gender = dto.Gender
             };
 
@@ -390,11 +390,11 @@ namespace HRMS_Application.Services.UserManagement
             var normalizedUserName = Guard.Normalize(dto.UserName);
             var normalizedEmail = Guard.Normalize(dto.Email)?.ToLowerInvariant();
             var normalizedEmployeeCode = Guard.Normalize(dto.EmployeeCode);
-            if (await _userManagement.ExcludeUserUserNameAsync(normalizedUserName))
+            if (await _userManagement.ExcludeUserUserNameAsync(normalizedUserName,dto.UserId))
                 throw new InvalidOperationException("Username already exists.");
-            if (await _userManagement.ExcludeUserEmailExistsAsync(normalizedEmail))
+            if (await _userManagement.ExcludeUserEmailExistsAsync(normalizedEmail, dto.UserId))
                 throw new InvalidOperationException("Email already exists.");
-            if (await _userManagement.ExcludeUserEmployeeCodeAsync(normalizedEmployeeCode))
+            if (await _userManagement.ExcludeUserEmployeeCodeAsync(normalizedEmployeeCode, dto.UserId))
                 throw new InvalidOperationException("EmployeeCode already exists.");
 
             //if (await _userManagement.ExistsAsync(normalizedEmail, normalizedUserName, normalizedEmployeeCode,dto.UserId, ct))

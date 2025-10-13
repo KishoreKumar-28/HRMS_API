@@ -110,10 +110,18 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
         public async Task<bool> IsDuplicateMembershipAsync(MembershipInDto dto, CancellationToken ct = default)
         {
-            return await _hRMSDbContext.Memberships.AnyAsync(m =>
-                m.UserId == dto.UserId &&
-                m.MembershipNo.ToLower() == dto.MembershipNo.ToLower() &&
-                m.IsActive == true, ct);
+            var membershipNo = dto.MembershipNo?.Trim().ToLower();
+
+            return await _hRMSDbContext.Memberships
+                .AsNoTracking()
+                .AnyAsync(m =>
+                    m.IsActive == true &&
+                    m.UserId == dto.UserId &&
+                    (
+                        (m.MembershipNo == null && membershipNo == null) ||
+                        (m.MembershipNo != null && m.MembershipNo.ToLower() == membershipNo)
+                    ),
+                    ct);
         }
     }
 }

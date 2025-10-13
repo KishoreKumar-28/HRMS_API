@@ -72,7 +72,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await CreatePassportDataAsync(dto, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
             {
                 var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
                 if (targetUser == null)
@@ -83,7 +83,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await CreatePassportDataAsync(dto, ct);
             }
-            else if(await _user.HasPermissionAsync(userId, _options.UserManagement.ViewUsers, ct))
+            else if(await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
             {
                 var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
                 if (targetUser == null)
@@ -134,7 +134,7 @@ namespace HRMS_API.Controllers.UserManagement
                     throw new ForbiddenException("Super admin no need to update user passport data.");
                 return await UpdatePassportDataAsync(dto, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
             {
                 var targetData = await _passportDataService.GetPassportDataListAsync(null,dto.PassportId, true, ct);
                 var targetDto = targetData?.FirstOrDefault();
@@ -154,7 +154,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await UpdatePassportDataAsync(dto, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewUsers, ct))
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
             {
                 //var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
                 //if (targetUser == null)
@@ -211,7 +211,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return await DeletePassportDataAsync(passportId, userId, reason, ct);
               
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
             {
                 var targetPassportData = await _passportDataService.GetPassportDataListAsync(null, passportId, true, ct);
                 if (targetPassportData == null || !targetPassportData.Any())
@@ -280,7 +280,7 @@ namespace HRMS_API.Controllers.UserManagement
                     pageSize,
                     ct);
             }
-            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageUsers, ct))
+            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageHr, ct))
             {
                 if (passportId.HasValue)
                 {
@@ -321,7 +321,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return Ok(filtered);
 
             }
-            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewUsers, ct))
+            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewOwn, ct))
             {
                 if (userId.HasValue && userId.Value != loguserId)
                     throw new ForbiddenException("You are only allowed to view your own passport data.");

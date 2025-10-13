@@ -158,7 +158,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public int? ProbationMonths { get; set; }
 
-        public DateOnly? JoiningDate { get; set; }
+        public DateOnly? JoiningDate { get; set; } = null;
         public int? EmpTypeId { get; set; }
         public string? Gender { get; set; }
     }
@@ -206,7 +206,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public int? ProbationMonths { get; set; }
 
-        public DateOnly? JoiningDate { get; set; }
+        public DateOnly? JoiningDate { get; set; } = null;
         public int? EmpTypeId { get; set; }
         public string? Gender { get; set; }
     }
@@ -422,6 +422,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public string? Hospitalization { get; set; }
 
         public string? History { get; set; }     
+        public int UserId { get; set; }
     }
 
     public partial class PassportDataDto
@@ -627,7 +628,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public bool? Status { get; set; }
 
         
-        public DateTime MembershipFrom { get; set; } = DateTime.UtcNow;
+        public DateTime? MembershipFrom { get; set; }
 
         public int? MembershipTenureYears { get; set; }
 

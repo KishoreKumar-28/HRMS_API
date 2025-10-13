@@ -57,7 +57,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await CreateMembershipInternalAsync(dto, userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
             {
                 var targetUser = await _userManagementService.GetUserByIdAsync((int)dto.UserId, ct)
                     ?? throw new KeyNotFoundException($"User {dto.UserId} not found.");
@@ -67,7 +67,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await CreateMembershipInternalAsync(dto, userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewUsers, ct))
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
             {
                 if (dto.UserId != userId)
                     throw new ForbiddenException("You can only create membership data for your own profile.");
@@ -106,7 +106,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await UpdateMembershipInternalAsync(dto, userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
             {
                 var targetData = await _membershipService.GetMembershipDataListPagedAsync(null, null, dto.MembershipId, null, null, null, ct);
                 var targetDto = targetData?.Items?.FirstOrDefault();
@@ -128,7 +128,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await UpdateMembershipInternalAsync(dto, userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewUsers, ct))
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
             {
                 if (dto.UserId != userId)
                     throw new ForbiddenException("You can only update your own membership data.");
@@ -179,7 +179,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await DeleteMembershipAsync(membershipId, userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
             {
                 var targetData = await _membershipService.GetMembershipDataListPagedAsync(null, null, membershipId, null, null, null, ct);
                 var targetDto = targetData?.Items?.FirstOrDefault();
@@ -250,7 +250,7 @@ namespace HRMS_API.Controllers.UserManagement
                pageSize,
                ct);
             }
-            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageUsers, ct))
+            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageHr, ct))
             {
                 if (membershipId.HasValue)
                 {
@@ -265,7 +265,7 @@ namespace HRMS_API.Controllers.UserManagement
                         return NotFound($"User not found.");
 
                     if (targetUser.CompanyId != loggedCompanyId)
-                        throw new ForbiddenException("You can only view mebership data of users in your own company.");
+                        throw new ForbiddenException("You can only view membership data of users in your own company.");
 
                    
                 }
@@ -291,7 +291,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return Ok(filtered);
 
             }
-            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewUsers, ct))
+            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewOwn, ct))
             {
                 if (userId.HasValue && userId.Value != loguserId)
                     throw new ForbiddenException("You are only allowed to view your own membership data.");
@@ -303,7 +303,7 @@ namespace HRMS_API.Controllers.UserManagement
                     if (dto == null)
                         return NotFound($"Membership data {membershipId} not found.");
                     if (dto.UserId != loguserId)
-                        throw new ForbiddenException("You are only allowed to view your own personal data.");
+                        throw new ForbiddenException("You are only allowed to view your own membership data.");
                 }
 
                 var result = await _membershipService.GetMembershipDataListPagedAsync(
@@ -363,25 +363,51 @@ namespace HRMS_API.Controllers.UserManagement
             if (userId <= 0)
                 return Unauthorized("Invalid user information in token.");
             var membership = await _membershipService.GetMembershipListAsync(null, membershipId, null, ct);
-            var membershipUserId = membership.FirstOrDefault()?.UserId;
-            await _permissionValidator.ValidatePermissionAsync(userId, membershipUserId ?? 0, "membership data", "Approve", ct);
+            var membershipUserId = membership?.FirstOrDefault()?.UserId;
+            var loggedCompanyId = _user.CompanyId();
 
-            try
+            if (await _permissionValidator.IsSuperAdmin(userId, ct))
             {
-                var result = await _membershipService.UpdateMembershipStatus(membershipId, statusId, userId, ct);
+                if (membershipUserId <= 0)
+                    return BadRequest("Invalid user ID in for approval membership data.");
+                if (membershipUserId != userId)
+                    throw new ForbiddenException("You do not have permission to approve membership data of  other users.");
 
-                return result
-                    ? Ok("Membership status updated successfully.")
-                    : StatusCode(500, "Failed to update membership status.");
+                return await UpdateMembershipStatusAsync(membershipId, statusId, userId, ct);
             }
-            catch (KeyNotFoundException ex)
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
             {
-                return NotFound(ex.Message);
+                var targetData = await _membershipService.GetMembershipListAsync(null, membershipId, null, ct);
+                var targetDtoUserId = targetData?.FirstOrDefault()?.UserId;
+
+                if (targetData == null)
+                    return NotFound($"Membership data {membershipId} not found.");
+
+                var targetUser = await _userManagementService.GetUserByIdAsync((int)targetDtoUserId, ct);
+                if (targetUser == null)
+                    return NotFound($"User not found.");
+
+
+                if (targetUser.CompanyId != loggedCompanyId)
+                    throw new ForbiddenException("You can only update membership data of users for your own company.");
+
+                return await UpdateMembershipStatusAsync(membershipId, statusId, userId, ct);
             }
-            catch (Exception ex)
-            {
-                return StatusCode(500, ex.Message);
-            }
+
+            throw new ForbiddenException("You do not have permission to approve language data of  other users.");
+        }
+
+        private async Task<IActionResult> UpdateMembershipStatusAsync(
+   int membershipId,
+   int statusId,
+   int userId,
+   CancellationToken ct = default)
+        {
+            var result = await _membershipService.UpdateMembershipStatus(membershipId, statusId, userId, ct);
+
+            return result
+                ? Ok("Membership status updated successfully.")
+                : StatusCode(500, "Failed to update membership data status.");
         }
 
     }

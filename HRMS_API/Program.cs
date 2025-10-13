@@ -1,25 +1,27 @@
 using HRMS_API.Extensions;
 using HRMS_Application.Configuration.NewFolder;
+using HRMS_Application.Services.BackgroundService;
+using HRMS_Application.Services.QuarterlySchedulerService;
+using HRMS_Domain.Configuration;
 using HRMS_Domain.Context;
+using HRMS_Domain.Models.DTOs.Attendance;
+using HRMS_Domain.Models.DTOs.Auth;
+using HRMS_Domain.Models.DTOs.Email;
 using HRMS_Domain.Utilities.ExceptionHandling;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.RateLimiting;
+using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Configuration.Masters;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
-using HRMS_Domain.Models.DTOs.Attendance;
 using System.Reflection;
-using HRMS_Application.Services.BackgroundService;
-using HRMS_Domain.Models.DTOs.Auth;
-using HRMS_Domain.Models.DTOs.Email;
 using System.Text.Json.Serialization;
-using HRMS_Application.Services.QuarterlySchedulerService;
-using HRMS_Domain.Configuration;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers().AddJsonOptions(options =>
 {
+    options.JsonSerializerOptions.Converters.Add(new NullableDateTimeJsonConverter());
     options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
     options.JsonSerializerOptions.WriteIndented = true;
 });

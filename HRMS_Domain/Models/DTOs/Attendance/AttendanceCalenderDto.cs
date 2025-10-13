@@ -44,13 +44,13 @@ namespace HRMS_Domain.Models.DTOs.Attendance
           int UserId,
           string EmployeeName,
           string EmployeeCode,
-          int TotalDays,
-          int PresentDays,
-          int AbsentDays,
-          int LeaveDays,
-          int HalfDays,
-          int HolidayDays,
-          int WeekOffDays
+          decimal TotalDays,
+          decimal PresentDays,
+          decimal AbsentDays,
+          decimal LeaveDays,
+          decimal HolidayDays,
+          decimal WeekOffDays
+
       );
     public sealed record AttendanceSummaryRequestDto(
        int? UserId,
