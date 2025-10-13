@@ -270,7 +270,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 return LeaveValidationResult.Invalid("Invalid leave range.");
 
             // Leave Future Date Policy Check
-            if (startDateTime < DateTime.UtcNow.Date || !leavePolicy.AllowFutureDate)
+            if (startDateTime > DateTime.UtcNow.Date && !leavePolicy.AllowFutureDate)
             {
                 return LeaveValidationResult.Invalid($"{optedLeaveType.LeaveTypeName} type cannot be applied for future dates.");
             }
