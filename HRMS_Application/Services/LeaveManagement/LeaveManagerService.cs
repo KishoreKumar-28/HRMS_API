@@ -182,12 +182,7 @@ namespace HRMS_Application.Services.LeaveManagement
 
         public async Task<LeaveValidationResult> ApplyLeave(ApplyLeaveRequest applyLeaveRequest, int createdBy)
         {
-            DateTime fromDateTime = applyLeaveRequest.FromDate.ToDateTime(TimeOnly.MinValue);
-            DateTime toDateTime = applyLeaveRequest.ToDate.ToDateTime(TimeOnly.MinValue);
-
-            // Leave reason validation
-            if (string.IsNullOrWhiteSpace(applyLeaveRequest.LeaveReason) || applyLeaveRequest.LeaveReason.Length < 3)
-                return LeaveValidationResult.Invalid("Invalid leave reason.");
+            ArgumentNullException.ThrowIfNull(applyLeaveRequest, nameof(applyLeaveRequest));
 
             LeaveValidationResult canApply = await CanApplyLeave(applyLeaveRequest.EmpId, applyLeaveRequest.FromDate, applyLeaveRequest.FromLeaveDayPart, applyLeaveRequest.ToDate, applyLeaveRequest.LeaveTypeId, applyLeaveRequest.NumberOfDays, applyLeaveRequest.ToLeaveDayPart);
 
