@@ -173,7 +173,8 @@ namespace HRMS_Application.Services.LeaveManagement
                     IsActive = true
                 };
 
-                newEntitlementDto.Balance = newEntitlementDto.TotalAllocated - newEntitlementDto.TotalUsed;
+                // Set leave balance
+                newEntitlementDto.Balance = await _leaveEntitlementService.GetLeaveBalance(newEntitlementDto);
 
                 await _leaveEntitlementService.CreateLeaveEntitlementAsync(newEntitlementDto);
             }
@@ -329,9 +330,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 return LeaveValidationResult.Invalid("Leave entitlement is expired or inactive.");
 
             // Verify the employee has sufficient leave balance for the requested leave type.
-            var totalAllocated = leaveEntitlementForType.TotalAllocated;
-            var totalUsed = leaveEntitlementForType.TotalUsed;
-            var availableBalance = totalAllocated - totalUsed;
+            var availableBalance = await _leaveEntitlementService.GetLeaveBalance(leaveEntitlementForType);
             if (availableBalance < requestedDays)
                 return LeaveValidationResult.Invalid("Insufficient leave balance.");
 
@@ -361,13 +360,12 @@ namespace HRMS_Application.Services.LeaveManagement
                 if (entitlement != null)
                 {
                     // Ensure sufficient leave balance
-                    if ((entitlement.TotalAllocated - entitlement.TotalUsed) < leaveTransaction.NumberOfDays)
+                    if (await _leaveEntitlementService.GetLeaveBalance(entitlement) < leaveTransaction.NumberOfDays)
                         return false; // Not enough leave
 
                     // Update used leave
-                    entitlement.TotalAllocated -= leaveTransaction.NumberOfDays;
                     entitlement.TotalUsed += leaveTransaction.NumberOfDays;
-                    entitlement.Balance = (entitlement.TotalAllocated + entitlement.MonthAllocation ?? 0.0m + entitlement.CarryForward ?? 0.0m) - entitlement.TotalUsed;
+                    entitlement.Balance = await _leaveEntitlementService.GetLeaveBalance(entitlement);
                     await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
 
                     // 3. Update the leave transaction record to mark it as approved.
@@ -432,7 +430,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 else
                 {
                     entitlement.TotalUsed -= leaveTransaction.NumberOfDays;
-                    entitlement.Balance = (entitlement.TotalAllocated + entitlement.MonthAllocation ?? 0.0m + entitlement.CarryForward ?? 0.0m) - entitlement.TotalUsed;
+                    entitlement.Balance = await _leaveEntitlementService.GetLeaveBalance(entitlement);
                     await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
                 }
 
@@ -590,6 +588,7 @@ namespace HRMS_Application.Services.LeaveManagement
                             entitlement.LastCreditedMonth = month;
                             entitlement.EditedBy = 1; // System user ID
                             entitlement.UpdatedAt = DateTime.UtcNow;
+                            entitlement.Balance = await _leaveEntitlementService.GetLeaveBalance(entitlement);
 
                             await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
                             employeeUpdated = true;
@@ -679,7 +678,7 @@ namespace HRMS_Application.Services.LeaveManagement
                                         currentEntitlement.TotalAllocated += unusedLeave;
                                         currentEntitlement.EditedBy = 1; // System user ID
                                         currentEntitlement.UpdatedAt = DateTime.UtcNow;
-
+                                        currentEntitlement.Balance = await _leaveEntitlementService.GetLeaveBalance(currentEntitlement);
                                         await _leaveEntitlementService.UpdateLeaveEntitlementAsync(currentEntitlement);
                                     }
                                     else
@@ -780,8 +779,8 @@ namespace HRMS_Application.Services.LeaveManagement
                                 if (currentEntitlement != null)
                                 {
                                     // Add carried forward amount to current year's allocation
-                                    currentEntitlement.TotalAllocated += unusedLeave;
-                                    currentEntitlement.TotalAllocated += unusedLeave; // Carry Forward field
+                                    currentEntitlement.CarryForward += unusedLeave; // Carry Forward field
+                                    currentEntitlement.CarryForwardExpiry = DateTime.UtcNow.AddDays((double)policy.CarryForwardExpiry);
                                     currentEntitlement.EditedBy = 1; // System user ID
                                     currentEntitlement.UpdatedAt = DateTime.UtcNow;
 
@@ -808,10 +807,10 @@ namespace HRMS_Application.Services.LeaveManagement
                                 }
 
                                 // Mark previous year's entitlement as processed
-                                //   previousEntitlement.IsYearlyCarryForwardProcessed = true;
+                                previousEntitlement.Year = (short)DateTime.UtcNow.Year;
                                 previousEntitlement.EditedBy = 1; // System user ID
                                 previousEntitlement.UpdatedAt = DateTime.UtcNow;
-
+                                previousEntitlement.Balance = await _leaveEntitlementService.GetLeaveBalance(previousEntitlement);
                                 await _leaveEntitlementService.UpdateLeaveEntitlementAsync(previousEntitlement);
                             }
                         }

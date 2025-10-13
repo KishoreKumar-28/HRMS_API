@@ -22,7 +22,7 @@ namespace HRMS_Application.Services.LeaveManagement
             ArgumentNullException.ThrowIfNull(leaveEntitlementDto, nameof(leaveEntitlementDto));
 
             // Always recalculate Balance
-            leaveEntitlementDto.Balance = await GetLeaveBalance(leaveEntitlementDto.EmpId, leaveEntitlementDto.LeaveTypeId);
+            leaveEntitlementDto.Balance = await GetLeaveBalance(leaveEntitlementDto);
             var createdEntity = await _repository.CreateLeaveEntitlementAsync(leaveEntitlementDto);
 
             return createdEntity;
@@ -57,19 +57,24 @@ namespace HRMS_Application.Services.LeaveManagement
         {
             ArgumentNullException.ThrowIfNull(leaveEntitlementDto, nameof(leaveEntitlementDto));
 
-            leaveEntitlementDto.Balance = await GetLeaveBalance(leaveEntitlementDto.EmpId, leaveEntitlementDto.LeaveTypeId);
+            leaveEntitlementDto.Balance = await GetLeaveBalance(leaveEntitlementDto);
 
             var updatedEntity = await _repository.UpdateLeaveEntitlementAsync(leaveEntitlementDto);
 
             return updatedEntity;
         }
 
-        public async Task<decimal> GetLeaveBalance(int empId, int leaveTypeId)
+        public Task<decimal> GetLeaveBalance(LeaveEntitlementDto leaveEntitlementDto)
         {
-            IEnumerable<LeaveEntitlementDto>? leaveEntitlements = await _repository.GetLeaveEntitlementAsync(empId, leaveTypeId: leaveTypeId);
+            ArgumentNullException.ThrowIfNull(leaveEntitlementDto, nameof(leaveEntitlementDto));
 
-            return leaveEntitlements.Sum(leaveEntitlement =>
-                (leaveEntitlement.TotalAllocated + leaveEntitlement.MonthAllocation ?? 0.0m + leaveEntitlement.CarryForward ?? 0.0m) - leaveEntitlement.TotalUsed);
+            decimal totalAllocated = leaveEntitlementDto.TotalAllocated;
+            decimal monthAllocation = leaveEntitlementDto.MonthAllocation ?? 0.0m;
+            decimal carryForward = leaveEntitlementDto.CarryForward ?? 0.0m;
+            decimal totalUsed = leaveEntitlementDto.TotalUsed;
+
+            decimal balance = (totalAllocated + monthAllocation + carryForward) - totalUsed;
+            return Task.FromResult(balance);
         }
     }
 }
