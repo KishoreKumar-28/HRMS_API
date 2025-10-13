@@ -4,6 +4,7 @@ using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Models.Result;
 using HRMS_Domain.Utilities.Logging;
@@ -161,7 +162,7 @@ namespace HRMS_Application.Services.LeaveManagement
                     MonthAllocation = monthlyAllocation,
                     LastCreditedMonth = (short)DateTime.UtcNow.Month,
                     TotalUsed = 0.0m,
-                    Balance = policy.YearlyLeaveLimit + (policy.MonthlyCredit ?? 0.0m) - 0.0m,
+                    Balance = 0.0m,
                     IsExpired = false,
                     ExpiresOn = leaveExpiresOn,
                     IsCarryForwardExpired = null,
@@ -171,6 +172,9 @@ namespace HRMS_Application.Services.LeaveManagement
                     CreatedAt = DateTime.UtcNow,
                     IsActive = true
                 };
+
+                // Set leave balance
+                newEntitlementDto.Balance = await _leaveEntitlementService.GetLeaveBalance(newEntitlementDto);
 
                 await _leaveEntitlementService.CreateLeaveEntitlementAsync(newEntitlementDto);
             }
@@ -182,12 +186,7 @@ namespace HRMS_Application.Services.LeaveManagement
 
         public async Task<LeaveValidationResult> ApplyLeave(ApplyLeaveRequest applyLeaveRequest, int createdBy)
         {
-            DateTime fromDateTime = applyLeaveRequest.FromDate.ToDateTime(TimeOnly.MinValue);
-            DateTime toDateTime = applyLeaveRequest.ToDate.ToDateTime(TimeOnly.MinValue);
-
-            // Leave reason validation
-            if (string.IsNullOrWhiteSpace(applyLeaveRequest.LeaveReason) || applyLeaveRequest.LeaveReason.Length < 3)
-                return LeaveValidationResult.Invalid("Invalid leave reason.");
+            ArgumentNullException.ThrowIfNull(applyLeaveRequest, nameof(applyLeaveRequest));
 
             LeaveValidationResult canApply = await CanApplyLeave(applyLeaveRequest.EmpId, applyLeaveRequest.FromDate, applyLeaveRequest.FromLeaveDayPart, applyLeaveRequest.ToDate, applyLeaveRequest.LeaveTypeId, applyLeaveRequest.NumberOfDays, applyLeaveRequest.ToLeaveDayPart);
 
@@ -232,28 +231,64 @@ namespace HRMS_Application.Services.LeaveManagement
         {
             DateTime startDateTime = startDate.ToDateTime(TimeOnly.MinValue);
             DateTime endDateTime = endDate.ToDateTime(TimeOnly.MinValue);
-
             int requestedDays = (endDateTime - startDateTime).Days + 1;
 
-            // Get LeaveTypeId for Sick Leave from LeaveTypeService
-            var leaveTypes = await _leaveTypeService.GetAllLeaveTypesAsync();
-            var sickLeaveType = leaveTypes.FirstOrDefault(lt => lt.LeaveTypeName.Equals("Sick Leave", StringComparison.OrdinalIgnoreCase)) ?? new();
-
-            // 1. Check if the employee exists and is active.
+            #region FetchRequiredData
             IEnumerable<UserDto>? employeeList = await _userManagementService.GetUserListAsync(userId: empId);
-            UserDto? employee = employeeList.FirstOrDefault();
+            UserDto? employee = employeeList.FirstOrDefault() ?? new();
+
+            IEnumerable<LeavePolicyDto>? leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(companyId: employee.CompanyId, branchId: employee.BranchId, empTypeId: employee.EmpTypeId ?? 0);
+            LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveTypeId == leaveTypeId) ?? new();
+
+            var leaveTypes = await _leaveTypeService.GetAllLeaveTypesAsync();
+            var optedLeaveType = leaveTypes.FirstOrDefault(lt => lt.LeaveTypeId == leaveTypeId) ?? new();
+
+            IEnumerable<LeaveEntitlementDto>? leaveEntitlementsForType = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId, leaveTypeId: leaveTypeId);
+            LeaveEntitlementDto? leaveEntitlementForType = leaveEntitlementsForType?.FirstOrDefault(le => le.LeaveTypeId == leaveTypeId && le.Year == DateTime.UtcNow.Year);
+
+            IEnumerable<LeaveTransactionDto>? existingLeaves = await _leaveTransactionService.GetLeaveTransactionsByEmployeeIdAsync(empId);
+            #endregion
+
+            // Perform validation checks:
+            // Check if the employee exists and is active.
             if (employee == null || !(employee.IsActive ?? false))
                 return LeaveValidationResult.Invalid("Employee is invalid or inactive.");
 
-            // 2. Validate the leave request dates.
-            if (startDateTime > endDateTime || startDateTime < DateTime.UtcNow.Date)
+            // Check if employee type exists
+            if (!employee.EmpTypeId.HasValue || employee.EmpTypeId.Value <= 0)
+                return LeaveValidationResult.Invalid("Employee type not found or not assigned.");
+
+            // Check if the leave type is valid
+            if (optedLeaveType == null || optedLeaveType.LeaveTypeId <= 0)
+                return LeaveValidationResult.Invalid("Invalid leave type.");
+
+            // Check if employee type has associated leave policies
+            if (leavePolicies == null || !leavePolicies.Any() || leavePolicy.YearlyLeaveLimit <= 0)
+                return LeaveValidationResult.Invalid("Leave type not applicable for this employee.");
+
+
+            #region LeaveDatesValidation
+
+            // Validate the leave request dates.
+            if (startDateTime > endDateTime)
                 return LeaveValidationResult.Invalid("Invalid leave range.");
 
-            // Sick Leave cannot be future date
-            if (leaveTypeId == sickLeaveType.LeaveTypeId && startDateTime > DateTime.UtcNow.Date)
+            // Leave Future Date Policy Check
+            if (startDateTime > DateTime.UtcNow.Date && !leavePolicy.AllowFutureDate)
             {
-                return LeaveValidationResult.Invalid("Sick leave cannot be applied for future dates.");
+                return LeaveValidationResult.Invalid($"{optedLeaveType.LeaveTypeName} type cannot be applied for future dates.");
             }
+
+            // Ensure the leave dates do not overlap with any existing leaves.
+            bool hasOverlap = existingLeaves.Any(leave =>
+            {
+                DateTime leaveStart = leave.FromDate.ToDateTime(TimeOnly.MinValue);
+                DateTime leaveEnd = leave.ToDate.ToDateTime(TimeOnly.MinValue);
+                return (startDateTime <= leaveEnd) && (endDateTime >= leaveStart) &&
+                      (leave.LeaveStatus == LeaveStatusConstants.Approved || leave.LeaveStatus == LeaveStatusConstants.Pending);
+            });
+            if (hasOverlap)
+                return LeaveValidationResult.Invalid("Leave dates overlap with existing leave requests.");
 
             // Validate LeaveDayPart
             // If FromLeaveDayPart is FirstHalf the startDate and endDate date should be the same
@@ -288,55 +323,19 @@ namespace HRMS_Application.Services.LeaveManagement
             {
                 return LeaveValidationResult.Invalid("Number of days is incorrect.");
             }
+            #endregion
 
-            // 3. Check if the leave type is valid and applicable to the employee and Check if the leave type has a non-zero yearly limit
-            IEnumerable<LeavePolicyDto>? leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(companyId: employee.CompanyId, branchId: employee.BranchId, empTypeId: employee.EmpTypeId ?? 0);
-            LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveTypeId == leaveTypeId);
-            if (leavePolicy == null || leavePolicy.YearlyLeaveLimit <= 0)
-                return LeaveValidationResult.Invalid("Leave type not applicable.");
-
-            // 4. Check if the leave entitlement is expiredOn or not active
-            IEnumerable<LeaveEntitlementDto>? leaveEntitlementsForType = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId, leaveTypeId: leaveTypeId);
-            LeaveEntitlementDto? leaveEntitlementForType = leaveEntitlementsForType?.FirstOrDefault(le => le.LeaveTypeId == leaveTypeId && le.Year == DateTime.UtcNow.Year);
-
+            // Check if the leave entitlement is expiredOn or not active
             if (leaveEntitlementForType == null || (leaveEntitlementForType.ExpiresOn.HasValue && leaveEntitlementForType.ExpiresOn.Value < DateTime.UtcNow) || !leaveEntitlementForType.IsActive)
                 return LeaveValidationResult.Invalid("Leave entitlement is expired or inactive.");
 
-            // 5. Verify the employee has sufficient leave balance for the requested leave type.
-            var totalAllocated = leaveEntitlementForType.TotalAllocated;
-            var totalUsed = leaveEntitlementForType.TotalUsed;
-            var availableBalance = totalAllocated - totalUsed;
+            // Verify the employee has sufficient leave balance for the requested leave type.
+            var availableBalance = await _leaveEntitlementService.GetLeaveBalance(leaveEntitlementForType);
             if (availableBalance < requestedDays)
                 return LeaveValidationResult.Invalid("Insufficient leave balance.");
 
-            // 6. Ensure the leave dates do not overlap with any existing leaves.
-            IEnumerable<LeaveTransactionDto>? existingLeaves = await _leaveTransactionService.GetLeaveTransactionsByEmployeeIdAsync(empId);
-            bool hasOverlap = existingLeaves.Any(leave =>
-            {
-                DateTime leaveStart = leave.FromDate.ToDateTime(TimeOnly.MinValue);
-                DateTime leaveEnd = leave.ToDate.ToDateTime(TimeOnly.MinValue);
-                return (startDateTime <= leaveEnd) && (endDateTime >= leaveStart) &&
-                      (leave.LeaveStatus == LeaveStatusConstants.Approved || leave.LeaveStatus == LeaveStatusConstants.Pending);
-            });
-            if (hasOverlap)
-                return LeaveValidationResult.Invalid("Leave dates overlap with existing leave requests.");
-
             // All checks passed
             return LeaveValidationResult.Valid();
-        }
-
-        public async Task<decimal> GetLeaveBalance(int empId, int leaveTypeId)
-        {
-            IEnumerable<LeaveEntitlementDto>? leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId, leaveTypeId: leaveTypeId);
-
-            // Calculate leave balance
-            decimal balance = leaveEntitlements.Aggregate(0m, (total, next) =>
-            {
-                total += next.TotalAllocated - next.TotalUsed;
-                return total;
-            });
-
-            return balance;
         }
 
         public async Task<PagedResult<LeaveTransactionDto>> GetLeaveHistory(LeaveHistoryQuery query)
@@ -361,12 +360,12 @@ namespace HRMS_Application.Services.LeaveManagement
                 if (entitlement != null)
                 {
                     // Ensure sufficient leave balance
-                    if ((entitlement.TotalAllocated - entitlement.TotalUsed) < leaveTransaction.NumberOfDays)
+                    if (entitlement.Balance < leaveTransaction.NumberOfDays)
                         return false; // Not enough leave
 
                     // Update used leave
-                    entitlement.TotalAllocated -= leaveTransaction.NumberOfDays;
                     entitlement.TotalUsed += leaveTransaction.NumberOfDays;
+                    entitlement.Balance = await _leaveEntitlementService.GetLeaveBalance(entitlement);
                     await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
 
                     // 3. Update the leave transaction record to mark it as approved.
@@ -431,6 +430,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 else
                 {
                     entitlement.TotalUsed -= leaveTransaction.NumberOfDays;
+                    entitlement.Balance = await _leaveEntitlementService.GetLeaveBalance(entitlement);
                     await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
                 }
 
@@ -588,6 +588,7 @@ namespace HRMS_Application.Services.LeaveManagement
                             entitlement.LastCreditedMonth = month;
                             entitlement.EditedBy = 1; // System user ID
                             entitlement.UpdatedAt = DateTime.UtcNow;
+                            entitlement.Balance = await _leaveEntitlementService.GetLeaveBalance(entitlement);
 
                             await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
                             employeeUpdated = true;
@@ -677,7 +678,7 @@ namespace HRMS_Application.Services.LeaveManagement
                                         currentEntitlement.TotalAllocated += unusedLeave;
                                         currentEntitlement.EditedBy = 1; // System user ID
                                         currentEntitlement.UpdatedAt = DateTime.UtcNow;
-
+                                        currentEntitlement.Balance = await _leaveEntitlementService.GetLeaveBalance(currentEntitlement);
                                         await _leaveEntitlementService.UpdateLeaveEntitlementAsync(currentEntitlement);
                                     }
                                     else
@@ -778,8 +779,8 @@ namespace HRMS_Application.Services.LeaveManagement
                                 if (currentEntitlement != null)
                                 {
                                     // Add carried forward amount to current year's allocation
-                                    currentEntitlement.TotalAllocated += unusedLeave;
-                                    currentEntitlement.TotalAllocated += unusedLeave; // Carry Forward field
+                                    currentEntitlement.CarryForward += unusedLeave; // Carry Forward field
+                                    currentEntitlement.CarryForwardExpiry = DateTime.UtcNow.AddDays((double)policy.CarryForwardExpiry);
                                     currentEntitlement.EditedBy = 1; // System user ID
                                     currentEntitlement.UpdatedAt = DateTime.UtcNow;
 
@@ -806,10 +807,10 @@ namespace HRMS_Application.Services.LeaveManagement
                                 }
 
                                 // Mark previous year's entitlement as processed
-                                //   previousEntitlement.IsYearlyCarryForwardProcessed = true;
+                                previousEntitlement.Year = (short)DateTime.UtcNow.Year;
                                 previousEntitlement.EditedBy = 1; // System user ID
                                 previousEntitlement.UpdatedAt = DateTime.UtcNow;
-
+                                previousEntitlement.Balance = await _leaveEntitlementService.GetLeaveBalance(previousEntitlement);
                                 await _leaveEntitlementService.UpdateLeaveEntitlementAsync(previousEntitlement);
                             }
                         }

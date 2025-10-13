@@ -67,6 +67,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .AsNoTracking()
                 .Include(d => d.AttendanceStatus)
                 .Include(d => d.User)
+                .Include(d => d.AttendanceRegularizations).ThenInclude(d => d.Status)
                 .Where(d => d.UserId == userId && d.AttendanceDate >= from && d.AttendanceDate <= to && d.IsActive)
                 .ToListAsync(ct);
         }
@@ -93,8 +94,10 @@ namespace HRMS_Infrastructure.Repository.Attendance
         public async Task<UserBasicDto?> GetUserBasicAsync(int userId, CancellationToken ct)
         {
             return await _db.Users
+                .Include(u => u.Department)
+                .Include(u => u.Team)
                 .Where(u => u.UserId == userId)
-                .Select(u => new UserBasicDto(u.UserId, u.UserName, u.EmployeeCode))
+                .Select(u => new UserBasicDto(u.UserId, u.UserName, u.EmployeeCode, u.Department.DepartmentName, u.Team.TeamName))
                 .FirstOrDefaultAsync(ct);
         }
         public async Task<List<UserBasicDto>> GetUsersByCompanyBranchAsync(
@@ -102,16 +105,23 @@ namespace HRMS_Infrastructure.Repository.Attendance
             short branchId,
             CancellationToken ct,
             int? userId = null,
+            int? departmentId = null,
+            int? divisionId = null,
             string? employeeCode = null,
             string? searchText = null)
         {
             var qry = _db.Users
+                .Include(u => u.Department)
+                .Include(u => u.Team)
                 .AsNoTracking()
                 .Where(u => u.CompanyId == companyId && u.BranchId == branchId && u.IsActive == true);
 
             if (userId.HasValue)
                 qry = qry.Where(u => u.UserId == userId.Value);
-
+            if (departmentId.HasValue)
+                qry = qry.Where(u => u.DepartmentId == departmentId.Value);
+            if (divisionId.HasValue)
+                qry = qry.Where(u => u.TeamId == divisionId.Value);
             if (!string.IsNullOrWhiteSpace(employeeCode))
                 qry = qry.Where(u => EF.Functions.ILike(u.EmployeeCode, $"%{employeeCode.Trim()}%"));
 
@@ -126,7 +136,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
             qry = qry.OrderBy(u => u.EmployeeCode);
 
             return await qry
-                .Select(u => new UserBasicDto(u.UserId, u.UserName, u.EmployeeCode))
+                .Select(u => new UserBasicDto(u.UserId, u.UserName, u.EmployeeCode, u.Department.DepartmentName, u.Team.TeamName))
                 .ToListAsync(ct);
         }
     }
