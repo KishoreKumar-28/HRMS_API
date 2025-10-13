@@ -38,7 +38,7 @@ namespace HRMS_Application.Services.UserManagement
                 MaritalInfoId = m.MaritalInfoId,
                 UserId = m.UserId,
                 MaritalStatus = m.MaritalStatus,
-                WeddingDate = m.WeddingDate,
+                WeddingDate = m.WeddingDate.HasValue?,
                 CreatedBy = m.CreatedBy,
                 EditedBy = m.EditedBy,
                 CreatedAt = m.CreatedAt.Value,
@@ -55,12 +55,13 @@ namespace HRMS_Application.Services.UserManagement
             var hasDuplicate = await _maritalData.MaritalDuplicateExistsAsync(dto.UserId,ct);
             if (hasDuplicate)
                 throw new InvalidOperationException("Duplicate active marital record found for this user.");
+           
             var entity = new MaritalDatum
             {
                 UserId = dto.UserId,
                 MaritalStatus = dto.MaritalStatus,
                 WeddingDate = dto.MaritalStatus?.Trim().Equals("Married", StringComparison.OrdinalIgnoreCase) == true
-        ? dto.WeddingDate
+        ? dto.WeddingDate.HasValue? DateTime.SpecifyKind(dto.WeddingDate.Value, DateTimeKind.Utc):null
         : null,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow,
@@ -99,7 +100,7 @@ namespace HRMS_Application.Services.UserManagement
             entity.UserId = dto.UserId;
             entity.MaritalStatus = dto.MaritalStatus.Trim();
             entity.WeddingDate = dto.MaritalStatus?.Trim().Equals("Married", StringComparison.OrdinalIgnoreCase) == true
-    ? dto.WeddingDate
+    ? dto.WeddingDate.HasValue ? DateTime.SpecifyKind(dto.WeddingDate.Value, DateTimeKind.Utc) : null
     : null;
             entity.EditedBy = userId;
             
