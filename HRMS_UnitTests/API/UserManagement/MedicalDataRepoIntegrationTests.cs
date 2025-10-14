@@ -103,10 +103,10 @@ namespace HRMS_UnitTests.Application.UserManagement
         public async Task CreateMedicalDataAsync_ShouldStoreInDevDb(
             int userId,
             string bloodGroup,
-            decimal eyeRight,
-            decimal eyeLeft,
-            decimal height,
-            decimal weight,
+            string eyeRight,
+            string eyeLeft,
+            string height,
+            string weight,
             string hospitalization,
             string history,
             bool isActive)

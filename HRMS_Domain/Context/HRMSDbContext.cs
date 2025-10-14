@@ -1,8 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using HRMS_Domain.Models.DTOs.UserManagement;
+﻿using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
 
 namespace HRMS_Domain.Context;
 
@@ -88,6 +88,8 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<EmployeeOtherCourse> EmployeeOtherCourses { get; set; }
 
     public virtual DbSet<EmployeePreOfferDocument> EmployeePreOfferDocuments { get; set; }
+
+    public virtual DbSet<EmployeePrefixMaster> EmployeePrefixMasters { get; set; }
 
     public virtual DbSet<EmployeeQualification> EmployeeQualifications { get; set; }
 
@@ -1430,6 +1432,41 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("EmployeePreOfferDocuments_EditedBy_fkey");
         });
 
+        modelBuilder.Entity<EmployeePrefixMaster>(entity =>
+        {
+            entity.HasKey(e => e.PrefixId).HasName("EmployeePrefixMaster_pkey");
+
+            entity.ToTable("EmployeePrefixMaster");
+
+            entity.HasIndex(e => e.Prefix, "EmployeePrefixMaster_Prefix_key").IsUnique();
+
+            entity.HasIndex(e => new { e.CompanyId, e.EmpTypeId }, "uq_employee_company_type").IsUnique();
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Prefix).HasMaxLength(10);
+            entity.Property(e => e.Sequence).HasDefaultValue(0);
+
+            entity.HasOne(d => d.Company).WithMany(p => p.EmployeePrefixMasters)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("fk_employee_prefix_company");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.EmployeePrefixMasterCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_employee_prefix_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.EmployeePrefixMasterEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_employee_prefix_editedby");
+
+            entity.HasOne(d => d.EmpType).WithMany(p => p.EmployeePrefixMasters)
+                .HasForeignKey(d => d.EmpTypeId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_employee_prefix_emptype");
+        });
+
         modelBuilder.Entity<EmployeeQualification>(entity =>
         {
             entity.HasKey(e => e.QualificationId).HasName("EmployeeQualification_pkey");
@@ -2669,7 +2706,10 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasKey(e => e.GoalId).HasName("QuarterlyGoals_pkey");
 
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.GoalTitle).HasMaxLength(255);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.Qid).HasColumnName("QId");
@@ -2694,7 +2734,10 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasKey(e => e.ReviewId).HasName("QuarterlyReviews_pkey");
 
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.Qid).HasColumnName("QId");
             entity.Property(e => e.ReviewTitle).HasMaxLength(255);
