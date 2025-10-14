@@ -384,9 +384,9 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public string? EyePowerLeft { get; set; }
 
-        public decimal? Height { get; set; }
+        public string? Height { get; set; }
 
-        public decimal? Weight { get; set; }
+        public string? Weight { get; set; }
 
         public string? Hospitalization { get; set; }
 
@@ -448,17 +448,17 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
       
         public string? BloodGroup { get; set; }
 
-       
+        [MaxLength(6, ErrorMessage = "EyePowerRight cannot exceed 6 characters.")]
         public string? EyePowerRight { get; set; }
 
-       
+        [MaxLength(6, ErrorMessage = "EyePowerLeft cannot exceed 6 characters.")]
         public string? EyePowerLeft { get; set; }
 
-        [Range(1, 400, ErrorMessage = "Height must be between 1 and 400 cm.")]
-        public decimal? Height { get; set; }
+        [MaxLength(6, ErrorMessage = "Height cannot exceed 6 characters.")]
+        public string? Height { get; set; }
 
-        [Range(1, 500, ErrorMessage = "Weight must be between 1 and 500 kg.")]
-        public decimal? Weight { get; set; }
+        [MaxLength(6, ErrorMessage = "Weight cannot exceed 6 characters.")]
+        public string? Weight { get; set; }
 
         public string? Hospitalization { get; set; }
 

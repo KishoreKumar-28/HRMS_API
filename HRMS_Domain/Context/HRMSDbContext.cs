@@ -1,8 +1,8 @@
-﻿using HRMS_Domain.Models.DTOs.UserManagement;
+﻿using System;
+using System.Collections.Generic;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
 
 namespace HRMS_Domain.Context;
 
@@ -2140,11 +2140,11 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.MedicalId).UseIdentityAlwaysColumn();
             entity.Property(e => e.BloodGroup).HasMaxLength(20);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.EyePowerLeft).HasMaxLength(50);
-            entity.Property(e => e.EyePowerRight).HasMaxLength(50);
-            entity.Property(e => e.Height).HasPrecision(4, 1);
+            entity.Property(e => e.EyePowerLeft).HasMaxLength(6);
+            entity.Property(e => e.EyePowerRight).HasMaxLength(6);
+            entity.Property(e => e.Height).HasMaxLength(6);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.Weight).HasPrecision(5, 1);
+            entity.Property(e => e.Weight).HasMaxLength(6);
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.MedicalDatumCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
