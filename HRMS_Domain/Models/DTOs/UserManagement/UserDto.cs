@@ -406,24 +406,68 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public string ReasonName { get; set; } = string.Empty;
     }
 
+    public class CustomFractionRangeAttribute : ValidationAttribute
+    {
+        private readonly int _minValue;
+        private readonly int _maxValue;
+
+        public CustomFractionRangeAttribute(int minValue, int maxValue)
+        {
+            _minValue = minValue;
+            _maxValue = maxValue;
+        }
+
+        public override bool IsValid(object? value)
+        {
+            if (value == null) return true;  // Null is allowed, you can modify if you want to disallow null
+
+            string? fraction = value.ToString();
+
+            if (string.IsNullOrWhiteSpace(fraction)) return false;
+
+            // Split the fraction into numerator and denominator
+            var parts = fraction.Split('/');
+            if (parts.Length != 2) return false;  // Ensure it's in the form numerator/denominator
+
+            if (int.TryParse(parts[0], out int numerator) && int.TryParse(parts[1], out int denominator))
+            {
+                // Check if both the numerator and denominator are within the valid range
+                if (numerator >= _minValue && numerator <= _maxValue && denominator >= _minValue && denominator <= _maxValue)
+                {
+                    return true;  // Valid fraction
+                }
+            }
+
+            return false;  // Invalid fraction
+        }
+    }
     public partial class MedicalDatumInDto
     {
         public int MedicalId { get; set; }
+
+      
         public string? BloodGroup { get; set; }
 
+       
         public string? EyePowerRight { get; set; }
 
+       
         public string? EyePowerLeft { get; set; }
 
+        [Range(1, 400, ErrorMessage = "Height must be between 1 and 400 cm.")]
         public decimal? Height { get; set; }
 
+        [Range(1, 500, ErrorMessage = "Weight must be between 1 and 500 kg.")]
         public decimal? Weight { get; set; }
 
         public string? Hospitalization { get; set; }
 
-        public string? History { get; set; }     
+        public string? History { get; set; }
+
+        [Required]
         public int UserId { get; set; }
     }
+
 
     public partial class PassportDataDto
     {

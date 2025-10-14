@@ -142,12 +142,15 @@ namespace HRMS_Application.Services.LeaveManagement
 
                     if (policy.ExpiryType == LeaveConstants.ToLeaveExpiryDisplayText(LeaveConstants.LeaveExpiry_InDays))
                     {
-                        leaveExpiresOn = DateTime.UtcNow.AddDays(policy.ExpiryPeriod.Value);
+                        // Add with current date in UTC with timezone
+                        var leaveExpiryDate = DateTime.UtcNow.AddDays(policy.ExpiryPeriod.Value);
+                        leaveExpiresOn = new DateTime(DateTime.UtcNow.Year, leaveExpiryDate.Month, leaveExpiryDate.Day, 23, 59, 59, DateTimeKind.Utc);
                     }
 
                     if (policy.ExpiryType == LeaveConstants.ToLeaveExpiryDisplayText(LeaveConstants.LeaveExpiry_EndOfYear))
                     {
-                        leaveExpiresOn = new DateTime(DateTime.UtcNow.Year, 12, 31);
+                        // Add with current year end date in UTC with timezone
+                        leaveExpiresOn = new DateTime(DateTime.UtcNow.Year, 12, 31, 23, 59, 59, DateTimeKind.Utc);
                     }
                 }
 
