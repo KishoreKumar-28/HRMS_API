@@ -133,12 +133,14 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             return _context.LeaveTransactions
            .AsNoTracking()
            .Include(t => t.Emp)
+           .Include(t => t.LeaveType)
            .Select(t => new LeaveTransactionDto
            {
                LeaveTransactionId = t.LeaveTransactionId,
                EmpId = t.EmpId,
                EmployeeName = t.Emp.UserName,
                LeaveTypeId = t.LeaveTypeId,
+               LeaveTypeName = t.LeaveType.LeaveTypeName,
                FromDate = t.FromDate,
                FromLeaveDayPart = t.FromLeaveDayPart,
                ToDate = t.ToDate,
@@ -162,6 +164,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             return await _context.LeaveTransactions
                 .AsNoTracking()
                 .Include(t => t.Emp)
+                .Include(t => t.LeaveType)
                 .Where(t => t.LeaveTransactionId == id)
                 .Select(t => new LeaveTransactionDto
                 {
@@ -169,6 +172,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     EmpId = t.EmpId,
                     EmployeeName = t.Emp.UserName,
                     LeaveTypeId = t.LeaveTypeId,
+                    LeaveTypeName = t.LeaveType.LeaveTypeName,
                     FromDate = t.FromDate,
                     FromLeaveDayPart = t.FromLeaveDayPart,
                     ToDate = t.ToDate,
