@@ -8,5 +8,5 @@
     public decimal Amount { get; set; }
     public string DocumentUrl { get; set; } = string.Empty;
     public string? ApprovalStatus { get; set; } 
-    public string? FinanceStatus { get; set; } 
+    //public string? FinanceStatus { get; set; } 
 }

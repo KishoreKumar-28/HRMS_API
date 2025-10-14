@@ -19,5 +19,17 @@
                 _ => throw new ArgumentOutOfRangeException(nameof(dayPart), "Invalid Leave Day Part")
             };
         }
+
+        // Implements a method to get display text for the leave day part
+        public static string ToDisplayText(int? dayPart)
+        {
+            return dayPart switch
+            {
+                FirstHalf => "First Half",
+                SecondHalf => "Second Half",
+                FullDay => "Full Day",
+                _ => "Unknown"
+            };
+        }
     }
 }

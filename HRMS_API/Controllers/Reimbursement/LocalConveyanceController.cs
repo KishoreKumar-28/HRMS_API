@@ -78,14 +78,12 @@ namespace HRMS_API.Controllers.Reimbursement
         {
             var userId = _user.UserIdInt();
 
-            // Get the current status
             var currentStatusId = await _service.GetCurrentStatusIdAsync(id, cancellationToken);
 
-            // Get all status IDs dynamically
-            var statusPendingManager = await _service.GetStatusIdByNameAsync("PendingDeptHead", cancellationToken); // use correct name from DB
-            var statusPendingHR = await _service.GetStatusIdByNameAsync("PendingHR", cancellationToken);
-            var statusPendingFinance = await _service.GetStatusIdByNameAsync("PendingFinance", cancellationToken);
-            var statusClosed = await _service.GetStatusIdByNameAsync("Closed", cancellationToken);
+            var statusPendingManager = await _service.GetStatusIdByNameAsync("Pending Dept Head", cancellationToken); // use correct name from DB
+            var statusPendingHR = await _service.GetStatusIdByNameAsync("Pending HR", cancellationToken);
+            var statusPendingFinance = await _service.GetStatusIdByNameAsync("Pending Finance", cancellationToken);
+            var statusClosed = await _service.GetStatusIdByNameAsync("Approved", cancellationToken);
 
             var hasManagerPermission = await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsManager, cancellationToken);
             var hasHRPermission = await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsHR, cancellationToken);
@@ -109,7 +107,6 @@ namespace HRMS_API.Controllers.Reimbursement
                 return Ok(new { Message = "Approved by HR. Sent to Finance." });
             }
 
-            // === Finance Stage ===
             if (currentStatusId == statusPendingFinance)
             {
                 if (!hasFinancePermission)
@@ -119,7 +116,6 @@ namespace HRMS_API.Controllers.Reimbursement
                 return Ok(new { Message = "Approved by Finance. Reimbursement process completed." });
             }
 
-            // === Already Approved or Invalid Status ===
             return BadRequest(new { Message = "Approval not allowed at this stage or already completed." });
         }
 
