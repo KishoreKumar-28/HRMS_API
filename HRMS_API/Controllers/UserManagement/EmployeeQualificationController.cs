@@ -49,12 +49,12 @@ namespace HRMS_API.Controllers.UserManagement
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetEmployeeQualificationList(
-     [FromQuery] int? qualificationId,
-     [FromQuery] int? targetUserId,
-     [FromQuery] string? searchText,
-     int pageNo = 1,
-     int pageSize = 10,
-     CancellationToken cancellationToken = default)
+         [FromQuery] int? qualificationId,
+         [FromQuery] int? targetUserId,
+         [FromQuery] string? searchText,
+         int pageNo = 1,
+         int pageSize = 10,
+         CancellationToken cancellationToken = default)
         {
             var callerUserId = _user.UserIdInt();
             var companyId = _user.CompanyId();
