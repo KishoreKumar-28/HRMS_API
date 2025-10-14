@@ -41,7 +41,7 @@ namespace HRMS_API.Controllers.Masters
      [FromQuery] int? pageNo,
      [FromQuery] int? pageSize,
      [FromQuery] string? sortOrder,
-     [FromQuery] Guid? companyId,  // optional query param
+     [FromQuery] Guid? companyId, // optional, but mandatory for SuperAdmin
      CancellationToken ct)
         {
             AppLogger.Info($"Fetching Roles. Id={id}, Name={name}, PageNo={pageNo}, PageSize={pageSize}, SortOrder={sortOrder}, CompanyId={companyId}");
@@ -53,19 +53,28 @@ namespace HRMS_API.Controllers.Masters
 
             Guid resolvedCompanyId;
 
-            if (companyId.HasValue && companyId.Value != Guid.Empty)
+           
+            if (isSuperAdmin)
             {
-                if (!isSuperAdmin)
+                if (!companyId.HasValue || companyId.Value == Guid.Empty)
+                {
+                    AppLogger.Warn("SuperAdmin must specify a valid companyId in the query.");
+                    return BadRequest("SuperAdmin must specify a valid companyId in the query.");
+                }
+
+                resolvedCompanyId = companyId.Value;
+                AppLogger.Info($"SuperAdmin using provided companyId: {resolvedCompanyId}");
+            }
+            else
+            {
+                
+                if (companyId.HasValue)
                 {
                     AppLogger.Warn($"Non-SuperAdmin user tried to fetch roles with companyId: {companyId}");
                     return Forbid("You are not allowed to specify companyId.");
                 }
 
-                resolvedCompanyId = companyId.Value;
-                AppLogger.Info($"Using companyId from query (SuperAdmin): {resolvedCompanyId}");
-            }
-            else
-            {
+               
                 var companyIdClaim = User.FindFirst("companyid")?.Value;
                 if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out resolvedCompanyId))
                 {
@@ -125,28 +134,34 @@ namespace HRMS_API.Controllers.Masters
 
             if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
                 throw new SecurityException("You do not have permission.");
-
-            // Extract role from token
             var roleClaim = User.FindFirst("role")?.Value ??
                             User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
             var isSuperAdmin = string.Equals(roleClaim, "Super Admin", StringComparison.OrdinalIgnoreCase);
 
             Guid resolvedCompanyId;
 
-            if (companyId.HasValue && companyId.Value != Guid.Empty)
+           
+            if (isSuperAdmin)
             {
-                if (!isSuperAdmin)
+                if (!companyId.HasValue || companyId.Value == Guid.Empty)
+                {
+                    AppLogger.Warn("SuperAdmin must specify a valid companyId.");
+                    return BadRequest("SuperAdmin must specify a valid companyId.");
+                }
+
+                resolvedCompanyId = companyId.Value;
+                AppLogger.Info($"SuperAdmin using provided companyId: {resolvedCompanyId}");
+            }
+            else
+            {
+               
+                if (companyId.HasValue)
                 {
                     AppLogger.Warn($"Non-SuperAdmin user tried to pass companyId in query: {companyId}");
                     return Forbid("You are not allowed to specify companyId.");
                 }
 
-                resolvedCompanyId = companyId.Value;
-                AppLogger.Info($"Using companyId from query (SuperAdmin): {resolvedCompanyId}");
-            }
-            else
-            {
-                // Take companyId from token
+                
                 var companyIdClaim = User.FindFirst("companyid")?.Value;
                 if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out resolvedCompanyId))
                 {
@@ -164,6 +179,7 @@ namespace HRMS_API.Controllers.Masters
         }
 
 
+
         /// <summary>
         /// Update Roles by Super Admin
         /// </summary>
@@ -179,44 +195,50 @@ namespace HRMS_API.Controllers.Masters
             AppLogger.Info($"Updating Role Id={id}, NewName={roleName}");
 
             if (string.IsNullOrWhiteSpace(roleName))
-            {
-                AppLogger.Warn("RoleName is null or empty.");
                 return BadRequest("RoleName should not be null or empty.");
-            }
 
             if (!int.TryParse(_user.UserId, out int userId))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
-            }
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
-                throw new SecurityException("You do not have permission.");
 
-            var companyIdClaim = User.FindFirst("companyid")?.Value;
-            if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
+            // Check if user is SuperAdmin
+            var roleClaim = User.FindFirst("role")?.Value ??
+                            User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
+            bool isSuperAdmin = string.Equals(roleClaim, "Super Admin", StringComparison.OrdinalIgnoreCase);
+
+            Guid? companyId = null;
+
+            if (!isSuperAdmin)
             {
-                AppLogger.Warn("Invalid or missing Company ID in token.");
-                return Unauthorized("Invalid or missing Company ID in token.");
+                if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                    throw new SecurityException("You do not have permission.");
+
+                var companyIdClaim = User.FindFirst("companyid")?.Value;
+                if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid parsedCompanyId))
+                    return Unauthorized("Invalid or missing Company ID in token.");
+
+                companyId = parsedCompanyId;
             }
 
-            var result = await _masterService.UpdateRoleAsync(id, roleName, userId, companyId, ct);
+            var result = await _masterService.UpdateRoleAsync(id, roleName, userId, companyId, isSuperAdmin, ct);
+
             if (!result)
-            {
-                AppLogger.Warn($"Role Id={id} not found for update.");
                 return NotFound();
-            }
 
-            AppLogger.Info($"Role Id={id} updated successfully by UserId={userId}.");
-            return Ok();
+            AppLogger.Info($"Role Id={id} updated successfully by UserId={userId} (SuperAdmin={isSuperAdmin}).");
+            return Ok("Role updated successfully.");
         }
+
         /// <summary>
         /// Delete Roles by Super Admin
         /// </summary>
         [Authorize]
         [HttpDelete("Roles")]
         [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
-        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> DeleteRole([FromQuery] short id, CancellationToken ct)
@@ -234,8 +256,21 @@ namespace HRMS_API.Controllers.Masters
                 AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
             }
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
-                throw new SecurityException("You do not have permission.");
+
+            var roleClaim = User.FindFirst("role")?.Value ??
+                            User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
+            var isSuperAdmin = string.Equals(roleClaim, "Super Admin", StringComparison.OrdinalIgnoreCase);
+
+            if (!isSuperAdmin)
+            {
+               
+                if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                    throw new SecurityException("You do not have permission to delete roles.");
+            }
+            else
+            {
+                AppLogger.Info($"SuperAdmin detected (UserId={userId}) — skipping company-based restrictions.");
+            }
 
             var deleted = await _masterService.DeleteRoleAsync(id, userId, ct);
             if (!deleted)
@@ -247,6 +282,7 @@ namespace HRMS_API.Controllers.Masters
             AppLogger.Info($"Role Id={id} soft-deleted successfully by UserId={userId}.");
             return NoContent();
         }
+
         /// <summary>
         /// Get certificate by Own User as well as HR use
         /// </summary>
@@ -258,11 +294,11 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<PagedResult<CountryDto>>> GetCountries(
-     [FromQuery] short? id,
-     [FromQuery] string? name,
-     [FromQuery] int? pageNo,
-     [FromQuery] int? pageSize,
-     [FromQuery] string? sortOrder,  
+         [FromQuery] short? id,
+         [FromQuery] string? name,
+         [FromQuery] int? pageNo,
+         [FromQuery] int? pageSize,
+         [FromQuery] string? sortOrder,  
      CancellationToken ct)
         {
             AppLogger.Info($"Fetching Countries. Id={id}, Name={name}, PageNo={pageNo}, PageSize={pageSize}, SortOrder={sortOrder}");
@@ -394,13 +430,13 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<PagedResult<StateDto>>> GetStates(
-     [FromQuery] short? stateId,
-     [FromQuery] string? name,
-     [FromQuery] short? countryId,
-     [FromQuery] int? pageNo,
-     [FromQuery] int? pageSize,
-     [FromQuery] string? sortOrder, 
-     CancellationToken ct)
+         [FromQuery] short? stateId,
+         [FromQuery] string? name,
+         [FromQuery] short? countryId,
+         [FromQuery] int? pageNo,
+         [FromQuery] int? pageSize,
+         [FromQuery] string? sortOrder, 
+         CancellationToken ct)
         {
             AppLogger.Info($"[Controller] Fetching States. StateId={stateId}, Name={name}, CountryId={countryId}, SortOrder={sortOrder}, PageNo={pageNo}, PageSize={pageSize}");
 
@@ -632,31 +668,33 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<PagedResult<DepartmentDto>>> GetDepartments(
-     [FromQuery] short? id,
-     [FromQuery] string? name,
-     [FromQuery] string? sortOrder,
-     [FromQuery] int? pageNo,
-     [FromQuery] int? pageSize,
-     [FromQuery] Guid? companyId, // optional query param for SuperAdmin only
-     CancellationToken ct)
+        [FromQuery] short? id,
+        [FromQuery] string? name,
+        [FromQuery] string? sortOrder,
+        [FromQuery] int? pageNo,
+        [FromQuery] int? pageSize,
+        [FromQuery] Guid? companyId, 
+        CancellationToken ct)
         {
             AppLogger.Info($"Fetching Departments. Id={id}, Name={name}, SortOrder={sortOrder}, PageNo={pageNo}, PageSize={pageSize}, CompanyId={companyId}");
 
             // Extract role from token
             var roleClaim = User.FindFirst("role")?.Value ??
                             User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
-            var isSuperAdmin = string.Equals(roleClaim, "Super Admin", StringComparison.OrdinalIgnoreCase);
 
+            var isSuperAdmin = string.Equals(roleClaim, "Super Admin", StringComparison.OrdinalIgnoreCase);
             Guid resolvedCompanyId;
 
-            if (companyId.HasValue && companyId.Value != Guid.Empty)
+            if (isSuperAdmin)
             {
-                if (!isSuperAdmin)
+                
+                if (!companyId.HasValue || companyId == Guid.Empty)
                 {
-                    AppLogger.Warn($"Non-SuperAdmin user tried to fetch departments with companyId: {companyId}");
-                    return Forbid("You are not allowed to specify companyId.");
+                    AppLogger.Warn("SuperAdmin request missing companyId.");
+                    return BadRequest("SuperAdmin must provide a valid companyId to fetch departments.");
                 }
 
                 resolvedCompanyId = companyId.Value;
@@ -664,6 +702,13 @@ namespace HRMS_API.Controllers.Masters
             }
             else
             {
+                
+                if (companyId.HasValue && companyId.Value != Guid.Empty)
+                {
+                    AppLogger.Warn($"Non-SuperAdmin user tried to fetch departments with companyId: {companyId}");
+                    return Forbid("You are not allowed to specify companyId.");
+                }
+
                 var companyIdClaim = User.FindFirst("companyid")?.Value;
                 if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out resolvedCompanyId))
                 {
@@ -702,17 +747,23 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> AddDepartment(
-            [FromQuery] string departmentName,
-            [FromQuery] Guid? companyId, // optional input
-            CancellationToken ct)
+        [FromQuery] string departmentName,
+        [FromQuery] Guid? companyId, // optional, but required for SuperAdmin
+        CancellationToken ct)
         {
             AppLogger.Info($"Adding new Department: {departmentName}");
 
-            if (string.IsNullOrEmpty(departmentName))
+            if (string.IsNullOrWhiteSpace(departmentName))
+            {
+                AppLogger.Warn("DepartmentName is null or empty.");
                 return BadRequest("DepartmentName should not be null or empty.");
+            }
 
             if (!int.TryParse(_user.UserId, out int userId))
+            {
+                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
+            }
 
             if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
                 throw new SecurityException("You do not have permission.");
@@ -724,20 +775,28 @@ namespace HRMS_API.Controllers.Masters
 
             Guid resolvedCompanyId;
 
-            if (companyId.HasValue && companyId.Value != Guid.Empty)
+            
+            if (isSuperAdmin)
             {
-                if (!isSuperAdmin)
+                if (!companyId.HasValue || companyId.Value == Guid.Empty)
+                {
+                    AppLogger.Warn("SuperAdmin must specify a valid companyId in the query.");
+                    return BadRequest("SuperAdmin must specify a valid companyId in the query.");
+                }
+
+                resolvedCompanyId = companyId.Value;
+                AppLogger.Info($"SuperAdmin using provided companyId: {resolvedCompanyId}");
+            }
+            else
+            {
+               
+                if (companyId.HasValue)
                 {
                     AppLogger.Warn($"Non-SuperAdmin user tried to pass companyId in query: {companyId}");
                     return Forbid("You are not allowed to specify companyId.");
                 }
 
-                resolvedCompanyId = companyId.Value;
-                AppLogger.Info($"Using companyId from query (SuperAdmin): {resolvedCompanyId}");
-            }
-            else
-            {
-                // Take companyId from token
+                
                 var companyIdClaim = User.FindFirst("companyid")?.Value;
                 if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out resolvedCompanyId))
                 {
@@ -748,16 +807,19 @@ namespace HRMS_API.Controllers.Masters
                 AppLogger.Info($"Using companyId from token: {resolvedCompanyId}");
             }
 
-            await _masterService.AddDepartmentAsync(resolvedCompanyId, departmentName, userId, ct);
+            
+            await _masterService.AddDepartmentAsync(resolvedCompanyId, departmentName.Trim(), userId, ct);
 
             AppLogger.Info($"Department '{departmentName}' added successfully by UserId={userId} for CompanyId={resolvedCompanyId}.");
             return StatusCode(StatusCodes.Status201Created);
         }
 
 
+
         /// <summary>
         /// Update an existing Department
         /// </summary>
+        [Authorize]
         [HttpPut("departments")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -767,29 +829,60 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateDepartment([FromQuery] short id, [FromQuery] string departmentName, CancellationToken ct)
         {
+            AppLogger.Info($"Attempting to update Department Id={id} to '{departmentName}'");
+
+            if (id <= 0)
+                return BadRequest("Id must be greater than 0.");
+
             if (string.IsNullOrWhiteSpace(departmentName))
                 return BadRequest("DepartmentName should not be null or empty.");
 
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
-                throw new SecurityException("You do not have permission.");
+            // ✅ Extract role to detect SuperAdmin
+            var roleClaim = User.FindFirst("role")?.Value ??
+                            User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
+            var isSuperAdmin = string.Equals(roleClaim, "Super Admin", StringComparison.OrdinalIgnoreCase);
 
-            var companyIdClaim = User.FindFirst("companyid")?.Value;
-            if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
-                return Unauthorized("Invalid or missing Company ID in token.");
+            Guid? companyId = null;
 
+            if (!isSuperAdmin)
+            {
+                // ✅ Permission check only for non-SuperAdmin
+                if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                    throw new SecurityException("You do not have permission to update departments.");
+
+                // ✅ Extract companyId from token
+                var companyIdClaim = User.FindFirst("companyid")?.Value;
+                if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid parsedCompanyId))
+                    return Unauthorized("Invalid or missing Company ID in token.");
+
+                companyId = parsedCompanyId;
+                AppLogger.Info($"Non-SuperAdmin updating department for CompanyId={companyId}");
+            }
+            else
+            {
+                AppLogger.Info($"SuperAdmin detected (UserId={userId}) — skipping company-based restrictions.");
+            }
+
+           
             var result = await _masterService.UpdateDepartmentAsync(companyId, id, departmentName, userId, ct);
-            if (!result)
-                return NotFound();
 
+            if (!result)
+            {
+                AppLogger.Warn($"Department Id={id} not found or update failed.");
+                return NotFound($"Department with Id {id} not found.");
+            }
+
+            AppLogger.Info($"Department Id={id} updated successfully by UserId={userId} (SuperAdmin={isSuperAdmin}).");
             return Ok("Department updated successfully.");
         }
 
         /// <summary>
         /// Soft delete a Department
         /// </summary>
+        [Authorize]
         [HttpDelete("departments")]
         [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -800,25 +893,63 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> DeleteDepartment([FromQuery] short id, CancellationToken ct)
         {
+            AppLogger.Info($"Attempting to delete Department Id={id}");
+
             if (id <= 0)
+            {
+                AppLogger.Warn("Invalid Department Id for deletion.");
                 return BadRequest("Id must be greater than 0.");
+            }
 
             if (!int.TryParse(_user.UserId, out int userId))
+            {
+                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
+            }
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
-                throw new SecurityException("You do not have permission.");
+           
+            var roleClaim = User.FindFirst("role")?.Value ??
+                            User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
+            var isSuperAdmin = string.Equals(roleClaim, "Super Admin", StringComparison.OrdinalIgnoreCase);
 
-            var companyIdClaim = User.FindFirst("companyid")?.Value;
-            if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
-                return Unauthorized("Invalid or missing Company ID in token.");
+            Guid? companyId = null;
 
+            if (!isSuperAdmin)
+            {
+                // Check permission
+                if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                    throw new SecurityException("You do not have permission to delete departments.");
+
+                // Extract companyId from token
+                var companyIdClaim = User.FindFirst("companyid")?.Value;
+                if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid parsedCompanyId))
+                {
+                    AppLogger.Warn("Invalid or missing Company ID in token.");
+                    return Unauthorized("Invalid or missing Company ID in token.");
+                }
+
+                companyId = parsedCompanyId;
+                AppLogger.Info($"Non-SuperAdmin deleting department for CompanyId={companyId}");
+            }
+            else
+            {
+                AppLogger.Info($"SuperAdmin detected (UserId={userId}) — skipping company-based restrictions.");
+            }
+
+          
             var deleted = await _masterService.DeleteDepartmentAsync(companyId, id, userId, ct);
-            if (!deleted)
-                return NotFound();
 
+            if (!deleted)
+            {
+                AppLogger.Warn($"Department Id={id} not found or could not be deleted.");
+                return NotFound($"Department with ID {id} not found.");
+            }
+
+            AppLogger.Info($"Department Id={id} deleted successfully by UserId={userId} (SuperAdmin={isSuperAdmin}).");
             return NoContent();
         }
+
+
 
         /// <summary>
         /// Get designations by CompanyId, filterable by Id or Name
@@ -829,6 +960,7 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<PagedResult<DesignationDto>>> GetDesignations(
     [FromQuery] short? id,
@@ -836,7 +968,7 @@ namespace HRMS_API.Controllers.Masters
     [FromQuery] int? pageNo,
     [FromQuery] int? pageSize,
     [FromQuery] string? sortOrder,
-    [FromQuery] Guid? companyId, // optional query param for SuperAdmin only
+    [FromQuery] Guid? companyId,
     CancellationToken ct)
         {
             AppLogger.Info($"Fetching Designations. Id={id}, Name={name}, SortOrder={sortOrder}, PageNo={pageNo}, PageSize={pageSize}, CompanyId={companyId}");
@@ -848,12 +980,13 @@ namespace HRMS_API.Controllers.Masters
 
             Guid resolvedCompanyId;
 
-            if (companyId.HasValue && companyId.Value != Guid.Empty)
+            if (isSuperAdmin)
             {
-                if (!isSuperAdmin)
+                
+                if (!companyId.HasValue || companyId == Guid.Empty)
                 {
-                    AppLogger.Warn($"Non-SuperAdmin user tried to fetch designations with companyId: {companyId}");
-                    return Forbid("You are not allowed to specify companyId.");
+                    AppLogger.Warn("SuperAdmin request missing companyId.");
+                    return BadRequest("SuperAdmin must provide a valid companyId.");
                 }
 
                 resolvedCompanyId = companyId.Value;
@@ -861,6 +994,14 @@ namespace HRMS_API.Controllers.Masters
             }
             else
             {
+                // Non-SuperAdmin users cannot specify companyId
+                if (companyId.HasValue && companyId.Value != Guid.Empty)
+                {
+                    AppLogger.Warn($"Non-SuperAdmin user tried to fetch designations with companyId: {companyId}");
+                    return Forbid("You are not allowed to specify companyId.");
+                }
+
+                // Use companyId from token
                 var companyIdClaim = User.FindFirst("companyid")?.Value;
                 if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out resolvedCompanyId))
                 {
@@ -885,6 +1026,7 @@ namespace HRMS_API.Controllers.Masters
 
 
 
+
         /// <summary>
         /// Add a new Designation (SuperAdmin only)
         /// </summary>
@@ -898,7 +1040,7 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> AddDesignation(
         [FromQuery] string designationName,
-        [FromQuery] Guid? companyId, // optional input
+        [FromQuery] Guid? companyId, // mandatory for SuperAdmin
         CancellationToken ct)
         {
             AppLogger.Info($"Adding new Designation: {designationName}");
@@ -919,12 +1061,13 @@ namespace HRMS_API.Controllers.Masters
 
             Guid resolvedCompanyId;
 
-            if (companyId.HasValue && companyId.Value != Guid.Empty)
+            if (isSuperAdmin)
             {
-                if (!isSuperAdmin)
+              
+                if (!companyId.HasValue || companyId == Guid.Empty)
                 {
-                    AppLogger.Warn($"Non-SuperAdmin user tried to pass companyId in query: {companyId}");
-                    return Forbid("You are not allowed to specify companyId.");
+                    AppLogger.Warn("SuperAdmin request missing companyId.");
+                    return BadRequest("SuperAdmin must provide a valid companyId.");
                 }
 
                 resolvedCompanyId = companyId.Value;
@@ -932,7 +1075,14 @@ namespace HRMS_API.Controllers.Masters
             }
             else
             {
-                // Take companyId from token
+                // Non-SuperAdmin users cannot specify companyId
+                if (companyId.HasValue && companyId.Value != Guid.Empty)
+                {
+                    AppLogger.Warn($"Non-SuperAdmin user tried to pass companyId in query: {companyId}");
+                    return Forbid("You are not allowed to specify companyId.");
+                }
+
+                // Use companyId from token
                 var companyIdClaim = User.FindFirst("companyid")?.Value;
                 if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out resolvedCompanyId))
                 {
@@ -948,11 +1098,10 @@ namespace HRMS_API.Controllers.Masters
             AppLogger.Info($"Designation '{designationName}' added successfully by UserId={userId} for CompanyId={resolvedCompanyId}.");
             return StatusCode(StatusCodes.Status201Created);
         }
-
-
         /// <summary>
         /// Update an existing Designation
         /// </summary>
+        [Authorize]
         [HttpPut("designations")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -968,20 +1117,33 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
-                throw new SecurityException("You do not have permission.");
+            // Determine if user is SuperAdmin
+            var roleClaim = User.FindFirst("role")?.Value ??
+                            User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
+            bool isSuperAdmin = string.Equals(roleClaim, "Super Admin", StringComparison.OrdinalIgnoreCase);
 
-            var companyIdClaim = User.FindFirst("companyid")?.Value;
-            if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
-                return Unauthorized("Invalid or missing Company ID in token.");
+            Guid? companyId = null;
+            if (!isSuperAdmin)
+            {
+                if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                    throw new SecurityException("You do not have permission.");
 
-            var result = await _masterService.UpdateDesignationAsync(companyId, id, designationName, userId, ct);
+                var companyIdClaim = User.FindFirst("companyid")?.Value;
+                if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid parsedCompanyId))
+                    return Unauthorized("Invalid or missing Company ID in token.");
+
+                companyId = parsedCompanyId;
+            }
+
+            var result = await _masterService.UpdateDesignationAsync(id, designationName, userId, companyId, isSuperAdmin, ct);
+
             if (!result)
                 return NotFound();
 
-            AppLogger.Info($"Designation Id={id} updated successfully by UserId={userId}.");
+            AppLogger.Info($"Designation Id={id} updated successfully by UserId={userId} (SuperAdmin={isSuperAdmin}).");
             return Ok("Designation updated successfully.");
         }
+
 
         /// <summary>
         /// Soft delete a Designation
@@ -1002,20 +1164,34 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
-                throw new SecurityException("You do not have permission.");
+            // Determine if user is SuperAdmin
+            var roleClaim = User.FindFirst("role")?.Value ??
+                            User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
+            bool isSuperAdmin = string.Equals(roleClaim, "Super Admin", StringComparison.OrdinalIgnoreCase);
 
-            var companyIdClaim = User.FindFirst("companyid")?.Value;
-            if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
-                return Unauthorized("Invalid or missing Company ID in token.");
+            Guid? companyId = null;
 
-            var deleted = await _masterService.DeleteDesignationAsync(companyId, id, userId, ct);
+            if (!isSuperAdmin)
+            {
+                if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                    throw new SecurityException("You do not have permission.");
+
+                var companyIdClaim = User.FindFirst("companyid")?.Value;
+                if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid parsedCompanyId))
+                    return Unauthorized("Invalid or missing Company ID in token.");
+
+                companyId = parsedCompanyId;
+            }
+
+            var deleted = await _masterService.DeleteDesignationAsync(id, userId, companyId, isSuperAdmin, ct);
+
             if (!deleted)
                 return NotFound();
 
-            AppLogger.Info($"Designation Id={id} deleted successfully by UserId={userId}.");
+            AppLogger.Info($"Designation Id={id} deleted successfully by UserId={userId} (SuperAdmin={isSuperAdmin}).");
             return NoContent();
         }
+
 
         /// <summary>
         /// Get languages, filterable by Id or Name
@@ -1146,13 +1322,13 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<PagedResult<TeamDto>>> GetTeams(
-    [FromQuery] short? id,
-    [FromQuery] string? name,
-    [FromQuery] string? sortOrder,      // pass "asc" or "desc"
-    [FromQuery] int? pageNo,
-    [FromQuery] int? pageSize,
-    [FromQuery] Guid? companyId,        // optional query param for SuperAdmin only
-    CancellationToken ct)
+         [FromQuery] short? id,
+         [FromQuery] string? name,
+         [FromQuery] string? sortOrder,      // pass "asc" or "desc"
+         [FromQuery] int? pageNo,
+         [FromQuery] int? pageSize,
+         [FromQuery] Guid? companyId,        // optional query param for non-SuperAdmin only
+         CancellationToken ct)
         {
             AppLogger.Info($"Fetching Teams. Id={id}, Name={name}, SortOrder={sortOrder}, PageNo={pageNo}, PageSize={pageSize}, CompanyId={companyId}");
 
@@ -1163,12 +1339,13 @@ namespace HRMS_API.Controllers.Masters
 
             Guid resolvedCompanyId;
 
-            if (companyId.HasValue && companyId.Value != Guid.Empty)
+            if (isSuperAdmin)
             {
-                if (!isSuperAdmin)
+               
+                if (!companyId.HasValue || companyId == Guid.Empty)
                 {
-                    AppLogger.Warn($"Non-SuperAdmin user tried to fetch teams with companyId: {companyId}");
-                    return Forbid("You are not allowed to specify companyId.");
+                    AppLogger.Warn("SuperAdmin request missing companyId.");
+                    return BadRequest("SuperAdmin must provide a valid companyId.");
                 }
 
                 resolvedCompanyId = companyId.Value;
@@ -1176,6 +1353,13 @@ namespace HRMS_API.Controllers.Masters
             }
             else
             {
+                // Non-SuperAdmin users cannot specify companyId
+                if (companyId.HasValue && companyId.Value != Guid.Empty)
+                {
+                    AppLogger.Warn($"Non-SuperAdmin user tried to fetch teams with companyId: {companyId}");
+                    return Forbid("You are not allowed to specify companyId.");
+                }
+
                 // Take companyId from token
                 var companyIdClaim = User.FindFirst("companyid")?.Value;
                 if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out resolvedCompanyId))
@@ -1201,6 +1385,7 @@ namespace HRMS_API.Controllers.Masters
         }
 
 
+
         /// <summary>
         /// Add a new Team (SuperAdmin only)
         /// </summary>
@@ -1212,9 +1397,9 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> AddTeam(
-     [FromQuery] string teamName,
-     [FromQuery] Guid? companyId, // optional input for SuperAdmin
-     CancellationToken ct)
+         [FromQuery] string teamName,
+         [FromQuery] Guid? companyId, // optional input for non-SuperAdmin
+         CancellationToken ct)
         {
             AppLogger.Info($"Adding new Team: {teamName}");
 
@@ -1234,12 +1419,13 @@ namespace HRMS_API.Controllers.Masters
 
             Guid resolvedCompanyId;
 
-            if (companyId.HasValue && companyId.Value != Guid.Empty)
+            if (isSuperAdmin)
             {
-                if (!isSuperAdmin)
+               
+                if (!companyId.HasValue || companyId == Guid.Empty)
                 {
-                    AppLogger.Warn($"Non-SuperAdmin user tried to pass companyId in query: {companyId}");
-                    return Forbid("You are not allowed to specify companyId.");
+                    AppLogger.Warn("SuperAdmin request missing companyId.");
+                    return BadRequest("SuperAdmin must provide a valid companyId.");
                 }
 
                 resolvedCompanyId = companyId.Value;
@@ -1247,6 +1433,13 @@ namespace HRMS_API.Controllers.Masters
             }
             else
             {
+                // Non-SuperAdmin users cannot specify companyId
+                if (companyId.HasValue && companyId.Value != Guid.Empty)
+                {
+                    AppLogger.Warn($"Non-SuperAdmin user tried to pass companyId: {companyId}");
+                    return Forbid("You are not allowed to specify companyId.");
+                }
+
                 // Take companyId from token
                 var companyIdClaim = User.FindFirst("companyid")?.Value;
                 if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out resolvedCompanyId))
@@ -1284,18 +1477,31 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
-                throw new SecurityException("You do not have permission.");
+            // Check SuperAdmin role
+            var roleClaim = User.FindFirst("role")?.Value ??
+                            User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
+            bool isSuperAdmin = string.Equals(roleClaim, "Super Admin", StringComparison.OrdinalIgnoreCase);
 
-            var companyIdClaim = User.FindFirst("companyid")?.Value;
-            if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
-                return Unauthorized("Invalid or missing Company ID in token.");
+            Guid? companyId = null;
 
-            var result = await _masterService.UpdateTeamAsync(companyId, id, teamName, userId, ct);
+            if (!isSuperAdmin)
+            {
+                if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                    throw new SecurityException("You do not have permission.");
+
+                var companyIdClaim = User.FindFirst("companyid")?.Value;
+                if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid parsedCompanyId))
+                    return Unauthorized("Invalid or missing Company ID in token.");
+
+                companyId = parsedCompanyId;
+            }
+
+            var result = await _masterService.UpdateTeamAsync(id, teamName, userId, companyId, isSuperAdmin, ct);
+
             if (!result)
                 return NotFound();
 
-            AppLogger.Info($"Team Id={id} updated successfully by UserId={userId}.");
+            AppLogger.Info($"Team Id={id} updated successfully by UserId={userId} (SuperAdmin={isSuperAdmin}).");
             return Ok("Team updated successfully.");
         }
 
@@ -1318,18 +1524,31 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
-                throw new SecurityException("You do not have permission.");
+            // Check SuperAdmin role
+            var roleClaim = User.FindFirst("role")?.Value ??
+                            User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
+            bool isSuperAdmin = string.Equals(roleClaim, "Super Admin", StringComparison.OrdinalIgnoreCase);
 
-            var companyIdClaim = User.FindFirst("companyid")?.Value;
-            if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
-                return Unauthorized("Invalid or missing Company ID in token.");
+            Guid? companyId = null;
 
-            var deleted = await _masterService.DeleteTeamAsync(companyId, id, userId, ct);
+            if (!isSuperAdmin)
+            {
+                if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                    throw new SecurityException("You do not have permission.");
+
+                var companyIdClaim = User.FindFirst("companyid")?.Value;
+                if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid parsedCompanyId))
+                    return Unauthorized("Invalid or missing Company ID in token.");
+
+                companyId = parsedCompanyId;
+            }
+
+            var deleted = await _masterService.DeleteTeamAsync(id, userId, companyId, isSuperAdmin, ct);
+
             if (!deleted)
                 return NotFound();
 
-            AppLogger.Info($"Team Id={id} deleted successfully by UserId={userId}.");
+            AppLogger.Info($"Team Id={id} deleted successfully by UserId={userId} (SuperAdmin={isSuperAdmin}).");
             return NoContent();
         }
 
@@ -1341,14 +1560,14 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetShiftList(
-    CancellationToken ct,
-    [FromQuery] int? shiftId = null,
-    [FromQuery] string? Name = null,
-    [FromQuery] bool? isActive = null,
-    [FromQuery] string? sortOrder = null, // asc/desc, nullable
-    [FromQuery] int? pageNo = null,
-    [FromQuery] int? pageSize = null,
-    [FromQuery] Guid? companyId = null) // optional for SuperAdmin
+          CancellationToken ct,
+          [FromQuery] int? shiftId = null,
+          [FromQuery] string? Name = null,
+          [FromQuery] bool? isActive = null,
+          [FromQuery] string? sortOrder = null, // asc/desc, nullable
+          [FromQuery] int? pageNo = null,
+          [FromQuery] int? pageSize = null,
+          [FromQuery] Guid? companyId = null) // mandatory for SuperAdmin
         {
             if (shiftId.HasValue && shiftId <= 0)
                 return BadRequest("shiftId must be greater than zero.");
@@ -1363,12 +1582,13 @@ namespace HRMS_API.Controllers.Masters
 
             Guid resolvedCompanyId;
 
-            if (companyId.HasValue && companyId.Value != Guid.Empty)
+            if (isSuperAdmin)
             {
-                if (!isSuperAdmin)
+               
+                if (!companyId.HasValue || companyId == Guid.Empty)
                 {
-                    AppLogger.Warn($"Non-SuperAdmin user tried to pass companyId in query: {companyId}");
-                    return Forbid("You are not allowed to specify companyId.");
+                    AppLogger.Warn("SuperAdmin request missing companyId.");
+                    return BadRequest("SuperAdmin must provide a valid companyId.");
                 }
 
                 resolvedCompanyId = companyId.Value;
@@ -1376,6 +1596,13 @@ namespace HRMS_API.Controllers.Masters
             }
             else
             {
+                // Non-SuperAdmin cannot pass companyId
+                if (companyId.HasValue && companyId != Guid.Empty)
+                {
+                    AppLogger.Warn($"Non-SuperAdmin user tried to pass companyId in query: {companyId}");
+                    return Forbid("You are not allowed to specify companyId.");
+                }
+
                 // Take companyId from token/user context
                 resolvedCompanyId = _user.CompanyId();
                 if (resolvedCompanyId == Guid.Empty)
@@ -1407,7 +1634,6 @@ namespace HRMS_API.Controllers.Masters
 
 
 
-
         /// <summary>
         /// Create a new shift
         /// </summary>
@@ -1415,7 +1641,7 @@ namespace HRMS_API.Controllers.Masters
         [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         public async Task<IActionResult> CreateShiftAsync(
      [FromBody] ShiftInDto dto,
-     [FromQuery] Guid? companyId, // optional input for SuperAdmin
+     [FromQuery] Guid? companyId, // mandatory for SuperAdmin
      CancellationToken ct)
         {
             if (dto == null)
@@ -1431,12 +1657,13 @@ namespace HRMS_API.Controllers.Masters
 
             Guid resolvedCompanyId;
 
-            if (companyId.HasValue && companyId.Value != Guid.Empty)
+            if (isSuperAdmin)
             {
-                if (!isSuperAdmin)
+               
+                if (!companyId.HasValue || companyId == Guid.Empty)
                 {
-                    AppLogger.Warn($"Non-SuperAdmin user tried to pass companyId in query: {companyId}");
-                    return Forbid("You are not allowed to specify companyId.");
+                    AppLogger.Warn("SuperAdmin request missing companyId.");
+                    return BadRequest("SuperAdmin must provide a valid companyId.");
                 }
 
                 resolvedCompanyId = companyId.Value;
@@ -1444,6 +1671,13 @@ namespace HRMS_API.Controllers.Masters
             }
             else
             {
+                // Non-SuperAdmin users cannot pass companyId
+                if (companyId.HasValue && companyId != Guid.Empty)
+                {
+                    AppLogger.Warn($"Non-SuperAdmin user tried to pass companyId in query: {companyId}");
+                    return Forbid("You are not allowed to specify companyId.");
+                }
+
                 // Take companyId from token/user context
                 resolvedCompanyId = _user.CompanyId();
                 if (resolvedCompanyId == Guid.Empty)
@@ -1468,6 +1702,7 @@ namespace HRMS_API.Controllers.Masters
                 createdShift
             );
         }
+
 
 
 
