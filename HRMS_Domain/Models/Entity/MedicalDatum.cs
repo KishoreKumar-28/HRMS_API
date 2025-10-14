@@ -15,9 +15,9 @@ public partial class MedicalDatum
 
     public string? EyePowerLeft { get; set; }
 
-    public decimal? Height { get; set; }
+    public string? Height { get; set; }
 
-    public decimal? Weight { get; set; }
+    public string? Weight { get; set; }
 
     public string? Hospitalization { get; set; }
 

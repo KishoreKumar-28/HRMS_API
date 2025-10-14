@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,7 +12,6 @@ public partial class HRMSDbContext : DbContext
     {
     }
 
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
@@ -667,6 +665,11 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.ApprovedByNavigation).WithMany(p => p.CandidateScreeningApprovedByNavigations)
                 .HasForeignKey(d => d.ApprovedBy)
                 .HasConstraintName("fk_candidate_approvedby");
+
+            entity.HasOne(d => d.Branch).WithMany(p => p.CandidateScreenings)
+                .HasForeignKey(d => d.BranchId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_candidate_branch");
 
             entity.HasOne(d => d.Company).WithMany(p => p.CandidateScreenings)
                 .HasForeignKey(d => d.CompanyId)
@@ -1530,6 +1533,11 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_events_branchid");
 
+            entity.HasOne(d => d.Company).WithMany(p => p.Events)
+                .HasForeignKey(d => d.CompanyId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_reimbursement_company");
+
             entity.HasOne(d => d.User).WithMany(p => p.Events)
                 .HasForeignKey(d => d.UserId)
                 .OnDelete(DeleteBehavior.Cascade)
@@ -1673,8 +1681,6 @@ public partial class HRMSDbContext : DbContext
             entity.ToTable("GoalKRA");
 
             entity.Property(e => e.Kraid).HasColumnName("KRAId");
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
-            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.KraTitle).HasMaxLength(255);
             entity.Property(e => e.WeightagePercent).HasPrecision(5, 2);
@@ -2132,11 +2138,11 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.MedicalId).UseIdentityAlwaysColumn();
             entity.Property(e => e.BloodGroup).HasMaxLength(20);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.EyePowerLeft).HasMaxLength(50);
-            entity.Property(e => e.EyePowerRight).HasMaxLength(50);
-            entity.Property(e => e.Height).HasPrecision(4, 1);
+            entity.Property(e => e.EyePowerLeft).HasMaxLength(6);
+            entity.Property(e => e.EyePowerRight).HasMaxLength(6);
+            entity.Property(e => e.Height).HasMaxLength(6);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.Weight).HasPrecision(5, 1);
+            entity.Property(e => e.Weight).HasMaxLength(6);
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.MedicalDatumCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
@@ -2338,6 +2344,11 @@ public partial class HRMSDbContext : DbContext
                 .HasMaxLength(50)
                 .HasColumnName("MRFNumber");
             entity.Property(e => e.PositionName).HasMaxLength(200);
+
+            entity.HasOne(d => d.Branch).WithMany(p => p.Mrfmasters)
+                .HasForeignKey(d => d.BranchId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_mrf_branch");
 
             entity.HasOne(d => d.Company).WithMany(p => p.Mrfmasters)
                 .HasForeignKey(d => d.CompanyId)
@@ -2656,7 +2667,10 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasKey(e => e.GoalId).HasName("QuarterlyGoals_pkey");
 
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.GoalTitle).HasMaxLength(255);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.Qid).HasColumnName("QId");
@@ -2681,7 +2695,10 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasKey(e => e.ReviewId).HasName("QuarterlyReviews_pkey");
 
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.Qid).HasColumnName("QId");
             entity.Property(e => e.ReviewTitle).HasMaxLength(255);
@@ -3254,7 +3271,6 @@ public partial class HRMSDbContext : DbContext
         });
         modelBuilder.HasSequence("Reason_ReasonId_seq");
         modelBuilder.HasSequence("reimbursement_approval_id_seq");
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         OnModelCreatingPartial(modelBuilder);
     }

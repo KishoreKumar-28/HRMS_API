@@ -2,6 +2,7 @@
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.QuarterlyGoalsReview;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Pagination;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository;
@@ -116,6 +117,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                         GoalId = k.GoalId,
                         UserId = k.UserId,
                         StatusId = k.StatusId,
+                        StatusName = k.Status.StatusAction,
                         KraTitle = k.KraTitle,
                         WeightagePercent = k.WeightagePercent,
                         KpiDescription = k.KpiDescription,
@@ -148,6 +150,42 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
             return (goalDtos, reviewDtos);
         }
+
+        #region master which is list all the quarters q1 to q4 master's of that cycle of that year
+
+        // master which is list all the quarters q1 to q4 master's of that cycle of that year
+
+        public async Task<(IEnumerable<QuarterlyGoalGetDto> Goals, IEnumerable<QuarterlyReviewGetDto> Reviews)>
+    GetManagerQuarterGoalsAndReviewsAsync(int managerId, CancellationToken cancellationToken = default)
+        {
+            var (goals, reviews, companyName) = await _repo.GetManagerQuarterGoalsAndReviewsAsync(managerId, cancellationToken);
+
+            // Map Goals (Q1–Q4)
+            var goalDtos = goals.Select(g => new QuarterlyGoalGetDto
+            {
+                GoalId = g.GoalId,
+                GoalTitle = g.GoalTitle,
+                QuarterTitle = g.QidNavigation?.Title,
+                YearRange = g.YearRange,
+                CompanyId = g.QidNavigation?.CompanyId.ToString(),
+                CompanyName = companyName,                
+            }).ToList();
+
+            // Map Reviews (Q1–Q4)
+            var reviewDtos = reviews.Select(r => new QuarterlyReviewGetDto
+            {
+                ReviewId = r.ReviewId,
+                ReviewTitle = r.ReviewTitle,
+                QuarterTitle = r.QidNavigation?.Title,
+                YearRange = r.YearRange,
+                CompanyId = r.QidNavigation?.CompanyId.ToString(),
+                CompanyName = companyName,                
+            }).ToList();
+
+            return (goalDtos, reviewDtos);
+        }
+
+        #endregion
 
         public async Task AddGoalKraAsync(GoalKraDto dto, int userId, CancellationToken ct = default)
         {
@@ -247,6 +285,90 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 ct);
 
         }
+
+        // list all the users goals kra list to Reporting Manager
+
+        public async Task<PagedResult<ManagerGoalKraGetDto>> GetManagerGoalAndKrasAsync(
+    int managerId,
+    int goalId,
+    string? search,
+    int pageNumber,
+    int pageSize,
+    CancellationToken ct = default)
+        {
+            var (goals, employees, kras, companyName, companyId) = await _repo.GetManagerGoalAndKrasAsync(managerId, goalId, search, pageNumber, pageSize, ct);
+
+            var goal = goals.FirstOrDefault();
+            if (goal == null)
+                return new PagedResult<ManagerGoalKraGetDto>
+                {
+                    Items = Enumerable.Empty<ManagerGoalKraGetDto>(),
+                    TotalCount = 0,
+                    PageNo = pageNumber,
+                    PageSize = pageSize
+                };
+
+            // Only employees who actually submitted KRAs
+            var submittedUserIds = kras.Select(k => k.UserId).Distinct().ToList();
+            var filteredEmployees = employees.Where(e => submittedUserIds.Contains(e.UserId)).ToList();
+
+            var result = filteredEmployees.Select(emp =>
+            {
+                var empKras = kras.Where(k => k.UserId == emp.UserId).ToList();
+
+                string status;
+                if (empKras.All(k => k.Status.StatusAction == "Completed"))
+                    status = "Completed";
+                else if (empKras.Any(k => k.Status.StatusAction == "Rejected by Manager"))
+                    status = "Rejected";
+                else
+                    status = "Pending";
+
+                return new ManagerGoalKraGetDto
+                {
+                    EmployeeId = emp.UserId,
+                    EmployeeName = emp.UserName,
+                    Department = emp.Department?.DepartmentName,
+                    Designation = emp.Designation?.DesignationName,
+                    CompanyId = companyId,
+                    GoalId = goal.GoalId,
+                    GoalTitle = goal.GoalTitle,
+                    QuarterTitle = goal.QidNavigation?.Title,
+                    YearRange = goal.YearRange,
+                    CompanyName = companyName,
+                    StatusText = status,
+                    Kras = empKras.Select(k => new GoalKraGetDto
+                    {
+                        Kraid = k.Kraid,
+                        GoalId = k.GoalId,
+                        UserId = k.UserId,
+                        KraTitle = k.KraTitle,
+                        WeightagePercent = k.WeightagePercent,
+                        KpiDescription = k.KpiDescription,
+                        MeasurementCriteria = k.MeasurementCriteria,
+                        Remarks = k.Remarks,
+                        StatusId = k.StatusId,
+                        StatusName = k.Status?.StatusAction,
+                        StartDate = k.StartDate,
+                        EndDate = k.EndDate,
+                        CreatedAt = k.CreatedAt,
+                        EditedAt = k.EditedAt,
+                        CreatedByUserName = k.CreatedByNavigation?.UserName,
+                        EditedByUserName = k.EditedByNavigation?.UserName
+                    }).ToList()
+                };
+            }).ToList();
+
+            return new PagedResult<ManagerGoalKraGetDto>
+            {
+                Items = result,
+                TotalCount = employees.Count(),
+                PageNo = pageNumber,
+                PageSize = pageSize
+            };
+        }
+
+
 
     }
 }
