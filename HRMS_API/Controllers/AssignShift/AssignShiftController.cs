@@ -39,8 +39,8 @@ namespace HRMS_API.Controllers.AssignShiftController
             if (currentUserId <= 0)
                 return Unauthorized("Invalid user.");
 
-            dto.FromDate = dto.FromDate.ToUniversalTime().Date;
-            dto.ToDate = dto.ToDate.ToUniversalTime().Date;
+            dto.FromDate = dto.FromDate;
+            dto.ToDate = dto.ToDate;
 
             if (dto.FromDate > dto.ToDate)
                 return BadRequest("FromDate must be earlier than or equal to ToDate.");
@@ -74,8 +74,8 @@ namespace HRMS_API.Controllers.AssignShiftController
             if (dto == null || dto.UserIds == null || !dto.UserIds.Any() || dto.ShiftId <= 0)
                 return BadRequest("Invalid input.");
 
-            dto.FromDate = dto.FromDate.ToUniversalTime().Date;
-            dto.ToDate = dto.ToDate.ToUniversalTime().Date;
+            dto.FromDate = dto.FromDate;
+            dto.ToDate = dto.ToDate;
 
             if (dto.FromDate > dto.ToDate)
                 return BadRequest("FromDate must be earlier than or equal to ToDate.");
