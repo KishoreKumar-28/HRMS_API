@@ -20,6 +20,6 @@ namespace HRMS_Domain.Models.DTOs.Reimbursement
 
         public string? ApprovalStatus { get; set; }
 
-        public string? FinanceStatus { get; set; }
+        //public string? FinanceStatus { get; set; }
     }
 }

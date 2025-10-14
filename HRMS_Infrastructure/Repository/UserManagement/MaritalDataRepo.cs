@@ -81,12 +81,11 @@ namespace HRMS_Infrastructure.Repository.UserManagement
    
     CancellationToken ct = default)
         {
-            var count = await _hRMSDbContext.MaritalData
+            return await _hRMSDbContext.MaritalData
                 .AsNoTracking()
-                .CountAsync(m => m.UserId == userId &&
+                .AnyAsync(m => m.UserId == userId &&
                                  m.IsActive==true, ct);
 
-            return count > 1; 
         }
 
 

@@ -116,8 +116,8 @@ namespace HRMS_UnitTests.Application.UserManagement
                 BloodGroup = bloodGroup,
                 EyePowerRight = eyeRight.ToString(),
                 EyePowerLeft = eyeLeft.ToString(),
-                Height = height,
-                Weight = weight,
+                Height = height.ToString(),
+                Weight = weight.ToString(),
                 Hospitalization = hospitalization,
                 History = history
             };

@@ -179,7 +179,8 @@ namespace HRMS_Application.Services.UserManagement
                 Category = dto.Category,
                 SubCategory = dto.SubCategory,
                 Status = dto.Status,
-                MembershipFrom = dto.MembershipFrom,
+                MembershipFrom = dto.MembershipFrom.HasValue ? DateTime.SpecifyKind(dto.MembershipFrom.Value, DateTimeKind.Utc) : null,
+                
                 MembershipTenureYears = dto.MembershipTenureYears,
                 MembershipTenureMonths = dto.MembershipTenureMonths,
                 Notes = dto.Notes,
@@ -195,7 +196,7 @@ namespace HRMS_Application.Services.UserManagement
                 TableConstants.Membership,
                 entity.MembershipId.ToString(),
                 null,
-                JsonSerializer.Serialize(dto),
+                JsonSerializer.Serialize(ToAuditObject(entity)),
                 "Created new membership",
                 (int)dto.CreatedBy,
                 ct);
@@ -286,7 +287,7 @@ namespace HRMS_Application.Services.UserManagement
             entity.Category = dto.Category;
             entity.SubCategory = dto.SubCategory;
             entity.Status = dto.Status;
-            entity.MembershipFrom = dto.MembershipFrom;
+            entity.MembershipFrom = dto.MembershipFrom.HasValue ? DateTime.SpecifyKind(dto.MembershipFrom.Value, DateTimeKind.Utc) : null;
             entity.MembershipTenureYears = dto.MembershipTenureYears;
             entity.MembershipTenureMonths = dto.MembershipTenureMonths;
             entity.Notes = dto.Notes;
@@ -299,7 +300,7 @@ namespace HRMS_Application.Services.UserManagement
                 TableConstants.Membership,
                 entity.MembershipId.ToString(),
                 oldValue,
-                JsonSerializer.Serialize(dto),
+                JsonSerializer.Serialize(ToAuditObject(entity)),
                 "Updated membership",
                 (int)dto.EditedBy,
                 ct);
@@ -346,7 +347,7 @@ namespace HRMS_Application.Services.UserManagement
             var entity = await _membership.GetByIdAsync(membershipId, ct)
                          ?? throw new KeyNotFoundException($"Membership {membershipId} not found.");
 
-            var oldValue = JsonSerializer.Serialize(entity);
+            var oldValue = JsonSerializer.Serialize(ToAuditObject(entity));
 
             entity.IsActive = false;
             entity.EditedBy = deletedBy;
@@ -358,7 +359,7 @@ namespace HRMS_Application.Services.UserManagement
                 TableConstants.Membership,
                 entity.MembershipId.ToString(),
                 oldValue,
-                JsonSerializer.Serialize(entity),
+                JsonSerializer.Serialize(ToAuditObject(entity)),
                 "Soft deleted membership",
                 deletedBy,
                 ct);
