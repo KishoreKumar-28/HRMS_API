@@ -84,3 +84,10 @@ public class GetAssignShiftsRequestDto
     public int PageNumber { get; set; } = 1;
     public int PageSize { get; set; } = 10;
 }
+public class ReportingUserDto
+{
+    public int UserId { get; set; }
+    public string EmployeeCode { get; set; }
+    public string UserName { get; set; }
+    public string Email { get; set; }
+}

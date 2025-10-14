@@ -96,10 +96,6 @@ namespace HRMS_Infrastructure.Repository.AssignShiftRepository
             return (data, totalCount);
         }
 
-
-
-
-
         public async Task DeleteAssignShift(AssignShift entity, CancellationToken cancellationToken = default)
         {
             entity.IsActive = false;
