@@ -85,10 +85,10 @@ namespace HRMS_API.Controllers.Reimbursement
 
             var currentStatusId = await _service.GetCurrentStatusIdAsync(id, cancellationToken);
 
-            var statusPendingManager = await _service.GetStatusIdByNameAsync("PendingDeptHead", cancellationToken);
-            var statusPendingHR = await _service.GetStatusIdByNameAsync("PendingHR", cancellationToken);
-            var statusPendingFinance = await _service.GetStatusIdByNameAsync("PendingFinance", cancellationToken);
-            var statusClosed = await _service.GetStatusIdByNameAsync("Closed", cancellationToken);
+            var statusPendingManager = await _service.GetStatusIdByNameAsync("Pending Dept Head", cancellationToken);
+            var statusPendingHR = await _service.GetStatusIdByNameAsync("Pending HR", cancellationToken);
+            var statusPendingFinance = await _service.GetStatusIdByNameAsync("Pending Finance", cancellationToken);
+            var statusClosed = await _service.GetStatusIdByNameAsync("Approved", cancellationToken);
 
             var hasManagerPermission = await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsManager, cancellationToken);
             var hasHRPermission = await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsHR, cancellationToken);
