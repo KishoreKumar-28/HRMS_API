@@ -32,7 +32,7 @@ namespace HRMS_Application.Services.Auth
             if (_user.Roles.Contains("Super Admin"))
                 return;
 
-            if (await _user.HasPermissionAsync(currentUserId, _options.UserManagement.ViewUsers))
+            if (await _user.HasPermissionAsync(currentUserId, _options.UserManagement.ViewOwn))
             {
                 if (action.Equals("Approve", StringComparison.OrdinalIgnoreCase)
                     && targetUserId == currentUserId)
@@ -49,7 +49,7 @@ namespace HRMS_Application.Services.Auth
                 return;
             }
 
-            if (await _user.HasPermissionAsync(currentUserId, _options.UserManagement.ManageUsers))
+            if (await _user.HasPermissionAsync(currentUserId, _options.UserManagement.ManageHr))
                 return;
 
             throw new ForbiddenException(
@@ -64,7 +64,7 @@ namespace HRMS_Application.Services.Auth
             if (_user.Roles.Contains("Super Admin"))
                 return;
 
-            if (await _user.HasPermissionAsync(currentUserId, _options.UserManagement.ManageUsers))
+            if (await _user.HasPermissionAsync(currentUserId, _options.UserManagement.ManageHr))
                 return;
 
             throw new ForbiddenException(

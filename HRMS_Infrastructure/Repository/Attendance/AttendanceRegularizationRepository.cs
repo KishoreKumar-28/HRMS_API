@@ -171,7 +171,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 d,
                 null,
                 policy.Policy.MinWorkingHours,
-                "NO_RECORD"
+                AttendanceConstants.Absent
             ));
 
             result.AddRange(missingDtos);

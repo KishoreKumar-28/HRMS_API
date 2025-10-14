@@ -100,6 +100,8 @@ namespace HRMS_UnitTests.API.Attendance
                 Page: 1,
                 PageSize: 10,
                 UserId: 4,
+                DepartmentId: null,
+                DivisionId: null,
                 FromDate: from,
                 ToDate: to,
                 EmployeeCode: null,
@@ -116,6 +118,8 @@ namespace HRMS_UnitTests.API.Attendance
             // ---------- STEP 2: Summary ----------
             var summaryReq = new AttendanceSummaryRequestDto(
                 UserId: 4,
+                DepartmentId: null,
+                DivisionId: null,
                 Year: DateTime.UtcNow.Year,
                 Month: DateTime.UtcNow.Month,
                 FromDate: null,
@@ -126,8 +130,8 @@ namespace HRMS_UnitTests.API.Attendance
 
             var summary = await _attendanceService.GetSummaryAsync(summaryReq, _me, ct, canViewAll: true, canViewOwn: false);
             summary.Should().NotBeNull();
-            summary.Should().NotBeEmpty();
-            await LogResult("AttendanceSummary", true, new { Count = summary.Count });
+            summary.Items.Should().NotBeEmpty();
+            await LogResult("AttendanceSummary", true, new { Count = summary.TotalCount });
 
             // ---------- STEP 3: Calendar ----------
             var calendar = await _attendanceService.GetCalendarAsync(

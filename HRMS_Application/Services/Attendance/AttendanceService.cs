@@ -1,6 +1,8 @@
 ﻿using HRMS_Application.Interfaces.Attendance;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Attendance;
+using HRMS_Domain.Models.DTOs.Auth;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.Attendance;
@@ -33,10 +35,8 @@ namespace HRMS_Application.Services.Attendance
             var qry = await _repo.QueryDailyAttendanceAsync(ct);
             int currentUserId = me.UserIdInt();
 
-            // ✅ Permission-based filtering
             if (canViewAll)
             {
-                // HR can see all employees under their company and branch
                 qry = qry.Where(a => a.User.CompanyId == me.CompanyId() && a.User.BranchId == me.BranchId());
             }
             else if (canViewOwn)
@@ -48,8 +48,22 @@ namespace HRMS_Application.Services.Attendance
                 throw new UnauthorizedAccessException("You do not have permission to view attendance.");
             }
 
-            // ✅ Only apply userId filter if explicitly provided
-            int? userId = req.UserId;
+            var users = await _repo.GetUsersByCompanyBranchAsync(
+                me.CompanyId(),
+                (short)me.BranchId(),
+                ct,
+                userId: req.UserId,
+                departmentId: req.DepartmentId,
+                divisionId: req.DivisionId,
+                employeeCode: req.EmployeeCode,
+                searchText: req.SearchText);
+
+            if (!users.Any())
+                return new PagedResult<AttendanceListItemDto>(req.Page, req.PageSize, 0, new List<AttendanceListItemDto>());
+
+            var userIds = users.Select(u => u.UserId).ToList();
+
+            qry = qry.Where(a => userIds.Contains(a.UserId));
 
             if (req.FromDate == null || req.ToDate == null)
             {
@@ -63,26 +77,23 @@ namespace HRMS_Application.Services.Attendance
 
             var todayDate = DateOnly.FromDateTime(DateTime.UtcNow);
             var effectiveTo = req.ToDate.Value >= todayDate ? todayDate.AddDays(-1) : req.ToDate.Value;
+            qry = qry.Where(a => a.AttendanceDate >= req.FromDate.Value && a.AttendanceDate <= effectiveTo);
+
+            var records = await qry
+                .Include(a => a.User)
+                .Include(a => a.AttendanceStatus)
+                .ToListAsync(ct);
 
             var days = new List<AttendanceListItemDto>();
 
-            if (canViewAll && !userId.HasValue)
+            foreach (var user in users)
             {
-                var userIds = await qry.Select(a => a.UserId).Distinct().ToListAsync(ct);
-
-                foreach (var uid in userIds)
-                {
-                    await BuildAttendanceForUserAsync(uid, req, effectiveTo, ct, days);
-                }
-            }
-            else
-            {
-                await BuildAttendanceForUserAsync(userId ?? currentUserId, req, effectiveTo, ct, days);
+                await BuildAttendanceForUserAsync(user.UserId, req, effectiveTo, ct, days);
             }
 
-            var page = req.Page <= 0 ? 1 : req.Page;
-            var pageSize = req.PageSize <= 0 ? 25 : req.PageSize;
-            var total = days.Count;
+            int page = req.Page <= 0 ? 1 : req.Page;
+            int pageSize = req.PageSize <= 0 ? 25 : req.PageSize;
+            int total = days.Count;
 
             var paged = days
                 .OrderBy(x => x.EmployeeCode)
@@ -119,7 +130,16 @@ namespace HRMS_Application.Services.Attendance
                 string regStatus = "N/A";
                 string leaveApproved = "N/A";
 
-                if (att != null)
+                if (holiday != null)
+                    status = AttendanceConstants.Holiday;
+                else if (shift?.Shift.ShiftCode == AttendanceConstants.WeekOffCode)
+                    status = AttendanceConstants.WeekOff;
+                else if (leave != null)
+                {
+                    status = AttendanceConstants.Leave;
+                    leaveApproved = LeaveStatusConstants.ToDisplayText(leave.LeaveStatus);
+                }
+                else if (att != null && att.AttendanceRegularizations.Count > 0)
                 {
                     status = att.AttendanceStatus.StatusCode;
                     regStatus = att.AttendanceRegularizations
@@ -127,15 +147,6 @@ namespace HRMS_Application.Services.Attendance
                         .Select(r => r.Status.StatusCode)
                         .FirstOrDefault() ?? "N/A";
                 }
-                else if (leave != null)
-                {
-                    status = AttendanceConstants.Leave;
-                    leaveApproved = LeaveStatusConstants.ToDisplayText(leave.LeaveStatus);
-                }
-                else if (holiday != null)
-                    status = AttendanceConstants.Holiday;
-                else if (shift?.Shift.ShiftCode == AttendanceConstants.WeekOffCode)
-                    status = AttendanceConstants.WeekOff;
                 else
                     status = AttendanceConstants.Absent;
 
@@ -149,6 +160,8 @@ namespace HRMS_Application.Services.Attendance
                     employeeName,
                     employeeCode,
                     shift?.Shift?.ShiftName ?? "General Shift",
+                    userBasic?.Department ?? "N/A",
+                    userBasic?.Division ?? "N/A",
                     att?.CheckInTime,
                     att?.CheckOutTime,
                     att?.WorkingHours ?? 0,
@@ -161,7 +174,7 @@ namespace HRMS_Application.Services.Attendance
         }
 
         #region Attendance Summary
-        public async Task<List<AttendanceSummaryDto>> GetSummaryAsync(
+        public async Task<PagedResult<AttendanceSummaryDto>> GetSummaryAsync(
             AttendanceSummaryRequestDto req,
             CurrentUserAccessor me,
             CancellationToken ct,
@@ -206,20 +219,30 @@ namespace HRMS_Application.Services.Attendance
                 .Include(a => a.AttendanceStatus)
                 .ToListAsync(ct);
 
-            var summaries = new List<AttendanceSummaryDto>();
-            var users = grouped.GroupBy(x => new { x.UserId, x.User.UserName, x.User.EmployeeCode });
+            var users = await _repo.GetUsersByCompanyBranchAsync(
+                me.CompanyId(),
+                (short)me.BranchId(),
+                ct,
+                userId: req.UserId,
+                departmentId: req.DepartmentId,
+                divisionId: req.DivisionId,
+                employeeCode: req.EmployeeCode,
+                searchText: req.SearchText);
 
-            foreach (var userGroup in users)
+            var groupedByUser = grouped.GroupBy(x => x.UserId).ToDictionary(g => g.Key, g => g.ToList());
+
+            var summaries = new List<AttendanceSummaryDto>();
+
+            foreach (var user in users)
             {
-                int userId = userGroup.Key.UserId;
+                int userId = user.UserId;
+                var attendances = groupedByUser.ContainsKey(userId) ? groupedByUser[userId] : new List<DailyAttendance>();
 
                 var shifts = await _repo.GetAssignedShiftsAsync(userId, start, effectiveEnd, ct);
                 var holidays = await _repo.GetHolidaysAsync(userId, start, effectiveEnd, ct);
                 var leaves = await _repo.GetLeavesAsync(userId, start, effectiveEnd, ct);
-                var attendances = userGroup.ToList();
 
-                int totalDays = 0, presentDays = 0, absentDays = 0, leaveDays = 0,
-                    halfDays = 0, holidayDays = 0, weekOffDays = 0;
+                decimal totalDays = 0, presentDays = 0, absentDays = 0, leaveDays = 0, holidayDays = 0, weekOffDays = 0;
 
                 for (var d = start; d <= effectiveEnd; d = d.AddDays(1))
                 {
@@ -230,43 +253,79 @@ namespace HRMS_Application.Services.Attendance
                     var holiday = holidays.FirstOrDefault(h => h.Date == d);
                     var leave = leaves.FirstOrDefault(l => d >= l.FromDate && d <= l.ToDate);
 
-                    if (att != null)
+                    if (holiday != null)
                     {
-                        var status = att.AttendanceStatus.StatusCode;
-                        if (status == AttendanceConstants.Present)
-                            presentDays++;
-                        else if (status == AttendanceConstants.FirstHalf || status == AttendanceConstants.SecondHalf)
-                            halfDays++;
-                        else if (status == AttendanceConstants.Absent)
-                            absentDays++;
+                        holidayDays++;
+                    }
+                    else if (shift != null && shift.Shift.ShiftCode == AttendanceConstants.WeekOffCode)
+                    {
+                        weekOffDays++;
                     }
                     else if (leave != null)
-                        leaveDays++;
-                    else if (holiday != null)
-                        holidayDays++;
-                    else if (shift != null && shift.Shift.ShiftCode == AttendanceConstants.WeekOffCode)
-                        weekOffDays++;
+                    {
+                        bool isSingleDay = leave.FromDate == leave.ToDate;
+                        if (isSingleDay)
+                        {
+                            leaveDays += (leave.FromLeaveDayPart == LeaveDayPartConstants.FirstHalf ||
+                                          leave.FromLeaveDayPart == LeaveDayPartConstants.SecondHalf) ? 0.5m : 1;
+                        }
+                        else
+                        {
+                            if (d == leave.FromDate)
+                                leaveDays += (leave.FromLeaveDayPart == LeaveDayPartConstants.FirstHalf ||
+                                              leave.FromLeaveDayPart == LeaveDayPartConstants.SecondHalf) ? 0.5m : 1;
+                            else if (d == leave.ToDate)
+                                leaveDays += (leave.ToLeaveDayPart == LeaveDayPartConstants.FirstHalf ||
+                                              leave.ToLeaveDayPart == LeaveDayPartConstants.SecondHalf) ? 0.5m : 1;
+                            else
+                                leaveDays += 1;
+                        }
+                    }
+                    else if (att != null)
+                    {
+                        var status = att.AttendanceStatus.StatusCode;
+                        presentDays += status switch
+                        {
+                            AttendanceConstants.Present => 1,
+                            AttendanceConstants.FirstHalf or AttendanceConstants.SecondHalf => 0.5m,
+                            AttendanceConstants.Absent => 0,
+                            _ => 0
+                        };
+                        if (status == AttendanceConstants.Absent)
+                            absentDays += 1;
+                    }
                     else
-                        absentDays++;
+                    {
+                        absentDays += 1;
+                    }
                 }
 
-                var summary = new AttendanceSummaryDto(
+                summaries.Add(new AttendanceSummaryDto(
                     userId,
-                    userGroup.Key.UserName,
-                    userGroup.Key.EmployeeCode ?? "N/A",
+                    user.UserName ?? "N/A",
+                    user.EmployeeCode ?? "N/A",
+                    user.Department ?? "N/A",
+                    user.Division ?? "N/A",
                     totalDays,
                     presentDays,
                     absentDays,
                     leaveDays,
-                    halfDays,
                     holidayDays,
                     weekOffDays
-                );
-
-                summaries.Add(summary);
+                ));
             }
 
-            return summaries.OrderBy(x => x.EmployeeCode).ToList();
+            var orderedSummaries = summaries.OrderBy(x => x.EmployeeCode).ToList();
+            int page = req.Page <= 0 ? 1 : req.Page;
+            int pageSize = req.PageSize <= 0 ? 25 : req.PageSize;
+            int total = orderedSummaries.Count;
+
+            var pagedData = orderedSummaries
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToList();
+
+            return new PagedResult<AttendanceSummaryDto>(page, pageSize, total, pagedData);
         }
         #endregion
 
@@ -292,9 +351,13 @@ namespace HRMS_Application.Services.Attendance
 
                 string status;
 
-                if (att != null)
+                if (holiday != null)
                 {
-                    status = att.AttendanceStatus.StatusCode;
+                    status = AttendanceConstants.Holiday;
+                }
+                else if (shift != null && shift.Shift.ShiftCode == AttendanceConstants.WeekOffCode)
+                {
+                    status = AttendanceConstants.WeekOff;
                 }
                 else if (leave != null)
                 {
@@ -335,14 +398,6 @@ namespace HRMS_Application.Services.Attendance
                         }
                     }
                 }
-                else if (holiday != null)
-                {
-                    status = AttendanceConstants.Holiday;
-                }
-                else if (shift != null && shift.Shift.ShiftCode == AttendanceConstants.WeekOffCode)
-                {
-                    status = AttendanceConstants.WeekOff;
-                }
                 else if (d == DateOnly.FromDateTime(DateTime.UtcNow))
                 {
                     status = AttendanceConstants.Today;
@@ -350,6 +405,10 @@ namespace HRMS_Application.Services.Attendance
                 else if (d > DateOnly.FromDateTime(DateTime.UtcNow))
                 {
                     status = AttendanceConstants.Upcoming;
+                }
+                else if (att != null)
+                {
+                    status = att.AttendanceStatus.StatusCode;
                 }
                 else
                 {
@@ -476,9 +535,13 @@ namespace HRMS_Application.Services.Attendance
 
                 string status;
 
-                if (att != null)
+                if (holiday != null)
                 {
-                    status = att.AttendanceStatus.StatusCode;
+                    status = AttendanceConstants.Holiday;
+                }
+                else if (shift != null && shift.Shift.ShiftCode == AttendanceConstants.WeekOffCode)
+                {
+                    status = AttendanceConstants.WeekOff;
                 }
                 else if (leave != null)
                 {
@@ -519,17 +582,17 @@ namespace HRMS_Application.Services.Attendance
                         }
                     }
                 }
-                else if (holiday != null)
+                else if (d == DateOnly.FromDateTime(DateTime.UtcNow))
                 {
-                    status = AttendanceConstants.Holiday;
-                }
-                else if (shift != null && shift.Shift.ShiftCode == AttendanceConstants.WeekOffCode)
-                {
-                    status = AttendanceConstants.WeekOff;
+                    status = AttendanceConstants.Today;
                 }
                 else if (d > DateOnly.FromDateTime(DateTime.UtcNow))
                 {
                     status = AttendanceConstants.Upcoming;
+                }
+                else if (att != null)
+                {
+                    status = att.AttendanceStatus.StatusCode;
                 }
                 else
                 {

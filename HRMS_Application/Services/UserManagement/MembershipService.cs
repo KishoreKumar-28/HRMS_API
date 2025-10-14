@@ -11,7 +11,9 @@ using HRMS_Infrastructure.Interfaces.StatusRepo;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using HRMS_Infrastructure.Repository.Audit;
 using HRMS_Infrastructure.Repository.UserManagement;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using System.Threading;
 
@@ -63,17 +65,108 @@ namespace HRMS_Application.Services.UserManagement
         public async Task<bool> CreateMembershipAsync(MembershipInDto dto, CancellationToken ct = default)
         {
             dto.IsMember ??= false;
-            if ((bool)!dto.IsMember)
+
+            if (dto.IsMember == false)
             {
-                return true;
+                dto.Name = null;
+                dto.MembershipNo = null;
+                dto.Category = null;
+                dto.SubCategory = null;
+                dto.Status = null;
+                dto.MembershipFrom = null;
+                dto.MembershipTenureYears = null;
+                dto.MembershipTenureMonths = null;
+                dto.Notes = null;
+ 
+                var userMembershipData = await _membership.GetByUserIdAsync((int)dto.UserId, ct);
+
+                if (userMembershipData != null && userMembershipData.Any(d => d.IsActive == true && d.IsMember == false))
+                {
+                    throw new ValidationException("Membership data already exists for this user.");
+                }
+                else if (userMembershipData != null && userMembershipData.Any(d => d.IsActive == true && d.IsMember == true))
+                {
+                    var activeMembershipDataList = userMembershipData
+                        .Where(d => d.IsActive == true && d.IsMember == true)
+                        .ToList();
+
+                    foreach (var activeMembershipData in activeMembershipDataList)
+                    {
+                        var oldSnapshot = JsonSerializer.Serialize(ToAuditObject(activeMembershipData));
+
+                        activeMembershipData.IsActive = false;
+                        activeMembershipData.EditedBy = dto.CreatedBy;
+                        activeMembershipData.EditedAt = DateTime.UtcNow;
+
+                        DetachNavigationProperties(activeMembershipData);
+                        await _membership.UpdateAsync(activeMembershipData, ct);
+
+                        var newSnapshot = JsonSerializer.Serialize(ToAuditObject(activeMembershipData));
+
+                        var auditLogId = await _audit.AddAsync(
+                            nameof(Membership),
+                            activeMembershipData.MembershipId.ToString(),
+                            oldSnapshot,
+                            newSnapshot,
+                            $"Membership license disabled by {dto.CreatedBy}",
+                            (int)dto.CreatedBy,
+                            ct
+                        );
+
+                        activeMembershipData.ReasonId = auditLogId;
+                        DetachNavigationProperties(activeMembershipData);
+                        await _membership.UpdateAsync(activeMembershipData, ct);
+                    }
+                }
             }
-            if (await _membership.IsDuplicateMembershipAsync(dto, ct))
-                throw new InvalidOperationException("Duplicate membership found for this user.");
+            else if (dto.IsMember == true)
+            {
+                var userMembershipData = await _membership.GetByUserIdAsync((int)dto.UserId, ct);
+
+                if (userMembershipData != null && userMembershipData.Any(d => d.IsActive == true && d.IsMember == false))
+                {
+                    var activeMembershipDataList = userMembershipData
+                        .Where(d => d.IsActive == true && d.IsMember == false)
+                        .ToList();
+
+                    foreach (var activeMembershipData in activeMembershipDataList)
+                    {
+                        var oldSnapshot = JsonSerializer.Serialize(ToAuditObject(activeMembershipData));
+
+                        activeMembershipData.IsActive = false;
+                        activeMembershipData.EditedBy = dto.CreatedBy;
+                        activeMembershipData.EditedAt = DateTime.UtcNow;
+
+                        DetachNavigationProperties(activeMembershipData);
+                        await _membership.UpdateAsync(activeMembershipData, ct);
+
+                        var newSnapshot = JsonSerializer.Serialize(ToAuditObject(activeMembershipData));
+
+                        var auditLogId = await _audit.AddAsync(
+                            nameof(Membership),
+                            activeMembershipData.MembershipId.ToString(),
+                            oldSnapshot,
+                            newSnapshot,
+                            $"New membership license added by {dto.CreatedBy}",
+                             (int)dto.CreatedBy,
+                            ct
+                        );
+
+                        activeMembershipData.ReasonId = auditLogId;
+                        DetachNavigationProperties(activeMembershipData);
+                        await _membership.UpdateAsync(activeMembershipData, ct);
+                    }
+                }
+            }
+
+
 
             Guard.NotNull(dto, nameof(dto));
             Guard.Positive((int)dto.UserId, nameof(dto.UserId));
             Guard.Positive((int)dto.CreatedBy, nameof(dto.CreatedBy));
 
+            if (await _membership.IsDuplicateMembershipAsync(dto, ct))
+                throw new InvalidOperationException("Duplicate membership found for this user.");
 
             var pendingStatus = await _statusRepository.GetStatusByAction("Pending", ct);
             dto.StatusId = pendingStatus?.StatusId ?? throw new Exception("Pending status not found in the system.");
@@ -86,7 +179,8 @@ namespace HRMS_Application.Services.UserManagement
                 Category = dto.Category,
                 SubCategory = dto.SubCategory,
                 Status = dto.Status,
-                MembershipFrom = dto.MembershipFrom,
+                MembershipFrom = dto.MembershipFrom.HasValue ? DateTime.SpecifyKind(dto.MembershipFrom.Value, DateTimeKind.Utc) : null,
+                
                 MembershipTenureYears = dto.MembershipTenureYears,
                 MembershipTenureMonths = dto.MembershipTenureMonths,
                 Notes = dto.Notes,
@@ -102,19 +196,25 @@ namespace HRMS_Application.Services.UserManagement
                 TableConstants.Membership,
                 entity.MembershipId.ToString(),
                 null,
-                JsonSerializer.Serialize(dto),
+                JsonSerializer.Serialize(ToAuditObject(entity)),
                 "Created new membership",
                 (int)dto.CreatedBy,
                 ct);
 
             entity.ReasonId = auditId;
+            DetachNavigationProperties(entity);
             await _membership.UpdateAsync(entity, ct);
 
             AppLogger.Info($"MembershipService.CreateMembershipAsync | User={dto.UserId} Membership={entity.MembershipId}");
 
             return true;
         }
-
+        private static void DetachNavigationProperties(Membership entity)
+        {
+            entity.User = null;
+            entity.CreatedByNavigation = null;
+            entity.EditedByNavigation = null;
+        }
         public async Task<bool> UpdateMembershipAsync(MembershipInDto dto, CancellationToken ct = default)
         {
           
@@ -167,29 +267,40 @@ namespace HRMS_Application.Services.UserManagement
                 }
 
                 await _membership.SaveChangesAsync(ct);
-                return true;
+               
             }
-            
+            if (dto.IsMember == false)
+            {
+                dto.Name = null;
+                dto.MembershipNo = null;
+                dto.Category = null;
+                dto.SubCategory = null;
+                dto.Status = null;
+                dto.MembershipFrom = null;
+                dto.MembershipTenureYears = null;
+                dto.MembershipTenureMonths = null;
+                dto.Notes = null;
+            }
 
             entity.Name = dto.Name;
             entity.MembershipNo = dto.MembershipNo;
             entity.Category = dto.Category;
             entity.SubCategory = dto.SubCategory;
             entity.Status = dto.Status;
-            entity.MembershipFrom = dto.MembershipFrom;
+            entity.MembershipFrom = dto.MembershipFrom.HasValue ? DateTime.SpecifyKind(dto.MembershipFrom.Value, DateTimeKind.Utc) : null;
             entity.MembershipTenureYears = dto.MembershipTenureYears;
             entity.MembershipTenureMonths = dto.MembershipTenureMonths;
             entity.Notes = dto.Notes;
             entity.EditedBy = dto.EditedBy;
             entity.EditedAt = DateTime.UtcNow;
-            
+            entity.IsActive = true;
             await _membership.UpdateAsync(entity, ct);
 
             var auditId = await _audit.AddAsync(
                 TableConstants.Membership,
                 entity.MembershipId.ToString(),
                 oldValue,
-                JsonSerializer.Serialize(dto),
+                JsonSerializer.Serialize(ToAuditObject(entity)),
                 "Updated membership",
                 (int)dto.EditedBy,
                 ct);
@@ -236,7 +347,7 @@ namespace HRMS_Application.Services.UserManagement
             var entity = await _membership.GetByIdAsync(membershipId, ct)
                          ?? throw new KeyNotFoundException($"Membership {membershipId} not found.");
 
-            var oldValue = JsonSerializer.Serialize(entity);
+            var oldValue = JsonSerializer.Serialize(ToAuditObject(entity));
 
             entity.IsActive = false;
             entity.EditedBy = deletedBy;
@@ -248,7 +359,7 @@ namespace HRMS_Application.Services.UserManagement
                 TableConstants.Membership,
                 entity.MembershipId.ToString(),
                 oldValue,
-                JsonSerializer.Serialize(entity),
+                JsonSerializer.Serialize(ToAuditObject(entity)),
                 "Soft deleted membership",
                 deletedBy,
                 ct);
@@ -385,6 +496,8 @@ namespace HRMS_Application.Services.UserManagement
             return true;
         }
 
+        
+
         public async Task<List<PendingApprovalDto>> GetPendingMembershipsAsync(CancellationToken ct = default)
         {
             var statusObj = await _statusRepository.GetStatusByAction("Pending", ct);
@@ -407,5 +520,7 @@ namespace HRMS_Application.Services.UserManagement
                 StatusName = l.StatusNavigation?.StatusAction ?? string.Empty
             }).ToList();
         }
+
+        
     }
 }

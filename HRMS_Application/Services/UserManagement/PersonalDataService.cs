@@ -129,7 +129,7 @@ namespace HRMS_Application.Services.UserManagement
                 nameof(PersonalDatum),
                 personalId.ToString(),
                 null,
-                entity,
+                ToAuditObject(entity),
                 "Created new personal data",
                 dto.CreatedBy.Value,
                 ct);
@@ -159,7 +159,9 @@ namespace HRMS_Application.Services.UserManagement
 
             entity.Name = dto.Name;
             entity.ShortName = dto.ShortName;
-            entity.Dob = dto.Dob;
+            entity.Dob = dto.Dob.HasValue
+            ? DateTime.SpecifyKind(dto.Dob.Value, DateTimeKind.Utc)
+            : (DateTime?)null;
             entity.OfficialEmail = dto.OfficialEmail;
             entity.PersonalEmail = dto.PersonalEmail;
             entity.CountryOfBirth = dto.CountryOfBirth;
@@ -176,8 +178,8 @@ namespace HRMS_Application.Services.UserManagement
             var auditId = await _auditRepository.AddAsync(
                 nameof(PersonalDatum),
                 entity.PersonalId.ToString(),
-                oldSnapshot,
-                entity,
+                ToAuditObject(oldSnapshot),
+                ToAuditObject(entity),
                 dto.ReasonToEdit ?? "Updated personal data",
                 dto.EditedBy.Value,
                 ct);
@@ -186,6 +188,37 @@ namespace HRMS_Application.Services.UserManagement
             await _personalDataRepo.UpdateAsync(entity, ct);
 
             return true;
+        }
+        public PersonalDatumInDto ToAuditObject(PersonalDatum entity)
+        {
+            if (entity == null)
+                throw new ArgumentNullException(nameof(entity));
+
+            return new PersonalDatumInDto
+            {
+                PersonalId = entity.PersonalId,
+                UserId = entity.UserId,
+                Name = entity.Name,
+                ShortName = entity.ShortName,
+                Dob = entity.Dob.HasValue
+                    ? DateTime.SpecifyKind(entity.Dob.Value, DateTimeKind.Utc) // Convert to UTC if not already
+                    : null,
+                OfficialEmail = entity.OfficialEmail,
+                PersonalEmail = entity.PersonalEmail,
+                CountryOfBirth = entity.CountryOfBirth,
+                DomicileState = entity.DomicileState,
+                PlaceOfBirth = entity.PlaceOfBirth,
+                HighQualification = entity.HighQualification,
+                IsSpeciallyAbled = entity.IsSpeciallyAbled,
+                Religion = entity.Religion,
+                IsActive = entity.IsActive,
+                CreatedBy = entity.CreatedBy,
+                EditedBy = entity.EditedBy,
+                // Optionally, you can use `ReasonId` to form a more detailed reason text
+                ReasonToEdit = entity.ReasonId.HasValue
+                    ? $"Audit Reason ID: {entity.ReasonId}"
+                    : string.Empty
+            };
         }
 
         public async Task<bool> DeletePersonalDataAsync(int personalId, int deletedBy, string reasonText, CancellationToken ct)
@@ -209,8 +242,8 @@ namespace HRMS_Application.Services.UserManagement
             var auditId = await _auditRepository.AddAsync(
                 nameof(PersonalDatum),
                 entity.PersonalId.ToString(),
-                oldSnapshot,
-                entity,
+                ToAuditObject(oldSnapshot),
+                ToAuditObject(entity),
                 string.IsNullOrWhiteSpace(reasonText) ? "Soft deleted personal data" : reasonText,
                 deletedBy,
                 ct);

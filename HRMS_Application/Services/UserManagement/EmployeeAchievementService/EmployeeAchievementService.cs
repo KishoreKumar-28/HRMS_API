@@ -84,10 +84,6 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
             if (existingAchievement == null)
                 throw new Exception("Existing Achievement not found");
 
-            bool exists = await _repository.EmployeeAchievementExistsAsync(dto.UserId, dto.Achievement, cancellationToken);
-            if (exists)
-                throw new InvalidOperationException($"The achievement '{dto.Achievement}' already exists for this user.");
-
 
             var oldValueJson = JsonSerializer.Serialize(existingAchievement);
 

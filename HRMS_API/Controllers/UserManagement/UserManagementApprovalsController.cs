@@ -56,9 +56,8 @@ namespace HRMS_API.Controllers.Approvals
                 {
                     return Unauthorized("Invalid user information in token.");
                 }
-                //Guid comId = _user.CompanyId();
-                // await _permissionValidator.ValidateUserManagementAdmin(userId, ct);
-                if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
+             
+                if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
                 {
                     await _approvalService.UpdateChecklistStatusAsync(request, userId, ct);
 
@@ -101,7 +100,7 @@ namespace HRMS_API.Controllers.Approvals
                     return Unauthorized("Invalid user information in token.");
                 }
 
-                if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
+                if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
                 {
                     var companyId = _user.CompanyId();
                     var results = await _approvalService.GetAllPendingApprovalsAsync(companyId, searchText, pageNo, pageSize, ct);

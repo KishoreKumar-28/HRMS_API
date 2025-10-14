@@ -6,6 +6,7 @@ using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
+using HRMS_Domain.Utilities.Pagination;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -75,32 +76,32 @@ namespace HRMS_API.Controllers.UserManagement
                 if (dto.UserId <= 0)
                     return BadRequest("Invalid user ID in language data.");
                 if (dto.UserId != userId)
-                    throw new InvalidOperationException("You do not have permission to create language data of users.");
+                    throw new ForbiddenException("You do not have permission to create language data of users.");
 
                 return await CreateLanguageData(dto, userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
             {
                 var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
                 if (targetUser == null)
                     return NotFound($"User {dto.UserId} not found.");
 
                 if (targetUser.CompanyId != loggedCompanyId)
-                    throw new InvalidOperationException("You can only create language data of users for your own company.");
+                    throw new ForbiddenException("You can only create language data of users for your own company.");
 
                 return await CreateLanguageData(dto,userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewUsers, ct))
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
             {
                 var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
                 if (targetUser == null)
                     return NotFound($"User {dto.UserId} not found.");
                 if (targetUser.UserId != userId)
-                    throw new InvalidOperationException("You can only create language data for your own profile.");
+                    throw new ForbiddenException("You can only create language data for your own profile.");
 
                 return await CreateLanguageData(dto, userId, ct);
             }
-            throw new InvalidOperationException("You do not have permission to create language data of users.");
+            throw new ForbiddenException("You do not have permission to create language data of users.");
 
         }
 
@@ -137,11 +138,11 @@ namespace HRMS_API.Controllers.UserManagement
                 if (dto.UserId <= 0)
                     return BadRequest("Invalid user ID in language data.");
                 if (dto.UserId != userId)
-                    throw new InvalidOperationException("You do not have permission to update other user language data of users.");
+                    throw new ForbiddenException("You do not have permission to update other user language data of users.");
                 return await UpdateLanguageData(dto, userId, ct);
             }
 
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
             {
                 var targetData = await _languageDataService.GetLanguageDataListPagedAsync(null,dto.UserId,dto.LanguageDataId,null,null,null,ct);
                 var targetDto = targetData?.Items.FirstOrDefault();
@@ -154,24 +155,24 @@ namespace HRMS_API.Controllers.UserManagement
                     return NotFound($"User {dto.UserId} not found.");
 
                 if (targetDto == null || targetDto.UserId != dto.UserId)
-                    throw new InvalidOperationException("Language data does not belong to the specified user.");
+                    throw new ForbiddenException("Language data does not belong to the specified user.");
 
                 if (targetUser.CompanyId != loggedCompanyId)
-                    throw new InvalidOperationException("You can only update language data of users for your own company.");
+                    throw new ForbiddenException("You can only update language data of users for your own company.");
 
                 return await UpdateLanguageData(dto, userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewUsers, ct))
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
             {
                 var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
                 if (targetUser == null)
                     return NotFound($"User {dto.UserId} not found.");
                 if (targetUser.UserId != userId)
-                    throw new InvalidOperationException("You can only update of your own language profile.");
+                    throw new ForbiddenException("You can only update of your own language profile.");
 
                 return await UpdateLanguageData(dto, userId, ct);
             }
-            throw new InvalidOperationException("You do not have permission to update language data of users.");
+            throw new ForbiddenException("You do not have permission to update language data of users.");
 
         }
 
@@ -212,11 +213,11 @@ namespace HRMS_API.Controllers.UserManagement
                 if (targetDto.UserId <= 0)
                     return BadRequest("Invalid user ID in language data.");
                 if (targetDto.UserId != userId)
-                    throw new InvalidOperationException("Super admin no need to delete other user language data.");
+                    throw new ForbiddenException("Super admin no need to delete other user language data.");
 
                 return await DeleteLanguageDataAsync(languageDataId, userId, reason, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
             {
                 var targetData = await _languageDataService.GetLanguageDataListPagedAsync(null, null, languageDataId, null, null, null, ct);
                 var targetDto = targetData?.Items?.FirstOrDefault();
@@ -230,11 +231,11 @@ namespace HRMS_API.Controllers.UserManagement
                     return NotFound($"User {targetDto.UserId} not found.");
 
                 if (targetUser.CompanyId != loggedCompanyId)
-                    throw new InvalidOperationException("You can only delete language data of users for your own company.");
+                    throw new ForbiddenException("You can only delete language data of users for your own company.");
 
                 return await DeleteLanguageDataAsync(languageDataId, userId, reason, ct);
             }
-            throw new InvalidOperationException("You do not have permission to delete language data of users.");
+            throw new ForbiddenException("You do not have permission to delete language data of users.");
         }
 
         private async Task<IActionResult> DeleteLanguageDataAsync(int languageDataId, int loggedInUserId, string reason, CancellationToken ct)
@@ -287,7 +288,7 @@ namespace HRMS_API.Controllers.UserManagement
                pageSize,
                ct);
             }
-            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageUsers, ct))
+            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageHr, ct))
             {
                 if (languageDataId.HasValue)
                 {
@@ -302,11 +303,11 @@ namespace HRMS_API.Controllers.UserManagement
                         return NotFound($"User not found.");
 
                     if (targetUser.CompanyId != loggedCompanyId)
-                        throw new InvalidOperationException("You can only view language data of users in your own company.");
+                        throw new ForbiddenException("You can only view language data of users in your own company.");
 
                             return await GetLanguageDataListPagedAsync(
                        searchText,
-                       userId,
+                       targetUser.UserId,
                        languageDataId,
                        isActive,
                        pageNo,
@@ -327,17 +328,25 @@ namespace HRMS_API.Controllers.UserManagement
                 ct);
 
                 // Filter backend results (only same-company users)
-                var filtered = result.Items.Where(r => companyUserIds.Contains(r.UserId)).ToList();
+                var filteredItems = result.Items.Where(r => companyUserIds.Contains((int)r.UserId)).ToList();
 
-                if (!filtered.Any())
-                    return NotFound("No language data found for your company users.");
 
-                return Ok(filtered);
+                var filteredResult = new PagedResult<LanguageDataDto>
+                {
+                    Items = (IEnumerable<LanguageDataDto>)filteredItems,
+                    TotalCount = filteredItems.Count,   // You can also keep result.TotalCount if you want original count
+                    PageNo = result.PageNo,
+                    PageSize = result.PageSize
+                };
+
+                return Ok(filteredResult);
 
             }
-            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewUsers, ct))
+            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewOwn, ct))
             {
-                var result = await _languageDataService.GetLanguageDataListPagedAsync(
+                if (userId.HasValue && userId.Value != loguserId)
+                    throw new ForbiddenException("You are only allowed to view your own language data.");
+                return await GetLanguageDataListPagedAsync(
                     searchText,
                     loguserId,
                     languageDataId,
@@ -346,13 +355,8 @@ namespace HRMS_API.Controllers.UserManagement
                     pageSize,
                     ct);
 
-                return result == null || !result.Items.Any()
-                    ? NotFound("No language data found for your account.")
-                    : Ok(result);
             }
-            throw new InvalidOperationException("You do not have permission to view language data of users.");
-
-
+            throw new ForbiddenException("You do not have permission to view language data of users.");
 
         }
 
@@ -405,17 +409,17 @@ namespace HRMS_API.Controllers.UserManagement
                 if (targetUserId <= 0)
                     return BadRequest("Invalid user ID in for approval language data.");
                 if (targetUserId != userId)
-                    throw new InvalidOperationException("You do not have permission to approve language data of  other users.");
+                    throw new ForbiddenException("You do not have permission to approve language data of  other users.");
 
                 return await UpdateLanguageDataStatus(languageDataId, statusId, userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageUsers, ct))
+            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
             {
                 var targetData = await _languageDataService.GetLanguageDataListAsync(userId, null, languageDataId, null, null);
                 var targetDto = targetData?.Items.FirstOrDefault();
 
                 if (targetDto == null)
-                    return NotFound($"language data {languageDataId} not found.");
+                    return NotFound($"Language data {languageDataId} not found.");
 
                 var targetUser = await _userManagementService.GetUserByIdAsync(targetDto.UserId, ct);
                 if (targetUser == null)
@@ -423,12 +427,12 @@ namespace HRMS_API.Controllers.UserManagement
 
 
                 if (targetUser.CompanyId != loggedCompanyId)
-                    throw new InvalidOperationException("You can only update language data of users for your own company.");
+                    throw new ForbiddenException("You can only update language data of users for your own company.");
 
                 return await UpdateLanguageDataStatus(languageDataId, statusId, userId, ct);
             }
 
-            throw new InvalidOperationException("You do not have permission to approve language data of  other users.");
+            throw new ForbiddenException("You do not have permission to approve language data of  other users.");
 
         }
 

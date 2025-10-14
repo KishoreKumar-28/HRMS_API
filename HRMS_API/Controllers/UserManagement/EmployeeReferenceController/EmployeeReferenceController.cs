@@ -1,4 +1,5 @@
 ﻿using HRMS_Application.Interfaces.Auth;
+using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Interfaces.UserManagement.EmployeeReferenceService;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.EmployeeReference;
@@ -10,6 +11,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
+using SendGrid.Helpers.Errors.Model;
+using System.ComponentModel.Design;
 
 namespace HRMS_API.Controllers.UserManagement.EmployeeReferenceController
 {
@@ -22,13 +25,15 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeReferenceController
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _options;
         private readonly IUserPermissionValidator _permissionValidator;
+        private readonly IUserManagementService _userManagementService;
 
-        public EmployeeReferenceController(IEmployeeReferenceService service, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator userPermissionValidator)
+        public EmployeeReferenceController(IEmployeeReferenceService service, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator userPermissionValidator, IUserManagementService userManagementService)
         {
             _service = service;
             _user = user;
             _options = options.Value;
             _permissionValidator = userPermissionValidator;
+            _userManagementService = userManagementService;
         }
 
         /// <summary>
@@ -98,6 +103,8 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeReferenceController
                 return Unauthorized("Invalid user information in token.");
             }
 
+            var companyId = _user.CompanyId();
+
             if (await _permissionValidator.IsSuperAdmin(dto.UserId))
             {
                 if (dto.UserId != userId)
@@ -110,6 +117,10 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeReferenceController
 
             else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
             {
+                var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, cancellationToken);
+                if (targetUser.CompanyId != companyId)
+                    throw new ForbiddenException("You can only update core skill data of users for your own company.");
+
                 await _service.UpdateEmployeeReference(dto, userId, cancellationToken);
             }
             else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))

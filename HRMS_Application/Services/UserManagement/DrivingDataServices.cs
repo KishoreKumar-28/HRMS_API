@@ -7,6 +7,7 @@ using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using HRMS_Infrastructure.Repository.UserManagement;
 using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 
 namespace HRMS_Application.Services.UserManagement
@@ -92,23 +93,111 @@ namespace HRMS_Application.Services.UserManagement
         }
         public async Task<bool> CreateDrivingDataAsync(DrivingDatumInDto dto, int loggedInUserId, CancellationToken ct = default)
         {
-
-            //int effectiveUserId = dto.UserId.HasValue && dto.UserId.Value > 0
-            //? dto.UserId.Value
-            //: loggedInUserId;
-           
-            if (dto == null) throw new ArgumentNullException(nameof(dto));
+            if (dto == null)
+                throw new ArgumentNullException(nameof(dto));
 
             AppLogger.Info($"[Service] Creating driving data for UserId={dto.UserId} by UserId={loggedInUserId}");
+
             dto.HasLicense ??= false;
-            if ((bool)!dto.HasLicense)
+
+            if (dto.HasLicense == false)
             {
-                return true;
+                dto.LicenseNo = null;
+                dto.TwoWheeler = null;
+                dto.FourWheeler = null;
+                dto.National = null;
+                dto.International = null;
+                dto.PlaceOfIssue = null;
+                dto.ValidMonth = null;
+                dto.ValidYear = null;
+
+                var userDrivingData = await _drivingDataRepo.GetByUserIdAsync((int)dto.UserId, ct);
+
+                if (userDrivingData != null && userDrivingData.Any(d => d.IsActive==true && d.HasLicense == false))
+                {
+                    throw new ValidationException("Driving data already exists for this user.");
+                }
+                else if (userDrivingData != null && userDrivingData.Any(d => d.IsActive == true && d.HasLicense == true))
+                {
+                    var activeDrivingDataList = userDrivingData
+                        .Where(d => d.IsActive == true && d.HasLicense == true)
+                        .ToList();
+
+                    foreach (var activeDrivingData in activeDrivingDataList)
+                    {
+                        var oldSnapshot = JsonSerializer.Serialize(ToAuditObject(activeDrivingData));
+
+                        activeDrivingData.IsActive = false;
+                        activeDrivingData.EditedBy = loggedInUserId;
+                        activeDrivingData.EditedAt = DateTime.UtcNow;
+
+                        DetachNavigationProperties(activeDrivingData);
+                        await _drivingDataRepo.UpdateAsync(activeDrivingData, ct);
+
+                        var newSnapshot = JsonSerializer.Serialize(ToAuditObject(activeDrivingData));
+
+                        var auditLogId = await _auditRepository.AddAsync(
+                            nameof(DrivingDatum),
+                            activeDrivingData.Dlid.ToString(),
+                            oldSnapshot,
+                            newSnapshot,
+                            $"Driving license disabled by {loggedInUserId}",
+                            loggedInUserId,
+                            ct
+                        );
+
+                        activeDrivingData.ReasonId = auditLogId;
+                        DetachNavigationProperties(activeDrivingData);
+                        await _drivingDataRepo.UpdateAsync(activeDrivingData, ct);
+                    }
+                }
             }
+            else if (dto.HasLicense == true)
+            {
+                var userDrivingData = await _drivingDataRepo.GetByUserIdAsync((int)dto.UserId, ct);
+
+                if (userDrivingData != null && userDrivingData.Any(d => d.IsActive == true && d.HasLicense == false))
+                {
+                    var activeDrivingDataList = userDrivingData
+                        .Where(d => d.IsActive == true && d.HasLicense == false)
+                        .ToList();
+
+                    foreach (var activeDrivingData in activeDrivingDataList)
+                    {
+                        var oldSnapshot = JsonSerializer.Serialize(ToAuditObject(activeDrivingData));
+
+                        activeDrivingData.IsActive = false;
+                        activeDrivingData.EditedBy = loggedInUserId;
+                        activeDrivingData.EditedAt = DateTime.UtcNow;
+
+                        DetachNavigationProperties(activeDrivingData);
+                        await _drivingDataRepo.UpdateAsync(activeDrivingData, ct);
+
+                        var newSnapshot = JsonSerializer.Serialize(ToAuditObject(activeDrivingData));
+
+                        var auditLogId = await _auditRepository.AddAsync(
+                            nameof(DrivingDatum),
+                            activeDrivingData.Dlid.ToString(),
+                            oldSnapshot,
+                            newSnapshot,
+                            $"New driving license added by {loggedInUserId}",
+                            loggedInUserId,
+                            ct
+                        );
+
+                        activeDrivingData.ReasonId = auditLogId;
+                        DetachNavigationProperties(activeDrivingData);
+                        await _drivingDataRepo.UpdateAsync(activeDrivingData, ct);
+                    }
+                }
+            }
+
+            if (await _drivingDataRepo.IsDuplicateLicenseAsync(dto, ct))
+                throw new InvalidOperationException("Duplicate driving license found for this user.");
 
             var entity = new DrivingDatum
             {
-                UserId = dto.UserId.Value,
+                UserId = dto.UserId!.Value,
                 HasLicense = dto.HasLicense,
                 TwoWheeler = dto.TwoWheeler,
                 FourWheeler = dto.FourWheeler,
@@ -126,21 +215,30 @@ namespace HRMS_Application.Services.UserManagement
             await _drivingDataRepo.SaveAsync(entity, ct);
 
             var auditId = await _auditRepository.AddAsync(
-                 nameof(ContactAddress),
-            entity.Dlid.ToString(),
-            null,
-            JsonSerializer.Serialize(entity),
-            "Created new  Driving Data",
-            loggedInUserId,
-            ct
+                nameof(DrivingDatum),
+                entity.Dlid.ToString(),
+                null,
+                JsonSerializer.Serialize(ToAuditObject(entity)),
+                "Created new Driving Data",
+                loggedInUserId,
+                ct
             );
 
             entity.ReasonId = auditId;
+            DetachNavigationProperties(entity);
             await _drivingDataRepo.UpdateAsync(entity, ct);
 
             AppLogger.Info($"[Service] DrivingData created successfully. DlId={entity.Dlid}");
             return true;
         }
+
+        private static void DetachNavigationProperties(DrivingDatum entity)
+        {
+            entity.User = null;
+            entity.CreatedByNavigation = null;
+            entity.EditedByNavigation = null;
+        }
+
 
         public async Task<bool> UpdateDrivingDataAsync(DrivingDatumInDto dto, int loggedInUserId, CancellationToken ct = default)
         {
@@ -157,7 +255,7 @@ namespace HRMS_Application.Services.UserManagement
 
                 foreach (var drivingDatum in userDrivingData)
                 {
-                    var oldSnapshotObj = drivingDatum; // keep before change
+                    var oldSnapshotObj = ToAuditObject(drivingDatum); 
 
                     drivingDatum.IsActive = false;
                     drivingDatum.EditedBy = dto.EditedBy.Value;
@@ -167,10 +265,10 @@ namespace HRMS_Application.Services.UserManagement
                     //await _passportDataRepo.UpdateAsync(passport, ct);
 
                     var auditIdVal = await _auditRepository.AddAsync(
-                        nameof(PassportDatum),
+                        nameof(DrivingDatum),
                         drivingDatum.Dlid.ToString(),
                         oldSnapshotObj,
-                        drivingDatum,
+                        ToAuditObject(drivingDatum),
                         dto.ReasonToEdit ?? "Deactivated driving license (HasLicense = false)",
                         dto.EditedBy.Value,
                         ct);
@@ -180,16 +278,29 @@ namespace HRMS_Application.Services.UserManagement
                 }
 
                 await _drivingDataRepo.SaveChangesAsync(ct);
-                return true;
+                
             }
 
 
             var entity = await _drivingDataRepo.GetByIdAsync(dto.Dlid, ct);
             if (entity == null) throw new KeyNotFoundException($"Driving record {dto.Dlid} not found.");
 
-            var oldSnapshot = JsonSerializer.Serialize(entity);
+            //if (await _drivingDataRepo.IsDuplicateLicenseAsync(dto, ct))
+            //    throw new InvalidOperationException("Duplicate driving license found for this user.");
 
-          
+            var oldSnapshot = JsonSerializer.Serialize(ToAuditObject(entity));
+            if(dto.HasLicense==false)
+            {
+                dto.LicenseNo = null;
+                dto.TwoWheeler = null;
+                dto.FourWheeler = null;
+                dto.National = null;
+                dto.International = null;
+                dto.PlaceOfIssue = null;
+                dto.ValidMonth = null;
+                dto.ValidYear = null;
+            }
+
             entity.HasLicense = dto.HasLicense;
             entity.TwoWheeler = dto.TwoWheeler;
             entity.FourWheeler = dto.FourWheeler;
@@ -199,14 +310,14 @@ namespace HRMS_Application.Services.UserManagement
             entity.PlaceOfIssue = dto.PlaceOfIssue;
             entity.ValidMonth = dto.ValidMonth;
             entity.ValidYear = dto.ValidYear;
-        
+            entity.IsActive = true; 
             entity.EditedBy = loggedInUserId;
             entity.EditedAt = DateTime.UtcNow;
 
             await _drivingDataRepo.UpdateAsync(entity, ct);
-            var newSnapshot = JsonSerializer.Serialize(entity);
+            var newSnapshot = JsonSerializer.Serialize(ToAuditObject(entity));
             var auditId = await _auditRepository.AddAsync(
-                nameof(ContactAddress),
+                nameof(DrivingDatum),
             entity.Dlid.ToString(),
             oldSnapshot,
             newSnapshot,
@@ -221,6 +332,33 @@ namespace HRMS_Application.Services.UserManagement
             AppLogger.Info($"[Service] DrivingData updated successfully. DlId={entity.Dlid}");
             return true;
         }
+        public static DrivingDatumInDto ToAuditObject(DrivingDatum entity)
+        {
+            if (entity == null)
+                throw new ArgumentNullException(nameof(entity));
+
+            return new DrivingDatumInDto
+            {
+                Dlid = entity.Dlid,
+                UserId = entity.UserId,
+                HasLicense = entity.HasLicense,
+                TwoWheeler = entity.TwoWheeler,
+                FourWheeler = entity.FourWheeler,
+                National = entity.National,
+                International = entity.International,
+                LicenseNo = entity.LicenseNo,
+                IsActive = entity.IsActive,
+                PlaceOfIssue = entity.PlaceOfIssue,
+                ValidMonth = entity.ValidMonth,
+                ValidYear = entity.ValidYear,
+                CreatedBy = entity.CreatedBy,
+                EditedBy = entity.EditedBy,
+                ReasonToEdit = entity.ReasonId.HasValue
+                    ? $"Audit Reason ID: {entity.ReasonId}"
+                    : string.Empty
+            };
+        }
+
 
         public async Task<bool> DeleteDrivingDataAsync(int dlId, int loggedInUserId, string reasonText, CancellationToken ct = default)
         {

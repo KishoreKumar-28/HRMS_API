@@ -1,4 +1,5 @@
-﻿using HRMS_Application.Interfaces.UserManagement;
+﻿using HRMS_Application.Interfaces.Auth;
+using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Models.DTOs.UserManagement;
@@ -27,16 +28,18 @@ namespace HRMS_API.Controllers.UserManagement
         private readonly IEmployeeOtherCourseService _employeeOtherCourseService;
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _options;
+        private readonly IUserPermissionValidator _permissionValidator;
         /// <summary>
         /// Initializes a new instance of the EmployeeOtherCourseController.
         /// </summary>
         /// <param name="employeeOtherCourseService">Service for employee other course operations.</param>
         /// <param name="user">Accessor for current user information.</param>
-        public EmployeeOtherCourseController(IEmployeeOtherCourseService employeeOtherCourseService, CurrentUserAccessor user, IOptions<PermissionSettings> options)
+        public EmployeeOtherCourseController(IEmployeeOtherCourseService employeeOtherCourseService, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator permissionValidator)
         {
             _employeeOtherCourseService = employeeOtherCourseService;
             _user = user;
             _options = options.Value;
+            _permissionValidator = permissionValidator;
         }
         /// <summary>
         /// Gets a paged list of employee other course records with optional filters (userId, isActive).
@@ -134,6 +137,7 @@ namespace HRMS_API.Controllers.UserManagement
         [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> AddEmployeeOtherCourse([FromBody] EmployeeOtherCourseInDto dto, CancellationToken cancellationToken = default)
@@ -145,21 +149,35 @@ namespace HRMS_API.Controllers.UserManagement
             if (userId <= 0)
                 return Unauthorized("Invalid user information in token.");
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
+            // SuperAdmin check — can only create their own record
+            if (await _permissionValidator.IsSuperAdmin((int)dto.UserId))
             {
-                if (dto.UserId == userId)
-                {
-                    await _employeeOtherCourseService.CreateEmployeeOtherCourseAsync(dto, userId, cancellationToken);
-                }    
-               
+                if (dto.UserId != userId)
+                    return StatusCode(StatusCodes.Status403Forbidden, new { Message = "You do not have permission" });
+
+                await _employeeOtherCourseService.CreateEmployeeOtherCourseAsync(dto, userId, cancellationToken);
+                return StatusCode(StatusCodes.Status201Created);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
+
+            // HR permission — can create any employee record
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
             {
                 await _employeeOtherCourseService.CreateEmployeeOtherCourseAsync(dto, userId, cancellationToken);
+                return StatusCode(StatusCodes.Status201Created);
             }
-          
 
-            return StatusCode(StatusCodes.Status201Created);
+            // Regular user — can create only their own record
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
+            {
+                if (dto.UserId != userId)
+                    return StatusCode(StatusCodes.Status403Forbidden, new { Message = "You are not allowed to create another user's record." });
+
+                await _employeeOtherCourseService.CreateEmployeeOtherCourseAsync(dto, userId, cancellationToken);
+                return StatusCode(StatusCodes.Status201Created);
+            }
+
+            // Forbidden for all others
+            return StatusCode(StatusCodes.Status403Forbidden, new { Message = "You do not have permission to create this record." });
         }
 
 
@@ -175,6 +193,7 @@ namespace HRMS_API.Controllers.UserManagement
         [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateEmployeeOtherCourse([FromBody] EmployeeOtherCourseUpdateDto dto, CancellationToken cancellationToken = default)
@@ -186,20 +205,35 @@ namespace HRMS_API.Controllers.UserManagement
             if (userId <= 0)
                 return Unauthorized("Invalid user information in token.");
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
+            // SuperAdmin check — can only update their own record
+            if (await _permissionValidator.IsSuperAdmin((int)dto.UserId))
             {
-                if (dto.UserId == userId)
-                {
-                    await _employeeOtherCourseService.UpdateEmployeeOtherCourseAsync(dto, userId, cancellationToken);
-                }
-              
-            }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
-            {
+                if (dto.UserId != userId)
+                    return StatusCode(StatusCodes.Status403Forbidden, new { Message = "You do not have permission" });
+
                 await _employeeOtherCourseService.UpdateEmployeeOtherCourseAsync(dto, userId, cancellationToken);
+                return StatusCode(StatusCodes.Status201Created);
             }
 
-            return Ok("Employee other course updated successfully.");
+            // HR permission — can update any employee record
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
+            {
+                await _employeeOtherCourseService.UpdateEmployeeOtherCourseAsync(dto, userId, cancellationToken);
+                return Ok("Employee other course updated successfully.");
+            }
+
+            // Regular user — can update only their own record
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
+            {
+                if (dto.UserId != userId)
+                    return StatusCode(StatusCodes.Status403Forbidden, new { Message = "You are not allowed to update another user's record." });
+
+                await _employeeOtherCourseService.UpdateEmployeeOtherCourseAsync(dto, userId, cancellationToken);
+                return Ok("Employee other course updated successfully.");
+            }
+
+            // Forbidden for all others
+            return StatusCode(StatusCodes.Status403Forbidden, new { Message = "You do not have permission to update this record." });
         }
 
         /// <summary>

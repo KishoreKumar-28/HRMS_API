@@ -15,6 +15,7 @@ using HRMS_Infrastructure.Interfaces.UserManagement;
 using HRMS_Infrastructure.Repository.UserManagement;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
+using System.Text.RegularExpressions;
 
 
 namespace HRMS_Application.Services.UserManagement
@@ -48,44 +49,79 @@ namespace HRMS_Application.Services.UserManagement
             if (dto == null)
                 throw new ArgumentNullException(nameof(dto), "Invalid user data.");
 
-            var invalidParams = new List<string>();
-            if (dto.RoleId <= 0) invalidParams.Add(nameof(dto.RoleId));
-            if (dto.BranchId <= 0) invalidParams.Add(nameof(dto.BranchId));
-            if (dto.DepartmentId <= 0) invalidParams.Add(nameof(dto.DepartmentId));
-            if (dto.TeamId <= 0) invalidParams.Add(nameof(dto.TeamId));
-            if (dto.ShiftId <= 0) invalidParams.Add(nameof(dto.ShiftId));
-            if (dto.DesignationId <= 0) invalidParams.Add(nameof(dto.DesignationId));
-            if (dto.ReportingTo <= 0) invalidParams.Add(nameof(dto.ReportingTo));
+            var mustBeGreaterThanZero = new List<string>();
+            var mustBeNonEmptyGuid = new List<string>();
 
-            if (invalidParams.Any())
+            // Numeric > 0 validations
+            if (dto.RoleId <= 0) mustBeGreaterThanZero.Add(nameof(dto.RoleId));
+            if (dto.BranchId <= 0) mustBeGreaterThanZero.Add(nameof(dto.BranchId));
+            if (dto.DepartmentId <= 0) mustBeGreaterThanZero.Add(nameof(dto.DepartmentId));
+            if (dto.TeamId <= 0) mustBeGreaterThanZero.Add(nameof(dto.TeamId));
+            if (dto.ShiftId <= 0) mustBeGreaterThanZero.Add(nameof(dto.ShiftId));
+            if (dto.DesignationId <= 0) mustBeGreaterThanZero.Add(nameof(dto.DesignationId));
+            if (dto.ReportingTo <= 0) mustBeGreaterThanZero.Add(nameof(dto.ReportingTo));
+
+            // Guid non-empty validation
+            if (dto.CompanyId == Guid.Empty) mustBeNonEmptyGuid.Add(nameof(dto.CompanyId));
+
+            if (mustBeGreaterThanZero.Count > 0 || mustBeNonEmptyGuid.Count > 0)
             {
-                throw new ArgumentException(
-                    $"{string.Join(", ", invalidParams)} must be greater than zero."
-                );
+                var messages = new List<string>();
+                if (mustBeGreaterThanZero.Count > 0)
+                    messages.Add($"{string.Join(", ", mustBeGreaterThanZero)} must be greater than zero.");
+                if (mustBeNonEmptyGuid.Count > 0)
+                    messages.Add($"{string.Join(", ", mustBeNonEmptyGuid)} must be a non-empty GUID.");
+
+                throw new ArgumentException(string.Join(" ", messages));
             }
         }
-
         public static void ValidateUserInputDtoDetails(UserUpdateInDto dto)
         {
             if (dto == null)
                 throw new ArgumentNullException(nameof(dto), "Invalid user data.");
 
-            var invalidParams = new List<string>();
-            if (dto.RoleId <= 0) invalidParams.Add(nameof(dto.RoleId));
-            if (dto.BranchId <= 0) invalidParams.Add(nameof(dto.BranchId));
-            if (dto.DepartmentId <= 0) invalidParams.Add(nameof(dto.DepartmentId));
-            if (dto.TeamId <= 0) invalidParams.Add(nameof(dto.TeamId));
-            if (dto.ShiftId <= 0) invalidParams.Add(nameof(dto.ShiftId));
-            if (dto.DesignationId <= 0) invalidParams.Add(nameof(dto.DesignationId));
-            if (dto.ReportingTo <= 0) invalidParams.Add(nameof(dto.ReportingTo));
+            var mustBeGreaterThanZero = new List<string>();
+            var mustBeNonEmptyGuid = new List<string>();
 
-            if (invalidParams.Any())
+            // Numeric > 0 validations
+            if (dto.RoleId <= 0) mustBeGreaterThanZero.Add(nameof(dto.RoleId));
+            if (dto.BranchId <= 0) mustBeGreaterThanZero.Add(nameof(dto.BranchId));
+            if (dto.DepartmentId <= 0) mustBeGreaterThanZero.Add(nameof(dto.DepartmentId));
+            if (dto.TeamId <= 0) mustBeGreaterThanZero.Add(nameof(dto.TeamId));
+            if (dto.ShiftId <= 0) mustBeGreaterThanZero.Add(nameof(dto.ShiftId));
+            if (dto.DesignationId <= 0) mustBeGreaterThanZero.Add(nameof(dto.DesignationId));
+            if (dto.ReportingTo <= 0) mustBeGreaterThanZero.Add(nameof(dto.ReportingTo));
+
+            // Guid non-empty validation
+            if (dto.CompanyId == Guid.Empty) mustBeNonEmptyGuid.Add(nameof(dto.CompanyId));
+
+            if (mustBeGreaterThanZero.Count > 0 || mustBeNonEmptyGuid.Count > 0)
             {
-                throw new ArgumentException(
-                    $"{string.Join(", ", invalidParams)} must be greater than zero."
-                );
+                var messages = new List<string>();
+                if (mustBeGreaterThanZero.Count > 0)
+                    messages.Add($"{string.Join(", ", mustBeGreaterThanZero)} must be greater than zero.");
+                if (mustBeNonEmptyGuid.Count > 0)
+                    messages.Add($"{string.Join(", ", mustBeNonEmptyGuid)} must be a non-empty GUID.");
+
+                throw new ArgumentException(string.Join(" ", messages));
             }
         }
+        public static string ToUpper(string code)
+        {
+            if (string.IsNullOrWhiteSpace(code))
+                throw new ArgumentException("Employee code is required.", nameof(code));
+            return code.Trim().ToUpperInvariant();
+        }
+
+        private static readonly Regex EmployeeCodePattern = new("^[A-Z0-9_-]{3,10}$", RegexOptions.Compiled);
+
+        public static void ValidateEmployeeCode(string code)
+        {
+            var empCode=Guard.Normalize(code);
+            if (!EmployeeCodePattern.IsMatch(empCode))
+                throw new ValidationException("Employee code must be 3–10 characters, uppercase letters and digits only.Allowed special symbols hyphen and space only");
+        }
+
         public async Task<IEnumerable<UserDto>> GetUserListAsync(Guid? companyId,
      int? branchId, int? userId, string? userName,
      int? departmentId, int? teamId, int? reportingToId,
@@ -181,7 +217,9 @@ namespace HRMS_Application.Services.UserManagement
 
         public async Task<int> CreateUserAsync(UserInDto dto, CancellationToken ct)
         {
+            
             ValidateUserInputDtoDetails(dto);
+            ValidateEmployeeCode(dto.EmployeeCode);
             dto.CreatedBy = _currentUser.UserIdInt();
             if (dto.CreatedBy == null || dto.CreatedBy <= 0)
                 throw new ArgumentException("CreatedBy is required", nameof(dto.CreatedBy));
@@ -189,14 +227,22 @@ namespace HRMS_Application.Services.UserManagement
             var normalizedUserName = Guard.Normalize(dto.UserName);
             var normalizedEmail = Guard.Normalize(dto.Email)?.ToLowerInvariant();
             var normalizedEmployeeCode = Guard.Normalize(dto.EmployeeCode);
+            if (await _userManagement.ExistsUserNameAsync(normalizedUserName))
+                throw new InvalidOperationException("Username already exists.");
+            if (await _userManagement.ExistsUserEmailAsync(normalizedEmail))
+                throw new InvalidOperationException("Email already exists.");
+            if (await _userManagement.ExistsUserEmployeeCodeAsync(normalizedEmployeeCode))
+                throw new InvalidOperationException("EmployeeCode already exists.");
 
-            if (await _userManagement.ExistsNewUserAsync(normalizedEmail, normalizedUserName, normalizedEmployeeCode, ct))
-                throw new InvalidOperationException("User already exists.");
+            //if (await _userManagement.ExistsNewUserAsync(normalizedEmail, normalizedUserName, normalizedEmployeeCode, ct))
+            //    throw new InvalidOperationException("User already exists.");
 
             if (string.IsNullOrWhiteSpace(normalizedUserName))
                 throw new ArgumentException("UserName is required.", nameof(dto.UserName));
             if (string.IsNullOrWhiteSpace(normalizedEmail))
                 throw new ArgumentException("Email is required.", nameof(dto.Email));
+
+
             if (!string.IsNullOrWhiteSpace(normalizedEmployeeCode) && normalizedEmployeeCode.Length > 10)
                 throw new ArgumentException("EmployeeCode cannot be more than 10 characters.", nameof(dto.EmployeeCode));
             if(dto.IsProbation==true && (dto.ProbationMonths is null or <=0))
@@ -218,7 +264,7 @@ namespace HRMS_Application.Services.UserManagement
                 UserName = normalizedUserName!,
                 Email = normalizedEmail!,
                 Password = hashedPassword,
-                EmployeeCode = normalizedEmployeeCode,
+                EmployeeCode = ToUpper(normalizedEmployeeCode),
                 CompanyId = dto.CompanyId,
                 RoleId = dto.RoleId,
                 BranchId = dto.BranchId,
@@ -234,6 +280,7 @@ namespace HRMS_Application.Services.UserManagement
                 JoiningDate = dto.JoiningDate,
                 IsActive = true,
                 EmpTypeId = dto.EmpTypeId,
+                
                 Gender = dto.Gender
             };
 
@@ -332,6 +379,7 @@ namespace HRMS_Application.Services.UserManagement
         public async Task<bool> UpdateUserAsync(UserUpdateInDto dto, CancellationToken ct)
         {
             ValidateUserInputDtoDetails(dto);
+            ValidateEmployeeCode(dto.EmployeeCode);
             dto.EditedBy = _currentUser.UserIdInt();
             if (dto.EditedBy is null or <= 0)
                 throw new ArgumentException("EditedBy is required.", nameof(dto.EditedBy));
@@ -342,9 +390,15 @@ namespace HRMS_Application.Services.UserManagement
             var normalizedUserName = Guard.Normalize(dto.UserName);
             var normalizedEmail = Guard.Normalize(dto.Email)?.ToLowerInvariant();
             var normalizedEmployeeCode = Guard.Normalize(dto.EmployeeCode);
+            if (await _userManagement.ExcludeUserUserNameAsync(normalizedUserName,dto.UserId))
+                throw new InvalidOperationException("Username already exists.");
+            if (await _userManagement.ExcludeUserEmailExistsAsync(normalizedEmail, dto.UserId))
+                throw new InvalidOperationException("Email already exists.");
+            if (await _userManagement.ExcludeUserEmployeeCodeAsync(normalizedEmployeeCode, dto.UserId))
+                throw new InvalidOperationException("EmployeeCode already exists.");
 
-            if (await _userManagement.ExistsAsync(normalizedEmail, normalizedUserName, normalizedEmployeeCode,dto.UserId, ct))
-                throw new InvalidOperationException("User already exists.");
+            //if (await _userManagement.ExistsAsync(normalizedEmail, normalizedUserName, normalizedEmployeeCode,dto.UserId, ct))
+            //    throw new InvalidOperationException("User already exists.");
 
             if (string.IsNullOrWhiteSpace(normalizedUserName))
                 throw new ArgumentException("UserName is required.", nameof(dto.UserName));
@@ -366,7 +420,7 @@ namespace HRMS_Application.Services.UserManagement
             var oldUserSnapshot = user;
             user.UserName = normalizedUserName;
             user.Email = normalizedEmail;
-            user.EmployeeCode = normalizedEmployeeCode;
+            user.EmployeeCode = ToUpper(normalizedEmployeeCode);
             user.CompanyId = dto.CompanyId;
             user.RoleId = dto.RoleId;
             user.BranchId = dto.BranchId;

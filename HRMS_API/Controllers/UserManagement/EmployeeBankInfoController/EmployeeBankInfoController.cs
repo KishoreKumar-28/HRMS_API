@@ -1,4 +1,5 @@
 ﻿using HRMS_Application.Interfaces.Auth;
+using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Interfaces.UserManagement.EmployeeBankInfoService;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.EmployeeBank;
@@ -10,6 +11,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
+using SendGrid.Helpers.Errors.Model;
 
 namespace HRMS_API.Controllers.UserManagement.EmployeeBankInfoController
 {
@@ -22,13 +24,15 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeBankInfoController
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _options;
         private readonly IUserPermissionValidator _permissionValidator;
+        private readonly IUserManagementService _userManagementService;
 
-        public EmployeeBankInfoController(IEmployeeBankInfoService service, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator userPermissionValidator)
+        public EmployeeBankInfoController(IEmployeeBankInfoService service, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator userPermissionValidator, IUserManagementService userManagementService)
         {
             _service = service;
             _user = user;
             _options = options.Value;
             _permissionValidator = userPermissionValidator;
+            _userManagementService = userManagementService;
         }
 
         /// <summary>
@@ -124,6 +128,8 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeBankInfoController
                 return Unauthorized("Invalid user information in token.");
             }
 
+            var companyId = _user.CompanyId();
+
             if (await _permissionValidator.IsSuperAdmin(dto.UserId))
             {
                 if (dto.UserId != userId)
@@ -135,6 +141,11 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeBankInfoController
             }
             else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
             {
+                var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, cancellationToken);
+
+                if (targetUser.CompanyId != companyId)
+                    throw new ForbiddenException("You can only update core skill data of users for your own company.");
+
                 await _service.UpdateEmployeeBankInfo(dto, userId, cancellationToken);
                 AppLogger.Info($"Employee Bank Info updated successfully by HR user {userId} for employee {dto.UserId}.");
             }

@@ -20,6 +20,7 @@ namespace HRMS_Domain.Models.DTOs.HierarchyChart
 
         public int? DesignationId { get; set; }
         public string? DesignationName { get; set; }
+        public string? ProfileImage { get; set; }
 
         // 👇 All direct reports
         public List<UserHierarchyDto> DirectReports { get; set; } = new();

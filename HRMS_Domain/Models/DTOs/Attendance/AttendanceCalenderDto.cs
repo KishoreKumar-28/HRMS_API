@@ -21,6 +21,8 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         int Page,
         int PageSize,
         int? UserId,
+        int? DepartmentId,
+        int? DivisionId,
         DateOnly? FromDate,
         DateOnly? ToDate,
         string? EmployeeCode = null,
@@ -32,6 +34,8 @@ namespace HRMS_Domain.Models.DTOs.Attendance
            string EmployeeName,
            string EmployeeCode,
            string ShiftName,
+           string Department,
+           string Division,
            DateTime? CheckInTime,
            DateTime? CheckOutTime,
            decimal? WorkingHours,
@@ -44,22 +48,28 @@ namespace HRMS_Domain.Models.DTOs.Attendance
           int UserId,
           string EmployeeName,
           string EmployeeCode,
-          int TotalDays,
-          int PresentDays,
-          int AbsentDays,
-          int LeaveDays,
-          int HalfDays,
-          int HolidayDays,
-          int WeekOffDays
+          string Department,
+          string Division,
+          decimal TotalDays,
+          decimal PresentDays,
+          decimal AbsentDays,
+          decimal LeaveDays,
+          decimal HolidayDays,
+          decimal WeekOffDays
+
       );
     public sealed record AttendanceSummaryRequestDto(
        int? UserId,
        int? Year,
        int? Month,
+       int? DepartmentId,
+       int? DivisionId,
        DateOnly? FromDate,
        DateOnly? ToDate,
        string? EmployeeCode,
-       string? SearchText
+       string? SearchText,
+       int Page = 1,
+       int PageSize = 25
    );
     public sealed record WorkScheduleDto(
         DateOnly WeekStart,
