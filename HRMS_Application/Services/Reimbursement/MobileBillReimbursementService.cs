@@ -1,10 +1,14 @@
 ﻿using HRMS_Application.Interfaces.Reimbursement;
+using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.Reimbursement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Email;
+using HRMS_Domain.Utilities.JWT;
 using HRMS_Infrastructure.Interfaces.Reimbursement;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using System.Linq;
+using System.Security;
 
 namespace HRMS_Application.Services.Reimbursement
 {
@@ -12,11 +16,15 @@ namespace HRMS_Application.Services.Reimbursement
     {
         private readonly IMobileBillReimbursementRepository _repository;
         private readonly IEmailSender _emailSender;
+        private readonly CurrentUserAccessor _user;
+        private readonly PermissionSettings _permissions;
 
-        public MobileBillReimbursementService(IMobileBillReimbursementRepository repository, IEmailSender emailSender)
+        public MobileBillReimbursementService(IMobileBillReimbursementRepository repository, IOptions<PermissionSettings> permissionSettings ,IEmailSender emailSender, CurrentUserAccessor user)
         {
             _repository = repository ?? throw new ArgumentNullException(nameof(repository));
             _emailSender = emailSender ?? throw new ArgumentNullException(nameof(emailSender));
+            _user = user;
+            _permissions = permissionSettings.Value;
         }
 
         public async Task<int> CreateAsync(MobileBillReimbursementDto dto, int userId, Guid companyId, short branchId, CancellationToken cancellationToken = default)
@@ -35,7 +43,7 @@ namespace HRMS_Application.Services.Reimbursement
             if (string.IsNullOrWhiteSpace(dto.Description))
                 throw new ArgumentException("Description is required.", nameof(dto.Description));
 
-            int statusId = await _repository.GetStatusIdByNameAsync("PendingDeptHead", cancellationToken);
+            int statusId = await _repository.GetStatusIdByNameAsync("Pending Dept Head", cancellationToken);
 
             var entity = new MobileBillReimbursement
             {
@@ -114,45 +122,70 @@ namespace HRMS_Application.Services.Reimbursement
                 DocumentUrl = entity.DocumentUrl!,
                 Description = entity.Description!,
                 ApprovalStatus = statusName,
-                FinanceStatus = entity.FinanceStatusId.HasValue
-                    ? await _repository.GetStatusNameByIdAsync(entity.FinanceStatusId.Value, cancellationToken)
-                    : null
+                //FinanceStatus = entity.FinanceStatusId.HasValue
+                //    ? await _repository.GetStatusNameByIdAsync(entity.FinanceStatusId.Value, cancellationToken)
+                //    : null
             };
         }
 
         public async Task<(IEnumerable<MobileBillReimbursementDto> Items, int TotalCount)> GetAllAsync(
-    Guid companyId,
-    string? searchBillNo = null,
-    int pageNumber = 1,
-    int pageSize = 10,
-    CancellationToken cancellationToken = default)
+      Guid companyId,
+      string? searchBillNo = null,
+      int pageNumber = 1,
+      int pageSize = 10,
+      CancellationToken cancellationToken = default)
         {
-            var query = _repository.Query()
-                .Where(e => e.CompanyId == companyId);
+            var userId = _user.UserIdInt();
+
+            var hasManagerPermission = await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsManager, cancellationToken);
+            var hasHRPermission = await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsHR, cancellationToken);
+            var hasFinancePermission = await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsFinance, cancellationToken);
+
+            var statusDeptHeadId = await _repository.GetStatusIdByNameAsync("Pending Dept Head", cancellationToken);
+            var statusHRId = await _repository.GetStatusIdByNameAsync("Pending HR", cancellationToken);
+            var statusFinanceId = await _repository.GetStatusIdByNameAsync("Pending Finance", cancellationToken);
+            var statusApprovedId = await _repository.GetStatusIdByNameAsync("Approved", cancellationToken);
+
+            var query = _repository.Query().Where(e => e.CompanyId == companyId);
 
             if (!string.IsNullOrWhiteSpace(searchBillNo))
             {
-                query = query.Where(e => e.BillNo.Contains(searchBillNo));
+                var term = searchBillNo.ToLower();
+                query = query.Where(e => e.BillNo.ToLower().Contains(term));
+            }
+
+            if (hasManagerPermission)
+            {
+                query = query.Where(x => x.StatusId == statusDeptHeadId);
+            }
+            else if (hasHRPermission)
+            {
+                query = query.Where(x => x.StatusId == statusHRId);
+            }
+            else if (hasFinancePermission)
+            {
+                query = query.Where(x => x.StatusId == statusFinanceId);
+            }
+            else
+            {
+                query = query.Where(x => x.UserId == userId);
             }
 
             var totalCount = await query.CountAsync(cancellationToken);
 
             var entities = await query
-                .OrderBy(e => e.MobileBillReimbursementId)
+                .OrderByDescending(e => e.CreatedAt)
                 .Skip((pageNumber - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync(cancellationToken);
 
-            var allStatusIds = entities.Select(e => e.StatusId).Distinct();
-            var allFinanceStatusIds = entities
-                .Where(e => e.FinanceStatusId.HasValue)
-                .Select(e => e.FinanceStatusId!.Value)
+            var allStatusIds = entities
+                .Select(e => e.StatusId)
+                .Concat(entities.Where(e => e.FinanceStatusId.HasValue).Select(e => e.FinanceStatusId!.Value))
                 .Distinct();
 
-            var uniqueStatusIds = allStatusIds.Concat(allFinanceStatusIds).Distinct();
-
             var statusNameDict = new Dictionary<int, string>();
-            foreach (var id in uniqueStatusIds)
+            foreach (var id in allStatusIds)
             {
                 try
                 {
@@ -170,22 +203,19 @@ namespace HRMS_Application.Services.Reimbursement
                 MobileBillReimbursementId = x.MobileBillReimbursementId,
                 Amount = x.Amount,
                 BillNo = x.BillNo,
-                BillDate = (DateOnly)x.BillDate,
-                BillPeriod = (DateOnly)x.BillPeriod,
+                BillDate = (DateOnly)x.BillDate!,
+                BillPeriod = (DateOnly)x.BillPeriod!,
                 Description = x.Description,
                 DocumentUrl = x.DocumentUrl,
                 ApprovalStatus = statusNameDict.TryGetValue(x.StatusId, out var approvalStatus) ? approvalStatus : "Unknown",
-                FinanceStatus = x.FinanceStatusId.HasValue && statusNameDict.TryGetValue(x.FinanceStatusId.Value, out var financeStatus)
-                    ? financeStatus
-                    : "Unknown"
+                // Uncomment below if you want to return finance status separately:
+                // FinanceStatus = x.FinanceStatusId.HasValue
+                //     ? (statusNameDict.TryGetValue(x.FinanceStatusId.Value, out var financeStatus) ? financeStatus : "Pending")
+                //     : "Pending"
             });
 
             return (result, totalCount);
         }
-
-
-
-
 
         public async Task DeleteAsync(int id, Guid companyId, int userId, CancellationToken cancellationToken = default)
         {
@@ -213,15 +243,15 @@ namespace HRMS_Application.Services.Reimbursement
 
             switch (currentStatusName)
             {
-                case "PendingDeptHead":
+                case "Pending Dept Head":
                     if (approverId != creator.ReportingTo)
                         throw new UnauthorizedAccessException("Only the reporting head can approve this stage.");
 
                     entity.ReportingHeadApprovedBy = approverId;
                     entity.ReportingHeadStatusId = await _repository.GetStatusIdByNameAsync("Approved", cancellationToken);
-                    entity.StatusId = await _repository.GetStatusIdByNameAsync("PendingHR", cancellationToken);
+                    entity.StatusId = await _repository.GetStatusIdByNameAsync("Pending HR", cancellationToken);
 
-                    var hrManager = await _repository.GetUserByRoleAsync("HRManager", cancellationToken);
+                    var hrManager = await _repository.GetUserByRoleAsync("HR Manager", cancellationToken);
                     if (hrManager != null)
                     {
                         string approvalUrl = $"https://yourfrontend.com/reimbursements/approve/{id}";
@@ -236,12 +266,12 @@ namespace HRMS_Application.Services.Reimbursement
                     }
                     break;
 
-                case "PendingHR":
+                case "Pending HR":
                     entity.HrmanagerApprovedBy = approverId;
                     entity.HrmanagerStatusId = await _repository.GetStatusIdByNameAsync("Approved", cancellationToken);
-                    entity.StatusId = await _repository.GetStatusIdByNameAsync("PendingFinance", cancellationToken);
+                    entity.StatusId = await _repository.GetStatusIdByNameAsync("Pending Finance", cancellationToken);
 
-                    var financeManager = await _repository.GetUserByRoleAsync("FinanceManager", cancellationToken);
+                    var financeManager = await _repository.GetUserByRoleAsync("Finance Manager", cancellationToken);
                     if (financeManager != null)
                     {
                         string approvalUrl = $"https://yourfrontend.com/reimbursements/approve/{id}";
@@ -256,10 +286,10 @@ namespace HRMS_Application.Services.Reimbursement
                     }
                     break;
 
-                case "PendingFinance":
+                case "Pending Finance":
                     entity.FinanceApprovedBy = approverId;
-                    entity.FinanceStatusId = await _repository.GetStatusIdByNameAsync("Closed", cancellationToken);
-                    entity.StatusId = await _repository.GetStatusIdByNameAsync("Closed", cancellationToken);
+                    entity.FinanceStatusId = await _repository.GetStatusIdByNameAsync("Approved", cancellationToken);
+                    entity.StatusId = await _repository.GetStatusIdByNameAsync("Approved", cancellationToken);
                     break;
 
                 default:
@@ -334,9 +364,9 @@ namespace HRMS_Application.Services.Reimbursement
                     DocumentUrl = e.DocumentUrl!,
                     Description = e.Description!,
                     ApprovalStatus = await _repository.GetStatusNameByIdAsync(e.StatusId, cancellationToken),
-                    FinanceStatus = e.FinanceStatusId.HasValue
-                        ? await _repository.GetStatusNameByIdAsync(e.FinanceStatusId.Value, cancellationToken)
-                        : null
+                    //FinanceStatus = e.FinanceStatusId.HasValue
+                    //    ? await _repository.GetStatusNameByIdAsync(e.FinanceStatusId.Value, cancellationToken)
+                    //    : null
                 });
             }
 
@@ -367,9 +397,9 @@ namespace HRMS_Application.Services.Reimbursement
             entity.EditedAt = DateTime.UtcNow;
             entity.EditedBy = approvedByUserId;
 
-            var pendingHRId = await _repository.GetStatusIdByNameAsync("PendingHR", cancellationToken);
-            var pendingFinanceId = await _repository.GetStatusIdByNameAsync("PendingFinance", cancellationToken);
-            var closedId = await _repository.GetStatusIdByNameAsync("Closed", cancellationToken);
+            var pendingHRId = await _repository.GetStatusIdByNameAsync("Pending HR", cancellationToken);
+            var pendingFinanceId = await _repository.GetStatusIdByNameAsync("Pending Finance", cancellationToken);
+            var closedId = await _repository.GetStatusIdByNameAsync("Approved", cancellationToken);
 
             if (newStatusId == pendingHRId)
             {

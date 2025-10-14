@@ -15,7 +15,7 @@ public partial class AssignShift
 
     public short ShiftId { get; set; }
 
-    public DateTime ShiftDate { get; set; }
+    public DateOnly ShiftDate { get; set; }
 
     public long? ReasonId { get; set; }
 

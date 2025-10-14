@@ -15,7 +15,6 @@ namespace HRMS_Application.Interfaces.LeaveManagement
         Task<bool> CancelLeave(long LeaveTransactionId, int cancelledBy);
         Task<bool> WithdrawLeave(long LeaveTransactionId, int withdrawnBy);
         Task<PagedResult<LeaveTransactionDto>> GetLeaveHistory(LeaveHistoryQuery query);
-        Task<decimal> GetLeaveBalance(int empId, int leaveTypeId);
         Task<decimal> CalculateLeaveDays(DateOnly fromDate, int fromLeaveDayPart, DateOnly toDate, int? toLeaveDayPart);
 
         /// <summary>

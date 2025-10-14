@@ -122,8 +122,8 @@ namespace HRMS_Application.Services.UserManagement
                 PassportNumber = dto.PassportNumber,
                 Name = dto.Name,
                 PlaceOfIssue = dto.PlaceOfIssue,
-                IssuedOn = dto.IssuedOn,
-                ValidityExpired = dto.ValidityExpired,
+                IssuedOn = dto.IssuedOn.HasValue ? DateTime.SpecifyKind(dto.IssuedOn.Value, DateTimeKind.Utc) : null,
+                ValidityExpired = dto.ValidityExpired.HasValue ? DateTime.SpecifyKind(dto.ValidityExpired.Value, DateTimeKind.Utc) : null,
                 Ecnrstatus = dto.Ecnrstatus,
                 CreatedAt = DateTime.UtcNow,
                 CreatedBy = dto.CreatedBy.Value,
@@ -211,8 +211,12 @@ namespace HRMS_Application.Services.UserManagement
             entity.PassportNumber = dto.PassportNumber;
             entity.Name = dto.Name;
             entity.PlaceOfIssue = dto.PlaceOfIssue;
-            entity.IssuedOn = dto.IssuedOn;
-            entity.ValidityExpired = dto.ValidityExpired;
+            entity.IssuedOn = dto.IssuedOn.HasValue
+    ? DateTime.SpecifyKind(dto.IssuedOn.Value, DateTimeKind.Utc)
+    : null;
+            entity.ValidityExpired = dto.ValidityExpired.HasValue
+     ? DateTime.SpecifyKind(dto.ValidityExpired.Value, DateTimeKind.Utc)
+     : null;
             entity.Ecnrstatus = dto.Ecnrstatus;
    
             entity.EditedBy = dto.EditedBy;

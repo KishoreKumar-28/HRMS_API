@@ -1,8 +1,13 @@
 ﻿using HRMS_Application.Interfaces.Reimbursement;
+using HRMS_Domain.Configuration;
+using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Reimbursement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Email;
+using HRMS_Domain.Utilities.JWT;
 using HRMS_Infrastructure.Interfaces.Reimbursement;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -15,11 +20,17 @@ namespace HRMS_Application.Services.Reimbursement
     {
         private readonly ICertificateReimbursementRepository _repository;
         private readonly IEmailSender _emailSender;
+        private readonly HRMSDbContext _context;
+        private readonly CurrentUserAccessor _user;
+        private readonly PermissionSettings _permissions;
 
-        public CertificateReimbursementService(ICertificateReimbursementRepository repository, IEmailSender emailSender)
+        public CertificateReimbursementService(ICertificateReimbursementRepository repository, IEmailSender emailSender, HRMSDbContext context, CurrentUserAccessor user, IOptions<PermissionSettings> permissionSettings)
         {
             _repository = repository ?? throw new ArgumentNullException(nameof(repository));
             _emailSender = emailSender ?? throw new ArgumentNullException(nameof(emailSender));
+            _context = context;
+            _user = user;
+            _permissions = permissionSettings.Value;
         }
 
         public async Task<int> CreateAsync(CertificateReimbursementDto dto, int createdBy, Guid companyId, short branchId, CancellationToken cancellationToken = default)
@@ -38,7 +49,7 @@ namespace HRMS_Application.Services.Reimbursement
             if (string.IsNullOrWhiteSpace(dto.DocumentUrl))
                 throw new ArgumentException("Document URL is required.");
 
-            int statusId = await _repository.GetStatusIdByNameAsync("PendingDeptHead", cancellationToken);
+            int statusId = await _repository.GetStatusIdByNameAsync("Pending Dept Head", cancellationToken);
 
             var entity = new CertificateReimbursement
             {
@@ -117,20 +128,74 @@ namespace HRMS_Application.Services.Reimbursement
         }
 
         public async Task<(IEnumerable<CertificateReimbursementDto> Items, int TotalCount)> GetAllAsync(
-            Guid companyId,
-            string? searchCertificateName,
-            int pageNumber,
-            int pageSize,
-            CancellationToken cancellationToken = default)
+    Guid companyId,
+    string? searchCertificateName,
+    int pageNumber,
+    int pageSize,
+    CancellationToken cancellationToken = default)
         {
-            var (entities, totalCount) = await _repository.GetAllAsync(companyId, searchCertificateName, pageNumber, pageSize, cancellationToken);
+            var userId = _user.UserIdInt();
 
-            var statusIds = entities.Select(e => e.StatusId).Distinct();
-            var statusNameDict = new Dictionary<int, string>();
-            var dict = new Dictionary<int, string>();
-            foreach (var sid in statusIds)
+            var hasManagerPermission = await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsManager, cancellationToken);
+            var hasHRPermission = await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsHR, cancellationToken);
+            var hasFinancePermission = await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsFinance, cancellationToken);
+
+            var statusDeptHeadId = await _repository.GetStatusIdByNameAsync("PendingDeptHead", cancellationToken);
+            var statusHRId = await _repository.GetStatusIdByNameAsync("PendingHR", cancellationToken);
+            var statusFinanceId = await _repository.GetStatusIdByNameAsync("PendingFinance", cancellationToken);
+
+            var query = _context.CertificateReimbursements.Where(x => x.CompanyId == companyId);
+
+            if (!string.IsNullOrWhiteSpace(searchCertificateName))
             {
-                dict[sid] = await _repository.GetStatusNameByIdAsync(sid, cancellationToken);
+                var term = searchCertificateName.ToLower();
+                query = query.Where(e =>
+                    !string.IsNullOrEmpty(e.CertificateName) && e.CertificateName.ToLower().Contains(term));
+            }
+
+            if (hasManagerPermission)
+            {
+                query = query.Where(x => x.StatusId == statusDeptHeadId);
+            }
+            else if (hasHRPermission)
+            {
+                query = query.Where(x => x.StatusId == statusHRId);
+            }
+            else if (hasFinancePermission)
+            {
+                query = query.Where(x => x.StatusId == statusFinanceId);
+            }
+            else
+            {
+                query = query.Where(x => x.UserId == userId);
+            }
+
+            var totalCount = await query.CountAsync(cancellationToken);
+
+            var entities = await query
+                .OrderByDescending(x => x.CreatedAt)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(cancellationToken);
+
+            var allStatusIds = entities
+                .Select(e => e.StatusId)
+                .Concat(entities.Where(e => e.FinanceStatusId.HasValue).Select(e => e.FinanceStatusId!.Value))
+                .Distinct()
+                .ToList();
+
+            var statusDict = new Dictionary<int, string>();
+            foreach (var sid in allStatusIds)
+            {
+                try
+                {
+                    var name = await _repository.GetStatusNameByIdAsync(sid, cancellationToken);
+                    statusDict[sid] = name;
+                }
+                catch
+                {
+                    statusDict[sid] = "Unknown";
+                }
             }
 
             var dtos = entities.Select(e => new CertificateReimbursementDto
@@ -141,17 +206,14 @@ namespace HRMS_Application.Services.Reimbursement
                 CertificateName = e.CertificateName ?? string.Empty,
                 CertificateDate = (DateOnly)e.CertificateDate,
                 DocumentUrl = e.DocumentUrl ?? string.Empty,
-                Description = e.Description,
-                ApprovalStatus = dict.ContainsKey(e.StatusId) ? dict[e.StatusId] : "Unknown",
-                FinanceStatus = e.FinanceStatusId.HasValue
-                 ? (statusNameDict.TryGetValue(e.FinanceStatusId.Value, out var financeStatus) && financeStatus == "Approved"
-                     ? financeStatus
-                     : "Pending")
-                 : "Pending"
-                        });
+                Description = e.Description ?? string.Empty,
+                ApprovalStatus = statusDict.TryGetValue(e.StatusId, out var status) ? status : "Unknown",
+
+            });
 
             return (dtos, totalCount);
         }
+
 
         public async Task DeleteAsync(int id, Guid companyId, int userId, CancellationToken cancellationToken = default)
         {
@@ -178,19 +240,19 @@ namespace HRMS_Application.Services.Reimbursement
                         throw new UnauthorizedAccessException("Only the reporting head can approve this stage.");
                     entity.ReportingHeadApprovedBy = approverId;
                     entity.ReportingHeadApprovedAt = DateTime.UtcNow;
-                    entity.StatusId = await _repository.GetStatusIdByNameAsync("PendingHR", cancellationToken);
+                    entity.StatusId = await _repository.GetStatusIdByNameAsync("Pending HR", cancellationToken);
                     break;
 
                 case "PendingHR":
                     entity.HrmanagerApprovedBy = approverId;
                     entity.HrmanagerApprovedAt = DateTime.UtcNow;
-                    entity.StatusId = await _repository.GetStatusIdByNameAsync("PendingFinance", cancellationToken);
+                    entity.StatusId = await _repository.GetStatusIdByNameAsync("Pending Finance", cancellationToken);
                     break;
 
                 case "PendingFinance":
                     entity.FinanceApprovedBy = approverId;
                     entity.FinanceApprovedAt = DateTime.UtcNow;
-                    entity.StatusId = await _repository.GetStatusIdByNameAsync("Closed", cancellationToken);
+                    entity.StatusId = await _repository.GetStatusIdByNameAsync("Approved", cancellationToken);
                     entity.FinanceStatusId = entity.StatusId;
                     break;
 

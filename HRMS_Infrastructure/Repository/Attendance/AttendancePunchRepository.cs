@@ -92,14 +92,11 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
         public async Task<AssignedShiftDto?> GetAssignedShiftAsync(int userId, DateOnly date, CancellationToken ct = default)
         {
-            var shiftDateTimeStart = DateTime.SpecifyKind(date.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
-            var shiftDateTimeEnd = shiftDateTimeStart.AddDays(1);
 
             var raw = await _db.AssignShifts
                 .AsNoTracking()
                 .Where(a => a.UserId == userId && a.IsActive
-                            && a.ShiftDate >= shiftDateTimeStart
-                            && a.ShiftDate < shiftDateTimeEnd)
+                            && a.ShiftDate == date)
                 .OrderByDescending(a => a.ShiftDate)
                 .Select(a => new { a.ShiftId, a.Shift.StartTime, a.Shift.EndTime, a.Shift.CrossMidnight, a.Shift.MinHours })
                 .FirstOrDefaultAsync(ct);
