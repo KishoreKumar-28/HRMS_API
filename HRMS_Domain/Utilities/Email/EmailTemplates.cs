@@ -249,6 +249,60 @@ namespace HRMS_Domain.Utilities.Email
     </body>
     </html>";
         }
+        public static string BuildShiftAssignmentEmail(string userName, string shiftName, DateOnly shiftDate)
+        {
+            return $@"
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset='UTF-8'>
+  <style>
+    body {{
+        font-family: Arial, sans-serif;
+        background-color: #f4f6f8;
+        margin: 0;
+        padding: 0;
+    }}
+    .container {{
+        max-width: 600px;
+        margin: 20px auto;
+        background: #ffffff;
+        border-radius: 8px;
+        padding: 30px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }}
+    h2 {{
+        color: #003459;
+    }}
+    p {{
+        color: #333333;
+        line-height: 1.6;
+    }}
+    .footer {{
+        margin-top: 30px;
+        font-size: 12px;
+        color: #888888;
+        text-align: center;
+    }}
+  </style>
+</head>
+<body>
+  <div class='container'>
+    <h2>Shift Assignment Notification</h2>
+    <p>Hello <strong>{userName}</strong>,</p>
+    <p>You have been assigned a new shift with the following details:</p>
+    <ul>
+      <li><strong>Date:</strong> {shiftDate:yyyy-MM-dd}</li>
+      <li><strong>Shift:</strong> {shiftName}</li>
+    </ul>
+    <p>Please contact your manager if you have any questions regarding this shift.</p>
+    <div class='footer'>
+      &copy; {DateTime.UtcNow.Year} HRMS. All rights reserved.
+    </div>
+  </div>
+</body>
+</html>";
+        }
 
     }
 }
