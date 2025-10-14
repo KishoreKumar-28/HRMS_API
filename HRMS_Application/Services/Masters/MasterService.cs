@@ -144,25 +144,43 @@ namespace HRMS_Application.Services.Masters
         }
 
 
-        public async Task<bool> UpdateRoleAsync(short id, string roleName, int userId, Guid companyId, CancellationToken ct = default)
+        public async Task<bool> UpdateRoleAsync(
+      short id,
+      string roleName,
+      int userId,
+      Guid? companyId,      // nullable to allow SuperAdmin
+      bool isSuperAdmin,    // flag to skip company check
+      CancellationToken ct = default)
         {
             Guard.Positive(id, nameof(id));
             Guard.NotNull(roleName, nameof(roleName));
 
-            // Trim role name
             roleName = roleName.Trim();
+            AppLogger.Info($"[Service] Updating Role Id={id}, NewName='{roleName}', CompanyId={companyId}, UserId={userId}, SuperAdmin={isSuperAdmin}");
 
-            AppLogger.Info($"[Service] Updating Role Id={id}, NewName='{roleName}', CompanyId={companyId}, By={userId}");
-
-            // Validate role name format
             if (!Regex.IsMatch(roleName, @"^[A-Za-z\s]+$"))
-                throw new ValidationException("Role name can only contain letters and spaces. Numbers or special characters are not allowed.");
+                throw new ValidationException("Role name can only contain letters and spaces.");
 
-            // Check for duplicate **within the same company** excluding the current role
-            var existingRoles = (await _masterRepository.GetRolesAsync(null, null, companyId, null, ct))
+            // Fetch role
+            var role = await _masterRepository.GetRoleByIdAsync(id, ct);
+
+            // Company check only for non-SuperAdmin
+            if (role == null || (!isSuperAdmin && role.CompanyId != companyId))
+            {
+                AppLogger.Error($"[Service] Role not found or mismatch for update. Id={id}, CompanyId={companyId}");
+                throw new InvalidOperationException($"Role with Id {id} not found for this company.");
+            }
+
+            // Duplicate check
+            var existingRoles = (await _masterRepository.GetRolesAsync(
+                null,
+                null,
+                isSuperAdmin ? Guid.Empty : companyId.Value,  // allow all for SuperAdmin
+                null,
+                ct))
                 .Where(r => r.RoleName != null
                             && r.RoleName.Equals(roleName, StringComparison.OrdinalIgnoreCase)
-                            && r.CompanyId == companyId
+                            && (isSuperAdmin || r.CompanyId == companyId)  // filter duplicates for normal users
                             && r.RoleId != id)
                 .ToList();
 
@@ -172,17 +190,8 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException($"Role '{roleName}' already exists for this company.");
             }
 
-            // Fetch role to update
-            var role = await _masterRepository.GetRoleByIdAsync(id, ct);
-            if (role == null || role.CompanyId != companyId)
-            {
-                AppLogger.Error($"[Service] Role not found for update. Id={id}, CompanyId={companyId}");
-                throw new InvalidOperationException($"Role with Id {id} not found for update in this company.");
-            }
-
             var oldValueJson = role;
 
-            // Update role
             role.RoleName = roleName;
             role.EditedBy = userId;
             role.EditedAt = DateTime.UtcNow;
@@ -191,7 +200,6 @@ namespace HRMS_Application.Services.Masters
 
             var newValueJson = role;
 
-            // Add audit
             var auditId = await _auditRepository.AddAsync(
                 nameof(Role),
                 role.RoleId.ToString(),
@@ -199,12 +207,13 @@ namespace HRMS_Application.Services.Masters
                 newValueJson,
                 "Role Updated",
                 userId,
-                ct);
+                ct
+            );
 
             role.ReasonId = auditId;
             await _masterRepository.UpdateRoleAsync(role, ct);
 
-            AppLogger.Info($"[Service] Role updated successfully. RoleId={id}, CompanyId={companyId}");
+            AppLogger.Info($"[Service] Role updated successfully. RoleId={id}, CompanyId={role.CompanyId}, SuperAdmin={isSuperAdmin}");
 
             return true;
         }
@@ -1150,7 +1159,7 @@ namespace HRMS_Application.Services.Masters
         }
 
 
-        public async Task<bool> UpdateDepartmentAsync(Guid companyId, short id, string departmentName, int userId, CancellationToken ct = default)
+        public async Task<bool> UpdateDepartmentAsync(Guid? companyId, short id, string departmentName, int userId, CancellationToken ct = default)
         {
             Guard.Positive(id, nameof(id));
             Guard.NotNull(departmentName, nameof(departmentName));
@@ -1158,7 +1167,7 @@ namespace HRMS_Application.Services.Masters
             // Normalize input
             var normalizedDepartmentName = Regex.Replace(departmentName.Trim(), @"\s+", " ");
 
-            AppLogger.Info($"[Service] Updating Department Id={id}, NewName='{normalizedDepartmentName}', CompanyId={companyId}, By={userId}");
+            AppLogger.Info($"[Service] Updating Department Id={id}, NewName='{normalizedDepartmentName}', CompanyId={(companyId?.ToString() ?? "NULL (SuperAdmin)")}, By={userId}");
 
             // Validate department name
             if (!Regex.IsMatch(normalizedDepartmentName, @"^[A-Za-z\s]+$"))
@@ -1166,31 +1175,41 @@ namespace HRMS_Application.Services.Masters
 
             // Fetch existing department
             var department = await _masterRepository.GetDepartmentByIdAsync(id, ct);
-            if (department == null || department.CompanyId != companyId)
+            if (department == null)
             {
-                AppLogger.Error($"[Service] Department not found or mismatch for update. Id={id}, CompanyId={companyId}");
-                throw new InvalidOperationException($"Department with Id {id} not found for this company.");
+                AppLogger.Error($"[Service] Department not found for update. Id={id}");
+                throw new InvalidOperationException($"Department with Id {id} not found.");
+            }
+
+            // ✅ If not SuperAdmin, check company match
+            if (companyId.HasValue && department.CompanyId != companyId.Value)
+            {
+                AppLogger.Error($"[Service] Department-Company mismatch. DeptCompany={department.CompanyId}, TokenCompany={companyId}");
+                throw new InvalidOperationException("You cannot update departments from another company.");
             }
 
             // Fetch all departments for duplicate check
             var existingDepartments = await _masterRepository.GetDepartmentsAsync(
-                null,      // id filter not needed
-                null,      // name filter not needed
-                "asc",     // optional sort order
+                null, // id filter not needed
+                null, // name filter not needed
+                "asc",
                 ct
             );
 
-            // Check duplicates only within the same company (excluding the current department)
-            if (existingDepartments.Any(d =>
-                d.CompanyId == companyId &&
+          
+            var duplicateExists = existingDepartments.Any(d =>
                 d.DepartmentId != id &&
                 string.Equals(
                     Regex.Replace(d.DepartmentName.Trim(), @"\s+", " "),
                     normalizedDepartmentName,
-                    StringComparison.OrdinalIgnoreCase)))
+                    StringComparison.OrdinalIgnoreCase) &&
+                (!companyId.HasValue || d.CompanyId == department.CompanyId) // only filter company if not SuperAdmin
+            );
+
+            if (duplicateExists)
             {
-                AppLogger.Warn($"[Service] Duplicate Department update attempt. Department='{normalizedDepartmentName}', CompanyId={companyId}");
-                throw new InvalidOperationException($"Department '{normalizedDepartmentName}' already exists for this company.");
+                AppLogger.Warn($"[Service] Duplicate Department update attempt. Department='{normalizedDepartmentName}', CompanyId={(companyId?.ToString() ?? "NULL (SuperAdmin)")}");
+                throw new InvalidOperationException($"Department '{normalizedDepartmentName}' already exists.");
             }
 
             // Save old value for audit
@@ -1219,34 +1238,53 @@ namespace HRMS_Application.Services.Masters
             department.ReasonId = auditId;
             await _masterRepository.UpdateDepartmentAsync(department, ct);
 
-            AppLogger.Info($"[Service] Department updated successfully. DepartmentId={id}, CompanyId={companyId}");
-
+            AppLogger.Info($"[Service] Department updated successfully. DepartmentId={id}, CompanyId={(companyId?.ToString() ?? "NULL (SuperAdmin)")}");
             return true;
         }
 
 
-        public async Task<bool> DeleteDepartmentAsync(Guid companyId, short id, int userId, CancellationToken ct = default)
+
+        public async Task<bool> DeleteDepartmentAsync(Guid? companyId, short id, int userId, CancellationToken ct = default)
         {
             Guard.Positive(id, nameof(id));
 
-            AppLogger.Info($"[Service] Deleting (soft) Department Id={id}, CompanyId={companyId}, By={userId}");
+            AppLogger.Info($"[Service] Deleting (soft) Department Id={id}, CompanyId={companyId?.ToString() ?? "NULL (SuperAdmin)"}, By={userId}");
 
+            // Fetch the department
             var department = await _masterRepository.GetDepartmentByIdAsync(id, ct);
-            if (department == null || department.CompanyId != companyId)
+            if (department == null)
             {
-                AppLogger.Error($"[Service] Department not found or mismatch for deletion. Id={id}, CompanyId={companyId}");
-                throw new InvalidOperationException($"Department with Id {id} not found for this company.");
+                AppLogger.Error($"[Service] Department not found for deletion. Id={id}");
+                throw new InvalidOperationException($"Department with Id {id} not found.");
             }
 
-            // Check if department is used in Users table
+           
+            if (companyId.HasValue && department.CompanyId != companyId.Value)
+            {
+                AppLogger.Error($"[Service] Department CompanyId mismatch. Expected={companyId.Value}, Found={department.CompanyId}");
+                throw new InvalidOperationException($"Department with Id {id} does not belong to the specified company.");
+            }
+
+           
             bool isUsed = await _masterRepository.IsDepartmentUsedInUsersAsync(id, ct);
             if (isUsed)
             {
-                AppLogger.Warn($"[Service] Cannot delete Department  as it is assigned to users.");
+                AppLogger.Warn($"[Service] Cannot delete Department Id={id} as it is assigned to users.");
                 throw new InvalidOperationException($"Department cannot be deleted because it is assigned to one or more users.");
             }
 
-            var oldValueJson = department;
+            
+            var oldSnapshot = new
+            {
+                department.DepartmentId,
+                department.DepartmentName,
+                department.CompanyId,
+                department.IsActive,
+                department.CreatedBy,
+                department.CreatedAt,
+                department.EditedBy,
+                department.EditedAt
+            };
 
             department.IsActive = false;
             department.EditedBy = userId;
@@ -1254,13 +1292,23 @@ namespace HRMS_Application.Services.Masters
 
             await _masterRepository.UpdateDepartmentAsync(department, ct);
 
-            var newValueJson = department;
+            var newSnapshot = new
+            {
+                department.DepartmentId,
+                department.DepartmentName,
+                department.CompanyId,
+                department.IsActive,
+                department.CreatedBy,
+                department.CreatedAt,
+                department.EditedBy,
+                department.EditedAt
+            };
 
             var auditId = await _auditRepository.AddAsync(
                 nameof(Department),
                 department.DepartmentId.ToString(),
-                oldValueJson,
-                newValueJson,
+                oldSnapshot,
+                newSnapshot,
                 "Department marked as inactive (soft delete)",
                 userId,
                 ct);
@@ -1268,8 +1316,7 @@ namespace HRMS_Application.Services.Masters
             department.ReasonId = auditId;
             await _masterRepository.UpdateDepartmentAsync(department, ct);
 
-            AppLogger.Info($"[Service] Department soft deleted successfully. DepartmentId={id}, CompanyId={companyId}");
-
+            AppLogger.Info($"[Service] Department soft deleted successfully. DepartmentId={id}, CompanyId={department.CompanyId}");
             return true;
         }
 
@@ -1410,54 +1457,53 @@ namespace HRMS_Application.Services.Masters
         }
 
         public async Task<bool> UpdateDesignationAsync(
-      Guid companyId,
-      short id,
-      string designationName,
-      int userId,
-      CancellationToken ct = default)
+     short id,
+     string designationName,
+     int userId,
+     Guid? companyId,
+     bool isSuperAdmin,
+     CancellationToken ct = default)
         {
             Guard.Positive(id, nameof(id));
             Guard.NotNull(designationName, nameof(designationName));
 
-            // Normalize the name: trim & collapse multiple spaces
             var normalizedDesignationName = Regex.Replace(designationName.Trim(), @"\s+", " ");
 
-            AppLogger.Info($"[Service] Updating Designation Id={id}, NewName='{normalizedDesignationName}', CompanyId={companyId}, By={userId}");
+            AppLogger.Info($"[Service] Updating Designation Id={id}, NewName='{normalizedDesignationName}', CompanyId={companyId}, UserId={userId}, SuperAdmin={isSuperAdmin}");
 
-            // Validate allowed characters
             if (!Regex.IsMatch(normalizedDesignationName, @"^[A-Za-z\s]+$"))
-                throw new ValidationException("Designation name can only contain letters and spaces. Numbers or special characters are not allowed.");
+                throw new ValidationException("Designation name can only contain letters and spaces.");
 
-            // Get the designation to update
+            // Fetch designation
             var designation = await _masterRepository.GetDesignationByIdAsync(id, ct);
-            if (designation == null || designation.CompanyId != companyId)
+
+            // For normal users, check companyId; SuperAdmin can update any
+            if (designation == null || (!isSuperAdmin && designation.CompanyId != companyId))
             {
                 AppLogger.Error($"[Service] Designation not found or mismatch for update. Id={id}, CompanyId={companyId}");
                 throw new InvalidOperationException($"Designation with Id {id} not found for this company.");
             }
 
-            // Fetch all existing designations
-            var existing = await _masterRepository.GetDesignationsAsync(
-                id: null,
-                name: null,
-                sortOrder: null,
-                ct: ct
-            );
+            // Fetch all designations for duplicate check
+            var existingDesignations = await _masterRepository.GetDesignationsAsync(null, null, null, ct);
 
-            // Check for duplicates only for the same company (excluding current designation)
-            bool isDuplicate = existing.Any(d =>
-                d.CompanyId == companyId &&
-                d.DesignationId != id &&
-                string.Equals(
-                    Regex.Replace(d.DesignationName.Trim(), @"\s+", " "),
-                    normalizedDesignationName,
-                    StringComparison.OrdinalIgnoreCase)
-            );
-
-            if (isDuplicate)
+            // Check duplicates only if not SuperAdmin
+            if (!isSuperAdmin)
             {
-                AppLogger.Warn($"[Service] Duplicate Designation update attempt. Name='{normalizedDesignationName}', CompanyId={companyId}");
-                throw new InvalidOperationException($"Designation '{normalizedDesignationName}' already exists for this company.");
+                bool isDuplicate = existingDesignations.Any(d =>
+                    d.CompanyId == companyId &&
+                    d.DesignationId != id &&
+                    string.Equals(
+                        Regex.Replace(d.DesignationName.Trim(), @"\s+", " "),
+                        normalizedDesignationName,
+                        StringComparison.OrdinalIgnoreCase)
+                );
+
+                if (isDuplicate)
+                {
+                    AppLogger.Warn($"[Service] Duplicate Designation update attempt. Name='{normalizedDesignationName}', CompanyId={companyId}");
+                    throw new InvalidOperationException($"Designation '{normalizedDesignationName}' already exists for this company.");
+                }
             }
 
             // Save old value for audit
@@ -1487,18 +1533,25 @@ namespace HRMS_Application.Services.Masters
             designation.ReasonId = auditId;
             await _masterRepository.UpdateDesignationAsync(designation, ct);
 
-            AppLogger.Info($"[Service] Designation updated successfully. Id={id}, CompanyId={companyId}");
-
+            AppLogger.Info($"[Service] Designation updated successfully. Id={id}, CompanyId={designation.CompanyId}");
             return true;
         }
-        public async Task<bool> DeleteDesignationAsync(Guid companyId, short id, int userId, CancellationToken ct = default)
+
+        public async Task<bool> DeleteDesignationAsync(
+     short id,
+     int userId,
+     Guid? companyId,
+     bool isSuperAdmin,
+     CancellationToken ct = default)
         {
             Guard.Positive(id, nameof(id));
 
-            AppLogger.Info($"[Service] Deleting (soft) Designation Id={id}, CompanyId={companyId}, By={userId}");
+            AppLogger.Info($"[Service] Deleting (soft) Designation Id={id}, CompanyId={companyId}, By={userId}, SuperAdmin={isSuperAdmin}");
 
             var designation = await _masterRepository.GetDesignationByIdAsync(id, ct);
-            if (designation == null || designation.CompanyId != companyId)
+
+            // Check companyId only if not SuperAdmin
+            if (designation == null || (!isSuperAdmin && designation.CompanyId != companyId))
             {
                 AppLogger.Error($"[Service] Designation not found or mismatch for deletion. Id={id}, CompanyId={companyId}");
                 throw new InvalidOperationException($"Designation with Id {id} not found for this company.");
@@ -1514,6 +1567,7 @@ namespace HRMS_Application.Services.Masters
 
             var oldValueJson = designation;
 
+            // Soft delete
             designation.IsActive = false;
             designation.EditedBy = userId;
             designation.EditedAt = DateTime.UtcNow;
@@ -1534,10 +1588,10 @@ namespace HRMS_Application.Services.Masters
             designation.ReasonId = auditId;
             await _masterRepository.UpdateDesignationAsync(designation, ct);
 
-            AppLogger.Info($"[Service] Designation soft deleted successfully. Id={id}, CompanyId={companyId}");
-
+            AppLogger.Info($"[Service] Designation soft deleted successfully. Id={id}, CompanyId={designation.CompanyId}, SuperAdmin={isSuperAdmin}");
             return true;
         }
+
 
         public async Task<PagedResult<LanguageDto>> GetLanguagesAsync(
       short? id,
@@ -1908,38 +1962,40 @@ namespace HRMS_Application.Services.Masters
         }
 
 
-        public async Task<bool> UpdateTeamAsync(Guid companyId, short id, string teamName, int userId, CancellationToken ct = default)
+        public async Task<bool> UpdateTeamAsync(
+     short id,
+     string teamName,
+     int userId,
+     Guid? companyId,
+     bool isSuperAdmin,
+     CancellationToken ct = default)
         {
-            AppLogger.Info($"[Service] Request received to update Team. CompanyId={companyId}, Id={id}, NewName={teamName}, UserId={userId}");
+            AppLogger.Info($"[Service] Request received to update Team. Id={id}, NewName={teamName}, UserId={userId}, CompanyId={companyId}, SuperAdmin={isSuperAdmin}");
 
             if (string.IsNullOrWhiteSpace(teamName))
-            {
-                AppLogger.Warn("[Service] TeamName cannot be null or empty.");
                 throw new ArgumentException("TeamName cannot be null or empty.", nameof(teamName));
-            }
 
             if (!Regex.IsMatch(teamName, @"^[A-Za-z\s]+$"))
-                throw new ValidationException("Team name can only contain letters and spaces. Numbers or special characters are not allowed.");
+                throw new ValidationException("Team name can only contain letters and spaces.");
 
-            // Normalize team name: trim + collapse multiple spaces
             var normalizedTeamName = Regex.Replace(teamName.Trim(), @"\s+", " ");
 
-            // Get all teams to check duplicates
-            var existingTeams = await _masterRepository.GetTeamsAsync(
-                id: null,
-                name: null,
-                sortOrder: "asc",
-                ct: ct
-            );
+            // Fetch all teams
+            var existingTeams = await _masterRepository.GetTeamsAsync(null, null, "asc", ct);
 
-            // Duplicate check **within the same company**
-            if (existingTeams.Any(t =>
-                t.CompanyId == companyId &&
-                t.TeamId != id &&
-                string.Equals(
-                    Regex.Replace(t.TeamName.Trim(), @"\s+", " "),
-                    normalizedTeamName,
-                    StringComparison.OrdinalIgnoreCase)))
+            // Duplicate check
+            var duplicateCheck = existingTeams
+                .Where(t => t.TeamName != null
+                            && t.TeamId != id
+                            && string.Equals(
+                                Regex.Replace(t.TeamName.Trim(), @"\s+", " "),
+                                normalizedTeamName,
+                                StringComparison.OrdinalIgnoreCase));
+
+            if (!isSuperAdmin)
+                duplicateCheck = duplicateCheck.Where(t => t.CompanyId == companyId);
+
+            if (duplicateCheck.Any())
             {
                 AppLogger.Warn($"[Service] Duplicate Team update attempt. TeamName={normalizedTeamName}, CompanyId={companyId}");
                 throw new InvalidOperationException($"Team '{normalizedTeamName}' already exists for this company.");
@@ -1947,7 +2003,8 @@ namespace HRMS_Application.Services.Masters
 
             // Fetch the team to update
             var team = await _masterRepository.GetTeamByIdAsync(id, ct);
-            if (team == null || team.CompanyId != companyId)
+
+            if (team == null || (!isSuperAdmin && team.CompanyId != companyId))
             {
                 AppLogger.Warn($"[Service] Team not found or company mismatch. Id={id}, CompanyId={companyId}");
                 return false;
@@ -1973,24 +2030,26 @@ namespace HRMS_Application.Services.Masters
                 ct
             );
 
-            // Update team with audit Id
             team.ReasonId = auditId;
             await _masterRepository.UpdateTeamAsync(team, ct);
 
-            AppLogger.Info($"[Service] Team updated successfully. Id={team.TeamId}, Name={team.TeamName}, AuditId={auditId}");
+            AppLogger.Info($"[Service] Team updated successfully. Id={team.TeamId}, Name={team.TeamName}, AuditId={auditId}, SuperAdmin={isSuperAdmin}");
             return true;
         }
 
 
-        public async Task<bool> DeleteTeamAsync(Guid companyId, short id, int userId, CancellationToken ct = default)
+
+        public async Task<bool> DeleteTeamAsync(
+    short id,
+    int userId,
+    Guid? companyId,
+    bool isSuperAdmin,
+    CancellationToken ct = default)
         {
-            AppLogger.Info($"[Service] Request received to soft delete Team. CompanyId={companyId}, Id={id}, UserId={userId}");
+            AppLogger.Info($"[Service] Request received to soft delete Team. Id={id}, UserId={userId}, CompanyId={companyId}, SuperAdmin={isSuperAdmin}");
 
             if (id <= 0)
-            {
-                AppLogger.Warn($"[Service] Invalid TeamId provided for deletion. Id={id}");
                 throw new ArgumentException("Id must be greater than 0.", nameof(id));
-            }
 
             // Check if the team is referenced by any active users
             var isReferenced = await _masterRepository.IsTeamReferencedAsync(id, ct);
@@ -2000,10 +2059,11 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException("Cannot delete this team because users are assigned to it.");
             }
 
+            // Fetch the team
             var team = await _masterRepository.GetTeamByIdAsync(id, ct);
-            if (team == null)
+            if (team == null || (!isSuperAdmin && team.CompanyId != companyId))
             {
-                AppLogger.Warn($"[Service] Team not found for deletion. Id={id}, CompanyId={companyId}");
+                AppLogger.Warn($"[Service] Team not found or company mismatch. Id={id}, CompanyId={companyId}");
                 return false;
             }
 
@@ -2029,9 +2089,10 @@ namespace HRMS_Application.Services.Masters
             team.ReasonId = auditId;
             await _masterRepository.UpdateTeamAsync(team, ct);
 
-            AppLogger.Info($"[Service] Team soft deleted successfully. Id={team.TeamId}, AuditId={auditId}");
+            AppLogger.Info($"[Service] Team soft deleted successfully. Id={team.TeamId}, AuditId={auditId}, SuperAdmin={isSuperAdmin}");
             return true;
         }
+
 
         public async Task<PagedResult<ShiftDto>> GetShiftsAsync(
      Guid companyId,

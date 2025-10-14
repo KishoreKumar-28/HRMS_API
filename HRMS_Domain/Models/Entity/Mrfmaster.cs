@@ -37,6 +37,10 @@ public partial class Mrfmaster
 
     public Guid? CompanyId { get; set; }
 
+    public short? BranchId { get; set; }
+
+    public virtual Branch? Branch { get; set; }
+
     public virtual ICollection<CandidateScreening> CandidateScreenings { get; set; } = new List<CandidateScreening>();
 
     public virtual Company? Company { get; set; }

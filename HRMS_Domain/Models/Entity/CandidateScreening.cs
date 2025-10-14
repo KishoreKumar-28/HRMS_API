@@ -69,7 +69,11 @@ public partial class CandidateScreening
 
     public Guid? CompanyId { get; set; }
 
+    public short? BranchId { get; set; }
+
     public virtual User? ApprovedByNavigation { get; set; }
+
+    public virtual Branch? Branch { get; set; }
 
     public virtual Company? Company { get; set; }
 
