@@ -20,7 +20,13 @@ namespace HRMS_Application.Interfaces.Masters
       int? pageSize = null,
       CancellationToken ct = default);
         Task AddRoleAsync(string roleName, int userId, Guid companyId, CancellationToken ct = default);
-        Task<bool> UpdateRoleAsync(short id, string roleName, int userId, Guid companyId, CancellationToken ct = default);
+        Task<bool> UpdateRoleAsync(
+       short id,
+       string roleName,
+       int userId,
+       Guid? companyId,      // nullable to allow SuperAdmin
+       bool isSuperAdmin,    // flag to skip company check
+       CancellationToken ct = default);
         Task<bool> DeleteRoleAsync(short id, int userId, CancellationToken ct = default);
         Task<PagedResult<CountryDto>> GetCountriesAsync(
       short? id,
@@ -68,9 +74,9 @@ namespace HRMS_Application.Interfaces.Masters
 
         Task AddDepartmentAsync(Guid companyId, string departmentName, int userId, CancellationToken ct = default);
 
-        Task<bool> UpdateDepartmentAsync(Guid companyId, short id, string departmentName, int userId, CancellationToken ct = default);
+        Task<bool> UpdateDepartmentAsync(Guid? companyId, short id, string departmentName, int userId, CancellationToken ct = default);
 
-        Task<bool> DeleteDepartmentAsync(Guid companyId, short id, int userId, CancellationToken ct = default);
+        Task<bool> DeleteDepartmentAsync(Guid? companyId, short id, int userId, CancellationToken ct = default);
 
         Task<PagedResult<DesignationDto>> GetDesignationsAsync(
      Guid companyId,
@@ -87,18 +93,20 @@ namespace HRMS_Application.Interfaces.Masters
                 int userId,
                 CancellationToken ct = default);
 
-            Task<bool> UpdateDesignationAsync(
-                Guid companyId,
-                short id,
-                string designationName,
-                int userId,
-                CancellationToken ct = default);
+        Task<bool> UpdateDesignationAsync(
+  short id,
+  string designationName,
+  int userId,
+  Guid? companyId,
+  bool isSuperAdmin,
+  CancellationToken ct = default);
 
-            Task<bool> DeleteDesignationAsync(
-                Guid companyId,
-                short id,
-                int userId,
-                CancellationToken ct = default);
+        Task<bool> DeleteDesignationAsync(
+ short id,
+ int userId,
+ Guid? companyId,
+ bool isSuperAdmin,
+ CancellationToken ct = default);
 
         Task<PagedResult<LanguageDto>> GetLanguagesAsync(
        short? id,
@@ -121,9 +129,20 @@ namespace HRMS_Application.Interfaces.Masters
 
         Task AddTeamAsync(Guid companyId, string teamName, int userId, CancellationToken ct = default);
 
-        Task<bool> UpdateTeamAsync(Guid companyId, short id, string teamName, int userId, CancellationToken ct = default);
+        Task<bool> UpdateTeamAsync(
+      short id,
+      string teamName,
+      int userId,
+      Guid? companyId,
+      bool isSuperAdmin,
+      CancellationToken ct = default);
 
-        Task<bool> DeleteTeamAsync(Guid companyId, short id, int userId, CancellationToken ct = default);
+        Task<bool> DeleteTeamAsync(
+      short id,
+      int userId,
+      Guid? companyId,
+      bool isSuperAdmin,
+      CancellationToken ct = default);
         Task<PagedResult<ShiftDto>> GetShiftsAsync(
       Guid companyId,
       int? shiftId = null,
