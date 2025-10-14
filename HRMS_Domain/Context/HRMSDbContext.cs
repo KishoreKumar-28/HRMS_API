@@ -89,6 +89,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<EmployeePreOfferDocument> EmployeePreOfferDocuments { get; set; }
 
+    public virtual DbSet<EmployeePrefixMaster> EmployeePrefixMasters { get; set; }
+
     public virtual DbSet<EmployeeQualification> EmployeeQualifications { get; set; }
 
     public virtual DbSet<EmployeeReference> EmployeeReferences { get; set; }
@@ -204,14 +206,16 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<User> Users { get; set; }
 
     public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
+
     public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
 
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder.Entity<AchievementType>(entity =>
         {
             entity.HasKey(e => e.AchievementTypeId).HasName("AchievementTypes_pkey");
@@ -1428,6 +1432,22 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.EmployeePreOfferDocumentEditedByNavigations)
                 .HasForeignKey(d => d.EditedBy)
                 .HasConstraintName("EmployeePreOfferDocuments_EditedBy_fkey");
+        });
+
+        modelBuilder.Entity<EmployeePrefixMaster>(entity =>
+        {
+            entity.HasKey(e => e.PrefixId).HasName("EmployeePrefixMaster_pkey");
+
+            entity.ToTable("EmployeePrefixMaster");
+
+            entity.HasIndex(e => e.Prefix, "EmployeePrefixMaster_Prefix_key").IsUnique();
+
+            entity.HasIndex(e => new { e.CompanyId, e.EmpTypeId }, "uq_employee_company_type").IsUnique();
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Prefix).HasMaxLength(10);
+            entity.Property(e => e.Sequence).HasDefaultValue(0);
         });
 
         modelBuilder.Entity<EmployeeQualification>(entity =>
@@ -2669,7 +2689,10 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasKey(e => e.GoalId).HasName("QuarterlyGoals_pkey");
 
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.GoalTitle).HasMaxLength(255);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.Qid).HasColumnName("QId");
@@ -2694,7 +2717,10 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasKey(e => e.ReviewId).HasName("QuarterlyReviews_pkey");
 
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.Qid).HasColumnName("QId");
             entity.Property(e => e.ReviewTitle).HasMaxLength(255);

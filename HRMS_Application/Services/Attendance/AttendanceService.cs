@@ -122,7 +122,7 @@ namespace HRMS_Application.Services.Attendance
             for (var d = req.FromDate.Value; d <= effectiveTo; d = d.AddDays(1))
             {
                 var att = attendances.FirstOrDefault(a => a.AttendanceDate == d);
-                var shift = shifts.FirstOrDefault(s => DateOnly.FromDateTime(s.ShiftDate) == d);
+                var shift = shifts.FirstOrDefault(s => s.ShiftDate == d);
                 var holiday = holidays.FirstOrDefault(h => h.Date == d);
                 var leave = leaves.FirstOrDefault(l => d >= l.FromDate && d <= l.ToDate);
 
@@ -249,7 +249,7 @@ namespace HRMS_Application.Services.Attendance
                     totalDays++;
 
                     var att = attendances.FirstOrDefault(a => a.AttendanceDate == d);
-                    var shift = shifts.FirstOrDefault(s => DateOnly.FromDateTime(s.ShiftDate) == d);
+                    var shift = shifts.FirstOrDefault(s => s.ShiftDate == d);
                     var holiday = holidays.FirstOrDefault(h => h.Date == d);
                     var leave = leaves.FirstOrDefault(l => d >= l.FromDate && d <= l.ToDate);
 
@@ -344,7 +344,7 @@ namespace HRMS_Application.Services.Attendance
 
             for (var d = firstDay; d <= lastDay; d = d.AddDays(1))
             {
-                var shift = shifts.FirstOrDefault(s => DateOnly.FromDateTime(s.ShiftDate) == d);
+                var shift = shifts.FirstOrDefault(s => s.ShiftDate == d);
                 var att = attendances.FirstOrDefault(a => a.AttendanceDate == d);
                 var holiday = holidays.FirstOrDefault(h => h.Date == d);
                 var leave = leaves.FirstOrDefault(l => d >= l.FromDate && d <= l.ToDate);
@@ -444,7 +444,7 @@ namespace HRMS_Application.Services.Attendance
 
             for (var d = weekStart; d <= weekEnd; d = d.AddDays(1))
             {
-                var shift = shifts.FirstOrDefault(s => DateOnly.FromDateTime(s.ShiftDate) == d);
+                var shift = shifts.FirstOrDefault(s => s.ShiftDate == d);
                 var att = attendances.FirstOrDefault(a => a.AttendanceDate == d);
                 var holiday = holidays.FirstOrDefault(h => h.Date == d);
                 var leave = leaves.FirstOrDefault(l => d >= l.FromDate && d <= l.ToDate);
@@ -521,7 +521,7 @@ namespace HRMS_Application.Services.Attendance
             for (var d = first; d <= last; d = d.AddDays(1))
             {
                 var att = attendances.FirstOrDefault(a => a.AttendanceDate == d);
-                var shift = shifts.FirstOrDefault(s => DateOnly.FromDateTime(s.ShiftDate) == d);
+                var shift = shifts.FirstOrDefault(s => s.ShiftDate == d);
                 var holiday = holidays.FirstOrDefault(h => h.Date == d);
                 var leave = leaves.FirstOrDefault(l => d >= l.FromDate && d <= l.ToDate);
 
@@ -645,7 +645,7 @@ namespace HRMS_Application.Services.Attendance
                     continue;
 
                 var shift = att.User.AssignShiftUsers?
-                    .FirstOrDefault(s => DateOnly.FromDateTime(s.ShiftDate) == att.AttendanceDate)?.Shift;
+                    .FirstOrDefault(s => s.ShiftDate == att.AttendanceDate)?.Shift;
 
                 if (shift == null)
                     continue;
