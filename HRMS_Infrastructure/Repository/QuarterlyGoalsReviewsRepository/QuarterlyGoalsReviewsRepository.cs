@@ -121,21 +121,27 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
             if (startMonth <= endMonth)
             {
                 // Jan–Dec fiscal
-                fiscalStart = new DateTime(currentYear, startMonth, 1);
-                fiscalEnd = new DateTime(currentYear, endMonth, DateTime.DaysInMonth(currentYear, endMonth));
+                fiscalStart = DateTime.SpecifyKind(new DateTime(currentYear, startMonth, 1), DateTimeKind.Utc);
+                fiscalEnd = DateTime.SpecifyKind(
+                    new DateTime(currentYear, endMonth, DateTime.DaysInMonth(currentYear, endMonth)),
+                    DateTimeKind.Utc);
             }
             else
             {
                 // Cross-year (e.g., Jul–Jun)
                 if (today.Month >= startMonth)
                 {
-                    fiscalStart = new DateTime(currentYear, startMonth, 1);
-                    fiscalEnd = new DateTime(currentYear + 1, endMonth, DateTime.DaysInMonth(currentYear + 1, endMonth));
+                    fiscalStart = DateTime.SpecifyKind(new DateTime(currentYear, startMonth, 1), DateTimeKind.Utc);
+                    fiscalEnd = DateTime.SpecifyKind(
+                        new DateTime(currentYear + 1, endMonth, DateTime.DaysInMonth(currentYear + 1, endMonth)),
+                        DateTimeKind.Utc);
                 }
                 else
                 {
-                    fiscalStart = new DateTime(currentYear - 1, startMonth, 1);
-                    fiscalEnd = new DateTime(currentYear, endMonth, DateTime.DaysInMonth(currentYear, endMonth));
+                    fiscalStart = DateTime.SpecifyKind(new DateTime(currentYear - 1, startMonth, 1), DateTimeKind.Utc);
+                    fiscalEnd = DateTime.SpecifyKind(
+                        new DateTime(currentYear, endMonth, DateTime.DaysInMonth(currentYear, endMonth)),
+                        DateTimeKind.Utc);
                 }
             }
 
@@ -313,7 +319,7 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
         {
             var today = DateTime.UtcNow;
 
-            // 1️⃣ Manager & company
+            // Manager & company
             var manager = await _context.Users
                 .Include(u => u.Company)
                 .FirstOrDefaultAsync(u => u.UserId == managerId, cancellationToken);
@@ -332,7 +338,7 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
             var companyId = manager.CompanyId;
             var companyName = manager.Company?.Name ?? string.Empty;
 
-            // 2️⃣ Get quarter config for company
+            // Get quarter config for company
             var quarters = await _context.QuarterMasters
                 .AsNoTracking()
                 .Where(q => q.CompanyId == companyId && q.IsActive == true)
@@ -342,7 +348,7 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
             if (!quarters.Any())
                 throw new InvalidOperationException($"No QuarterMaster setup found for {companyName}.");
 
-            // 3️⃣ Compute fiscal year dynamically
+            // Compute fiscal year dynamically
             var q1 = quarters.First();
             var q4 = quarters.Last();
 
@@ -355,20 +361,26 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
 
             if (startMonth <= endMonth)
             {
-                fiscalStart = new DateTime(currentYear, startMonth, 1);
-                fiscalEnd = new DateTime(currentYear, endMonth, DateTime.DaysInMonth(currentYear, endMonth));
+                fiscalStart = DateTime.SpecifyKind(new DateTime(currentYear, startMonth, 1), DateTimeKind.Utc);
+                fiscalEnd = DateTime.SpecifyKind(
+                    new DateTime(currentYear, endMonth, DateTime.DaysInMonth(currentYear, endMonth)),
+                    DateTimeKind.Utc);
             }
             else
             {
                 if (today.Month >= startMonth)
                 {
-                    fiscalStart = new DateTime(currentYear, startMonth, 1);
-                    fiscalEnd = new DateTime(currentYear + 1, endMonth, DateTime.DaysInMonth(currentYear + 1, endMonth));
+                    fiscalStart = DateTime.SpecifyKind(new DateTime(currentYear, startMonth, 1), DateTimeKind.Utc);
+                    fiscalEnd = DateTime.SpecifyKind(
+                        new DateTime(currentYear + 1, endMonth, DateTime.DaysInMonth(currentYear + 1, endMonth)),
+                        DateTimeKind.Utc);
                 }
                 else
                 {
-                    fiscalStart = new DateTime(currentYear - 1, startMonth, 1);
-                    fiscalEnd = new DateTime(currentYear, endMonth, DateTime.DaysInMonth(currentYear, endMonth));
+                    fiscalStart = DateTime.SpecifyKind(new DateTime(currentYear - 1, startMonth, 1), DateTimeKind.Utc);
+                    fiscalEnd = DateTime.SpecifyKind(
+                        new DateTime(currentYear, endMonth, DateTime.DaysInMonth(currentYear, endMonth)),
+                        DateTimeKind.Utc);
                 }
             }
 
