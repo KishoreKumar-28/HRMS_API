@@ -1,4 +1,5 @@
-﻿using HRMS_Domain.Context;
+﻿using HRMS_Domain.Constants;
+using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
@@ -66,7 +67,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 await transaction.CommitAsync();
 
                 var createdEntity = await GetLeaveTransactionByIdAsync(leaveTransaction.LeaveTransactionId);
-                
+
                 return createdEntity;
             }
             catch
@@ -143,12 +144,15 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                LeaveTypeName = t.LeaveType.LeaveTypeName,
                FromDate = t.FromDate,
                FromLeaveDayPart = t.FromLeaveDayPart,
+               FromLeaveDayPartName = LeaveDayPartConstants.ToDisplayText(t.FromLeaveDayPart),
                ToDate = t.ToDate,
                ToLeaveDayPart = t.ToLeaveDayPart,
+               ToLeaveDayPartName = LeaveDayPartConstants.ToDisplayText(t.ToLeaveDayPart),
                NumberOfDays = t.NumberOfDays,
                LeaveReason = t.LeaveReason,
                LeaveDetail = t.LeaveDetail,
                LeaveStatus = t.LeaveStatus,
+               LeaveStatusName = LeaveStatusConstants.ToDisplayText(t.LeaveStatus),
                StatusChangedBy = t.StatusChangedBy,
                IsActive = t.IsActive,
                CreatedBy = t.CreatedBy,
@@ -175,12 +179,15 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     LeaveTypeName = t.LeaveType.LeaveTypeName,
                     FromDate = t.FromDate,
                     FromLeaveDayPart = t.FromLeaveDayPart,
+                    FromLeaveDayPartName = LeaveDayPartConstants.ToDisplayText(t.FromLeaveDayPart),
                     ToDate = t.ToDate,
                     ToLeaveDayPart = t.ToLeaveDayPart,
+                    ToLeaveDayPartName = LeaveDayPartConstants.ToDisplayText(t.ToLeaveDayPart),
                     NumberOfDays = t.NumberOfDays,
                     LeaveReason = t.LeaveReason,
                     LeaveDetail = t.LeaveDetail,
                     LeaveStatus = t.LeaveStatus,
+                    LeaveStatusName = LeaveStatusConstants.ToDisplayText(t.LeaveStatus),
                     StatusChangedBy = t.StatusChangedBy,
                     IsActive = t.IsActive,
                     CreatedBy = t.CreatedBy,
@@ -245,7 +252,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 await transaction.CommitAsync();
 
                 var updatedEntity = await GetLeaveTransactionByIdAsync(leaveTransaction.LeaveTransactionId);
-                
+
                 return updatedEntity;
             }
             catch
