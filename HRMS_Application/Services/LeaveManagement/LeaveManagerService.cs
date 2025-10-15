@@ -931,8 +931,10 @@ namespace HRMS_Application.Services.LeaveManagement
                 CompanyName = employeeDetails.CompanyName,
                 FromDate = fromDate,
                 FromLeaveDayPart = fromLeaveDayPart,
+                FromLeaveDayPartName = LeaveDayPartConstants.ToDisplayText(fromLeaveDayPart),
                 ToDate = toDate,
                 ToLeaveDayPart = toLeaveDayPart,
+                ToLeaveDayPartName = LeaveDayPartConstants.ToDisplayText(toLeaveDayPart),
                 TotalCalendarDays = (decimal)((toDate.ToDateTime(TimeOnly.MinValue) - fromDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1),
                 TotalLeaveDays = totalLeaveDays
             };

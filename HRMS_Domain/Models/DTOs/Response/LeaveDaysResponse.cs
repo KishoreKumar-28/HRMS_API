@@ -36,6 +36,11 @@
         public int FromLeaveDayPart { get; set; }
 
         /// <summary>
+        /// Gets or sets the name of the day part for the start date (e.g., "Full Day", "First Half", "Second Half").
+        /// </summary>
+        public string? FromLeaveDayPartName { get; set; }
+
+        /// <summary>
         /// Gets or sets the end date of the leave.
         /// </summary>
         public DateOnly ToDate { get; set; }
@@ -44,6 +49,11 @@
         /// Gets or sets the day part for the end date (optional).
         /// </summary>
         public int? ToLeaveDayPart { get; set; }
+
+        /// <summary>
+        /// Gets or sets the name of the day part for the end date (e.g., "Full Day", "First Half", "Second Half").
+        /// </summary>
+        public string? ToLeaveDayPartName { get; set; }
 
         /// <summary>
         /// Gets or sets the total number of calendar days in the leave period.
