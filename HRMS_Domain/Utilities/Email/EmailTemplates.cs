@@ -249,7 +249,9 @@ namespace HRMS_Domain.Utilities.Email
     </body>
     </html>";
         }
-        public static string BuildShiftAssignmentEmail(string userName, string shiftName, DateOnly shiftDate)
+        
+
+        public static string BuildShiftAssignmentEmail(string userName, string shiftName, List<DateOnly> shiftDate)
         {
             return $@"
 <!DOCTYPE html>
@@ -303,6 +305,5 @@ namespace HRMS_Domain.Utilities.Email
 </body>
 </html>";
         }
-
     }
 }
