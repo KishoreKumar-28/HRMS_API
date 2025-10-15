@@ -52,6 +52,7 @@ namespace HRMS_Domain.Configuration
     }
     public class MRFPermissions
     {
+        public string MRFViewHR { get; set; } = string.Empty;
         public string MRFManage { get; set; } = string.Empty;
         public string MRFView { get; set; } = string.Empty;
 

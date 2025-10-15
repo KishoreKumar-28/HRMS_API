@@ -1,5 +1,6 @@
 ﻿using HRMS_Domain.Context;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.TalentAcquisition;
 using Microsoft.EntityFrameworkCore;
 
@@ -66,6 +67,12 @@ namespace HRMS_Infrastructure.Repository.MRF
             _context.MrfstatusHistories.Add(entity);
             await _context.SaveChangesAsync(ct);
         }
+        public async Task<bool> HasUserAlreadyActedAsync(int mrfId, int approvedBy, CancellationToken ct = default)
+        {
+            return await _context.MrfstatusHistories
+                .AnyAsync(h => h.Mrfid == mrfId && h.ApprovedBy == approvedBy && h.IsActive, ct);
+        }
+
         public async Task SaveAsync(Mrfmaster entity, CancellationToken ct)
         {
             _context.Mrfmasters.Add(entity);
@@ -77,10 +84,14 @@ namespace HRMS_Infrastructure.Repository.MRF
             _context.Mrfmasters.Update(entity);
             await _context.SaveChangesAsync(ct);
         }
-        public async Task<IEnumerable<Mrfmaster>> GetApprovedMrfByHrvpAndCeoAsync(
-     Guid companyId,
-     short? branchId,
-     CancellationToken ct = default)
+        public async Task<PagedResult<Mrfmaster>> GetApprovedMrfByHrvpAndCeoAsync(
+    Guid companyId,
+    short? branchId,
+    int? mrfId,
+    int? statusId,
+    int pageNo,
+    int pageSize,
+    CancellationToken ct = default)
         {
             var query = _context.Mrfmasters
                 .Include(m => m.RequestedByNavigation)
@@ -94,24 +105,62 @@ namespace HRMS_Infrastructure.Repository.MRF
                 .Where(m =>
                     m.CompanyId == companyId &&
                     m.IsActive &&
-                  
+                   
                     m.MrfstatusHistories.Any(h =>
                         h.Status.StatusAction == "Approved" &&
                         h.ApprovedByNavigation.Role.RoleName == "CEO" &&
-                        h.IsActive)
-                );
+                        h.IsActive));
 
             if (branchId.HasValue)
-                query = query.Where(m => m.BranchId == branchId);
+                query = query.Where(m => m.BranchId == branchId.Value);
 
-            return await query.ToListAsync(ct);
+            if (mrfId.HasValue)
+                query = query.Where(m => m.Mrfid == mrfId.Value);
+
+           
+            if (statusId.HasValue)
+            {
+                query = query.Where(m =>
+                    m.MrfstatusHistories
+                        .Where(h =>
+                            h.ApprovedByNavigation != null &&
+                            h.ApprovedByNavigation.Role != null &&
+                            h.ApprovedByNavigation.Role.RoleName == "HR Manager" &&
+                            h.IsActive)
+                        .OrderByDescending(h => h.CreatedAt)
+                        .Select(h => h.StatusId)
+                        .FirstOrDefault() == statusId.Value);
+            }
+
+            var totalCount = await query.CountAsync(ct);
+
+            var pagedData = await query
+                .OrderByDescending(m => m.CreatedAt)
+                .Skip((pageNo - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(ct);
+
+            return new PagedResult<Mrfmaster>
+            {
+                TotalCount = totalCount,
+                PageNo = pageNo,
+                PageSize = pageSize,
+                Items = pagedData
+            };
         }
 
 
 
 
 
-        public async Task<IEnumerable<Mrfmaster>> GetApprovedMrfByCeoAsync(Guid companyId, short? branchId, CancellationToken ct = default)
+        public async Task<PagedResult<Mrfmaster>> GetApprovedMrfByCeoAsync(
+     Guid companyId,
+     short? branchId,
+     int? mrfId,
+     int? statusId,
+     int pageNo,
+     int pageSize,
+     CancellationToken ct = default)
         {
             var query = _context.Mrfmasters
                 .Include(m => m.RequestedByNavigation)
@@ -125,10 +174,44 @@ namespace HRMS_Infrastructure.Repository.MRF
                 .Where(m => m.CompanyId == companyId && m.IsActive);
 
             if (branchId.HasValue)
-                query = query.Where(m => m.BranchId == branchId); 
+                query = query.Where(m => m.BranchId == branchId.Value);
 
-            return await query.ToListAsync(ct);
+            if (mrfId.HasValue)
+                query = query.Where(m => m.Mrfid == mrfId.Value);
+
+           
+            if (statusId.HasValue)
+            {
+                query = query.Where(m =>
+                    m.MrfstatusHistories
+                        .Where(h =>
+                            h.ApprovedByNavigation != null &&
+                            h.ApprovedByNavigation.Role != null &&
+                            h.ApprovedByNavigation.Role.RoleName == "CEO" &&
+                            h.IsActive)
+                        .OrderByDescending(h => h.CreatedAt)
+                        .Select(h => h.StatusId)
+                        .FirstOrDefault() == statusId.Value);
+            }
+
+            var totalCount = await query.CountAsync(ct);
+
+            var pagedData = await query
+                .OrderByDescending(m => m.CreatedAt)
+                .Skip((pageNo - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(ct);
+
+            return new PagedResult<Mrfmaster>
+            {
+                TotalCount = totalCount,
+                PageNo = pageNo,
+                PageSize = pageSize,
+                Items = pagedData
+            };
         }
+
+
 
 
         public async Task<IEnumerable<Mrfmaster>> GetAllMrfsWithStatusHistoriesAsync(CancellationToken ct = default)

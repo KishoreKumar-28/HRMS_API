@@ -163,6 +163,11 @@ namespace HRMS_Application.Services.MRF
             if (mrf == null)
                 throw new Exception("MRF not found.");
 
+           
+            var hasActed = await _repo.HasUserAlreadyActedAsync(mrfId, loggedInUserId, ct);
+            if (hasActed)
+                throw new InvalidOperationException("You have already taken action on this MRF.");
+
             mrf.EditedBy = loggedInUserId;
             mrf.EditedAt = DateTime.UtcNow;
             await _repo.UpdateAsync(mrf, ct);
@@ -170,7 +175,7 @@ namespace HRMS_Application.Services.MRF
             var history = new MrfstatusHistory
             {
                 Mrfid = mrfId,
-                StatusId = statusId,   
+                StatusId = statusId,
                 ApprovedBy = loggedInUserId,
                 ActionDate = DateTime.UtcNow,
                 CreatedBy = loggedInUserId,
@@ -180,6 +185,7 @@ namespace HRMS_Application.Services.MRF
 
             await _repo.SaveAsync(history, ct);
         }
+
 
         public async Task<bool> UpdateMrfMasterAsync(UpdateMrfMasterInDto dto, int loggedInUserId, CancellationToken ct)
         {
@@ -236,23 +242,33 @@ namespace HRMS_Application.Services.MRF
 
             return true;
         }
-        public async Task<IEnumerable<MrfMasterDto>> GetAllMrfsWithHrvpAndCeoStatusAsync(
+        public async Task<PagedResult<MrfMasterDto>> GetAllMrfsWithHrvpAndCeoStatusAsync(
      Guid companyId,
      short? branchId,
+     int? mrfId,
+     int? statusId,
+     int pageNo,
+     int pageSize,
      CancellationToken ct = default)
         {
-            var mrfs = await _repo.GetApprovedMrfByHrvpAndCeoAsync(companyId, branchId, ct);
+            var mrfs = await _repo.GetApprovedMrfByHrvpAndCeoAsync(
+                companyId,
+                branchId,
+                mrfId,
+                statusId,
+                pageNo,
+                pageSize,
+                ct
+            );
 
-            return mrfs.Select(mrf =>
+            var dtoList = mrfs.Items.Select(mrf =>
             {
-              
                 var latestHrManagerStatus = mrf.MrfstatusHistories
                     .Where(h => h.IsActive && h.ApprovedByNavigation?.Role?.RoleName == "HR Manager")
                     .OrderByDescending(h => h.ActionDate)
                     .FirstOrDefault();
 
-              
-                var currentStatusId = latestHrManagerStatus?.StatusId ?? 3; 
+                var currentStatusId = latestHrManagerStatus?.StatusId ?? 3;
                 var currentStatusName = latestHrManagerStatus?.Status?.StatusAction ?? "Pending";
 
                 return new MrfMasterDto
@@ -271,21 +287,35 @@ namespace HRMS_Application.Services.MRF
                     RequestedByName = mrf.RequestedByNavigation?.UserName,
                     CreatedByName = mrf.CreatedByNavigation?.UserName,
                     EditedByName = mrf.EditedByNavigation?.UserName,
-
                     CurrentStatus = currentStatusId,
                     CurrentStatusName = currentStatusName
                 };
             }).ToList();
+
+            return new PagedResult<MrfMasterDto>
+            {
+                TotalCount = mrfs.TotalCount,
+                PageNo = pageNo,
+                PageSize = pageSize,
+                Items = dtoList
+            };
         }
 
 
 
 
-        public async Task<IEnumerable<MrfMasterDto>> GetApprovedMrfByCeoAsync(Guid companyId, short? branchId, CancellationToken ct = default)
+        public async Task<PagedResult<MrfMasterDto>> GetApprovedMrfByCeoAsync(
+    Guid companyId,
+    short? branchId,
+    int? mrfId,
+    int? statusId,
+    int pageNo,
+    int pageSize,
+    CancellationToken ct = default)
         {
-            var items = await _repo.GetApprovedMrfByCeoAsync(companyId, branchId, ct);
+            var items = await _repo.GetApprovedMrfByCeoAsync(companyId, branchId, mrfId, statusId, pageNo, pageSize, ct);
 
-            return items.Select(m =>
+            var dtoList = items.Items.Select(m =>
             {
                 MrfstatusHistory latestCeoStatus = null;
                 if (m.MrfstatusHistories != null && m.MrfstatusHistories.Any())
@@ -318,8 +348,15 @@ namespace HRMS_Application.Services.MRF
                     CurrentStatusName = latestCeoStatus?.Status?.StatusAction ?? "Pending"
                 };
             }).ToList();
-        }
 
+            return new PagedResult<MrfMasterDto>
+            {
+                TotalCount = items.TotalCount,
+                PageNo = pageNo,
+                PageSize = pageSize,
+                Items = dtoList
+            };
+        }
 
 
 

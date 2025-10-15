@@ -78,7 +78,12 @@ namespace HRMS_API.Controllers.MRF
             return Ok(new { Message = $"MRF {mrfId} updated with status {statusId} successfully." });
         }
         [HttpGet("approved/hrmanager")]
-        public async Task<IActionResult> GetApprovedByHrvpAndCeo(CancellationToken ct = default)
+        public async Task<IActionResult> GetApprovedByHrvpAndCeo(
+     [FromQuery] int? mrfId,
+     [FromQuery] int? statusId,
+     [FromQuery] int pageNo = 1,
+     [FromQuery] int pageSize = 10,
+     CancellationToken ct = default)
         {
             if (_user.CompanyId() == Guid.Empty)
                 return Unauthorized("Invalid or missing Company ID in token.");
@@ -86,25 +91,34 @@ namespace HRMS_API.Controllers.MRF
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (!await _user.HasPermissionAsync(loggedInUserId, _options.MRFPermissions.MRFView, ct))
+            if (!await _user.HasPermissionAsync(loggedInUserId, _options.MRFPermissions.MRFViewHR, ct))
                 throw new SecurityException("You do not have permission.");
 
-           
             var result = await _service.GetAllMrfsWithHrvpAndCeoStatusAsync(
                 _user.CompanyId(),
-                (short?)_user.BranchId(), // ensure it's cast to short?
+                (short?)_user.BranchId(),
+                mrfId,
+                statusId,
+                pageNo,
+                pageSize,
                 ct
             );
 
-            if (!result.Any())
+            if (!result.Items.Any())
                 return NotFound("No MRFs found.");
 
             return Ok(result);
         }
 
 
+
         [HttpGet("approved-mrf-ceo")]
-        public async Task<IActionResult> GetApprovedMrfByCeo(CancellationToken ct)
+        public async Task<IActionResult> GetApprovedMrfByCeo(
+    [FromQuery] int? mrfId,
+    [FromQuery] int? statusId,
+    [FromQuery] int pageNo = 1,
+    [FromQuery] int pageSize = 10,
+    CancellationToken ct = default)
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid or missing User ID in token.");
@@ -117,7 +131,11 @@ namespace HRMS_API.Controllers.MRF
 
             var result = await _service.GetApprovedMrfByCeoAsync(
                 _user.CompanyId(),
-                (short?)_user.BranchId(), 
+                (short?)_user.BranchId(),
+                mrfId,
+                statusId,
+                pageNo,
+                pageSize,
                 ct
             );
 
