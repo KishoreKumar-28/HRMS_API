@@ -68,10 +68,15 @@ namespace HRMS_Infrastructure.Repository.MRF
 
         public async Task<string?> GetHrManagerEmailAsync(Guid companyId, CancellationToken ct)
         {
-            return await _context.Users
-                .Where(u => u.CompanyId == companyId && u.Role.RoleName == "HR Manager" && u.IsActive==true)
+            var email = await _context.Users
+                .Where(u => u.CompanyId == companyId
+                            && u.IsActive==true
+                            && u.Role.RoleName == "HR Manager")
                 .Select(u => u.Email)
                 .FirstOrDefaultAsync(ct);
+
+            Console.WriteLine($"[Repo] HR Manager Email Fetched: {email}");
+            return email;
         }
 
         public async Task<Mrfmaster?> GetByIdAsync(int mrfId, CancellationToken ct)
