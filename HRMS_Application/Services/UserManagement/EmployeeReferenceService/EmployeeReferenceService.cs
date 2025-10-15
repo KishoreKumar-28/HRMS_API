@@ -68,10 +68,7 @@ namespace HRMS_Application.Services.UserManagement.EmployeeReferenceService
 
             var entity = await _repo.GetByIdAsync((int)dto.ReferenceId, ct)
                          ?? throw new KeyNotFoundException("Employee reference not found.");
-
-            if (entity.UserId != userId)
-                throw new UnauthorizedAccessException("You can only update your own references.");
-
+       
             var oldValue = entity;
 
             var pendingStatus = await _repo.GetStatusByActionAsync("Pending", ct)

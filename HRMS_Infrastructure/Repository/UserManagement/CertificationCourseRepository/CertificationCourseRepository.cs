@@ -45,11 +45,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement.CertificationCourseRepos
         public async Task UpdateCertificationCourse(CertificationCourse course, int userId, CancellationToken cancellationToken = default)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
-
-            if (course.UserId != userId)
-            {
-                throw new UnauthorizedAccessException("You can only update your own certification courses.");
-            }
+            
 
             var status = await _context.Statuses.FirstOrDefaultAsync(s => s.StatusAction == "Pending" && s.IsActive == true, cancellationToken);
 
