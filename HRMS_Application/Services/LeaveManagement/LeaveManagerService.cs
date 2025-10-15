@@ -243,7 +243,8 @@ namespace HRMS_Application.Services.LeaveManagement
         {
             DateTime startDateTime = startDate.ToDateTime(TimeOnly.MinValue);
             DateTime endDateTime = endDate.ToDateTime(TimeOnly.MinValue);
-            int requestedDays = (endDateTime - startDateTime).Days + 1;
+            var leaveDaysResponse = await CalculateLeaveDays(empId, startDate, fromLeaveDayPart, endDate, toLeaveDayPart);
+            decimal requestedDays = leaveDaysResponse.TotalLeaveDays;
 
             #region FetchRequiredData
             IEnumerable<UserDto>? employeeList = await _userManagementService.GetUserListAsync(userId: empId);
@@ -322,9 +323,7 @@ namespace HRMS_Application.Services.LeaveManagement
             }
 
             // Validate number of days including both start and end dates with leave day parts
-            var leaveDays = await CalculateLeaveDays(empId,startDate, fromLeaveDayPart, endDate, toLeaveDayPart);
-
-            if (numberOfDays != leaveDays.TotalLeaveDays)
+            if (numberOfDays != requestedDays)
             {
                 return LeaveValidationResult.Invalid("Number of days is incorrect.");
             }
