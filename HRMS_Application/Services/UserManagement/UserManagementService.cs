@@ -488,10 +488,11 @@ namespace HRMS_Application.Services.UserManagement
             return true;
         }
 
-        public async Task<PagedResult<UserDto>> GetUserListPagedAsync(Guid? CompanyId,
+        public async Task<PagedResult<UserDto>> GetUserListPagedAsync(Guid? CompanyId, 
     string? searchText,
     int? pageNo = null,
     int? pageSize = null,
+    bool? isActive = null,
     CancellationToken ct = default)
         {
             var userslist = _userManagement.GetUserListQueryable(companyId: CompanyId, searchText,
@@ -501,7 +502,7 @@ namespace HRMS_Application.Services.UserManagement
         departmentId: null,
         teamId: null,
         reportingToId: null,
-        isActive: null);
+        isActive: isActive);
 
             var totalCount = await userslist.CountAsync(ct);
 
