@@ -243,7 +243,7 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
         {
             var manager = await _context.Users
                 .Include(u => u.Company)                
-                .FirstOrDefaultAsync(u => u.UserId == managerId, ct);
+                .FirstOrDefaultAsync(u => u.UserId == managerId && u.IsActive == true, ct);
 
             if (manager == null || manager.CompanyId == null)
                 return (Enumerable.Empty<QuarterlyGoal>(), Enumerable.Empty<User>(),

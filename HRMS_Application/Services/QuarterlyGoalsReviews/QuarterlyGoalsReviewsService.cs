@@ -491,7 +491,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
         // list all the users goals kra list to Reporting Manager
 
         public async Task<PagedResult<ManagerGoalKraGetDto>> GetManagerGoalAndKrasAsync(
-     int managerId, int goalId, string? search, int pageNumber, int pageSize, CancellationToken ct = default)
+     int managerId, int goalId,  string? search, int pageNumber, int pageSize, CancellationToken ct = default)
         {
             var (goals, employees, kras, companyName, companyId) =
                 await _repo.GetManagerGoalAndKrasAsync(managerId, goalId, search, pageNumber, pageSize, ct);
