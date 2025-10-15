@@ -11,10 +11,14 @@ using HRMS_Domain.Utilities.Pagination;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.Auth;
+using HRMS_Infrastructure.Interfaces.Masters;
 using HRMS_Infrastructure.Interfaces.UserManagement;
+using HRMS_Infrastructure.Repository.Masters;
 using HRMS_Infrastructure.Repository.UserManagement;
 using Microsoft.EntityFrameworkCore;
+using SendGrid.Helpers.Mail;
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.Design;
 using System.Text.RegularExpressions;
 
 
@@ -31,8 +35,8 @@ namespace HRMS_Application.Services.UserManagement
         private readonly IMedicalData _medicalDataRepo;
         private readonly IPassportData _passportDataRepo;
         private readonly IPreviousEmployment _experienceRepo;
-
-        public UserManagementService(IUserManagement userManagement, IAuditRepository auditRepository, CurrentUserAccessor currentUser, IPersonalData personalDataRepo, IDrivingData drivingDataRepo, IMedicalData medicalDataRepo, IPassportData passportDataRepo, IPreviousEmployment experienceRepo)
+        private readonly IEmployeePrefix _employeePrefixRepo;
+        public UserManagementService(IUserManagement userManagement, IAuditRepository auditRepository, CurrentUserAccessor currentUser, IPersonalData personalDataRepo, IDrivingData drivingDataRepo, IMedicalData medicalDataRepo, IPassportData passportDataRepo, IPreviousEmployment experienceRepo,IEmployeePrefix employeePrefix)
         {
             _userManagement = userManagement;
             _auditRepository = auditRepository;
@@ -43,6 +47,7 @@ namespace HRMS_Application.Services.UserManagement
             _medicalDataRepo = medicalDataRepo;
             _passportDataRepo = passportDataRepo;
             _experienceRepo = experienceRepo;
+            _employeePrefixRepo=employeePrefix;
         }
         public static void ValidateUserInputDtoDetails(UserInDto dto)
         {
@@ -219,16 +224,23 @@ namespace HRMS_Application.Services.UserManagement
         {
             
             ValidateUserInputDtoDetails(dto);
-            ValidateEmployeeCode(dto.EmployeeCode);
+           // ValidateEmployeeCode(dto.EmployeeCode);
             dto.CreatedBy = _currentUser.UserIdInt();
             if (dto.CreatedBy == null || dto.CreatedBy <= 0)
                 throw new ArgumentException("CreatedBy is required", nameof(dto.CreatedBy));
+            
+            var existPrefix = await _employeePrefixRepo.GetPrefixesAsync(dto.CompanyId, dto.EmpTypeId);
+            if (!existPrefix.Any())
+                throw new ArgumentException($"No active prefix configured for Company & Employee type");
+            var prefix = existPrefix.FirstOrDefault();
+            int nextNumber = prefix.Sequence + 1;
+            string employeeCode = $"{prefix.Prefix}{nextNumber:D3}";
 
             var normalizedUserName = Guard.Normalize(dto.UserName);
             var normalizedEmail = Guard.Normalize(dto.Email)?.ToLowerInvariant();
-            var normalizedEmployeeCode = Guard.Normalize(dto.EmployeeCode);
-            if (await _userManagement.ExistsUserNameAsync(normalizedUserName))
-                throw new InvalidOperationException("Username already exists.");
+            var normalizedEmployeeCode = Guard.Normalize(employeeCode);
+            //if (await _userManagement.ExistsUserNameAsync(normalizedUserName))
+            //    throw new InvalidOperationException("Username already exists.");
             if (await _userManagement.ExistsUserEmailAsync(normalizedEmail))
                 throw new InvalidOperationException("Email already exists.");
             if (await _userManagement.ExistsUserEmployeeCodeAsync(normalizedEmployeeCode))
@@ -285,6 +297,10 @@ namespace HRMS_Application.Services.UserManagement
             };
 
             var userId = await _userManagement.AddAsync(user, ct);
+            if(userId <= 0)
+                throw new InvalidOperationException("Failed to create user.");
+           
+            await _employeePrefixRepo.UpdateSequenceAsync(dto.CompanyId,(int)dto.EmpTypeId, nextNumber, _currentUser.UserIdInt(), ct);
             var auditId = await _auditRepository.AddAsync(nameof(User), userId.ToString(), null, ToDto(user), "Created new user", dto.CreatedBy.Value, ct);
             user.ReasonId = auditId;
             await _userManagement.UpdateAsync(user, ct);
@@ -379,7 +395,7 @@ namespace HRMS_Application.Services.UserManagement
         public async Task<bool> UpdateUserAsync(UserUpdateInDto dto, CancellationToken ct)
         {
             ValidateUserInputDtoDetails(dto);
-            ValidateEmployeeCode(dto.EmployeeCode);
+           // ValidateEmployeeCode(dto.EmployeeCode);
             dto.EditedBy = _currentUser.UserIdInt();
             if (dto.EditedBy is null or <= 0)
                 throw new ArgumentException("EditedBy is required.", nameof(dto.EditedBy));
@@ -390,12 +406,12 @@ namespace HRMS_Application.Services.UserManagement
             var normalizedUserName = Guard.Normalize(dto.UserName);
             var normalizedEmail = Guard.Normalize(dto.Email)?.ToLowerInvariant();
             var normalizedEmployeeCode = Guard.Normalize(dto.EmployeeCode);
-            if (await _userManagement.ExcludeUserUserNameAsync(normalizedUserName,dto.UserId))
-                throw new InvalidOperationException("Username already exists.");
+            //if (await _userManagement.ExcludeUserUserNameAsync(normalizedUserName,dto.UserId))
+            //    throw new InvalidOperationException("Username already exists.");
             if (await _userManagement.ExcludeUserEmailExistsAsync(normalizedEmail, dto.UserId))
                 throw new InvalidOperationException("Email already exists.");
-            if (await _userManagement.ExcludeUserEmployeeCodeAsync(normalizedEmployeeCode, dto.UserId))
-                throw new InvalidOperationException("EmployeeCode already exists.");
+            //if (await _userManagement.ExcludeUserEmployeeCodeAsync(normalizedEmployeeCode, dto.UserId))
+            //    throw new InvalidOperationException("EmployeeCode already exists.");
 
             //if (await _userManagement.ExistsAsync(normalizedEmail, normalizedUserName, normalizedEmployeeCode,dto.UserId, ct))
             //    throw new InvalidOperationException("User already exists.");
@@ -420,7 +436,7 @@ namespace HRMS_Application.Services.UserManagement
             var oldUserSnapshot = user;
             user.UserName = normalizedUserName;
             user.Email = normalizedEmail;
-            user.EmployeeCode = ToUpper(normalizedEmployeeCode);
+           // user.EmployeeCode = ToUpper(normalizedEmployeeCode);
             user.CompanyId = dto.CompanyId;
             user.RoleId = dto.RoleId;
             user.BranchId = dto.BranchId;
