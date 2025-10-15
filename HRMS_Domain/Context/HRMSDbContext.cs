@@ -1,8 +1,8 @@
-﻿using HRMS_Domain.Models.DTOs.UserManagement;
+﻿using System;
+using System.Collections.Generic;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
 
 namespace HRMS_Domain.Context;
 
@@ -221,7 +221,6 @@ public partial class HRMSDbContext : DbContext
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         modelBuilder.Entity<AchievementType>(entity =>
         {
@@ -651,6 +650,7 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.CandidateId).UseIdentityAlwaysColumn();
             entity.Property(e => e.Availability).HasMaxLength(100);
+            entity.Property(e => e.BranchId1).HasColumnName("branchId");
             entity.Property(e => e.CandidateName).HasMaxLength(200);
             entity.Property(e => e.ContactNumber).HasMaxLength(20);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
@@ -679,10 +679,15 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.ApprovedBy)
                 .HasConstraintName("fk_candidate_approvedby");
 
-            entity.HasOne(d => d.Branch).WithMany(p => p.CandidateScreenings)
+            entity.HasOne(d => d.Branch).WithMany(p => p.CandidateScreeningBranches)
                 .HasForeignKey(d => d.BranchId)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_candidate_branch");
+
+            entity.HasOne(d => d.BranchId1Navigation).WithMany(p => p.CandidateScreeningBranchId1Navigations)
+                .HasForeignKey(d => d.BranchId1)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_branch");
 
             entity.HasOne(d => d.Company).WithMany(p => p.CandidateScreenings)
                 .HasForeignKey(d => d.CompanyId)
@@ -2018,6 +2023,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.Gender).HasMaxLength(10);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.IsMonthlyCredit).HasDefaultValue(false);
+            entity.Property(e => e.IsSandwichCheck).HasDefaultValue(false);
             entity.Property(e => e.MaritalStatus).HasMaxLength(10);
             entity.Property(e => e.MonthlyCredit).HasPrecision(4, 1);
             entity.Property(e => e.YearlyLeaveLimit).HasPrecision(4, 1);
@@ -3243,6 +3249,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsConfirmed).HasDefaultValue(false);
             entity.Property(e => e.IsProbation).HasDefaultValue(false);
             entity.Property(e => e.Password).HasMaxLength(200);
+            entity.Property(e => e.PersonalEmail).HasMaxLength(200);
             entity.Property(e => e.ProfileImage).HasMaxLength(500);
             entity.Property(e => e.UserName).HasMaxLength(200);
 
@@ -3376,6 +3383,7 @@ public partial class HRMSDbContext : DbContext
         });
         modelBuilder.HasSequence("Reason_ReasonId_seq");
         modelBuilder.HasSequence("reimbursement_approval_id_seq");
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         OnModelCreatingPartial(modelBuilder);
     }
