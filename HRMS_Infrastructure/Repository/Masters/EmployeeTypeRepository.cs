@@ -4,6 +4,7 @@ using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.Masters;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace HRMS_Infrastructure.Repository.Masters
 {
@@ -182,7 +183,11 @@ namespace HRMS_Infrastructure.Repository.Masters
                 if (empType == null)
                     throw new KeyNotFoundException($"Employee type with ID {employeeTypeDto.EmpTypeId} not found.");
 
-                var oldValue = JsonSerializer.Serialize(empType);
+                var options = new JsonSerializerOptions
+                {
+                    ReferenceHandler = ReferenceHandler.Preserve
+                };
+                var oldValue = JsonSerializer.Serialize(empType, options);
 
                 // Apply updates
                 empType.EmpTypeName = !string.IsNullOrWhiteSpace(employeeTypeDto.EmpTypeName)
