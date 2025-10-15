@@ -1,12 +1,58 @@
 ﻿namespace HRMS_Domain.Models.DTOs.Response
 {
+    /// <summary>
+    /// Represents the response for leave days calculation, including employee, company, leave period, and calculated days.
+    /// </summary>
     public class LeaveDaysResponse
     {
+        /// <summary>
+        /// Gets or sets the employee ID.
+        /// </summary>
         public int EmpId { get; set; }
+
+        /// <summary>
+        /// Gets or sets the employee name.
+        /// </summary>
         public string? EmployeeName { get; set; }
-        public int CompanyId { get; set; }
-        public string CompanyName { get; set; }
+
+        /// <summary>
+        /// Gets or sets the company ID.
+        /// </summary>
+        public Guid? CompanyId { get; set; }
+
+        /// <summary>
+        /// Gets or sets the company name.
+        /// </summary>
+        public string CompanyName { get; set; } = null!;
+
+        /// <summary>
+        /// Gets or sets the start date of the leave.
+        /// </summary>
+        public DateOnly FromDate { get; set; }
+
+        /// <summary>
+        /// Gets or sets the day part for the start date (e.g., full day, first half, second half).
+        /// </summary>
+        public int FromLeaveDayPart { get; set; }
+
+        /// <summary>
+        /// Gets or sets the end date of the leave.
+        /// </summary>
+        public DateOnly ToDate { get; set; }
+
+        /// <summary>
+        /// Gets or sets the day part for the end date (optional).
+        /// </summary>
+        public int? ToLeaveDayPart { get; set; }
+
+        /// <summary>
+        /// Gets or sets the total number of calendar days in the leave period.
+        /// </summary>
         public decimal TotalCalendarDays { get; set; }
+
+        /// <summary>
+        /// Gets or sets the total number of leave days (excluding holidays and weekly offs).
+        /// </summary>
         public decimal TotalLeaveDays { get; set; }
     }
 }
