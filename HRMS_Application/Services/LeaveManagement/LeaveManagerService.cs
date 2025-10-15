@@ -855,6 +855,16 @@ namespace HRMS_Application.Services.LeaveManagement
         /// <inheritdoc/>
         public async Task<LeaveDaysResponse> CalculateLeaveDays(int employeeId, DateOnly fromDate, int fromLeaveDayPart, DateOnly toDate, int? toLeaveDayPart)
         {
+            // Validations
+            if (fromDate > toDate)
+                throw new ArgumentException("FromDate cannot be later than ToDate.");
+            if (fromLeaveDayPart < LeaveDayPartConstants.FirstHalf || fromLeaveDayPart > LeaveDayPartConstants.FullDay)
+                throw new ArgumentOutOfRangeException(nameof(fromLeaveDayPart), "Invalid FromLeaveDayPart value.");
+            if (toLeaveDayPart.HasValue && (toLeaveDayPart < LeaveDayPartConstants.FirstHalf || toLeaveDayPart > LeaveDayPartConstants.FullDay))
+                throw new ArgumentOutOfRangeException(nameof(toLeaveDayPart), "Invalid ToLeaveDayPart value.");
+            if (fromDate == toDate && fromLeaveDayPart == LeaveDayPartConstants.FirstHalf && toLeaveDayPart.HasValue && toLeaveDayPart != LeaveDayPartConstants.FirstHalf && toLeaveDayPart != LeaveDayPartConstants.FullDay)
+                throw new ArgumentException("For single day leave with FromLeaveDayPart as FirstHalf, ToLeaveDayPart must be FirstHalf or FullDay.");
+
             // Get Employee Details
             var userList = await _userManagementService.GetUserListAsync(userId: employeeId);
             var employeeDetails = userList.FirstOrDefault() ?? throw new Exception("Employee not found.");
