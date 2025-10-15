@@ -1,4 +1,5 @@
 ﻿using HRMS_Domain.Models.DTOs.LeaveManagement;
+using HRMS_Domain.Models.DTOs.Response;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Models.Result;
 using HRMS_Domain.Utilities.Pagination;
@@ -40,6 +41,15 @@ namespace HRMS_Application.Interfaces.LeaveManagement
         /// <param name="cancellationToken">Cancellation token.</param>
         Task ProcessYearlyCarryForwardAsync(int year, CancellationToken cancellationToken);
 
-        Task<decimal> CalculateLeaveDays(int employeeId, DateOnly fromDate, int fromLeaveDayPart, DateOnly toDate, int? toLeaveDayPart);
+        /// <summary>
+        /// Calculates the total leave days and calendar days for a given employee and leave period.
+        /// </summary>
+        /// <param name="employeeId">The ID of the employee.</param>
+        /// <param name="fromDate">The start date of the leave.</param>
+        /// <param name="fromLeaveDayPart">The day part for the start date (e.g., full day, first half, second half).</param>
+        /// <param name="toDate">The end date of the leave.</param>
+        /// <param name="toLeaveDayPart">The day part for the end date (optional).</param>
+        /// <returns>A <see cref="LeaveDaysResponse"/> containing the calculated leave days and related information.</returns>
+        Task<LeaveDaysResponse> CalculateLeaveDays(int employeeId, DateOnly fromDate, int fromLeaveDayPart, DateOnly toDate, int? toLeaveDayPart);
     }
 }

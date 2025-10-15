@@ -6,6 +6,7 @@ using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
+using HRMS_Domain.Models.DTOs.Response;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Models.Result;
@@ -851,7 +852,8 @@ namespace HRMS_Application.Services.LeaveManagement
             }
         }
 
-        public async Task<decimal> CalculateLeaveDays(int employeeId, DateOnly fromDate, int fromLeaveDayPart, DateOnly toDate, int? toLeaveDayPart)
+        /// <inheritdoc/>
+        public async Task<LeaveDaysResponse> CalculateLeaveDays(int employeeId, DateOnly fromDate, int fromLeaveDayPart, DateOnly toDate, int? toLeaveDayPart)
         {
             // Get Employee Details
             var userList = await _userManagementService.GetUserListAsync(userId: employeeId);
@@ -918,6 +920,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 else
                     return firstDay + lastDay;
             }
+
             return 0.0m;
         }
     }
