@@ -44,9 +44,6 @@ namespace HRMS_API.Controllers.AssignShiftController
             if (currentUserId <= 0)
                 return Unauthorized("Invalid user.");
 
-            dto.FromDate = dto.FromDate;
-            dto.ToDate = dto.ToDate;
-
             if (dto.FromDate > dto.ToDate)
                 return BadRequest("FromDate must be earlier than or equal to ToDate.");
 
@@ -60,14 +57,36 @@ namespace HRMS_API.Controllers.AssignShiftController
                     return BadRequest("UserIds list cannot be empty.");
 
                 var unauthorizedUsers = dto.UserIds.Except(reportees).ToList();
-
                 if (unauthorizedUsers.Any())
                     return Forbid("You can only assign shifts to your direct reportees.");
+
+                var currentCompanyId = _user.CompanyId();
+                var currentBranchId = (short)_user.BranchId();
+
+                var users = await _context.Users
+                    .Where(u => dto.UserIds.Contains(u.UserId))
+                    .Select(u => new { u.UserId, u.CompanyId, u.BranchId })
+                    .ToListAsync(cancellationToken);
+
+                var invalidUsers = users
+                    .Where(u => u.CompanyId != currentCompanyId || u.BranchId != currentBranchId)
+                    .Select(u => u.UserId)
+                    .ToList();
+
+                if (invalidUsers.Any())
+                    return BadRequest("One or more selected users do not belong to your company or branch.");
             }
 
-            await _service.AddAssignShift(dto, currentUserId, cancellationToken);
-            return StatusCode(StatusCodes.Status201Created, new { message = "Shifts assigned successfully." });
+            var result = await _service.AddAssignShift(dto, currentUserId, cancellationToken);
+
+            return StatusCode(StatusCodes.Status201Created, new
+            {
+                message = $"{result.AssignedCount} shifts assigned, {result.SkippedCount} skipped because already assigned",
+                skippedDetails = result.SkippedDetails
+            });
         }
+
+
 
         [HttpPut]
         public async Task<IActionResult> Update([FromBody] UpdateAssignShiftDto dto, CancellationToken cancellationToken = default)

@@ -233,7 +233,7 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_role_editedby");
         });
-
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder.Entity<ApproveCheckList>(entity =>
         {
             entity.HasKey(e => e.ApproveCheckListId).HasName("ApproveCheckList_pkey");
@@ -2478,9 +2478,11 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.Ecnrstatus).HasColumnName("ECNRStatus");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.IssuedOn).HasColumnType("timestamp without time zone");
             entity.Property(e => e.Name).HasMaxLength(200);
             entity.Property(e => e.PassportNumber).HasMaxLength(20);
             entity.Property(e => e.PlaceOfIssue).HasMaxLength(50);
+            entity.Property(e => e.ValidityExpired).HasColumnType("timestamp without time zone");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.PassportDatumCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
