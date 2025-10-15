@@ -340,6 +340,10 @@ namespace HRMS_Application.Services.LeaveManagement
             // Check for IsSandwichRuleViolated when IsSandwichCheck is true in LeavePolicy
             if (leavePolicy.IsSandwichCheck)
             {
+                // 1. Get WeekOff from Shift Management - TODO
+                // 2. Get Holidays from Holiday Management - TODO
+                // 3. Calculate the Sandwich days and reduce from leave balance - TODO
+
                 // Check if there are working days between the leave period
                 DateTime currentDate = startDateTime;
                 bool sandwichViolated = false;
