@@ -293,6 +293,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IStatusRepository, StatusRepository>();
             services.AddScoped<IStatusService, StatusService>();
 
+            services.AddScoped<IEmployeePrefix, EmployeePrefixRepo>();
+            services.AddScoped<IEmployeePrefixServices, EmployeePrefixServices>();
             return services;
         }
 
