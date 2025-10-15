@@ -2,6 +2,7 @@
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
+using HRMS_Domain.Models.DTOs.Response;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Pagination;
@@ -102,8 +103,8 @@ namespace HRMS_API.Controllers.LeaveManagement
 
             var result = await _leaveManagerService.ApplyLeave(applyLeaveRequest, userId);
 
-            return result.CanApply 
-                ? Ok(new { message = "Leave applied successfully" }) 
+            return result.CanApply
+                ? Ok(new { message = "Leave applied successfully" })
                 : BadRequest(new { message = $"Cannot apply leave. {result.FailureReason}" });
         }
 
@@ -136,8 +137,8 @@ namespace HRMS_API.Controllers.LeaveManagement
             */
 
             var result = await _leaveManagerService.ApproveLeave(id, userId);
-            return result 
-                ? Ok(new { message = "Leave request approved successfully" }) 
+            return result
+                ? Ok(new { message = "Leave request approved successfully" })
                 : BadRequest(new { message = "Failed to approve leave request" });
         }
 
@@ -162,8 +163,8 @@ namespace HRMS_API.Controllers.LeaveManagement
             int userId = _user.UserIdInt();
 
             var result = await _leaveManagerService.RejectLeave(id, userId);
-            return result 
-                ? Ok(new { message = "Leave request rejected successfully" }) 
+            return result
+                ? Ok(new { message = "Leave request rejected successfully" })
                 : BadRequest(new { message = "Failed to reject leave request" });
         }
 
@@ -188,8 +189,8 @@ namespace HRMS_API.Controllers.LeaveManagement
             int userId = _user.UserIdInt();
 
             var result = await _leaveManagerService.WithdrawLeave(id, userId);
-            return result 
-                ? Ok(new { message = "Leave request withdrawn successfully" }) 
+            return result
+                ? Ok(new { message = "Leave request withdrawn successfully" })
                 : BadRequest(new { message = "Failed to withdraw leave request" });
         }
 
@@ -214,8 +215,8 @@ namespace HRMS_API.Controllers.LeaveManagement
             int userId = _user.UserIdInt();
 
             var result = await _leaveManagerService.CancelLeave(id, userId);
-            return result 
-                ? Ok(new { message = "Leave request cancelled successfully" }) 
+            return result
+                ? Ok(new { message = "Leave request cancelled successfully" })
                 : BadRequest(new { message = "Failed to cancel leave request" });
         }
 
@@ -235,6 +236,38 @@ namespace HRMS_API.Controllers.LeaveManagement
         {
             var leaveHistory = await _leaveManagerService.GetLeaveHistory(query);
             return Ok(leaveHistory);
+        }
+
+        /// <summary>
+        /// Calculates the number of leave days between two dates, considering leave day parts.
+        /// </summary>
+        /// <param name="request">The request containing calculation parameters.</param>
+        /// <returns>HTTP 200 with the calculated leave days.</returns>
+        /// <response code="200">Returns the calculated leave days</response>
+        /// <response code="400">If the request data is null or invalid</response>
+        /// <response code="401">If user is not authenticated</response>
+        /// <response code="500">If there was an internal server error</response>
+        [HttpPost("calculate-leave-days")]
+        [ProducesResponseType(typeof(LeaveDaysResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> CalculateLeaveDays([FromBody] LeaveDaysCalculationRequest request)
+        {
+            if (request == null)
+            {
+                return BadRequest(new { message = "Request cannot be null." });
+            }
+
+            var response = await _leaveManagerService.CalculateLeaveDays(
+                request.EmployeeId,
+                request.FromDate,
+                request.FromLeaveDayPart,
+                request.ToDate,
+                request.ToLeaveDayPart
+            );
+
+            return Ok(response);
         }
 
         /// <summary>

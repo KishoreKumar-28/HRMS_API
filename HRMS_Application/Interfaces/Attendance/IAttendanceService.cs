@@ -10,6 +10,7 @@ namespace HRMS_Application.Interfaces.Attendance
 {
     public interface IAttendanceService
     {
+
         Task<PagedResult<AttendanceListItemDto>> GetAttendanceListAsync(
             AttendanceListRequestDto req,
             CurrentUserAccessor me,
@@ -27,10 +28,14 @@ namespace HRMS_Application.Interfaces.Attendance
     int userId, int year, int month, CancellationToken ct);
         Task<WorkScheduleDto> GetWorkScheduleAsync(int userId, CancellationToken ct);
         Task<List<CalendarRosterDto>> GetCalendarRosterAsync(int userId, int year, int month, CancellationToken ct);
-        Task<List<LateEarlyReportDto>> GetLateEarlyReportAsync(
+        Task<PagedResult<LateEarlyReportDto>> GetLateEarlyReportAsync(
             DateOnly from,
             DateOnly to,
             CurrentUserAccessor me,
-            CancellationToken ct);
+            CancellationToken ct,
+            int page,
+            int pageSize);
+        Task<byte[]> GenerateExportFileAsync<T>(IReadOnlyList<T> data, string format, string reportType, CancellationToken ct);
+
     }
 }

@@ -151,6 +151,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement.EmployeeAchievementRepos
                 .Include(a => a.EditedByNavigation)
                 .Include(a => a.AchievementType)
                 .Include(a => a.User)
+                .Include(a => a.Status)
                 .Where(a => a.IsActive == true);
 
             // HR can pass targetUserId; otherwise restrict to caller

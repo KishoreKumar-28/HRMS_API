@@ -223,6 +223,8 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
                 EditedAt = a.EditedAt,
                 IsAchievement = a.IsAchievement,
                 IsActive = a.IsActive,
+                StatusId = a.StatusId,
+                StatusName = a.Status?.StatusAction,
                 CreatedByName = a.CreatedByNavigation?.UserName,
                 EditedByName = a.EditedByNavigation?.UserName,
                 UserName = a.User?.UserName

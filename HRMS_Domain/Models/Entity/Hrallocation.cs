@@ -23,7 +23,11 @@ public partial class Hrallocation
 
     public Guid? CompanyId { get; set; }
 
+    public short? BranchId { get; set; }
+
     public virtual User AllocatedToNavigation { get; set; } = null!;
+
+    public virtual Branch? Branch { get; set; }
 
     public virtual Company? Company { get; set; }
 

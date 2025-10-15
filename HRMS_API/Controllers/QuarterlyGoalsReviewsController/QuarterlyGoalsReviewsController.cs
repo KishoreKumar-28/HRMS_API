@@ -37,7 +37,7 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> CreateGoalReview([FromBody] QuarterlyGoalReviewDto dto, CancellationToken ct)
-        {
+        {            
             await _service.CreateGoalAndReviewAsync(dto, ct);
             return StatusCode(StatusCodes.Status201Created);
         }
@@ -71,6 +71,59 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
                 Reviews = reviews
             });
         }
+
+
+        /// <summary>
+        /// Get all company quarter goals and reviews (Q1–Q4) for Reporting head
+        /// </summary>
+
+        [HttpGet("reporting/{managerId}")]
+        public async Task<IActionResult> GetQuarterGoalsAndReviews(int managerId, CancellationToken ct)
+        {
+            var tokenUserId = _user.UserIdInt();
+            if (tokenUserId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
+
+            if (tokenUserId != managerId)
+            {
+                return Forbid("Managers can only view their team's goals and reviews.");
+            }
+
+            var (goals, reviews) = await _service.GetManagerQuarterGoalsAndReviewsAsync(managerId, ct);
+
+            if (!goals.Any() && !reviews.Any())
+                return NotFound("No goals or reviews found for the current appraisal period.");
+
+            return Ok(new
+            {
+                Goals = goals,
+                Reviews = reviews
+            });
+        }
+
+
+
+        /// <summary>
+        /// Get reporting users goals kra for manager with reporting to
+        /// </summary>
+
+        [HttpGet("manager/{goalId}")]
+        public async Task<IActionResult> GetManagerGoalAndKras(int goalId, [FromQuery] string? search, [FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 10, CancellationToken ct = default)
+        {
+            var managerId = _user.UserIdInt();
+            
+            if(managerId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
+
+            var result = await _service.GetManagerGoalAndKrasAsync(managerId, goalId, search, pageNumber, pageSize, ct);
+            return Ok(result);
+        }
+
+
 
         /// <summary>
         /// Add a new Goal KRA

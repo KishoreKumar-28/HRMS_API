@@ -221,7 +221,7 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
             
             return Ok();
         }
-
+         
         /// <summary>
         /// Get Core Skills list for user's and  HR's 
         /// </summary>
