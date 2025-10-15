@@ -91,3 +91,9 @@ public class ReportingUserDto
     public string UserName { get; set; }
     public string Email { get; set; }
 }
+public class ShiftAssignmentResultDto
+{
+    public int AssignedCount { get; set; }
+    public int SkippedCount { get; set; }
+    public List<string> SkippedDetails { get; set; } = new();
+}

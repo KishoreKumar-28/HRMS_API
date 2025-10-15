@@ -68,11 +68,11 @@ namespace HRMS_Infrastructure.Repository.UserManagement.CoreSkillsRepository
 
             if (targetUserId.HasValue && targetUserId.Value > 0)
             {
-                query = query.Where(c => c.CreatedBy == targetUserId.Value);
+                query = query.Where(c => c.UserId == targetUserId.Value);
             }
             else
             {                
-                query = query.Where(c => c.CreatedBy == userId);
+                query = query.Where(c => c.UserId == userId);
             }
 
             if (skillId.HasValue && skillId.Value > 0)
