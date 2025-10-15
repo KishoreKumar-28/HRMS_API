@@ -225,7 +225,7 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
 
             var result = skills.Select(s => new CoreSkillsGetDto
             {
-                SkillId = s.SkillId,
+                SkillId = s.SkillId,    
                 SkillName = s.SkillName,
                 Notes = s.Notes,
                 LevelOfProficiency = s.LevelOfProficiency,

@@ -244,6 +244,146 @@ namespace HRMS_API.Controllers.Attendance
             var result = await _svc.GetLateEarlyReportAsync(fromDate, toDate, _me, ct);
             return Ok(result);
         }
+        /// <summary>
+        /// Exports attendance data in multiple formats (XLS, XLSX, CSV, or PDF) based on the selected report type.
+        /// </summary>
+        /// <remarks>
+        /// This endpoint allows exporting attendance-related data (List, Summary, or Late/Early Report)
+        /// with optional filters such as date range, department, division, employee code, and search text.
+        ///
+        /// <para><b>Supported Export Types:</b></para>
+        /// <list type="bullet">
+        ///   <item><description><b>list</b> – Capture Attendance Report (daily records of employees)</description></item>
+        ///   <item><description><b>summary</b> – Monthly Attendance Summary Report (aggregated by user)</description></item>
+        ///   <item><description><b>lateearly</b> – Late/Early Attendance Report (check-in/out deviations)</description></item>
+        /// </list>
+        ///
+        /// <para><b>Supported File Formats:</b></para>
+        /// <list type="bullet">
+        ///   <item><description>XLS</description></item>
+        ///   <item><description>XLSX</description></item>
+        ///   <item><description>CSV</description></item>
+        ///   <item><description>PDF</description></item>
+        /// </list>
+        ///
+        /// <para>
+        /// The exported file is dynamically generated with the latest data based on user permissions:
+        /// </para>
+        /// <list type="bullet">
+        ///   <item><description>Users with <c>ManageHr</c> permission can export all records in their company/branch.</description></item>
+        ///   <item><description>Users with <c>ViewOwn</c> permission can export only their own attendance records.</description></item>
+        /// </list>
+        ///
+        /// <para><b>Example API Calls:</b></para>
+        /// <list type="number">
+        ///   <item><description><c>GET /api/attendance/export?type=list&format=pdf</c></description></item>
+        ///   <item><description><c>GET /api/attendance/export?type=summary&format=xlsx&departmentId=3</c></description></item>
+        ///   <item><description><c>GET /api/attendance/export?type=lateearly&fromDate=2025-10-01&toDate=2025-10-31&format=csv</c></description></item>
+        /// </list>
+        /// </remarks>
+        /// <param name="type">
+        /// The type of attendance report to export.  
+        /// Valid values: <c>list</c>, <c>summary</c>, <c>lateearly</c>.  
+        /// Default is <c>list</c>.
+        /// </param>
+        /// <param name="format">
+        /// The desired output file format.  
+        /// Valid values: <c>xls</c>, <c>xlsx</c>, <c>csv</c>, <c>pdf</c>.  
+        /// Default is <c>xlsx</c>.
+        /// </param>
+        /// <param name="fromDate">
+        /// Optional start date filter.  
+        /// Required only for <c>lateearly</c> reports.
+        /// </param>
+        /// <param name="toDate">
+        /// Optional end date filter.  
+        /// Required only for <c>lateearly</c> reports.
+        /// </param>
+        /// <param name="req">
+        /// Additional filter options including user, department, division, employee code, and search text.
+        /// Used for both <c>list</c> and <c>summary</c> reports.
+        /// </param>
+        /// <param name="ct">Cancellation token for asynchronous operation.</param>
+        /// <returns>
+        /// Returns a downloadable <see cref="FileContentResult"/> containing the exported attendance data file
+        /// in the requested format.
+        ///
+        /// <para>On success: HTTP 200 with file download.</para>
+        /// <para>On missing permissions: HTTP 401 or 403.</para>
+        /// <para>On invalid request parameters: HTTP 400.</para>
+        /// </returns>
+        /// <response code="200">Returns the exported file as <c>FileContentResult</c>.</response>
+        /// <response code="400">Returned when the request type or parameters are invalid.</response>
+        /// <response code="401">Returned when the user is not authenticated.</response>
+        /// <response code="403">Returned when the user lacks permission to export data.</response>
+        [HttpGet("export")]
+        [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        public async Task<IActionResult> ExportAttendanceData(
+        [FromQuery] string type,
+        [FromQuery] string format,
+        [FromQuery] DateOnly? fromDate,
+        [FromQuery] DateOnly? toDate,
+        [FromQuery] AttendanceSummaryRequestDto req,
+        CancellationToken ct)
+        {
+            var uid = _me.UserIdInt();
+            var canViewAll = await _me.HasPermissionAsync(uid, _permissions.UserManagement.ManageHr, ct);
+            var canViewOwn = await _me.HasPermissionAsync(uid, _permissions.UserManagement.ViewOwn, ct);
+
+            if (!canViewAll && !canViewOwn)
+                throw new SecurityException("You do not have permission to export attendance.");
+
+            format = format?.ToLowerInvariant() ?? "xlsx";
+            type = type?.ToLowerInvariant() ?? "list";
+
+            byte[] fileBytes;
+            string mimeType, fileExt, fileName;
+
+            switch (type)
+            {
+                case "list":
+                    var listReq = new AttendanceListRequestDto(
+                        1, int.MaxValue, req.UserId, req.DepartmentId, req.DivisionId,
+                        req.FromDate, req.ToDate, req.EmployeeCode, req.SearchText
+                    );
+                    var listData = await _svc.GetAttendanceListAsync(listReq, _me, ct, canViewAll, canViewOwn);
+                    fileBytes = await _svc.GenerateExportFileAsync(listData.Items, format, type, ct);
+                    break;
+
+                case "summary":
+                    var summaryData = await _svc.GetSummaryAsync(req with { Page = 1, PageSize = int.MaxValue }, _me, ct, canViewAll, canViewOwn);
+                    fileBytes = await _svc.GenerateExportFileAsync(summaryData.Items, format, type, ct);
+                    break;
+
+                case "lateearly":
+                    if (!fromDate.HasValue || !toDate.HasValue)
+                        return BadRequest("FromDate and ToDate are required for late/early report.");
+                    var lateEarlyData = await _svc.GetLateEarlyReportAsync(fromDate.Value, toDate.Value, _me, ct);
+                    fileBytes = await _svc.GenerateExportFileAsync(lateEarlyData, format, type, ct);
+                    break;
+
+                default:
+                    return BadRequest("Invalid type. Allowed values: list, summary, lateearly.");
+            }
+
+            fileExt = format == "csv" ? "csv" :
+                      format == "pdf" ? "pdf" :
+                      format == "xls" ? "xls" : "xlsx";
+
+            mimeType = format switch
+            {
+                "csv" => "text/csv",
+                "pdf" => "application/pdf",
+                "xls" => "application/vnd.ms-excel",
+                _ => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            };
+
+            fileName = $"{type}_export_{DateTime.UtcNow:yyyyMMddHHmm}.{fileExt}";
+
+            return File(fileBytes, mimeType, fileName);
+        }
 
     }
 }

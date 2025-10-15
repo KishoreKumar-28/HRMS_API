@@ -10,14 +10,18 @@
 
         public int LeaveTypeId { get; set; }
 
+        public string? LeaveTypeName { get; set; }
+
         public DateOnly FromDate { get; set; }
 
         public int FromLeaveDayPart { get; set; }
 
+        public string? FromLeaveDayPartName { get; set; }
         public DateOnly ToDate { get; set; }
 
         public int? ToLeaveDayPart { get; set; }
 
+        public string? ToLeaveDayPartName { get; set; }
         public decimal NumberOfDays { get; set; }
 
         public string LeaveReason { get; set; } = null!;
@@ -25,6 +29,8 @@
         public string? LeaveDetail { get; set; }
 
         public int LeaveStatus { get; set; }
+
+        public string? LeaveStatusName { get; set; }
 
         public int? StatusChangedBy { get; set; }
 

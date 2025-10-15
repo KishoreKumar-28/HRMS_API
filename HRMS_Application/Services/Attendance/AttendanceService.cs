@@ -1,17 +1,19 @@
 ﻿using HRMS_Application.Interfaces.Attendance;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Attendance;
-using HRMS_Domain.Models.DTOs.Auth;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.Attendance;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
+using OfficeOpenXml.Style;
+using OfficeOpenXml;
+using System.Reflection.Metadata;
+using System.Data;
+using iTextSharp.text.pdf;
+using iTextSharp.text;
+using System.Drawing;
+using System.Reflection;
 
 namespace HRMS_Application.Services.Attendance
 {
@@ -23,7 +25,6 @@ namespace HRMS_Application.Services.Attendance
         {
             _repo = repo;
         }
-
         #region Attendance List
         public async Task<PagedResult<AttendanceListItemDto>> GetAttendanceListAsync(
             AttendanceListRequestDto req,
@@ -122,7 +123,7 @@ namespace HRMS_Application.Services.Attendance
             for (var d = req.FromDate.Value; d <= effectiveTo; d = d.AddDays(1))
             {
                 var att = attendances.FirstOrDefault(a => a.AttendanceDate == d);
-                var shift = shifts.FirstOrDefault(s => DateOnly.FromDateTime(s.ShiftDate) == d);
+                var shift = shifts.FirstOrDefault(s => s.ShiftDate == d);
                 var holiday = holidays.FirstOrDefault(h => h.Date == d);
                 var leave = leaves.FirstOrDefault(l => d >= l.FromDate && d <= l.ToDate);
 
@@ -249,7 +250,7 @@ namespace HRMS_Application.Services.Attendance
                     totalDays++;
 
                     var att = attendances.FirstOrDefault(a => a.AttendanceDate == d);
-                    var shift = shifts.FirstOrDefault(s => DateOnly.FromDateTime(s.ShiftDate) == d);
+                    var shift = shifts.FirstOrDefault(s => s.ShiftDate == d);
                     var holiday = holidays.FirstOrDefault(h => h.Date == d);
                     var leave = leaves.FirstOrDefault(l => d >= l.FromDate && d <= l.ToDate);
 
@@ -355,7 +356,7 @@ namespace HRMS_Application.Services.Attendance
                 }
                 else
                 {
-                    var shift = shifts.FirstOrDefault(s => DateOnly.FromDateTime(s.ShiftDate) == d);
+                    var shift = shifts.FirstOrDefault(s => s.ShiftDate == d);
                     var att = attendances.FirstOrDefault(a => a.AttendanceDate == d);
                     var holiday = holidays.FirstOrDefault(h => h.Date == d);
                     var leave = leaves.FirstOrDefault(l => d >= l.FromDate && d <= l.ToDate);
@@ -421,7 +422,7 @@ namespace HRMS_Application.Services.Attendance
                 days.Add(new AttendanceDayDto(
                     d,
                     d.DayOfWeek.ToString(),
-                    shifts.FirstOrDefault(s => DateOnly.FromDateTime(s.ShiftDate) == d)?.Shift?.ShiftName ?? "N/A",
+                    shifts.FirstOrDefault(s => s.ShiftDate == d)?.Shift?.ShiftName ?? "N/A",
                     status
                 ));
             }
@@ -447,7 +448,7 @@ namespace HRMS_Application.Services.Attendance
 
             for (var d = weekStart; d <= weekEnd; d = d.AddDays(1))
             {
-                var shift = shifts.FirstOrDefault(s => DateOnly.FromDateTime(s.ShiftDate) == d);
+                var shift = shifts.FirstOrDefault(s => s.ShiftDate == d);
                 var att = attendances.FirstOrDefault(a => a.AttendanceDate == d);
                 var holiday = holidays.FirstOrDefault(h => h.Date == d);
                 var leave = leaves.FirstOrDefault(l => d >= l.FromDate && d <= l.ToDate);
@@ -535,7 +536,7 @@ namespace HRMS_Application.Services.Attendance
                 else
                 {
                     var att = attendances.FirstOrDefault(a => a.AttendanceDate == d);
-                    var shift = shifts.FirstOrDefault(s => DateOnly.FromDateTime(s.ShiftDate) == d);
+                    var shift = shifts.FirstOrDefault(s => s.ShiftDate == d);
                     var holiday = holidays.FirstOrDefault(h => h.Date == d);
                     var leave = leaves.FirstOrDefault(l => d >= l.FromDate && d <= l.ToDate);
 
@@ -605,7 +606,7 @@ namespace HRMS_Application.Services.Attendance
                     }
                 }
 
-                var shiftName = shifts.FirstOrDefault(s => DateOnly.FromDateTime(s.ShiftDate) == d)?.Shift?.ShiftName ?? "General Shift";
+                var shiftName = shifts.FirstOrDefault(s => s.ShiftDate == d)?.Shift?.ShiftName ?? "General Shift";
                 var attRecord = attendances.FirstOrDefault(a => a.AttendanceDate == d);
 
                 TimeOnly? checkInFinal = attRecord?.CheckInTime.HasValue == true ? TimeOnly.FromDateTime(attRecord.CheckInTime.Value) : null;
@@ -657,7 +658,7 @@ namespace HRMS_Application.Services.Attendance
                     continue;
 
                 var shift = att.User.AssignShiftUsers?
-                    .FirstOrDefault(s => DateOnly.FromDateTime(s.ShiftDate) == att.AttendanceDate)?.Shift;
+                    .FirstOrDefault(s => s.ShiftDate == att.AttendanceDate)?.Shift;
 
                 if (shift == null)
                     continue;
@@ -717,6 +718,322 @@ namespace HRMS_Application.Services.Attendance
                 .ThenBy(x => x.EmployeeCode)
                 .ToList();
         }
+        #endregion
+        #region Shared Helpers
+
+        /// <summary>
+        /// Formats property names into human-friendly headers
+        /// </summary>
+        private static string FormatHeader(string propertyName)
+        {
+            if (string.IsNullOrWhiteSpace(propertyName))
+                return propertyName;
+
+            var formatted = System.Text.RegularExpressions.Regex
+                .Replace(propertyName, "(\\B[A-Z])", " $1");
+
+            formatted = formatted
+                .Replace(" Id", "", StringComparison.OrdinalIgnoreCase)
+                .Replace("Uid", "User ID", StringComparison.OrdinalIgnoreCase)
+                .Replace("Check In", "Check-In", StringComparison.OrdinalIgnoreCase)
+                .Replace("Check Out", "Check-Out", StringComparison.OrdinalIgnoreCase)
+                .Trim();
+
+            return formatted;
+        }
+
+        /// <summary>
+        /// Fixed column ordering for each report type
+        /// </summary>
+        private static readonly Dictionary<string, string[]> PreferredColumnOrder = new()
+        {
+            ["list"] = new[]
+            {
+        "AttendanceDate", "Day", "EmployeeName", "EmployeeCode",
+        "ShiftName", "Department", "Division",
+        "CheckInTime", "CheckOutTime",
+        "WorkingHours", "ExtraHours",
+        "AttendanceStatus", "RegularizationStatus", "LeaveStatus"
+    },
+            ["summary"] = new[]
+            {
+        "EmployeeName", "EmployeeCode", "Department", "Division",
+        "TotalDays", "PresentDays", "AbsentDays",
+        "LeaveDays", "HolidayDays", "WeekOffDays"
+    },
+            ["lateearly"] = new[]
+            {
+        "EmployeeCode", "EmployeeName", "AttendanceDate",
+        "CheckInTime", "CheckOutTime",
+        "WorkingHours", "AttendanceStatus",
+        "IsLate", "IsEarly", "LateBy", "LeftEarlyBy"
+    }
+        };
+
+        /// <summary>
+        /// Returns ordered + filtered property list
+        /// </summary>
+        private static List<PropertyInfo> GetOrderedProps<T>(string reportType)
+        {
+            var props = typeof(T).GetProperties()
+                .Where(p => !p.Name.EndsWith("Id", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            if (PreferredColumnOrder.TryGetValue(reportType.ToLowerInvariant(), out var order))
+            {
+                var ordered = props
+                    .OrderBy(p => Array.IndexOf(order, p.Name))
+                    .ThenBy(p => p.Name)
+                    .ToList();
+                return ordered;
+            }
+
+            return props;
+        }
+
+        #endregion
+
+        public async Task<byte[]> GenerateExportFileAsync<T>(
+            IReadOnlyList<T> data,
+            string format,
+            string reportType,
+            CancellationToken ct)
+        {
+            if (data == null || data.Count == 0)
+                throw new KeyNotFoundException("No data available for export.");
+
+            var reportDisplayName = GetReportDisplayName(reportType);
+
+            switch (format.ToLowerInvariant())
+            {
+                case "csv":
+                    return await ExportToCsvAsync(data, ct, reportDisplayName);
+                case "pdf":
+                    return await ExportToPdfAsync(data, reportDisplayName, ct);
+                case "xls":
+                case "xlsx":
+                default:
+                    return await ExportToExcelAsync(data, reportDisplayName, ct);
+            }
+
+        }
+
+        #region Excel Export
+        private async Task<byte[]> ExportToExcelAsync<T>(
+            IReadOnlyList<T> data,
+            string displayTitle,
+            CancellationToken ct)
+        {
+            ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
+            using var package = new ExcelPackage();
+            var sheet = package.Workbook.Worksheets.Add(displayTitle);
+
+            // Brand colors
+            var brandBlue = ColorTranslator.FromHtml("#004A9F");
+            var white = Color.White;
+
+            // Header Branding
+            sheet.Cells["A1"].Value = "HRMS";
+            sheet.Cells["A1"].Style.Font.Bold = true;
+            sheet.Cells["A1"].Style.Font.Size = 16;
+            sheet.Cells["A1"].Style.Font.Color.SetColor(white);
+            sheet.Cells["A1"].Style.Fill.PatternType = ExcelFillStyle.Solid;
+            sheet.Cells["A1"].Style.Fill.BackgroundColor.SetColor(brandBlue);
+
+            sheet.Cells["A2"].Value = $"{displayTitle.ToUpper()}";
+            sheet.Cells["A2"].Style.Font.Bold = true;
+            sheet.Cells["A2"].Style.Font.Size = 12;
+            sheet.Cells["A2"].Style.Font.Color.SetColor(brandBlue);
+
+            sheet.Cells["A3"].Value = $"Generated on: {ToIST(DateTime.UtcNow):dd-MMM-yyyy HH:mm} IST";
+            sheet.Cells["A3"].Style.Font.Italic = true;
+            sheet.Cells["A3"].Style.Font.Size = 10;
+            sheet.Cells["A3"].Style.Font.Color.SetColor(Color.Gray);
+
+            int startRow = 5;
+
+            // Property list excluding any *Id field
+            var props = GetOrderedProps<T>(displayTitle);
+
+
+            // Column Headers
+            for (int i = 0; i < props.Count; i++)
+            {
+                sheet.Cells[startRow, i + 1].Value = FormatHeader(props[i].Name);
+                sheet.Cells[startRow, i + 1].Style.Font.Bold = true;
+                sheet.Cells[startRow, i + 1].Style.Fill.PatternType = ExcelFillStyle.Solid;
+                sheet.Cells[startRow, i + 1].Style.Fill.BackgroundColor.SetColor(brandBlue);
+                sheet.Cells[startRow, i + 1].Style.Font.Color.SetColor(white);
+                sheet.Cells[startRow, i + 1].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+            }
+
+            // Data Rows
+            int row = startRow + 1;
+            foreach (var item in data)
+            {
+                for (int i = 0; i < props.Count; i++)
+                {
+                    var val = props[i].GetValue(item);
+                    object? outputVal = val;
+
+                    if (val is DateTime dt)
+                    {
+                        var ist = ToIST(dt);
+                        // Show only time for CheckIn / CheckOut columns
+                        if (props[i].Name.Contains("CheckIn", StringComparison.OrdinalIgnoreCase) ||
+                            props[i].Name.Contains("CheckOut", StringComparison.OrdinalIgnoreCase))
+                        {
+                            outputVal = ist.ToString("hh:mm tt");
+                        }
+                        else
+                        {
+                            outputVal = ist.ToString("dd-MMM-yyyy HH:mm");
+                        }
+                    }
+
+                    sheet.Cells[row, i + 1].Value = outputVal?.ToString();
+                }
+                row++;
+            }
+
+            sheet.Cells.AutoFitColumns();
+            return await package.GetAsByteArrayAsync();
+        }
+        #endregion
+
+        #region CSV Export
+        private async Task<byte[]> ExportToCsvAsync<T>(IReadOnlyList<T> data, CancellationToken ct, string displayTitle)
+        {
+            var props = typeof(T).GetProperties()
+                .Where(p => !p.Name.EndsWith("Id", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            using var ms = new MemoryStream();
+            using var sw = new StreamWriter(ms);
+
+            await sw.WriteLineAsync(string.Join(",", props.Select(p => FormatHeader(p.Name))));
+
+            foreach (var item in data)
+            {
+                var values = props.Select(p =>
+                {
+                    var val = p.GetValue(item);
+                    if (val is DateTime dt)
+                    {
+                        var ist = ToIST(dt);
+                        if (p.Name.Contains("CheckIn", StringComparison.OrdinalIgnoreCase) ||
+                            p.Name.Contains("CheckOut", StringComparison.OrdinalIgnoreCase))
+                            return ist.ToString("hh:mm tt");
+                        return ist.ToString("dd-MMM-yyyy HH:mm");
+                    }
+                    return val?.ToString()?.Replace(",", " ") ?? "";
+                });
+                await sw.WriteLineAsync(string.Join(",", values));
+            }
+
+            await sw.FlushAsync();
+            return ms.ToArray();
+        }
+        #endregion
+
+        #region PDF Export
+        private async Task<byte[]> ExportToPdfAsync<T>(IReadOnlyList<T> data, string displayTitle, CancellationToken ct)
+        {
+            using var ms = new MemoryStream();
+            var document = new iTextSharp.text.Document(PageSize.A4.Rotate(), 20f, 20f, 20f, 20f);
+            var writer = PdfWriter.GetInstance(document, ms);
+            document.Open();
+
+            // Branding Colors
+            var brandBlue = new BaseColor(0, 74, 159);
+            var white = new BaseColor(255, 255, 255);
+
+            // Header Section
+            var headerTable = new PdfPTable(1) { WidthPercentage = 100 };
+            var headerCell = new PdfPCell(new Phrase($"HRMS - {displayTitle.ToUpper()}\nGenerated on: {ToIST(DateTime.UtcNow):dd-MMM-yyyy HH:mm} IST",
+                new iTextSharp.text.Font(iTextSharp.text.Font.FontFamily.HELVETICA, 12, iTextSharp.text.Font.BOLD, white)))
+            {
+                Border = 0,
+                BackgroundColor = brandBlue,
+                Padding = 10,
+                HorizontalAlignment = Element.ALIGN_CENTER
+            };
+            headerTable.AddCell(headerCell);
+            document.Add(headerTable);
+            document.Add(new Paragraph("\n"));
+
+            // Data Table
+            var props = typeof(T).GetProperties()
+                .Where(p => !p.Name.EndsWith("Id", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            var table = new PdfPTable(props.Count) { WidthPercentage = 100 };
+
+            // Header Row
+            foreach (var prop in props)
+            {
+                var headerText = FormatHeader(prop.Name);
+                var cell = new PdfPCell(new Phrase(headerText, new iTextSharp.text.Font(iTextSharp.text.Font.FontFamily.HELVETICA, 10, iTextSharp.text.Font.BOLD, white)))
+                {
+                    BackgroundColor = brandBlue,
+                    HorizontalAlignment = Element.ALIGN_CENTER,
+                    Padding = 5
+                };
+                table.AddCell(cell);
+            }
+
+            // Data Rows
+            foreach (var item in data)
+            {
+                foreach (var prop in props)
+                {
+                    var val = prop.GetValue(item);
+                    string text;
+
+                    if (val is DateTime dt)
+                    {
+                        var ist = ToIST(dt);
+                        if (prop.Name.Contains("CheckIn", StringComparison.OrdinalIgnoreCase) ||
+                            prop.Name.Contains("CheckOut", StringComparison.OrdinalIgnoreCase))
+                            text = ist.ToString("hh:mm tt");
+                        else
+                            text = ist.ToString("dd-MMM-yyyy HH:mm");
+                    }
+                    else
+                        text = val?.ToString() ?? "";
+
+                    var cell = new PdfPCell(new Phrase(text, new iTextSharp.text.Font(iTextSharp.text.Font.FontFamily.HELVETICA, 9)))
+                    {
+                        Padding = 4,
+                        HorizontalAlignment = Element.ALIGN_LEFT
+                    };
+                    table.AddCell(cell);
+                }
+            }
+
+            document.Add(table);
+            document.Close();
+            return await Task.FromResult(ms.ToArray());
+        }
+        #endregion
+
+        #region Helper
+        private static DateTime ToIST(DateTime utc)
+        {
+            var istZone = TimeZoneInfo.FindSystemTimeZoneById("India Standard Time");
+            return TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), istZone);
+        }
+        private static string GetReportDisplayName(string reportType)
+        {
+            return reportType.ToLowerInvariant() switch
+            {
+                "list" => "Capture Attendance Report",
+                "summary" => "Monthly Attendance Report",
+                "lateearly" => "Late/Early Attendance Report",
+                _ => "Attendance Report"
+            };
+        }
+
         #endregion
     }
 }

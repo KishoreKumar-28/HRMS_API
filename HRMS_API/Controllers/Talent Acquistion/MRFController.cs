@@ -42,10 +42,6 @@ namespace HRMS_API.Controllers.MRF
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid or missing User ID in token.");
-
-            
-        
-
             var result = await _service.CreateMrfMasterAsync(dto, loggedInUserId, ct);
             return result ? Ok("MRF created successfully.") : StatusCode(500, "Failed to create MRF.");
         }
@@ -81,7 +77,7 @@ namespace HRMS_API.Controllers.MRF
 
             return Ok(new { Message = $"MRF {mrfId} updated with status {statusId} successfully." });
         }
-        [HttpGet("approved/hrvp")]
+        [HttpGet("approved/hrmanager")]
         public async Task<IActionResult> GetApprovedByHrvpAndCeo(CancellationToken ct = default)
         {
             if (_user.CompanyId() == Guid.Empty)
@@ -93,7 +89,12 @@ namespace HRMS_API.Controllers.MRF
             if (!await _user.HasPermissionAsync(loggedInUserId, _options.MRFPermissions.MRFView, ct))
                 throw new SecurityException("You do not have permission.");
 
-            var result = await _service.GetAllMrfsWithHrvpAndCeoStatusAsync(_user.CompanyId(), ct);
+           
+            var result = await _service.GetAllMrfsWithHrvpAndCeoStatusAsync(
+                _user.CompanyId(),
+                (short?)_user.BranchId(), // ensure it's cast to short?
+                ct
+            );
 
             if (!result.Any())
                 return NotFound("No MRFs found.");
@@ -101,23 +102,28 @@ namespace HRMS_API.Controllers.MRF
             return Ok(result);
         }
 
+
         [HttpGet("approved-mrf-ceo")]
         public async Task<IActionResult> GetApprovedMrfByCeo(CancellationToken ct)
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-           
-            if (_user.CompanyId()==Guid.Empty)
+            if (_user.CompanyId() == Guid.Empty)
                 return Unauthorized("Invalid or missing Company ID in token.");
 
             if (!await _user.HasPermissionAsync(loggedInUserId, _options.MRFPermissions.MRFView, ct))
                 throw new SecurityException("You do not have permission.");
 
-           
-            var result = await _service.GetApprovedMrfByCeoAsync(_user.CompanyId(), ct);
+            var result = await _service.GetApprovedMrfByCeoAsync(
+                _user.CompanyId(),
+                (short?)_user.BranchId(), 
+                ct
+            );
+
             return Ok(result);
         }
+
 
 
     }

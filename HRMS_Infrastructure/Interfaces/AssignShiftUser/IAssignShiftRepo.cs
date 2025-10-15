@@ -26,5 +26,7 @@ namespace HRMS_Infrastructure.Interfaces.AssignShiftUser
         Task AddMultipleAssignShifts(IEnumerable<AssignShift> shifts, CancellationToken cancellationToken = default);
 
         Task UpdateMultipleAssignShifts(IEnumerable<AssignShift> shifts, CancellationToken cancellationToken = default);
+
+        Task<bool> IsShiftAlreadyAssignedAsync(int userId, DateOnly shiftDate, CancellationToken cancellationToken = default);
     }
 }
