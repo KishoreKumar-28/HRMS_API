@@ -11,7 +11,7 @@ public partial class EmployeePrefixMaster
 
     public Guid CompanyId { get; set; }
 
-    public short EmpTypeId { get; set; }
+    public int EmpTypeId { get; set; }
 
     public int Sequence { get; set; }
 
@@ -26,4 +26,12 @@ public partial class EmployeePrefixMaster
     public DateTime? EditedAt { get; set; }
 
     public long? ReasonId { get; set; }
+
+    public virtual Company Company { get; set; } = null!;
+
+    public virtual User? CreatedByNavigation { get; set; }
+
+    public virtual User? EditedByNavigation { get; set; }
+
+    public virtual EmployeeType EmpType { get; set; } = null!;
 }

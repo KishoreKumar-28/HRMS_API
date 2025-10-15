@@ -13,6 +13,7 @@ public partial class HRMSDbContext : DbContext
     {
     }
 
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
@@ -200,23 +201,20 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<State> States { get; set; }
 
     public virtual DbSet<Status> Statuses { get; set; }
-
+     
     public virtual DbSet<Team> Teams { get; set; }
 
     public virtual DbSet<User> Users { get; set; }
 
-    public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
+    public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }    
 
    
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
 
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder.Entity<AchievementType>(entity =>
         {
             entity.HasKey(e => e.AchievementTypeId).HasName("AchievementTypes_pkey");
@@ -1449,6 +1447,25 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.Prefix).HasMaxLength(10);
             entity.Property(e => e.Sequence).HasDefaultValue(0);
+
+            entity.HasOne(d => d.Company).WithMany(p => p.EmployeePrefixMasters)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("fk_employee_prefix_company");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.EmployeePrefixMasterCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_employee_prefix_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.EmployeePrefixMasterEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_employee_prefix_editedby");
+
+            entity.HasOne(d => d.EmpType).WithMany(p => p.EmployeePrefixMasters)
+                .HasForeignKey(d => d.EmpTypeId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_employee_prefix_emptype");
         });
 
         modelBuilder.Entity<EmployeeQualification>(entity =>
@@ -2692,10 +2709,7 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasKey(e => e.GoalId).HasName("QuarterlyGoals_pkey");
 
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
-            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.GoalTitle).HasMaxLength(255);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.Qid).HasColumnName("QId");
@@ -2720,10 +2734,7 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasKey(e => e.ReviewId).HasName("QuarterlyReviews_pkey");
 
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
-            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.Qid).HasColumnName("QId");
             entity.Property(e => e.ReviewTitle).HasMaxLength(255);
@@ -3278,6 +3289,8 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_users_team");
         });
+
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         modelBuilder.Entity<VwWhatsNew>(entity =>
         {
