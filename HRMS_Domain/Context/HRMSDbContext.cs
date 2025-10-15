@@ -201,7 +201,7 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<State> States { get; set; }
 
     public virtual DbSet<Status> Statuses { get; set; }
-
+     
     public virtual DbSet<Team> Teams { get; set; }
 
     public virtual DbSet<User> Users { get; set; }
