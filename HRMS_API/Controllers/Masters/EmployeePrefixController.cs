@@ -9,6 +9,7 @@ using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using SendGrid.Helpers.Errors.Model;
 
 namespace HRMS_API.Controllers.Masters
@@ -27,15 +28,15 @@ namespace HRMS_API.Controllers.Masters
         public EmployeePrefixController(
             IEmployeePrefixServices employeePrefix,
             CurrentUserAccessor user,
-            PermissionSettings options,
+            IOptions<PermissionSettings> options,
             IUserPermissionValidator permissionValidator,
             IUserManagementService userManagementService)
         {
-            _employeePrefix = employeePrefix ?? throw new ArgumentNullException(nameof(employeePrefix));
-            _user = user ?? throw new ArgumentNullException(nameof(user));
-            _options = options ?? throw new ArgumentNullException(nameof(options));
-            _permissionValidator = permissionValidator ?? throw new ArgumentNullException(nameof(permissionValidator));
-            _userManagementService = userManagementService ?? throw new ArgumentNullException(nameof(userManagementService));
+            _employeePrefix = employeePrefix;
+            _user = user;
+            _options = options.Value;
+            _permissionValidator = permissionValidator;
+            _userManagementService = userManagementService;
         }
         
         [HttpPost("create")]
@@ -147,6 +148,92 @@ namespace HRMS_API.Controllers.Masters
             return result
                 ? StatusCode(StatusCodes.Status200OK, "Employee prefix deleted successfully.")
                 : StatusCode(StatusCodes.Status500InternalServerError, "Failed to delete employee prefix data.");
+        }
+
+        [HttpGet("get-prefix-list-paged")]
+        public async Task<IActionResult> GetPassportDataListPagedAsync(
+     CancellationToken ct,
+     Guid? companyId = null,
+     int? empTypeId = null,
+     bool? isActive = null,
+     string? searchText = null,
+     int? pageNo = null,
+     int? pageSize = null)
+        {
+            var loguserId = _user.UserIdInt();
+            if (loguserId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
+
+            var loggedCompanyId = _user.CompanyId();
+
+            if (await _permissionValidator.IsSuperAdmin(loguserId, ct))
+            {
+                return await GetPrefixDataListPaged(
+                    searchText,
+                    companyId,
+                    empTypeId,
+                    isActive,
+                    pageNo,
+                    pageSize,
+                    ct);
+            }
+            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageHr, ct))
+            {
+                if (companyId.HasValue)
+                {
+                   if (companyId != loggedCompanyId)
+                        throw new ForbiddenException("You can only view passport data of users in your own company.");
+
+                    return await GetPrefixDataListPaged(
+                    searchText,
+                    companyId,
+                    empTypeId,
+                    isActive,
+                    pageNo,
+                    pageSize,
+                    ct);
+
+                }
+                else
+                {
+                    return await GetPrefixDataListPaged(
+                    searchText,
+                    loggedCompanyId,
+                    empTypeId,
+                    isActive,
+                    pageNo,
+                    pageSize,
+                    ct);
+
+                }
+                
+
+            }
+            throw new ForbiddenException("You do not have permission to view passport data of users.");
+
+        }
+
+        private async Task<IActionResult> GetPrefixDataListPaged(
+    string? searchText,
+    Guid? companyId,
+    int? empTypeId,
+    bool? isActive,
+   int? pageNo = null,
+    int? pageSize = null,
+    CancellationToken ct = default)
+        {
+            var result = await _employeePrefix.GetPrefixesPagedAsync(
+                   searchText,
+                   companyId,
+                   empTypeId,
+                   isActive,
+                   pageNo,
+                   pageSize,
+                   ct);
+
+            return Ok(result);
         }
     }
 }

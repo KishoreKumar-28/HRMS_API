@@ -9,14 +9,13 @@ namespace HRMS_Application.Interfaces.Masters
         Task<bool> CreatePrefixAsync(EmployeePrefixInDto dto, CancellationToken ct);
         Task<bool> DeletePrefixAsync(int prefixId, string? reason, CancellationToken ct);
         Task<EmployeePrefixMaster?> GetPrefixByIdAsync(int prefixId, CancellationToken ct = default);
-        Task<IEnumerable<EmployeePrefixLoadDto>> GetPrefixesAsync(Guid? companyId = null, short? empTypeId = null, bool? isActive = true, string? sortOrder = "asc", CancellationToken ct = default);
+        Task<IEnumerable<EmployeePrefixLoadDto>> GetPrefixesAsync(Guid? companyId = null, int? empTypeId = null, bool? isActive = true, string? sortOrder = "asc", CancellationToken ct = default);
         Task<bool> UpdatePrefixAsync(EmployeePrefixInDto dto, CancellationToken ct);
         Task<PagedResult<EmployeePrefixLoadDto>> GetPrefixesPagedAsync(
    string? searchText,
       Guid? companyId = null,
-       short? empTypeId = null,
+       int? empTypeId = null,
        bool? isActive = true,
-       string? sortOrder = "asc",
   int? pageNo = null,
    int? pageSize = null,
    CancellationToken ct = default);

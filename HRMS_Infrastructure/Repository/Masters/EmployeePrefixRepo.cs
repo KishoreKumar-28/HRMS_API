@@ -25,7 +25,7 @@ namespace HRMS_Infrastructure.Repository.Masters
         public IQueryable<EmployeePrefixMaster> GetPrefixesQueryable(
              string? searchText,
      Guid? companyId = null,
-        short? empTypeId = null,
+        int? empTypeId = null,
         bool? isActive = true,
         string? sortOrder = "asc",
         CancellationToken ct = default
@@ -64,7 +64,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
         public async Task<IEnumerable<EmployeePrefixLoadDto>> GetPrefixesAsync(
         Guid? companyId = null,
-        short? empTypeId = null,
+        int? empTypeId = null,
         bool? isActive = true,
         string? sortOrder = "asc",
         CancellationToken ct = default)
@@ -138,10 +138,28 @@ namespace HRMS_Infrastructure.Repository.Masters
             await _context.SaveChangesAsync(ct);
         }
 
-       
 
-     
-        
+        public async Task UpdateSequenceAsync(Guid companyId, int empTypeId, int sequence, int loggedUser, CancellationToken ct = default)
+        {
+            // Fetch the prefix record for the given company and employee type
+            var prefixMaster = await _context.EmployeePrefixMasters
+                .FirstOrDefaultAsync(p => p.CompanyId == companyId && p.EmpTypeId == empTypeId, ct);
+
+            if (prefixMaster == null)
+                throw new KeyNotFoundException($"EmployeePrefixMaster not found for CompanyId {companyId} and EmpTypeId {empTypeId}.");
+
+            // Update the sequence to the new value
+            prefixMaster.Sequence = sequence;
+            prefixMaster.EditedAt = DateTime.UtcNow;
+            // Optionally, set EditedBy if you track it
+            prefixMaster.EditedBy = loggedUser;
+
+            _context.EmployeePrefixMasters.Update(prefixMaster);
+            await _context.SaveChangesAsync(ct);
+        }
+
+
+
 
     }
 }

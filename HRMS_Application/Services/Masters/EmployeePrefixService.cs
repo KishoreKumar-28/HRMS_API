@@ -12,7 +12,7 @@ using HRMS_Infrastructure.Repository.UserManagement;
 using Microsoft.EntityFrameworkCore;
 using SendGrid.Helpers.Mail;
 
-namespace HRMS_Application.Services.UserManagement
+namespace HRMS_Application.Services.Masters
 {
     public class EmployeePrefixServices  : IEmployeePrefixServices
     {
@@ -35,6 +35,9 @@ namespace HRMS_Application.Services.UserManagement
         {
             if (dto == null) throw new ArgumentNullException(nameof(dto));
 
+            var existPrefix = await _prefixRepo.GetPrefixesAsync(dto.CompanyId, dto.EmpTypeId);
+            if (existPrefix.Any())
+                throw new ArgumentException($"Prefix already exists for the given CompanyId and EmpTypeId.");
             int logUserId = _currentUser.UserIdInt();
 
             var entity = new EmployeePrefixMaster
@@ -169,7 +172,7 @@ namespace HRMS_Application.Services.UserManagement
         #region Get
         public async Task<IEnumerable<EmployeePrefixLoadDto>> GetPrefixesAsync(
             Guid? companyId = null,
-            short? empTypeId = null,
+            int? empTypeId = null,
             bool? isActive = true,
             string? sortOrder = "asc",
             CancellationToken ct = default)
@@ -185,14 +188,13 @@ namespace HRMS_Application.Services.UserManagement
         public async Task<PagedResult<EmployeePrefixLoadDto>> GetPrefixesPagedAsync(
     string? searchText,
        Guid? companyId = null,
-        short? empTypeId = null,
+        int? empTypeId = null,
         bool? isActive = true,
-        string? sortOrder = "asc",
    int? pageNo = null,
     int? pageSize = null,
     CancellationToken ct = default)
         {
-            var query = _prefixRepo.GetPrefixesQueryable(searchText, companyId, empTypeId, isActive, sortOrder, ct);
+            var query = _prefixRepo.GetPrefixesQueryable(searchText, companyId, empTypeId, isActive, "desc", ct);
 
             var totalCount = await query.CountAsync(ct);
             List<EmployeePrefixMaster> prefixMasters;
@@ -238,9 +240,9 @@ namespace HRMS_Application.Services.UserManagement
                 EmployeeTypeName = p.EmpType?.EmpTypeName,
           
                 IsActive = p.IsActive,
-                CreatedBy = (int)p.CreatedBy,
+                CreatedBy = p.CreatedBy ?? 0,
                 CreatedByName = p.CreatedByNavigation?.UserName,
-                EditedBy = (int)p.EditedBy,
+                EditedBy = p.EditedBy??0,
                 EditedByName = p.EditedByNavigation?.UserName,
                 CreatedAt = p.CreatedAt,
                 EditedAt = p.EditedAt,
