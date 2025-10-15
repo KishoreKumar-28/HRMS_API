@@ -209,7 +209,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 return canApply;
 
             // Calculate number of days including both start and end dates with leave day parts
-            var numberOfDays = await CalculateLeaveDays(applyLeaveRequest.FromDate, applyLeaveRequest.FromLeaveDayPart, applyLeaveRequest.ToDate, applyLeaveRequest.ToLeaveDayPart);
+            var leaveDaysResponse = await CalculateLeaveDays(applyLeaveRequest.EmpId, applyLeaveRequest.FromDate, applyLeaveRequest.FromLeaveDayPart, applyLeaveRequest.ToDate, applyLeaveRequest.ToLeaveDayPart);
 
             LeaveTransactionDto leaveTransaction = new()
             {
@@ -219,7 +219,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 FromLeaveDayPart = applyLeaveRequest.FromLeaveDayPart,
                 ToDate = applyLeaveRequest.ToDate,
                 ToLeaveDayPart = applyLeaveRequest.ToLeaveDayPart,
-                NumberOfDays = numberOfDays,
+                NumberOfDays = leaveDaysResponse.TotalLeaveDays,
                 LeaveReason = applyLeaveRequest.LeaveReason,
                 LeaveDetail = applyLeaveRequest.LeaveDetail,
                 LeaveStatus = LeaveStatusConstants.Pending, // Pending Approval
@@ -342,15 +342,14 @@ namespace HRMS_Application.Services.LeaveManagement
                 return LeaveValidationResult.Invalid("Leave dates cannot fall on employee's weekly off days.");
             }
 
-
-
             // Validate number of days including both start and end dates with leave day parts
-            var calculatedNumberOfDays = await CalculateLeaveDays(startDate, fromLeaveDayPart, endDate, toLeaveDayPart);
+            var leaveDays = await CalculateLeaveDays(empId,startDate, fromLeaveDayPart, endDate, toLeaveDayPart);
 
-            if (numberOfDays != calculatedNumberOfDays)
+            if (numberOfDays != leaveDays.TotalLeaveDays)
             {
                 return LeaveValidationResult.Invalid("Number of days is incorrect.");
             }
+
             #endregion
 
             // Check if the leave entitlement is expiredOn or not active
