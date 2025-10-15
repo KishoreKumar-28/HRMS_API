@@ -488,44 +488,6 @@ namespace HRMS_Application.Services.LeaveManagement
             return false;
         }
 
-        public async Task<decimal> CalculateLeaveDays(DateOnly fromDate, int fromLeaveDayPart, DateOnly toDate, int? toLeaveDayPart)
-        {
-            // If leave is for a single day
-            if (fromDate == toDate)
-            {
-                if (fromLeaveDayPart == LeaveDayPartConstants.FullDay)
-                    return 1.0m;
-                if (fromLeaveDayPart == LeaveDayPartConstants.FirstHalf || fromLeaveDayPart == LeaveDayPartConstants.SecondHalf)
-                    return 0.5m;
-            }
-            else
-            {
-                // Multiple days
-                decimal days = (decimal)((toDate.ToDateTime(TimeOnly.MinValue) - fromDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1);
-
-                // TODO: Get WEEKOFF Days based on Employee Shift
-
-                // TODO: Exclude holidays based on the Company and Branch with HOLIDAYS APIs
-
-                // Adjust for leave day parts
-                decimal firstDay = (fromLeaveDayPart == LeaveDayPartConstants.FullDay) ? 1.0m : 0.5m;
-                decimal lastDay = 1.0m;
-                if (toLeaveDayPart.HasValue)
-                {
-                    if (toLeaveDayPart.Value == LeaveDayPartConstants.FullDay)
-                        lastDay = 1.0m;
-                    else if (toLeaveDayPart.Value == LeaveDayPartConstants.FirstHalf || toLeaveDayPart.Value == LeaveDayPartConstants.SecondHalf)
-                        lastDay = 0.5m;
-                }
-                // Subtract 2 (first and last day) and add their calculated values
-                if (days > 2)
-                    return (days - 2) + firstDay + lastDay;
-                else
-                    return firstDay + lastDay;
-            }
-            return 0.0m;
-        }
-
         /// <inheritdoc/>
         public async Task ProcessMonthlyCreditsAsync(int year, short month, CancellationToken cancellationToken)
         {

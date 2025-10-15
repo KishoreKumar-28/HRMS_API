@@ -16,7 +16,6 @@ namespace HRMS_Application.Interfaces.LeaveManagement
         Task<bool> CancelLeave(long LeaveTransactionId, int cancelledBy);
         Task<bool> WithdrawLeave(long LeaveTransactionId, int withdrawnBy);
         Task<PagedResult<LeaveTransactionDto>> GetLeaveHistory(LeaveHistoryQuery query);
-        Task<decimal> CalculateLeaveDays(DateOnly fromDate, int fromLeaveDayPart, DateOnly toDate, int? toLeaveDayPart);
 
         /// <summary>
         /// Processes monthly leave credits for all eligible employees.
