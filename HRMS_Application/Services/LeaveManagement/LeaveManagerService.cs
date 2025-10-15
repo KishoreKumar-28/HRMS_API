@@ -321,27 +321,6 @@ namespace HRMS_Application.Services.LeaveManagement
                 return LeaveValidationResult.Invalid("FullDay leave must be followed by FirstHalf or FullDay leave.");
             }
 
-            // Validate startDate and endDate are not weekends (Saturday or Sunday)
-            if (startDate.DayOfWeek == DayOfWeek.Saturday || startDate.DayOfWeek == DayOfWeek.Sunday ||
-                 endDate.DayOfWeek == DayOfWeek.Saturday || endDate.DayOfWeek == DayOfWeek.Sunday)
-            {
-                return LeaveValidationResult.Invalid("Leave dates cannot fall on weekends.");
-            }
-
-            // TODO: Validate startDate and endDate are not company holidays using HOLIDAY APIs
-            var holidays = await _holidayService.GetHolidays(companyId: employee.CompanyId, branchId: employee.BranchId ?? 0, year: startDate.Year);
-            if (holidays.Any(h => h.Date == startDate || h.Date == endDate))
-            {
-                return LeaveValidationResult.Invalid("Leave dates cannot fall on company holidays.");
-            }
-
-            // TODO: Validate startDate and endDate are not employee's weekly off days based on their assigned shift using ASSIGNSHIFT APIs
-            var assignedShifts = await _assignShiftService.GetAssignShifts(employee.UserId, fromDate: startDate.ToDateTime(TimeOnly.MinValue), toDate: endDate.ToDateTime(TimeOnly.MinValue));
-            if (assignedShifts.Data.Any(shift => shift.ShiftName.StartsWith("Week")))
-            {
-                return LeaveValidationResult.Invalid("Leave dates cannot fall on employee's weekly off days.");
-            }
-
             // Validate number of days including both start and end dates with leave day parts
             var leaveDays = await CalculateLeaveDays(empId,startDate, fromLeaveDayPart, endDate, toLeaveDayPart);
 
