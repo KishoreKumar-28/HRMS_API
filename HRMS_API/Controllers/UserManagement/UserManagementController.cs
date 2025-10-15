@@ -256,7 +256,7 @@ namespace HRMS_API.Controllers.UserManagement
      Guid? companyId = null,
      string? searchText = null,
      int? pageNo = null,
-     int? pageSize = null)
+     int? pageSize = null,bool? isActive=null)
         {
             var loggedUserId = _user.UserIdInt();
             var loggedCompanyId = _user.CompanyId();
@@ -265,7 +265,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return Unauthorized("Invalid user information in token.");
             if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct))
             {
-                var result = await _userManagementService.GetUserListPagedAsync(companyId, searchText, pageNo, pageSize, ct);
+                var result = await _userManagementService.GetUserListPagedAsync(companyId, searchText, pageNo, pageSize, isActive, ct);
                 return Ok(result);
             }
             else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ManageHr, ct))
@@ -276,7 +276,7 @@ namespace HRMS_API.Controllers.UserManagement
                 if (companyId != loggedCompanyId)
                     throw new ForbiddenException("You can only view users within your own company.");
 
-                var result = await _userManagementService.GetUserListPagedAsync(companyId, searchText, pageNo, pageSize, ct);
+                var result = await _userManagementService.GetUserListPagedAsync(companyId, searchText, pageNo, pageSize, isActive, ct);
                 return Ok(result);
             }
 

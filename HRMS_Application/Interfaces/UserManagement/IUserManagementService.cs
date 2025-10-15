@@ -19,6 +19,7 @@ namespace HRMS_Application.Interfaces.UserManagement
     string? searchText,
     int? pageNo = null,
     int? pageSize = null,
+   bool? IsActive = null,
     CancellationToken ct = default);
         Task<IEnumerable<UserDto>> GetReportListAsync(
     Guid companyId,
