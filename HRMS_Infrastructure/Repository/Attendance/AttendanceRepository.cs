@@ -47,12 +47,15 @@ namespace HRMS_Infrastructure.Repository.Attendance
             DateOnly to,
             CancellationToken ct)
         {
+            var fromDateTime = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+            var toDateTime = to.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc);
+
             return await _db.AssignShifts
                 .AsNoTracking()              
                 .Include(a => a.Shift)
                 .Where(a => a.UserId == userId &&
-                            a.ShiftDate >= from &&
-                            a.ShiftDate <= to &&
+                            a.ShiftDate >= fromDateTime &&
+                            a.ShiftDate <= toDateTime &&
                             a.IsActive)
                 .ToListAsync(ct)
                 .ConfigureAwait(false);   
