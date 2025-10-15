@@ -5,7 +5,7 @@ namespace HRMS_Application.Interfaces.AssignShiftUser
 {
     public interface IAssignShiftService
     {
-        Task AddAssignShift(AssignShiftDto dto, int userId, CancellationToken cancellationToken = default);
+        Task<ShiftAssignmentResultDto> AddAssignShift(AssignShiftDto dto, int userId, CancellationToken cancellationToken = default);
 
         Task UpdateAssignShift(UpdateAssignShiftDto dto, int userId, CancellationToken cancellationToken = default);
 

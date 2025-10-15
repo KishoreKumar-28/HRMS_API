@@ -2,6 +2,7 @@
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.AssignShift;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Infrastructure.Interfaces.AssignShiftUser;
 using Microsoft.EntityFrameworkCore;
@@ -14,37 +15,57 @@ namespace HRMS_Application.Services.AssignShiftUser
     {
         private readonly IAssignShiftRepo _repo;
         private readonly HRMSDbContext _context;
+        private readonly IEmailSender _emailSender;
         private readonly CurrentUserAccessor _userAccessor;
 
-        public AssignShiftService(IAssignShiftRepo repository, HRMSDbContext context, CurrentUserAccessor userAccessor)
+        public AssignShiftService(IAssignShiftRepo repository, IEmailSender emailSender, HRMSDbContext context, CurrentUserAccessor userAccessor)
         {
             _repo = repository ?? throw new ArgumentNullException(nameof(repository));
             _context = context ?? throw new ArgumentNullException(nameof(context));
             _userAccessor = userAccessor ?? throw new ArgumentNullException(nameof(userAccessor));
+            _emailSender = emailSender ?? throw new ArgumentNullException(nameof(emailSender));
+
         }
 
         #region Add Assign Shift
-        public async Task AddAssignShift(AssignShiftDto dto, int createdByUserId, CancellationToken cancellationToken = default)
+        public async Task<ShiftAssignmentResultDto> AddAssignShift(
+    AssignShiftDto dto,
+    int createdByUserId,
+    CancellationToken cancellationToken = default)
         {
             if (dto == null) throw new ArgumentNullException(nameof(dto));
-            if (dto.UserIds == null || !dto.UserIds.Any()) throw new ArgumentException("UserIds list must contain at least one user.");
-            if (dto.ShiftId <= 0) throw new ArgumentException("ShiftId must be greater than 0.", nameof(dto.ShiftId));
-            if (dto.FromDate > dto.ToDate) throw new ArgumentException("FromDate must be earlier than or equal to ToDate.");
+            if (dto.UserIds == null || !dto.UserIds.Any()) throw new ArgumentException("UserIds list cannot be empty.");
+            if (dto.ShiftId <= 0) throw new ArgumentException("Invalid ShiftId.");
+            if (dto.FromDate > dto.ToDate) throw new ArgumentException("FromDate must be earlier than ToDate.");
 
+            var result = new ShiftAssignmentResultDto();
             var dateRange = Enumerable.Range(0, dto.ToDate.DayNumber - dto.FromDate.DayNumber + 1)
                                       .Select(offset => dto.FromDate.AddDays(offset))
                                       .ToList();
 
             foreach (var userId in dto.UserIds)
             {
-                var existingDates = await _context.AssignShifts
-                    .Where(s => s.UserId == userId && s.IsActive)
-                    .Select(s => s.ShiftDate)
-                    .ToListAsync(cancellationToken);
+                var user = await _context.Users
+                    .Where(u => u.UserId == userId && u.IsActive==true)
+                    .Select(u => new { u.UserId, u.UserName, u.Email })
+                    .FirstOrDefaultAsync(cancellationToken);
+
+                if (user == null)
+                {
+                    result.SkippedCount += dateRange.Count;
+                    result.SkippedDetails.Add($"User {userId} not found or inactive.");
+                    continue;
+                }
 
                 foreach (var shiftDate in dateRange)
                 {
-                    if (existingDates.Contains(shiftDate)) continue;
+                    var alreadyAssigned = await _repo.IsShiftAlreadyAssignedAsync(userId, shiftDate, cancellationToken);
+                    if (alreadyAssigned)
+                    {
+                        result.SkippedCount++;
+                        result.SkippedDetails.Add($"User {user.UserName} already has shift on {shiftDate:yyyy-MM-dd}");
+                        continue;
+                    }
 
                     var newShift = new AssignShift
                     {
@@ -59,8 +80,8 @@ namespace HRMS_Application.Services.AssignShiftUser
                     };
 
                     await _repo.AddAssignShift(newShift, cancellationToken);
-                    await _context.SaveChangesAsync(cancellationToken);
 
+                    // Audit log
                     var audit = new AuditLog
                     {
                         TableName = "AssignShift",
@@ -71,15 +92,31 @@ namespace HRMS_Application.Services.AssignShiftUser
                         EditBy = createdByUserId,
                         EditedAt = DateTime.UtcNow
                     };
-
                     _context.AuditLogs.Add(audit);
                     await _context.SaveChangesAsync(cancellationToken);
 
                     newShift.ReasonId = audit.AuditId;
                     await _repo.UpdateAssignShift(newShift, cancellationToken);
+
+                    result.AssignedCount++;
+
+                    var emailBody = EmailTemplates.BuildShiftAssignmentEmail(
+                        userName: user.UserName,
+                        shiftName: (await _context.Shifts
+                                    .Where(s => s.ShiftId == dto.ShiftId)
+                                    .Select(s => s.ShiftName)
+                                    .FirstOrDefaultAsync(cancellationToken)) ?? "Shift",
+                        shiftDate: shiftDate
+                    );
+
+                    await _emailSender.SendEmailAsync(user.Email, "New Shift Assigned", emailBody, cancellationToken);
                 }
             }
+
+            return result;
         }
+
+
         #endregion
 
         #region Get Assign Shifts
@@ -259,9 +296,12 @@ namespace HRMS_Application.Services.AssignShiftUser
 
             if (!excelRows.Any()) throw new InvalidOperationException("No valid data found in Excel.");
 
+            var currentCompanyId = _userAccessor.CompanyId();
+            var currentBranchId = (short)_userAccessor.BranchId();
+
             var users = await _context.Users
                 .Where(u => u.IsActive == true && !string.IsNullOrWhiteSpace(u.EmployeeCode))
-                .ToDictionaryAsync(u => u.EmployeeCode.Trim().ToLower(), u => u.UserId, cancellationToken);
+                .ToDictionaryAsync(u => u.EmployeeCode.Trim().ToLower(), u => new { u.UserId, u.CompanyId, u.BranchId }, cancellationToken);
 
             var shifts = await _context.Shifts
                 .Where(s => s.IsActive)
@@ -278,9 +318,16 @@ namespace HRMS_Application.Services.AssignShiftUser
 
             foreach (var row in excelRows)
             {
-                if (!users.TryGetValue(row.EmployeeCode.Trim().ToLower(), out var userId))
+                if (!users.TryGetValue(row.EmployeeCode.Trim().ToLower(), out var user))
                 {
                     conflicts.Add($"Employee '{row.EmployeeCode}' not found.");
+                    continue;
+                }
+
+                // Validate company and branch
+                if (user.CompanyId != currentCompanyId || user.BranchId != currentBranchId)
+                {
+                    conflicts.Add($"Employee '{row.EmployeeCode}' does not belong to your company or branch.");
                     continue;
                 }
 
@@ -299,7 +346,7 @@ namespace HRMS_Application.Services.AssignShiftUser
                 foreach (var date in Enumerable.Range(0, row.ToDate.DayNumber - row.FromDate.DayNumber + 1)
                                                .Select(i => row.FromDate.AddDays(i)))
                 {
-                    if (existing.Any(e => e.UserId == userId && e.ShiftDate == date))
+                    if (existing.Any(e => e.UserId == user.UserId && e.ShiftDate == date))
                     {
                         conflicts.Add($"Shift already exists for '{row.EmployeeCode}' on {date:yyyy-MM-dd}.");
                         continue;
@@ -307,14 +354,14 @@ namespace HRMS_Application.Services.AssignShiftUser
 
                     toAdd.Add(new AssignShift
                     {
-                        UserId = userId,
+                        UserId = user.UserId,
                         ShiftId = shiftId,
                         ShiftDate = date,
                         IsActive = true,
                         CreatedBy = createdByUserId,
                         CreatedAt = DateTime.UtcNow,
-                        CompanyId = _userAccessor.CompanyId(),
-                        BranchId = (short)_userAccessor.BranchId()
+                        CompanyId = currentCompanyId,
+                        BranchId = currentBranchId
                     });
                 }
             }
@@ -340,7 +387,8 @@ namespace HRMS_Application.Services.AssignShiftUser
             await _context.SaveChangesAsync(cancellationToken);
         }
 
-       
+
+
         #endregion
     }
 }
