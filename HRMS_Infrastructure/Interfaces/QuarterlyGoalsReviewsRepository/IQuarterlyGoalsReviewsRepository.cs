@@ -22,11 +22,35 @@ namespace HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository
         Task<bool> ReviewsExists(int qId, Guid companyId, string yearRange, CancellationToken cancellationToken = default);
         Task AddReviews(QuarterlyReview review, CancellationToken cancellationToken = default);
 
-        Task<(IEnumerable<QuarterlyGoal> Goals, IEnumerable<QuarterlyReview> Reviews, IEnumerable<GoalKra> Kras, string CompanyName)> GetCurrentYearGoalsAndReviewsAsync(int userId, CancellationToken cancellationToken = default);
+        Task<(IEnumerable<QuarterlyGoal> Goals,
+                   IEnumerable<QuarterlyReview> Reviews,
+                   IEnumerable<GoalKra> Kras,
+                   string CompanyName,
+                   List<QuarterMaster> Quarters,
+                   DateTime FiscalYearStart,
+                   DateTime FiscalYearEnd)>
+    GetCurrentYearGoalsAndReviewsAsync(int userId, CancellationToken cancellationToken = default);
         Task AddGoalKraAsync(GoalKra entity, CancellationToken ct = default);
         Task<Status?> GetStatusByActionAsync(string action, CancellationToken ct = default);
         Task<GoalKra?> GetGoalKraByIdAsync(int kraId, CancellationToken ct = default);
         Task<User?> GetUserWithManagerAsync(int userId, CancellationToken ct = default);
         Task UpdateGoalKraAsync(GoalKra entity, CancellationToken ct = default);
+
+        Task<(IEnumerable<QuarterlyGoal> Goals,
+                   IEnumerable<User> Employees,
+                   IEnumerable<GoalKra> Kras,
+                   string CompanyName,
+                   Guid CompanyId)>
+    GetManagerGoalAndKrasAsync(int managerId, int goalId, string? search, int pageNumber, int pageSize, CancellationToken cancellationToken = default);
+
+        Task<(IEnumerable<QuarterlyGoal> Goals,
+                   IEnumerable<QuarterlyReview> Reviews,
+                   List<QuarterMaster> Quarters,
+                   string CompanyName,
+                   Guid CompanyId,
+                   DateTime FiscalYearStart,
+                   DateTime FiscalYearEnd)>
+    GetManagerQuarterGoalsAndReviewsAsync(int managerId, CancellationToken cancellationToken = default);
+
     }
 }

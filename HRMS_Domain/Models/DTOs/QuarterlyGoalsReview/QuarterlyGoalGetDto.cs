@@ -27,6 +27,7 @@ namespace HRMS_Domain.Models.DTOs.QuarterlyGoalsReview
         public int GoalId { get; set; }
         public int UserId { get; set; }
         public int StatusId { get; set; }
+        public string StatusName { get; set; }
         public string KraTitle { get; set; } = null!;
         public decimal WeightagePercent { get; set; }
         public string KpiDescription { get; set; } = null!;
@@ -37,8 +38,9 @@ namespace HRMS_Domain.Models.DTOs.QuarterlyGoalsReview
         public bool? IsActive { get; set; }
         public DateTime? CreatedAt { get; set; }
         public DateTime? EditedAt { get; set; }
-        public string? CreatedByUserName { get; set; } // ✅ just store username
+        public string? CreatedByUserName { get; set; }
         public string? EditedByUserName { get; set; }
+
     }
 
 }

@@ -10,6 +10,7 @@ namespace HRMS_Application.Interfaces.Attendance
 {
     public interface IAttendanceService
     {
+
         Task<PagedResult<AttendanceListItemDto>> GetAttendanceListAsync(
             AttendanceListRequestDto req,
             CurrentUserAccessor me,
@@ -32,5 +33,7 @@ namespace HRMS_Application.Interfaces.Attendance
             DateOnly to,
             CurrentUserAccessor me,
             CancellationToken ct);
+        Task<byte[]> GenerateExportFileAsync<T>(IReadOnlyList<T> data, string format, string reportType, CancellationToken ct);
+
     }
 }
