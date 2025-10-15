@@ -45,6 +45,8 @@ public partial class Company
 
     public virtual User? EditedByNavigation { get; set; }
 
+    public virtual ICollection<EmployeePrefixMaster> EmployeePrefixMasters { get; set; } = new List<EmployeePrefixMaster>();
+
     public virtual ICollection<EventFeedback> EventFeedbacks { get; set; } = new List<EventFeedback>();
 
     public virtual ICollection<EventTemplate> EventTemplates { get; set; } = new List<EventTemplate>();

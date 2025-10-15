@@ -12,14 +12,15 @@ namespace HRMS_Application.Interfaces.TalentAcquisition
     public interface IHRAllocationService
     {
         Task<PagedResult<HrallocationDto>> GetAllocationListAsync(
-    Guid companyId,             // Company filter
-    int pageNo = 1,
-    int pageSize = 10,
-    int? allocationId = null,   // New filter
-    int? mrfId = null,
-    int? allocatedTo = null,
-    bool? isActive = null,
-    CancellationToken ct = default);
+       Guid companyId,
+       short? branchId = null,          // new branch filter
+       int pageNo = 1,
+       int pageSize = 10,
+       int? allocationId = null,
+       int? mrfId = null,
+       int? allocatedTo = null,
+       bool? isActive = null,
+       CancellationToken ct = default);
 
         Task<bool> CreateAllocationAsync(HrallocationInDto dto, int loggedInUserId, CancellationToken ct = default);
 

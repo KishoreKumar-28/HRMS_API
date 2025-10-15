@@ -1,8 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using HRMS_Domain.Models.DTOs.UserManagement;
+﻿using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
 
 namespace HRMS_Domain.Context;
 
@@ -205,17 +205,22 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<User> Users { get; set; }
 
+    public virtual DbSet<VwAttendanceCalendar> VwAttendanceCalendars { get; set; }
+
+    public virtual DbSet<VwAttendanceLateEarly> VwAttendanceLateEarlies { get; set; }
+
+    public virtual DbSet<VwAttendanceList> VwAttendanceLists { get; set; }
+
+    public virtual DbSet<VwAttendanceSummary> VwAttendanceSummaries { get; set; }
+
     public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
     public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
-
-   
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
-
         modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder.Entity<AchievementType>(entity =>
         {
@@ -236,7 +241,7 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_role_editedby");
         });
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
+
         modelBuilder.Entity<ApproveCheckList>(entity =>
         {
             entity.HasKey(e => e.ApproveCheckListId).HasName("ApproveCheckList_pkey");
@@ -1449,6 +1454,25 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.Prefix).HasMaxLength(10);
             entity.Property(e => e.Sequence).HasDefaultValue(0);
+
+            entity.HasOne(d => d.Company).WithMany(p => p.EmployeePrefixMasters)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("fk_employee_prefix_company");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.EmployeePrefixMasterCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_employee_prefix_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.EmployeePrefixMasterEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_employee_prefix_editedby");
+
+            entity.HasOne(d => d.EmpType).WithMany(p => p.EmployeePrefixMasters)
+                .HasForeignKey(d => d.EmpTypeId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_employee_prefix_emptype");
         });
 
         modelBuilder.Entity<EmployeeQualification>(entity =>
@@ -1779,6 +1803,11 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.AllocatedToNavigation).WithMany(p => p.HrallocationAllocatedToNavigations)
                 .HasForeignKey(d => d.AllocatedTo)
                 .HasConstraintName("fk_allocatedto_user");
+
+            entity.HasOne(d => d.Branch).WithMany(p => p.Hrallocations)
+                .HasForeignKey(d => d.BranchId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_hrallocation_branch");
 
             entity.HasOne(d => d.Company).WithMany(p => p.Hrallocations)
                 .HasForeignKey(d => d.CompanyId)
@@ -2462,11 +2491,9 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.Ecnrstatus).HasColumnName("ECNRStatus");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.IssuedOn).HasColumnType("timestamp without time zone");
             entity.Property(e => e.Name).HasMaxLength(200);
             entity.Property(e => e.PassportNumber).HasMaxLength(20);
             entity.Property(e => e.PlaceOfIssue).HasMaxLength(50);
-            entity.Property(e => e.ValidityExpired).HasColumnType("timestamp without time zone");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.PassportDatumCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
@@ -2692,10 +2719,7 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasKey(e => e.GoalId).HasName("QuarterlyGoals_pkey");
 
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
-            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.GoalTitle).HasMaxLength(255);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.Qid).HasColumnName("QId");
@@ -2720,10 +2744,7 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasKey(e => e.ReviewId).HasName("QuarterlyReviews_pkey");
 
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
-            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.Qid).HasColumnName("QId");
             entity.Property(e => e.ReviewTitle).HasMaxLength(255);
@@ -3277,6 +3298,64 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.TeamId)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_users_team");
+        });
+
+        modelBuilder.Entity<VwAttendanceCalendar>(entity =>
+        {
+            entity
+                .HasNoKey()
+                .ToView("vw_attendance_calendar");
+
+            entity.Property(e => e.FinalStatus).HasColumnType("character varying");
+            entity.Property(e => e.ShiftName).HasColumnType("character varying");
+        });
+
+        modelBuilder.Entity<VwAttendanceLateEarly>(entity =>
+        {
+            entity
+                .HasNoKey()
+                .ToView("vw_attendance_late_early");
+
+            entity.Property(e => e.AttendanceStatus).HasMaxLength(30);
+            entity.Property(e => e.EmployeeCode).HasMaxLength(10);
+            entity.Property(e => e.EndTime).HasPrecision(4, 2);
+            entity.Property(e => e.ShiftName).HasMaxLength(100);
+            entity.Property(e => e.StartTime).HasPrecision(4, 2);
+            entity.Property(e => e.UserName).HasMaxLength(200);
+            entity.Property(e => e.WorkingHours).HasPrecision(5, 2);
+        });
+
+        modelBuilder.Entity<VwAttendanceList>(entity =>
+        {
+            entity
+                .HasNoKey()
+                .ToView("vw_attendance_list");
+
+            entity.Property(e => e.AttendanceStatus).HasMaxLength(30);
+            entity.Property(e => e.DepartmentName).HasMaxLength(50);
+            entity.Property(e => e.DivisionName).HasMaxLength(50);
+            entity.Property(e => e.EmployeeCode).HasMaxLength(10);
+            entity.Property(e => e.EndTime).HasPrecision(4, 2);
+            entity.Property(e => e.FinalStatus).HasColumnType("character varying");
+            entity.Property(e => e.HolidayName).HasMaxLength(50);
+            entity.Property(e => e.ShiftCode).HasMaxLength(30);
+            entity.Property(e => e.ShiftName).HasMaxLength(100);
+            entity.Property(e => e.StartTime).HasPrecision(4, 2);
+            entity.Property(e => e.TotalHours).HasPrecision(5, 2);
+            entity.Property(e => e.UserName).HasMaxLength(200);
+            entity.Property(e => e.WorkingHours).HasPrecision(5, 2);
+        });
+
+        modelBuilder.Entity<VwAttendanceSummary>(entity =>
+        {
+            entity
+                .HasNoKey()
+                .ToView("vw_attendance_summary");
+
+            entity.Property(e => e.DepartmentName).HasMaxLength(50);
+            entity.Property(e => e.DivisionName).HasMaxLength(50);
+            entity.Property(e => e.EmployeeCode).HasMaxLength(10);
+            entity.Property(e => e.UserName).HasMaxLength(200);
         });
 
         modelBuilder.Entity<VwWhatsNew>(entity =>

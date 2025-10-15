@@ -237,6 +237,10 @@ public partial class User
 
     public virtual ICollection<EmployeePreOfferDocument> EmployeePreOfferDocumentEditedByNavigations { get; set; } = new List<EmployeePreOfferDocument>();
 
+    public virtual ICollection<EmployeePrefixMaster> EmployeePrefixMasterCreatedByNavigations { get; set; } = new List<EmployeePrefixMaster>();
+
+    public virtual ICollection<EmployeePrefixMaster> EmployeePrefixMasterEditedByNavigations { get; set; } = new List<EmployeePrefixMaster>();
+
     public virtual ICollection<EmployeeQualification> EmployeeQualificationCreatedByNavigations { get; set; } = new List<EmployeeQualification>();
 
     public virtual ICollection<EmployeeQualification> EmployeeQualificationEditedByNavigations { get; set; } = new List<EmployeeQualification>();
