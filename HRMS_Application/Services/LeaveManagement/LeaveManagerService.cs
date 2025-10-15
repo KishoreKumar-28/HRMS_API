@@ -857,7 +857,7 @@ namespace HRMS_Application.Services.LeaveManagement
         {
             // Get Employee Details
             var userList = await _userManagementService.GetUserListAsync(userId: employeeId);
-            var employeeDetails = userList.FirstOrDefault();
+            var employeeDetails = userList.FirstOrDefault() ?? throw new Exception("Employee not found.");
 
             // Get List of Shifts to determine weekly off days
             var pListOfShifts = await _masterService.GetShiftsAsync(employeeDetails.CompanyId);
@@ -887,14 +887,16 @@ namespace HRMS_Application.Services.LeaveManagement
             var weekoffDaysCount = empShiftData?.Count(s => s.ShiftId == shiftWO.ShiftId) ?? 0;
             var holidayCount = holidays.Count(h => h.Date >= fromDate && h.Date <= toDate);
             var excludedDays = weekoffDaysCount + holidayCount;
+            decimal totalCalendarDays = (decimal)((toDate.ToDateTime(TimeOnly.MinValue) - fromDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1);
+            decimal totalLeaveDays = 0.0m;
 
             // If leave is for a single day
             if (fromDate == toDate)
             {
                 if (fromLeaveDayPart == LeaveDayPartConstants.FullDay)
-                    return 1.0m;
-                if (fromLeaveDayPart == LeaveDayPartConstants.FirstHalf || fromLeaveDayPart == LeaveDayPartConstants.SecondHalf)
-                    return 0.5m;
+                    totalLeaveDays = 1.0m;
+                else if (fromLeaveDayPart == LeaveDayPartConstants.FirstHalf || fromLeaveDayPart == LeaveDayPartConstants.SecondHalf)
+                    totalLeaveDays = 0.5m;
             }
             else
             {
@@ -916,12 +918,24 @@ namespace HRMS_Application.Services.LeaveManagement
                 }
                 // Subtract 2 (first and last day) and add their calculated values
                 if (days > 2)
-                    return (days - 2) + firstDay + lastDay;
+                    totalLeaveDays = (days - 2) + firstDay + lastDay;
                 else
-                    return firstDay + lastDay;
+                    totalLeaveDays = firstDay + lastDay;
             }
 
-            return 0.0m;
+            return new LeaveDaysResponse
+            {
+                EmpId = employeeId,
+                EmployeeName = employeeDetails.UserName,
+                CompanyId = employeeDetails.CompanyId,
+                CompanyName = employeeDetails.CompanyName,
+                FromDate = fromDate,
+                FromLeaveDayPart = fromLeaveDayPart,
+                ToDate = toDate,
+                ToLeaveDayPart = toLeaveDayPart,
+                TotalCalendarDays = (decimal)((toDate.ToDateTime(TimeOnly.MinValue) - fromDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1),
+                TotalLeaveDays = totalLeaveDays
+            };
         }
     }
 }
