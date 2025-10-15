@@ -243,7 +243,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     ReferenceHandler = ReferenceHandler.Preserve
                 };
                 var oldValue = JsonSerializer.Serialize(leavePolicy, options);
-                var newValue = JsonSerializer.Serialize(leavePolicyDto);
+                var newValue = JsonSerializer.Serialize(leavePolicyDto, options);
 
                 var auditLog = new AuditLog
                 {

@@ -5,6 +5,7 @@ using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace HRMS_Infrastructure.Repository.LeaveManagement
 {
@@ -209,8 +210,12 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 if (leaveTransaction == null)
                     return new();
 
-                var oldValue = JsonSerializer.Serialize(leaveTransaction);
-                var newValue = JsonSerializer.Serialize(leaveTransactionDto);
+                var options = new JsonSerializerOptions
+                {
+                    ReferenceHandler = ReferenceHandler.Preserve
+                };
+                var oldValue = JsonSerializer.Serialize(leaveTransaction, options);
+                var newValue = JsonSerializer.Serialize(leaveTransactionDto, options);
 
                 var auditLog = new AuditLog
                 {
