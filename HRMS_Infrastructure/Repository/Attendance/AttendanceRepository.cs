@@ -47,15 +47,12 @@ namespace HRMS_Infrastructure.Repository.Attendance
             DateOnly to,
             CancellationToken ct)
         {
-            var fromDateTime = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-            var toDateTime = to.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc);
-
             return await _db.AssignShifts
                 .AsNoTracking()              
                 .Include(a => a.Shift)
                 .Where(a => a.UserId == userId &&
-                            a.ShiftDate >= fromDateTime &&
-                            a.ShiftDate <= toDateTime &&
+                            a.ShiftDate >= from &&
+                            a.ShiftDate <= to &&
                             a.IsActive)
                 .ToListAsync(ct)
                 .ConfigureAwait(false);   
@@ -139,5 +136,14 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .Select(u => new UserBasicDto(u.UserId, u.UserName, u.EmployeeCode, u.Department.DepartmentName, u.Team.TeamName))
                 .ToListAsync(ct);
         }
+        public async Task<User?> GetUserJoiningDateAsync(int userId, CancellationToken ct)
+        {
+            return await _db.Users
+                .AsNoTracking()
+                .Where(u => u.UserId == userId)
+                .Select(u => new User { JoiningDate = u.JoiningDate })
+                .FirstOrDefaultAsync(ct);
+        }
+
     }
 }

@@ -335,6 +335,9 @@ namespace HRMS_Application.Services.Attendance
             var firstDay = new DateOnly(year, month, 1);
             var lastDay = firstDay.AddMonths(1).AddDays(-1);
 
+            var user = await _repo.GetUserJoiningDateAsync(userId, ct);
+            var joiningDate = user?.JoiningDate ?? DateOnly.MinValue;
+
             var shifts = await _repo.GetAssignedShiftsAsync(userId, firstDay, lastDay, ct);
             var attendances = await _repo.GetDailyAttendanceAsync(userId, firstDay, lastDay, ct);
             var holidays = await _repo.GetHolidaysAsync(userId, firstDay, lastDay, ct);
@@ -344,37 +347,31 @@ namespace HRMS_Application.Services.Attendance
 
             for (var d = firstDay; d <= lastDay; d = d.AddDays(1))
             {
-                var shift = shifts.FirstOrDefault(s => DateOnly.FromDateTime(s.ShiftDate) == d);
-                var att = attendances.FirstOrDefault(a => a.AttendanceDate == d);
-                var holiday = holidays.FirstOrDefault(h => h.Date == d);
-                var leave = leaves.FirstOrDefault(l => d >= l.FromDate && d <= l.ToDate);
-
                 string status;
 
-                if (holiday != null)
+                if (d < joiningDate)
                 {
-                    status = AttendanceConstants.Holiday;
+                    status = "N/A";
                 }
-                else if (shift != null && shift.Shift.ShiftCode == AttendanceConstants.WeekOffCode)
+                else
                 {
-                    status = AttendanceConstants.WeekOff;
-                }
-                else if (leave != null)
-                {
-                    bool isSingleDay = leave.FromDate == leave.ToDate;
+                    var shift = shifts.FirstOrDefault(s => DateOnly.FromDateTime(s.ShiftDate) == d);
+                    var att = attendances.FirstOrDefault(a => a.AttendanceDate == d);
+                    var holiday = holidays.FirstOrDefault(h => h.Date == d);
+                    var leave = leaves.FirstOrDefault(l => d >= l.FromDate && d <= l.ToDate);
 
-                    if (isSingleDay)
+                    if (holiday != null)
                     {
-                        status = leave.FromLeaveDayPart switch
-                        {
-                            LeaveDayPartConstants.FirstHalf => AttendanceConstants.FirstHalf,
-                            LeaveDayPartConstants.SecondHalf => AttendanceConstants.SecondHalf,
-                            _ => AttendanceConstants.Leave
-                        };
+                        status = AttendanceConstants.Holiday;
                     }
-                    else
+                    else if (shift != null && shift.Shift.ShiftCode == AttendanceConstants.WeekOffCode)
                     {
-                        if (d == leave.FromDate)
+                        status = AttendanceConstants.WeekOff;
+                    }
+                    else if (leave != null)
+                    {
+                        bool isSingleDay = leave.FromDate == leave.ToDate;
+                        if (isSingleDay)
                         {
                             status = leave.FromLeaveDayPart switch
                             {
@@ -383,42 +380,48 @@ namespace HRMS_Application.Services.Attendance
                                 _ => AttendanceConstants.Leave
                             };
                         }
-                        else if (d == leave.ToDate)
-                        {
-                            status = leave.ToLeaveDayPart switch
-                            {
-                                LeaveDayPartConstants.FirstHalf => AttendanceConstants.FirstHalf,
-                                LeaveDayPartConstants.SecondHalf => AttendanceConstants.SecondHalf,
-                                _ => AttendanceConstants.Leave
-                            };
-                        }
                         else
                         {
-                            status = AttendanceConstants.Leave;
+                            if (d == leave.FromDate)
+                                status = leave.FromLeaveDayPart switch
+                                {
+                                    LeaveDayPartConstants.FirstHalf => AttendanceConstants.FirstHalf,
+                                    LeaveDayPartConstants.SecondHalf => AttendanceConstants.SecondHalf,
+                                    _ => AttendanceConstants.Leave
+                                };
+                            else if (d == leave.ToDate)
+                                status = leave.ToLeaveDayPart switch
+                                {
+                                    LeaveDayPartConstants.FirstHalf => AttendanceConstants.FirstHalf,
+                                    LeaveDayPartConstants.SecondHalf => AttendanceConstants.SecondHalf,
+                                    _ => AttendanceConstants.Leave
+                                };
+                            else
+                                status = AttendanceConstants.Leave;
                         }
                     }
-                }
-                else if (d == DateOnly.FromDateTime(DateTime.UtcNow))
-                {
-                    status = AttendanceConstants.Today;
-                }
-                else if (d > DateOnly.FromDateTime(DateTime.UtcNow))
-                {
-                    status = AttendanceConstants.Upcoming;
-                }
-                else if (att != null)
-                {
-                    status = att.AttendanceStatus.StatusCode;
-                }
-                else
-                {
-                    status = AttendanceConstants.Absent;
+                    else if (d == DateOnly.FromDateTime(DateTime.UtcNow))
+                    {
+                        status = AttendanceConstants.Today;
+                    }
+                    else if (d > DateOnly.FromDateTime(DateTime.UtcNow))
+                    {
+                        status = AttendanceConstants.Upcoming;
+                    }
+                    else if (att != null)
+                    {
+                        status = att.AttendanceStatus.StatusCode;
+                    }
+                    else
+                    {
+                        status = AttendanceConstants.Absent;
+                    }
                 }
 
                 days.Add(new AttendanceDayDto(
                     d,
                     d.DayOfWeek.ToString(),
-                    shift?.Shift?.ShiftName ?? "N/A",
+                    shifts.FirstOrDefault(s => DateOnly.FromDateTime(s.ShiftDate) == d)?.Shift?.ShiftName ?? "N/A",
                     status
                 ));
             }
@@ -511,6 +514,9 @@ namespace HRMS_Application.Services.Attendance
             var first = new DateOnly(year, month, 1);
             var last = first.AddMonths(1).AddDays(-1);
 
+            var user = await _repo.GetUserJoiningDateAsync(userId, ct);
+            var joiningDate = user?.JoiningDate ?? DateOnly.MinValue;
+
             var shifts = await _repo.GetAssignedShiftsAsync(userId, first, last, ct);
             var attendances = await _repo.GetDailyAttendanceAsync(userId, first, last, ct);
             var holidays = await _repo.GetHolidaysAsync(userId, first, last, ct);
@@ -520,45 +526,39 @@ namespace HRMS_Application.Services.Attendance
 
             for (var d = first; d <= last; d = d.AddDays(1))
             {
-                var att = attendances.FirstOrDefault(a => a.AttendanceDate == d);
-                var shift = shifts.FirstOrDefault(s => DateOnly.FromDateTime(s.ShiftDate) == d);
-                var holiday = holidays.FirstOrDefault(h => h.Date == d);
-                var leave = leaves.FirstOrDefault(l => d >= l.FromDate && d <= l.ToDate);
-
-                TimeOnly? checkIn = att?.CheckInTime.HasValue == true
-                    ? TimeOnly.FromDateTime(att.CheckInTime.Value)
-                    : null;
-
-                TimeOnly? checkOut = att?.CheckOutTime.HasValue == true
-                    ? TimeOnly.FromDateTime(att.CheckOutTime.Value)
-                    : null;
-
                 string status;
 
-                if (holiday != null)
+                if (d < joiningDate)
                 {
-                    status = AttendanceConstants.Holiday;
+                    status = "N/A";
                 }
-                else if (shift != null && shift.Shift.ShiftCode == AttendanceConstants.WeekOffCode)
+                else
                 {
-                    status = AttendanceConstants.WeekOff;
-                }
-                else if (leave != null)
-                {
-                    bool isSingleDay = leave.FromDate == leave.ToDate;
+                    var att = attendances.FirstOrDefault(a => a.AttendanceDate == d);
+                    var shift = shifts.FirstOrDefault(s => DateOnly.FromDateTime(s.ShiftDate) == d);
+                    var holiday = holidays.FirstOrDefault(h => h.Date == d);
+                    var leave = leaves.FirstOrDefault(l => d >= l.FromDate && d <= l.ToDate);
 
-                    if (isSingleDay)
+                    TimeOnly? checkIn = att?.CheckInTime.HasValue == true
+                        ? TimeOnly.FromDateTime(att.CheckInTime.Value)
+                        : null;
+
+                    TimeOnly? checkOut = att?.CheckOutTime.HasValue == true
+                        ? TimeOnly.FromDateTime(att.CheckOutTime.Value)
+                        : null;
+
+                    if (holiday != null)
                     {
-                        status = leave.FromLeaveDayPart switch
-                        {
-                            LeaveDayPartConstants.FirstHalf => AttendanceConstants.FirstHalf,
-                            LeaveDayPartConstants.SecondHalf => AttendanceConstants.SecondHalf,
-                            _ => AttendanceConstants.Leave
-                        };
+                        status = AttendanceConstants.Holiday;
                     }
-                    else
+                    else if (shift != null && shift.Shift.ShiftCode == AttendanceConstants.WeekOffCode)
                     {
-                        if (d == leave.FromDate)
+                        status = AttendanceConstants.WeekOff;
+                    }
+                    else if (leave != null)
+                    {
+                        bool isSingleDay = leave.FromDate == leave.ToDate;
+                        if (isSingleDay)
                         {
                             status = leave.FromLeaveDayPart switch
                             {
@@ -567,44 +567,56 @@ namespace HRMS_Application.Services.Attendance
                                 _ => AttendanceConstants.Leave
                             };
                         }
-                        else if (d == leave.ToDate)
-                        {
-                            status = leave.ToLeaveDayPart switch
-                            {
-                                LeaveDayPartConstants.FirstHalf => AttendanceConstants.FirstHalf,
-                                LeaveDayPartConstants.SecondHalf => AttendanceConstants.SecondHalf,
-                                _ => AttendanceConstants.Leave
-                            };
-                        }
                         else
                         {
-                            status = AttendanceConstants.Leave;
+                            if (d == leave.FromDate)
+                                status = leave.FromLeaveDayPart switch
+                                {
+                                    LeaveDayPartConstants.FirstHalf => AttendanceConstants.FirstHalf,
+                                    LeaveDayPartConstants.SecondHalf => AttendanceConstants.SecondHalf,
+                                    _ => AttendanceConstants.Leave
+                                };
+                            else if (d == leave.ToDate)
+                                status = leave.ToLeaveDayPart switch
+                                {
+                                    LeaveDayPartConstants.FirstHalf => AttendanceConstants.FirstHalf,
+                                    LeaveDayPartConstants.SecondHalf => AttendanceConstants.SecondHalf,
+                                    _ => AttendanceConstants.Leave
+                                };
+                            else
+                                status = AttendanceConstants.Leave;
                         }
                     }
+                    else if (d == DateOnly.FromDateTime(DateTime.UtcNow))
+                    {
+                        status = AttendanceConstants.Today;
+                    }
+                    else if (d > DateOnly.FromDateTime(DateTime.UtcNow))
+                    {
+                        status = AttendanceConstants.Upcoming;
+                    }
+                    else if (att != null)
+                    {
+                        status = att.AttendanceStatus.StatusCode;
+                    }
+                    else
+                    {
+                        status = AttendanceConstants.Absent;
+                    }
                 }
-                else if (d == DateOnly.FromDateTime(DateTime.UtcNow))
-                {
-                    status = AttendanceConstants.Today;
-                }
-                else if (d > DateOnly.FromDateTime(DateTime.UtcNow))
-                {
-                    status = AttendanceConstants.Upcoming;
-                }
-                else if (att != null)
-                {
-                    status = att.AttendanceStatus.StatusCode;
-                }
-                else
-                {
-                    status = AttendanceConstants.Absent;
-                }
+
+                var shiftName = shifts.FirstOrDefault(s => DateOnly.FromDateTime(s.ShiftDate) == d)?.Shift?.ShiftName ?? "General Shift";
+                var attRecord = attendances.FirstOrDefault(a => a.AttendanceDate == d);
+
+                TimeOnly? checkInFinal = attRecord?.CheckInTime.HasValue == true ? TimeOnly.FromDateTime(attRecord.CheckInTime.Value) : null;
+                TimeOnly? checkOutFinal = attRecord?.CheckOutTime.HasValue == true ? TimeOnly.FromDateTime(attRecord.CheckOutTime.Value) : null;
 
                 list.Add(new CalendarRosterDto(
                     d,
                     d.DayOfWeek.ToString(),
-                    shift?.Shift?.ShiftName ?? "General Shift",
-                    checkIn,
-                    checkOut,
+                    shiftName,
+                    checkInFinal,
+                    checkOutFinal,
                     status
                 ));
             }

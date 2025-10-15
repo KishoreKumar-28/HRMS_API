@@ -32,6 +32,6 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
             int? divisionId = null,
             string? employeeCode = null,
             string? searchText = null);
-
+        Task<User?> GetUserJoiningDateAsync(int userId, CancellationToken ct);
     }
 }

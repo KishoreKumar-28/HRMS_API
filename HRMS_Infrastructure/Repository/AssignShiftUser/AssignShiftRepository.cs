@@ -67,7 +67,7 @@ namespace HRMS_Infrastructure.Repository.AssignShiftRepository
                 query = query.Where(x => x.User.UserId == employeeId.Value);
 
             if (fromDate.HasValue)
-                query = query.Where(x => x.ShiftDate >= fromDate.Value.Date);
+                query = query.Where(x => x.ShiftDate >= fromDate.Value);
 
             if (toDate.HasValue)
                 query = query.Where(x => x.ShiftDate <= toDate.Value.Date);
