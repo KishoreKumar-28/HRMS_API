@@ -25,17 +25,18 @@ namespace HRMS_Application.Services.TalentAcquisition
         }
 
         public async Task<PagedResult<HrallocationDto>> GetAllocationListAsync(
-        Guid companyId,             // Company filter
-        int pageNo = 1,
-        int pageSize = 10,
-        int? allocationId = null,   // New filter
-        int? mrfId = null,
-        int? allocatedTo = null,
-        bool? isActive = null,
-        CancellationToken ct = default)
+     Guid companyId,
+     short? branchId = null,          // new branch filter
+     int pageNo = 1,
+     int pageSize = 10,
+     int? allocationId = null,
+     int? mrfId = null,
+     int? allocatedTo = null,
+     bool? isActive = null,
+     CancellationToken ct = default)
         {
             var (allocations, totalCount) = await _repo.GetAllocationListAsync(
-                companyId, allocationId, mrfId, allocatedTo, isActive, pageNo, pageSize, ct);
+                companyId, branchId, allocationId, mrfId, allocatedTo, isActive, pageNo, pageSize, ct);
 
             var result = allocations.Select(h => new HrallocationDto
             {
@@ -49,7 +50,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                 EditedByName = h.EditedByNavigation?.UserName,
                 CreatedAt = h.CreatedAt,
                 EditedAt = h.EditedAt,
-                IsActive = h.IsActive
+                IsActive = h.IsActive,
+               
             }).ToList();
 
             return new PagedResult<HrallocationDto>
@@ -69,6 +71,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 Mrfid = dto.Mrfid,
                 AllocatedTo = dto.AllocatedTo,
                 CompanyId = _user.CompanyId(),
+                BranchId = (short?)_user.BranchId(),
                 CreatedBy = loggedInUserId,
                 CreatedAt = DateTime.UtcNow,
                 IsActive = dto.IsActive ?? true
