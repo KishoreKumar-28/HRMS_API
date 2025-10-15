@@ -14,13 +14,16 @@ namespace HRMS_Infrastructure.Repository.MRF
         {
             _context = context;
         }
-        public async Task<User?> GetCeoUserAsync(CancellationToken ct = default)
+        public async Task<User?> GetCeoUserAsync(Guid companyId, CancellationToken ct = default)
         {
             return await _context.Users
                 .Include(u => u.Role)
-                .Where(u => u.IsActive == true && u.Role.RoleName == "CEO")
+                .Where(u => u.IsActive==true
+                            && u.Role.RoleName == "CEO"
+                            && u.CompanyId == companyId) // filter by company
                 .FirstOrDefaultAsync(ct);
         }
+
 
         public async Task<(IEnumerable<Mrfmaster>, int)> GetMrfMastersAsync(
     int? mrfId, bool? isActive, int pageNo, int pageSize, CancellationToken ct)
@@ -54,6 +57,22 @@ namespace HRMS_Infrastructure.Repository.MRF
             return (items, totalCount);
         }
 
+        public async Task<string?> GetUserRoleNameAsync(int userId, CancellationToken ct)
+        {
+            return await _context.Users
+                .Include(u => u.Role)
+                .Where(u => u.UserId == userId)
+                .Select(u => u.Role.RoleName)
+                .FirstOrDefaultAsync(ct);
+        }
+
+        public async Task<string?> GetHrManagerEmailAsync(Guid companyId, CancellationToken ct)
+        {
+            return await _context.Users
+                .Where(u => u.CompanyId == companyId && u.Role.RoleName == "HR Manager" && u.IsActive==true)
+                .Select(u => u.Email)
+                .FirstOrDefaultAsync(ct);
+        }
 
         public async Task<Mrfmaster?> GetByIdAsync(int mrfId, CancellationToken ct)
         {

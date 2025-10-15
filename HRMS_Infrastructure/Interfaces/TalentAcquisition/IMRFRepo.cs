@@ -12,7 +12,7 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
     {
         Task SaveAsync(MrfstatusHistory entity, CancellationToken ct);
         Task<bool> HasUserAlreadyActedAsync(int mrfId, int approvedBy, CancellationToken ct = default);
-        Task<User?> GetCeoUserAsync(CancellationToken ct = default);
+        Task<User?> GetCeoUserAsync(Guid companyId, CancellationToken ct = default);
         Task<(IEnumerable<Mrfmaster>, int)> GetMrfMastersAsync(
             int? mrfId, bool? isActive, int pageNo, int pageSize, CancellationToken ct);
 
@@ -39,5 +39,7 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
       int pageSize,
       CancellationToken ct = default);
         Task<IEnumerable<Mrfmaster>> GetAllMrfsWithStatusHistoriesAsync(CancellationToken ct = default);
+        Task<string?> GetHrManagerEmailAsync(Guid companyId, CancellationToken ct);
+        Task<string?> GetUserRoleNameAsync(int userId, CancellationToken ct);
     }
 }

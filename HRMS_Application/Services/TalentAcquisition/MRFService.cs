@@ -108,12 +108,13 @@ namespace HRMS_Application.Services.MRF
 
             await _repo.SaveAsync(history, ct);
 
-            var ceo = await _repo.GetCeoUserAsync(ct);
+            var ceo = await _repo.GetCeoUserAsync((Guid)entity.CompanyId, ct);
             if (ceo == null || string.IsNullOrWhiteSpace(ceo.Email))
             {
-                Console.WriteLine("[MRF] CEO not found or email empty, skipping email.");
+                Console.WriteLine("[MRF] CEO not found or email empty for this company, skipping email.");
                 return true;
             }
+
 
             string frontendUrl = _resetOpt.BaseUrl;
 
@@ -163,15 +164,16 @@ namespace HRMS_Application.Services.MRF
             if (mrf == null)
                 throw new Exception("MRF not found.");
 
-           
             var hasActed = await _repo.HasUserAlreadyActedAsync(mrfId, loggedInUserId, ct);
             if (hasActed)
                 throw new InvalidOperationException("You have already taken action on this MRF.");
 
+            // Update MRF metadata
             mrf.EditedBy = loggedInUserId;
             mrf.EditedAt = DateTime.UtcNow;
             await _repo.UpdateAsync(mrf, ct);
 
+            // Create new status history
             var history = new MrfstatusHistory
             {
                 Mrfid = mrfId,
@@ -182,8 +184,49 @@ namespace HRMS_Application.Services.MRF
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true
             };
-
             await _repo.SaveAsync(history, ct);
+
+           
+            var approverRole = await _repo.GetUserRoleNameAsync(loggedInUserId, ct);
+            if (approverRole == "CEO" && statusId == /* your Approved StatusId */ 2)
+            {
+                // Get HR Manager email
+                var hrManagerEmail = await _repo.GetHrManagerEmailAsync((Guid)mrf.CompanyId, ct);
+                if (!string.IsNullOrEmpty(hrManagerEmail))
+                {
+                    await SendApprovalRequestToHrManagerAsync(mrf, hrManagerEmail, ct);
+                }
+            }
+        }
+
+        private async Task SendApprovalRequestToHrManagerAsync(Mrfmaster mrf, string hrManagerEmail, CancellationToken ct)
+        {
+            string frontendBaseUrl = "https://yourfrontendapp.com/mrf-approval"; // replace with actual deployed link
+
+            // Build Approve & Reject links
+            string approveLink = $"{frontendBaseUrl}?mrfId={mrf.Mrfid}&status=approved&role=HRManager";
+            string rejectLink = $"{frontendBaseUrl}?mrfId={mrf.Mrfid}&status=rejected&role=HRManager";
+
+            string subject = $"MRF #{mrf.Mrfnumber} - Pending HR Manager Approval";
+
+            string bodyHtml = $@"
+        <p>Dear HR Manager,</p>
+        <p>The MRF <strong>#{mrf.Mrfnumber}</strong> has been approved by the CEO and is now awaiting your approval.</p>
+        <table style='border-collapse:collapse;margin-top:10px'>
+            <tr><td><strong>Position:</strong></td><td>{mrf.PositionName}</td></tr>
+            <tr><td><strong>Requested By:</strong></td><td>{mrf.RequestedByNavigation?.UserName}</td></tr>
+            <tr><td><strong>Required By:</strong></td><td>{mrf.RequiredBy?.ToString("dd-MMM-yyyy")}</td></tr>
+        </table>
+        <p>Please take action using the buttons below:</p>
+        <p>
+            <a href='{approveLink}' style='background-color:#4CAF50;color:white;padding:10px 20px;text-decoration:none;border-radius:5px;'>Approve</a>
+            &nbsp;
+            <a href='{rejectLink}' style='background-color:#f44336;color:white;padding:10px 20px;text-decoration:none;border-radius:5px;'>Reject</a>
+        </p>
+        <p>Regards,<br/>HRMS System</p>
+    ";
+
+            await _emailSender.SendEmailAsync(hrManagerEmail, subject, bodyHtml, ct);
         }
 
 
