@@ -124,8 +124,8 @@ namespace HRMS_Application.Services.AssignShiftUser
             int? assignShiftId = null,
             string? searchTerm = null,
             int? employeeId = null,
-            DateTime? fromDate = null,
-            DateTime? toDate = null,
+            DateOnly? fromDate = null,
+            DateOnly? toDate = null,
             int pageNumber = 1,
             int pageSize = 10,
             CancellationToken cancellationToken = default)
@@ -148,10 +148,10 @@ namespace HRMS_Application.Services.AssignShiftUser
             }
             if (employeeId.HasValue) query = query.Where(x => x.User.UserId == employeeId.Value);
             if (fromDate.HasValue)
-                query = query.Where(x => x.ShiftDate >= DateOnly.FromDateTime(fromDate.Value));
+                query = query.Where(x => x.ShiftDate >= fromDate.Value);
 
             if (toDate.HasValue)
-                query = query.Where(x => x.ShiftDate <= DateOnly.FromDateTime(toDate.Value));
+                query = query.Where(x => x.ShiftDate <= toDate.Value);
 
 
             var totalCount = await query.CountAsync(cancellationToken);
@@ -324,7 +324,6 @@ namespace HRMS_Application.Services.AssignShiftUser
                     continue;
                 }
 
-                // Validate company and branch
                 if (user.CompanyId != currentCompanyId || user.BranchId != currentBranchId)
                 {
                     conflicts.Add($"Employee '{row.EmployeeCode}' does not belong to your company or branch.");
