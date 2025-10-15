@@ -25,6 +25,7 @@ namespace HRMS_Application.Interfaces.QuarterlyGoalsReviews
         Task<PagedResult<ManagerGoalKraGetDto>> GetManagerGoalAndKrasAsync(
     int managerId,
     int goalId,
+    int? kraId,
     string? search,
     int pageNumber,
     int pageSize,

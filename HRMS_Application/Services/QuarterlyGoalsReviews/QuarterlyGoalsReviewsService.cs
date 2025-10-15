@@ -491,10 +491,10 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
         // list all the users goals kra list to Reporting Manager
 
         public async Task<PagedResult<ManagerGoalKraGetDto>> GetManagerGoalAndKrasAsync(
-     int managerId, int goalId,  string? search, int pageNumber, int pageSize, CancellationToken ct = default)
+      int managerId, int goalId, int? kraId, string? search, int pageNumber, int pageSize, CancellationToken ct = default)
         {
             var (goals, employees, kras, companyName, companyId) =
-                await _repo.GetManagerGoalAndKrasAsync(managerId, goalId, search, pageNumber, pageSize, ct);
+                await _repo.GetManagerGoalAndKrasAsync(managerId, goalId, kraId, search, pageNumber, pageSize, ct);
 
             var goal = goals.FirstOrDefault();
             if (goal == null)
@@ -506,16 +506,70 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     PageSize = pageSize
                 };
 
+            // if kraId given, return only that one
+            if (kraId.HasValue && kraId.Value > 0)
+            {
+                var kra = kras.FirstOrDefault();
+                if (kra == null)
+                    return new PagedResult<ManagerGoalKraGetDto> { Items = Enumerable.Empty<ManagerGoalKraGetDto>(), TotalCount = 0 };
+
+                var emp = employees.FirstOrDefault(e => e.UserId == kra.UserId);
+                var dto = new ManagerGoalKraGetDto
+                {
+                    EmployeeId = emp?.UserId ?? 0,
+                    EmployeeName = emp?.UserName ?? "",
+                    Department = emp?.Department?.DepartmentName,
+                    Designation = emp?.Designation?.DesignationName,
+                    CompanyId = companyId,
+                    CompanyName = companyName,
+                    GoalId = goal.GoalId,
+                    GoalTitle = goal.GoalTitle,
+                    QuarterTitle = goal.QidNavigation?.Title,
+                    YearRange = goal.YearRange,
+                    UserStatus = "Submitted",
+                    ApproveStatus = kra.Status?.StatusAction ?? "Pending",
+                    Kras = new List<GoalKraGetDto>
+            {
+                new GoalKraGetDto
+                {
+                    Kraid = kra.Kraid,
+                    GoalId = kra.GoalId,
+                    UserId = kra.UserId,
+                    KraTitle = kra.KraTitle,
+                    WeightagePercent = kra.WeightagePercent,
+                    KpiDescription = kra.KpiDescription,
+                    MeasurementCriteria = kra.MeasurementCriteria,
+                    Remarks = kra.Remarks,
+                    StatusId = kra.StatusId,
+                    StatusName = kra.Status?.StatusAction,
+                    StartDate = kra.StartDate,
+                    EndDate = kra.EndDate,
+                    CreatedAt = kra.CreatedAt,
+                    EditedAt = kra.EditedAt,
+                    CreatedByUserName = kra.CreatedByNavigation?.UserName,
+                    EditedByUserName = kra.EditedByNavigation?.UserName
+                }
+            }
+                };
+
+                return new PagedResult<ManagerGoalKraGetDto>
+                {
+                    Items = new[] { dto },
+                    TotalCount = 1,
+                    PageNo = 1,
+                    PageSize = 1
+                };
+            }
+
+            // list mode (goalId only)
             var result = employees.Select(emp =>
             {
                 var empKras = kras.Where(k => k.UserId == emp.UserId).ToList();
-
                 string userStatus;
                 string approveStatus;
 
                 if (empKras.Any())
                 {
-                    // User has submitted KRAs
                     userStatus = "Submitted";
                     approveStatus = empKras.All(k => k.Status?.StatusAction == "Completed")
                         ? "Approved"
@@ -525,7 +579,6 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 }
                 else
                 {
-                    // User hasn’t submitted KRAs yet
                     userStatus = "Pending with User";
                     approveStatus = "Not yet submitted";
                 }
@@ -574,7 +627,6 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 PageSize = pageSize
             };
         }
-
 
 
     }
