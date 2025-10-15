@@ -40,15 +40,15 @@ namespace HRMS_API.Controllers.UserManagement
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetPreviousEmploymentList(
-     [FromQuery] int? userId = null,
-     [FromQuery] int? previousEmploymentId = null,
-     [FromQuery] int? roleId = null,
-     [FromQuery] int? designationId = null,
-     [FromQuery] bool? isActive = null,
-     [FromQuery] string? searchText = null,
-     int pageNo = 1,
-     int pageSize = 10,
-     CancellationToken cancellationToken = default)
+         [FromQuery] int? userId = null,
+         [FromQuery] int? previousEmploymentId = null,
+         [FromQuery] int? roleId = null,
+         [FromQuery] int? designationId = null,
+         [FromQuery] bool? isActive = null,
+         [FromQuery] string? searchText = null,
+         int pageNo = 1,
+         int pageSize = 10,
+         CancellationToken cancellationToken = default)
         {
             var callerUserId = _user.UserIdInt();
             var companyId = _user.CompanyId();

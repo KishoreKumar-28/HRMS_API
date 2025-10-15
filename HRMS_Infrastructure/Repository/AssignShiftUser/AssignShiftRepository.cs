@@ -17,11 +17,18 @@ namespace HRMS_Infrastructure.Repository.AssignShiftRepository
             _userAccessor = userAccessor ?? throw new ArgumentNullException(nameof(userAccessor));
         }
 
+        public async Task<bool> IsShiftAlreadyAssignedAsync(int userId, DateOnly shiftDate, CancellationToken cancellationToken = default)
+        {
+            return await _context.AssignShifts
+                .AnyAsync(s => s.UserId == userId && s.IsActive && s.ShiftDate == shiftDate, cancellationToken);
+        }
+
         public async Task AddAssignShift(AssignShift entity, CancellationToken cancellationToken = default)
         {
             await _context.AssignShifts.AddAsync(entity, cancellationToken);
             await _context.SaveChangesAsync(cancellationToken);
         }
+
 
         public async Task UpdateAssignShift(AssignShift entity, CancellationToken cancellationToken = default)
         {
