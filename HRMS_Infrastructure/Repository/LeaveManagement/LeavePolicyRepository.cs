@@ -61,7 +61,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     RecordId = leavePolicy.LeavePolicyId.ToString(),
                     OldValue = null,
                     NewValue = JsonSerializer.Serialize(leavePolicyDto),
-                    AuditInfo = $"Created Leave Policy",
+                    AuditInfo = "Created Leave Policy",
                     EditBy = leavePolicyDto.CreatedBy,
                     EditedAt = DateTime.UtcNow
                 };
@@ -172,11 +172,13 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
         public async Task<IEnumerable<LeavePolicyDto>> GetLeavePolicyAsync(Guid? companyId = null, int? branchId = null, int? empTypeId = null, int? leaveTypeId = null)
         {
-            return await _context.LeavePolicies.Where(lp =>
-                        (!companyId.HasValue || lp.CompanyId == companyId) &&
-                        (!empTypeId.HasValue || lp.EmpTypeId == empTypeId) &&
-                        (!leaveTypeId.HasValue || lp.LeaveTypeId == leaveTypeId) &&
-                        (!branchId.HasValue || lp.BranchId == branchId || lp.BranchId == null))
+            return await _context.LeavePolicies
+                        .Include(lp => lp.MaritalStatuses)
+                        .Where(lp =>
+                            (!companyId.HasValue || lp.CompanyId == companyId) &&
+                            (!empTypeId.HasValue || lp.EmpTypeId == empTypeId) &&
+                            (!leaveTypeId.HasValue || lp.LeaveTypeId == leaveTypeId) &&
+                            (!branchId.HasValue || lp.BranchId == branchId || lp.BranchId == null))
                         .Select(lt => new LeavePolicyDto
                         {
                             LeavePolicyId = lt.LeavePolicyId,
@@ -208,6 +210,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
         public async Task<LeavePolicyDto> GetLeavePolicyByIdAsync(long leavePolicyId)
         {
             return await _context.LeavePolicies
+                                   .Include(lp => lp.MaritalStatuses)
                                    .Where(lp => lp.LeavePolicyId == leavePolicyId)
                                    .Select(lt => new LeavePolicyDto
                                    {
@@ -264,7 +267,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 {
                     TableName = _context.Model.FindEntityType(typeof(LeavePolicy))?.GetTableName(),
                     RecordId = existingLeavePolicy.LeavePolicyId.ToString(),
-                    AuditInfo = $"Updated Leave Policy",
+                    AuditInfo = "Updated Leave Policy",
                     OldValue = oldValue,
                     NewValue = newValue,
                     EditBy = leavePolicyDto.EditedBy,
@@ -283,7 +286,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 existingLeavePolicy.MaritalStatuses.Clear();
                 if (leavePolicyDto.MaritalStatusIds != null && leavePolicyDto.MaritalStatusIds.Count > 0)
                 {
-                    var maritalInfos = await _context.Set<MaritalDatum>()
+                    var maritalInfos = await _context.MaritalData
                         .Where(md => leavePolicyDto.MaritalStatusIds.Contains(md.MaritalInfoId))
                         .ToListAsync();
                     foreach (var mi in maritalInfos)
