@@ -16,6 +16,16 @@
         public string? EmployeeName { get; set; }
 
         /// <summary>
+        /// Gets or sets the unique identifier for the type of leave.
+        /// </summary>
+        public int LeaveTypeId { get; set; }
+
+        /// <summary>
+        /// Gets or sets the name of the leave type.
+        /// </summary>
+        public string? LeaveTypeName { get; set; }
+
+        /// <summary>
         /// Gets or sets the company ID.
         /// </summary>
         public Guid? CompanyId { get; set; }
@@ -64,5 +74,10 @@
         /// Gets or sets the total number of leave days (excluding holidays and weekly offs).
         /// </summary>
         public decimal TotalLeaveDays { get; set; }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the leave is classified as a "sandwich leave."
+        /// </summary>
+        public bool IsSandwichLeave { get; set; }
     }
 }

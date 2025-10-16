@@ -210,7 +210,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 return canApply;
 
             // Calculate number of days including both start and end dates with leave day parts
-            var leaveDaysResponse = await CalculateLeaveDays(applyLeaveRequest.EmpId, applyLeaveRequest.FromDate, applyLeaveRequest.FromLeaveDayPart, applyLeaveRequest.ToDate, applyLeaveRequest.ToLeaveDayPart);
+            var leaveDaysResponse = await CalculateLeaveDays(applyLeaveRequest.EmpId, applyLeaveRequest.LeaveTypeId, applyLeaveRequest.FromDate, applyLeaveRequest.FromLeaveDayPart, applyLeaveRequest.ToDate, applyLeaveRequest.ToLeaveDayPart);
 
             LeaveTransactionDto leaveTransaction = new()
             {
@@ -244,7 +244,7 @@ namespace HRMS_Application.Services.LeaveManagement
         {
             DateTime startDateTime = startDate.ToDateTime(TimeOnly.MinValue);
             DateTime endDateTime = endDate.ToDateTime(TimeOnly.MinValue);
-            var leaveDaysResponse = await CalculateLeaveDays(empId, startDate, fromLeaveDayPart, endDate, toLeaveDayPart);
+            var leaveDaysResponse = await CalculateLeaveDays(empId, leaveTypeId, startDate, fromLeaveDayPart, endDate, toLeaveDayPart);
             decimal requestedDays = leaveDaysResponse.TotalLeaveDays;
 
             #region FetchRequiredData
@@ -833,7 +833,7 @@ namespace HRMS_Application.Services.LeaveManagement
         }
 
         /// <inheritdoc/>
-        public async Task<LeaveDaysResponse> CalculateLeaveDays(int employeeId,  DateOnly fromDate, int fromLeaveDayPart, DateOnly toDate, int? toLeaveDayPart)
+        public async Task<LeaveDaysResponse> CalculateLeaveDays(int employeeId, int leaveTypeId, DateOnly fromDate, int fromLeaveDayPart, DateOnly toDate, int? toLeaveDayPart)
         {
             // Validations
             if (fromDate > toDate)
@@ -844,6 +844,12 @@ namespace HRMS_Application.Services.LeaveManagement
                 throw new ArgumentOutOfRangeException(nameof(toLeaveDayPart), "Invalid ToLeaveDayPart value.");
             if (fromDate == toDate && fromLeaveDayPart == LeaveDayPartConstants.FirstHalf && toLeaveDayPart.HasValue && toLeaveDayPart != LeaveDayPartConstants.FirstHalf && toLeaveDayPart != LeaveDayPartConstants.FullDay)
                 throw new ArgumentException("For single day leave with FromLeaveDayPart as FirstHalf, ToLeaveDayPart must be FirstHalf or FullDay.");
+
+            bool isSandwichLeave = false;
+
+            // Get LeaveTypeName
+            var leaveTypes = await _leaveTypeService.GetAllLeaveTypesAsync();
+            var leaveType = leaveTypes.FirstOrDefault(lt => lt.LeaveTypeId == leaveTypeId);
 
             // Get Employee Details
             var userList = await _userManagementService.GetUserListAsync(userId: employeeId);
@@ -897,7 +903,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 days -= excludedDays;
 
                 // If Sandwich Leave is applicable,
-                bool isSandwichLeave = await IsSandwichLeave(employeeId, 1 , fromDate, toDate);
+                isSandwichLeave = await IsSandwichLeave(employeeId, leaveTypeId, fromDate, toDate);
                 if (isSandwichLeave)
                     days = totalCalendarDays;
 
@@ -922,6 +928,8 @@ namespace HRMS_Application.Services.LeaveManagement
             {
                 EmpId = employeeId,
                 EmployeeName = employeeDetails.UserName,
+                LeaveTypeId = leaveTypeId,
+                LeaveTypeName = leaveType.LeaveTypeName,
                 CompanyId = employeeDetails.CompanyId,
                 CompanyName = employeeDetails.CompanyName,
                 FromDate = fromDate,
@@ -931,7 +939,9 @@ namespace HRMS_Application.Services.LeaveManagement
                 ToLeaveDayPart = toLeaveDayPart,
                 ToLeaveDayPartName = LeaveDayPartConstants.ToDisplayText(toLeaveDayPart),
                 TotalCalendarDays = (decimal)((toDate.ToDateTime(TimeOnly.MinValue) - fromDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1),
-                TotalLeaveDays = totalLeaveDays
+                TotalLeaveDays = totalLeaveDays,
+                IsSandwichLeave = isSandwichLeave
+
             };
         }
 
@@ -973,10 +983,9 @@ namespace HRMS_Application.Services.LeaveManagement
             var leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveTypeId == leaveTypeId);
             var existingLeaves = await _leaveTransactionService.GetLeaveTransactionsByEmployeeIdAsync(employeeId);
 
-
             if (leavePolicy == null || !leavePolicy.IsSandwichCheck)
                 return false;
-            
+
             var holidayDates = holidays.Select(h => h.Date).ToHashSet();
 
             var weekOffDates = empShiftData?.Where(s => s.ShiftId == shiftWO.ShiftId).Select(s => s.FromDate).ToHashSet() ?? new HashSet<DateOnly>();
