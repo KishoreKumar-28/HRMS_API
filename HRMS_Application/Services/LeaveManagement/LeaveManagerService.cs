@@ -341,46 +341,6 @@ namespace HRMS_Application.Services.LeaveManagement
             if (availableBalance < requestedDays)
                 return LeaveValidationResult.Invalid("Insufficient leave balance.");
 
-
-            // Check for IsSandwichRuleViolated when IsSandwichCheck is true in LeavePolicy
-            if (leavePolicy.IsSandwichCheck)
-            {
-                // 1. Get WeekOff from Shift Management - TODO
-                // 2. Get Holidays from Holiday Management - TODO
-                // 3. Calculate the Sandwich days and reduce from leave balance - TODO
-
-                // Check if there are working days between the leave period
-                DateTime currentDate = startDateTime;
-                bool sandwichViolated = false;
-                while (currentDate <= endDateTime)
-                {
-                    // If current date is a weekend, skip to next day
-                    if (currentDate.DayOfWeek == DayOfWeek.Saturday || currentDate.DayOfWeek == DayOfWeek.Sunday)
-                    {
-                        currentDate = currentDate.AddDays(1);
-                        continue;
-                    }
-                    // Check if there is any existing approved leave on this date
-                    bool isLeaveDay = existingLeaves.Any(leave =>
-                    {
-                        DateTime leaveStart = leave.FromDate.ToDateTime(TimeOnly.MinValue);
-                        DateTime leaveEnd = leave.ToDate.ToDateTime(TimeOnly.MinValue);
-                        return (currentDate >= leaveStart) && (currentDate <= leaveEnd) &&
-                              (leave.LeaveStatus == LeaveStatusConstants.Approved);
-                    });
-                    if (!isLeaveDay)
-                    {
-                        sandwichViolated = true;
-                        break;
-                    }
-                    currentDate = currentDate.AddDays(1);
-                }
-                if (sandwichViolated)
-                {
-                    return LeaveValidationResult.Invalid("Leave application violates the sandwich rule.");
-                }
-            }
-
             // All checks passed
             return LeaveValidationResult.Valid();
         }
