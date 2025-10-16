@@ -110,7 +110,7 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
         /// </summary>
 
         [HttpGet("manager/{goalId}")]
-        public async Task<IActionResult> GetManagerGoalAndKras(int goalId, [FromQuery] string? search, [FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 10, CancellationToken ct = default)
+        public async Task<IActionResult> GetManagerGoalAndKras(int goalId, [FromQuery] int? kraId, [FromQuery] string? search, [FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 10, CancellationToken ct = default)
         {
             var managerId = _user.UserIdInt();
             
@@ -119,7 +119,7 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
                 return Unauthorized("Invalid user information in token.");
             }
 
-            var result = await _service.GetManagerGoalAndKrasAsync(managerId, goalId, search, pageNumber, pageSize, ct);
+            var result = await _service.GetManagerGoalAndKrasAsync(managerId, goalId, kraId, search, pageNumber, pageSize, ct);
             return Ok(result);
         }
 

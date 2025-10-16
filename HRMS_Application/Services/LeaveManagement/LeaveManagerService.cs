@@ -1,10 +1,13 @@
-﻿using HRMS_Application.Interfaces.LeaveManagement;
+﻿using HRMS_Application.Interfaces.AssignShiftUser;
+using HRMS_Application.Interfaces.HolidayService;
+using HRMS_Application.Interfaces.LeaveManagement;
+using HRMS_Application.Interfaces.Masters;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
+using HRMS_Domain.Models.DTOs.Response;
 using HRMS_Domain.Models.DTOs.UserManagement;
-using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Models.Result;
 using HRMS_Domain.Utilities.Logging;
@@ -21,9 +24,12 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly ILeaveEmailService _leaveEmailService;
         private readonly IMaritalDataService _maritalDataService;
         private readonly ILeaveTypeService _leaveTypeService;
+        private readonly IAssignShiftService _assignShiftService;
+        private readonly IHolidayService _holidayService;
+        private readonly IMasterService _masterService;
 
         public LeaveManagerService(HRMSDbContext context, IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService, ILeaveTransactionService leaveTransactionService, ILeaveEmailService leaveEmailService, IMaritalDataService maritalDataService,
-            ILeaveTypeService leaveTypeService)
+            ILeaveTypeService leaveTypeService, IAssignShiftService assignShiftService, IHolidayService holidayService, IMasterService masterService)
         {
             _userManagementService = userManagementService;
             _leavePolicyService = leavePolicyService;
@@ -32,6 +38,9 @@ namespace HRMS_Application.Services.LeaveManagement
             _leaveEmailService = leaveEmailService;
             _maritalDataService = maritalDataService;
             _leaveTypeService = leaveTypeService;
+            _assignShiftService = assignShiftService;
+            _holidayService = holidayService;
+            _masterService = masterService;
         }
 
         public async Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest, int createdBy)
@@ -200,7 +209,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 return canApply;
 
             // Calculate number of days including both start and end dates with leave day parts
-            var numberOfDays = await CalculateLeaveDays(applyLeaveRequest.FromDate, applyLeaveRequest.FromLeaveDayPart, applyLeaveRequest.ToDate, applyLeaveRequest.ToLeaveDayPart);
+            var leaveDaysResponse = await CalculateLeaveDays(applyLeaveRequest.EmpId, applyLeaveRequest.FromDate, applyLeaveRequest.FromLeaveDayPart, applyLeaveRequest.ToDate, applyLeaveRequest.ToLeaveDayPart);
 
             LeaveTransactionDto leaveTransaction = new()
             {
@@ -210,7 +219,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 FromLeaveDayPart = applyLeaveRequest.FromLeaveDayPart,
                 ToDate = applyLeaveRequest.ToDate,
                 ToLeaveDayPart = applyLeaveRequest.ToLeaveDayPart,
-                NumberOfDays = numberOfDays,
+                NumberOfDays = leaveDaysResponse.TotalLeaveDays,
                 LeaveReason = applyLeaveRequest.LeaveReason,
                 LeaveDetail = applyLeaveRequest.LeaveDetail,
                 LeaveStatus = LeaveStatusConstants.Pending, // Pending Approval
@@ -234,7 +243,8 @@ namespace HRMS_Application.Services.LeaveManagement
         {
             DateTime startDateTime = startDate.ToDateTime(TimeOnly.MinValue);
             DateTime endDateTime = endDate.ToDateTime(TimeOnly.MinValue);
-            int requestedDays = (endDateTime - startDateTime).Days + 1;
+            var leaveDaysResponse = await CalculateLeaveDays(empId, startDate, fromLeaveDayPart, endDate, toLeaveDayPart);
+            decimal requestedDays = leaveDaysResponse.TotalLeaveDays;
 
             #region FetchRequiredData
             IEnumerable<UserDto>? employeeList = await _userManagementService.GetUserListAsync(userId: empId);
@@ -312,20 +322,12 @@ namespace HRMS_Application.Services.LeaveManagement
                 return LeaveValidationResult.Invalid("FullDay leave must be followed by FirstHalf or FullDay leave.");
             }
 
-            // Validate startDate and endDate are not weekends (Saturday or Sunday)
-            if (startDate.DayOfWeek == DayOfWeek.Saturday || startDate.DayOfWeek == DayOfWeek.Sunday ||
-                 endDate.DayOfWeek == DayOfWeek.Saturday || endDate.DayOfWeek == DayOfWeek.Sunday)
-            {
-                return LeaveValidationResult.Invalid("Leave dates cannot fall on weekends.");
-            }
-
             // Validate number of days including both start and end dates with leave day parts
-            var calculatedNumberOfDays = await CalculateLeaveDays(startDate, fromLeaveDayPart, endDate, toLeaveDayPart);
-
-            if (numberOfDays != calculatedNumberOfDays)
+            if (numberOfDays != requestedDays)
             {
                 return LeaveValidationResult.Invalid("Number of days is incorrect.");
             }
+
             #endregion
 
             // Check if the leave entitlement is expiredOn or not active
@@ -461,44 +463,6 @@ namespace HRMS_Application.Services.LeaveManagement
 
             // TODO: 3. Notify the employee about the leave cancellation.
             return false;
-        }
-
-        public async Task<decimal> CalculateLeaveDays(DateOnly fromDate, int fromLeaveDayPart, DateOnly toDate, int? toLeaveDayPart)
-        {
-            // If leave is for a single day
-            if (fromDate == toDate)
-            {
-                if (fromLeaveDayPart == LeaveDayPartConstants.FullDay)
-                    return 1.0m;
-                if (fromLeaveDayPart == LeaveDayPartConstants.FirstHalf || fromLeaveDayPart == LeaveDayPartConstants.SecondHalf)
-                    return 0.5m;
-            }
-            else
-            {
-                // Multiple days
-                decimal days = (decimal)((toDate.ToDateTime(TimeOnly.MinValue) - fromDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1);
-
-                // TODO: Get WEEKOFF Days based on Employee Shift
-
-                // TODO: Exclude holidays based on the Company and Branch with HOLIDAYS APIs
-
-                // Adjust for leave day parts
-                decimal firstDay = (fromLeaveDayPart == LeaveDayPartConstants.FullDay) ? 1.0m : 0.5m;
-                decimal lastDay = 1.0m;
-                if (toLeaveDayPart.HasValue)
-                {
-                    if (toLeaveDayPart.Value == LeaveDayPartConstants.FullDay)
-                        lastDay = 1.0m;
-                    else if (toLeaveDayPart.Value == LeaveDayPartConstants.FirstHalf || toLeaveDayPart.Value == LeaveDayPartConstants.SecondHalf)
-                        lastDay = 0.5m;
-                }
-                // Subtract 2 (first and last day) and add their calculated values
-                if (days > 2)
-                    return (days - 2) + firstDay + lastDay;
-                else
-                    return firstDay + lastDay;
-            }
-            return 0.0m;
         }
 
         /// <inheritdoc/>
@@ -825,6 +789,104 @@ namespace HRMS_Application.Services.LeaveManagement
                 // Log exception
                 System.Diagnostics.Debug.WriteLine($"Error in ProcessYearlyCarryForwardAsync: {ex.Message}");
             }
+        }
+
+        /// <inheritdoc/>
+        public async Task<LeaveDaysResponse> CalculateLeaveDays(int employeeId, DateOnly fromDate, int fromLeaveDayPart, DateOnly toDate, int? toLeaveDayPart)
+        {
+            // Validations
+            if (fromDate > toDate)
+                throw new ArgumentException("FromDate cannot be later than ToDate.");
+            if (fromLeaveDayPart < LeaveDayPartConstants.FirstHalf || fromLeaveDayPart > LeaveDayPartConstants.FullDay)
+                throw new ArgumentOutOfRangeException(nameof(fromLeaveDayPart), "Invalid FromLeaveDayPart value.");
+            if (toLeaveDayPart.HasValue && (toLeaveDayPart < LeaveDayPartConstants.FirstHalf || toLeaveDayPart > LeaveDayPartConstants.FullDay))
+                throw new ArgumentOutOfRangeException(nameof(toLeaveDayPart), "Invalid ToLeaveDayPart value.");
+            if (fromDate == toDate && fromLeaveDayPart == LeaveDayPartConstants.FirstHalf && toLeaveDayPart.HasValue && toLeaveDayPart != LeaveDayPartConstants.FirstHalf && toLeaveDayPart != LeaveDayPartConstants.FullDay)
+                throw new ArgumentException("For single day leave with FromLeaveDayPart as FirstHalf, ToLeaveDayPart must be FirstHalf or FullDay.");
+
+            // Get Employee Details
+            var userList = await _userManagementService.GetUserListAsync(userId: employeeId);
+            var employeeDetails = userList.FirstOrDefault() ?? throw new Exception("Employee not found.");
+
+            // Get List of Shifts to determine weekly off days
+            var pListOfShifts = await _masterService.GetShiftsAsync(employeeDetails.CompanyId);
+            var listOfShifts = pListOfShifts?.Items.ToList() ?? [];
+
+            // Get ShiftId for WeekOff
+            var shiftWO = (listOfShifts?.FirstOrDefault(s => s.ShiftCode == "WO") ?? null)
+                ?? throw new KeyNotFoundException("WeekOff shift not defined in the system.");
+
+            // Get AssignShifts for the Employee to determine weekly off days
+            var (empShiftData, TotalCount) = await _assignShiftService.GetAssignShifts(
+                employeeId: employeeId,
+                fromDate: fromDate,
+                toDate: toDate
+            );
+
+            // Get Holidays for the Company and Branch to determine holidays
+            var holidays = await _holidayService.GetHolidays(
+                                                 employeeDetails.CompanyId,
+                                                 employeeDetails.BranchId ?? 0,
+                                                 year: fromDate.Year,
+                                                 fromDate: fromDate.ToString("yyyy-MM-dd"),
+                                                 toDate: toDate.ToString("yyyy-MM-dd")
+                                             );
+
+            // Countings
+            var weekoffDaysCount = empShiftData?.Count(s => s.ShiftId == shiftWO.ShiftId) ?? 0;
+            var holidayCount = holidays.Count(h => h.Date >= fromDate && h.Date <= toDate);
+            var excludedDays = weekoffDaysCount + holidayCount;
+            decimal totalCalendarDays = (decimal)((toDate.ToDateTime(TimeOnly.MinValue) - fromDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1);
+            decimal totalLeaveDays = 0.0m;
+
+            // If leave is for a single day
+            if (fromDate == toDate)
+            {
+                if (fromLeaveDayPart == LeaveDayPartConstants.FullDay)
+                    totalLeaveDays = 1.0m;
+                else if (fromLeaveDayPart == LeaveDayPartConstants.FirstHalf || fromLeaveDayPart == LeaveDayPartConstants.SecondHalf)
+                    totalLeaveDays = 0.5m;
+            }
+            else
+            {
+                // Multiple days
+                decimal days = (decimal)((toDate.ToDateTime(TimeOnly.MinValue) - fromDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1);
+
+                // Subtract excluded days
+                days -= excludedDays;
+
+                // Adjust for leave day parts
+                decimal firstDay = (fromLeaveDayPart == LeaveDayPartConstants.FullDay) ? 1.0m : 0.5m;
+                decimal lastDay = 1.0m;
+                if (toLeaveDayPart.HasValue)
+                {
+                    if (toLeaveDayPart.Value == LeaveDayPartConstants.FullDay)
+                        lastDay = 1.0m;
+                    else if (toLeaveDayPart.Value == LeaveDayPartConstants.FirstHalf || toLeaveDayPart.Value == LeaveDayPartConstants.SecondHalf)
+                        lastDay = 0.5m;
+                }
+                // Subtract 2 (first and last day) and add their calculated values
+                if (days > 2)
+                    totalLeaveDays = (days - 2) + firstDay + lastDay;
+                else
+                    totalLeaveDays = firstDay + lastDay;
+            }
+
+            return new LeaveDaysResponse
+            {
+                EmpId = employeeId,
+                EmployeeName = employeeDetails.UserName,
+                CompanyId = employeeDetails.CompanyId,
+                CompanyName = employeeDetails.CompanyName,
+                FromDate = fromDate,
+                FromLeaveDayPart = fromLeaveDayPart,
+                FromLeaveDayPartName = LeaveDayPartConstants.ToDisplayText(fromLeaveDayPart),
+                ToDate = toDate,
+                ToLeaveDayPart = toLeaveDayPart,
+                ToLeaveDayPartName = LeaveDayPartConstants.ToDisplayText(toLeaveDayPart),
+                TotalCalendarDays = (decimal)((toDate.ToDateTime(TimeOnly.MinValue) - fromDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1),
+                TotalLeaveDays = totalLeaveDays
+            };
         }
     }
 }

@@ -13,8 +13,8 @@ namespace HRMS_Infrastructure.Interfaces.AssignShiftUser
             int? assignShiftId = null,
             string? searchTerm = null,
             int? employeeId = null,                  
-            DateTime? fromDate = null,
-            DateTime? toDate = null,
+            DateOnly? fromDate = null,
+            DateOnly? toDate = null,
             int pageNumber = 1,
             int pageSize = 10,
             CancellationToken cancellationToken = default);

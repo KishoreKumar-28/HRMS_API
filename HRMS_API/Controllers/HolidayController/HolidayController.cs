@@ -25,12 +25,7 @@ namespace HRMS_API.Controllers.HolidayController
             _user = user;
             _options = options.Value;
         }
-
-        [HttpPost]        
-        [ProducesResponseType(StatusCodes.Status201Created)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+       
         [HttpPost]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -51,7 +46,7 @@ namespace HRMS_API.Controllers.HolidayController
             if (userId <= 0)
                 return Unauthorized("Invalid user information in token.");
 
-            if (dto.CompayId == Guid.Empty || dto.CompayId != tokenCompanyId)
+            if (dto.CompanyId == Guid.Empty || dto.CompanyId != tokenCompanyId)
                 return Unauthorized("Company mismatch between token and request.");
 
             if (dto.BranchId <= 0 || dto.BranchId != tokenBranchId)
@@ -85,7 +80,7 @@ namespace HRMS_API.Controllers.HolidayController
             if (userId <= 0)
                 return Unauthorized("Invalid user information in token.");
 
-            if (dto.CompayId == Guid.Empty || dto.CompayId != tokenCompanyId)
+            if (dto.CompanyId == Guid.Empty || dto.CompanyId != tokenCompanyId)
                 return Unauthorized("Company mismatch between token and request.");
 
             if (dto.BranchId <= 0 || dto.BranchId != tokenBranchId)
@@ -203,6 +198,6 @@ namespace HRMS_API.Controllers.HolidayController
 
             AppLogger.Warn($"[HolidayController] Holiday {holidayId} deleted by User={userId}");
             return NoContent();
-        }
+        }        
     }
 }

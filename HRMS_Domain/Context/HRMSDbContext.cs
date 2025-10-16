@@ -221,6 +221,7 @@ public partial class HRMSDbContext : DbContext
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         modelBuilder.Entity<AchievementType>(entity =>
         {
@@ -3305,6 +3306,16 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.TeamId)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_users_team");
+        });
+
+        modelBuilder.Entity<VwAttendanceCalendar>(entity =>
+        {
+            entity
+                .HasNoKey()
+                .ToView("vw_attendance_calendar");
+
+            entity.Property(e => e.FinalStatus).HasColumnType("character varying");
+            entity.Property(e => e.ShiftName).HasColumnType("character varying");
         });
 
         modelBuilder.Entity<VwAttendanceCalendar>(entity =>

@@ -137,5 +137,14 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .Select(u => new UserBasicDto(u.UserId, u.UserName, u.EmployeeCode, u.Department.DepartmentName, u.Team.TeamName))
                 .ToListAsync(ct);
         }
+        public async Task<User?> GetUserJoiningDateAsync(int userId, CancellationToken ct)
+        {
+            return await _db.Users
+                .AsNoTracking()
+                .Where(u => u.UserId == userId)
+                .Select(u => new User { JoiningDate = u.JoiningDate })
+                .FirstOrDefaultAsync(ct);
+        }
+
     }
 }

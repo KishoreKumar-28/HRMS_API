@@ -116,8 +116,8 @@ namespace HRMS_API.Controllers.AssignShiftController
          [FromQuery] int? assignShiftId,
          [FromQuery] string? searchTerm,
          [FromQuery] int? employeeId,
-         [FromQuery] DateTime? fromDate,
-         [FromQuery] DateTime? toDate,
+         [FromQuery] DateOnly? fromDate,
+         [FromQuery] DateOnly? toDate,
          [FromQuery] int pageNumber = 1,
          [FromQuery] int pageSize = 10,
          CancellationToken cancellationToken = default)
@@ -126,7 +126,7 @@ namespace HRMS_API.Controllers.AssignShiftController
             if (userId <= 0)
                 return Unauthorized("Invalid user.");
 
-            bool canViewAll = await _user.HasPermissionAsync(userId, _permissions.UserManagement.ViewUsers, cancellationToken);
+            bool canViewAll = await _user.HasPermissionAsync(userId, _permissions.UserManagement.ManageHr, cancellationToken);
             bool canViewOwn = await _user.HasPermissionAsync(userId, _permissions.UserManagement.ViewOwn, cancellationToken);
 
             if (!canViewAll && !canViewOwn)
