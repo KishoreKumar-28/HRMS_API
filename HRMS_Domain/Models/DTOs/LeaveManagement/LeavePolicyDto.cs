@@ -59,12 +59,10 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         public string? Gender { get; set; }
 
         /// <summary>
-        /// Marital status specification if the policy applies to specific marital status
+        /// Marital status specification if the policy applies to any marital status
         /// </summary>
-        [Display(Name = "Marital Status")]
-        [StringLength(10, ErrorMessage = "{0} cannot exceed {1} characters.")]
-        [RegularExpression(@"^(Single|Married|)$", ErrorMessage = "{0} must be 'Single' or 'Married'.")]
-        public string? MaritalStatus { get; set; }
+        [Display(Name = "Marital Statuses")]
+        public List<int>? MaritalStatusIds { get; set; }
 
         /// <summary>
         /// Indicates if leave credits are allocated on a monthly basis
