@@ -25,26 +25,43 @@ namespace HRMS_Infrastructure.Repository.MRF
         }
 
 
-        public async Task<(IEnumerable<Mrfmaster>, int)> GetMrfMastersAsync(
-    int? mrfId, bool? isActive, int pageNo, int pageSize, CancellationToken ct)
+        public async Task<(IEnumerable<Mrfmaster>, int)> GetMrfStatusSummaryAsync(
+      int? mrfId,
+      bool? isActive,
+      int pageNo,
+      int pageSize,
+      int loggedInUserId,
+      string? searchText, // <-- new
+      CancellationToken ct)
         {
             var query = _context.Mrfmasters
                 .Include(m => m.CreatedByNavigation)
                 .Include(m => m.EditedByNavigation)
                 .Include(m => m.RequestedByNavigation)
                 .Include(m => m.MrfstatusHistories)
+                    .ThenInclude(h => h.ApprovedByNavigation)
+                        .ThenInclude(u => u.Role)
+                .Include(m => m.MrfstatusHistories)
                     .ThenInclude(h => h.Status)
                 .AsQueryable();
 
-          
+            query = query.Where(m => m.CreatedBy == loggedInUserId);
+
             if (isActive.HasValue)
                 query = query.Where(m => m.IsActive == isActive.Value);
+
             if (mrfId.HasValue && mrfId > 0)
                 query = query.Where(m => m.Mrfid == mrfId);
 
-
-            query = query.Where(m => m.MrfstatusHistories
-                .Any(h => h.Status.StatusAction == "Pending"));
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                searchText = searchText.Trim().ToLower();
+                query = query.Where(m =>
+                    m.PositionName.ToLower().Contains(searchText) ||
+                    m.Mrfnumber.ToLower().Contains(searchText) ||
+                    m.Justification.ToLower().Contains(searchText)
+                );
+            }
 
             var totalCount = await query.CountAsync(ct);
 
@@ -56,6 +73,8 @@ namespace HRMS_Infrastructure.Repository.MRF
 
             return (items, totalCount);
         }
+
+
 
         public async Task<string?> GetUserRoleNameAsync(int userId, CancellationToken ct)
         {
@@ -108,14 +127,27 @@ namespace HRMS_Infrastructure.Repository.MRF
             _context.Mrfmasters.Update(entity);
             await _context.SaveChangesAsync(ct);
         }
+        public async Task<bool> IsCeoApprovedAsync(int mrfId, CancellationToken ct)
+        {
+            return await _context.MrfstatusHistories
+                .Include(h => h.ApprovedByNavigation)
+                    .ThenInclude(u => u.Role)
+                .AnyAsync(h =>
+                    h.Mrfid == mrfId &&
+                    h.ApprovedByNavigation.Role.RoleName == "CEO" &&
+                    h.Status.StatusAction == "Approved",
+                    ct);
+        }
+
         public async Task<PagedResult<Mrfmaster>> GetApprovedMrfByHrvpAndCeoAsync(
-    Guid companyId,
-    short? branchId,
-    int? mrfId,
-    int? statusId,
-    int pageNo,
-    int pageSize,
-    CancellationToken ct = default)
+     Guid companyId,
+     short? branchId,
+     int? mrfId,
+     int? statusId,
+     string? searchText, // <-- new
+     int pageNo,
+     int pageSize,
+     CancellationToken ct = default)
         {
             var query = _context.Mrfmasters
                 .Include(m => m.RequestedByNavigation)
@@ -129,7 +161,6 @@ namespace HRMS_Infrastructure.Repository.MRF
                 .Where(m =>
                     m.CompanyId == companyId &&
                     m.IsActive &&
-                   
                     m.MrfstatusHistories.Any(h =>
                         h.Status.StatusAction == "Approved" &&
                         h.ApprovedByNavigation.Role.RoleName == "CEO" &&
@@ -141,7 +172,6 @@ namespace HRMS_Infrastructure.Repository.MRF
             if (mrfId.HasValue)
                 query = query.Where(m => m.Mrfid == mrfId.Value);
 
-           
             if (statusId.HasValue)
             {
                 query = query.Where(m =>
@@ -154,6 +184,16 @@ namespace HRMS_Infrastructure.Repository.MRF
                         .OrderByDescending(h => h.CreatedAt)
                         .Select(h => h.StatusId)
                         .FirstOrDefault() == statusId.Value);
+            }
+
+            // Add search text filter
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                searchText = searchText.Trim().ToLower();
+                query = query.Where(m =>
+                    m.PositionName.ToLower().Contains(searchText) ||
+                    m.Mrfnumber.ToLower().Contains(searchText) ||
+                    m.Justification.ToLower().Contains(searchText));
             }
 
             var totalCount = await query.CountAsync(ct);
@@ -176,12 +216,12 @@ namespace HRMS_Infrastructure.Repository.MRF
 
 
 
-
         public async Task<PagedResult<Mrfmaster>> GetApprovedMrfByCeoAsync(
      Guid companyId,
      short? branchId,
      int? mrfId,
      int? statusId,
+     string? searchText, // <-- new
      int pageNo,
      int pageSize,
      CancellationToken ct = default)
@@ -203,7 +243,6 @@ namespace HRMS_Infrastructure.Repository.MRF
             if (mrfId.HasValue)
                 query = query.Where(m => m.Mrfid == mrfId.Value);
 
-           
             if (statusId.HasValue)
             {
                 query = query.Where(m =>
@@ -216,6 +255,15 @@ namespace HRMS_Infrastructure.Repository.MRF
                         .OrderByDescending(h => h.CreatedAt)
                         .Select(h => h.StatusId)
                         .FirstOrDefault() == statusId.Value);
+            }
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                searchText = searchText.Trim().ToLower();
+                query = query.Where(m =>
+                    m.PositionName.ToLower().Contains(searchText) ||
+                    m.Mrfnumber.ToLower().Contains(searchText) ||
+                    m.Justification.ToLower().Contains(searchText));
             }
 
             var totalCount = await query.CountAsync(ct);
@@ -234,6 +282,7 @@ namespace HRMS_Infrastructure.Repository.MRF
                 Items = pagedData
             };
         }
+
 
 
 

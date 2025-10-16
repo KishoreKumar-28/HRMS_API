@@ -4,7 +4,6 @@ using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 
 namespace HRMS_Infrastructure.Repository.LeaveManagement
 {
@@ -38,7 +37,6 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     ExpiryType = leavePolicyDto.ExpiryType,
                     ExpiryPeriod = leavePolicyDto.ExpiryPeriod,
                     AllowFutureDate = leavePolicyDto.AllowFutureDate,
-                    IsSandwichCheck = leavePolicyDto.IsSandwichCheck,
                     CreatedBy = leavePolicyDto.CreatedBy,
                     CreatedAt = DateTime.UtcNow,
                     IsActive = leavePolicyDto.IsActive
@@ -153,7 +151,6 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                            ExpiryType = lt.ExpiryType,
                            ExpiryPeriod = lt.ExpiryPeriod,
                            AllowFutureDate = lt.AllowFutureDate,
-                           IsSandwichCheck = lt.IsSandwichCheck,
                            IsActive = lt.IsActive,
                            CreatedBy = lt.CreatedBy,
                            EditedBy = lt.EditedBy,
@@ -188,7 +185,6 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                             ExpiryType = lt.ExpiryType,
                             ExpiryPeriod = lt.ExpiryPeriod,
                             AllowFutureDate = lt.AllowFutureDate,
-                            IsSandwichCheck = lt.IsSandwichCheck,
                             IsActive = lt.IsActive,
                             CreatedBy = lt.CreatedBy,
                             EditedBy = lt.EditedBy,
@@ -220,7 +216,6 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                                        ExpiryType = lt.ExpiryType,
                                        ExpiryPeriod = lt.ExpiryPeriod,
                                        AllowFutureDate = lt.AllowFutureDate,
-                                       IsSandwichCheck = lt.IsSandwichCheck,
                                        IsActive = lt.IsActive,
                                        CreatedBy = lt.CreatedBy,
                                        EditedBy = lt.EditedBy,
@@ -241,13 +236,8 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 if (leavePolicy == null)
                     return new();
 
-                // Prepare audit log with old and new values
-                var options = new JsonSerializerOptions
-                {
-                    ReferenceHandler = ReferenceHandler.Preserve
-                };
-                var oldValue = JsonSerializer.Serialize(leavePolicy, options);
-                var newValue = JsonSerializer.Serialize(leavePolicyDto, options);
+                var oldValue = JsonSerializer.Serialize(leavePolicy);
+                var newValue = JsonSerializer.Serialize(leavePolicyDto);
 
                 var auditLog = new AuditLog
                 {
@@ -267,7 +257,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 leavePolicy.CompanyId = leavePolicyDto.CompanyId;
                 leavePolicy.BranchId = leavePolicyDto.BranchId;
                 leavePolicy.Gender = leavePolicy.Gender;
-                leavePolicy.MaritalStatus = leavePolicyDto.MaritalStatus;
+               leavePolicy.MaritalStatus = leavePolicyDto.MaritalStatus;
                 leavePolicy.IsMonthlyCredit = leavePolicyDto.IsMonthlyCredit;
                 leavePolicy.MonthlyCredit = leavePolicyDto.MonthlyCredit;
                 leavePolicy.CarryForwardType = leavePolicyDto.CarryForwardType;
@@ -275,7 +265,6 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 leavePolicy.ExpiryType = leavePolicyDto.ExpiryType;
                 leavePolicy.ExpiryPeriod = leavePolicyDto.ExpiryPeriod;
                 leavePolicy.AllowFutureDate = leavePolicyDto.AllowFutureDate;
-                leavePolicy.IsSandwichCheck = leavePolicyDto.IsSandwichCheck;
 
                 leavePolicy.EditedBy = leavePolicyDto.EditedBy;
                 leavePolicy.UpdatedAt = DateTime.UtcNow;

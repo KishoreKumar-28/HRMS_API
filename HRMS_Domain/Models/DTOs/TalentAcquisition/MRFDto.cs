@@ -27,12 +27,19 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string PositionName { get; set; } = null!;
         public int NoOfPositions { get; set; }
         public string? Justification { get; set; }
+        public string? ReasonToEdit { get; set; }
         public DateTime? RequiredBy { get; set; }
         public bool IsBudgeted { get; set; }
        
     }
+    public class UpdateMrfStatusDto
+    {
+        public int MrfId { get; set; }
+        public int StatusId { get; set; }
+        public string? Reason { get; set; } // Nullable reason field
+    }
 
-    
+
     public class MrfMasterDto
     {
         public int MrfId { get; set; }
@@ -69,4 +76,27 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string CreatedByName { get; set; } = null!;
         public DateTime? CreatedAt { get; set; }
     }
+    public class MrfStatusSummaryDto
+    {
+        public int MrfId { get; set; }
+        public string MrfNumber { get; set; }
+        public string PositionName { get; set; }
+        public int NoOfPositions { get; set; }
+        public DateTime ReqDate { get; set; }
+        public DateTime? RequiredBy { get; set; }
+        public string Justification { get; set; }
+        public bool IsBudgeted { get; set; }
+        public bool IsActive { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public DateTime? EditedAt { get; set; }
+
+        public string RequestedByName { get; set; }
+        public string CreatedByName { get; set; }
+        public string EditedByName { get; set; }
+
+      
+        public string HrManagerStatus { get; set; }
+        public string CeoStatus { get; set; }
+    }
+
 }

@@ -23,6 +23,8 @@ public partial class Role
 
     public Guid CompanyId { get; set; }
 
+    public bool? IsSuperAdmin { get; set; }
+
     public virtual Company Company { get; set; } = null!;
 
     public virtual ICollection<MenuTransaction> MenuTransactions { get; set; } = new List<MenuTransaction>();

@@ -13,8 +13,14 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
         Task SaveAsync(MrfstatusHistory entity, CancellationToken ct);
         Task<bool> HasUserAlreadyActedAsync(int mrfId, int approvedBy, CancellationToken ct = default);
         Task<User?> GetCeoUserAsync(Guid companyId, CancellationToken ct = default);
-        Task<(IEnumerable<Mrfmaster>, int)> GetMrfMastersAsync(
-            int? mrfId, bool? isActive, int pageNo, int pageSize, CancellationToken ct);
+        Task<(IEnumerable<Mrfmaster>, int)> GetMrfStatusSummaryAsync(
+       int? mrfId,
+       bool? isActive,
+       int pageNo,
+       int pageSize,
+       int loggedInUserId,
+       string? searchText, 
+       CancellationToken ct);
 
         Task<Mrfmaster?> GetByIdAsync(int mrfId, CancellationToken ct);
 
@@ -22,24 +28,27 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
 
 
         Task UpdateAsync(Mrfmaster entity, CancellationToken ct);
-         Task<PagedResult<Mrfmaster>> GetApprovedMrfByHrvpAndCeoAsync(
-             Guid companyId,
-             short? branchId,
-             int? mrfId,
-             int? statusId,
-             int pageNo,
-             int pageSize,
-             CancellationToken ct = default);
+        Task<PagedResult<Mrfmaster>> GetApprovedMrfByHrvpAndCeoAsync(
+    Guid companyId,
+    short? branchId,
+    int? mrfId,
+    int? statusId,
+    string? searchText, // <-- new
+    int pageNo,
+    int pageSize,
+    CancellationToken ct = default);
         Task<PagedResult<Mrfmaster>> GetApprovedMrfByCeoAsync(
       Guid companyId,
       short? branchId,
       int? mrfId,
       int? statusId,
+      string? searchText, // <-- new
       int pageNo,
       int pageSize,
       CancellationToken ct = default);
         Task<IEnumerable<Mrfmaster>> GetAllMrfsWithStatusHistoriesAsync(CancellationToken ct = default);
         Task<string?> GetHrManagerEmailAsync(Guid companyId, CancellationToken ct);
         Task<string?> GetUserRoleNameAsync(int userId, CancellationToken ct);
+        Task<bool> IsCeoApprovedAsync(int mrfId, CancellationToken ct);
     }
 }
