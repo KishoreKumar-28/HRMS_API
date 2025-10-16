@@ -106,7 +106,8 @@ namespace HRMS_Application.Services.LeaveManagement
                 }
 
                 // Skip if the policy has marital status restrictions and doesn't match the employee's marital status
-                if (!string.IsNullOrEmpty(policy.MaritalStatus) && policy.MaritalStatus != maritalData.MaritalStatus)
+                var maritalStatusList = policy.MaritalStatusIds;
+                if (maritalStatusList != null && maritalData != null && !maritalStatusList.Contains(maritalData.MaritalInfoId))
                 {
                     continue;
                 }
