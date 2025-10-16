@@ -110,7 +110,7 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
         /// </summary>
 
         [HttpGet("manager/{goalId}")]
-        public async Task<IActionResult> GetManagerGoalAndKras(int goalId, [FromQuery] int? kraId, [FromQuery] string? search, [FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 10, CancellationToken ct = default)
+        public async Task<IActionResult> GetManagerGoalAndKras(int goalId, [FromQuery] int? userId, [FromQuery] string? search, [FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 10, CancellationToken ct = default)
         {
             var managerId = _user.UserIdInt();
             
@@ -119,7 +119,7 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
                 return Unauthorized("Invalid user information in token.");
             }
 
-            var result = await _service.GetManagerGoalAndKrasAsync(managerId, goalId, kraId, search, pageNumber, pageSize, ct);
+            var result = await _service.GetManagerGoalAndKrasAsync(managerId, goalId, userId, search, pageNumber, pageSize, ct);
             return Ok(result);
         }
 
@@ -149,20 +149,21 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
         /// KRA Review approve and reject for the reporting manager
         /// </summary>
 
-        [HttpPost("{kraId:int}/review")]
+        [HttpPost("{goalId:int}/approve")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> ReviewGoalKra(
-            int kraId,
+            int goalId,
+            [FromQuery] int userId,
             [FromQuery] string action,
             CancellationToken ct)
         {
             var managerUserId = _user.UserIdInt();
 
-            await _service.ReviewGoalKraAsync(kraId, managerUserId, action, ct);
+            await _service.ReviewGoalKraAsync(goalId, userId, managerUserId, action, ct);
 
             return Ok(new { Message = $"Goal KRA {action} successfully." });
         }

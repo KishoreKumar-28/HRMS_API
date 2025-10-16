@@ -19,13 +19,13 @@ namespace HRMS_Application.Interfaces.QuarterlyGoalsReviews
 
         Task AddGoalKraAsync(GoalKraDto dto, int userId, CancellationToken ct = default);
 
-        Task ReviewGoalKraAsync(int kraId, int managerUserId, string action, CancellationToken ct = default);
-        
+        Task ReviewGoalKraAsync(int goalId, int userId, int managerUserId, string action, CancellationToken ct = default);
+
         // manager        
         Task<PagedResult<ManagerGoalKraGetDto>> GetManagerGoalAndKrasAsync(
     int managerId,
     int goalId,
-    int? kraId,
+    int? userId,
     string? search,
     int pageNumber,
     int pageSize,
