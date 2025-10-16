@@ -4,6 +4,7 @@ using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace HRMS_Infrastructure.Repository.LeaveManagement
 {
