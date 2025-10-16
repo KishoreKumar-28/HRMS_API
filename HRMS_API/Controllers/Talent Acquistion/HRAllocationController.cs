@@ -25,13 +25,13 @@ namespace HRMS_API.Controllers.Talent_Acquistion
 
         [HttpGet("get-all")]
         public async Task<IActionResult> GetAllocations(
-      int? allocationId = null,  // New filter
-      int? mrfId = null,
-      int? allocatedTo = null,
-      bool? isActive = null,
-      int pageNo = 1,
-      int pageSize = 10,
-      CancellationToken ct = default)
+    int? allocationId = null,
+    int? mrfId = null,
+    int? allocatedTo = null,
+    bool? isActive = null,
+    int pageNo = 1,
+    int pageSize = 10,
+    CancellationToken ct = default)
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid or missing User ID in token.");
@@ -39,12 +39,14 @@ namespace HRMS_API.Controllers.Talent_Acquistion
             if (_user.CompanyId() == Guid.Empty)
                 return Unauthorized("Invalid or missing Company ID in token.");
 
-
             if (!await _user.HasPermissionAsync(loggedInUserId, _options.HRAllocations.AllocationView, ct))
                 throw new SecurityException("You do not have permission.");
 
+            // Get branchId from token
+            short? branchId = (short?)_user.BranchId();
+
             var result = await _service.GetAllocationListAsync(
-                _user.CompanyId(), pageNo, pageSize, allocationId, mrfId, allocatedTo, isActive, ct);
+                _user.CompanyId(), branchId, pageNo, pageSize, allocationId, mrfId, allocatedTo, isActive, ct);
 
             return Ok(result);
         }

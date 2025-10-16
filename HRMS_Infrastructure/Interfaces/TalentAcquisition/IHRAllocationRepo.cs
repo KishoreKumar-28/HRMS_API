@@ -13,7 +13,8 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
 
         Task<(IEnumerable<Hrallocation> Allocations, int TotalCount)> GetAllocationListAsync(
       Guid companyId,
-      int? allocationId = null,  // New filter
+      short? branchId = null,          // new branch filter
+      int? allocationId = null,
       int? mrfId = null,
       int? allocatedTo = null,
       bool? isActive = null,

@@ -1,21 +1,33 @@
 ﻿using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Context;
+using HRMS_Domain.Models.DTOs.Auth;
 using HRMS_Domain.Models.DTOs.CertificationCourse;
 using HRMS_Domain.Models.DTOs.EmployeeBank;
 using HRMS_Domain.Models.DTOs.EmployeeReference;
+using HRMS_Domain.Models.DTOs.Masters;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.Auth;
+using HRMS_Infrastructure.Interfaces.Masters;
 using HRMS_Infrastructure.Interfaces.UserManagement;
+using HRMS_Infrastructure.Repository.Masters;
 using HRMS_Infrastructure.Repository.UserManagement;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using SendGrid.Helpers.Errors.Model;
+using SendGrid.Helpers.Mail;
+using System;
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.Design;
+using System.IO;
 using System.Text.RegularExpressions;
+using System.Threading;
 
 
 namespace HRMS_Application.Services.UserManagement
@@ -25,14 +37,15 @@ namespace HRMS_Application.Services.UserManagement
         private readonly CurrentUserAccessor _currentUser;
         private readonly IUserManagement _userManagement;
         private readonly IAuditRepository _auditRepository;
-
         private readonly IPersonalData _personalDataRepo;
         private readonly IDrivingData _drivingDataRepo;
         private readonly IMedicalData _medicalDataRepo;
         private readonly IPassportData _passportDataRepo;
         private readonly IPreviousEmployment _experienceRepo;
-
-        public UserManagementService(IUserManagement userManagement, IAuditRepository auditRepository, CurrentUserAccessor currentUser, IPersonalData personalDataRepo, IDrivingData drivingDataRepo, IMedicalData medicalDataRepo, IPassportData passportDataRepo, IPreviousEmployment experienceRepo)
+        private readonly IEmployeePrefix _employeePrefixRepo;
+        private readonly PasswordResetOptions _resetOpt;
+        private readonly IEmailSender _emailSender;
+        public UserManagementService(IUserManagement userManagement, IAuditRepository auditRepository, CurrentUserAccessor currentUser, IPersonalData personalDataRepo, IDrivingData drivingDataRepo, IMedicalData medicalDataRepo, IPassportData passportDataRepo, IPreviousEmployment experienceRepo,IEmployeePrefix employeePrefix, IOptions<PasswordResetOptions> resetOpt,IEmailSender emailSender)
         {
             _userManagement = userManagement;
             _auditRepository = auditRepository;
@@ -43,11 +56,23 @@ namespace HRMS_Application.Services.UserManagement
             _medicalDataRepo = medicalDataRepo;
             _passportDataRepo = passportDataRepo;
             _experienceRepo = experienceRepo;
+            _employeePrefixRepo = employeePrefix;
+            _resetOpt = resetOpt.Value;
+            _emailSender = emailSender;
         }
+
+        #region Helpers
+        // Validate new user dto values
         public static void ValidateUserInputDtoDetails(UserInDto dto)
         {
             if (dto == null)
                 throw new ArgumentNullException(nameof(dto), "Invalid user data.");
+            if (string.IsNullOrWhiteSpace(dto.UserName))
+                throw new ArgumentException("UserName cannot be empty.", nameof(dto.UserName));
+            if (string.IsNullOrWhiteSpace(dto.Email))
+                throw new ArgumentException("Email cannot be empty.", nameof(dto.Email));
+            if (string.IsNullOrWhiteSpace(dto.PersonalEmail))
+                throw new ArgumentException("Personal cannot be empty.", nameof(dto.PersonalEmail));
 
             var mustBeGreaterThanZero = new List<string>();
             var mustBeNonEmptyGuid = new List<string>();
@@ -60,7 +85,7 @@ namespace HRMS_Application.Services.UserManagement
             if (dto.ShiftId <= 0) mustBeGreaterThanZero.Add(nameof(dto.ShiftId));
             if (dto.DesignationId <= 0) mustBeGreaterThanZero.Add(nameof(dto.DesignationId));
             if (dto.ReportingTo <= 0) mustBeGreaterThanZero.Add(nameof(dto.ReportingTo));
-
+            if (dto.EmpTypeId <= 0) mustBeGreaterThanZero.Add(nameof(dto.EmpTypeId));
             // Guid non-empty validation
             if (dto.CompanyId == Guid.Empty) mustBeNonEmptyGuid.Add(nameof(dto.CompanyId));
 
@@ -75,6 +100,8 @@ namespace HRMS_Application.Services.UserManagement
                 throw new ArgumentException(string.Join(" ", messages));
             }
         }
+       
+        // Validate existing user dto values
         public static void ValidateUserInputDtoDetails(UserUpdateInDto dto)
         {
             if (dto == null)
@@ -91,7 +118,7 @@ namespace HRMS_Application.Services.UserManagement
             if (dto.ShiftId <= 0) mustBeGreaterThanZero.Add(nameof(dto.ShiftId));
             if (dto.DesignationId <= 0) mustBeGreaterThanZero.Add(nameof(dto.DesignationId));
             if (dto.ReportingTo <= 0) mustBeGreaterThanZero.Add(nameof(dto.ReportingTo));
-
+            if (dto.EmpTypeId <= 0) mustBeGreaterThanZero.Add(nameof(dto.EmpTypeId));
             // Guid non-empty validation
             if (dto.CompanyId == Guid.Empty) mustBeNonEmptyGuid.Add(nameof(dto.CompanyId));
 
@@ -114,13 +141,126 @@ namespace HRMS_Application.Services.UserManagement
         }
 
         private static readonly Regex EmployeeCodePattern = new("^[A-Z0-9_-]{3,10}$", RegexOptions.Compiled);
-
-        public static void ValidateEmployeeCode(string code)
+        // Generate a secure random password
+        private static string GenerateSecurePassword(int length = 12)
         {
-            var empCode=Guard.Normalize(code);
-            if (!EmployeeCodePattern.IsMatch(empCode))
-                throw new ValidationException("Employee code must be 3–10 characters, uppercase letters and digits only.Allowed special symbols hyphen and space only");
+            const string upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+            const string lower = "abcdefghijklmnopqrstuvwxyz";
+            const string digits = "0123456789";
+            const string specials = "!@#$%^&*()_+-=[]{}|;:,.<>?";
+
+            string allChars = upper + lower + digits + specials;
+            var random = new System.Security.Cryptography.RNGCryptoServiceProvider();
+            var passwordChars = new char[length];
+
+            // ensure 1 of each required type
+            passwordChars[0] = upper[RandomNumber(upper.Length)];
+            passwordChars[1] = lower[RandomNumber(lower.Length)];
+            passwordChars[2] = digits[RandomNumber(digits.Length)];
+            passwordChars[3] = specials[RandomNumber(specials.Length)];
+
+            // fill remaining random characters
+            for (int i = 4; i < length; i++)
+                passwordChars[i] = allChars[RandomNumber(allChars.Length)];
+
+            // shuffle password for randomness
+            return new string(passwordChars.OrderBy(_ => Guid.NewGuid()).ToArray());
+
+            int RandomNumber(int max)
+            {
+                var data = new byte[4];
+                random.GetBytes(data);
+                return (int)(BitConverter.ToUInt32(data, 0) % (uint)max);
+            }
         }
+        public void NormalizeAndValidate(UserInDto dto)
+        {
+
+            dto.IsProbation ??= false;
+            dto.IsConfirmed ??= false;
+
+
+            if (dto.IsConfirmed == true)
+            {
+                dto.IsProbation = false;
+                if (dto.ConfirmedDate is null)
+                    throw new ValidationException("ConfirmedDate is required when IsConfirmed is true.");
+
+                if (dto.JoiningDate is not null && dto.ConfirmedDate < dto.JoiningDate)
+                    throw new ValidationException("ConfirmedDate cannot be before JoiningDate.");
+            }
+            else
+            {
+
+                dto.ConfirmedDate = null;
+
+
+                if (dto.IsProbation == true)
+                {
+                    if (dto.ProbationMonths is null or <= 0)
+                        throw new ValidationException("ProbationMonths must be > 0 when IsProbation is true.");
+                }
+                else
+                {
+
+                    dto.ProbationMonths = null;
+                }
+            }
+
+
+            if (dto.RelievedDate is not null)
+            {
+                if (dto.JoiningDate is not null && dto.RelievedDate < dto.JoiningDate)
+                    throw new ValidationException("RelievedDate cannot be before JoiningDate.");
+                if (dto.ConfirmedDate is not null && dto.RelievedDate < dto.ConfirmedDate)
+                    throw new ValidationException("RelievedDate cannot be before ConfirmedDate.");
+            }
+        }
+        public void NormalizeAndValidate(UserUpdateInDto dto)
+        {
+
+            dto.IsProbation ??= false;
+            dto.IsConfirmed ??= false;
+
+
+            if (dto.IsConfirmed == true)
+            {
+                dto.IsProbation = false;
+                if (dto.ConfirmedDate is null)
+                    throw new ValidationException("ConfirmedDate is required when IsConfirmed is true.");
+
+                if (dto.JoiningDate is not null && dto.ConfirmedDate < dto.JoiningDate)
+                    throw new ValidationException("ConfirmedDate cannot be before JoiningDate.");
+            }
+            else
+            {
+
+                dto.ConfirmedDate = null;
+
+
+                if (dto.IsProbation == true)
+                {
+                    if (dto.ProbationMonths is null or <= 0)
+                        throw new ValidationException("ProbationMonths must be > 0 when IsProbation is true.");
+                }
+                else
+                {
+
+                    dto.ProbationMonths = null;
+                }
+            }
+
+
+            if (dto.RelievedDate is not null)
+            {
+                if (dto.JoiningDate is not null && dto.RelievedDate < dto.JoiningDate)
+                    throw new ValidationException("RelievedDate cannot be before JoiningDate.");
+                if (dto.ConfirmedDate is not null && dto.RelievedDate < dto.ConfirmedDate)
+                    throw new ValidationException("RelievedDate cannot be before ConfirmedDate.");
+            }
+        }
+
+        #endregion
 
         public async Task<IEnumerable<UserDto>> GetUserListAsync(Guid? companyId,
      int? branchId, int? userId, string? userName,
@@ -209,7 +349,9 @@ namespace HRMS_Application.Services.UserManagement
                 ProbationMonths = u.ProbationMonths,
                 EmpTypeId = u.EmpTypeId,
                 EmpTypeName = u.EmpType?.EmpTypeName,
-                Gender = u.Gender
+                Gender = u.Gender,
+                FirstLogin=u.FirstLogin,
+                PersonalEmail=u.PersonalEmail
             });
 
             return result;
@@ -217,34 +359,47 @@ namespace HRMS_Application.Services.UserManagement
 
         public async Task<int> CreateUserAsync(UserInDto dto, CancellationToken ct)
         {
-            
+            // Validate the new user inputs
             ValidateUserInputDtoDetails(dto);
-            ValidateEmployeeCode(dto.EmployeeCode);
             dto.CreatedBy = _currentUser.UserIdInt();
             if (dto.CreatedBy == null || dto.CreatedBy <= 0)
                 throw new ArgumentException("CreatedBy is required", nameof(dto.CreatedBy));
+            
+            var superAdminRoles = await _userManagement.GetSuperAdminRolesAsync(dto.CompanyId, ct);
+            if (superAdminRoles != null && superAdminRoles.Any(r => r.RoleId == dto.RoleId))
+                throw new ForbiddenException("You are not allowed to create users with a Super Admin role.");
+            var companyRoles = await _userManagement.GetRolesAsync(dto.CompanyId, ct);
+            if (companyRoles == null || !companyRoles.Any(r => r.RoleId == dto.RoleId))
+                throw new ArgumentException("Invalid RoleId for the specified CompanyId.", nameof(dto.RoleId));
+            var existPrefix = await _employeePrefixRepo.GetPrefixesAsync(dto.CompanyId, dto.EmpTypeId);
+            if (!existPrefix.Any())
+                throw new ArgumentException($"No active prefix configured for Company & Employee type");
+            var prefix = existPrefix.FirstOrDefault();
+            int nextNumber = prefix.Sequence + 1;
+            string employeeCode = $"{prefix.Prefix}{nextNumber:D3}";
 
             var normalizedUserName = Guard.Normalize(dto.UserName);
             var normalizedEmail = Guard.Normalize(dto.Email)?.ToLowerInvariant();
-            var normalizedEmployeeCode = Guard.Normalize(dto.EmployeeCode);
-            if (await _userManagement.ExistsUserNameAsync(normalizedUserName))
-                throw new InvalidOperationException("Username already exists.");
+            var normalizedPersonalEmail = Guard.Normalize(dto.PersonalEmail)?.ToLowerInvariant();
+            var normalizedEmployeeCode = Guard.Normalize(employeeCode);
+    
             if (await _userManagement.ExistsUserEmailAsync(normalizedEmail))
                 throw new InvalidOperationException("Email already exists.");
+            if (await _userManagement.ExistsUserPersonalEmailAsync(normalizedPersonalEmail))
+                throw new InvalidOperationException("Personal Email already exists.");
             if (await _userManagement.ExistsUserEmployeeCodeAsync(normalizedEmployeeCode))
                 throw new InvalidOperationException("EmployeeCode already exists.");
-
-            //if (await _userManagement.ExistsNewUserAsync(normalizedEmail, normalizedUserName, normalizedEmployeeCode, ct))
-            //    throw new InvalidOperationException("User already exists.");
 
             if (string.IsNullOrWhiteSpace(normalizedUserName))
                 throw new ArgumentException("UserName is required.", nameof(dto.UserName));
             if (string.IsNullOrWhiteSpace(normalizedEmail))
                 throw new ArgumentException("Email is required.", nameof(dto.Email));
-
+            if (string.IsNullOrWhiteSpace(normalizedPersonalEmail))
+                throw new ArgumentException("Personal Email is required.", nameof(dto.PersonalEmail));
 
             if (!string.IsNullOrWhiteSpace(normalizedEmployeeCode) && normalizedEmployeeCode.Length > 10)
-                throw new ArgumentException("EmployeeCode cannot be more than 10 characters.", nameof(dto.EmployeeCode));
+                throw new ArgumentException("EmployeeCode cannot be more than 10 characters.", nameof(employeeCode));
+
             if(dto.IsProbation==true && (dto.ProbationMonths is null or <=0))
                 throw new ArgumentException("ProbationMonths must be > 0 when IsProbation is true.", nameof(dto.ProbationMonths));
             if(dto.IsConfirmed==true && dto.ConfirmedDate is null)
@@ -255,7 +410,8 @@ namespace HRMS_Application.Services.UserManagement
                 throw new ArgumentException("IsProbation cannot be true when IsConfirmed is true.", nameof(dto.IsProbation));
 
             NormalizeAndValidate(dto);
-            var hashedPassword = BCrypt.Net.BCrypt.HashPassword(dto.Password);
+            var plainPassword = GenerateSecurePassword();
+            var hashedPassword = BCrypt.Net.BCrypt.HashPassword(plainPassword);
 
             var user = new User
             {
@@ -279,134 +435,62 @@ namespace HRMS_Application.Services.UserManagement
                 ConfirmedDate = (dto.IsConfirmed == true && dto.ConfirmedDate.HasValue)? dto.ConfirmedDate: null,
                 JoiningDate = dto.JoiningDate,
                 IsActive = true,
-                EmpTypeId = dto.EmpTypeId,
-                
-                Gender = dto.Gender
+                EmpTypeId = dto.EmpTypeId,               
+                Gender = dto.Gender,
+                FirstLogin = true,
+                PersonalEmail = dto.PersonalEmail,
             };
 
             var userId = await _userManagement.AddAsync(user, ct);
+            if(userId <= 0)
+                throw new InvalidOperationException("Failed to create user.");
+           
+            await _employeePrefixRepo.UpdateSequenceAsync(dto.CompanyId,(int)dto.EmpTypeId, nextNumber, _currentUser.UserIdInt(), ct);
+            var emailBody = EmailTemplates.BuildUserCreationEmail(
+                      userName: user.UserName, ToUpper(normalizedEmployeeCode),user.Email, plainPassword, _resetOpt.BaseUrl
+                  );
+
+            await _emailSender.SendEmailAsync(user.PersonalEmail, "New user created", emailBody, ct);
             var auditId = await _auditRepository.AddAsync(nameof(User), userId.ToString(), null, ToDto(user), "Created new user", dto.CreatedBy.Value, ct);
             user.ReasonId = auditId;
             await _userManagement.UpdateAsync(user, ct);
             return userId;
         }
-        public  void NormalizeAndValidate(UserInDto dto)
-        {
-           
-            dto.IsProbation ??= false;
-            dto.IsConfirmed ??= false;
-
-           
-            if (dto.IsConfirmed == true)
-            {
-                dto.IsProbation = false;
-                if (dto.ConfirmedDate is null)
-                    throw new ValidationException("ConfirmedDate is required when IsConfirmed is true.");
-
-                if (dto.JoiningDate is not null && dto.ConfirmedDate < dto.JoiningDate)
-                    throw new ValidationException("ConfirmedDate cannot be before JoiningDate.");
-            }
-            else
-            {
-               
-                dto.ConfirmedDate = null;
-
-              
-                if (dto.IsProbation == true)
-                {
-                    if (dto.ProbationMonths is null or <= 0)
-                        throw new ValidationException("ProbationMonths must be > 0 when IsProbation is true.");
-                }
-                else
-                {
-                  
-                    dto.ProbationMonths = null;
-                }
-            }
-
-           
-            if (dto.RelievedDate is not null)
-            {
-                if (dto.JoiningDate is not null && dto.RelievedDate < dto.JoiningDate)
-                    throw new ValidationException("RelievedDate cannot be before JoiningDate.");
-                if (dto.ConfirmedDate is not null && dto.RelievedDate < dto.ConfirmedDate)
-                    throw new ValidationException("RelievedDate cannot be before ConfirmedDate.");
-            }
-        }
-        public void NormalizeAndValidate(UserUpdateInDto dto)
-        {
-
-            dto.IsProbation ??= false;
-            dto.IsConfirmed ??= false;
-
-
-            if (dto.IsConfirmed == true)
-            {
-                dto.IsProbation = false;
-                if (dto.ConfirmedDate is null)
-                    throw new ValidationException("ConfirmedDate is required when IsConfirmed is true.");
-
-                if (dto.JoiningDate is not null && dto.ConfirmedDate < dto.JoiningDate)
-                    throw new ValidationException("ConfirmedDate cannot be before JoiningDate.");
-            }
-            else
-            {
-
-                dto.ConfirmedDate = null;
-
-
-                if (dto.IsProbation == true)
-                {
-                    if (dto.ProbationMonths is null or <= 0)
-                        throw new ValidationException("ProbationMonths must be > 0 when IsProbation is true.");
-                }
-                else
-                {
-
-                    dto.ProbationMonths = null;
-                }
-            }
-
-
-            if (dto.RelievedDate is not null)
-            {
-                if (dto.JoiningDate is not null && dto.RelievedDate < dto.JoiningDate)
-                    throw new ValidationException("RelievedDate cannot be before JoiningDate.");
-                if (dto.ConfirmedDate is not null && dto.RelievedDate < dto.ConfirmedDate)
-                    throw new ValidationException("RelievedDate cannot be before ConfirmedDate.");
-            }
-        }
+     
         public async Task<bool> UpdateUserAsync(UserUpdateInDto dto, CancellationToken ct)
         {
             ValidateUserInputDtoDetails(dto);
-            ValidateEmployeeCode(dto.EmployeeCode);
+          
             dto.EditedBy = _currentUser.UserIdInt();
             if (dto.EditedBy is null or <= 0)
                 throw new ArgumentException("EditedBy is required.", nameof(dto.EditedBy));
+            var superAdminRoles = await _userManagement.GetSuperAdminRolesAsync(dto.CompanyId, ct);
+            if (superAdminRoles != null && superAdminRoles.Any(r => r.RoleId == dto.RoleId))
+                throw new ForbiddenException("You are not allowed to update users with a Super Admin role.");
+            var companyRoles = await _userManagement.GetRolesAsync(dto.CompanyId, ct);
+            if (companyRoles == null || !companyRoles.Any(r => r.RoleId == dto.RoleId))
+                throw new ArgumentException("Invalid RoleId for the specified CompanyId.", nameof(dto.RoleId));
 
             var user = await _userManagement.GetByIdAsync(dto.UserId, ct);
             if (user == null) throw new KeyNotFoundException($"User with ID {dto.UserId} not found.");
 
             var normalizedUserName = Guard.Normalize(dto.UserName);
             var normalizedEmail = Guard.Normalize(dto.Email)?.ToLowerInvariant();
-            var normalizedEmployeeCode = Guard.Normalize(dto.EmployeeCode);
-            if (await _userManagement.ExcludeUserUserNameAsync(normalizedUserName,dto.UserId))
-                throw new InvalidOperationException("Username already exists.");
+            var normalizedPersonalEmail = Guard.Normalize(dto.PersonalEmail)?.ToLowerInvariant();
+   
             if (await _userManagement.ExcludeUserEmailExistsAsync(normalizedEmail, dto.UserId))
                 throw new InvalidOperationException("Email already exists.");
-            if (await _userManagement.ExcludeUserEmployeeCodeAsync(normalizedEmployeeCode, dto.UserId))
-                throw new InvalidOperationException("EmployeeCode already exists.");
-
-            //if (await _userManagement.ExistsAsync(normalizedEmail, normalizedUserName, normalizedEmployeeCode,dto.UserId, ct))
-            //    throw new InvalidOperationException("User already exists.");
-
+            if (await _userManagement.ExcludeUserPersonalEmailAsync(normalizedPersonalEmail, dto.UserId))
+                throw new InvalidOperationException("Personal Email already exists.");
+       
             if (string.IsNullOrWhiteSpace(normalizedUserName))
                 throw new ArgumentException("UserName is required.", nameof(dto.UserName));
             if (string.IsNullOrWhiteSpace(normalizedEmail))
                 throw new ArgumentException("Email is required.", nameof(dto.Email));
+            if (string.IsNullOrWhiteSpace(normalizedPersonalEmail))
+                throw new ArgumentException("Email is required.", nameof(dto.PersonalEmail));
 
-            if (!string.IsNullOrWhiteSpace(normalizedEmployeeCode) && normalizedEmployeeCode.Length > 10)
-                throw new ArgumentException("EmployeeCode cannot be more than 10 characters.", nameof(dto.EmployeeCode));
+           
             if (dto.IsProbation == true && (dto.ProbationMonths is null or <= 0))
                 throw new ArgumentException("ProbationMonths must be > 0 when IsProbation is true.", nameof(dto.ProbationMonths));
             if (dto.IsConfirmed == true && dto.ConfirmedDate is null)
@@ -420,7 +504,6 @@ namespace HRMS_Application.Services.UserManagement
             var oldUserSnapshot = user;
             user.UserName = normalizedUserName;
             user.Email = normalizedEmail;
-            user.EmployeeCode = ToUpper(normalizedEmployeeCode);
             user.CompanyId = dto.CompanyId;
             user.RoleId = dto.RoleId;
             user.BranchId = dto.BranchId;
@@ -438,7 +521,7 @@ namespace HRMS_Application.Services.UserManagement
             user.IsConfirmed = dto.IsConfirmed ?? user.IsConfirmed;
             user.ConfirmedDate = (dto.IsConfirmed == true && dto.ConfirmedDate.HasValue) ? dto.ConfirmedDate : null;
             user.Gender = dto.Gender;
-            
+            user.PersonalEmail = dto.PersonalEmail;
             user.EditedBy = dto.EditedBy;
             user.EditedAt = DateTime.UtcNow;
 
@@ -472,10 +555,11 @@ namespace HRMS_Application.Services.UserManagement
             return true;
         }
 
-        public async Task<PagedResult<UserDto>> GetUserListPagedAsync(Guid? CompanyId,
+        public async Task<PagedResult<UserDto>> GetUserListPagedAsync(Guid? CompanyId, 
     string? searchText,
     int? pageNo = null,
     int? pageSize = null,
+    bool? isActive = null,
     CancellationToken ct = default)
         {
             var userslist = _userManagement.GetUserListQueryable(companyId: CompanyId, searchText,
@@ -485,7 +569,7 @@ namespace HRMS_Application.Services.UserManagement
         departmentId: null,
         teamId: null,
         reportingToId: null,
-        isActive: null);
+        isActive: isActive);
 
             var totalCount = await userslist.CountAsync(ct);
 
@@ -583,7 +667,10 @@ namespace HRMS_Application.Services.UserManagement
 
                 EmpTypeId = u.EmpTypeId,
                 EmpTypeName = u.EmpType?.EmpTypeName,
-                Gender = u.Gender
+                Gender = u.Gender,
+
+                PersonalEmail=u.PersonalEmail,
+                FirstLogin=u.FirstLogin
             });
 
             return new PagedResult<UserDto>
@@ -690,7 +777,10 @@ namespace HRMS_Application.Services.UserManagement
                 ProbationMonths = u.ProbationMonths,
                 EmpTypeId = u.EmpTypeId,
                 EmpTypeName = u.EmpType?.EmpTypeName,
-                Gender = u.Gender
+                Gender = u.Gender,
+
+                PersonalEmail = u.PersonalEmail,
+                FirstLogin = u.FirstLogin
             });
 
             return result;
@@ -1458,7 +1548,10 @@ namespace HRMS_Application.Services.UserManagement
                     EditedAt = user.EditedAt,
                     JoiningDate = user.JoiningDate,
                     CompanyName = user.Company?.Name ?? string.Empty,
-                    ProfileImage = user.ProfileImage
+                    ProfileImage = user.ProfileImage,
+                    ReportingTo = user.ReportingTo,
+                    FirstLogin=user.FirstLogin,
+                    PersonalEmail=user.PersonalEmail
                 };
             }
 

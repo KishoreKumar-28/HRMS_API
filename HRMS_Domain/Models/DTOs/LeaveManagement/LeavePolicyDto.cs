@@ -115,6 +115,13 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         public bool AllowFutureDate { get; set; }
 
         /// <summary>
+        /// Indicates if sandwich rule check is enabled for this leave policy
+        /// </summary>
+        [Display(Name = "Sandwich Check")]
+        [Required(ErrorMessage = "{0} field is required.")]
+        public bool IsSandwichCheck { get; set; }
+
+        /// <summary>
         /// Indicates if this leave policy is currently active
         /// </summary>
         [Display(Name = "Is Active")]

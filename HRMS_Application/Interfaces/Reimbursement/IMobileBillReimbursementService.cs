@@ -20,6 +20,6 @@ namespace HRMS_Application.Interfaces.Reimbursement
         Task<int> GetStatusIdByNameAsync(string statusName, CancellationToken cancellationToken);
         Task<int> GetCurrentStatusIdAsync(int reimbursementId, CancellationToken cancellationToken);
         Task UpdateStatusAsync(int reimbursementId, int newStatusId, int approvedByUserId, CancellationToken cancellationToken);
-
+        Task<int> GetCreatorReportingToAsync(int reimbursementId, CancellationToken cancellationToken);
     }
 }

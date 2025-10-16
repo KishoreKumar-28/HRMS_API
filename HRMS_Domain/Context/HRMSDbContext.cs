@@ -13,7 +13,6 @@ public partial class HRMSDbContext : DbContext
     {
     }
 
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
@@ -201,16 +200,16 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<State> States { get; set; }
 
     public virtual DbSet<Status> Statuses { get; set; }
-     
+
     public virtual DbSet<Team> Teams { get; set; }
 
     public virtual DbSet<User> Users { get; set; }
 
-    public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }    
-
-   
+    public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -234,7 +233,7 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_role_editedby");
         });
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
+
         modelBuilder.Entity<ApproveCheckList>(entity =>
         {
             entity.HasKey(e => e.ApproveCheckListId).HasName("ApproveCheckList_pkey");
@@ -643,6 +642,7 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.CandidateId).UseIdentityAlwaysColumn();
             entity.Property(e => e.Availability).HasMaxLength(100);
+            entity.Property(e => e.BranchId1).HasColumnName("branchId");
             entity.Property(e => e.CandidateName).HasMaxLength(200);
             entity.Property(e => e.ContactNumber).HasMaxLength(20);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
@@ -671,10 +671,15 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.ApprovedBy)
                 .HasConstraintName("fk_candidate_approvedby");
 
-            entity.HasOne(d => d.Branch).WithMany(p => p.CandidateScreenings)
+            entity.HasOne(d => d.Branch).WithMany(p => p.CandidateScreeningBranches)
                 .HasForeignKey(d => d.BranchId)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_candidate_branch");
+
+            entity.HasOne(d => d.BranchId1Navigation).WithMany(p => p.CandidateScreeningBranchId1Navigations)
+                .HasForeignKey(d => d.BranchId1)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_branch");
 
             entity.HasOne(d => d.Company).WithMany(p => p.CandidateScreenings)
                 .HasForeignKey(d => d.CompanyId)
@@ -1797,6 +1802,11 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.AllocatedTo)
                 .HasConstraintName("fk_allocatedto_user");
 
+            entity.HasOne(d => d.Branch).WithMany(p => p.Hrallocations)
+                .HasForeignKey(d => d.BranchId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_hrallocation_branch");
+
             entity.HasOne(d => d.Company).WithMany(p => p.Hrallocations)
                 .HasForeignKey(d => d.CompanyId)
                 .HasConstraintName("fk_hrallocation_company");
@@ -2005,6 +2015,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.Gender).HasMaxLength(10);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.IsMonthlyCredit).HasDefaultValue(false);
+            entity.Property(e => e.IsSandwichCheck).HasDefaultValue(false);
             entity.Property(e => e.MaritalStatus).HasMaxLength(10);
             entity.Property(e => e.MonthlyCredit).HasPrecision(4, 1);
             entity.Property(e => e.YearlyLeaveLimit).HasPrecision(4, 1);
@@ -2479,11 +2490,9 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.Ecnrstatus).HasColumnName("ECNRStatus");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.IssuedOn).HasColumnType("timestamp without time zone");
             entity.Property(e => e.Name).HasMaxLength(200);
             entity.Property(e => e.PassportNumber).HasMaxLength(20);
             entity.Property(e => e.PlaceOfIssue).HasMaxLength(50);
-            entity.Property(e => e.ValidityExpired).HasColumnType("timestamp without time zone");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.PassportDatumCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
@@ -3232,6 +3241,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsConfirmed).HasDefaultValue(false);
             entity.Property(e => e.IsProbation).HasDefaultValue(false);
             entity.Property(e => e.Password).HasMaxLength(200);
+            entity.Property(e => e.PersonalEmail).HasMaxLength(200);
             entity.Property(e => e.ProfileImage).HasMaxLength(500);
             entity.Property(e => e.UserName).HasMaxLength(200);
 
@@ -3290,8 +3300,6 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_users_team");
         });
 
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
-
         modelBuilder.Entity<VwWhatsNew>(entity =>
         {
             entity
@@ -3309,6 +3317,7 @@ public partial class HRMSDbContext : DbContext
         });
         modelBuilder.HasSequence("Reason_ReasonId_seq");
         modelBuilder.HasSequence("reimbursement_approval_id_seq");
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         OnModelCreatingPartial(modelBuilder);
     }

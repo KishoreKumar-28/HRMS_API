@@ -15,6 +15,7 @@ using Microsoft.Extensions.Options;
 using SendGrid.Helpers.Errors.Model;
 using System.ComponentModel.Design;
 using System.Drawing.Printing;
+using System.Formats.Asn1;
 using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
 namespace HRMS_API.Controllers.UserManagement
@@ -255,7 +256,7 @@ namespace HRMS_API.Controllers.UserManagement
      Guid? companyId = null,
      string? searchText = null,
      int? pageNo = null,
-     int? pageSize = null)
+     int? pageSize = null,bool? isActive=null)
         {
             var loggedUserId = _user.UserIdInt();
             var loggedCompanyId = _user.CompanyId();
@@ -264,7 +265,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return Unauthorized("Invalid user information in token.");
             if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct))
             {
-                var result = await _userManagementService.GetUserListPagedAsync(companyId, searchText, pageNo, pageSize, ct);
+                var result = await _userManagementService.GetUserListPagedAsync(companyId, searchText, pageNo, pageSize, isActive, ct);
                 return Ok(result);
             }
             else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ManageHr, ct))
@@ -275,7 +276,7 @@ namespace HRMS_API.Controllers.UserManagement
                 if (companyId != loggedCompanyId)
                     throw new ForbiddenException("You can only view users within your own company.");
 
-                var result = await _userManagementService.GetUserListPagedAsync(companyId, searchText, pageNo, pageSize, ct);
+                var result = await _userManagementService.GetUserListPagedAsync(companyId, searchText, pageNo, pageSize, isActive, ct);
                 return Ok(result);
             }
 
@@ -329,6 +330,64 @@ namespace HRMS_API.Controllers.UserManagement
             var result = await _userManagementService.GetDashboardReportingToAsync(companyId, UserId,ct);
             if (result == null || !result.Any())
                 return NotFound("No users found matching criteria.");
+            return Ok(result);
+        }
+
+        /// <summary>
+        /// Retrieves a list of users who can be reported to (i.e., potential reporting managers) based on company, branch, and department filters.
+        /// </summary>
+        /// <param name="companyId">The ID of the company to filter users by. This is required.</param>
+        /// <param name="branchId">Optional branch ID to further filter users within the specified branch.</param>
+        /// <param name="departmentId">Optional department ID to further filter users within the specified department.</param>
+        /// <param name="ct">Cancellation token to cancel the operation if needed.</param>
+        /// <returns>
+        /// Returns an <see cref="IActionResult"/> containing:
+        /// - 200 OK with the list of users if the request is successful.
+        /// - 400 BadRequest if the <paramref name="companyId"/> is empty.
+        /// - 401 Unauthorized if the logged-in user information is invalid.
+        /// - 403 Forbidden if the user does not have the required permissions.
+        /// </returns>
+        [HttpGet("get-reporting-to-users")]
+        public async Task<IActionResult> GetUsersReportListAsync(
+  [FromQuery] Guid companyId,
+  int? branchId,  
+  int? departmentId,
+  CancellationToken ct)
+        {
+            if (companyId == Guid.Empty)
+                return BadRequest("CompanyId is required.");
+            var loggedUserId = _user.UserIdInt();
+            var loggedCompanyId = _user.CompanyId();
+
+            if (loggedUserId <= 0)
+                return Unauthorized("Invalid user information in token.");
+
+            if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct))
+            {
+                return await GetReportingToUsersListAsync(loggedUserId, companyId, branchId, departmentId, ct);
+            }
+            else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ManageHr, ct))
+            {
+                if (companyId != loggedCompanyId)
+                    throw new ForbiddenException("You can only view users within your own company.");
+
+                return await GetReportingToUsersListAsync(loggedUserId, companyId, branchId, departmentId, ct);
+            }
+            else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ViewOwn, ct))
+            {
+                if (companyId != loggedCompanyId)
+                    throw new ForbiddenException("You can only view users within your own company.");
+
+                return await GetReportingToUsersListAsync(loggedUserId,companyId, branchId, departmentId, ct);
+            }
+
+            throw new ForbiddenException("You do not have permission to view users.");
+        }
+
+        private async Task<IActionResult> GetReportingToUsersListAsync(int loggedUserId,Guid companyId,int? branchId,int? departmentId, CancellationToken ct)
+        {
+            var result = await _userManagementService.GetReportListAsync(companyId, branchId, departmentId, ct);
+            var filteredResult = result.Where(u => u.UserId != loggedUserId).ToList();
             return Ok(result);
         }
 
