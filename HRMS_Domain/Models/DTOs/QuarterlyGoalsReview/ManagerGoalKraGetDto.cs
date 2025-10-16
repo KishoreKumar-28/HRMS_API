@@ -18,7 +18,8 @@ namespace HRMS_Domain.Models.DTOs.QuarterlyGoalsReview
         public string? YearRange { get; set; }
         public Guid? CompanyId { get; set; }
         public string? CompanyName { get; set; }
-        public string? StatusText { get; set; }
+        public string? UserStatus { get; set; }      
+        public string? ApproveStatus { get; set; }
         public List<GoalKraGetDto> Kras { get; set; } = new();
     }
 }
