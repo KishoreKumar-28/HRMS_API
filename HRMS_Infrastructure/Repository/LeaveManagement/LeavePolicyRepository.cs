@@ -22,6 +22,8 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
+
+
                 var leavePolicy = new LeavePolicy
                 {
                     EmpTypeId = leavePolicyDto.EmpTypeId,
@@ -136,6 +138,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
         public async Task<IEnumerable<LeavePolicyDto>> GetAllLeavePolicyAsync()
         {
             return await _context.LeavePolicies
+                       .Include(lp => lp.MaritalStatuses)
                        .Select(lt => new LeavePolicyDto
                        {
                            LeavePolicyId = lt.LeavePolicyId,
@@ -145,7 +148,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                            CompanyId = lt.CompanyId,
                            BranchId = lt.BranchId,
                            Gender = lt.Gender,
-                           MaritalStatus = lt.MaritalStatus,
+                           MaritalStatusIds = lt.MaritalStatuses.Select(ms => ms.MaritalInfoId).ToList(),
                            IsMonthlyCredit = lt.IsMonthlyCredit,
                            MonthlyCredit = lt.MonthlyCredit,
                            CarryForwardType = lt.CarryForwardType,
@@ -180,7 +183,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                             CompanyId = lt.CompanyId,
                             BranchId = lt.BranchId,
                             Gender = lt.Gender,
-                            MaritalStatus = lt.MaritalStatus,
+                            MaritalStatusIds = lt.MaritalStatuses.Select(ms => ms.MaritalInfoId).ToList(),
                             IsMonthlyCredit = lt.IsMonthlyCredit,
                             MonthlyCredit = lt.MonthlyCredit,
                             CarryForwardType = lt.CarryForwardType,
@@ -212,7 +215,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                                        CompanyId = lt.CompanyId,
                                        BranchId = lt.BranchId,
                                        Gender = lt.Gender,
-                                       MaritalStatus = lt.MaritalStatus,
+                                       MaritalStatusIds = lt.MaritalStatuses.Select(ms => ms.MaritalInfoId).ToList(),
                                        IsMonthlyCredit = lt.IsMonthlyCredit,
                                        MonthlyCredit = lt.MonthlyCredit,
                                        CarryForwardType = lt.CarryForwardType,
@@ -237,22 +240,27 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
             try
             {
-                var leavePolicy = await _context.LeavePolicies.FindAsync(leavePolicyDto.LeavePolicyId);
-                if (leavePolicy == null)
+                var existingLeavePolicy = await _context.LeavePolicies
+                    .Include(lp => lp.MaritalStatuses)
+                    .FirstOrDefaultAsync(lp => lp.LeavePolicyId == leavePolicyDto.LeavePolicyId);
+
+                if (existingLeavePolicy == null)
+                {
                     return new();
+                }
 
                 // Prepare audit log with old and new values
                 var options = new JsonSerializerOptions
                 {
                     ReferenceHandler = ReferenceHandler.Preserve
                 };
-                var oldValue = JsonSerializer.Serialize(leavePolicy, options);
+                var oldValue = JsonSerializer.Serialize(existingLeavePolicy, options);
                 var newValue = JsonSerializer.Serialize(leavePolicyDto, options);
 
                 var auditLog = new AuditLog
                 {
                     TableName = _context.Model.FindEntityType(typeof(LeavePolicy))?.GetTableName(),
-                    RecordId = leavePolicy.EmpTypeId.ToString(),
+                    RecordId = existingLeavePolicy.LeavePolicyId.ToString(),
                     AuditInfo = $"Updated Leave Policy",
                     OldValue = oldValue,
                     NewValue = newValue,
@@ -261,39 +269,51 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 };
 
                 // Apply updates
-                leavePolicy.EmpTypeId = leavePolicyDto.EmpTypeId;
-                leavePolicy.LeaveTypeId = leavePolicyDto.LeaveTypeId;
-                leavePolicy.YearlyLeaveLimit = leavePolicyDto.YearlyLeaveLimit;
-                leavePolicy.CompanyId = leavePolicyDto.CompanyId;
-                leavePolicy.BranchId = leavePolicyDto.BranchId;
-                leavePolicy.Gender = leavePolicy.Gender;
-                leavePolicy.MaritalStatus = leavePolicyDto.MaritalStatus;
-                leavePolicy.IsMonthlyCredit = leavePolicyDto.IsMonthlyCredit;
-                leavePolicy.MonthlyCredit = leavePolicyDto.MonthlyCredit;
-                leavePolicy.CarryForwardType = leavePolicyDto.CarryForwardType;
-                leavePolicy.CarryForwardExpiry = leavePolicyDto.CarryForwardExpiry;
-                leavePolicy.ExpiryType = leavePolicyDto.ExpiryType;
-                leavePolicy.ExpiryPeriod = leavePolicyDto.ExpiryPeriod;
-                leavePolicy.AllowFutureDate = leavePolicyDto.AllowFutureDate;
-                leavePolicy.IsSandwichCheck = leavePolicyDto.IsSandwichCheck;
+                existingLeavePolicy.EmpTypeId = leavePolicyDto.EmpTypeId;
+                existingLeavePolicy.LeaveTypeId = leavePolicyDto.LeaveTypeId;
+                existingLeavePolicy.YearlyLeaveLimit = leavePolicyDto.YearlyLeaveLimit;
+                existingLeavePolicy.CompanyId = leavePolicyDto.CompanyId;
+                existingLeavePolicy.BranchId = leavePolicyDto.BranchId;
+                existingLeavePolicy.Gender = leavePolicyDto.Gender;
 
-                leavePolicy.EditedBy = leavePolicyDto.EditedBy;
-                leavePolicy.UpdatedAt = DateTime.UtcNow;
-                leavePolicy.IsActive = leavePolicyDto.IsActive;
+                // Update MaritalStatuses navigation property based on MaritalStatusIds
+                existingLeavePolicy.MaritalStatuses.Clear();
+                if (leavePolicyDto.MaritalStatusIds != null && leavePolicyDto.MaritalStatusIds.Count != 0)
+                {
+                    var maritalInfos = await _context.Set<MaritalDatum>()
+                        .Where(md => leavePolicyDto.MaritalStatusIds.Contains(md.MaritalInfoId))
+                        .ToListAsync();
+                    foreach (var mi in maritalInfos)
+                    {
+                        existingLeavePolicy.MaritalStatuses.Add(mi);
+                    }
+                }
 
-                _context.LeavePolicies.Update(leavePolicy);
+                existingLeavePolicy.IsMonthlyCredit = leavePolicyDto.IsMonthlyCredit;
+                existingLeavePolicy.MonthlyCredit = leavePolicyDto.MonthlyCredit;
+                existingLeavePolicy.CarryForwardType = leavePolicyDto.CarryForwardType;
+                existingLeavePolicy.CarryForwardExpiry = leavePolicyDto.CarryForwardExpiry;
+                existingLeavePolicy.ExpiryType = leavePolicyDto.ExpiryType;
+                existingLeavePolicy.ExpiryPeriod = leavePolicyDto.ExpiryPeriod;
+                existingLeavePolicy.AllowFutureDate = leavePolicyDto.AllowFutureDate;
+                existingLeavePolicy.IsSandwichCheck = leavePolicyDto.IsSandwichCheck;
+                existingLeavePolicy.EditedBy = leavePolicyDto.EditedBy;
+                existingLeavePolicy.UpdatedAt = DateTime.UtcNow;
+                existingLeavePolicy.IsActive = leavePolicyDto.IsActive;
+
+                _context.LeavePolicies.Update(existingLeavePolicy);
                 _context.AuditLogs.Add(auditLog);
 
                 await _context.SaveChangesAsync();
 
                 // Update with the generated AuditId
-                leavePolicy.AuditId = auditLog.AuditId;
-                _context.LeavePolicies.Update(leavePolicy);
+                existingLeavePolicy.AuditId = auditLog.AuditId;
+                _context.LeavePolicies.Update(existingLeavePolicy);
                 await _context.SaveChangesAsync();
 
                 await transaction.CommitAsync();
 
-                var updatedRecord = await GetLeavePolicyByIdAsync(leavePolicyDto.LeavePolicyId);
+                var updatedRecord = await GetLeavePolicyByIdAsync(existingLeavePolicy.LeavePolicyId);
 
                 return updatedRecord ?? new();
             }
