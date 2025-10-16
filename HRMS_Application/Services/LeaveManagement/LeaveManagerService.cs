@@ -819,8 +819,8 @@ namespace HRMS_Application.Services.LeaveManagement
             // Get AssignShifts for the Employee to determine weekly off days
             var (empShiftData, TotalCount) = await _assignShiftService.GetAssignShifts(
                 employeeId: employeeId,
-                fromDate: fromDate.ToDateTime(TimeOnly.MinValue),
-                toDate: toDate.ToDateTime(TimeOnly.MinValue)
+                fromDate: fromDate,
+                toDate: toDate
             );
 
             // Get Holidays for the Company and Branch to determine holidays
