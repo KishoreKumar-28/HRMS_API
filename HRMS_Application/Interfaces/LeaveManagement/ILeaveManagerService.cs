@@ -52,6 +52,15 @@ namespace HRMS_Application.Interfaces.LeaveManagement
         /// <returns>A <see cref="LeaveDaysResponse"/> containing the calculated leave days and related information.</returns>
         Task<LeaveDaysResponse> CalculateLeaveDays(int employeeId, int leaveTypeId, DateOnly fromDate, int fromLeaveDayPart, DateOnly toDate, int? toLeaveDayPart);
 
+        /// <summary>
+        /// Determines whether the leave period for the specified employee and leave type is classified as a "sandwich leave".
+        /// A sandwich leave typically refers to a leave period where holidays or weekly offs between two leave dates are also counted as leave days.
+        /// </summary>
+        /// <param name="employeeId">The ID of the employee.</param>
+        /// <param name="leaveTypeId">The ID of the leave type.</param>
+        /// <param name="fromDate">The start date of the leave period.</param>
+        /// <param name="toDate">The end date of the leave period.</param>
+        /// <returns>A task that represents the asynchronous operation. The task result contains true if the leave is a sandwich leave; otherwise, false.</returns>
         Task<bool> IsSandwichLeave(int employeeId, int leaveTypeId, DateOnly fromDate, DateOnly toDate);
     }
 }
