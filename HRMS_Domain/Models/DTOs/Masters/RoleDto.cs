@@ -18,5 +18,19 @@ namespace HRMS_Domain.Models.DTOs.Masters
         public long? ReasonId { get; set; }
         public Guid CompanyId { get; set; }
     }
+    public class CreateRoleRequestDto
+    {
+        public string RoleName { get; set; } = string.Empty;
+        public Guid? CompanyId { get; set; }
+        public bool? IsSuperAdmin { get; set; }
+        // Only SuperAdmin can set this
+    }
+
+    public class UpdateRoleRequestDto
+    {
+        public short RoleId { get; set; }
+        public string RoleName { get; set; } = string.Empty;
+        public bool? IsSuperAdmin { get; set; } // only SuperAdmin can modify
+    }
 
 }

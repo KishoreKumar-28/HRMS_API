@@ -205,14 +205,6 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<User> Users { get; set; }
 
-    public virtual DbSet<VwAttendanceCalendar> VwAttendanceCalendars { get; set; }
-
-    public virtual DbSet<VwAttendanceLateEarly> VwAttendanceLateEarlies { get; set; }
-
-    public virtual DbSet<VwAttendanceList> VwAttendanceLists { get; set; }
-
-    public virtual DbSet<VwAttendanceSummary> VwAttendanceSummaries { get; set; }
-
     public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -2023,7 +2015,6 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.IsMonthlyCredit).HasDefaultValue(false);
             entity.Property(e => e.IsSandwichCheck).HasDefaultValue(false);
-            entity.Property(e => e.MaritalStatus).HasMaxLength(10);
             entity.Property(e => e.MonthlyCredit).HasPrecision(4, 1);
             entity.Property(e => e.YearlyLeaveLimit).HasPrecision(4, 1);
 
@@ -2039,6 +2030,21 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.LeaveType).WithMany(p => p.LeavePolicies)
                 .HasForeignKey(d => d.LeaveTypeId)
                 .HasConstraintName("fk_leavepolicy_leavetype");
+
+            entity.HasMany(d => d.MaritalStatuses).WithMany(p => p.LeavePolicies)
+                .UsingEntity<Dictionary<string, object>>(
+                    "LeavePolicyMaritalStatus",
+                    r => r.HasOne<MaritalDatum>().WithMany()
+                        .HasForeignKey("MaritalStatusId")
+                        .HasConstraintName("fk_lpms_maritalstatus"),
+                    l => l.HasOne<LeavePolicy>().WithMany()
+                        .HasForeignKey("LeavePolicyId")
+                        .HasConstraintName("fk_lpms_leavepolicy"),
+                    j =>
+                    {
+                        j.HasKey("LeavePolicyId", "MaritalStatusId").HasName("LeavePolicyMaritalStatuses_pkey");
+                        j.ToTable("LeavePolicyMaritalStatuses");
+                    });
         });
 
         modelBuilder.Entity<LeaveTransaction>(entity =>
@@ -3305,64 +3311,6 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.TeamId)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_users_team");
-        });
-
-        modelBuilder.Entity<VwAttendanceCalendar>(entity =>
-        {
-            entity
-                .HasNoKey()
-                .ToView("vw_attendance_calendar");
-
-            entity.Property(e => e.FinalStatus).HasColumnType("character varying");
-            entity.Property(e => e.ShiftName).HasColumnType("character varying");
-        });
-
-        modelBuilder.Entity<VwAttendanceLateEarly>(entity =>
-        {
-            entity
-                .HasNoKey()
-                .ToView("vw_attendance_late_early");
-
-            entity.Property(e => e.AttendanceStatus).HasMaxLength(30);
-            entity.Property(e => e.EmployeeCode).HasMaxLength(10);
-            entity.Property(e => e.EndTime).HasPrecision(4, 2);
-            entity.Property(e => e.ShiftName).HasMaxLength(100);
-            entity.Property(e => e.StartTime).HasPrecision(4, 2);
-            entity.Property(e => e.UserName).HasMaxLength(200);
-            entity.Property(e => e.WorkingHours).HasPrecision(5, 2);
-        });
-
-        modelBuilder.Entity<VwAttendanceList>(entity =>
-        {
-            entity
-                .HasNoKey()
-                .ToView("vw_attendance_list");
-
-            entity.Property(e => e.AttendanceStatus).HasMaxLength(30);
-            entity.Property(e => e.DepartmentName).HasMaxLength(50);
-            entity.Property(e => e.DivisionName).HasMaxLength(50);
-            entity.Property(e => e.EmployeeCode).HasMaxLength(10);
-            entity.Property(e => e.EndTime).HasPrecision(4, 2);
-            entity.Property(e => e.FinalStatus).HasColumnType("character varying");
-            entity.Property(e => e.HolidayName).HasMaxLength(50);
-            entity.Property(e => e.ShiftCode).HasMaxLength(30);
-            entity.Property(e => e.ShiftName).HasMaxLength(100);
-            entity.Property(e => e.StartTime).HasPrecision(4, 2);
-            entity.Property(e => e.TotalHours).HasPrecision(5, 2);
-            entity.Property(e => e.UserName).HasMaxLength(200);
-            entity.Property(e => e.WorkingHours).HasPrecision(5, 2);
-        });
-
-        modelBuilder.Entity<VwAttendanceSummary>(entity =>
-        {
-            entity
-                .HasNoKey()
-                .ToView("vw_attendance_summary");
-
-            entity.Property(e => e.DepartmentName).HasMaxLength(50);
-            entity.Property(e => e.DivisionName).HasMaxLength(50);
-            entity.Property(e => e.EmployeeCode).HasMaxLength(10);
-            entity.Property(e => e.UserName).HasMaxLength(200);
         });
 
         modelBuilder.Entity<VwWhatsNew>(entity =>
