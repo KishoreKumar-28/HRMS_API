@@ -255,7 +255,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 // Prepare audit log with old and new values
                 var options = new JsonSerializerOptions
                 {
-                    ReferenceHandler = ReferenceHandler.Preserve
+                    ReferenceHandler = ReferenceHandler.IgnoreCycles // Use IgnoreCycles to avoid serialization issues
                 };
                 var oldValue = JsonSerializer.Serialize(existingLeavePolicy, options);
                 var newValue = JsonSerializer.Serialize(leavePolicyDto, options);
@@ -281,7 +281,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
                 // Update MaritalStatuses navigation property based on MaritalStatusIds
                 existingLeavePolicy.MaritalStatuses.Clear();
-                if (leavePolicyDto.MaritalStatusIds != null && leavePolicyDto.MaritalStatusIds.Count != 0)
+                if (leavePolicyDto.MaritalStatusIds != null && leavePolicyDto.MaritalStatusIds.Count > 0)
                 {
                     var maritalInfos = await _context.Set<MaritalDatum>()
                         .Where(md => leavePolicyDto.MaritalStatusIds.Contains(md.MaritalInfoId))
