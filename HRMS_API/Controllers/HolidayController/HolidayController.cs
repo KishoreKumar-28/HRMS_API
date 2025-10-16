@@ -46,7 +46,7 @@ namespace HRMS_API.Controllers.HolidayController
             if (userId <= 0)
                 return Unauthorized("Invalid user information in token.");
 
-            if (dto.CompayId == Guid.Empty || dto.CompayId != tokenCompanyId)
+            if (dto.CompanyId == Guid.Empty || dto.CompanyId != tokenCompanyId)
                 return Unauthorized("Company mismatch between token and request.");
 
             if (dto.BranchId <= 0 || dto.BranchId != tokenBranchId)
@@ -80,7 +80,7 @@ namespace HRMS_API.Controllers.HolidayController
             if (userId <= 0)
                 return Unauthorized("Invalid user information in token.");
 
-            if (dto.CompayId == Guid.Empty || dto.CompayId != tokenCompanyId)
+            if (dto.CompanyId == Guid.Empty || dto.CompanyId != tokenCompanyId)
                 return Unauthorized("Company mismatch between token and request.");
 
             if (dto.BranchId <= 0 || dto.BranchId != tokenBranchId)
