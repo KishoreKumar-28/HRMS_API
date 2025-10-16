@@ -29,9 +29,9 @@ namespace HRMS_Application.Services.AssignShiftUser
 
         #region Add Assign Shift
         public async Task<ShiftAssignmentResultDto> AddAssignShift(
-    AssignShiftDto dto,
-    int createdByUserId,
-    CancellationToken cancellationToken = default)
+       AssignShiftDto dto,
+       int createdByUserId,
+       CancellationToken cancellationToken = default)
         {
             if (dto == null) throw new ArgumentNullException(nameof(dto));
             if (dto.UserIds == null || !dto.UserIds.Any()) throw new ArgumentException("UserIds list cannot be empty.");
@@ -43,10 +43,15 @@ namespace HRMS_Application.Services.AssignShiftUser
                                       .Select(offset => dto.FromDate.AddDays(offset))
                                       .ToList();
 
+            var shiftName = await _context.Shifts
+                .Where(s => s.ShiftId == dto.ShiftId)
+                .Select(s => s.ShiftName)
+                .FirstOrDefaultAsync(cancellationToken) ?? "Shift";
+
             foreach (var userId in dto.UserIds)
             {
                 var user = await _context.Users
-                    .Where(u => u.UserId == userId && u.IsActive==true)
+                    .Where(u => u.UserId == userId && u.IsActive == true)
                     .Select(u => new { u.UserId, u.UserName, u.Email })
                     .FirstOrDefaultAsync(cancellationToken);
 
@@ -56,6 +61,8 @@ namespace HRMS_Application.Services.AssignShiftUser
                     result.SkippedDetails.Add($"User {userId} not found or inactive.");
                     continue;
                 }
+
+                var assignedDates = new List<DateOnly>();
 
                 foreach (var shiftDate in dateRange)
                 {
@@ -81,7 +88,6 @@ namespace HRMS_Application.Services.AssignShiftUser
 
                     await _repo.AddAssignShift(newShift, cancellationToken);
 
-                    // Audit log
                     var audit = new AuditLog
                     {
                         TableName = "AssignShift",
@@ -99,22 +105,24 @@ namespace HRMS_Application.Services.AssignShiftUser
                     await _repo.UpdateAssignShift(newShift, cancellationToken);
 
                     result.AssignedCount++;
+                    assignedDates.Add(shiftDate);
+                }
 
+                if (assignedDates.Any())
+                {
                     var emailBody = EmailTemplates.BuildShiftAssignmentEmail(
                         userName: user.UserName,
-                        shiftName: (await _context.Shifts
-                                    .Where(s => s.ShiftId == dto.ShiftId)
-                                    .Select(s => s.ShiftName)
-                                    .FirstOrDefaultAsync(cancellationToken)) ?? "Shift",
-                        shiftDate: shiftDate
+                        shiftName: shiftName,
+                        shiftDate: assignedDates
                     );
 
-                    await _emailSender.SendEmailAsync(user.Email, "New Shift Assigned", emailBody, cancellationToken);
+                    await _emailSender.SendEmailAsync(user.Email, "New Shift Assignments", emailBody, cancellationToken);
                 }
             }
 
             return result;
         }
+
 
 
         #endregion
@@ -124,8 +132,8 @@ namespace HRMS_Application.Services.AssignShiftUser
             int? assignShiftId = null,
             string? searchTerm = null,
             int? employeeId = null,
-            DateTime? fromDate = null,
-            DateTime? toDate = null,
+            DateOnly? fromDate = null,
+            DateOnly? toDate = null,
             int pageNumber = 1,
             int pageSize = 10,
             CancellationToken cancellationToken = default)
@@ -148,10 +156,10 @@ namespace HRMS_Application.Services.AssignShiftUser
             }
             if (employeeId.HasValue) query = query.Where(x => x.User.UserId == employeeId.Value);
             if (fromDate.HasValue)
-                query = query.Where(x => x.ShiftDate >= DateOnly.FromDateTime(fromDate.Value));
+                query = query.Where(x => x.ShiftDate >= fromDate.Value);
 
             if (toDate.HasValue)
-                query = query.Where(x => x.ShiftDate <= DateOnly.FromDateTime(toDate.Value));
+                query = query.Where(x => x.ShiftDate <= toDate.Value);
 
 
             var totalCount = await query.CountAsync(cancellationToken);
@@ -324,7 +332,6 @@ namespace HRMS_Application.Services.AssignShiftUser
                     continue;
                 }
 
-                // Validate company and branch
                 if (user.CompanyId != currentCompanyId || user.BranchId != currentBranchId)
                 {
                     conflicts.Add($"Employee '{row.EmployeeCode}' does not belong to your company or branch.");
