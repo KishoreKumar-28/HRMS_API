@@ -29,7 +29,9 @@ public partial class Branch
 
     public virtual ICollection<BranchAddress> BranchAddresses { get; set; } = new List<BranchAddress>();
 
-    public virtual ICollection<CandidateScreening> CandidateScreenings { get; set; } = new List<CandidateScreening>();
+    public virtual ICollection<CandidateScreening> CandidateScreeningBranchId1Navigations { get; set; } = new List<CandidateScreening>();
+
+    public virtual ICollection<CandidateScreening> CandidateScreeningBranches { get; set; } = new List<CandidateScreening>();
 
     public virtual ICollection<CertificateReimbursement> CertificateReimbursements { get; set; } = new List<CertificateReimbursement>();
 

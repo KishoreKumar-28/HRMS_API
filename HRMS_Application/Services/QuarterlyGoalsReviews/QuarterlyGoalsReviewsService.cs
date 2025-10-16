@@ -2,11 +2,13 @@
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.QuarterlyGoalsReview;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository;
 using HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository;
+using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -19,11 +21,14 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
     {
         private readonly IQuarterlyGoalsReviewsRepository _repo;
         private readonly IAuditRepository _audit;
+        private readonly IEmailSender _emailSender;
+        private readonly IConfiguration _config;
 
-        public QuarterlyGoalsReviewsService(IQuarterlyGoalsReviewsRepository repo, IAuditRepository audit)
+        public QuarterlyGoalsReviewsService(IQuarterlyGoalsReviewsRepository repo, IAuditRepository audit, IEmailSender emailSender)
         {
             _repo = repo;
             _audit = audit;
+            _emailSender = emailSender;
         }
 
         // add the Goal and Review for the company
@@ -366,6 +371,40 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 userId,
                 ct);
 
+
+            var employee = await _repo.GetUserWithManagerAsync(dto.UserId, ct);
+            if (employee?.ReportingToNavigation == null) return;
+
+            var manager = employee.ReportingToNavigation;
+
+            string approveUrl = $"{_config["AppSettings:BaseUrl"]}/api/QuarterlyGoalsReviews/{entity.Kraid}/review?action=approve";
+            string rejectUrl = $"{_config["AppSettings:BaseUrl"]}/api/QuarterlyGoalsReviews/{entity.Kraid}/review?action=reject";
+
+            var html = $@"
+    <div style='font-family:Arial,sans-serif;padding:20px;'>
+        <h2 style='color:#0073B7;'>New Goal KRA Submitted</h2>
+        <p><strong>Employee:</strong> {employee.UserName}</p>
+        <p><strong>Designation:</strong> {employee.Designation?.DesignationName}</p>
+        <p><strong>Goal Title:</strong> {entity.KraTitle}</p>
+        <p><strong>Description:</strong> {entity.KpiDescription}</p>
+        <p><strong>Weightage:</strong> {entity.WeightagePercent}%</p>
+
+        <div style='margin-top:20px;'>
+            <a href='{approveUrl}' 
+               style='background:#28a745;color:white;padding:10px 20px;text-decoration:none;border-radius:6px;margin-right:10px;'>Approve</a>
+            <a href='{rejectUrl}' 
+               style='background:#dc3545;color:white;padding:10px 20px;text-decoration:none;border-radius:6px;'>Reject</a>
+        </div>
+
+        <p style='margin-top:25px;font-size:13px;color:#888;'>Sent automatically from Kryptos HRMS</p>
+    </div>";
+
+            await _emailSender.SendEmailAsync(
+                manager.Email,
+                $"KRA Approval Required – {employee.UserName}",
+                html,
+                ct);
+
         }
 
         // hr approve or reject the goals
@@ -390,12 +429,14 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
             Status? newStatus;
             string auditMessage;
+            string decisionText;
 
             if (action.Equals("Approve", StringComparison.OrdinalIgnoreCase))
             {
                 newStatus = await _repo.GetStatusByActionAsync("Completed", ct)
                     ?? throw new InvalidOperationException("Completed status not configured.");
                 auditMessage = "Goal KRA approved (Completed)";
+                decisionText = "approved";
             }
 
             else if (action.Equals("Reject", StringComparison.OrdinalIgnoreCase))
@@ -403,6 +444,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 newStatus = await _repo.GetStatusByActionAsync("Rejected by Manager", ct)
                     ?? throw new InvalidOperationException("Rejected status not configured.");
                 auditMessage = "Goal KRA rejected by Manager";
+                decisionText = "rejected";
             }
 
             else
@@ -425,19 +467,34 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 managerUserId,
                 ct);
 
+            var manager = user.ReportingToNavigation;
+            if (manager == null || string.IsNullOrEmpty(user.Email)) return;
+
+            string subject = $"Your KRA has been {decisionText} by {manager.UserName}";
+            string body = $@"
+    <div style='font-family:Arial,sans-serif;padding:20px;'>
+        <h2 style='color:#0073B7;'>Goal KRA {decisionText.ToUpper()}</h2>
+        <p>Hi <strong>{user.UserName}</strong>,</p>
+        <p>Your submitted KRA titled <strong>{goalKra.KraTitle}</strong> has been <strong>{decisionText}</strong> by your reporting manager, <strong>{manager.UserName}</strong>.</p>
+        <p><strong>Remarks:</strong> {goalKra.Remarks ?? "No additional remarks."}</p>
+        <p style='margin-top:20px;'>Please log in to the HRMS portal to review the details.</p>
+        <p style='margin-top:25px;font-size:13px;color:#888;'>Sent automatically from Kryptos HRMS</p>
+    </div>";
+
+            await _emailSender.SendEmailAsync(
+                user.Email,
+                subject,
+                body,
+                ct);
         }
 
         // list all the users goals kra list to Reporting Manager
 
         public async Task<PagedResult<ManagerGoalKraGetDto>> GetManagerGoalAndKrasAsync(
-    int managerId,
-    int goalId,
-    string? search,
-    int pageNumber,
-    int pageSize,
-    CancellationToken ct = default)
+      int managerId, int goalId, int? kraId, string? search, int pageNumber, int pageSize, CancellationToken ct = default)
         {
-            var (goals, employees, kras, companyName, companyId) = await _repo.GetManagerGoalAndKrasAsync(managerId, goalId, search, pageNumber, pageSize, ct);
+            var (goals, employees, kras, companyName, companyId) =
+                await _repo.GetManagerGoalAndKrasAsync(managerId, goalId, kraId, search, pageNumber, pageSize, ct);
 
             var goal = goals.FirstOrDefault();
             if (goal == null)
@@ -449,21 +506,82 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     PageSize = pageSize
                 };
 
-            // Only employees who actually submitted KRAs
-            var submittedUserIds = kras.Select(k => k.UserId).Distinct().ToList();
-            var filteredEmployees = employees.Where(e => submittedUserIds.Contains(e.UserId)).ToList();
+            // if kraId given, return only that one
+            if (kraId.HasValue && kraId.Value > 0)
+            {
+                var kra = kras.FirstOrDefault();
+                if (kra == null)
+                    return new PagedResult<ManagerGoalKraGetDto> { Items = Enumerable.Empty<ManagerGoalKraGetDto>(), TotalCount = 0 };
 
-            var result = filteredEmployees.Select(emp =>
+                var emp = employees.FirstOrDefault(e => e.UserId == kra.UserId);
+                var dto = new ManagerGoalKraGetDto
+                {
+                    EmployeeId = emp?.UserId ?? 0,
+                    EmployeeName = emp?.UserName ?? "",
+                    Department = emp?.Department?.DepartmentName,
+                    Designation = emp?.Designation?.DesignationName,
+                    CompanyId = companyId,
+                    CompanyName = companyName,
+                    GoalId = goal.GoalId,
+                    GoalTitle = goal.GoalTitle,
+                    QuarterTitle = goal.QidNavigation?.Title,
+                    YearRange = goal.YearRange,
+                    UserStatus = "Submitted",
+                    ApproveStatus = kra.Status?.StatusAction ?? "Pending",
+                    Kras = new List<GoalKraGetDto>
+            {
+                new GoalKraGetDto
+                {
+                    Kraid = kra.Kraid,
+                    GoalId = kra.GoalId,
+                    UserId = kra.UserId,
+                    KraTitle = kra.KraTitle,
+                    WeightagePercent = kra.WeightagePercent,
+                    KpiDescription = kra.KpiDescription,
+                    MeasurementCriteria = kra.MeasurementCriteria,
+                    Remarks = kra.Remarks,
+                    StatusId = kra.StatusId,
+                    StatusName = kra.Status?.StatusAction,
+                    StartDate = kra.StartDate,
+                    EndDate = kra.EndDate,
+                    CreatedAt = kra.CreatedAt,
+                    EditedAt = kra.EditedAt,
+                    CreatedByUserName = kra.CreatedByNavigation?.UserName,
+                    EditedByUserName = kra.EditedByNavigation?.UserName
+                }
+            }
+                };
+
+                return new PagedResult<ManagerGoalKraGetDto>
+                {
+                    Items = new[] { dto },
+                    TotalCount = 1,
+                    PageNo = 1,
+                    PageSize = 1
+                };
+            }
+
+            // list mode (goalId only)
+            var result = employees.Select(emp =>
             {
                 var empKras = kras.Where(k => k.UserId == emp.UserId).ToList();
+                string userStatus;
+                string approveStatus;
 
-                string status;
-                if (empKras.All(k => k.Status.StatusAction == "Completed"))
-                    status = "Completed";
-                else if (empKras.Any(k => k.Status.StatusAction == "Rejected by Manager"))
-                    status = "Rejected";
+                if (empKras.Any())
+                {
+                    userStatus = "Submitted";
+                    approveStatus = empKras.All(k => k.Status?.StatusAction == "Completed")
+                        ? "Approved"
+                        : empKras.Any(k => k.Status?.StatusAction == "Rejected by Manager")
+                            ? "Rejected"
+                            : "Pending with Manager";
+                }
                 else
-                    status = "Pending";
+                {
+                    userStatus = "Pending with User";
+                    approveStatus = "Not yet submitted";
+                }
 
                 return new ManagerGoalKraGetDto
                 {
@@ -472,12 +590,13 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     Department = emp.Department?.DepartmentName,
                     Designation = emp.Designation?.DesignationName,
                     CompanyId = companyId,
+                    CompanyName = companyName,
                     GoalId = goal.GoalId,
                     GoalTitle = goal.GoalTitle,
                     QuarterTitle = goal.QidNavigation?.Title,
                     YearRange = goal.YearRange,
-                    CompanyName = companyName,
-                    StatusText = status,
+                    UserStatus = userStatus,
+                    ApproveStatus = approveStatus,
                     Kras = empKras.Select(k => new GoalKraGetDto
                     {
                         Kraid = k.Kraid,
@@ -508,7 +627,6 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 PageSize = pageSize
             };
         }
-
 
 
     }

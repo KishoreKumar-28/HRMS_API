@@ -70,6 +70,10 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
         Task<bool> ExcludeUserEmailExistsAsync(string email, int? excludeUserId = null, CancellationToken ct = default);
         Task<bool> ExistsUserNameAsync(string userName, CancellationToken ct = default);
         Task<bool> ExcludeUserUserNameAsync(string userName, int? excludeUserId = null, CancellationToken ct = default);
+        Task<bool> ExcludeUserPersonalEmailAsync(string personalEmail, int? excludeUserId = null, CancellationToken ct = default);
+        Task<bool> ExistsUserPersonalEmailAsync(string personalEmail, CancellationToken ct = default);
+        Task<List<Role>> GetSuperAdminRolesAsync(Guid companyId, CancellationToken ct = default);
+        Task<List<Role>> GetRolesAsync(Guid companyId, CancellationToken ct = default);
     }
     
 }
