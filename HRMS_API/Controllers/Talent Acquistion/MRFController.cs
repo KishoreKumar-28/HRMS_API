@@ -28,16 +28,27 @@ namespace HRMS_API.Controllers.MRF
             _user = user;
             _options = options.Value;
         }
+
         [HttpGet("list")]
-        public async Task<IActionResult> GetMrfMasters(
-       CancellationToken ct, int? mrfId = null, bool? isActive = null, int pageNo = 1, int pageSize = 10)
+        public async Task<IActionResult> GetMrfStatusSummary(
+     CancellationToken ct,
+     int? mrfId = null,
+     bool? isActive = null,
+     int pageNo = 1,
+     int pageSize = 10,
+     string? searchText = null) 
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            var result = await _service.GetMrfMastersAsync(mrfId, isActive, pageNo, pageSize, ct);
+            var result = await _service.GetMrfStatusSummaryAsync(
+                mrfId, isActive, pageNo, pageSize, loggedInUserId, searchText, ct);
+
             return Ok(result);
         }
+
+
+
         [HttpPost("create")]
         public async Task<IActionResult> Create([FromBody] MrfMasterInDto dto, CancellationToken ct)
         {
@@ -66,7 +77,7 @@ namespace HRMS_API.Controllers.MRF
             return result ? Ok("MRF deleted successfully.") : StatusCode(500, "Failed to delete MRF.");
         }
         [HttpPost("status/update")]
-        public async Task<IActionResult> UpdateMrfStatus([FromQuery] int mrfId, [FromQuery] int statusId, CancellationToken ct)
+        public async Task<IActionResult> UpdateMrfStatus([FromBody] UpdateMrfStatusDto dto, CancellationToken ct)
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid or missing User ID in token.");
@@ -74,10 +85,11 @@ namespace HRMS_API.Controllers.MRF
             if (!await _user.HasPermissionAsync(loggedInUserId, _options.MRFPermissions.MRFManage, ct))
                 throw new SecurityException("You do not have permission.");
 
-            await _service.UpdateMrfStatusAsync(mrfId, statusId, loggedInUserId, ct);
+            await _service.UpdateMrfStatusAsync(dto, loggedInUserId, ct);
 
-            return Ok(new { Message = $"MRF {mrfId} updated with status {statusId} successfully." });
+            return Ok(new { Message = $"MRF {dto.MrfId} updated with status {dto.StatusId} successfully." });
         }
+
         //[HttpGet("approved/hrmanager")]
         //public async Task<IActionResult> GetApprovedByHrvpAndCeo(
         // [FromQuery] int? mrfId,
@@ -145,11 +157,12 @@ namespace HRMS_API.Controllers.MRF
 
         [HttpGet("approved-mrf")]
         public async Task<IActionResult> GetApprovedMrf(
-     [FromQuery] int? mrfId,
-     [FromQuery] int? statusId,
-     [FromQuery] int pageNo = 1,
-     [FromQuery] int pageSize = 10,
-     CancellationToken ct = default)
+      [FromQuery] int? mrfId,
+      [FromQuery] int? statusId,
+      [FromQuery] int pageNo = 1,
+      [FromQuery] int pageSize = 10,
+      [FromQuery] string? searchText = null, // <-- new
+      CancellationToken ct = default)
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid or missing User ID in token.");
@@ -157,7 +170,6 @@ namespace HRMS_API.Controllers.MRF
             if (_user.CompanyId() == Guid.Empty)
                 return Unauthorized("Invalid or missing Company ID in token.");
 
-            // Get role from token claims
             var roleClaim = User.FindFirst("role")?.Value ??
                             User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
 
@@ -176,6 +188,7 @@ namespace HRMS_API.Controllers.MRF
                     (short?)_user.BranchId(),
                     mrfId,
                     statusId,
+                    searchText, // <-- pass searchText
                     pageNo,
                     pageSize,
                     ct);
@@ -190,6 +203,7 @@ namespace HRMS_API.Controllers.MRF
                     (short?)_user.BranchId(),
                     mrfId,
                     statusId,
+                    searchText, // <-- pass searchText
                     pageNo,
                     pageSize,
                     ct);
@@ -204,6 +218,7 @@ namespace HRMS_API.Controllers.MRF
 
             return Ok(result);
         }
+
 
 
     }

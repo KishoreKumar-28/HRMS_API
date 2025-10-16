@@ -2092,6 +2092,69 @@ namespace HRMS_Application.Services.Masters
             AppLogger.Info($"[Service] Team soft deleted successfully. Id={team.TeamId}, AuditId={auditId}, SuperAdmin={isSuperAdmin}");
             return true;
         }
+        public async Task<PagedResult<ShiftDto>> GetShiftsAsync(
+    Guid companyId,
+    int? shiftId = null,
+    string? Name = null,
+    string? sortOrder = "asc",
+    int? pageNo = null,
+    int? pageSize = null,
+    CancellationToken ct = default)
+        {
+            AppLogger.Info($"[Service] Fetching active Shifts. CompanyId={companyId}, ShiftId={shiftId}, ShiftName='{Name}', SortOrder={sortOrder}, PageNo={pageNo}, PageSize={pageSize}");
+
+            var shifts = await _masterRepository.GetShiftsAsync(shiftId, Name, companyId, sortOrder, ct);
+
+            // Map to DTO
+            var shiftDtos = shifts.Select(s => new ShiftDto
+            {
+                ShiftId = s.ShiftId,
+                ShiftCode = s.ShiftCode,
+                ShiftName = s.ShiftName,
+                ShiftTypeId = s.ShiftTypeId,
+                ShiftTypeName = s.ShiftType?.ShiftTypeName,
+                StartTime = s.StartTime,
+                EndTime = s.EndTime,
+                CrossMidnight = s.CrossMidnight,
+                BreakMinutes = s.BreakMinutes,
+                GraceInMinutes = s.GraceInMinutes,
+                GraceOutMinutes = s.GraceOutMinutes,
+                MinHours = s.MinHours,
+                MaxHours = s.MaxHours,
+                IsActive = s.IsActive,
+                CreatedBy = s.CreatedBy,
+                CreatedByName = s.CreatedByNavigation?.UserName,
+                EditedBy = s.EditedBy,
+                EditedByName = s.EditedByNavigation?.UserName,
+                CreatedAt = s.CreatedAt,
+                EditedAt = s.EditedAt,
+                ReasonId = s.ReasonId
+            });
+
+            int totalCount = shiftDtos.Count();
+
+            if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
+            {
+                var pagedItems = shiftDtos.Skip((pageNo.Value - 1) * pageSize.Value)
+                                          .Take(pageSize.Value);
+
+                return new PagedResult<ShiftDto>
+                {
+                    Items = pagedItems,
+                    TotalCount = totalCount,
+                    PageNo = pageNo.Value,
+                    PageSize = pageSize.Value
+                };
+            }
+
+            return new PagedResult<ShiftDto>
+            {
+                Items = shiftDtos,
+                TotalCount = totalCount,
+                PageNo = 0,
+                PageSize = 0
+            };
+        }
 
 
         public async Task<PagedResult<ShiftDto>> GetShiftsAsync(
