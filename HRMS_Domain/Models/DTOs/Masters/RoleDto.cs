@@ -11,6 +11,7 @@ namespace HRMS_Domain.Models.DTOs.Masters
         public short RoleId { get; set; }
         public string RoleName { get; set; } = null!;
         public bool IsActive { get; set; }
+        public bool? IsSuperAdmin { get; set; }
         public int CreatedBy { get; set; }
         public int? EditedBy { get; set; }
         public DateTime CreatedAt { get; set; }

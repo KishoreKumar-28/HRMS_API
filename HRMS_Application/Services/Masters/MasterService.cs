@@ -54,6 +54,7 @@ namespace HRMS_Application.Services.Masters
             {
                 RoleId = r.RoleId,
                 RoleName = r.RoleName,
+                IsSuperAdmin=r.IsSuperAdmin,
                 IsActive = r.IsActive,
                 CreatedBy = r.CreatedBy,
                 EditedBy = r.EditedBy,
@@ -158,8 +159,7 @@ namespace HRMS_Application.Services.Masters
             roleName = roleName.Trim();
             AppLogger.Info($"[Service] Updating Role Id={id}, NewName='{roleName}', CompanyId={companyId}, UserId={userId}, SuperAdmin={isSuperAdminUser}");
 
-            if (!Regex.IsMatch(roleName, @"^[A-Za-z\\s]+$"))
-                throw new ValidationException("Role name can only contain letters and spaces.");
+            
 
             // Fetch role
             var role = await _masterRepository.GetRoleByIdAsync(id, ct);
