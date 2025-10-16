@@ -364,29 +364,30 @@ namespace HRMS_API.Controllers.UserManagement
 
             if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct))
             {
-                return await GetReportingToUsersListAsync(companyId, branchId, departmentId, ct);
+                return await GetReportingToUsersListAsync(loggedUserId, companyId, branchId, departmentId, ct);
             }
             else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ManageHr, ct))
             {
                 if (companyId != loggedCompanyId)
                     throw new ForbiddenException("You can only view users within your own company.");
 
-                return await GetReportingToUsersListAsync(companyId, branchId, departmentId, ct);
+                return await GetReportingToUsersListAsync(loggedUserId, companyId, branchId, departmentId, ct);
             }
             else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ViewOwn, ct))
             {
                 if (companyId != loggedCompanyId)
                     throw new ForbiddenException("You can only view users within your own company.");
 
-                return await GetReportingToUsersListAsync(companyId, branchId, departmentId, ct);
+                return await GetReportingToUsersListAsync(loggedUserId,companyId, branchId, departmentId, ct);
             }
 
             throw new ForbiddenException("You do not have permission to view users.");
         }
 
-        private async Task<IActionResult> GetReportingToUsersListAsync(Guid companyId,int? branchId,int? departmentId, CancellationToken ct)
+        private async Task<IActionResult> GetReportingToUsersListAsync(int loggedUserId,Guid companyId,int? branchId,int? departmentId, CancellationToken ct)
         {
             var result = await _userManagementService.GetReportListAsync(companyId, branchId, departmentId, ct);
+            var filteredResult = result.Where(u => u.UserId != loggedUserId).ToList();
             return Ok(result);
         }
 

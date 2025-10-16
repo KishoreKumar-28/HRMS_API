@@ -1,6 +1,6 @@
-﻿using System;
+﻿
+using System;
 using System.Collections.Generic;
-
 namespace HRMS_Domain.Models.Entity;
 
 public partial class User
@@ -60,6 +60,10 @@ public partial class User
     public string? ProfileImage { get; set; }
 
     public string Gender { get; set; } = null!;
+
+    public string? PersonalEmail { get; set; }
+
+    public bool? FirstLogin { get; set; }
 
     public virtual ICollection<AchievementType> AchievementTypeCreatedByNavigations { get; set; } = new List<AchievementType>();
 

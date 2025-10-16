@@ -43,6 +43,10 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public string? ProfileImage { get; set; }
 
         public string? Gender { get; set; }
+        public string? PersonalEmail { get; set; }
+        public bool? FirstLogin { get; set; }
+        public int? ReportingTo { get; set; }
+     
     }
 
     public class UserDto
@@ -113,6 +117,8 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int? EmpTypeId { get; set; }
         public string? EmpTypeName { get; set; } = null!;
         public string? Gender { get; set; }
+        public string? PersonalEmail { get; set; }
+        public bool? FirstLogin { get; set; }
     }
 
     public class UserInDto
@@ -121,11 +127,12 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public string UserName { get; set; }
 
-        public string Email { get; set; } 
+        public string Email { get; set; }
+        public string PersonalEmail { get; set; }
 
-        public string Password { get; set; } 
+        // public string Password { get; set; } 
 
-        public string EmployeeCode { get; set; }
+        // public string EmployeeCode { get; set; }
 
         public Guid CompanyId { get; set; }
         public short RoleId { get; set; }
@@ -161,6 +168,8 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public DateOnly? JoiningDate { get; set; } = null;
         public int? EmpTypeId { get; set; }
         public string? Gender { get; set; }
+       
+        
     }
 
     public class UserUpdateInDto
@@ -171,9 +180,9 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public string Email { get; set; }
 
-        public string? Password { get; set; }
+        //public string? Password { get; set; }
 
-        public string EmployeeCode { get; set; }
+        //public string EmployeeCode { get; set; }
 
         public Guid CompanyId { get; set; }
         public short RoleId { get; set; }
@@ -209,6 +218,8 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public DateOnly? JoiningDate { get; set; } = null;
         public int? EmpTypeId { get; set; }
         public string? Gender { get; set; }
+        public string? PersonalEmail { get; set; }
+        
     }
     public partial class PersonalDatumInDto
     {
