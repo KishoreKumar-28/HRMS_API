@@ -27,6 +27,8 @@ public partial class MrfstatusHistory
 
     public int? Mrfid { get; set; }
 
+    public string? Reason { get; set; }
+
     public virtual User? ApprovedByNavigation { get; set; }
 
     public virtual User CreatedByNavigation { get; set; } = null!;

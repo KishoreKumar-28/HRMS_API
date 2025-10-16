@@ -47,6 +47,8 @@ public partial class LeavePolicy
 
     public bool AllowFutureDate { get; set; }
 
+    public bool IsSandwichCheck { get; set; }
+
     public virtual AuditLog? Audit { get; set; }
 
     public virtual EmployeeType EmpType { get; set; } = null!;
