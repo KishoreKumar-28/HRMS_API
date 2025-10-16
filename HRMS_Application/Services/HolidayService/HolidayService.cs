@@ -26,7 +26,7 @@ namespace HRMS_Application.Services.HolidayService
             Guard.NotNull(dto, nameof(dto));
             Guard.Positive(userId, nameof(userId));
 
-            var existing = await _repo.GetByCompanyAsync(dto.CompayId, dto.BranchId, dto.Date, ct);
+            var existing = await _repo.GetByCompanyAsync(dto.CompanyId, dto.BranchId, dto.Date, ct);
             if (existing.Any())
                 throw new InvalidOperationException($"Holiday already exists on {dto.Date:dd-MMM-yyyy}");
 
@@ -36,7 +36,7 @@ namespace HRMS_Application.Services.HolidayService
                 HolidayType = dto.HolidayType,
                 HolidayName = dto.HolidayName,
                 Date = dto.Date,
-                CompanyId = dto.CompayId,
+                CompanyId = dto.CompanyId,
                 BranchId = dto.BranchId,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow,
@@ -74,7 +74,7 @@ namespace HRMS_Application.Services.HolidayService
             holiday.HolidayType = dto.HolidayType;
             holiday.HolidayName = dto.HolidayName;
             holiday.Date = dto.Date;
-            holiday.CompanyId = dto.CompayId;
+            holiday.CompanyId = dto.CompanyId;
             holiday.BranchId = dto.BranchId;
             holiday.EditedBy = userId;
             holiday.EditedAt = DateTime.UtcNow;
@@ -211,6 +211,6 @@ namespace HRMS_Application.Services.HolidayService
 
             return holidayDtos;
         }
-
+        
     }
 }

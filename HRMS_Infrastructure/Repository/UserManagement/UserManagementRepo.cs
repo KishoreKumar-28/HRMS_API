@@ -136,6 +136,16 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                     u.Email == email, 
                     ct);
         }
+        public async Task<bool> ExistsUserPersonalEmailAsync(
+   string personalEmail,
+   CancellationToken ct = default)
+        {
+
+            return await _hRMSDbContext.Users
+                .AnyAsync(u =>
+                    u.PersonalEmail == personalEmail,
+                    ct);
+        }
         public async Task<bool> ExistsUserEmployeeCodeAsync(
     string EmployeeCode,
     CancellationToken ct = default)
@@ -186,6 +196,21 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             if (excludeUserId is int id)
                 query = query.Where(u => u.UserId != id);
 
+            return await query.AnyAsync(ct);
+        }
+
+        public async Task<bool> ExcludeUserPersonalEmailAsync(
+  string personalEmail,
+      int? excludeUserId = null,
+  CancellationToken ct = default)
+        {
+
+            var query = _hRMSDbContext.Users.AsNoTracking()
+                .Where(u =>
+                    u.PersonalEmail == personalEmail
+                    );
+            if (excludeUserId is int id)
+                query = query.Where(u => u.UserId != id);
             return await query.AnyAsync(ct);
         }
 
@@ -412,6 +437,21 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                     u.Department != null ? u.Department.DepartmentName : null,
                     u.Department != null ? u.Department.DepartmentId : (short)0
                 ))
+                .ToListAsync(ct);
+        }
+
+        public async Task<List<Role>> GetSuperAdminRolesAsync(Guid companyId, CancellationToken ct = default)
+        {
+            return await _hRMSDbContext.Roles
+                .AsNoTracking()
+                .Where(r => r.CompanyId == companyId && r.IsActive == true && r.RoleName=="Super Admin")
+                .ToListAsync(ct);
+        }
+        public async Task<List<Role>> GetRolesAsync(Guid companyId, CancellationToken ct = default)
+        {
+            return await _hRMSDbContext.Roles
+                .AsNoTracking()
+                .Where(r => r.CompanyId == companyId && r.IsActive == true)
                 .ToListAsync(ct);
         }
 

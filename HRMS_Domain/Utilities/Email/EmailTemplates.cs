@@ -249,7 +249,9 @@ namespace HRMS_Domain.Utilities.Email
     </body>
     </html>";
         }
-        public static string BuildShiftAssignmentEmail(string userName, string shiftName, DateOnly shiftDate)
+        
+
+        public static string BuildShiftAssignmentEmail(string userName, string shiftName, List<DateOnly> shiftDate)
         {
             return $@"
 <!DOCTYPE html>
@@ -298,6 +300,88 @@ namespace HRMS_Domain.Utilities.Email
     <p>Please contact your manager if you have any questions regarding this shift.</p>
     <div class='footer'>
       &copy; {DateTime.UtcNow.Year} HRMS. All rights reserved.
+    </div>
+  </div>
+</body>
+</html>";
+        }
+        public static string BuildUserCreationEmail(string userName, string employeeCode, string email, string tempPassword, string loginUrl)
+        {
+            return $@"
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset='UTF-8'>
+  <style>
+    body {{
+      font-family: Arial, sans-serif;
+      background-color: #f4f6f8;
+      margin: 0;
+      padding: 0;
+    }}
+    .container {{
+      max-width: 600px;
+      margin: 20px auto;
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 30px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }}
+    h2 {{
+      color: #003459;
+    }}
+    .btn {{
+      display: inline-block;
+      margin: 20px 0;
+      padding: 12px 24px;
+      background-color: #ff7f38;
+      color: #ffffff !important;
+      text-decoration: none;
+      border-radius: 5px;
+      font-weight: bold;
+    }}
+    p {{
+      color: #333333;
+      line-height: 1.6;
+    }}
+    .info-box {{
+      background-color: #f4f6f8;
+      border-left: 4px solid #ff7f38;
+      padding: 15px;
+      margin: 20px 0;
+      border-radius: 5px;
+    }}
+    .info-box p {{
+      margin: 5px 0;
+      color: #333;
+      font-size: 15px;
+    }}
+    .footer {{
+      margin-top: 30px;
+      font-size: 12px;
+      color: #888888;
+      text-align: center;
+    }}
+  </style>
+</head>
+<body>
+  <div class='container'>
+    <h2>Welcome to Kryptos HRMS!</h2>
+    <p>Hello <strong>{userName}</strong>,</p>
+    <p>Your HRMS account has been successfully created. Please find your login credentials below:</p>
+
+    <div class='info-box'>
+      <p><strong>Employee Code:</strong> {employeeCode}</p>
+      <p><strong>Email:</strong> {email}</p>
+      <p><strong>Temporary Password:</strong> {tempPassword}</p>
+    </div>
+
+    <p>Click the button below to log in and start using the HRMS portal. For security reasons, please change your password after your first login.</p>
+
+    <p><a href='{loginUrl}' class='btn'>Login to HRMS</a></p>
+
+    <div class='footer'>
+      &copy; {DateTime.UtcNow.Year} Kryptos HRMS. All rights reserved.
     </div>
   </div>
 </body>

@@ -625,23 +625,24 @@ namespace HRMS_Application.Services.Attendance
             return list;
         }
         #endregion
+
         #region Late/Early Report
-        public async Task<List<LateEarlyReportDto>> GetLateEarlyReportAsync(
+        public async Task<PagedResult<LateEarlyReportDto>> GetLateEarlyReportAsync(
             DateOnly from,
             DateOnly to,
             CurrentUserAccessor me,
-            CancellationToken ct)
+            CancellationToken ct,
+            int page,
+            int pageSize)
         {
             var qry = await _repo.QueryDailyAttendanceAsync(ct);
-
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
-            var effectiveTo = to >= today ? today.AddDays(-1) : to;
 
             qry = qry.Where(a =>
                 a.User.CompanyId == me.CompanyId() &&
                 a.User.BranchId == me.BranchId() &&
+                a.IsActive &&
                 a.AttendanceDate >= from &&
-                a.AttendanceDate <= effectiveTo);
+                a.AttendanceDate <= to);
 
             var list = await qry
                 .Include(a => a.User)
@@ -649,6 +650,9 @@ namespace HRMS_Application.Services.Attendance
                         .ThenInclude(s => s.Shift)
                 .Include(a => a.AttendanceStatus)
                 .ToListAsync(ct);
+
+            if (list.Count == 0)
+                return new PagedResult<LateEarlyReportDto>(page, pageSize, 0, new List<LateEarlyReportDto>());
 
             var report = new List<LateEarlyReportDto>();
 
@@ -663,11 +667,11 @@ namespace HRMS_Application.Services.Attendance
                 if (shift == null)
                     continue;
 
-                int graceIn = Convert.ToInt32(shift.GraceInMinutes);
-                int graceOut = Convert.ToInt32(shift.GraceOutMinutes);
+                var shiftStart = TimeOnly.FromTimeSpan(TimeSpan.FromHours(Convert.ToDouble(shift.StartTime)));
+                var shiftEnd = TimeOnly.FromTimeSpan(TimeSpan.FromHours(Convert.ToDouble(shift.EndTime)));
 
-                var shiftStart = TimeOnly.FromTimeSpan(TimeSpan.FromHours((double)shift.StartTime));
-                var shiftEnd = TimeOnly.FromTimeSpan(TimeSpan.FromHours((double)shift.EndTime));
+                var graceIn = Convert.ToInt32(shift.GraceInMinutes);
+                var graceOut = Convert.ToInt32(shift.GraceOutMinutes);
 
                 var allowedLateTime = shiftStart.AddMinutes(graceIn);
                 var allowedEarlyTime = shiftEnd.AddMinutes(-graceOut);
@@ -683,14 +687,14 @@ namespace HRMS_Application.Services.Attendance
 
                 if (isLate)
                 {
-                    var diff = checkIn - allowedLateTime;
-                    lateBy = $"{diff.Hours:D2}:{diff.Minutes:D2}";
+                    var diff = checkIn.ToTimeSpan() - allowedLateTime.ToTimeSpan();
+                    lateBy = $"{(int)diff.TotalHours:D2}:{diff.Minutes:D2}";
                 }
 
                 if (isEarly)
                 {
-                    var diff = allowedEarlyTime - checkOut;
-                    leftEarlyBy = $"{diff.Hours:D2}:{diff.Minutes:D2}";
+                    var diff = allowedEarlyTime.ToTimeSpan() - checkOut.ToTimeSpan();
+                    leftEarlyBy = $"{(int)diff.TotalHours:D2}:{diff.Minutes:D2}";
                 }
 
                 if (isLate || isEarly)
@@ -712,11 +716,21 @@ namespace HRMS_Application.Services.Attendance
                 }
             }
 
-            return report
-                .Where(x => x.AttendanceDate <= effectiveTo)
-                .OrderBy(x => x.AttendanceDate)
-                .ThenBy(x => x.EmployeeCode)
+            var ordered = report
+                .OrderBy(r => r.AttendanceDate)
+                .ThenBy(r => r.EmployeeCode)
                 .ToList();
+
+            int total = ordered.Count;
+            page = page <= 0 ? 1 : page;
+            pageSize = pageSize <= 0 ? 25 : pageSize;
+
+            var paged = ordered
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToList();
+
+            return new PagedResult<LateEarlyReportDto>(page, pageSize, total, paged);
         }
         #endregion
         #region Shared Helpers

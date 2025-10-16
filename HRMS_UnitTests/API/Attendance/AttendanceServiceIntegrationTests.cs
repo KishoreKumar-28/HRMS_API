@@ -145,9 +145,9 @@ namespace HRMS_UnitTests.API.Attendance
             await LogResult("AttendanceCalendar", true, new { calendar.Days.Count });
 
             // ---------- STEP 4: Late/Early Report ----------
-            var report = await _attendanceService.GetLateEarlyReportAsync(from, to, _me, ct);
+            var report = await _attendanceService.GetLateEarlyReportAsync(from, to, _me, ct,1,10);
             report.Should().NotBeNull();
-            await LogResult("LateEarlyReport", true, new { Count = report.Count });
+            await LogResult("LateEarlyReport", true, new { Count = report.TotalCount });
         }
     }
 }

@@ -19,7 +19,8 @@ namespace HRMS_Infrastructure.Repositories.Reimbursement
         }
 
         public async Task<MobileBillReimbursement?> GetByIdAsync(int id, CancellationToken cancellationToken = default) =>
-            await _context.MobileBillReimbursements.FirstOrDefaultAsync(x => x.MobileBillReimbursementId == id, cancellationToken);
+            await _context.MobileBillReimbursements
+                .FirstOrDefaultAsync(x => x.MobileBillReimbursementId == id, cancellationToken);
 
         public async Task<(IEnumerable<MobileBillReimbursement> Items, int TotalCount)> GetAllAsync(
             Guid companyId,
@@ -40,7 +41,7 @@ namespace HRMS_Infrastructure.Repositories.Reimbursement
             var totalCount = await query.CountAsync(cancellationToken);
 
             var items = await query
-                .OrderByDescending(x => x.BillDate)  // Example ordering
+                .OrderByDescending(x => x.BillDate)
                 .Skip((pageNumber - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync(cancellationToken);
@@ -73,23 +74,30 @@ namespace HRMS_Infrastructure.Repositories.Reimbursement
 
         public async Task<int> GetStatusIdByNameAsync(string statusAction, CancellationToken cancellationToken = default)
         {
-            var status = await _context.Statuses.FirstOrDefaultAsync(s => s.StatusAction == statusAction && s.IsActive, cancellationToken);
+            var status = await _context.Statuses
+                .FirstOrDefaultAsync(s => s.StatusAction == statusAction && s.IsActive, cancellationToken);
+
             if (status == null) throw new KeyNotFoundException($"Status '{statusAction}' not found.");
             return status.StatusId;
         }
 
         public async Task<string> GetStatusNameByIdAsync(int statusId, CancellationToken cancellationToken = default)
         {
-            var status = await _context.Statuses.FirstOrDefaultAsync(s => s.StatusId == statusId && s.IsActive, cancellationToken);
+            var status = await _context.Statuses
+                .FirstOrDefaultAsync(s => s.StatusId == statusId && s.IsActive, cancellationToken);
+
             if (status == null) throw new KeyNotFoundException($"Status with ID '{statusId}' not found.");
             return status.StatusAction;
         }
 
         public async Task<List<MobileBillReimbursement>> GetPendingByStatusAsync(int statusId, CancellationToken cancellationToken = default) =>
-            await _context.MobileBillReimbursements.Where(r => r.StatusId == statusId).ToListAsync(cancellationToken);
+            await _context.MobileBillReimbursements
+                .Where(r => r.StatusId == statusId)
+                .ToListAsync(cancellationToken);
 
         public async Task<User?> GetUserByIdAsync(int userId, CancellationToken cancellationToken = default) =>
-            await _context.Users.FirstOrDefaultAsync(u => u.UserId == userId, cancellationToken);
+            await _context.Users
+                .FirstOrDefaultAsync(u => u.UserId == userId, cancellationToken);
 
         public async Task<User?> GetUserByRoleAsync(string roleName, CancellationToken cancellationToken = default)
         {
@@ -97,10 +105,24 @@ namespace HRMS_Infrastructure.Repositories.Reimbursement
                 .Include(u => u.Role)
                 .FirstOrDefaultAsync(u => u.Role != null && u.Role.RoleName == roleName && u.IsActive == true, cancellationToken);
         }
+
         public IQueryable<MobileBillReimbursement> Query()
         {
             return _context.MobileBillReimbursements.AsQueryable();
         }
 
+        public async Task<int> GetCreatorReportingToAsync(int reimbursementId, CancellationToken cancellationToken = default)
+        {
+            var reimbursement = await _context.MobileBillReimbursements
+                .FirstOrDefaultAsync(r => r.MobileBillReimbursementId == reimbursementId, cancellationToken);
+
+            if (reimbursement == null)
+                return 0; 
+
+            var creator = await _context.Users
+                .FirstOrDefaultAsync(u => u.UserId == reimbursement.UserId, cancellationToken);
+
+            return creator?.ReportingTo ?? 0; 
+        }
     }
 }

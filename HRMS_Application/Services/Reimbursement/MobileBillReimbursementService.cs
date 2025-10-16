@@ -1,12 +1,15 @@
 ﻿using HRMS_Application.Interfaces.Reimbursement;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Reimbursement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Infrastructure.Interfaces.Reimbursement;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using SendGrid.Helpers.Mail;
 using System.Linq;
 using System.Security;
 
@@ -18,13 +21,16 @@ namespace HRMS_Application.Services.Reimbursement
         private readonly IEmailSender _emailSender;
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _permissions;
+        private readonly HRMSDbContext _context;
 
-        public MobileBillReimbursementService(IMobileBillReimbursementRepository repository, IOptions<PermissionSettings> permissionSettings ,IEmailSender emailSender, CurrentUserAccessor user)
+
+        public MobileBillReimbursementService(IMobileBillReimbursementRepository repository, IOptions<PermissionSettings> permissionSettings ,IEmailSender emailSender, CurrentUserAccessor user, HRMSDbContext context)
         {
             _repository = repository ?? throw new ArgumentNullException(nameof(repository));
             _emailSender = emailSender ?? throw new ArgumentNullException(nameof(emailSender));
             _user = user;
             _permissions = permissionSettings.Value;
+            _context = context;
         }
 
         public async Task<int> CreateAsync(MobileBillReimbursementDto dto, int userId, Guid companyId, short branchId, CancellationToken cancellationToken = default)
@@ -129,48 +135,72 @@ namespace HRMS_Application.Services.Reimbursement
         }
 
         public async Task<(IEnumerable<MobileBillReimbursementDto> Items, int TotalCount)> GetAllAsync(
-      Guid companyId,
-      string? searchBillNo = null,
-      int pageNumber = 1,
-      int pageSize = 10,
-      CancellationToken cancellationToken = default)
+    Guid companyId,
+    string? searchBillNo = null,
+    int pageNumber = 1,
+    int pageSize = 10,
+    CancellationToken cancellationToken = default)
         {
             var userId = _user.UserIdInt();
 
+            // --- Permissions ---
             var hasManagerPermission = await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsManager, cancellationToken);
             var hasHRPermission = await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsHR, cancellationToken);
             var hasFinancePermission = await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsFinance, cancellationToken);
 
+            // --- Get status IDs dynamically ---
             var statusDeptHeadId = await _repository.GetStatusIdByNameAsync("Pending Dept Head", cancellationToken);
             var statusHRId = await _repository.GetStatusIdByNameAsync("Pending HR", cancellationToken);
             var statusFinanceId = await _repository.GetStatusIdByNameAsync("Pending Finance", cancellationToken);
             var statusApprovedId = await _repository.GetStatusIdByNameAsync("Approved", cancellationToken);
 
+            // --- Base Query ---
             var query = _repository.Query().Where(e => e.CompanyId == companyId);
 
+            // --- Optional Search ---
             if (!string.IsNullOrWhiteSpace(searchBillNo))
             {
                 var term = searchBillNo.ToLower();
                 query = query.Where(e => e.BillNo.ToLower().Contains(term));
             }
 
+            // --- Determine which records to show ---
             if (hasManagerPermission)
             {
-                query = query.Where(x => x.StatusId == statusDeptHeadId);
+                // ✅ Get users reporting to this manager
+                var reportingUsers = await _context.Users
+                    .Where(u => u.ReportingTo == userId)
+                    .Select(u => u.UserId)
+                    .ToListAsync(cancellationToken);
+
+                if (reportingUsers.Any())
+                {
+                    // Show reimbursements submitted by direct reports and pending for Dept Head approval
+                    query = query.Where(x => reportingUsers.Contains(x.UserId) && x.StatusId == statusDeptHeadId);
+                }
+                else
+                {
+                    // Fallback — no direct reports, show none
+                    query = query.Where(x => false);
+                }
             }
             else if (hasHRPermission)
             {
+                // ✅ HR sees reimbursements pending HR approval
                 query = query.Where(x => x.StatusId == statusHRId);
             }
             else if (hasFinancePermission)
             {
+                // ✅ Finance sees reimbursements pending finance approval
                 query = query.Where(x => x.StatusId == statusFinanceId);
             }
             else
             {
+                // ✅ Normal user sees only their own reimbursements
                 query = query.Where(x => x.UserId == userId);
             }
 
+            // --- Pagination & Count ---
             var totalCount = await query.CountAsync(cancellationToken);
 
             var entities = await query
@@ -179,10 +209,12 @@ namespace HRMS_Application.Services.Reimbursement
                 .Take(pageSize)
                 .ToListAsync(cancellationToken);
 
+            // --- Get all status names for mapping ---
             var allStatusIds = entities
                 .Select(e => e.StatusId)
                 .Concat(entities.Where(e => e.FinanceStatusId.HasValue).Select(e => e.FinanceStatusId!.Value))
-                .Distinct();
+                .Distinct()
+                .ToList();
 
             var statusNameDict = new Dictionary<int, string>();
             foreach (var id in allStatusIds)
@@ -198,6 +230,7 @@ namespace HRMS_Application.Services.Reimbursement
                 }
             }
 
+            // --- Map to DTOs ---
             var result = entities.Select(x => new MobileBillReimbursementDto
             {
                 MobileBillReimbursementId = x.MobileBillReimbursementId,
@@ -207,15 +240,14 @@ namespace HRMS_Application.Services.Reimbursement
                 BillPeriod = (DateOnly)x.BillPeriod!,
                 Description = x.Description,
                 DocumentUrl = x.DocumentUrl,
-                ApprovalStatus = statusNameDict.TryGetValue(x.StatusId, out var approvalStatus) ? approvalStatus : "Unknown",
-                // Uncomment below if you want to return finance status separately:
-                // FinanceStatus = x.FinanceStatusId.HasValue
-                //     ? (statusNameDict.TryGetValue(x.FinanceStatusId.Value, out var financeStatus) ? financeStatus : "Pending")
-                //     : "Pending"
+                ApprovalStatus = statusNameDict.TryGetValue(x.StatusId, out var approvalStatus)
+                    ? approvalStatus
+                    : "Unknown",
             });
 
             return (result, totalCount);
         }
+
 
         public async Task DeleteAsync(int id, Guid companyId, int userId, CancellationToken cancellationToken = default)
         {
@@ -229,66 +261,32 @@ namespace HRMS_Application.Services.Reimbursement
             await _repository.DeleteAsync(id, cancellationToken);
         }
 
-        public async Task ApproveAsync(int id, int approverId, CancellationToken cancellationToken = default)
+        public async Task ApproveAsync(int id, int approverId, CancellationToken cancellationToken)
         {
             var entity = await _repository.GetByIdAsync(id, cancellationToken);
             if (entity == null)
-                throw new KeyNotFoundException($"Reimbursement with id {id} not found.");
-
-            var creator = await _repository.GetUserByIdAsync(entity.UserId, cancellationToken);
-            if (creator == null)
-                throw new KeyNotFoundException("Creator not found.");
+                throw new KeyNotFoundException("Reimbursement not found.");
 
             var currentStatusName = await _repository.GetStatusNameByIdAsync(entity.StatusId, cancellationToken);
 
             switch (currentStatusName)
             {
                 case "Pending Dept Head":
-                    if (approverId != creator.ReportingTo)
+                    if (approverId != await GetCreatorReportingToAsync(id, cancellationToken))
                         throw new UnauthorizedAccessException("Only the reporting head can approve this stage.");
 
                     entity.ReportingHeadApprovedBy = approverId;
-                    entity.ReportingHeadStatusId = await _repository.GetStatusIdByNameAsync("Approved", cancellationToken);
                     entity.StatusId = await _repository.GetStatusIdByNameAsync("Pending HR", cancellationToken);
-
-                    var hrManager = await _repository.GetUserByRoleAsync("HR Manager", cancellationToken);
-                    if (hrManager != null)
-                    {
-                        string approvalUrl = $"https://yourfrontend.com/reimbursements/approve/{id}";
-                        string emailBody = EmailTemplates.BuildReimbursementApprovalEmail(
-                            hrManager.UserName,
-                            creator.UserName,
-                            entity.Amount.ToString("0.00"),
-                            entity.Description,
-                            approvalUrl
-                        );
-                        await _emailSender.SendEmailAsync(hrManager.Email, "Reimbursement Approval Request", emailBody, cancellationToken);
-                    }
                     break;
 
                 case "Pending HR":
                     entity.HrmanagerApprovedBy = approverId;
-                    entity.HrmanagerStatusId = await _repository.GetStatusIdByNameAsync("Approved", cancellationToken);
                     entity.StatusId = await _repository.GetStatusIdByNameAsync("Pending Finance", cancellationToken);
-
-                    var financeManager = await _repository.GetUserByRoleAsync("Finance Manager", cancellationToken);
-                    if (financeManager != null)
-                    {
-                        string approvalUrl = $"https://yourfrontend.com/reimbursements/approve/{id}";
-                        string emailBody = EmailTemplates.BuildReimbursementApprovalEmail(
-                            financeManager.UserName,
-                            creator.UserName,
-                            entity.Amount.ToString("0.00"),
-                            entity.Description,
-                            approvalUrl
-                        );
-                        await _emailSender.SendEmailAsync(financeManager.Email, "Reimbursement Approval Request", emailBody, cancellationToken);
-                    }
                     break;
 
                 case "Pending Finance":
+                    // Finance approval logic
                     entity.FinanceApprovedBy = approverId;
-                    entity.FinanceStatusId = await _repository.GetStatusIdByNameAsync("Approved", cancellationToken);
                     entity.StatusId = await _repository.GetStatusIdByNameAsync("Approved", cancellationToken);
                     break;
 
@@ -417,5 +415,19 @@ namespace HRMS_Application.Services.Reimbursement
 
             await _repository.UpdateAsync(entity, cancellationToken);
         }
+        public async Task<int> GetCreatorReportingToAsync(int reimbursementId, CancellationToken cancellationToken)
+        {
+            var reimbursement = await _repository.GetByIdAsync(reimbursementId, cancellationToken);
+            if (reimbursement == null)
+                throw new KeyNotFoundException($"Reimbursement with id {reimbursementId} not found.");
+
+            var creator = await _repository.GetUserByIdAsync(reimbursement.UserId, cancellationToken);
+            if (creator == null)
+                throw new KeyNotFoundException("Creator not found.");
+
+            return (int)creator.ReportingTo;
+        }
+
+
     }
 }

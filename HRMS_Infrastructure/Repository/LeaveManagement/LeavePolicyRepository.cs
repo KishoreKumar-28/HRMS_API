@@ -257,7 +257,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 leavePolicy.CompanyId = leavePolicyDto.CompanyId;
                 leavePolicy.BranchId = leavePolicyDto.BranchId;
                 leavePolicy.Gender = leavePolicy.Gender;
-                leavePolicy.MaritalStatus = leavePolicyDto.MaritalStatus;
+               leavePolicy.MaritalStatus = leavePolicyDto.MaritalStatus;
                 leavePolicy.IsMonthlyCredit = leavePolicyDto.IsMonthlyCredit;
                 leavePolicy.MonthlyCredit = leavePolicyDto.MonthlyCredit;
                 leavePolicy.CarryForwardType = leavePolicyDto.CarryForwardType;

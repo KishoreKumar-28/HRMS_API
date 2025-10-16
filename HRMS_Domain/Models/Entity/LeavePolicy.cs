@@ -19,6 +19,8 @@ public partial class LeavePolicy
 
     public string? Gender { get; set; }
 
+    public string? MaritalStatus { get; set; }
+
     public bool IsMonthlyCredit { get; set; }
 
     public decimal? MonthlyCredit { get; set; }
@@ -52,6 +54,4 @@ public partial class LeavePolicy
     public virtual EmployeeType EmpType { get; set; } = null!;
 
     public virtual LeaveType LeaveType { get; set; } = null!;
-
-    public virtual ICollection<MaritalDatum> MaritalStatuses { get; set; } = new List<MaritalDatum>();
 }
