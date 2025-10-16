@@ -930,8 +930,6 @@ namespace HRMS_Application.Services.LeaveManagement
                 EmployeeName = employeeDetails.UserName,
                 LeaveTypeId = leaveTypeId,
                 LeaveTypeName = leaveType.LeaveTypeName,
-                CompanyId = employeeDetails.CompanyId,
-                CompanyName = employeeDetails.CompanyName,
                 FromDate = fromDate,
                 FromLeaveDayPart = fromLeaveDayPart,
                 FromLeaveDayPartName = LeaveDayPartConstants.ToDisplayText(fromLeaveDayPart),

@@ -26,16 +26,6 @@
         public string? LeaveTypeName { get; set; }
 
         /// <summary>
-        /// Gets or sets the company ID.
-        /// </summary>
-        public Guid? CompanyId { get; set; }
-
-        /// <summary>
-        /// Gets or sets the company name.
-        /// </summary>
-        public string CompanyName { get; set; } = null!;
-
-        /// <summary>
         /// Gets or sets the start date of the leave.
         /// </summary>
         public DateOnly FromDate { get; set; }
