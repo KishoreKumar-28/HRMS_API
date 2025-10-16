@@ -281,6 +281,14 @@ namespace HRMS_Application.Services.LeaveManagement
             if (leavePolicies == null || !leavePolicies.Any() || leavePolicy.YearlyLeaveLimit <= 0)
                 return LeaveValidationResult.Invalid("Leave type not applicable for this employee.");
 
+            // Check if the leave entitlement is expiredOn or not active
+            if (leaveEntitlementForType == null || (leaveEntitlementForType.ExpiresOn.HasValue && leaveEntitlementForType.ExpiresOn.Value < DateTime.UtcNow) || !leaveEntitlementForType.IsActive)
+                return LeaveValidationResult.Invalid("Leave entitlement is expired or inactive.");
+
+            // Verify the employee has sufficient leave balance for the requested leave type.
+            var availableBalance = await _leaveEntitlementService.GetLeaveBalance(leaveEntitlementForType);
+            if (availableBalance < requestedDays)
+                return LeaveValidationResult.Invalid("Insufficient leave balance.");
 
             #region LeaveDatesValidation
 
@@ -331,15 +339,6 @@ namespace HRMS_Application.Services.LeaveManagement
             }
 
             #endregion
-
-            // Check if the leave entitlement is expiredOn or not active
-            if (leaveEntitlementForType == null || (leaveEntitlementForType.ExpiresOn.HasValue && leaveEntitlementForType.ExpiresOn.Value < DateTime.UtcNow) || !leaveEntitlementForType.IsActive)
-                return LeaveValidationResult.Invalid("Leave entitlement is expired or inactive.");
-
-            // Verify the employee has sufficient leave balance for the requested leave type.
-            var availableBalance = await _leaveEntitlementService.GetLeaveBalance(leaveEntitlementForType);
-            if (availableBalance < requestedDays)
-                return LeaveValidationResult.Invalid("Insufficient leave balance.");
 
             // All checks passed
             return LeaveValidationResult.Valid();
