@@ -198,6 +198,6 @@ namespace HRMS_API.Controllers.HolidayController
 
             AppLogger.Warn($"[HolidayController] Holiday {holidayId} deleted by User={userId}");
             return NoContent();
-        }
+        }        
     }
 }
