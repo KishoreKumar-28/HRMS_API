@@ -51,6 +51,6 @@ namespace HRMS_Application.Interfaces.LeaveManagement
         /// <returns>A <see cref="LeaveDaysResponse"/> containing the calculated leave days and related information.</returns>
         Task<LeaveDaysResponse> CalculateLeaveDays(int employeeId, DateOnly fromDate, int fromLeaveDayPart, DateOnly toDate, int? toLeaveDayPart);
 
-        Task<bool> IsSandwichLeave(int empId, DateOnly fromDate, int fromLeaveDayPart, DateOnly toDate, int? toLeaveDayPart);
+        Task<bool> IsSandwichLeave(int employeeId, int leaveTypeId, DateOnly fromDate, DateOnly toDate);
     }
 }

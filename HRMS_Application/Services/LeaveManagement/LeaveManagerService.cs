@@ -896,8 +896,8 @@ namespace HRMS_Application.Services.LeaveManagement
                 // Subtract excluded days
                 days -= excludedDays;
 
-                // If Sandwich Leave is applicable, further reduce days by 2 (first and last day)
-                bool isSandwichLeave = await IsSandwichLeave(employeeId, shiftWO, fromDate, toDate);
+                // If Sandwich Leave is applicable,
+                bool isSandwichLeave = await IsSandwichLeave(employeeId, 1 , fromDate, toDate);
                 if (isSandwichLeave)
                     days = totalCalendarDays;
 
@@ -935,42 +935,49 @@ namespace HRMS_Application.Services.LeaveManagement
             };
         }
 
-        public async Task<bool> IsSandwichLeave(
-    int empId,
-    int leaveTypeId,
-    ShiftDto shiftWO,
-    DateOnly fromDate,
-    DateOnly toDate)
+        public async Task<bool> IsSandwichLeave(int employeeId, int leaveTypeId, DateOnly fromDate, DateOnly toDate)
         {
             // Get Employee Details
-            if (leavePolicy == null || !leavePolicy.IsSandwichCheck)
-                return false;
+            var userList = await _userManagementService.GetUserListAsync(userId: employeeId);
+            var employeeDetails = userList.FirstOrDefault() ?? throw new Exception("Employee not found.");
 
-            // Get all approved leaves for the employee
-            var existingLeaves = await _leaveTransactionService.GetLeaveTransactionsByEmployeeIdAsync(empId);
+            // Get List of Shifts to determine weekly off days
+            var pListOfShifts = await _masterService.GetShiftsAsync(employeeDetails.CompanyId);
+            var listOfShifts = pListOfShifts?.Items.ToList() ?? [];
 
-            // Get employee details for company/branch
-            var userList = await _userManagementService.GetUserListAsync(userId: empId);
-            var employee = userList.FirstOrDefault();
-            if (employee == null)
-                return false;
+            // Get ShiftId for WeekOff
+            var shiftWO = (listOfShifts?.FirstOrDefault(s => s.ShiftCode == "WO") ?? null)
+                ?? throw new KeyNotFoundException("WeekOff shift not defined in the system.");
 
-            // Get holidays for the period
-            var holidays = await _holidayService.GetHolidays(
-                employee.CompanyId,
-                employee.BranchId ?? 0,
-                year: fromDate.Year,
-                fromDate: fromDate.ToString("yyyy-MM-dd"),
-                toDate: toDate.ToString("yyyy-MM-dd")
-            );
-            var holidayDates = holidays.Select(h => h.Date).ToHashSet();
-
-            // Get weekoff days for the period
-            var (empShiftData, _) = await _assignShiftService.GetAssignShifts(
-                employeeId: empId,
+            // Get AssignShifts for the Employee to determine weekly off days
+            var (empShiftData, TotalCount) = await _assignShiftService.GetAssignShifts(
+                employeeId: employeeId,
                 fromDate: fromDate,
                 toDate: toDate
             );
+
+            // Get Holidays for the Company and Branch to determine holidays
+            var holidays = await _holidayService.GetHolidays(
+                                                 employeeDetails.CompanyId,
+                                                 employeeDetails.BranchId ?? 0,
+                                                 year: fromDate.Year,
+                                                 fromDate: fromDate.ToString("yyyy-MM-dd"),
+                                                 toDate: toDate.ToString("yyyy-MM-dd")
+                                             );
+            // Get Leave Policy for the Leave Type
+            var leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(
+                companyId: employeeDetails.CompanyId,
+                branchId: employeeDetails.BranchId,
+                empTypeId: employeeDetails.EmpTypeId ?? 0);
+
+            var leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveTypeId == leaveTypeId);
+            var existingLeaves = await _leaveTransactionService.GetLeaveTransactionsByEmployeeIdAsync(employeeId);
+
+
+            if (leavePolicy == null || !leavePolicy.IsSandwichCheck)
+                return false;
+            
+            var holidayDates = holidays.Select(h => h.Date).ToHashSet();
 
             var weekOffDates = empShiftData?.Where(s => s.ShiftId == shiftWO.ShiftId).Select(s => s.FromDate).ToHashSet() ?? new HashSet<DateOnly>();
 
