@@ -22,7 +22,13 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
-
+                var maritalStatuses = new List<MaritalDatum>();
+                if (leavePolicyDto.MaritalStatusIds != null && leavePolicyDto.MaritalStatusIds.Count > 0)
+                {
+                    maritalStatuses = await _context.MaritalData
+                        .Where(ms => leavePolicyDto.MaritalStatusIds.Contains(ms.MaritalInfoId))
+                        .ToListAsync();
+                }
 
                 var leavePolicy = new LeavePolicy
                 {
@@ -32,7 +38,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     CompanyId = leavePolicyDto.CompanyId,
                     BranchId = leavePolicyDto.BranchId,
                     Gender = leavePolicyDto.Gender,
-                    MaritalStatus = leavePolicyDto.MaritalStatus,
+                    MaritalStatuses = maritalStatuses,
                     IsMonthlyCredit = leavePolicyDto.IsMonthlyCredit,
                     MonthlyCredit = leavePolicyDto.MonthlyCredit,
                     CarryForwardType = leavePolicyDto.CarryForwardType,
@@ -46,6 +52,9 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     IsActive = leavePolicyDto.IsActive
                 };
 
+                _context.LeavePolicies.Add(leavePolicy);
+                await _context.SaveChangesAsync();
+
                 var auditLog = new AuditLog
                 {
                     TableName = _context.Model.FindEntityType(typeof(LeavePolicy))?.GetTableName(),
@@ -57,23 +66,17 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     EditedAt = DateTime.UtcNow
                 };
 
-                _context.LeavePolicies.Add(leavePolicy);
                 _context.AuditLogs.Add(auditLog);
-
                 await _context.SaveChangesAsync();
 
-                // Now that LeavePolicyId is generated, update RecordId
-                auditLog.RecordId = leavePolicy.LeavePolicyId.ToString();
+                // Update LeavePolicy with AuditId
                 leavePolicy.AuditId = auditLog.AuditId;
-
                 _context.LeavePolicies.Update(leavePolicy);
-                _context.AuditLogs.Update(auditLog);
                 await _context.SaveChangesAsync();
 
                 await transaction.CommitAsync();
 
                 var createdRecord = await GetLeavePolicyByIdAsync(leavePolicy.LeavePolicyId);
-
                 return createdRecord ?? new();
             }
             catch
