@@ -116,67 +116,67 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> AddRole([FromQuery] string roleName, [FromQuery] Guid? companyId, CancellationToken ct)
+        public async Task<IActionResult> AddRole([FromBody] CreateRoleRequestDto request, CancellationToken ct)
         {
-            AppLogger.Info($"Adding new Role: {roleName}");
-
-            if (string.IsNullOrEmpty(roleName))
-            {
-                AppLogger.Warn("RoleName is null or empty.");
+            if (string.IsNullOrWhiteSpace(request.RoleName))
                 return BadRequest("RoleName should not be null or empty.");
-            }
 
             if (!int.TryParse(_user.UserId, out int userId))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
-            }
 
             if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
                 throw new SecurityException("You do not have permission.");
+
             var roleClaim = User.FindFirst("role")?.Value ??
                             User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
-            var isSuperAdmin = string.Equals(roleClaim, "Super Admin", StringComparison.OrdinalIgnoreCase);
+
+            var isSuperAdminUser = string.Equals(roleClaim, "Super Admin", StringComparison.OrdinalIgnoreCase);
 
             Guid resolvedCompanyId;
 
-           
-            if (isSuperAdmin)
+            if (isSuperAdminUser)
             {
-                if (!companyId.HasValue || companyId.Value == Guid.Empty)
-                {
-                    AppLogger.Warn("SuperAdmin must specify a valid companyId.");
+                // SuperAdmin must provide companyId
+                if (!request.CompanyId.HasValue || request.CompanyId.Value == Guid.Empty)
                     return BadRequest("SuperAdmin must specify a valid companyId.");
-                }
 
-                resolvedCompanyId = companyId.Value;
-                AppLogger.Info($"SuperAdmin using provided companyId: {resolvedCompanyId}");
+                // SuperAdmin must explicitly send IsSuperAdmin field
+                if (!request.IsSuperAdmin.HasValue)
+                    return BadRequest("SuperAdmin must specify IsSuperAdmin field (true/false).");
+
+                resolvedCompanyId = request.CompanyId.Value;
+
+                await _masterService.AddRoleAsync(
+                    request.RoleName.Trim(),
+                    userId,
+                    resolvedCompanyId,
+                    request.IsSuperAdmin.Value,
+                    ct
+                );
             }
             else
             {
-               
-                if (companyId.HasValue)
-                {
-                    AppLogger.Warn($"Non-SuperAdmin user tried to pass companyId in query: {companyId}");
-                    return Forbid("You are not allowed to specify companyId.");
-                }
+                // Non-SuperAdmin must NOT send companyId or IsSuperAdmin
+                if (request.CompanyId.HasValue || request.IsSuperAdmin.HasValue)
+                    return Forbid("You are not allowed to specify companyId or IsSuperAdmin.");
 
-                
                 var companyIdClaim = User.FindFirst("companyid")?.Value;
                 if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out resolvedCompanyId))
-                {
-                    AppLogger.Warn("Invalid or missing Company ID in token.");
                     return Unauthorized("Invalid or missing Company ID in token.");
-                }
 
-                AppLogger.Info($"Using companyId from token: {resolvedCompanyId}");
+                await _masterService.AddRoleAsync(
+                    request.RoleName.Trim(),
+                    userId,
+                    resolvedCompanyId,
+                    false, // Force false for normal users
+                    ct
+                );
             }
 
-            await _masterService.AddRoleAsync(roleName, userId, resolvedCompanyId, ct);
-
-            AppLogger.Info($"Role '{roleName}' added successfully by UserId={userId} for CompanyId={resolvedCompanyId}.");
+            AppLogger.Info($"Role '{request.RoleName}' added successfully by UserId={userId} for CompanyId={resolvedCompanyId}.");
             return StatusCode(StatusCodes.Status201Created);
         }
+
 
 
 
@@ -186,21 +186,21 @@ namespace HRMS_API.Controllers.Masters
         [Authorize]
         [HttpPut("Roles")]
         [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
-        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> UpdateRole([FromQuery] short id, [FromQuery] string roleName, CancellationToken ct)
+        public async Task<IActionResult> UpdateRole([FromBody] UpdateRoleRequestDto dto, CancellationToken ct)
         {
-            AppLogger.Info($"Updating Role Id={id}, NewName={roleName}");
-
-            if (string.IsNullOrWhiteSpace(roleName))
+            if (dto == null || string.IsNullOrWhiteSpace(dto.RoleName))
                 return BadRequest("RoleName should not be null or empty.");
 
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            // Check if user is SuperAdmin
+            // Determine SuperAdmin status
             var roleClaim = User.FindFirst("role")?.Value ??
                             User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
             bool isSuperAdmin = string.Equals(roleClaim, "Super Admin", StringComparison.OrdinalIgnoreCase);
@@ -209,24 +209,45 @@ namespace HRMS_API.Controllers.Masters
 
             if (!isSuperAdmin)
             {
+                // Permission validation for normal users
                 if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
                     throw new SecurityException("You do not have permission.");
 
+                // Company from token
                 var companyIdClaim = User.FindFirst("companyid")?.Value;
                 if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid parsedCompanyId))
                     return Unauthorized("Invalid or missing Company ID in token.");
 
                 companyId = parsedCompanyId;
+
+                // Non-superadmins must NOT provide IsSuperAdmin field
+                if (dto.IsSuperAdmin.HasValue)
+                    return Forbid("You are not allowed to update IsSuperAdmin field.");
+            }
+            else
+            {
+                // SuperAdmin must provide IsSuperAdmin explicitly
+                if (!dto.IsSuperAdmin.HasValue)
+                    return BadRequest("SuperAdmin must specify IsSuperAdmin field (true/false).");
             }
 
-            var result = await _masterService.UpdateRoleAsync(id, roleName, userId, companyId, isSuperAdmin, ct);
+            var result = await _masterService.UpdateRoleAsync(
+                dto.RoleId,
+                dto.RoleName,
+                userId,
+                companyId,
+                isSuperAdmin,
+                dto.IsSuperAdmin, // pass new field
+                ct
+            );
 
             if (!result)
-                return NotFound();
+                return NotFound($"Role with Id={dto.RoleId} not found.");
 
-            AppLogger.Info($"Role Id={id} updated successfully by UserId={userId} (SuperAdmin={isSuperAdmin}).");
+            AppLogger.Info($"Role Id={dto.RoleId} updated successfully by UserId={userId} (SuperAdmin={isSuperAdmin}).");
             return Ok("Role updated successfully.");
         }
+
 
         /// <summary>
         /// Delete Roles by Super Admin

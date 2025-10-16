@@ -13,13 +13,14 @@ namespace HRMS_Application.Interfaces.TalentAcquisition
     {
         Task<PagedResult<HrallocationDto>> GetAllocationListAsync(
        Guid companyId,
-       short? branchId = null,          // new branch filter
+       short? branchId = null,
        int pageNo = 1,
        int pageSize = 10,
        int? allocationId = null,
        int? mrfId = null,
        int? allocatedTo = null,
        bool? isActive = null,
+       string? searchText = null,
        CancellationToken ct = default);
 
         Task<bool> CreateAllocationAsync(HrallocationInDto dto, int loggedInUserId, CancellationToken ct = default);
@@ -28,7 +29,12 @@ namespace HRMS_Application.Interfaces.TalentAcquisition
 
         Task<bool> DeleteAllocationAsync(int allocationId, int loggedInUserId, CancellationToken ct = default);
         Task<PagedResult<AllocationWithMrfDto>> GetAllocationsForUserAsync(
-       int loggedUserId, int pageNo, int pageSize, string? searchText = null, CancellationToken ct = default);
+        int loggedUserId,
+        int? allocationId,
+        int pageNo,
+        int pageSize,
+        string? searchText = null,
+        CancellationToken ct = default);
 
     }
 }

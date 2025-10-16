@@ -11,6 +11,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public int? AllocationId { get; set; } // Nullable for Create
         public int Mrfid { get; set; }
         public int AllocatedTo { get; set; }
+        public string ReasonToEdit { get; set; } = string.Empty;
         public bool? IsActive { get; set; }
     }
 

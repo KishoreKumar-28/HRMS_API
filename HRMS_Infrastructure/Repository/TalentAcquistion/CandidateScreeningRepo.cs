@@ -17,12 +17,12 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
         }
 
         public async Task<(IEnumerable<CandidateScreening> Candidates, int TotalCount)> GetCandidateListAsync(
-     int? candidateId = null,
-     int? mrfId = null,
-     bool? isActive = null,
-     int pageNo = 1,
-     int pageSize = 10,
-     CancellationToken ct = default)
+         int? candidateId = null,
+         int? mrfId = null,
+         bool? isActive = null,
+         int pageNo = 1,
+         int pageSize = 10,
+         CancellationToken ct = default)
         {
             var query = _dbContext.CandidateScreenings
                 .Include(c => c.CreatedByNavigation)
@@ -93,20 +93,22 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
             await _dbContext.SaveChangesAsync(ct);
         }
         public async Task<(IEnumerable<CandidateScreening> Candidates, int TotalCount)> GetCandidateListAsyncs(
-     Guid companyId,
-     int? candidateId = null,
-     int? mrfId = null,
-     bool? isActive = null,
-     int pageNo = 1,
-     int pageSize = 10,
-     CancellationToken ct = default)
+      Guid companyId,
+      short branchId,
+      int? candidateId = null,
+      int? mrfId = null,
+      bool? isActive = null,
+      int? statusId = null,
+      int pageNo = 1,
+      int pageSize = 10,
+      CancellationToken ct = default)
         {
             var query = _dbContext.CandidateScreenings
                 .Include(c => c.CreatedByNavigation)
                 .Include(c => c.EditedByNavigation)
                 .Include(c => c.Mrf)
                 .Include(c => c.Status)
-                .Include(c => c.Interviews)                           
+                .Include(c => c.Interviews)
                     .ThenInclude(i => i.Status)
                 .Include(c => c.Interviews)
                     .ThenInclude(i => i.CreatedByNavigation)
@@ -114,8 +116,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                     .ThenInclude(i => i.EditedByNavigation)
                 .AsQueryable();
 
-            
-            query = query.Where(c => c.CompanyId == companyId);
+            query = query.Where(c => c.CompanyId == companyId && c.BranchId == branchId); // filter by branch
 
             if (candidateId.HasValue)
                 query = query.Where(c => c.CandidateId == candidateId.Value);
@@ -125,7 +126,12 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
 
             if (isActive.HasValue)
                 query = query.Where(c => c.IsActive == isActive.Value);
+
+            if (statusId.HasValue)
+                query = query.Where(c => c.StatusId == statusId.Value); // filter by status
+
             var totalCount = await query.CountAsync(ct);
+
             var data = await query
                 .OrderByDescending(c => c.CreatedAt)
                 .Skip((pageNo - 1) * pageSize)
@@ -137,26 +143,27 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
 
 
 
+
         public async Task SaveAsync(CancellationToken ct = default)
         {
             await _dbContext.SaveChangesAsync(ct);
         }
         public async Task<bool> ApproveWholeCandidateAsync(
-    CandidateScreening candidate,
-    User? userToCreate = null,
-    CancellationToken ct = default)
-        {
+        CandidateScreening candidate,
+        User? userToCreate = null,
+        CancellationToken ct = default)
+            {
             if (candidate == null)
                 return false;
 
-            // Update candidate
+           
             _dbContext.CandidateScreenings.Update(candidate);
 
-            // Add user if provided
+            
             if (userToCreate != null)
                 await _dbContext.Users.AddAsync(userToCreate, ct);
 
-            // Save all changes
+        
             await _dbContext.SaveChangesAsync(ct);
 
             return true;

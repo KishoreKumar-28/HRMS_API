@@ -495,11 +495,11 @@ namespace HRMS_Infrastructure.Repository.Masters
             return shift;
         }
         public async Task<IEnumerable<Shift>> GetShiftsAsync(
-      int? shiftId,
-      string? Name,
-      Guid companyId,
-      string? sortOrder = "asc", // nullable, default ascending
-      CancellationToken ct = default)
+     int? shiftId,
+     string? Name,
+     Guid companyId,
+     string? sortOrder = "asc",
+     CancellationToken ct = default)
         {
             var query = _context.Shifts
                 .Include(s => s.ShiftType)
@@ -510,6 +510,9 @@ namespace HRMS_Infrastructure.Repository.Masters
             // Filter by company
             query = query.Where(s => s.CompanyId == companyId);
 
+            // **Filter only active records**
+            query = query.Where(s => s.IsActive==true); // Only IsActive = true
+
             if (shiftId.HasValue)
                 query = query.Where(s => s.ShiftId == shiftId.Value);
 
@@ -519,7 +522,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             // Apply sorting
             query = sortOrder?.ToLower() == "desc"
                 ? query.OrderByDescending(s => s.ShiftName)
-                : query.OrderBy(s => s.ShiftName); // default ascending
+                : query.OrderBy(s => s.ShiftName);
 
             return await query.ToListAsync(ct);
         }

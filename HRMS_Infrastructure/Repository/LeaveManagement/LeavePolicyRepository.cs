@@ -4,7 +4,6 @@ using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 
 namespace HRMS_Infrastructure.Repository.LeaveManagement
 {
@@ -46,7 +45,6 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     ExpiryType = leavePolicyDto.ExpiryType,
                     ExpiryPeriod = leavePolicyDto.ExpiryPeriod,
                     AllowFutureDate = leavePolicyDto.AllowFutureDate,
-                    IsSandwichCheck = leavePolicyDto.IsSandwichCheck,
                     CreatedBy = leavePolicyDto.CreatedBy,
                     CreatedAt = DateTime.UtcNow,
                     IsActive = leavePolicyDto.IsActive
@@ -159,7 +157,6 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                            ExpiryType = lt.ExpiryType,
                            ExpiryPeriod = lt.ExpiryPeriod,
                            AllowFutureDate = lt.AllowFutureDate,
-                           IsSandwichCheck = lt.IsSandwichCheck,
                            IsActive = lt.IsActive,
                            CreatedBy = lt.CreatedBy,
                            EditedBy = lt.EditedBy,
@@ -196,7 +193,6 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                             ExpiryType = lt.ExpiryType,
                             ExpiryPeriod = lt.ExpiryPeriod,
                             AllowFutureDate = lt.AllowFutureDate,
-                            IsSandwichCheck = lt.IsSandwichCheck,
                             IsActive = lt.IsActive,
                             CreatedBy = lt.CreatedBy,
                             EditedBy = lt.EditedBy,
@@ -229,7 +225,6 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                                        ExpiryType = lt.ExpiryType,
                                        ExpiryPeriod = lt.ExpiryPeriod,
                                        AllowFutureDate = lt.AllowFutureDate,
-                                       IsSandwichCheck = lt.IsSandwichCheck,
                                        IsActive = lt.IsActive,
                                        CreatedBy = lt.CreatedBy,
                                        EditedBy = lt.EditedBy,
