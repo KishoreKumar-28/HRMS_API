@@ -73,7 +73,7 @@ namespace HRMS_API.Controllers
 
             AppLogger.Info($"AuthController.Refresh | IP={_me.IpAddress}, UA={_me.UserAgent}");
 
-            var (access, accessExp, refresh, refreshExp) = await _auth.RefreshAsync(raw, _me.IpAddress, _me.UserAgent, ct);
+            var (access, accessExp, refresh, refreshExp, IsFirstLogin) = await _auth.RefreshAsync(raw, _me.IpAddress, _me.UserAgent, ct);
 
             Response.Cookies.Append("hrms_refresh", refresh, new CookieOptions
             {

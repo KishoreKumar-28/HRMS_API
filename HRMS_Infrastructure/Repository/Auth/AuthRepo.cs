@@ -102,6 +102,7 @@ namespace HRMS_Infrastructure.Repository.Auth
 
             user.Password = hashedPassword;
             user.EditedAt = DateTime.UtcNow;
+            user.FirstLogin = false;
             await _db.SaveChangesAsync(ct);
         }
 
