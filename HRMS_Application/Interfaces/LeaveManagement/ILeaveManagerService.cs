@@ -44,11 +44,23 @@ namespace HRMS_Application.Interfaces.LeaveManagement
         /// Calculates the total leave days and calendar days for a given employee and leave period.
         /// </summary>
         /// <param name="employeeId">The ID of the employee.</param>
+        /// <param name="leaveTypeId">The ID of the leave type.</param>
         /// <param name="fromDate">The start date of the leave.</param>
         /// <param name="fromLeaveDayPart">The day part for the start date (e.g., full day, first half, second half).</param>
         /// <param name="toDate">The end date of the leave.</param>
         /// <param name="toLeaveDayPart">The day part for the end date (optional).</param>
         /// <returns>A <see cref="LeaveDaysResponse"/> containing the calculated leave days and related information.</returns>
-        Task<LeaveDaysResponse> CalculateLeaveDays(int employeeId, DateOnly fromDate, int fromLeaveDayPart, DateOnly toDate, int? toLeaveDayPart);
+        Task<LeaveDaysResponse> CalculateLeaveDays(int employeeId, int leaveTypeId, DateOnly fromDate, int fromLeaveDayPart, DateOnly toDate, int? toLeaveDayPart);
+
+        /// <summary>
+        /// Determines whether the leave period for the specified employee and leave type is classified as a "sandwich leave".
+        /// A sandwich leave typically refers to a leave period where holidays or weekly offs between two leave dates are also counted as leave days.
+        /// </summary>
+        /// <param name="employeeId">The ID of the employee.</param>
+        /// <param name="leaveTypeId">The ID of the leave type.</param>
+        /// <param name="fromDate">The start date of the leave period.</param>
+        /// <param name="toDate">The end date of the leave period.</param>
+        /// <returns>A task that represents the asynchronous operation. The task result contains true if the leave is a sandwich leave; otherwise, false.</returns>
+        Task<bool> IsSandwichLeave(int employeeId, int leaveTypeId, DateOnly fromDate, DateOnly toDate);
     }
 }

@@ -6,6 +6,7 @@ using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
+using HRMS_Domain.Models.DTOs.Masters;
 using HRMS_Domain.Models.DTOs.Response;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Request;
@@ -209,7 +210,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 return canApply;
 
             // Calculate number of days including both start and end dates with leave day parts
-            var leaveDaysResponse = await CalculateLeaveDays(applyLeaveRequest.EmpId, applyLeaveRequest.FromDate, applyLeaveRequest.FromLeaveDayPart, applyLeaveRequest.ToDate, applyLeaveRequest.ToLeaveDayPart);
+            var leaveDaysResponse = await CalculateLeaveDays(applyLeaveRequest.EmpId, applyLeaveRequest.LeaveTypeId, applyLeaveRequest.FromDate, applyLeaveRequest.FromLeaveDayPart, applyLeaveRequest.ToDate, applyLeaveRequest.ToLeaveDayPart);
 
             LeaveTransactionDto leaveTransaction = new()
             {
@@ -243,7 +244,7 @@ namespace HRMS_Application.Services.LeaveManagement
         {
             DateTime startDateTime = startDate.ToDateTime(TimeOnly.MinValue);
             DateTime endDateTime = endDate.ToDateTime(TimeOnly.MinValue);
-            var leaveDaysResponse = await CalculateLeaveDays(empId, startDate, fromLeaveDayPart, endDate, toLeaveDayPart);
+            var leaveDaysResponse = await CalculateLeaveDays(empId, leaveTypeId, startDate, fromLeaveDayPart, endDate, toLeaveDayPart);
             decimal requestedDays = leaveDaysResponse.TotalLeaveDays;
 
             #region FetchRequiredData
@@ -338,6 +339,46 @@ namespace HRMS_Application.Services.LeaveManagement
             var availableBalance = await _leaveEntitlementService.GetLeaveBalance(leaveEntitlementForType);
             if (availableBalance < requestedDays)
                 return LeaveValidationResult.Invalid("Insufficient leave balance.");
+
+
+            // Check for IsSandwichRuleViolated when IsSandwichCheck is true in LeavePolicy
+            if (leavePolicy.IsSandwichCheck)
+            {
+                // 1. Get WeekOff from Shift Management - TODO
+                // 2. Get Holidays from Holiday Management - TODO
+                // 3. Calculate the Sandwich days and reduce from leave balance - TODO
+
+                // Check if there are working days between the leave period
+                DateTime currentDate = startDateTime;
+                bool sandwichViolated = false;
+                while (currentDate <= endDateTime)
+                {
+                    // If current date is a weekend, skip to next day
+                    if (currentDate.DayOfWeek == DayOfWeek.Saturday || currentDate.DayOfWeek == DayOfWeek.Sunday)
+                    {
+                        currentDate = currentDate.AddDays(1);
+                        continue;
+                    }
+                    // Check if there is any existing approved leave on this date
+                    bool isLeaveDay = existingLeaves.Any(leave =>
+                    {
+                        DateTime leaveStart = leave.FromDate.ToDateTime(TimeOnly.MinValue);
+                        DateTime leaveEnd = leave.ToDate.ToDateTime(TimeOnly.MinValue);
+                        return (currentDate >= leaveStart) && (currentDate <= leaveEnd) &&
+                              (leave.LeaveStatus == LeaveStatusConstants.Approved);
+                    });
+                    if (!isLeaveDay)
+                    {
+                        sandwichViolated = true;
+                        break;
+                    }
+                    currentDate = currentDate.AddDays(1);
+                }
+                if (sandwichViolated)
+                {
+                    return LeaveValidationResult.Invalid("Leave application violates the sandwich rule.");
+                }
+            }
 
             // All checks passed
             return LeaveValidationResult.Valid();
@@ -792,7 +833,7 @@ namespace HRMS_Application.Services.LeaveManagement
         }
 
         /// <inheritdoc/>
-        public async Task<LeaveDaysResponse> CalculateLeaveDays(int employeeId, DateOnly fromDate, int fromLeaveDayPart, DateOnly toDate, int? toLeaveDayPart)
+        public async Task<LeaveDaysResponse> CalculateLeaveDays(int employeeId, int leaveTypeId, DateOnly fromDate, int fromLeaveDayPart, DateOnly toDate, int? toLeaveDayPart)
         {
             // Validations
             if (fromDate > toDate)
@@ -803,6 +844,12 @@ namespace HRMS_Application.Services.LeaveManagement
                 throw new ArgumentOutOfRangeException(nameof(toLeaveDayPart), "Invalid ToLeaveDayPart value.");
             if (fromDate == toDate && fromLeaveDayPart == LeaveDayPartConstants.FirstHalf && toLeaveDayPart.HasValue && toLeaveDayPart != LeaveDayPartConstants.FirstHalf && toLeaveDayPart != LeaveDayPartConstants.FullDay)
                 throw new ArgumentException("For single day leave with FromLeaveDayPart as FirstHalf, ToLeaveDayPart must be FirstHalf or FullDay.");
+
+            bool isSandwichLeave = false;
+
+            // Get LeaveTypeName
+            var leaveTypes = await _leaveTypeService.GetAllLeaveTypesAsync();
+            var leaveType = leaveTypes.FirstOrDefault(lt => lt.LeaveTypeId == leaveTypeId);
 
             // Get Employee Details
             var userList = await _userManagementService.GetUserListAsync(userId: employeeId);
@@ -855,6 +902,11 @@ namespace HRMS_Application.Services.LeaveManagement
                 // Subtract excluded days
                 days -= excludedDays;
 
+                // If Sandwich Leave is applicable,
+                isSandwichLeave = await IsSandwichLeave(employeeId, leaveTypeId, fromDate, toDate);
+                if (isSandwichLeave)
+                    days = totalCalendarDays;
+
                 // Adjust for leave day parts
                 decimal firstDay = (fromLeaveDayPart == LeaveDayPartConstants.FullDay) ? 1.0m : 0.5m;
                 decimal lastDay = 1.0m;
@@ -876,8 +928,8 @@ namespace HRMS_Application.Services.LeaveManagement
             {
                 EmpId = employeeId,
                 EmployeeName = employeeDetails.UserName,
-                CompanyId = employeeDetails.CompanyId,
-                CompanyName = employeeDetails.CompanyName,
+                LeaveTypeId = leaveTypeId,
+                LeaveTypeName = leaveType.LeaveTypeName,
                 FromDate = fromDate,
                 FromLeaveDayPart = fromLeaveDayPart,
                 FromLeaveDayPartName = LeaveDayPartConstants.ToDisplayText(fromLeaveDayPart),
@@ -885,8 +937,76 @@ namespace HRMS_Application.Services.LeaveManagement
                 ToLeaveDayPart = toLeaveDayPart,
                 ToLeaveDayPartName = LeaveDayPartConstants.ToDisplayText(toLeaveDayPart),
                 TotalCalendarDays = (decimal)((toDate.ToDateTime(TimeOnly.MinValue) - fromDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1),
-                TotalLeaveDays = totalLeaveDays
+                TotalLeaveDays = totalLeaveDays,
+                IsSandwichLeave = isSandwichLeave
+
             };
+        }
+
+        /// <inheritdoc />
+        public async Task<bool> IsSandwichLeave(int employeeId, int leaveTypeId, DateOnly fromDate, DateOnly toDate)
+        {
+            // Step 1: Fetch employee details
+            var userList = await _userManagementService.GetUserListAsync(userId: employeeId);
+            var employeeDetails = userList.FirstOrDefault() ?? throw new Exception("Employee not found.");
+
+            // Step 2: Fetch shifts and week-off shift
+            var pListOfShifts = await _masterService.GetShiftsAsync(employeeDetails.CompanyId);
+            var listOfShifts = pListOfShifts?.Items.ToList() ?? [];
+            var shiftWO = listOfShifts.FirstOrDefault(s => s.ShiftCode == "WO")
+                ?? throw new KeyNotFoundException("WeekOff shift not defined in the system.");
+
+            // Step 3: Fetch assigned shifts for the employee in the date range
+            var (empShiftData, _) = await _assignShiftService.GetAssignShifts(
+                employeeId: employeeId,
+                fromDate: fromDate,
+                toDate: toDate
+            );
+
+            // Step 4: Fetch holidays for the company/branch in the date range
+            var holidays = await _holidayService.GetHolidays(
+                employeeDetails.CompanyId,
+                employeeDetails.BranchId ?? 0,
+                year: fromDate.Year,
+                fromDate: fromDate.ToString("yyyy-MM-dd"),
+                toDate: toDate.ToString("yyyy-MM-dd")
+            );
+
+            // Step 5: Fetch leave policy for the leave type
+            var leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(
+                companyId: employeeDetails.CompanyId,
+                branchId: employeeDetails.BranchId,
+                empTypeId: employeeDetails.EmpTypeId ?? 0
+            );
+            var leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveTypeId == leaveTypeId);
+            if (leavePolicy == null || !leavePolicy.IsSandwichCheck)
+                return false;
+
+            // Step 6: Fetch all approved leaves for the employee
+            var existingLeaves = await _leaveTransactionService.GetLeaveTransactionsByEmployeeIdAsync(employeeId);
+
+            // Step 7: Prepare sets for quick lookup
+            var holidayDates = holidays.Select(h => h.Date).ToHashSet();
+            var weekOffDates = empShiftData?.Where(s => s.ShiftId == shiftWO.ShiftId).Select(s => s.FromDate).ToHashSet() ?? new HashSet<DateOnly>();
+
+            // Step 8: Iterate through the leave period and check for sandwich violation
+            for (var date = fromDate; date <= toDate; date = date.AddDays(1))
+            {
+                // Skip holidays and week-offs
+                if (holidayDates.Contains(date) || weekOffDates.Contains(date))
+                    continue;
+
+                // Check if this working day is covered by an approved leave (including the current leave period)
+                bool isLeaveDay = existingLeaves.Any(leave =>
+                    leave.LeaveStatus == LeaveStatusConstants.Approved &&
+                    date >= leave.FromDate && date <= leave.ToDate)
+                    || (date >= fromDate && date <= toDate);
+
+                if (!isLeaveDay)
+                    return true; // Sandwich rule violated
+            }
+
+            return false;
         }
     }
 }

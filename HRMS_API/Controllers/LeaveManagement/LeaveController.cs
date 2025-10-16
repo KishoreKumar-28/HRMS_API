@@ -261,6 +261,7 @@ namespace HRMS_API.Controllers.LeaveManagement
 
             var response = await _leaveManagerService.CalculateLeaveDays(
                 request.EmployeeId,
+                request.LeaveTypeId,
                 request.FromDate,
                 request.FromLeaveDayPart,
                 request.ToDate,
