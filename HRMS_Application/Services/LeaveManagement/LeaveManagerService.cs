@@ -6,6 +6,7 @@ using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
+using HRMS_Domain.Models.DTOs.Masters;
 using HRMS_Domain.Models.DTOs.Response;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Request;
@@ -832,7 +833,7 @@ namespace HRMS_Application.Services.LeaveManagement
         }
 
         /// <inheritdoc/>
-        public async Task<LeaveDaysResponse> CalculateLeaveDays(int employeeId, DateOnly fromDate, int fromLeaveDayPart, DateOnly toDate, int? toLeaveDayPart)
+        public async Task<LeaveDaysResponse> CalculateLeaveDays(int employeeId,  DateOnly fromDate, int fromLeaveDayPart, DateOnly toDate, int? toLeaveDayPart)
         {
             // Validations
             if (fromDate > toDate)
@@ -895,6 +896,11 @@ namespace HRMS_Application.Services.LeaveManagement
                 // Subtract excluded days
                 days -= excludedDays;
 
+                // If Sandwich Leave is applicable, further reduce days by 2 (first and last day)
+                bool isSandwichLeave = await IsSandwichLeave(employeeId, shiftWO, fromDate, toDate);
+                if (isSandwichLeave)
+                    days = totalCalendarDays;
+
                 // Adjust for leave day parts
                 decimal firstDay = (fromLeaveDayPart == LeaveDayPartConstants.FullDay) ? 1.0m : 0.5m;
                 decimal lastDay = 1.0m;
@@ -927,6 +933,64 @@ namespace HRMS_Application.Services.LeaveManagement
                 TotalCalendarDays = (decimal)((toDate.ToDateTime(TimeOnly.MinValue) - fromDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1),
                 TotalLeaveDays = totalLeaveDays
             };
+        }
+
+        public async Task<bool> IsSandwichLeave(
+    int empId,
+    int leaveTypeId,
+    ShiftDto shiftWO,
+    DateOnly fromDate,
+    DateOnly toDate)
+        {
+            // Get Employee Details
+            if (leavePolicy == null || !leavePolicy.IsSandwichCheck)
+                return false;
+
+            // Get all approved leaves for the employee
+            var existingLeaves = await _leaveTransactionService.GetLeaveTransactionsByEmployeeIdAsync(empId);
+
+            // Get employee details for company/branch
+            var userList = await _userManagementService.GetUserListAsync(userId: empId);
+            var employee = userList.FirstOrDefault();
+            if (employee == null)
+                return false;
+
+            // Get holidays for the period
+            var holidays = await _holidayService.GetHolidays(
+                employee.CompanyId,
+                employee.BranchId ?? 0,
+                year: fromDate.Year,
+                fromDate: fromDate.ToString("yyyy-MM-dd"),
+                toDate: toDate.ToString("yyyy-MM-dd")
+            );
+            var holidayDates = holidays.Select(h => h.Date).ToHashSet();
+
+            // Get weekoff days for the period
+            var (empShiftData, _) = await _assignShiftService.GetAssignShifts(
+                employeeId: empId,
+                fromDate: fromDate,
+                toDate: toDate
+            );
+
+            var weekOffDates = empShiftData?.Where(s => s.ShiftId == shiftWO.ShiftId).Select(s => s.FromDate).ToHashSet() ?? new HashSet<DateOnly>();
+
+            // Iterate through the leave period
+            for (var date = fromDate; date <= toDate; date = date.AddDays(1))
+            {
+                // Skip holidays and weekoffs
+                if (holidayDates.Contains(date) || weekOffDates.Contains(date))
+                    continue;
+
+                // Check if this working day is covered by an approved leave
+                bool isLeaveDay = existingLeaves.Any(leave =>
+                    leave.LeaveStatus == LeaveStatusConstants.Approved &&
+                    date >= leave.FromDate && date <= leave.ToDate);
+
+                if (!isLeaveDay)
+                    return true; // Sandwich rule violated
+            }
+
+            return false;
         }
     }
 }
