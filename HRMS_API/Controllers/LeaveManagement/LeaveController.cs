@@ -97,12 +97,11 @@ namespace HRMS_API.Controllers.LeaveManagement
         public async Task<IActionResult> ApplyLeave([FromBody] ApplyLeaveRequest applyLeaveRequest, CancellationToken ct)
         {
             var userId = _user.UserIdInt();
-            /*
+            
             var canApply = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ApplyLeave, ct);
 
             if (!canApply)
                 return Forbid();
-            */
 
             if (applyLeaveRequest == null)
             {
