@@ -1,4 +1,6 @@
-﻿namespace HRMS_Domain.Models.DTOs.LeaveManagement
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace HRMS_Domain.Models.DTOs.LeaveManagement
 {
     /// <summary>
     /// Data Transfer Object representing a leave transaction.
@@ -13,6 +15,7 @@
         /// <summary>
         /// Gets or sets the employee ID associated with the leave.
         /// </summary>
+        [Required(ErrorMessage = "Employee Id is required.")]
         public int EmpId { get; set; }
 
         /// <summary>
@@ -23,6 +26,7 @@
         /// <summary>
         /// Gets or sets the leave type ID.
         /// </summary>
+        [Required(ErrorMessage = "Leave Type Id is required.")]
         public int LeaveTypeId { get; set; }
 
         /// <summary>
@@ -33,21 +37,25 @@
         /// <summary>
         /// Gets or sets the start date of the leave.
         /// </summary>
+        [Required(ErrorMessage = "From Date is required.")]
         public DateOnly FromDate { get; set; }
 
         /// <summary>
         /// Gets or sets the day part for the start date (e.g., full day, half day).
         /// </summary>
+        [Required(ErrorMessage = "From Leave Day Part is required.")]
         public int FromLeaveDayPart { get; set; }
 
         /// <summary>
         /// Gets or sets the name of the day part for the start date.
         /// </summary>
+        [StringLength(20, ErrorMessage = "From Leave Day Part Name cannot exceed {0} characters.")]
         public string? FromLeaveDayPartName { get; set; }
 
         /// <summary>
         /// Gets or sets the end date of the leave.
         /// </summary>
+        [Required(ErrorMessage = "To Date is required.")]
         public DateOnly ToDate { get; set; }
 
         /// <summary>
@@ -58,26 +66,33 @@
         /// <summary>
         /// Gets or sets the name of the day part for the end date.
         /// </summary>
+        [StringLength(20, ErrorMessage = "To Leave Day Part Name cannot exceed {0} characters.")]
         public string? ToLeaveDayPartName { get; set; }
 
         /// <summary>
         /// Gets or sets the total number of leave days.
         /// </summary>
+        [Required(ErrorMessage = "Number of Days is required.")]
+        [Range(0.5, 365, ErrorMessage = "Number of Days must be between {0} and {1}.")]
         public decimal NumberOfDays { get; set; }
 
         /// <summary>
         /// Gets or sets the reason for the leave.
         /// </summary>
+        [Required(ErrorMessage = "Leave Reason is required.")]
+        [StringLength(200, ErrorMessage = "Leave Reason cannot exceed {0} characters.")]
         public string LeaveReason { get; set; } = null!;
 
         /// <summary>
         /// Gets or sets additional details about the leave.
         /// </summary>
+        [StringLength(500, ErrorMessage = "Leave Detail cannot exceed {0} characters.")]
         public string? LeaveDetail { get; set; }
 
         /// <summary>
         /// Gets or sets the status of the leave.
         /// </summary>
+        [Required(ErrorMessage = "Leave Status is required.")]
         public int LeaveStatus { get; set; }
 
         /// <summary>
