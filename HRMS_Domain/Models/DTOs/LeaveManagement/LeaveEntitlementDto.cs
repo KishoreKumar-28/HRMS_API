@@ -1,4 +1,6 @@
-﻿using HRMS_Domain.Models.Entity;
+﻿using System;
+using System.ComponentModel.DataAnnotations;
+using HRMS_Domain.Models.Entity;
 
 namespace HRMS_Domain.Models.DTOs.LeaveManagement
 {
@@ -8,117 +10,133 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
     public class LeaveEntitlementDto
     {
         /// <summary>
-        /// Unique identifier for the leave entitlement record.
+        /// Gets or sets the unique identifier for the leave entitlement record.
         /// </summary>
+        [Required(ErrorMessage = "Leave Entitlement Id is required.")]
         public long LeaveEntitlementId { get; set; }
 
         /// <summary>
-        /// Employee identifier.
+        /// Gets or sets the employee identifier.
         /// </summary>
+        [Required(ErrorMessage = "Employee Id is required.")]
         public int EmpId { get; set; }
 
         /// <summary>
-        /// Identifier for the leave type.
+        /// Gets or sets the identifier for the leave type.
         /// </summary>
+        [Required(ErrorMessage = "Leave Type Id is required.")]
         public int LeaveTypeId { get; set; }
 
         /// <summary>
-        /// Name of the leave type.
+        /// Gets or sets the name of the leave type.
         /// </summary>
+        [StringLength(50, ErrorMessage = "Leave Type Name cannot exceed {1} characters.")]
         public string? LeaveTypeName { get; set; } = null;
 
         /// <summary>
-        /// Identifier for the employee type.
+        /// Gets or sets the identifier for the employee type.
         /// </summary>
+        [Required(ErrorMessage = "Employee Type Id is required.")]
         public int EmpTypeId { get; set; }
 
         /// <summary>
-        /// Name of the employee type.
+        /// Gets or sets the name of the employee type.
         /// </summary>
+        [StringLength(50, ErrorMessage = "Employee Type Name cannot exceed {1} characters.")]
         public string? EmpTypeName { get; set; } = null;
 
         /// <summary>
-        /// Total leave allocated to the employee.
+        /// Gets or sets the total leave allocated to the employee.
         /// </summary>
+        [Required(ErrorMessage = "Total Allocated leave is required.")]
+        [Range(0, 365, ErrorMessage = "Total Allocated leave must be between {1} and {2}.")]
         public decimal TotalAllocated { get; set; }
 
         /// <summary>
-        /// Leave allocated per month, if applicable.
+        /// Gets or sets the leave allocated per month, if applicable.
         /// </summary>
+        [Range(0, 31, ErrorMessage = "Month Allocation must be between {1} and {2}.")]
         public decimal? MonthAllocation { get; set; }
 
         /// <summary>
-        /// Year for which the leave entitlement is applicable.
+        /// Gets or sets the year for which the leave entitlement is applicable.
         /// </summary>
+        [Required(ErrorMessage = "Year is required.")]
+        [Range(2000, 2100, ErrorMessage = "Year must be between {1} and {2}.")]
         public short Year { get; set; }
 
         /// <summary>
-        /// Last month in which leave was credited.
+        /// Gets or sets the last month in which leave was credited.
         /// </summary>
+        [Range(1, 12, ErrorMessage = "Last Credited Month must be between {1} and {2}.")]
         public short LastCreditedMonth { get; set; }
 
         /// <summary>
-        /// Total leave used by the employee.
+        /// Gets or sets the total leave used by the employee.
         /// </summary>
+        [Required(ErrorMessage = "Total Used leave is required.")]
+        [Range(0, 365, ErrorMessage = "Total Used leave must be between {1} and {2}.")]
         public decimal TotalUsed { get; set; }
 
         /// <summary>
-        /// Remaining leave balance.
+        /// Gets or sets the remaining leave balance.
         /// </summary>
+        [Required(ErrorMessage = "Balance is required.")]
         public decimal Balance { get; set; }
 
         /// <summary>
-        /// Indicates whether the leave entitlement has expired.
+        /// Gets or sets a value indicating whether the leave entitlement has expired.
         /// </summary>
         public bool IsExpired { get; set; }
 
         /// <summary>
-        /// Date when the leave entitlement expires.
+        /// Gets or sets the date when the leave entitlement expires.
         /// </summary>
         public DateTime? ExpiresOn { get; set; }
 
         /// <summary>
-        /// Indicates whether the carry forward leave has expired.
+        /// Gets or sets a value indicating whether the carry forward leave has expired.
         /// </summary>
         public bool? IsCarryForwardExpired { get; set; }
 
         /// <summary>
-        /// Amount of leave carried forward from previous period.
+        /// Gets or sets the amount of leave carried forward from previous period.
         /// </summary>
+        [Range(0, 365, ErrorMessage = "Carry Forward leave must be between {1} and {2}.")]
         public decimal? CarryForward { get; set; }
 
         /// <summary>
-        /// Expiry date for the carry forward leave.
+        /// Gets or sets the expiry date for the carry forward leave.
         /// </summary>
         public DateTime? CarryForwardExpiry { get; set; }
 
         /// <summary>
-        /// Indicates whether the leave entitlement is active.
+        /// Gets or sets a value indicating whether the leave entitlement is active.
         /// </summary>
         public bool IsActive { get; set; }
 
         /// <summary>
-        /// Identifier for the user who created the record.
+        /// Gets or sets the identifier for the user who created the record.
         /// </summary>
         public int CreatedBy { get; set; }
 
         /// <summary>
-        /// Identifier for the user who last edited the record.
+        /// Gets or sets the identifier for the user who last edited the record.
         /// </summary>
         public int? EditedBy { get; set; }
 
         /// <summary>
-        /// Date and time when the record was created.
+        /// Gets or sets the date and time when the record was created.
         /// </summary>
         public DateTime CreatedAt { get; set; }
 
         /// <summary>
-        /// Date and time when the record was last updated.
+        /// Gets or sets the date and time when the record was last updated.
         /// </summary>
         public DateTime? UpdatedAt { get; set; }
 
         /// <summary>
-        /// Audit identifier for tracking changes.
+        /// Gets or sets the audit identifier for tracking changes.
         /// </summary>
         public long? AuditId { get; set; }
     }

@@ -49,7 +49,7 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         /// <summary>
         /// Gets or sets the name of the day part for the start date.
         /// </summary>
-        [StringLength(20, ErrorMessage = "From Leave Day Part Name cannot exceed {0} characters.")]
+        [StringLength(20, ErrorMessage = "From Leave Day Part Name cannot exceed {1} characters.")]
         public string? FromLeaveDayPartName { get; set; }
 
         /// <summary>
@@ -66,27 +66,27 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         /// <summary>
         /// Gets or sets the name of the day part for the end date.
         /// </summary>
-        [StringLength(20, ErrorMessage = "To Leave Day Part Name cannot exceed {0} characters.")]
+        [StringLength(20, ErrorMessage = "To Leave Day Part Name cannot exceed {1} characters.")]
         public string? ToLeaveDayPartName { get; set; }
 
         /// <summary>
         /// Gets or sets the total number of leave days.
         /// </summary>
         [Required(ErrorMessage = "Number of Days is required.")]
-        [Range(0.5, 365, ErrorMessage = "Number of Days must be between {0} and {1}.")]
+        [Range(0.5, 365, ErrorMessage = "Number of Days must be between {1} and {2}.")]
         public decimal NumberOfDays { get; set; }
 
         /// <summary>
         /// Gets or sets the reason for the leave.
         /// </summary>
         [Required(ErrorMessage = "Leave Reason is required.")]
-        [StringLength(200, ErrorMessage = "Leave Reason cannot exceed {0} characters.")]
+        [StringLength(200, ErrorMessage = "Leave Reason cannot exceed {1} characters.")]
         public string LeaveReason { get; set; } = null!;
 
         /// <summary>
         /// Gets or sets additional details about the leave.
         /// </summary>
-        [StringLength(500, ErrorMessage = "Leave Detail cannot exceed {0} characters.")]
+        [StringLength(500, ErrorMessage = "Leave Detail cannot exceed {1} characters.")]
         public string? LeaveDetail { get; set; }
 
         /// <summary>
