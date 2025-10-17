@@ -93,6 +93,8 @@ namespace HRMS_Domain.Configuration
         public string ApplyLeave { get; set; } = string.Empty;
 
         public string ApproveLeave { get; set; } = string.Empty;
+
+        public string RejectLeave { get; set; } = string.Empty;
     }
 
     public class Reimbursement

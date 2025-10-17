@@ -180,9 +180,30 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> RejectLeave(long id)
+        public async Task<IActionResult> RejectLeave(long id, CancellationToken ct)
         {
             int userId = _user.UserIdInt();
+
+            var canApprove = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.RejectLeave, ct);
+
+            if (!canApprove)
+            {
+                return Forbid();
+            }
+
+            var leaveTransactionDto = await _leaveTransactionService.GetLeaveTransactionByIdAsync(id);
+
+            if (leaveTransactionDto == null)
+            {
+                return NotFound(new { message = "leave transaction not found." });
+            }
+
+            var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(userId, ct);
+
+            if (!reportingTeamUserIds.Contains(leaveTransactionDto.EmpId))
+            {
+                return Forbid();
+            }
 
             var result = await _leaveManagerService.RejectLeave(id, userId);
             return result
@@ -209,6 +230,8 @@ namespace HRMS_API.Controllers.LeaveManagement
         public async Task<IActionResult> WithdrawLeave(long id)
         {
             int userId = _user.UserIdInt();
+
+
 
             var result = await _leaveManagerService.WithdrawLeave(id, userId);
             return result
