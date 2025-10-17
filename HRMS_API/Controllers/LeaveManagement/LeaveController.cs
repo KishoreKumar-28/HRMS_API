@@ -27,6 +27,7 @@ namespace HRMS_API.Controllers.LeaveManagement
     public class LeaveController : ControllerBase
     {
         private readonly ILeaveManagerService _leaveManagerService;
+        private readonly ILeaveTransactionService _leaveTransactionService;
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _permissions;
 
@@ -139,7 +140,23 @@ namespace HRMS_API.Controllers.LeaveManagement
             var canApprove = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ApproveLeave, ct);
 
             if (!canApprove)
+            {
                 return Forbid();
+            }
+
+            var leaveTransactionDto = await _leaveTransactionService.GetLeaveTransactionByIdAsync(id);
+
+            if (leaveTransactionDto == null)
+            {
+                return NotFound(new { message = "leave transaction not found." });
+            }
+
+            var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(userId, ct);
+
+            if (!reportingTeamUserIds.Contains(leaveTransactionDto.EmpId))
+            {
+                return Forbid();
+            }
 
             var result = await _leaveManagerService.ApproveLeave(id, userId);
             return result
