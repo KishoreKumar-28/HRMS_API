@@ -59,12 +59,10 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         public string? Gender { get; set; }
 
         /// <summary>
-        /// Marital status specification if the policy applies to specific marital status
+        /// Marital status specification if the policy applies to any marital status
         /// </summary>
-        [Display(Name = "Marital Status")]
-        [StringLength(10, ErrorMessage = "{0} cannot exceed {1} characters.")]
-        [RegularExpression(@"^(Single|Married|)$", ErrorMessage = "{0} must be 'Single' or 'Married'.")]
-        public string? MaritalStatus { get; set; }
+        [Display(Name = "Marital Statuses")]
+        public List<int>? MaritalStatusIds { get; set; }
 
         /// <summary>
         /// Indicates if leave credits are allocated on a monthly basis
@@ -113,6 +111,13 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         [Display(Name = "Allow Future Date")]
         [Required(ErrorMessage = "{0} field is required.")]
         public bool AllowFutureDate { get; set; }
+
+        /// <summary>
+        /// Indicates if sandwich rule check is enabled for this leave policy
+        /// </summary>
+        [Display(Name = "Sandwich Check")]
+        [Required(ErrorMessage = "{0} field is required.")]
+        public bool IsSandwichCheck { get; set; }
 
         /// <summary>
         /// Indicates if this leave policy is currently active

@@ -30,4 +30,6 @@ public partial class MaritalDatum
     public virtual User? EditedByNavigation { get; set; }
 
     public virtual User User { get; set; } = null!;
+
+    public virtual ICollection<LeavePolicy> LeavePolicies { get; set; } = new List<LeavePolicy>();
 }

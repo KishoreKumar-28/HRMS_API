@@ -85,6 +85,7 @@ namespace HRMS_API.Controllers.TalentAcquisition
      int? candidateId = null,
      int? mrfId = null,
      bool? isActive = null,
+     int? statusId = null,
      string? searchText = null,
      int pageNo = 1,
      int pageSize = 10)
@@ -96,12 +97,18 @@ namespace HRMS_API.Controllers.TalentAcquisition
             if (companyId == Guid.Empty)
                 return Unauthorized("Invalid or missing Company ID in token.");
 
+            var branchId = _user.BranchId(); 
+            if (branchId == null)
+                return Unauthorized("Invalid or missing Branch ID in token.");
+
             var result = await _service.GetCandidateListAsyncs(
                 loggedInUserId,
                 companyId,
+                (short)branchId,
                 candidateId,
                 mrfId,
                 isActive,
+                statusId,
                 searchText,
                 pageNo,
                 pageSize,
@@ -109,6 +116,7 @@ namespace HRMS_API.Controllers.TalentAcquisition
 
             return Ok(result);
         }
+
 
 
         [HttpPost("approve")]

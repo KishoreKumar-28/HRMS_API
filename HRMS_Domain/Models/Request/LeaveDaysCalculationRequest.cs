@@ -11,6 +11,11 @@
         public int EmployeeId { get; set; }
 
         /// <summary>
+        /// Gets or sets the unique identifier for the type of leave.
+        /// </summary>
+        public int LeaveTypeId { get; set; }
+
+        /// <summary>
         /// Start date of the leave.
         /// </summary>
         public DateOnly FromDate { get; set; }

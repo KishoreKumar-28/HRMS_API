@@ -218,11 +218,8 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
         public async Task<User?> GetUserWithManagerAsync(int userId, CancellationToken ct = default)
         {
             return await _context.Users
-                .Select(u => new User
-                {
-                    UserId = u.UserId,
-                    ReportingTo = u.ReportingTo 
-                })
+                .Include(u => u.ReportingToNavigation)
+                .Include(u => u.Designation)          
                 .FirstOrDefaultAsync(u => u.UserId == userId, ct);
         }
 
@@ -239,7 +236,7 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
                            IEnumerable<GoalKra> Kras,
                            string CompanyName,
                            Guid CompanyId)>
-        GetManagerGoalAndKrasAsync(int managerId, int goalId, int? kraId, string? search, int pageNumber, int pageSize, CancellationToken ct = default)
+        GetManagerGoalAndKrasAsync(int managerId, int goalId, int? userId, string? search, int pageNumber, int pageSize, CancellationToken ct = default)
         {
             var manager = await _context.Users
                 .Include(u => u.Company)
@@ -277,25 +274,11 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
 
             // If kraId is passed, find its owner first
             List<User> employees;
-            if (kraId.HasValue && kraId.Value > 0)
+            if (userId.HasValue && userId.Value > 0)
             {
-                var kraOwnerId = await _context.GoalKras
-                    .Where(k => k.Kraid == kraId && k.GoalId == goalId && k.IsActive == true)
-                    .Select(k => k.UserId)
-                    .FirstOrDefaultAsync(ct);
-
-                if (kraOwnerId > 0)
-                {
-                    employees = await _context.Users
-                        .Include(u => u.Department)
-                        .Include(u => u.Designation)
-                        .Where(u => u.UserId == kraOwnerId)
-                        .ToListAsync(ct);
-                }
-                else
-                {
-                    employees = new List<User>();
-                }
+                employees = await employeesQuery
+                    .Where(u => u.UserId == userId.Value && u.IsActive == true)
+                    .ToListAsync(ct);               
             }
             else
             {
@@ -309,24 +292,32 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
             var employeeIds = employees.Select(e => e.UserId).ToList();
 
             // Fetch KRAs
-            var krasQuery = _context.GoalKras
+            var kras = await _context.GoalKras
                 .AsNoTracking()
                 .Include(k => k.User)
                 .Include(k => k.Status)
                 .Include(k => k.CreatedByNavigation)
                 .Include(k => k.EditedByNavigation)
-                .Where(k => k.GoalId == goalId && k.IsActive == true);
-
-            if (kraId.HasValue && kraId.Value > 0)
-                krasQuery = krasQuery.Where(k => k.Kraid == kraId.Value);
-            else
-                krasQuery = krasQuery.Where(k => employeeIds.Contains(k.UserId));
-
-            var kras = await krasQuery.ToListAsync(ct);
+                .Where(k => k.GoalId == goalId && k.IsActive == true && employeeIds.Contains(k.UserId))
+                .ToListAsync(ct);
 
             return (goals, employees, kras, companyName, companyId);
         }
 
+        public async Task<List<GoalKra>> GetGoalKrasByGoalAndUserAsync(int goalId, int userId, CancellationToken ct = default)
+        {
+            return await _context.GoalKras
+                .AsNoTracking()
+                .Where(k => k.GoalId == goalId && k.UserId == userId && k.IsActive == true)
+                .ToListAsync(ct);
+        }
+
+        public async Task<decimal> GetTotalKraWeightageAsync(int goalId, CancellationToken ct = default)
+        {
+            return await _context.GoalKras
+                .Where(k => k.GoalId == goalId && k.IsActive == true)
+                .SumAsync(k => (decimal?)k.WeightagePercent ?? 0, ct);
+        }
 
 
 

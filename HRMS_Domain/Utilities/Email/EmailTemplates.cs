@@ -388,5 +388,175 @@ namespace HRMS_Domain.Utilities.Email
 </html>";
         }
 
+        public static string BuildKraSubmissionEmail(
+    string managerName,
+    string employeeName,
+    string designation,
+    string kraTitle,
+    string description,
+    decimal weightage,
+    string approveUrl,
+    string rejectUrl)
+        {
+            return $@"
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset='UTF-8'>
+  <style>
+    body {{
+      font-family: Arial, sans-serif;
+      background-color: #f4f6f8;
+      margin: 0;
+      padding: 0;
+    }}
+    .container {{
+      max-width: 600px;
+      margin: 20px auto;
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 30px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }}
+    h2 {{
+      color: #003459;
+    }}
+    p {{
+      color: #333333;
+      line-height: 1.6;
+    }}
+    .btn {{
+      display: inline-block;
+      margin: 10px 5px;
+      padding: 12px 24px;
+      color: #ffffff !important;
+      text-decoration: none;
+      border-radius: 5px;
+      font-weight: bold;
+    }}
+    .approve {{
+      background-color: #28a745;
+    }}
+    .reject {{
+      background-color: #dc3545;
+    }}
+    .footer {{
+      margin-top: 30px;
+      font-size: 12px;
+      color: #888888;
+      text-align: center;
+    }}
+  </style>
+</head>
+<body>
+  <div class='container'>
+    <h2>New Goal KRA Submitted</h2>
+    <p>Hello <strong>{managerName}</strong>,</p>
+    <p><strong>{employeeName}</strong> ({designation}) has submitted a new KRA for your review:</p>
+    <ul>
+      <li><strong>Title:</strong> {kraTitle}</li>
+      <li><strong>Description:</strong> {description}</li>
+      <li><strong>Weightage:</strong> {weightage}%</li>
+    </ul>
+    <p>Please review and take action:</p>
+    <p>
+      <a href='{approveUrl}' class='btn approve'>Approve</a>
+      <a href='{rejectUrl}' class='btn reject'>Reject</a>
+    </p>
+    <div class='footer'>
+      &copy; {DateTime.UtcNow.Year} Kryptos HRMS. All rights reserved.
+    </div>
+  </div>
+</body>
+</html>";
+        }
+
+
+        public static string BuildKraDecisionEmail(
+    string employeeName,
+    string managerName,
+    string goalTitle,
+    string decision,
+    string remarks)
+        {
+            string color = decision.Equals("approved", StringComparison.OrdinalIgnoreCase)
+                ? "#28a745"  // Green
+                : "#dc3545"; // Red
+
+            string decisionUpper = decision.Equals("approved", StringComparison.OrdinalIgnoreCase)
+                ? "APPROVED"
+                : "REJECTED";
+
+            return $@"
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset='UTF-8'>
+  <style>
+    body {{
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background-color: #f8f9fa;
+      margin: 0;
+      padding: 0;
+    }}
+    .container {{
+      max-width: 600px;
+      margin: 30px auto;
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 25px 30px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }}
+    h2 {{
+      color: {color};
+      font-size: 22px;
+      margin-bottom: 10px;
+    }}
+    p {{
+      color: #333333;
+      font-size: 15px;
+      line-height: 1.6;
+    }}
+    strong {{
+      color: #000;
+    }}
+    .remarks {{
+      background-color: #f4f4f4;
+      padding: 10px;
+      border-left: 4px solid {color};
+      margin-top: 10px;
+      border-radius: 4px;
+      color: #444;
+    }}
+    .footer {{
+      margin-top: 30px;
+      font-size: 12px;
+      color: #888888;
+      text-align: center;
+    }}
+  </style>
+</head>
+<body>
+  <div class='container'>
+    <h2>Goal {decisionUpper}</h2>
+    <p>Hi <strong>{employeeName}</strong>,</p>
+    <p>Your submitted goal titled <strong>{goalTitle}</strong> has been 
+       <strong style='color:{color};'>{decision}</strong> by your reporting manager 
+       <strong>{managerName}</strong>.</p>
+
+    <div class='remarks'>
+      <strong>Remarks:</strong> {(!string.IsNullOrWhiteSpace(remarks) ? remarks : "No additional remarks.")}
+    </div>
+
+    <p style='margin-top:20px;'>Please log in to the HRMS portal to review your goal details.</p>
+    <div class='footer'>
+      &copy; {DateTime.UtcNow.Year} Kryptos HRMS. All rights reserved.
+    </div>
+  </div>
+</body>
+</html>";
+        }
+
+
     }
 }

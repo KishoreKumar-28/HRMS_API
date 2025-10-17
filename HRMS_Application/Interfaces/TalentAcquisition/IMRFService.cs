@@ -10,9 +10,15 @@ namespace HRMS_Application.Interfaces.TalentAcquisition
 {
     public interface IMRFService
     {
-        Task<PagedResult<MrfMasterDto>> GetMrfMastersAsync(
-            int? mrfId, bool? isActive, int pageNo, int pageSize, CancellationToken ct);
-        Task UpdateMrfStatusAsync(int mrfId, int statusId, int loggedInUserId, CancellationToken ct);
+        Task<PagedResult<MrfStatusSummaryDto>> GetMrfStatusSummaryAsync(
+     int? mrfId,
+     bool? isActive,
+     int pageNo,
+     int pageSize,
+     int loggedInUserId,
+     string? searchText, // <-- new
+     CancellationToken ct);
+        Task UpdateMrfStatusAsync(UpdateMrfStatusDto dto, int loggedInUserId, CancellationToken ct);
         Task<bool> CreateMrfMasterAsync(MrfMasterInDto dto, int loggedInUserId, CancellationToken ct);
 
         Task<bool> UpdateMrfMasterAsync(UpdateMrfMasterInDto dto, int loggedInUserId, CancellationToken ct);
@@ -23,16 +29,18 @@ namespace HRMS_Application.Interfaces.TalentAcquisition
       short? branchId,
       int? mrfId,
       int? statusId,
+      string? searchText, // <-- new parameter
       int pageNo,
       int pageSize,
       CancellationToken ct = default);
         Task<PagedResult<MrfMasterDto>> GetApprovedMrfByCeoAsync(
-     Guid companyId,
-     short? branchId,
-     int? mrfId,
-     int? statusId,
-     int pageNo,
-     int pageSize,
-     CancellationToken ct = default);
+      Guid companyId,
+      short? branchId,
+      int? mrfId,
+      int? statusId,
+      string? searchText, // <-- new
+      int pageNo,
+      int pageSize,
+      CancellationToken ct = default);
     }
 }
