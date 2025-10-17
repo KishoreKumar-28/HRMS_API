@@ -12,7 +12,7 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
-
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
@@ -206,10 +206,9 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<User> Users { get; set; }
 
     public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
+  
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -2016,7 +2015,6 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.IsMonthlyCredit).HasDefaultValue(false);
             entity.Property(e => e.IsSandwichCheck).HasDefaultValue(false);
-            entity.Property(e => e.MaritalStatus).HasMaxLength(10);
             entity.Property(e => e.MonthlyCredit).HasPrecision(4, 1);
             entity.Property(e => e.YearlyLeaveLimit).HasPrecision(4, 1);
 
@@ -2032,6 +2030,21 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.LeaveType).WithMany(p => p.LeavePolicies)
                 .HasForeignKey(d => d.LeaveTypeId)
                 .HasConstraintName("fk_leavepolicy_leavetype");
+
+            entity.HasMany(d => d.MaritalStatuses).WithMany(p => p.LeavePolicies)
+                .UsingEntity<Dictionary<string, object>>(
+                    "LeavePolicyMaritalStatus",
+                    r => r.HasOne<MaritalDatum>().WithMany()
+                        .HasForeignKey("MaritalStatusId")
+                        .HasConstraintName("fk_lpms_maritalstatus"),
+                    l => l.HasOne<LeavePolicy>().WithMany()
+                        .HasForeignKey("LeavePolicyId")
+                        .HasConstraintName("fk_lpms_leavepolicy"),
+                    j =>
+                    {
+                        j.HasKey("LeavePolicyId", "MaritalStatusId").HasName("LeavePolicyMaritalStatuses_pkey");
+                        j.ToTable("LeavePolicyMaritalStatuses");
+                    });
         });
 
         modelBuilder.Entity<LeaveTransaction>(entity =>

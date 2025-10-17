@@ -19,14 +19,15 @@ namespace HRMS_Application.Interfaces.Masters
       int? pageNo = null,
       int? pageSize = null,
       CancellationToken ct = default);
-        Task AddRoleAsync(string roleName, int userId, Guid companyId, CancellationToken ct = default);
+        Task AddRoleAsync(string roleName, int userId, Guid companyId, bool isSuperAdmin, CancellationToken ct = default);
         Task<bool> UpdateRoleAsync(
-       short id,
-       string roleName,
-       int userId,
-       Guid? companyId,      // nullable to allow SuperAdmin
-       bool isSuperAdmin,    // flag to skip company check
-       CancellationToken ct = default);
+      short id,
+      string roleName,
+      int userId,
+      Guid? companyId,
+      bool isSuperAdminUser,
+      bool? isSuperAdminField,  // may be null for normal users
+      CancellationToken ct = default);
         Task<bool> DeleteRoleAsync(short id, int userId, CancellationToken ct = default);
         Task<PagedResult<CountryDto>> GetCountriesAsync(
       short? id,

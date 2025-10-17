@@ -273,23 +273,27 @@ namespace HRMS_Application.Services.TalentAcquisition
             return true;
         }
         public async Task<PagedResult<CandidateScreeningDtos>> GetCandidateListAsyncs(
-     int loggedInUserId,
-     Guid companyId,
-     int? candidateId = null,
-     int? mrfId = null,
-     bool? isActive = null,
-     string? searchText = null,
-     int pageNo = 1,
-     int pageSize = 10,
-     CancellationToken ct = default)
+    int loggedInUserId,
+    Guid companyId,
+    short branchId,
+    int? candidateId = null,
+    int? mrfId = null,
+    bool? isActive = null,
+    int? statusId = null,
+    string? searchText = null,
+    int pageNo = 1,
+    int pageSize = 10,
+    CancellationToken ct = default)
         {
-            AppLogger.Debug($"[Service] Fetching candidates. User={loggedInUserId}, Candidate={candidateId}, MRF={mrfId}, Search={searchText}");
+            AppLogger.Debug($"[Service] Fetching candidates. User={loggedInUserId}, Branch={branchId}, Candidate={candidateId}, MRF={mrfId}, Status={statusId}, Search={searchText}");
 
             var (data, totalCount) = await _candidateRepo.GetCandidateListAsyncs(
                 companyId,
+                branchId,
                 candidateId,
                 mrfId,
                 isActive,
+                statusId,
                 pageNo,
                 pageSize,
                 ct);
@@ -324,8 +328,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                 EmployeeSource = c.EmployeeSource,
                 IsActive = c.IsActive,
                 status = c.Status?.StatusAction ?? string.Empty,
+               
 
-              
                 Interviews = c.Interviews?.Select(i => new InterviewDto
                 {
                     InterviewId = i.InterviewId,
@@ -358,6 +362,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 PageSize = pageSize
             };
         }
+
 
 
 

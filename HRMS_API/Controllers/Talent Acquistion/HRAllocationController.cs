@@ -25,13 +25,14 @@ namespace HRMS_API.Controllers.Talent_Acquistion
 
         [HttpGet("get-all")]
         public async Task<IActionResult> GetAllocations(
-    int? allocationId = null,
-    int? mrfId = null,
-    int? allocatedTo = null,
-    bool? isActive = null,
-    int pageNo = 1,
-    int pageSize = 10,
-    CancellationToken ct = default)
+      int? allocationId = null,
+      int? mrfId = null,
+      int? allocatedTo = null,
+      bool? isActive = null,
+      string? searchText = null,
+      int pageNo = 1,
+      int pageSize = 10,
+      CancellationToken ct = default)
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid or missing User ID in token.");
@@ -42,17 +43,13 @@ namespace HRMS_API.Controllers.Talent_Acquistion
             if (!await _user.HasPermissionAsync(loggedInUserId, _options.HRAllocations.AllocationView, ct))
                 throw new SecurityException("You do not have permission.");
 
-            // Get branchId from token
             short? branchId = (short?)_user.BranchId();
 
             var result = await _service.GetAllocationListAsync(
-                _user.CompanyId(), branchId, pageNo, pageSize, allocationId, mrfId, allocatedTo, isActive, ct);
+                _user.CompanyId(), branchId, pageNo, pageSize, allocationId, mrfId, allocatedTo, isActive, searchText, ct); 
 
             return Ok(result);
         }
-
-
-
         [HttpPost("create")]
         public async Task<IActionResult> Create([FromBody] HrallocationInDto dto, CancellationToken ct)
         {
@@ -88,19 +85,33 @@ namespace HRMS_API.Controllers.Talent_Acquistion
         }
         [HttpGet("my-allocations")]
         public async Task<IActionResult> GetAllocationsForUser(
-         int pageNo = 1, int pageSize = 10, string? searchText = null, CancellationToken ct = default)
+     int? allocationId = null,
+     int pageNo = 1,
+     int pageSize = 10,
+     string? searchText = null,
+     CancellationToken ct = default)
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid user information in token.");
+
             if (!await _user.HasPermissionAsync(loggedInUserId, _options.HRAllocations.AllocationHrView, ct))
                 throw new SecurityException("You do not have permission.");
-            var result = await _service.GetAllocationsForUserAsync(loggedInUserId, pageNo, pageSize, searchText, ct);
+
+            var result = await _service.GetAllocationsForUserAsync(
+                loggedInUserId,
+                allocationId,
+                pageNo,
+                pageSize,
+                searchText,
+                ct
+            );
 
             if (!result.Items.Any())
-                return NotFound("No allocations found for the logged-in user");
+                return NotFound("No allocations found for the logged-in user.");
 
             return Ok(result);
         }
+
 
 
 

@@ -106,7 +106,8 @@ namespace HRMS_Application.Services.LeaveManagement
                 }
 
                 // Skip if the policy has marital status restrictions and doesn't match the employee's marital status
-                if (!string.IsNullOrEmpty(policy.MaritalStatus) && policy.MaritalStatus != maritalData.MaritalStatus)
+                var maritalStatusList = policy.MaritalStatusIds;
+                if (maritalStatusList != null && maritalData != null && !maritalStatusList.Contains(maritalData.MaritalInfoId))
                 {
                     continue;
                 }
@@ -280,6 +281,14 @@ namespace HRMS_Application.Services.LeaveManagement
             if (leavePolicies == null || !leavePolicies.Any() || leavePolicy.YearlyLeaveLimit <= 0)
                 return LeaveValidationResult.Invalid("Leave type not applicable for this employee.");
 
+            // Check if the leave entitlement is expiredOn or not active
+            if (leaveEntitlementForType == null || (leaveEntitlementForType.ExpiresOn.HasValue && leaveEntitlementForType.ExpiresOn.Value < DateTime.UtcNow) || !leaveEntitlementForType.IsActive)
+                return LeaveValidationResult.Invalid("Leave entitlement is expired or inactive.");
+
+            // Verify the employee has sufficient leave balance for the requested leave type.
+            var availableBalance = await _leaveEntitlementService.GetLeaveBalance(leaveEntitlementForType);
+            if (availableBalance < requestedDays)
+                return LeaveValidationResult.Invalid("Insufficient leave balance.");
 
             #region LeaveDatesValidation
 
@@ -330,55 +339,6 @@ namespace HRMS_Application.Services.LeaveManagement
             }
 
             #endregion
-
-            // Check if the leave entitlement is expiredOn or not active
-            if (leaveEntitlementForType == null || (leaveEntitlementForType.ExpiresOn.HasValue && leaveEntitlementForType.ExpiresOn.Value < DateTime.UtcNow) || !leaveEntitlementForType.IsActive)
-                return LeaveValidationResult.Invalid("Leave entitlement is expired or inactive.");
-
-            // Verify the employee has sufficient leave balance for the requested leave type.
-            var availableBalance = await _leaveEntitlementService.GetLeaveBalance(leaveEntitlementForType);
-            if (availableBalance < requestedDays)
-                return LeaveValidationResult.Invalid("Insufficient leave balance.");
-
-
-            // Check for IsSandwichRuleViolated when IsSandwichCheck is true in LeavePolicy
-            if (leavePolicy.IsSandwichCheck)
-            {
-                // 1. Get WeekOff from Shift Management - TODO
-                // 2. Get Holidays from Holiday Management - TODO
-                // 3. Calculate the Sandwich days and reduce from leave balance - TODO
-
-                // Check if there are working days between the leave period
-                DateTime currentDate = startDateTime;
-                bool sandwichViolated = false;
-                while (currentDate <= endDateTime)
-                {
-                    // If current date is a weekend, skip to next day
-                    if (currentDate.DayOfWeek == DayOfWeek.Saturday || currentDate.DayOfWeek == DayOfWeek.Sunday)
-                    {
-                        currentDate = currentDate.AddDays(1);
-                        continue;
-                    }
-                    // Check if there is any existing approved leave on this date
-                    bool isLeaveDay = existingLeaves.Any(leave =>
-                    {
-                        DateTime leaveStart = leave.FromDate.ToDateTime(TimeOnly.MinValue);
-                        DateTime leaveEnd = leave.ToDate.ToDateTime(TimeOnly.MinValue);
-                        return (currentDate >= leaveStart) && (currentDate <= leaveEnd) &&
-                              (leave.LeaveStatus == LeaveStatusConstants.Approved);
-                    });
-                    if (!isLeaveDay)
-                    {
-                        sandwichViolated = true;
-                        break;
-                    }
-                    currentDate = currentDate.AddDays(1);
-                }
-                if (sandwichViolated)
-                {
-                    return LeaveValidationResult.Invalid("Leave application violates the sandwich rule.");
-                }
-            }
 
             // All checks passed
             return LeaveValidationResult.Valid();
