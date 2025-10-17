@@ -88,18 +88,9 @@ namespace HRMS_Domain.Configuration
 
     public class LeavePermissions
     {
-        public string ViewPolicies { get; set; } = string.Empty;
-        public string ManagePolicies { get; set; } = string.Empty;
-        public string ApplyLeave { get; set; } = string.Empty;
-        public string ApproveLeave { get; set; } = string.Empty;
-        public string ViewLeave { get; set; } = string.Empty;
-        public string ViewTeamLeave { get; set; } = string.Empty;
-        public string ReviewLeave { get; set; } = string.Empty;
-        public string ReviewTeamLeave { get; set; } = string.Empty;
-        public string ManageLeaveTypes { get; set; } = string.Empty;
-        public string ManageLeaveAllocations { get; set; } = string.Empty;
-        public string ViewLeaveAllocations { get; set; } = string.Empty;
+        public string CreditLeave { get; set; } = string.Empty;
     }
+
     public class Reimbursement
     {
         public string ApproveAsHR { get; set; } = string.Empty;
