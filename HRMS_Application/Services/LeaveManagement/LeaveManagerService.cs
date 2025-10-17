@@ -404,21 +404,21 @@ namespace HRMS_Application.Services.LeaveManagement
             return false;
         }
 
-        public async Task<bool> CancelLeave(long LeaveTransactionId, int cancelledBy)
+        public async Task<bool> RevokeLeave(long LeaveTransactionId, int cancelledBy)
         {
             // 1. Validate the leave application exists and is pending approval.
             LeaveTransactionDto? leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(LeaveTransactionId);
             if (leaveTransaction == null)
                 return false;
 
-            // 2. If the leave is approved, Cancel the leave transaction.
+            // 2. If the leave is approved, Revokes the leave transaction.
             if (leaveTransaction.LeaveStatus == LeaveStatusConstants.Approved)
             {
-                leaveTransaction.LeaveStatus = LeaveStatusConstants.Cancelled;
+                leaveTransaction.LeaveStatus = LeaveStatusConstants.Revoked;
                 leaveTransaction.StatusChangedBy = cancelledBy;
                 await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
-                // CancelLeave should restore used leave
+                // RevokeLeave should restore used leave
                 var leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(leaveTransaction.EmpId, leaveTypeId: leaveTransaction.LeaveTypeId);
                 var entitlement = leaveEntitlements.FirstOrDefault(le => le.Year == DateTime.UtcNow.Year && le.LeaveTypeId == leaveTransaction.LeaveTypeId);
                 if (entitlement == null)

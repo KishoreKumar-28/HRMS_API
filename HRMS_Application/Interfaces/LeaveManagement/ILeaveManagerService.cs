@@ -57,12 +57,12 @@ namespace HRMS_Application.Interfaces.LeaveManagement
         Task<bool> RejectLeave(long LeaveTransactionId, int rejectedBy);
 
         /// <summary>
-        /// Cancels an approved leave application.
+        /// Revokes an approved leave application.
         /// </summary>
         /// <param name="LeaveTransactionId">The ID of the leave transaction.</param>
         /// <param name="cancelledBy">The ID of the user who cancelled the leave.</param>
-        /// <returns>True if the leave was cancelled; otherwise, false.</returns>
-        Task<bool> CancelLeave(long LeaveTransactionId, int cancelledBy);
+        /// <returns>True if the leave was revoked; otherwise, false.</returns>
+        Task<bool> RevokeLeave(long LeaveTransactionId, int cancelledBy);
 
         /// <summary>
         /// Withdraws a pending leave application.
