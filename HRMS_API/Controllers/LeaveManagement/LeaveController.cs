@@ -57,14 +57,22 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> CreditEmployeeLeaves([FromBody] CreditLeaveRequest creditLeaveRequest)
+        public async Task<IActionResult> CreditEmployeeLeaves([FromBody] CreditLeaveRequest creditLeaveRequest, CancellationToken ct)
         {
+            // Get the current user's ID
+            var userId = _user.UserIdInt();
+
+            var canCredit = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.CreditLeave, ct);
+
+            if (!canCredit)
+            {
+                return Forbid();
+            }
+
             if (creditLeaveRequest == null)
             {
                 return BadRequest(new { message = "CreditLeaveRequest cannot be null." });
             }
-
-            var userId = _user.UserIdInt();
 
             List<LeaveEntitlementDto>? leaveEntitlements = await _leaveManagerService.CreditEmployeeLeave(creditLeaveRequest, userId);
 
