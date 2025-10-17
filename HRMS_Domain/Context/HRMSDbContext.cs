@@ -12,7 +12,7 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
+
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
@@ -153,6 +153,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<MrfstatusHistory> MrfstatusHistories { get; set; }
 
+    public virtual DbSet<Notification> Notifications { get; set; }
+
     public virtual DbSet<OffboardApproval> OffboardApprovals { get; set; }
 
     public virtual DbSet<OffboardTask> OffboardTasks { get; set; }
@@ -176,6 +178,8 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<QuarterlyGoal> QuarterlyGoals { get; set; }
 
     public virtual DbSet<QuarterlyReview> QuarterlyReviews { get; set; }
+
+    public virtual DbSet<RatingDefinition> RatingDefinitions { get; set; }
 
     public virtual DbSet<RegularizationTypeMaster> RegularizationTypeMasters { get; set; }
 
@@ -205,10 +209,14 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<User> Users { get; set; }
 
+    public virtual DbSet<UserDevice> UserDevices { get; set; }
+
     public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
-  
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -1795,6 +1803,7 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.IsAssigned).HasDefaultValue(false);
             entity.Property(e => e.Mrfid).HasColumnName("MRFId");
 
             entity.HasOne(d => d.AllocatedToNavigation).WithMany(p => p.HrallocationAllocatedToNavigations)
@@ -2469,6 +2478,22 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("MRFStatusHistory_StatusId_fkey");
         });
 
+        modelBuilder.Entity<Notification>(entity =>
+        {
+            entity.HasKey(e => e.NotificationId).HasName("Notifications_pkey");
+
+            entity.HasIndex(e => new { e.UserId, e.CompanyId, e.BranchId }, "ix_notifications_user_company_branch");
+
+            entity.Property(e => e.ActionUrl).HasMaxLength(300);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.IsRead).HasDefaultValue(false);
+            entity.Property(e => e.Title).HasMaxLength(200);
+
+            entity.HasOne(d => d.DeviceType).WithMany(p => p.Notifications)
+                .HasForeignKey(d => d.DeviceTypeId)
+                .HasConstraintName("Notifications_DeviceTypeId_fkey");
+        });
+
         modelBuilder.Entity<OffboardApproval>(entity =>
         {
             entity.HasKey(e => e.ApprovalId).HasName("OffboardApprovals_pkey");
@@ -2775,6 +2800,29 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.QidNavigation).WithMany(p => p.QuarterlyReviews)
                 .HasForeignKey(d => d.Qid)
                 .HasConstraintName("fk_quarterlyreviews_quartermaster");
+        });
+
+        modelBuilder.Entity<RatingDefinition>(entity =>
+        {
+            entity.HasKey(e => e.RatingId).HasName("RatingDefinitions_pkey");
+
+            entity.HasIndex(e => e.CreatedBy, "idx_ratingdefinitions_createdby");
+
+            entity.Property(e => e.RatingId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.Description).HasMaxLength(200);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.RatingName).HasMaxLength(100);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.RatingDefinitionCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_ratingdefinitions_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.RatingDefinitionEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_ratingdefinitions_editedby");
         });
 
         modelBuilder.Entity<RegularizationTypeMaster>(entity =>
@@ -3313,6 +3361,23 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_users_team");
         });
 
+        modelBuilder.Entity<UserDevice>(entity =>
+        {
+            entity.HasKey(e => e.UserDeviceId).HasName("UserDevices_pkey");
+
+            entity.HasIndex(e => new { e.UserId, e.CompanyId, e.BranchId }, "ix_userdevices_user_company_branch");
+
+            entity.HasIndex(e => e.FcmToken, "ux_userdevices_token").IsUnique();
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.DeviceType).WithMany(p => p.UserDevices)
+                .HasForeignKey(d => d.DeviceTypeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("UserDevices_DeviceTypeId_fkey");
+        });
+
         modelBuilder.Entity<VwWhatsNew>(entity =>
         {
             entity
@@ -3330,7 +3395,6 @@ public partial class HRMSDbContext : DbContext
         });
         modelBuilder.HasSequence("Reason_ReasonId_seq");
         modelBuilder.HasSequence("reimbursement_approval_id_seq");
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         OnModelCreatingPartial(modelBuilder);
     }
