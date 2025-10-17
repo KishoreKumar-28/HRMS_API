@@ -113,9 +113,12 @@ namespace HRMS_Application.Services.LeaveManagement
                 }
 
                 // Skip if the policy is for a different employee type
-                if (policy.EmpTypeId != employeeDetails.EmpTypeId.Value)
+                if (employeeDetails.EmpTypeId.HasValue)
                 {
-                    continue;
+                    if (policy.EmpTypeId != employeeDetails.EmpTypeId.Value)
+                    {
+                        continue;
+                    }
                 }
 
                 // Skip if this leave type already has an active entitlement for the current year
@@ -809,7 +812,7 @@ namespace HRMS_Application.Services.LeaveManagement
 
             // Get LeaveTypeName
             var leaveTypes = await _leaveTypeService.GetAllLeaveTypesAsync();
-            var leaveType = leaveTypes.FirstOrDefault(lt => lt.LeaveTypeId == leaveTypeId);
+            var leaveType = leaveTypes.FirstOrDefault(lt => lt.LeaveTypeId == leaveTypeId) ?? new();
 
             // Get Employee Details
             var userList = await _userManagementService.GetUserListAsync(userId: employeeId);
