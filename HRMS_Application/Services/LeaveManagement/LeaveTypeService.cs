@@ -5,9 +5,7 @@ using HRMS_Infrastructure.Interfaces.LeaveManagement;
 
 namespace HRMS_Application.Services.LeaveManagement
 {
-    /// <summary>
-    /// Implementation of the <see cref="ILeaveTypeService"/> interface for managing leave types.
-    /// </summary>
+    /// <inheritdoc />
     public class LeaveTypeService : ILeaveTypeService
     {
         private readonly ILeaveTypeRepository _leaveTypeRepository;

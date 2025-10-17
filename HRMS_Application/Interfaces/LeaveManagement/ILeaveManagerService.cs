@@ -6,15 +6,77 @@ using HRMS_Domain.Utilities.Pagination;
 
 namespace HRMS_Application.Interfaces.LeaveManagement
 {
+    /// <summary>
+    /// Service interface for managing leave operations, including crediting, applying, approving, and calculating leave.
+    /// </summary>
     public interface ILeaveManagerService
     {
+        /// <summary>
+        /// Credits leave entitlements to an employee based on policies.
+        /// </summary>
+        /// <param name="creditLeaveRequest">The request containing leave credit details.</param>
+        /// <param name="createdBy">The ID of the user who created the request.</param>
+        /// <returns>A list of leave entitlements.</returns>
         Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest, int createdBy);
+
+        /// <summary>
+        /// Applies for leave for an employee.
+        /// </summary>
+        /// <param name="applyLeaveRequest">The request containing leave application details.</param>
+        /// <param name="createdBy">The ID of the user who created the request.</param>
+        /// <returns>The result of the leave validation.</returns>
         Task<LeaveValidationResult> ApplyLeave(ApplyLeaveRequest applyLeaveRequest, int createdBy);
+
+        /// <summary>
+        /// Validates if an employee can apply for leave.
+        /// </summary>
+        /// <param name="empId">The ID of the employee.</param>
+        /// <param name="startDate">The start date of the leave.</param>
+        /// <param name="fromLeaveDayPart">The day part for the start date (e.g., full day, first half, second half).</param>
+        /// <param name="endDate">The end date of the leave.</param>
+        /// <param name="leaveTypeId">The ID of the leave type.</param>
+        /// <param name="numberOfDays">The number of leave days.</param>
+        /// <param name="toLeaveDayPart">The day part for the end date (optional).</param>
+        /// <returns>The result of the leave validation.</returns>
         Task<LeaveValidationResult> CanApplyLeave(int empId, DateOnly startDate, int fromLeaveDayPart, DateOnly endDate, int leaveTypeId, decimal numberOfDays, int? toLeaveDayPart);
+
+        /// <summary>
+        /// Approves a leave application.
+        /// </summary>
+        /// <param name="LeaveTransactionId">The ID of the leave transaction.</param>
+        /// <param name="approvedBy">The ID of the user who approved the leave.</param>
+        /// <returns>True if the leave was approved; otherwise, false.</returns>
         Task<bool> ApproveLeave(long LeaveTransactionId, int approvedBy);
+
+        /// <summary>
+        /// Rejects a leave application.
+        /// </summary>
+        /// <param name="LeaveTransactionId">The ID of the leave transaction.</param>
+        /// <param name="rejectedBy">The ID of the user who rejected the leave.</param>
+        /// <returns>True if the leave was rejected; otherwise, false.</returns>
         Task<bool> RejectLeave(long LeaveTransactionId, int rejectedBy);
+
+        /// <summary>
+        /// Cancels an approved leave application.
+        /// </summary>
+        /// <param name="LeaveTransactionId">The ID of the leave transaction.</param>
+        /// <param name="cancelledBy">The ID of the user who cancelled the leave.</param>
+        /// <returns>True if the leave was cancelled; otherwise, false.</returns>
         Task<bool> CancelLeave(long LeaveTransactionId, int cancelledBy);
+
+        /// <summary>
+        /// Withdraws a pending leave application.
+        /// </summary>
+        /// <param name="LeaveTransactionId">The ID of the leave transaction.</param>
+        /// <param name="withdrawnBy">The ID of the user who withdrew the leave.</param>
+        /// <returns>True if the leave was withdrawn; otherwise, false.</returns>
         Task<bool> WithdrawLeave(long LeaveTransactionId, int withdrawnBy);
+
+        /// <summary>
+        /// Gets the leave history for an employee.
+        /// </summary>
+        /// <param name="query">The query parameters for retrieving leave history.</param>
+        /// <returns>A paged result of leave transactions.</returns>
         Task<PagedResult<LeaveTransactionDto>> GetLeaveHistory(LeaveHistoryQuery query);
 
         /// <summary>
