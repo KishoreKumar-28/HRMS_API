@@ -94,6 +94,11 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Create([FromBody] EmployeeTypeDto empTypeDto)
         {
+            var canCreate = _user.Roles.Contains("SuperAdmin");
+
+            if (!canCreate)
+                return Forbid();
+
             if (empTypeDto == null)
                 return BadRequest(new { message = "Employee type data cannot be null" });
 
@@ -126,6 +131,11 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Update(int id, [FromBody] EmployeeTypeDto empTypeDto)
         {
+            var canUpdate = _user.Roles.Contains("SuperAdmin");
+
+            if (!canUpdate)
+                return Forbid();
+
             if (empTypeDto == null)
                 return BadRequest(new { message = "Employee type data cannot be null" });
                 

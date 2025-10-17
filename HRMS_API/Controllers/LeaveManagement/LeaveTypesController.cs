@@ -89,6 +89,11 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Create([FromBody] LeaveTypeDto leaveTypeDto)
         {
+            var canCreate = _user.Roles.Contains("SuperAdmin");
+
+            if (!canCreate)
+                return Forbid();
+
             if (leaveTypeDto == null)
                 return BadRequest(new { message = "Leave type data cannot be null" });
 
@@ -121,6 +126,12 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Update(int id, [FromBody] LeaveTypeDto leaveTypeDto)
         {
+
+            var canUpdate = _user.Roles.Contains("SuperAdmin");
+
+            if (!canUpdate)
+                return Forbid();
+
             if (leaveTypeDto == null)
                 return BadRequest(new { message = "Leave type data cannot be null" });
                 
