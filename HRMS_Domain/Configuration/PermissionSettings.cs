@@ -86,15 +86,40 @@ namespace HRMS_Domain.Configuration
         public string ViewOwn { get; set; } = string.Empty;
     }
 
+    /// <summary>
+    /// Represents permissions related to leave management.
+    /// </summary>
     public class LeavePermissions
     {
-        public string CreditLeave { get; set; } = string.Empty;
+        /// <summary>
+        /// Permission to manage leave allocations.
+        /// </summary>
+        public string ManageAllocation { get; set; } = string.Empty;
 
-        public string ApplyLeave { get; set; } = string.Empty;
+        /// <summary>
+        /// Permission for approvers to take action on leave requests.
+        /// </summary>
+        public string LeaveActionApprover { get; set; } = string.Empty;
 
-        public string ApproveLeave { get; set; } = string.Empty;
+        /// <summary>
+        /// Permission for users to take action on their own leave requests.
+        /// </summary>
+        public string LeaveActionSelf { get; set; } = string.Empty;
 
-        public string RejectLeave { get; set; } = string.Empty;
+        /// <summary>
+        /// Permission to view own leave records.
+        /// </summary>
+        public string ViewLeaveSelf { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Permission to view leave records of the team.
+        /// </summary>
+        public string ViewLeaveTeam { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Permission to view leave records of the entire company.
+        /// </summary>
+        public string ViewLeaveCompany { get; set; } = string.Empty;
     }
 
     public class Reimbursement

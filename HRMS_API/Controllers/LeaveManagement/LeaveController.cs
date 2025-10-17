@@ -63,7 +63,7 @@ namespace HRMS_API.Controllers.LeaveManagement
             // Get the current user's ID
             var userId = _user.UserIdInt();
 
-            var canCredit = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.CreditLeave, ct);
+            var canCredit = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ManageAllocation, ct);
 
             if (!canCredit)
             {
@@ -99,9 +99,9 @@ namespace HRMS_API.Controllers.LeaveManagement
         {
             var userId = _user.UserIdInt();
             
-            var canApply = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ApplyLeave, ct);
+            var canApply = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveActionSelf, ct);
 
-            if (!canApply)
+            if (!canApply && applyLeaveRequest.EmpId != userId)
                 return Forbid();
 
             if (applyLeaveRequest == null)
@@ -137,9 +137,9 @@ namespace HRMS_API.Controllers.LeaveManagement
         {
             int userId = _user.UserIdInt();
 
-            var canApprove = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ApproveLeave, ct);
+            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveActionApprover, ct);
 
-            if (!canApprove)
+            if (!canPerformAction)
             {
                 return Forbid();
             }
@@ -184,9 +184,9 @@ namespace HRMS_API.Controllers.LeaveManagement
         {
             int userId = _user.UserIdInt();
 
-            var canApprove = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.RejectLeave, ct);
+            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveActionApprover, ct);
 
-            if (!canApprove)
+            if (!canPerformAction)
             {
                 return Forbid();
             }
@@ -227,11 +227,16 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> WithdrawLeave(long id)
+        public async Task<IActionResult> WithdrawLeave(long id, CancellationToken ct)
         {
             int userId = _user.UserIdInt();
 
+            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveActionSelf, ct);
 
+            if (!canPerformAction)
+            {
+                return Forbid();
+            }
 
             var result = await _leaveManagerService.WithdrawLeave(id, userId);
             return result
@@ -255,9 +260,18 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> RevokeLeave(long id)
+        public async Task<IActionResult> RevokeLeave(long id, CancellationToken ct)
         {
             int userId = _user.UserIdInt();
+
+            var canPerformActionSelf = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveActionSelf, ct);
+            var canPerformActionApprover = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveActionApprover, ct);
+
+
+            if (!canPerformActionSelf && !canPerformActionApprover)
+            {
+                return Forbid();
+            }
 
             var result = await _leaveManagerService.RevokeLeave(id, userId);
             return result
@@ -277,9 +291,19 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(typeof(PagedResult<LeaveTransactionDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> GetLeaveHistory([FromQuery] LeaveHistoryQuery query)
+        public async Task<IActionResult> GetLeaveHistory([FromQuery] LeaveHistoryQuery query, CancellationToken ct)
         {
+            var canViewSelf = await _user.HasPermissionAsync(_user.UserIdInt(), _permissions.LeaveManagement.ViewLeaveSelf, ct);
+            var canViewTeam = await _user.HasPermissionAsync(_user.UserIdInt(), _permissions.LeaveManagement.ViewLeaveTeam, ct);
+            var canViewCompany = await _user.HasPermissionAsync(_user.UserIdInt(), _permissions.LeaveManagement.ViewLeaveCompany, ct);
+
+            if (!canViewSelf && !canViewTeam && !canViewCompany)
+            {
+                return Forbid();
+            }
+
             var leaveHistory = await _leaveManagerService.GetLeaveHistory(query);
+
             return Ok(leaveHistory);
         }
 
