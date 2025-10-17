@@ -751,7 +751,11 @@ namespace HRMS_Application.Services.LeaveManagement
                                 {
                                     // Add carried forward amount to current year's allocation
                                     currentEntitlement.CarryForward += unusedLeave; // Carry Forward field
-                                    currentEntitlement.CarryForwardExpiry = DateTime.UtcNow.AddDays((double)policy.CarryForwardExpiry);
+                                    if (policy.CarryForwardExpiry.HasValue)
+                                    {
+                                        currentEntitlement.CarryForwardExpiry = DateTime.UtcNow.AddDays((double)policy.CarryForwardExpiry);
+                                    }
+
                                     currentEntitlement.EditedBy = 1; // System user ID
                                     currentEntitlement.UpdatedAt = DateTime.UtcNow;
 
