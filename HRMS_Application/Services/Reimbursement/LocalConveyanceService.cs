@@ -59,7 +59,6 @@ namespace HRMS_Application.Services.Reimbursement
 
             var conveyanceId = await _repository.CreateAsync(entity, cancellationToken);
 
-            // send approval email to reporting manager
             var creator = await _repository.GetUserByIdAsync(createdBy, cancellationToken);
             if (creator?.ReportingTo != null)
             {
@@ -107,25 +106,22 @@ namespace HRMS_Application.Services.Reimbursement
         }
 
         public async Task<(IEnumerable<LocalConveyanceDto> Items, int TotalCount)> GetAllAsync(
-    Guid companyId,
-    LocalConveyanceQueryParameters queryParams,
-    CancellationToken cancellationToken = default)
+     Guid companyId,
+     LocalConveyanceQueryParameters queryParams,
+     CancellationToken cancellationToken = default)
         {
             var userId = _user.UserIdInt();
 
-            // Permission checks
             var hasManagerPermission = await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsManager, cancellationToken);
             var hasHRPermission = await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsHR, cancellationToken);
             var hasFinancePermission = await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsFinance, cancellationToken);
 
-            // Status IDs
             var statusDeptHeadId = await _repository.GetStatusIdByNameAsync("Pending Dept Head", cancellationToken);
             var statusHRId = await _repository.GetStatusIdByNameAsync("Pending HR", cancellationToken);
             var statusFinanceId = await _repository.GetStatusIdByNameAsync("Pending Finance", cancellationToken);
 
             var query = _context.LocalConveyances.Where(x => x.CompanyId == companyId);
 
-            // Search
             if (!string.IsNullOrWhiteSpace(queryParams.SearchBillNo))
             {
                 var term = queryParams.SearchBillNo.ToLower();
@@ -134,12 +130,7 @@ namespace HRMS_Application.Services.Reimbursement
                     (!string.IsNullOrEmpty(e.Description) && e.Description.ToLower().Contains(term)));
             }
 
-            // Role-based filtering
-            if (hasManagerPermission)
-            {
-                query = query.Where(x => x.StatusId == statusDeptHeadId);
-            }
-            else if (hasHRPermission)
+            if (hasHRPermission)
             {
                 query = query.Where(x => x.StatusId == statusHRId);
             }
@@ -149,20 +140,29 @@ namespace HRMS_Application.Services.Reimbursement
             }
             else
             {
-                query = query.Where(x => x.UserId == userId);
+                var reportingUserIds = await _context.Users
+                    .Where(u => u.ReportingTo == userId)
+                    .Select(u => u.UserId)
+                    .ToListAsync(cancellationToken);
+
+                if (reportingUserIds.Any())
+                {
+                    query = query.Where(x => reportingUserIds.Contains(x.UserId) && x.StatusId == statusDeptHeadId);
+                }
+                else
+                {
+                    query = query.Where(x => x.UserId == userId);
+                }
             }
 
-            // Total count before paging
             var totalCount = await query.CountAsync(cancellationToken);
 
-            // Paged results
             var entities = await query
                 .OrderByDescending(x => x.CreatedAt)
                 .Skip((queryParams.PageNumber - 1) * queryParams.PageSize)
                 .Take(queryParams.PageSize)
                 .ToListAsync(cancellationToken);
 
-            // Get all unique status IDs
             var allStatusIds = entities
                 .Select(e => e.StatusId)
                 .Concat(entities.Where(e => e.FinanceStatusId.HasValue).Select(e => e.FinanceStatusId!.Value))
@@ -183,7 +183,6 @@ namespace HRMS_Application.Services.Reimbursement
                 }
             }
 
-            // Map to DTOs
             var result = entities.Select(x => new LocalConveyanceDto
             {
                 LocalConveyanceId = x.LocalConveyanceId,
@@ -195,7 +194,6 @@ namespace HRMS_Application.Services.Reimbursement
                 DocumentUrl = x.DocumentUrl ?? string.Empty,
                 Description = x.Description ?? string.Empty,
                 ApprovalStatus = statusNameDict.TryGetValue(x.StatusId, out var status) ? status : "Unknown",
-
             });
 
             return (result, totalCount);
