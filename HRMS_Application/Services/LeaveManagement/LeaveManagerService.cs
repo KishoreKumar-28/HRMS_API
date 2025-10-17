@@ -97,9 +97,16 @@ namespace HRMS_Application.Services.LeaveManagement
                     continue;
                 }
 
-                // Filter Gender and Marital Status and employee type and leave type wide policies according to the employee details
-                var filteredPolicy = policy;
+                // Skip if the policy is for a different employee type
+                if (employeeDetails.EmpTypeId.HasValue)
+                {
+                    if (policy.EmpTypeId != employeeDetails.EmpTypeId.Value)
+                    {
+                        continue;
+                    }
+                }
 
+                // Filter Gender and Marital Status and employee type and leave type wide policies according to the employee details
                 // Skip if the policy has gender restrictions and doesn't match the employee's gender
                 if (!string.IsNullOrEmpty(policy.Gender) && policy.Gender != employeeDetails.Gender)
                 {
@@ -111,15 +118,6 @@ namespace HRMS_Application.Services.LeaveManagement
                 if (maritalStatusList != null && maritalData != null && !maritalStatusList.Contains(maritalData.MaritalInfoId))
                 {
                     continue;
-                }
-
-                // Skip if the policy is for a different employee type
-                if (employeeDetails.EmpTypeId.HasValue)
-                {
-                    if (policy.EmpTypeId != employeeDetails.EmpTypeId.Value)
-                    {
-                        continue;
-                    }
                 }
 
                 // EXPIRY policies implementation.
