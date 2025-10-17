@@ -208,8 +208,7 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<User> Users { get; set; }
 
-    public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
-
+    public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }    
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder

@@ -91,14 +91,22 @@ namespace HRMS_Application.Services.LeaveManagement
             // 3. For Each Leave Policy for the EmployeeType Create or update leave entitlement records in the database.
             foreach (var policy in leavePolicy)
             {
-                if (existingEntitlements?.Any(e => e.LeaveTypeId == policy.LeaveTypeId && e.Year == DateTime.UtcNow.Year) == true)
+                // Skip if this leave type already has an active entitlement for the current year
+                if (existingEntitlements?.Any(e => e.LeaveTypeId == policy.LeaveTypeId && e.Year == DateTime.UtcNow.Year && e.IsActive) == true)
                 {
                     continue;
                 }
 
-                // Filter Gender and Marital Status and employee type and leave type wide policies according to the employee details
-                var filteredPolicy = policy;
+                // Skip if the policy is for a different employee type
+                if (employeeDetails.EmpTypeId.HasValue)
+                {
+                    if (policy.EmpTypeId != employeeDetails.EmpTypeId.Value)
+                    {
+                        continue;
+                    }
+                }
 
+                // Filter Gender and Marital Status and employee type and leave type wide policies according to the employee details
                 // Skip if the policy has gender restrictions and doesn't match the employee's gender
                 if (!string.IsNullOrEmpty(policy.Gender) && policy.Gender != employeeDetails.Gender)
                 {
@@ -106,29 +114,15 @@ namespace HRMS_Application.Services.LeaveManagement
                 }
 
                 // Skip if the policy has marital status restrictions and doesn't match the employee's marital status
-                if (!string.IsNullOrEmpty(policy.MaritalStatus) && policy.MaritalStatus != maritalData.MaritalStatus)
+                var maritalStatusList = policy.MaritalStatusIds;
+                if (maritalStatusList != null && maritalStatusList.Count > 0 && maritalData != null)
                 {
-                    continue;
+                    if (!maritalStatusList.Contains(maritalData.MaritalInfoId))
+                    {
+                        continue;
+                    }
                 }
-
-                // Skip if the policy is for a different employee type
-                if (policy.EmpTypeId != employeeDetails.EmpTypeId.Value)
-                {
-                    continue;
-                }
-
-                // Skip if this leave type already has an active entitlement for the current year
-                var existingEntitlement = existingEntitlements?.FirstOrDefault(e =>
-                    e.LeaveTypeId == policy.LeaveTypeId &&
-                    e.Year == DateTime.UtcNow.Year &&
-                    e.IsActive);
-
-                if (existingEntitlement != null)
-                {
-                    continue;
-                }
-
-
+            
                 // EXPIRY policies implementation.
                 DateTime? leaveExpiresOn = null;
 
@@ -280,6 +274,14 @@ namespace HRMS_Application.Services.LeaveManagement
             if (leavePolicies == null || !leavePolicies.Any() || leavePolicy.YearlyLeaveLimit <= 0)
                 return LeaveValidationResult.Invalid("Leave type not applicable for this employee.");
 
+            // Check if the leave entitlement is expiredOn or not active
+            if (leaveEntitlementForType == null || (leaveEntitlementForType.ExpiresOn.HasValue && leaveEntitlementForType.ExpiresOn.Value < DateTime.UtcNow) || !leaveEntitlementForType.IsActive)
+                return LeaveValidationResult.Invalid("Leave entitlement is expired or inactive.");
+
+            // Verify the employee has sufficient leave balance for the requested leave type.
+            var availableBalance = await _leaveEntitlementService.GetLeaveBalance(leaveEntitlementForType);
+            if (availableBalance < requestedDays)
+                return LeaveValidationResult.Invalid("Insufficient leave balance.");
 
             #region LeaveDatesValidation
 
@@ -330,55 +332,6 @@ namespace HRMS_Application.Services.LeaveManagement
             }
 
             #endregion
-
-            // Check if the leave entitlement is expiredOn or not active
-            if (leaveEntitlementForType == null || (leaveEntitlementForType.ExpiresOn.HasValue && leaveEntitlementForType.ExpiresOn.Value < DateTime.UtcNow) || !leaveEntitlementForType.IsActive)
-                return LeaveValidationResult.Invalid("Leave entitlement is expired or inactive.");
-
-            // Verify the employee has sufficient leave balance for the requested leave type.
-            var availableBalance = await _leaveEntitlementService.GetLeaveBalance(leaveEntitlementForType);
-            if (availableBalance < requestedDays)
-                return LeaveValidationResult.Invalid("Insufficient leave balance.");
-
-
-            // Check for IsSandwichRuleViolated when IsSandwichCheck is true in LeavePolicy
-            if (leavePolicy.IsSandwichCheck)
-            {
-                // 1. Get WeekOff from Shift Management - TODO
-                // 2. Get Holidays from Holiday Management - TODO
-                // 3. Calculate the Sandwich days and reduce from leave balance - TODO
-
-                // Check if there are working days between the leave period
-                DateTime currentDate = startDateTime;
-                bool sandwichViolated = false;
-                while (currentDate <= endDateTime)
-                {
-                    // If current date is a weekend, skip to next day
-                    if (currentDate.DayOfWeek == DayOfWeek.Saturday || currentDate.DayOfWeek == DayOfWeek.Sunday)
-                    {
-                        currentDate = currentDate.AddDays(1);
-                        continue;
-                    }
-                    // Check if there is any existing approved leave on this date
-                    bool isLeaveDay = existingLeaves.Any(leave =>
-                    {
-                        DateTime leaveStart = leave.FromDate.ToDateTime(TimeOnly.MinValue);
-                        DateTime leaveEnd = leave.ToDate.ToDateTime(TimeOnly.MinValue);
-                        return (currentDate >= leaveStart) && (currentDate <= leaveEnd) &&
-                              (leave.LeaveStatus == LeaveStatusConstants.Approved);
-                    });
-                    if (!isLeaveDay)
-                    {
-                        sandwichViolated = true;
-                        break;
-                    }
-                    currentDate = currentDate.AddDays(1);
-                }
-                if (sandwichViolated)
-                {
-                    return LeaveValidationResult.Invalid("Leave application violates the sandwich rule.");
-                }
-            }
 
             // All checks passed
             return LeaveValidationResult.Valid();
@@ -788,7 +741,11 @@ namespace HRMS_Application.Services.LeaveManagement
                                 {
                                     // Add carried forward amount to current year's allocation
                                     currentEntitlement.CarryForward += unusedLeave; // Carry Forward field
-                                    currentEntitlement.CarryForwardExpiry = DateTime.UtcNow.AddDays((double)policy.CarryForwardExpiry);
+                                    if (policy.CarryForwardExpiry.HasValue)
+                                    {
+                                        currentEntitlement.CarryForwardExpiry = DateTime.UtcNow.AddDays((double)policy.CarryForwardExpiry);
+                                    }
+
                                     currentEntitlement.EditedBy = 1; // System user ID
                                     currentEntitlement.UpdatedAt = DateTime.UtcNow;
 
@@ -849,7 +806,7 @@ namespace HRMS_Application.Services.LeaveManagement
 
             // Get LeaveTypeName
             var leaveTypes = await _leaveTypeService.GetAllLeaveTypesAsync();
-            var leaveType = leaveTypes.FirstOrDefault(lt => lt.LeaveTypeId == leaveTypeId);
+            var leaveType = leaveTypes.FirstOrDefault(lt => lt.LeaveTypeId == leaveTypeId) ?? new();
 
             // Get Employee Details
             var userList = await _userManagementService.GetUserListAsync(userId: employeeId);
