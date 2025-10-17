@@ -91,7 +91,8 @@ namespace HRMS_Application.Services.LeaveManagement
             // 3. For Each Leave Policy for the EmployeeType Create or update leave entitlement records in the database.
             foreach (var policy in leavePolicy)
             {
-                if (existingEntitlements?.Any(e => e.LeaveTypeId == policy.LeaveTypeId && e.Year == DateTime.UtcNow.Year) == true)
+                // Skip if this leave type already has an active entitlement for the current year
+                if (existingEntitlements?.Any(e => e.LeaveTypeId == policy.LeaveTypeId && e.Year == DateTime.UtcNow.Year && e.IsActive) == true)
                 {
                     continue;
                 }
@@ -120,18 +121,6 @@ namespace HRMS_Application.Services.LeaveManagement
                         continue;
                     }
                 }
-
-                // Skip if this leave type already has an active entitlement for the current year
-                var existingEntitlement = existingEntitlements?.FirstOrDefault(e =>
-                    e.LeaveTypeId == policy.LeaveTypeId &&
-                    e.Year == DateTime.UtcNow.Year &&
-                    e.IsActive);
-
-                if (existingEntitlement != null)
-                {
-                    continue;
-                }
-
 
                 // EXPIRY policies implementation.
                 DateTime? leaveExpiresOn = null;
