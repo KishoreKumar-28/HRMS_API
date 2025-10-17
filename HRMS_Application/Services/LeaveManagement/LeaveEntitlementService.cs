@@ -31,7 +31,7 @@ namespace HRMS_Application.Services.LeaveManagement
 
             leaveEntitlementDto.Balance = await GetLeaveBalance(leaveEntitlementDto);
             var createdEntity = await _repository.CreateLeaveEntitlementAsync(leaveEntitlementDto);
-
+            FormatDecimalFields(createdEntity);
             return createdEntity;
         }
 
@@ -55,7 +55,6 @@ namespace HRMS_Application.Services.LeaveManagement
         /// <inheritdoc/>
         public async Task<IEnumerable<LeaveEntitlementDto>> GetExpiringLeaveEntitlementsAsync(int empId, int leaveTypeId, int expiryYear, int expiryMonth)
         {
-            // Example enhancement: Query for entitlements expiring in the given year/month
             var entitlements = await _repository.GetLeaveEntitlementAsync(empId, null, leaveTypeId, (short)expiryYear);
             var expiring = entitlements.Where(e =>
                 e.MonthAllocation.HasValue &&
@@ -64,7 +63,10 @@ namespace HRMS_Application.Services.LeaveManagement
                 e.CarryForward.Value > 0 &&
                 e.TotalAllocated > 0
             );
-            // This is a placeholder; actual expiry logic should be based on business rules
+            foreach (var dto in expiring)
+            {
+                FormatDecimalFields(dto);
+            }
             return expiring;
         }
 
@@ -72,14 +74,20 @@ namespace HRMS_Application.Services.LeaveManagement
         public async Task<IEnumerable<LeaveEntitlementDto>> GetLeaveEntitlementAsync(int empId, int? empTypeId = null, int? leaveTypeId = null, short? year = null)
         {
             var listOfEntitlements = await _repository.GetLeaveEntitlementAsync(empId, empTypeId, leaveTypeId, year);
-
-            return listOfEntitlements.OrderByDescending(x => x.CreatedAt);
+            var ordered = listOfEntitlements.OrderByDescending(x => x.CreatedAt);
+            foreach (var dto in ordered)
+            {
+                FormatDecimalFields(dto);
+            }
+            return ordered;
         }
 
         /// <inheritdoc/>
         public async Task<LeaveEntitlementDto> GetLeaveEntitlementByIdAsync(long id)
         {
-            return await _repository.GetLeaveEntitlementByIdAsync(id);
+            var dto = await _repository.GetLeaveEntitlementByIdAsync(id);
+            FormatDecimalFields(dto);
+            return dto;
         }
 
         /// <inheritdoc/>
@@ -90,6 +98,7 @@ namespace HRMS_Application.Services.LeaveManagement
             leaveEntitlementDto.Balance = await GetLeaveBalance(leaveEntitlementDto);
 
             var updatedEntity = await _repository.UpdateLeaveEntitlementAsync(leaveEntitlementDto);
+            FormatDecimalFields(updatedEntity);
 
             return updatedEntity;
         }
@@ -105,7 +114,17 @@ namespace HRMS_Application.Services.LeaveManagement
             decimal totalUsed = leaveEntitlementDto.TotalUsed;
 
             decimal balance = (totalAllocated + monthAllocation + carryForward) - totalUsed;
-            return Task.FromResult(balance);
+            return Task.FromResult(decimal.Parse(balance.ToString("0.0")));
+        }
+
+        private static void FormatDecimalFields(LeaveEntitlementDto dto)
+        {
+            if (dto == null) return;
+            dto.TotalAllocated = decimal.Parse(dto.TotalAllocated.ToString("0.0"));
+            dto.MonthAllocation = dto.MonthAllocation.HasValue ? decimal.Parse(dto.MonthAllocation.Value.ToString("0.0")) : (decimal?)null;
+            dto.TotalUsed = decimal.Parse(dto.TotalUsed.ToString("0.0"));
+            dto.Balance = decimal.Parse(dto.Balance.ToString("0.0"));
+            dto.CarryForward = dto.CarryForward.HasValue ? decimal.Parse(dto.CarryForward.Value.ToString("0.0")) : (decimal?)null;
         }
     }
 }
