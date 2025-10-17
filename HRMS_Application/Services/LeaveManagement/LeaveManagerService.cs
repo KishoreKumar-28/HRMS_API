@@ -115,11 +115,14 @@ namespace HRMS_Application.Services.LeaveManagement
 
                 // Skip if the policy has marital status restrictions and doesn't match the employee's marital status
                 var maritalStatusList = policy.MaritalStatusIds;
-                if (maritalStatusList != null && maritalData != null && !maritalStatusList.Contains(maritalData.MaritalInfoId))
+                if (maritalStatusList != null && maritalStatusList.Count > 0 && maritalData != null)
                 {
-                    continue;
+                    if (!maritalStatusList.Contains(maritalData.MaritalInfoId))
+                    {
+                        continue;
+                    }
                 }
-
+            
                 // EXPIRY policies implementation.
                 DateTime? leaveExpiresOn = null;
 
