@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HRMS_Application.Services.LeaveManagement
 {
+    /// <inheritdoc />
     public class LeaveTransactionService : ILeaveTransactionService
     {
         private readonly ILeaveTransactionRepository _repository;
@@ -119,7 +120,7 @@ namespace HRMS_Application.Services.LeaveManagement
             // order by CreatedAt descending in repository method
             var leaveTransactions = await _repository.GetLeaveTransactionsByEmployeeIdAsync(empId);
             leaveTransactions = leaveTransactions.OrderByDescending(x => x.CreatedAt);
-            
+
             return leaveTransactions;
         }
     }

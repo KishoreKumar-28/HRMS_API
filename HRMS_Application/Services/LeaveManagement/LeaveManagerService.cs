@@ -6,7 +6,6 @@ using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
-using HRMS_Domain.Models.DTOs.Masters;
 using HRMS_Domain.Models.DTOs.Response;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Request;

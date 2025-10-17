@@ -7,9 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HRMS_Application.Services.LeaveManagement
 {
-    /// <summary>
-    /// Service for managing leave entitlements.
-    /// </summary>
+    /// <inheritdoc />
     public class LeaveEntitlementService : ILeaveEntitlementService
     {
         private readonly ILeaveEntitlementRepository _repository;

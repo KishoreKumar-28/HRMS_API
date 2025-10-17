@@ -8,6 +8,7 @@ using System.Globalization;
 
 namespace HRMS_Application.Services.LeaveManagement
 {
+    /// <inheritdoc />
     public class LeaveEmailService : ILeaveEmailService
     {
         private readonly IEmailSender _emailSender;

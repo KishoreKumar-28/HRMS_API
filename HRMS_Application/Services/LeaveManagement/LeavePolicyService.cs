@@ -7,9 +7,7 @@ using HRMS_Infrastructure.Interfaces.LeaveManagement;
 
 namespace HRMS_Application.Services.LeaveManagement
 {
-    /// <summary>
-    /// Service implementation for managing leave policies in the HR system
-    /// </summary>
+    /// <inheritdoc />
     public class LeavePolicyService : ILeavePolicyService
     {
         private readonly ILeavePolicyRepository _repository;
