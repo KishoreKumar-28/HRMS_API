@@ -9,6 +9,7 @@ using System.Text.Json.Serialization;
 
 namespace HRMS_Infrastructure.Repository.LeaveManagement
 {
+    /// <inheritdoc />  
     public class LeaveTransactionRepository : ILeaveTransactionRepository
     {
         private readonly HRMSDbContext _context;
@@ -41,6 +42,9 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     CreatedAt = DateTime.UtcNow
                 };
 
+                _context.LeaveTransactions.Add(leaveTransaction);
+                await _context.SaveChangesAsync();
+
                 var auditLog = new AuditLog
                 {
                     TableName = _context.Model.FindEntityType(typeof(LeaveTransaction))?.GetTableName(),
@@ -52,17 +56,11 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     EditedAt = DateTime.UtcNow
                 };
 
-                _context.LeaveTransactions.Add(leaveTransaction);
                 _context.AuditLogs.Add(auditLog);
-
                 await _context.SaveChangesAsync();
 
-                // Now that LeaveTransactionId is generated, update RecordId
-                auditLog.RecordId = leaveTransaction.LeaveTransactionId.ToString();
                 leaveTransaction.AuditId = auditLog.AuditId;
-
                 _context.LeaveTransactions.Update(leaveTransaction);
-                _context.AuditLogs.Update(auditLog);
                 await _context.SaveChangesAsync();
 
                 await transaction.CommitAsync();
@@ -89,31 +87,28 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 if (leaveTransaction == null)
                     return false;
 
-                var auditLog = new AuditLog
-                {
-                    TableName = _context.Model.FindEntityType(typeof(LeaveTransaction))?.GetTableName(),
-                    RecordId = leaveTransaction.ToString(),
-                    OldValue = JsonSerializer.Serialize(leaveTransaction),
-                    NewValue = null,
-                    AuditInfo = $"Deleted Leave Transaction: {leaveTransaction.LeaveTransactionId}",
-                    EditBy = deletedBy,
-                    EditedAt = DateTime.UtcNow
-                };
-
+                var oldValue = JsonSerializer.Serialize(leaveTransaction);
                 // Soft delete
                 leaveTransaction.IsActive = false;
                 leaveTransaction.UpdatedAt = DateTime.UtcNow;
                 leaveTransaction.EditedBy = deletedBy;
 
-                // Update Reason with new value
-                auditLog.NewValue = JsonSerializer.Serialize(leaveTransaction);
+                var newValue = JsonSerializer.Serialize(leaveTransaction);
+
+                var auditLog = new AuditLog
+                {
+                    TableName = _context.Model.FindEntityType(typeof(LeaveTransaction))?.GetTableName(),
+                    RecordId = leaveTransaction.LeaveTransactionId.ToString(),
+                    OldValue = oldValue,
+                    NewValue = newValue,
+                    AuditInfo = $"Deleted Leave Transaction: {leaveTransaction.LeaveTransactionId}",
+                    EditBy = deletedBy,
+                    EditedAt = DateTime.UtcNow
+                };
 
                 _context.AuditLogs.Add(auditLog);
-                _context.LeaveTransactions.Update(leaveTransaction);
-
                 await _context.SaveChangesAsync();
 
-                // Update Audit Id with the generated AuditId
                 leaveTransaction.AuditId = auditLog.AuditId;
                 _context.LeaveTransactions.Update(leaveTransaction);
                 await _context.SaveChangesAsync();
@@ -130,38 +125,40 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             }
         }
 
-        public async Task<IQueryable<LeaveTransactionDto>> QueryLeaveTransactions()
+        public Task<IQueryable<LeaveTransactionDto>> QueryLeaveTransactions()
         {
-            return _context.LeaveTransactions
-           .AsNoTracking()
-           .Include(t => t.Emp)
-           .Include(t => t.LeaveType)
-           .Select(t => new LeaveTransactionDto
-           {
-               LeaveTransactionId = t.LeaveTransactionId,
-               EmpId = t.EmpId,
-               EmployeeName = t.Emp.UserName,
-               LeaveTypeId = t.LeaveTypeId,
-               LeaveTypeName = t.LeaveType.LeaveTypeName,
-               FromDate = t.FromDate,
-               FromLeaveDayPart = t.FromLeaveDayPart,
-               FromLeaveDayPartName = LeaveDayPartConstants.ToDisplayText(t.FromLeaveDayPart),
-               ToDate = t.ToDate,
-               ToLeaveDayPart = t.ToLeaveDayPart,
-               ToLeaveDayPartName = LeaveDayPartConstants.ToDisplayText(t.ToLeaveDayPart),
-               NumberOfDays = t.NumberOfDays,
-               LeaveReason = t.LeaveReason,
-               LeaveDetail = t.LeaveDetail,
-               LeaveStatus = t.LeaveStatus,
-               LeaveStatusName = LeaveStatusConstants.ToDisplayText(t.LeaveStatus),
-               StatusChangedBy = t.StatusChangedBy,
-               IsActive = t.IsActive,
-               CreatedBy = t.CreatedBy,
-               EditedBy = t.EditedBy,
-               CreatedAt = t.CreatedAt,
-               UpdatedAt = t.UpdatedAt,
-               AuditId = t.AuditId
-           });
+            return Task.FromResult(
+                _context.LeaveTransactions
+                    .AsNoTracking()
+                    .Include(t => t.Emp)
+                    .Include(t => t.LeaveType)
+                    .Select(t => new LeaveTransactionDto
+                    {
+                        LeaveTransactionId = t.LeaveTransactionId,
+                        EmpId = t.EmpId,
+                        EmployeeName = t.Emp.UserName,
+                        LeaveTypeId = t.LeaveTypeId,
+                        LeaveTypeName = t.LeaveType.LeaveTypeName,
+                        FromDate = t.FromDate,
+                        FromLeaveDayPart = t.FromLeaveDayPart,
+                        FromLeaveDayPartName = LeaveDayPartConstants.ToDisplayText(t.FromLeaveDayPart),
+                        ToDate = t.ToDate,
+                        ToLeaveDayPart = t.ToLeaveDayPart,
+                        ToLeaveDayPartName = LeaveDayPartConstants.ToDisplayText(t.ToLeaveDayPart),
+                        NumberOfDays = t.NumberOfDays,
+                        LeaveReason = t.LeaveReason,
+                        LeaveDetail = t.LeaveDetail,
+                        LeaveStatus = t.LeaveStatus,
+                        LeaveStatusName = LeaveStatusConstants.ToDisplayText(t.LeaveStatus),
+                        StatusChangedBy = t.StatusChangedBy,
+                        IsActive = t.IsActive,
+                        CreatedBy = t.CreatedBy,
+                        EditedBy = t.EditedBy,
+                        CreatedAt = t.CreatedAt,
+                        UpdatedAt = t.UpdatedAt,
+                        AuditId = t.AuditId
+                    })
+            );
         }
 
         public async Task<LeaveTransactionDto> GetLeaveTransactionByIdAsync(long id)
@@ -246,10 +243,8 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
 
                 _context.LeaveTransactions.Update(leaveTransaction);
                 _context.AuditLogs.Add(auditLog);
-
                 await _context.SaveChangesAsync();
 
-                // Update Audit with the generated AuditId
                 leaveTransaction.AuditId = auditLog.AuditId;
                 _context.LeaveTransactions.Update(leaveTransaction);
                 await _context.SaveChangesAsync();
@@ -273,6 +268,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             return await _context.LeaveTransactions
                 .AsNoTracking()
                 .Include(t => t.Emp)
+                .Include(t => t.LeaveType)
                 .Where(t => t.EmpId == empId)
                 .Select(t => new LeaveTransactionDto
                 {
@@ -280,14 +276,18 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     EmpId = t.EmpId,
                     EmployeeName = t.Emp.UserName,
                     LeaveTypeId = t.LeaveTypeId,
+                    LeaveTypeName = t.LeaveType.LeaveTypeName,
                     FromDate = t.FromDate,
                     FromLeaveDayPart = t.FromLeaveDayPart,
+                    FromLeaveDayPartName = LeaveDayPartConstants.ToDisplayText(t.FromLeaveDayPart),
                     ToDate = t.ToDate,
                     ToLeaveDayPart = t.ToLeaveDayPart,
+                    ToLeaveDayPartName = LeaveDayPartConstants.ToDisplayText(t.ToLeaveDayPart),
                     NumberOfDays = t.NumberOfDays,
                     LeaveReason = t.LeaveReason,
                     LeaveDetail = t.LeaveDetail,
                     LeaveStatus = t.LeaveStatus,
+                    LeaveStatusName = LeaveStatusConstants.ToDisplayText(t.LeaveStatus),
                     StatusChangedBy = t.StatusChangedBy,
                     IsActive = t.IsActive,
                     CreatedBy = t.CreatedBy,

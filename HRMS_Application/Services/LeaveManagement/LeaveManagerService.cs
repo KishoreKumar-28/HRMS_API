@@ -4,9 +4,7 @@ using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Application.Interfaces.Masters;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Constants;
-using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
-using HRMS_Domain.Models.DTOs.Masters;
 using HRMS_Domain.Models.DTOs.Response;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Request;
@@ -16,6 +14,7 @@ using HRMS_Domain.Utilities.Pagination;
 
 namespace HRMS_Application.Services.LeaveManagement
 {
+    /// <inheritdoc />
     public class LeaveManagerService : ILeaveManagerService
     {
         private readonly IUserManagementService _userManagementService;
@@ -29,7 +28,7 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly IHolidayService _holidayService;
         private readonly IMasterService _masterService;
 
-        public LeaveManagerService(HRMSDbContext context, IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService, ILeaveTransactionService leaveTransactionService, ILeaveEmailService leaveEmailService, IMaritalDataService maritalDataService,
+        public LeaveManagerService(IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService, ILeaveTransactionService leaveTransactionService, ILeaveEmailService leaveEmailService, IMaritalDataService maritalDataService,
             ILeaveTypeService leaveTypeService, IAssignShiftService assignShiftService, IHolidayService holidayService, IMasterService masterService)
         {
             _userManagementService = userManagementService;
@@ -52,7 +51,7 @@ namespace HRMS_Application.Services.LeaveManagement
             }
             if (creditLeaveRequest.EmpId <= 0)
             {
-                throw new ArgumentNullException("Invalid Employee ID.", nameof(creditLeaveRequest.EmpId));
+                throw new Exception("Invalid Employee ID.");
             }
 
             // 1. Fetch employee details using employeeId.
@@ -91,14 +90,22 @@ namespace HRMS_Application.Services.LeaveManagement
             // 3. For Each Leave Policy for the EmployeeType Create or update leave entitlement records in the database.
             foreach (var policy in leavePolicy)
             {
-                if (existingEntitlements?.Any(e => e.LeaveTypeId == policy.LeaveTypeId && e.Year == DateTime.UtcNow.Year) == true)
+                // Skip if this leave type already has an active entitlement for the current year
+                if (existingEntitlements?.Any(e => e.LeaveTypeId == policy.LeaveTypeId && e.Year == DateTime.UtcNow.Year && e.IsActive) == true)
                 {
                     continue;
                 }
 
-                // Filter Gender and Marital Status and employee type and leave type wide policies according to the employee details
-                var filteredPolicy = policy;
+                // Skip if the policy is for a different employee type
+                if (employeeDetails.EmpTypeId.HasValue)
+                {
+                    if (policy.EmpTypeId != employeeDetails.EmpTypeId.Value)
+                    {
+                        continue;
+                    }
+                }
 
+                // Filter Gender and Marital Status and employee type and leave type wide policies according to the employee details
                 // Skip if the policy has gender restrictions and doesn't match the employee's gender
                 if (!string.IsNullOrEmpty(policy.Gender) && policy.Gender != employeeDetails.Gender)
                 {
@@ -107,28 +114,13 @@ namespace HRMS_Application.Services.LeaveManagement
 
                 // Skip if the policy has marital status restrictions and doesn't match the employee's marital status
                 var maritalStatusList = policy.MaritalStatusIds;
-                if (maritalStatusList != null && maritalData != null && !maritalStatusList.Contains(maritalData.MaritalInfoId))
+                if (maritalStatusList != null && maritalStatusList.Count > 0 && maritalData != null)
                 {
-                    continue;
+                    if (!maritalStatusList.Contains(maritalData.MaritalInfoId))
+                    {
+                        continue;
+                    }
                 }
-
-                // Skip if the policy is for a different employee type
-                if (policy.EmpTypeId != employeeDetails.EmpTypeId.Value)
-                {
-                    continue;
-                }
-
-                // Skip if this leave type already has an active entitlement for the current year
-                var existingEntitlement = existingEntitlements?.FirstOrDefault(e =>
-                    e.LeaveTypeId == policy.LeaveTypeId &&
-                    e.Year == DateTime.UtcNow.Year &&
-                    e.IsActive);
-
-                if (existingEntitlement != null)
-                {
-                    continue;
-                }
-
 
                 // EXPIRY policies implementation.
                 DateTime? leaveExpiresOn = null;
@@ -412,21 +404,21 @@ namespace HRMS_Application.Services.LeaveManagement
             return false;
         }
 
-        public async Task<bool> CancelLeave(long LeaveTransactionId, int cancelledBy)
+        public async Task<bool> RevokeLeave(long LeaveTransactionId, int cancelledBy)
         {
             // 1. Validate the leave application exists and is pending approval.
             LeaveTransactionDto? leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(LeaveTransactionId);
             if (leaveTransaction == null)
                 return false;
 
-            // 2. If the leave is approved, Cancel the leave transaction.
+            // 2. If the leave is approved, Revokes the leave transaction.
             if (leaveTransaction.LeaveStatus == LeaveStatusConstants.Approved)
             {
-                leaveTransaction.LeaveStatus = LeaveStatusConstants.Cancelled;
+                leaveTransaction.LeaveStatus = LeaveStatusConstants.Revoked;
                 leaveTransaction.StatusChangedBy = cancelledBy;
                 await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
-                // CancelLeave should restore used leave
+                // RevokeLeave should restore used leave
                 var leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(leaveTransaction.EmpId, leaveTypeId: leaveTransaction.LeaveTypeId);
                 var entitlement = leaveEntitlements.FirstOrDefault(le => le.Year == DateTime.UtcNow.Year && le.LeaveTypeId == leaveTransaction.LeaveTypeId);
                 if (entitlement == null)
@@ -477,12 +469,12 @@ namespace HRMS_Application.Services.LeaveManagement
                 AppLogger.Info($"Starting monthly leave credit processing for {month}/{year}");
 
                 // Get all active employees
-                var employees = await _userManagementService.GetUserListAsync();
+                var employees = await _userManagementService.GetUserListAsync(ct: cancellationToken);
                 if (!employees.Any())
                     return;
 
                 // Filter only active employees and has employee type
-                employees = employees.Where(e => e.IsActive == true && e.EmpTypeId.HasValue).ToList();
+                employees = [.. employees.Where(e => e.IsActive == true && e.EmpTypeId.HasValue)];
 
                 int processedCount = 0;
 
@@ -584,7 +576,7 @@ namespace HRMS_Application.Services.LeaveManagement
             try
             {
                 // Get all active employees
-                var employees = await _userManagementService.GetUserListAsync(IsActive: true);
+                var employees = await _userManagementService.GetUserListAsync(IsActive: true, ct: cancellationToken);
                 if (!employees.Any())
                     return;
 
@@ -698,7 +690,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 int previousYear = year - 1;
 
                 // Get all active employees
-                var employees = await _userManagementService.GetUserListAsync(IsActive: true);
+                var employees = await _userManagementService.GetUserListAsync(IsActive: true, ct: cancellationToken);
                 if (!employees.Any())
                     return;
 
@@ -748,7 +740,10 @@ namespace HRMS_Application.Services.LeaveManagement
                                 {
                                     // Add carried forward amount to current year's allocation
                                     currentEntitlement.CarryForward += unusedLeave; // Carry Forward field
-                                    currentEntitlement.CarryForwardExpiry = DateTime.UtcNow.AddDays((double)policy.CarryForwardExpiry);
+                                    if (policy.CarryForwardExpiry.HasValue)
+                                    {
+                                        currentEntitlement.CarryForwardExpiry = DateTime.UtcNow.AddDays((double)policy.CarryForwardExpiry.Value);
+                                    }
                                     currentEntitlement.EditedBy = 1; // System user ID
                                     currentEntitlement.UpdatedAt = DateTime.UtcNow;
 
@@ -809,7 +804,7 @@ namespace HRMS_Application.Services.LeaveManagement
 
             // Get LeaveTypeName
             var leaveTypes = await _leaveTypeService.GetAllLeaveTypesAsync();
-            var leaveType = leaveTypes.FirstOrDefault(lt => lt.LeaveTypeId == leaveTypeId);
+            var leaveType = leaveTypes.FirstOrDefault(lt => lt.LeaveTypeId == leaveTypeId) ?? new();
 
             // Get Employee Details
             var userList = await _userManagementService.GetUserListAsync(userId: employeeId);
@@ -889,7 +884,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 EmpId = employeeId,
                 EmployeeName = employeeDetails.UserName,
                 LeaveTypeId = leaveTypeId,
-                LeaveTypeName = leaveType.LeaveTypeName,
+                LeaveTypeName = leaveType?.LeaveTypeName ?? string.Empty,
                 FromDate = fromDate,
                 FromLeaveDayPart = fromLeaveDayPart,
                 FromLeaveDayPartName = LeaveDayPartConstants.ToDisplayText(fromLeaveDayPart),
@@ -947,7 +942,7 @@ namespace HRMS_Application.Services.LeaveManagement
 
             // Step 7: Prepare sets for quick lookup
             var holidayDates = holidays.Select(h => h.Date).ToHashSet();
-            var weekOffDates = empShiftData?.Where(s => s.ShiftId == shiftWO.ShiftId).Select(s => s.FromDate).ToHashSet() ?? new HashSet<DateOnly>();
+            var weekOffDates = empShiftData?.Where(s => s.ShiftId == shiftWO.ShiftId).Select(s => s.FromDate).ToHashSet() ?? [];
 
             // Step 8: Iterate through the leave period and check for sandwich violation
             for (var date = fromDate; date <= toDate; date = date.AddDays(1))
@@ -968,5 +963,30 @@ namespace HRMS_Application.Services.LeaveManagement
 
             return false;
         }
+
+        private static void FormatDecimalFields(LeaveEntitlementDto dto)
+        {
+            if (dto == null) return;
+            dto.TotalAllocated = decimal.Parse(dto.TotalAllocated.ToString("0.0"));
+            dto.MonthAllocation = dto.MonthAllocation.HasValue ? decimal.Parse(dto.MonthAllocation.Value.ToString("0.0")) : (decimal?)null;
+            dto.TotalUsed = decimal.Parse(dto.TotalUsed.ToString("0.0"));
+            dto.Balance = decimal.Parse(dto.Balance.ToString("0.0"));
+            dto.CarryForward = dto.CarryForward.HasValue ? decimal.Parse(dto.CarryForward.Value.ToString("0.0")) : (decimal?)null;
+
+        }
+
+        private static void FormatDecimalFields(LeaveDaysResponse dto)
+        {
+            if (dto == null) return;
+            dto.TotalCalendarDays = decimal.Parse(dto.TotalCalendarDays.ToString("0.0"));
+            dto.TotalLeaveDays = decimal.Parse(dto.TotalLeaveDays.ToString("0.0"));
+        }
+
+        private static void FormatDecimalFields(LeaveTransactionDto dto)
+        {
+            if (dto == null) return;
+            dto.NumberOfDays = decimal.Parse(dto.NumberOfDays.ToString("0.0"));
+        }
     }
 }
+

@@ -21,9 +21,9 @@
         public const int Rejected = 2;
 
         /// <summary>
-        /// Cancelled by employee or system when leave is already approved
+        /// Revoked by employee or system when leave is already approved
         /// </summary>
-        public const int Cancelled = 3;
+        public const int Revoked = 3;
 
         /// <summary>
         /// Employee withdrew before approvals
@@ -40,7 +40,7 @@
                 Pending => "Pending",
                 Approved => "Approved",
                 Rejected => "Rejected",
-                Cancelled => "Cancelled",
+                Revoked => "Revoked",
                 Withdrawn => "Withdrawn",
                 _ => "Unknown"
             };

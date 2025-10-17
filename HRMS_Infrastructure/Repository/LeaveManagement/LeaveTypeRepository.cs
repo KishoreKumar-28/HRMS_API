@@ -8,6 +8,7 @@ using System.Text.Json.Serialization;
 
 namespace HRMS_Infrastructure.Repository.LeaveManagement
 {
+    /// <inheritdoc />  
     public class LeaveTypeRepository : ILeaveTypeRepository
     {
         private readonly HRMSDbContext _context;
