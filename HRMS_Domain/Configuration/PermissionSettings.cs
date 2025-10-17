@@ -89,7 +89,10 @@ namespace HRMS_Domain.Configuration
     public class LeavePermissions
     {
         public string CreditLeave { get; set; } = string.Empty;
+
         public string ApplyLeave { get; set; } = string.Empty;
+
+        public string ApproveLeave { get; set; } = string.Empty;
     }
 
     public class Reimbursement
