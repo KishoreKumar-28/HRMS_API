@@ -11,6 +11,9 @@ using System.Threading;
 
 namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
 {
+    /// <summary>
+    /// Controller for managing quarterly goals and reviews.
+    /// </summary>
     [Route("api/[controller]")]
     [Authorize]
     [ApiController]
@@ -21,6 +24,12 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
         private readonly PermissionSettings _options;
 
 
+        /// <summary>
+        /// Initializes a new instance of the <see cref="QuarterlyGoalsReviewsController"/> class.
+        /// </summary>
+        /// <param name="service">Service for quarterly goals and reviews operations.</param>
+        /// <param name="user">Accessor for current user information.</param>
+        /// <param name="options">Permission settings options.</param>
         public QuarterlyGoalsReviewsController(IQuarterlyGoalsReviewsService service, CurrentUserAccessor user, IOptions<PermissionSettings> options)
         {
             _service = service;
