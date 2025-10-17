@@ -1,6 +1,7 @@
 ﻿using HRMS_Application.Interfaces.QuarterlyGoalsReviews;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.QuarterlyGoalsReview;
+using HRMS_Domain.Models.DTOs.QuarterMaster;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.Pagination;
@@ -697,6 +698,62 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
         }
 
 
+        #region  Master for list Rating Definition
+
+        public async Task CreateRatingDefinitionAsync(RatingDefinitionCreateDto dto, int userId, CancellationToken ct = default)
+        {
+            if (dto == null) throw new ArgumentNullException(nameof(dto));
+
+            var entity = new RatingDefinition
+            {
+                RatingName = dto.RatingName,
+                Score = dto.Score,
+                Description = dto.Description,
+                CreatedBy = userId,
+                CreatedAt = DateTime.UtcNow,
+                IsActive = true
+            };
+
+            await _repo.AddRatingDefinitionAsync(entity, ct);
+        }
+
+        public async Task<IEnumerable<RatingDefinitionGetDto>> GetRatingDefinitionsAsync(short? id = null, CancellationToken ct = default)
+        {
+            if (id.HasValue)
+            {
+                var rating = await _repo.GetRatingDefinitionByIdAsync(id.Value, ct);
+                if (rating == null)
+                    return Enumerable.Empty<RatingDefinitionGetDto>();
+
+                return new List<RatingDefinitionGetDto>
+                {
+                    new RatingDefinitionGetDto
+                    {
+                        RatingId = rating.RatingId,
+                        RatingName = rating.RatingName,
+                        Score = rating.Score,
+                        Description = rating.Description,
+                        IsActive = rating.IsActive,
+                        CreatedAt = rating.CreatedAt,
+                        EditedAt = rating.EditedAt
+                    }
+                };
+            }
+
+            var all = await _repo.GetAllRatingDefinitionsAsync(ct);
+            return all.Select(r => new RatingDefinitionGetDto
+            {
+                RatingId = r.RatingId,
+                RatingName = r.RatingName,
+                Score = r.Score,
+                Description = r.Description,
+                IsActive = r.IsActive,
+                CreatedAt = r.CreatedAt,
+                EditedAt = r.EditedAt
+            });
+        }
+
+        #endregion
 
     }
 }

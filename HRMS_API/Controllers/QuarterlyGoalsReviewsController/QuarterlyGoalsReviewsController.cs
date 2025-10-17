@@ -2,6 +2,7 @@
 using HRMS_Application.Services.QuarterlyGoalsReview;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.QuarterlyGoalsReview;
+using HRMS_Domain.Models.DTOs.QuarterMaster;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -177,6 +178,45 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
             return Ok(new { Message = $"Goal KRA {action} successfully." });
         }
 
+        #region
+
+        [HttpPost("ratinglistcreate")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> CreateAsync([FromBody] RatingDefinitionCreateDto dto, CancellationToken ct)
+        {
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
+
+            var userId = _user.UserIdInt();
+
+            if (userId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
+
+            await _service.CreateRatingDefinitionAsync(dto, userId, ct);
+            return StatusCode(StatusCodes.Status201Created);
+        }
+
+        /// <summary>
+        /// Get all ratings or a specific one by ID
+        /// </summary>
+        [HttpGet("ratinglist")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> GetAsync([FromQuery] short? id, CancellationToken ct)
+        {
+            var result = await _service.GetRatingDefinitionsAsync(id, ct);
+            return Ok(result);
+        }
+        #endregion 
 
     }
 }

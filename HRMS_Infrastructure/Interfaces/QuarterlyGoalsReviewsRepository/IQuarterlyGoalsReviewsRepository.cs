@@ -55,5 +55,9 @@ namespace HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository
         Task<List<GoalKra>> GetGoalKrasByGoalAndUserAsync(int goalId, int userId, CancellationToken ct = default);
 
         Task<decimal> GetTotalKraWeightageAsync(int goalId, CancellationToken ct = default);
+
+        Task AddRatingDefinitionAsync(RatingDefinition entity, CancellationToken ct = default);
+        Task<List<RatingDefinition>> GetAllRatingDefinitionsAsync(CancellationToken ct = default);
+        Task<RatingDefinition?> GetRatingDefinitionByIdAsync(short ratingId, CancellationToken ct = default);
     }
 }

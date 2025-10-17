@@ -439,5 +439,31 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
 
         #endregion
 
+
+
+        #region Master for list Rating Definition
+        public async Task AddRatingDefinitionAsync(RatingDefinition entity, CancellationToken ct = default)
+        {
+            _context.RatingDefinitions.Add(entity);
+            await _context.SaveChangesAsync(ct);
+        }
+
+        public async Task<List<RatingDefinition>> GetAllRatingDefinitionsAsync(CancellationToken ct = default)
+        {            
+                return await _context.RatingDefinitions
+                    .AsNoTracking()
+                    .Where(r => r.IsActive == true)
+                    .ToListAsync(ct);
+        }
+
+        public async Task<RatingDefinition?> GetRatingDefinitionByIdAsync(short ratingId, CancellationToken ct = default)
+        {
+            return await _context.RatingDefinitions
+                .AsNoTracking()
+                .FirstOrDefaultAsync(r => r.RatingId == ratingId && r.IsActive == true, ct);
+        }
+
+        #endregion
+
     }
 }

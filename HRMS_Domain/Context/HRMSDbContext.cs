@@ -13,6 +13,7 @@ public partial class HRMSDbContext : DbContext
     {
     }
 
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
@@ -177,6 +178,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<QuarterlyReview> QuarterlyReviews { get; set; }
 
+    public virtual DbSet<RatingDefinition> RatingDefinitions { get; set; }
+
     public virtual DbSet<RegularizationTypeMaster> RegularizationTypeMasters { get; set; }
 
     public virtual DbSet<Reimbursement> Reimbursements { get; set; }
@@ -206,10 +209,9 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<User> Users { get; set; }
 
     public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -2016,7 +2018,6 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.IsMonthlyCredit).HasDefaultValue(false);
             entity.Property(e => e.IsSandwichCheck).HasDefaultValue(false);
-            entity.Property(e => e.MaritalStatus).HasMaxLength(10);
             entity.Property(e => e.MonthlyCredit).HasPrecision(4, 1);
             entity.Property(e => e.YearlyLeaveLimit).HasPrecision(4, 1);
 
@@ -2032,6 +2033,21 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.LeaveType).WithMany(p => p.LeavePolicies)
                 .HasForeignKey(d => d.LeaveTypeId)
                 .HasConstraintName("fk_leavepolicy_leavetype");
+
+            entity.HasMany(d => d.MaritalStatuses).WithMany(p => p.LeavePolicies)
+                .UsingEntity<Dictionary<string, object>>(
+                    "LeavePolicyMaritalStatus",
+                    r => r.HasOne<MaritalDatum>().WithMany()
+                        .HasForeignKey("MaritalStatusId")
+                        .HasConstraintName("fk_lpms_maritalstatus"),
+                    l => l.HasOne<LeavePolicy>().WithMany()
+                        .HasForeignKey("LeavePolicyId")
+                        .HasConstraintName("fk_lpms_leavepolicy"),
+                    j =>
+                    {
+                        j.HasKey("LeavePolicyId", "MaritalStatusId").HasName("LeavePolicyMaritalStatuses_pkey");
+                        j.ToTable("LeavePolicyMaritalStatuses");
+                    });
         });
 
         modelBuilder.Entity<LeaveTransaction>(entity =>
@@ -2764,6 +2780,29 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_quarterlyreviews_quartermaster");
         });
 
+        modelBuilder.Entity<RatingDefinition>(entity =>
+        {
+            entity.HasKey(e => e.RatingId).HasName("RatingDefinitions_pkey");
+
+            entity.HasIndex(e => e.CreatedBy, "idx_ratingdefinitions_createdby");
+
+            entity.Property(e => e.RatingId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.Description).HasMaxLength(200);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.RatingName).HasMaxLength(100);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.RatingDefinitionCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_ratingdefinitions_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.RatingDefinitionEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_ratingdefinitions_editedby");
+        });
+
         modelBuilder.Entity<RegularizationTypeMaster>(entity =>
         {
             entity.HasKey(e => e.RegularizationTypeId).HasName("RegularizationTypeMaster_pkey");
@@ -3300,6 +3339,8 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_users_team");
         });
 
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
+
         modelBuilder.Entity<VwWhatsNew>(entity =>
         {
             entity
@@ -3317,7 +3358,6 @@ public partial class HRMSDbContext : DbContext
         });
         modelBuilder.HasSequence("Reason_ReasonId_seq");
         modelBuilder.HasSequence("reimbursement_approval_id_seq");
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         OnModelCreatingPartial(modelBuilder);
     }
