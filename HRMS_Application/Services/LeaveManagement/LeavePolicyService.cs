@@ -7,9 +7,7 @@ using HRMS_Infrastructure.Interfaces.LeaveManagement;
 
 namespace HRMS_Application.Services.LeaveManagement
 {
-    /// <summary>
-    /// Service implementation for managing leave policies in the HR system
-    /// </summary>
+    /// <inheritdoc />
     public class LeavePolicyService : ILeavePolicyService
     {
         private readonly ILeavePolicyRepository _repository;
@@ -117,18 +115,16 @@ namespace HRMS_Application.Services.LeaveManagement
         public async Task<IEnumerable<LeavePolicyDto>> GetAllLeavePolicyAsync()
         {
             var leavePolicies = await _repository.GetAllLeavePolicyAsync();
-            leavePolicies = leavePolicies.OrderByDescending(x => x.CreatedAt);
-
-            return leavePolicies;
+            
+            return leavePolicies.OrderByDescending(x => x.CreatedAt);
         }
 
         /// <inheritdoc />
         public async Task<IEnumerable<LeavePolicyDto>> GetLeavePolicyAsync(Guid? companyId = null, int? branchId = null, int? empTypeId = null, int? leaveTypeId = null)
         {
             var leavePolicies = await _repository.GetLeavePolicyAsync(companyId, branchId, empTypeId, leaveTypeId);
-            leavePolicies = leavePolicies.OrderByDescending(x => x.CreatedAt);
-
-            return leavePolicies;
+           
+            return leavePolicies.OrderByDescending(x => x.CreatedAt);
         }
 
         /// <inheritdoc />

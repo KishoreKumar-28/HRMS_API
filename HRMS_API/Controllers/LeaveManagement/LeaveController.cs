@@ -195,26 +195,26 @@ namespace HRMS_API.Controllers.LeaveManagement
         }
 
         /// <summary>
-        /// Cancels an approved leave.
+        /// Revoke an approved leave.
         /// </summary>
-        /// <param name="id">Leave Transaction ID to cancel.</param>
-        /// <returns>HTTP 200 on successful cancellation, HTTP 400 if cancellation fails.</returns>
-        /// <response code="200">If leave was successfully cancelled</response>
-        /// <response code="400">If the leave cancellation fails</response>
+        /// <param name="id">Leave Transaction ID to revoke.</param>
+        /// <returns>HTTP 200 on successful revocation, HTTP 400 if revocation fails.</returns>
+        /// <response code="200">If leave was successfully revoked</response>
+        /// <response code="400">If the leave revocation fails</response>
         /// <response code="401">If user is not authenticated</response>
         /// <response code="404">If leave transaction with the specified ID is not found</response>
         /// <response code="500">If there was an internal server error</response>
-        [HttpPost("{id}/cancel")]
+        [HttpPost("{id}/revoke")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> CancelLeave(long id)
+        public async Task<IActionResult> RevokeLeave(long id)
         {
             int userId = _user.UserIdInt();
 
-            var result = await _leaveManagerService.CancelLeave(id, userId);
+            var result = await _leaveManagerService.RevokeLeave(id, userId);
             return result
                 ? Ok(new { message = "Leave request cancelled successfully" })
                 : BadRequest(new { message = "Failed to cancel leave request" });
@@ -289,7 +289,7 @@ namespace HRMS_API.Controllers.LeaveManagement
                 new { Id = LeaveStatusConstants.Pending, Name = LeaveStatusConstants.ToDisplayText(LeaveStatusConstants.Pending) },
                 new { Id = LeaveStatusConstants.Approved, Name = LeaveStatusConstants.ToDisplayText(LeaveStatusConstants.Approved) },
                 new { Id = LeaveStatusConstants.Rejected, Name = LeaveStatusConstants.ToDisplayText(LeaveStatusConstants.Rejected) },
-                new { Id = LeaveStatusConstants.Cancelled, Name = LeaveStatusConstants.ToDisplayText(LeaveStatusConstants.Cancelled) },
+                new { Id = LeaveStatusConstants.Revoked, Name = LeaveStatusConstants.ToDisplayText(LeaveStatusConstants.Revoked) },
                 new { Id = LeaveStatusConstants.Withdrawn, Name = LeaveStatusConstants.ToDisplayText(LeaveStatusConstants.Withdrawn) }
             };
 
