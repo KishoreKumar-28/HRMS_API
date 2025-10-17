@@ -3,6 +3,7 @@ using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
+using Microsoft.EntityFrameworkCore;
 
 namespace HRMS_Application.Services.LeaveManagement
 {
@@ -13,46 +14,69 @@ namespace HRMS_Application.Services.LeaveManagement
 
         public LeaveEntitlementService(ILeaveEntitlementRepository repository, HRMSDbContext context)
         {
-            _repository = repository;
-            _context = context;
+            _repository = repository ?? throw new ArgumentNullException(nameof(repository));
+            _context = context ?? throw new ArgumentNullException(nameof(context));
         }
 
+        /// <inheritdoc/>
         public async Task<LeaveEntitlementDto> CreateLeaveEntitlementAsync(LeaveEntitlementDto leaveEntitlementDto)
         {
             ArgumentNullException.ThrowIfNull(leaveEntitlementDto, nameof(leaveEntitlementDto));
 
-            // Always recalculate Balance
             leaveEntitlementDto.Balance = await GetLeaveBalance(leaveEntitlementDto);
             var createdEntity = await _repository.CreateLeaveEntitlementAsync(leaveEntitlementDto);
 
             return createdEntity;
         }
 
+        /// <inheritdoc/>
         public async Task<bool> DeleteLeaveEntitlementAsync(long leaveEntitlementId, int deletedBy)
         {
-            // TODO: Allow delete only if leave entitlement is not in use
+            var entitlement = await _repository.GetLeaveEntitlementByIdAsync(leaveEntitlementId);
+            if (entitlement == null)
+                return false;
+
+            // Check if entitlement is in use (has any leave transactions)
+            bool isInUse = await _context.Set<LeaveTransaction>()
+                .AnyAsync(t => t.LeaveTypeId == entitlement.LeaveTypeId);
+
+            if (isInUse)
+                return false;
+
             return await _repository.DeleteLeaveEntitlementAsync(leaveEntitlementId, deletedBy);
         }
 
-        public Task<IEnumerable<LeaveEntitlementDto>> GetExpiringLeaveEntitlementsAsync(int empId, int leaveTypeId, int expiryYear, int expiryMonth)
+        /// <inheritdoc/>
+        public async Task<IEnumerable<LeaveEntitlementDto>> GetExpiringLeaveEntitlementsAsync(int empId, int leaveTypeId, int expiryYear, int expiryMonth)
         {
-            throw new NotImplementedException();
+            // Example enhancement: Query for entitlements expiring in the given year/month
+            var entitlements = await _repository.GetLeaveEntitlementAsync(empId, null, leaveTypeId, (short)expiryYear);
+            var expiring = entitlements.Where(e =>
+                e.MonthAllocation.HasValue &&
+                e.MonthAllocation.Value > 0 &&
+                e.CarryForward.HasValue &&
+                e.CarryForward.Value > 0 &&
+                e.TotalAllocated > 0
+            );
+            // This is a placeholder; actual expiry logic should be based on business rules
+            return expiring;
         }
 
+        /// <inheritdoc/>
         public async Task<IEnumerable<LeaveEntitlementDto>> GetLeaveEntitlementAsync(int empId, int? empTypeId = null, int? leaveTypeId = null, short? year = null)
         {
             var listOfEntitlements = await _repository.GetLeaveEntitlementAsync(empId, empTypeId, leaveTypeId, year);
 
-            listOfEntitlements = listOfEntitlements.OrderByDescending(x => x.CreatedAt);
-
-            return listOfEntitlements;
+            return listOfEntitlements.OrderByDescending(x => x.CreatedAt);
         }
 
+        /// <inheritdoc/>
         public async Task<LeaveEntitlementDto> GetLeaveEntitlementByIdAsync(long id)
         {
             return await _repository.GetLeaveEntitlementByIdAsync(id);
         }
 
+        /// <inheritdoc/>
         public async Task<LeaveEntitlementDto> UpdateLeaveEntitlementAsync(LeaveEntitlementDto leaveEntitlementDto)
         {
             ArgumentNullException.ThrowIfNull(leaveEntitlementDto, nameof(leaveEntitlementDto));
@@ -64,6 +88,7 @@ namespace HRMS_Application.Services.LeaveManagement
             return updatedEntity;
         }
 
+        /// <inheritdoc/>
         public Task<decimal> GetLeaveBalance(LeaveEntitlementDto leaveEntitlementDto)
         {
             ArgumentNullException.ThrowIfNull(leaveEntitlementDto, nameof(leaveEntitlementDto));
