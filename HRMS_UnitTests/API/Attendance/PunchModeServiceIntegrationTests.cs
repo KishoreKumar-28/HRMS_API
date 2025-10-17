@@ -44,7 +44,7 @@ namespace HRMS_UnitTests.API.Attendance
         // ✅ Corrected helper method
         private HRMSDbContext CreateContext() => new HRMSDbContext(_options);
 
-        private async Task Log(string step, bool passed, object? data = null, string? message = null)
+        private Task Log(string step, bool passed, object? data = null, string? message = null)
         {
             Directory.CreateDirectory(LogDirectory);
 
@@ -65,6 +65,8 @@ namespace HRMS_UnitTests.API.Attendance
             {
                 File.AppendAllText(LogFile, sb.ToString());
             }
+
+            return Task.CompletedTask;
         }
 
         [Fact(DisplayName = "Full PunchMode Lifecycle - Create, Update, Get, List, Deactivate, Reactivate")]

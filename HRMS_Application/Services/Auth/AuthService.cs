@@ -249,7 +249,7 @@ namespace HRMS_Application.Services.Auth
             if (roleName?.Equals("SuperAdmin", StringComparison.OrdinalIgnoreCase) == true)
                 return new[] { "ALL" };
 
-            return await _repo.GetPermissionsByRoleIdAsync((short)user.RoleId, ct);
+            return await _repo.GetPermissionsByRoleIdAsync((short)(user.RoleId ?? 0), ct);
         }
 
     }

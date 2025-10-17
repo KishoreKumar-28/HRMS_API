@@ -84,7 +84,7 @@ namespace HRMS_Application.Services.Attendance
 
             var entity = await _repo.GetAsync(id, ct) ?? throw new InvalidOperationException("Policy not found.");
 
-            if (await _repo.ExistsByNameAsync(entity.CompanyId, (short)entity.BranchId, name, id, ct))
+            if (await _repo.ExistsByNameAsync(entity.CompanyId, (short)(entity.BranchId ?? 0), name, id, ct))
                 throw new InvalidOperationException("Active record with same Policy Name already exists.");
 
             var old = new AttendancePolicy

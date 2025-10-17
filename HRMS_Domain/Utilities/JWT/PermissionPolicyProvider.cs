@@ -19,7 +19,8 @@ namespace HRMS_Domain.Utilities.JWT
             _fallback = new DefaultAuthorizationPolicyProvider(options);
         }
 
-        public Task<AuthorizationPolicy?> GetDefaultPolicyAsync() => _fallback.GetDefaultPolicyAsync();
+        public Task<AuthorizationPolicy> GetDefaultPolicyAsync()
+            => _fallback.GetDefaultPolicyAsync();
         public Task<AuthorizationPolicy?> GetFallbackPolicyAsync() => _fallback.GetFallbackPolicyAsync();
 
         public Task<AuthorizationPolicy?> GetPolicyAsync(string policyName)
