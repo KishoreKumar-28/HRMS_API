@@ -348,8 +348,8 @@ namespace HRMS_Application.Services.LeaveManagement
             // Get Current Logged in User ID
             int loggedInUserId = _user.UserIdInt();
 
-            bool canViewSelf = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.ViewLeaveSelf);
-            bool canViewTeam = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.ViewLeaveTeam);
+            bool canViewSelf = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveViewSelf);
+            bool canViewTeam = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveViewTeam);
 
             // If ViewLeaveSelf is true, set EmpId to the current user's ID
             if (canViewSelf && !canViewTeam)

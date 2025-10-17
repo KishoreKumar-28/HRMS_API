@@ -109,17 +109,17 @@ namespace HRMS_Domain.Configuration
         /// <summary>
         /// Permission to view own leave records.
         /// </summary>
-        public string ViewLeaveSelf { get; set; } = string.Empty;
+        public string LeaveViewSelf { get; set; } = string.Empty;
 
         /// <summary>
         /// Permission to view leave records of the team.
         /// </summary>
-        public string ViewLeaveTeam { get; set; } = string.Empty;
+        public string LeaveViewTeam { get; set; } = string.Empty;
 
         /// <summary>
         /// Permission to view leave records of the entire company.
         /// </summary>
-        public string ViewLeaveCompany { get; set; } = string.Empty;
+        public string LeaveViewCompany { get; set; } = string.Empty;
     }
 
     public class Reimbursement
