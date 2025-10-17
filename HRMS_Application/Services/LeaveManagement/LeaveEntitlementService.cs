@@ -7,11 +7,19 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HRMS_Application.Services.LeaveManagement
 {
+    /// <summary>
+    /// Service for managing leave entitlements.
+    /// </summary>
     public class LeaveEntitlementService : ILeaveEntitlementService
     {
         private readonly ILeaveEntitlementRepository _repository;
         private readonly HRMSDbContext _context;
 
+        /// <summary>
+        /// Initializes a new instance of the <see cref="LeaveEntitlementService"/> class.
+        /// </summary>
+        /// <param name="repository">The leave entitlement repository.</param>
+        /// <param name="context">The HRMS database context.</param>
         public LeaveEntitlementService(ILeaveEntitlementRepository repository, HRMSDbContext context)
         {
             _repository = repository ?? throw new ArgumentNullException(nameof(repository));
