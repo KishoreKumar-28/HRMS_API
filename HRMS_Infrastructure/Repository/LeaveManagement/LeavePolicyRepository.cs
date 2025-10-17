@@ -54,6 +54,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 _context.LeavePolicies.Add(leavePolicy);
                 await _context.SaveChangesAsync();
 
+                // Now that LeavePolicyId is generated, create AuditLog with correct RecordId
                 var auditLog = new AuditLog
                 {
                     TableName = _context.Model.FindEntityType(typeof(LeavePolicy))?.GetTableName(),
@@ -64,11 +65,10 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     EditBy = leavePolicyDto.CreatedBy,
                     EditedAt = DateTime.UtcNow
                 };
-
                 _context.AuditLogs.Add(auditLog);
                 await _context.SaveChangesAsync();
 
-                // Update LeavePolicy with AuditId
+                // Set AuditId only once
                 leavePolicy.AuditId = auditLog.AuditId;
                 _context.LeavePolicies.Update(leavePolicy);
                 await _context.SaveChangesAsync();
