@@ -113,7 +113,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 }
 
                 // Skip if the policy is for a different employee type
-                if (policy.EmpTypeId != employeeDetails.EmpTypeId.Value)
+                if (employeeDetails.EmpTypeId.HasValue && policy.EmpTypeId != employeeDetails.EmpTypeId.Value)
                 {
                     continue;
                 }
@@ -748,7 +748,10 @@ namespace HRMS_Application.Services.LeaveManagement
                                 {
                                     // Add carried forward amount to current year's allocation
                                     currentEntitlement.CarryForward += unusedLeave; // Carry Forward field
-                                    currentEntitlement.CarryForwardExpiry = DateTime.UtcNow.AddDays((double)policy.CarryForwardExpiry);
+                                    if (policy.CarryForwardExpiry.HasValue)
+                                    {
+                                        currentEntitlement.CarryForwardExpiry = DateTime.UtcNow.AddDays((double)policy.CarryForwardExpiry.Value);
+                                    }
                                     currentEntitlement.EditedBy = 1; // System user ID
                                     currentEntitlement.UpdatedAt = DateTime.UtcNow;
 
@@ -889,7 +892,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 EmpId = employeeId,
                 EmployeeName = employeeDetails.UserName,
                 LeaveTypeId = leaveTypeId,
-                LeaveTypeName = leaveType.LeaveTypeName,
+                LeaveTypeName = leaveType?.LeaveTypeName ?? string.Empty,
                 FromDate = fromDate,
                 FromLeaveDayPart = fromLeaveDayPart,
                 FromLeaveDayPartName = LeaveDayPartConstants.ToDisplayText(fromLeaveDayPart),
@@ -968,5 +971,30 @@ namespace HRMS_Application.Services.LeaveManagement
 
             return false;
         }
+
+        private static void FormatDecimalFields(LeaveEntitlementDto dto)
+        {
+            if (dto == null) return;
+            dto.TotalAllocated = decimal.Parse(dto.TotalAllocated.ToString("0.0"));
+            dto.MonthAllocation = dto.MonthAllocation.HasValue ? decimal.Parse(dto.MonthAllocation.Value.ToString("0.0")) : (decimal?)null;
+            dto.TotalUsed = decimal.Parse(dto.TotalUsed.ToString("0.0"));
+            dto.Balance = decimal.Parse(dto.Balance.ToString("0.0"));
+            dto.CarryForward = dto.CarryForward.HasValue ? decimal.Parse(dto.CarryForward.Value.ToString("0.0")) : (decimal?)null;
+
+        }
+
+        private static void FormatDecimalFields(LeaveDaysResponse dto)
+        {
+            if (dto == null) return;
+            dto.TotalCalendarDays = decimal.Parse(dto.TotalCalendarDays.ToString("0.0"));
+            dto.TotalLeaveDays = decimal.Parse(dto.TotalLeaveDays.ToString("0.0"));
+        }
+
+        private static void FormatDecimalFields(LeaveTransactionDto dto)
+        {
+            if (dto == null) return;
+            dto.NumberOfDays = decimal.Parse(dto.NumberOfDays.ToString("0.0"));
+        }
     }
 }
+

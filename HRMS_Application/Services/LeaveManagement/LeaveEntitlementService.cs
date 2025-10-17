@@ -67,14 +67,14 @@ namespace HRMS_Application.Services.LeaveManagement
             {
                 FormatDecimalFields(dto);
             }
-            return expiring;
+            return expiring.ToList();
         }
 
         /// <inheritdoc/>
         public async Task<IEnumerable<LeaveEntitlementDto>> GetLeaveEntitlementAsync(int empId, int? empTypeId = null, int? leaveTypeId = null, short? year = null)
         {
             var listOfEntitlements = await _repository.GetLeaveEntitlementAsync(empId, empTypeId, leaveTypeId, year);
-            var ordered = listOfEntitlements.OrderByDescending(x => x.CreatedAt);
+            var ordered = listOfEntitlements.OrderByDescending(x => x.CreatedAt).ToList();
             foreach (var dto in ordered)
             {
                 FormatDecimalFields(dto);
