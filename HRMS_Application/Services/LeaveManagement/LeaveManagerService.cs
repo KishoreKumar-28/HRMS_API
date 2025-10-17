@@ -6,7 +6,6 @@ using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
-using HRMS_Domain.Models.DTOs.Masters;
 using HRMS_Domain.Models.DTOs.Response;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Request;
@@ -29,7 +28,7 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly IHolidayService _holidayService;
         private readonly IMasterService _masterService;
 
-        public LeaveManagerService(HRMSDbContext context, IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService, ILeaveTransactionService leaveTransactionService, ILeaveEmailService leaveEmailService, IMaritalDataService maritalDataService,
+        public LeaveManagerService(IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService, ILeaveTransactionService leaveTransactionService, ILeaveEmailService leaveEmailService, IMaritalDataService maritalDataService,
             ILeaveTypeService leaveTypeService, IAssignShiftService assignShiftService, IHolidayService holidayService, IMasterService masterService)
         {
             _userManagementService = userManagementService;
@@ -52,7 +51,7 @@ namespace HRMS_Application.Services.LeaveManagement
             }
             if (creditLeaveRequest.EmpId <= 0)
             {
-                throw new ArgumentNullException("Invalid Employee ID.", nameof(creditLeaveRequest.EmpId));
+                throw new Exception("Invalid Employee ID.");
             }
 
             // 1. Fetch employee details using employeeId.
@@ -122,7 +121,7 @@ namespace HRMS_Application.Services.LeaveManagement
                         continue;
                     }
                 }
-            
+
                 // EXPIRY policies implementation.
                 DateTime? leaveExpiresOn = null;
 
@@ -470,12 +469,12 @@ namespace HRMS_Application.Services.LeaveManagement
                 AppLogger.Info($"Starting monthly leave credit processing for {month}/{year}");
 
                 // Get all active employees
-                var employees = await _userManagementService.GetUserListAsync();
+                var employees = await _userManagementService.GetUserListAsync(ct: cancellationToken);
                 if (!employees.Any())
                     return;
 
                 // Filter only active employees and has employee type
-                employees = employees.Where(e => e.IsActive == true && e.EmpTypeId.HasValue).ToList();
+                employees = [.. employees.Where(e => e.IsActive == true && e.EmpTypeId.HasValue)];
 
                 int processedCount = 0;
 
@@ -577,7 +576,7 @@ namespace HRMS_Application.Services.LeaveManagement
             try
             {
                 // Get all active employees
-                var employees = await _userManagementService.GetUserListAsync(IsActive: true);
+                var employees = await _userManagementService.GetUserListAsync(IsActive: true, ct: cancellationToken);
                 if (!employees.Any())
                     return;
 
@@ -691,7 +690,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 int previousYear = year - 1;
 
                 // Get all active employees
-                var employees = await _userManagementService.GetUserListAsync(IsActive: true);
+                var employees = await _userManagementService.GetUserListAsync(IsActive: true, ct: cancellationToken);
                 if (!employees.Any())
                     return;
 
@@ -944,7 +943,7 @@ namespace HRMS_Application.Services.LeaveManagement
 
             // Step 7: Prepare sets for quick lookup
             var holidayDates = holidays.Select(h => h.Date).ToHashSet();
-            var weekOffDates = empShiftData?.Where(s => s.ShiftId == shiftWO.ShiftId).Select(s => s.FromDate).ToHashSet() ?? new HashSet<DateOnly>();
+            var weekOffDates = empShiftData?.Where(s => s.ShiftId == shiftWO.ShiftId).Select(s => s.FromDate).ToHashSet() ?? [];
 
             // Step 8: Iterate through the leave period and check for sandwich violation
             for (var date = fromDate; date <= toDate; date = date.AddDays(1))
