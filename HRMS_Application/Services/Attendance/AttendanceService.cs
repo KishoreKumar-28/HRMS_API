@@ -114,6 +114,9 @@ namespace HRMS_Application.Services.Attendance
             CancellationToken ct,
             List<AttendanceListItemDto> days)
         {
+            if (req.FromDate == null)
+                throw new ArgumentNullException(nameof(req.FromDate), "FromDate cannot be null.");
+
             var attendances = await _repo.GetDailyAttendanceAsync(userId, req.FromDate.Value, effectiveTo, ct);
             var shifts = await _repo.GetAssignedShiftsAsync(userId, req.FromDate.Value, effectiveTo, ct);
             var holidays = await _repo.GetHolidaysAsync(userId, req.FromDate.Value, effectiveTo, ct);

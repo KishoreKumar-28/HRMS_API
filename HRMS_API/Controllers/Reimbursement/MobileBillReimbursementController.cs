@@ -155,8 +155,6 @@ namespace HRMS_API.Controllers.Reimbursement
             if (string.IsNullOrWhiteSpace(statusName))
                 return BadRequest("Status name is required.");
 
-            // Optional: Validate permission here if needed
-
             var result = await _service.GetPendingReimbursementsAsync(userId, statusName, cancellationToken);
             return Ok(result);
         }

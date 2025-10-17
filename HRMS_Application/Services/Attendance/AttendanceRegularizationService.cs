@@ -270,7 +270,11 @@ namespace HRMS_Application.Services.Attendance
             if (!string.IsNullOrWhiteSpace(req.Search))
             {
                 var s = req.Search.ToLower();
-                qry = qry.Where(r => r.User.UserName.ToLower().Contains(s) || r.Remarks.ToLower().Contains(s));
+
+                qry = qry.Where(r =>
+                   (r.User.UserName != null && r.User.UserName.Contains(s, StringComparison.OrdinalIgnoreCase)) ||
+                   (r.Remarks != null && r.Remarks.Contains(s, StringComparison.OrdinalIgnoreCase))
+                );
             }
 
             var total = await qry.CountAsync(ct);

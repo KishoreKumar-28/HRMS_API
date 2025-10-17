@@ -86,7 +86,7 @@ namespace HRMS_API.Controllers.Attendance
                 ));
             }
 
-            if (uid != null)
+            if (uid > 0)
             {
                 if (canViewOwn && !canViewAll && !canViewTeam && req.UserId != uid)
                     return Forbid();
@@ -103,6 +103,8 @@ namespace HRMS_API.Controllers.Attendance
         /// Retrieves the logged-in employee’s attendance records  
         /// that are eligible for regularization.  
         /// </summary>
+        /// <param name="from"></param>
+        /// <param name="to"></param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>List of pending attendances for regularization.</returns>
         /// <response code="200">Pending attendance records returned successfully.</response>

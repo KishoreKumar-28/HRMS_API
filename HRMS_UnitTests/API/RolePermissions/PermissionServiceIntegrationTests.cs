@@ -45,7 +45,7 @@ namespace HRMS_UnitTests.API.RolePermissions
             _service = new PermissionService(repo, auditRepo);
         }
 
-        private async Task LogResult(string testName, bool passed, object inputData, int httpStatusCode, string? errorMessage = null)
+        private Task LogResult(string testName, bool passed, object inputData, int httpStatusCode, string? errorMessage = null)
         {
             Directory.CreateDirectory(LogDirectory);
 
@@ -68,6 +68,8 @@ namespace HRMS_UnitTests.API.RolePermissions
             {
                 File.AppendAllTextAsync(LogFile, logEntry.ToString());
             }
+
+            return Task.CompletedTask;
         }
 
         // ---------------- CREATE ----------------
