@@ -16,6 +16,7 @@ using HRMS_Domain.Utilities.Pagination;
 
 namespace HRMS_Application.Services.LeaveManagement
 {
+    /// <inheritdoc />
     public class LeaveManagerService : ILeaveManagerService
     {
         private readonly IUserManagementService _userManagementService;
