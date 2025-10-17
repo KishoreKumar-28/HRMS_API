@@ -80,17 +80,20 @@ namespace HRMS_API.Controllers.Masters
 
         /// <summary>
         /// Creates a new employee type.
+        /// Requires "SuperAdmin" role permission.
         /// </summary>
         /// <param name="empTypeDto">Employee type data.</param>
-        /// <returns>HTTP 201 with created EmployeeTypeDto, or HTTP 400/500 on error.</returns>
+        /// <returns>HTTP 201 with created EmployeeTypeDto, or HTTP 400/403/500 on error.</returns>
         /// <response code="201">Returns the newly created employee type</response>
         /// <response code="400">If the employee type data is null or invalid</response>
         /// <response code="401">If user is not authenticated</response>
+        /// <response code="403">If user does not have "SuperAdmin" permission</response>
         /// <response code="500">If there was an internal server error</response>
         [HttpPost]
         [ProducesResponseType(typeof(EmployeeTypeDto), StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Create([FromBody] EmployeeTypeDto empTypeDto)
         {
@@ -106,7 +109,7 @@ namespace HRMS_API.Controllers.Masters
 
             var createdDto = await _service.CreateEmployeeTypeAsync(empTypeDto);
             if (createdDto == null)
-                return StatusCode(StatusCodes.Status500InternalServerError, 
+                return StatusCode(StatusCodes.Status500InternalServerError,
                     new { message = "A problem happened while handling your request." });
 
             return CreatedAtAction(nameof(GetById), new { id = createdDto.EmpTypeId }, createdDto);
@@ -114,19 +117,22 @@ namespace HRMS_API.Controllers.Masters
 
         /// <summary>
         /// Updates an existing employee type.
+        /// Requires "SuperAdmin" role permission.
         /// </summary>
         /// <param name="id">The employee type ID.</param>
         /// <param name="empTypeDto">Updated employee type data.</param>
-        /// <returns>HTTP 200 on success with updated entity, HTTP 400/404 on error.</returns>
+        /// <returns>HTTP 200 on success with updated entity, HTTP 400/403/404/500 on error.</returns>
         /// <response code="200">Returns the updated employee type</response>
         /// <response code="400">If the employee type data is null or invalid, or if IDs don't match</response>
         /// <response code="401">If user is not authenticated</response>
+        /// <response code="403">If user does not have "SuperAdmin" permission</response>
         /// <response code="404">If employee type with the specified ID is not found</response>
         /// <response code="500">If there was an internal server error</response>
         [HttpPut("{id}")]
         [ProducesResponseType(typeof(EmployeeTypeDto), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Update(int id, [FromBody] EmployeeTypeDto empTypeDto)
@@ -138,7 +144,7 @@ namespace HRMS_API.Controllers.Masters
 
             if (empTypeDto == null)
                 return BadRequest(new { message = "Employee type data cannot be null" });
-                
+
             if (id != empTypeDto.EmpTypeId)
                 return BadRequest(new { message = "ID in route must match ID in request body" });
 
@@ -155,20 +161,27 @@ namespace HRMS_API.Controllers.Masters
 
         /// <summary>
         /// Deletes an employee type by ID.
+        /// Requires "SuperAdmin" role permission.
         /// </summary>
         /// <param name="id">Employee type ID.</param>
-        /// <returns>HTTP 204 on success, HTTP 404 if not found.</returns>
+        /// <returns>HTTP 204 on success, HTTP 403/404/500 on error.</returns>
         /// <response code="204">If employee type was successfully deleted</response>
         /// <response code="401">If user is not authenticated</response>
+        /// <response code="403">If user does not have "SuperAdmin" permission</response>
         /// <response code="404">If employee type with the specified ID is not found</response>
         /// <response code="500">If there was an internal server error</response>
         [HttpDelete("{id}")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Delete(int id)
         {
+            var canDelete = _user.Roles.Contains("SuperAdmin");
+            if (!canDelete)
+                return Forbid();
+
             var empType = await _service.GetEmployeeTypeAsync(id);
             if (empType == null)
                 return NotFound(new { message = $"Employee type with ID {id} not found" });
