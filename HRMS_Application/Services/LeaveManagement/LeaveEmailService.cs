@@ -66,8 +66,12 @@ namespace HRMS_Application.Services.LeaveManagement
             // Send email notification
             try
             {
-                await _emailSender.SendEmailAsync(toEmail, subject, bodyHtml);
-                return true;
+                if (!string.IsNullOrWhiteSpace(toEmail))
+                {
+                    await _emailSender.SendEmailAsync(toEmail, subject, bodyHtml);
+                    return true;
+                }
+                return false;
             }
             catch (Exception)
             {
@@ -127,8 +131,12 @@ namespace HRMS_Application.Services.LeaveManagement
             // Send email notification
             try
             {
-                await _emailSender.SendEmailAsync(toEmail, subject, bodyHtml);
-                return true;
+                if (!string.IsNullOrWhiteSpace(toEmail))
+                {
+                    await _emailSender.SendEmailAsync(toEmail, subject, bodyHtml);
+                    return true;
+                }
+                return false;
             }
             catch (Exception)
             {
