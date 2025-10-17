@@ -45,7 +45,7 @@ namespace HRMS_UnitTests.API.Attendance
 
         private HRMSDbContext CreateContext() => new HRMSDbContext(_options);
 
-        private async Task Log(string step, bool passed, object? data = null, string? message = null)
+        private Task Log(string step, bool passed, object? data = null, string? message = null)
         {
             Directory.CreateDirectory(LogDirectory);
             var opts = new JsonSerializerOptions
@@ -63,6 +63,7 @@ namespace HRMS_UnitTests.API.Attendance
 
             lock (_fileLock)
                 File.AppendAllText(LogFile, sb.ToString());
+            return Task.CompletedTask;
         }
 
         [Fact(DisplayName = "Full AttendanceStatus Lifecycle - Create, Update, Get, List, Deactivate, Reactivate")]
