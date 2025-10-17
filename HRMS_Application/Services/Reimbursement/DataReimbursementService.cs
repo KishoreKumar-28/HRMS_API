@@ -91,9 +91,9 @@ namespace HRMS_Application.Services.Reimbursement
         }
 
         public async Task<(IEnumerable<DataReimbursementDto> Items, int TotalCount)> GetAllAsync(
-        Guid companyId,
-        ReimbursementQueryParameters queryParams,
-        CancellationToken cancellationToken = default)
+     Guid companyId,
+     ReimbursementQueryParameters queryParams,
+     CancellationToken cancellationToken = default)
         {
             var userId = _user.UserIdInt();
 
@@ -116,11 +116,7 @@ namespace HRMS_Application.Services.Reimbursement
                     (!string.IsNullOrEmpty(x.Description) && x.Description.ToLower().Contains(searchTerm)));
             }
 
-            if (hasManagerPermission)
-            {
-                query = query.Where(x => x.StatusId == statusDeptHeadId);
-            }
-            else if (hasHRPermission)
+            if (hasHRPermission)
             {
                 query = query.Where(x => x.StatusId == statusHRId);
             }
@@ -130,7 +126,19 @@ namespace HRMS_Application.Services.Reimbursement
             }
             else
             {
-                query = query.Where(x => x.UserId == userId);
+                var reportingUserIds = await _context.Users
+                    .Where(u => u.ReportingTo == userId)
+                    .Select(u => u.UserId)
+                    .ToListAsync(cancellationToken);
+
+                if (reportingUserIds.Any())
+                {
+                    query = query.Where(x => reportingUserIds.Contains(x.UserId) && x.StatusId == statusDeptHeadId);
+                }
+                else
+                {
+                    query = query.Where(x => x.UserId == userId);
+                }
             }
 
             int totalCount = await query.CountAsync(cancellationToken);
@@ -144,7 +152,8 @@ namespace HRMS_Application.Services.Reimbursement
             var allStatusIds = entities
                 .Select(e => e.StatusId)
                 .Concat(entities.Where(e => e.FinanceStatusId.HasValue).Select(e => e.FinanceStatusId!.Value))
-                .Distinct();
+                .Distinct()
+                .ToList();
 
             var statusNameDict = new Dictionary<int, string>();
             foreach (var statusId in allStatusIds)
@@ -170,17 +179,11 @@ namespace HRMS_Application.Services.Reimbursement
                 BillPeriod = (DateOnly)x.BillPeriod!,
                 DocumentUrl = x.DocumentUrl!,
                 Description = x.Description!,
-                ApprovalStatus = statusNameDict.TryGetValue(x.StatusId, out var status) ? status : "Unknown",
-                //FinanceStatus = x.FinanceStatusId.HasValue
-                //    ? (statusNameDict.TryGetValue(x.FinanceStatusId.Value, out var financeStatus) && financeStatus == "Approved"
-                //        ? financeStatus
-                //        : "Pending")
-                //    : "Pending"
+                ApprovalStatus = statusNameDict.TryGetValue(x.StatusId, out var status) ? status : "Unknown"
             });
 
             return (result, totalCount);
         }
-
 
 
         public async Task UpdateAsync(int id, DataReimbursementDto dto, int editedBy, CancellationToken cancellationToken = default)

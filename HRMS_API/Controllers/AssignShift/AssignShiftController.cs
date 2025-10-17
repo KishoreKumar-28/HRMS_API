@@ -58,7 +58,12 @@ namespace HRMS_API.Controllers.AssignShiftController
 
                 var unauthorizedUsers = dto.UserIds.Except(reportees).ToList();
                 if (unauthorizedUsers.Any())
-                    return Forbid("You can only assign shifts to your direct reportees.");
+                {
+                    return StatusCode(StatusCodes.Status403Forbidden, new
+                    {
+                        message = "You can only assign shifts to your direct reportees."
+                    });
+                }
 
                 var currentCompanyId = _user.CompanyId();
                 var currentBranchId = (short)_user.BranchId();
@@ -79,11 +84,23 @@ namespace HRMS_API.Controllers.AssignShiftController
 
             var result = await _service.AddAssignShift(dto, currentUserId, cancellationToken);
 
-            return StatusCode(StatusCodes.Status201Created, new
+            if (result.SkippedCount > 0)
             {
-                message = $"{result.AssignedCount} shifts assigned, {result.SkippedCount} skipped because already assigned",
-                skippedDetails = result.SkippedDetails
-            });
+                return StatusCode(StatusCodes.Status409Conflict, new
+                {
+                    message = $"{result.AssignedCount} shifts assigned, {result.SkippedCount} skipped because already assigned",
+                    skippedDetails = result.SkippedDetails
+                });
+            }
+            else
+            {
+                return StatusCode(StatusCodes.Status201Created, new
+                {
+                    message = $"{result.AssignedCount} shifts assigned",
+                    skippedDetails = result.SkippedDetails
+                });
+            }
+
         }
 
 
