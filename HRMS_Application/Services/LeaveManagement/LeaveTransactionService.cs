@@ -6,6 +6,7 @@ using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
 using Microsoft.EntityFrameworkCore;
+using System.Linq;
 
 namespace HRMS_Application.Services.LeaveManagement
 {
@@ -37,6 +38,14 @@ namespace HRMS_Application.Services.LeaveManagement
         public async Task<PagedResult<LeaveTransactionDto>> GetLeaveTransactionsAsync(LeaveHistoryQuery leaveHistoryQuery)
         {
             var query = await _repository.QueryLeaveTransactions();
+
+            if(leaveHistoryQuery.CompanyId.HasValue)
+            {
+                // Get empIds for the company
+                var empList = await _userManagementService.GetUserListAsync(leaveHistoryQuery.CompanyId.Value);
+
+                query = query.Where(t => empList.Select(e => e.UserId).Contains(t.EmpId));
+            }
 
             // Filter by employee
             if (leaveHistoryQuery.EmpId.HasValue && leaveHistoryQuery.EmpId.Value > 0)
