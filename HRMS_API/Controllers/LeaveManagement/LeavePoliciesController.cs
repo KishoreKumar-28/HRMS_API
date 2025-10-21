@@ -51,6 +51,16 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Get()
         {
+            // Get the current user's ID
+            var userId = _user.UserIdInt();
+
+            var canView = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ManageLeavePolicies, new CancellationToken());
+
+            if (!canView)
+            {
+                return Forbid();
+            }
+
             var leavePolicies = await _service.GetAllLeavePolicyAsync();
             return Ok(leavePolicies);
         }
@@ -71,6 +81,15 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetById(long id)
         {
+            // Get the current user's ID
+            var userId = _user.UserIdInt();
+
+            var canView = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ManageLeavePolicies, new CancellationToken());
+            if (!canView)
+            {
+                return Forbid();
+            }
+
             var leavePolicy = await _service.GetLeavePolicyByIdAsync(id);
             if (leavePolicy == null)
                 return NotFound(new { message = $"Leave policy with ID {id} not found" });
@@ -102,6 +121,15 @@ namespace HRMS_API.Controllers.LeaveManagement
                                                           [FromQuery] int? employeeTypeId,
                                                           [FromQuery] int? leaveTypeId)
         {
+            // Get the current user's ID
+            var userId = _user.UserIdInt();
+
+            var canView = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ManageLeavePolicies, new CancellationToken());
+            if (!canView)
+            {
+                return Forbid();
+            }
+
             if (!companyId.HasValue && !branchId.HasValue && !employeeTypeId.HasValue && !leaveTypeId.HasValue)
                 return BadRequest(new { message = "At least one filter parameter (companyId, branchId, employeeTypeId, or leaveTypeId) must be provided." });
 
@@ -129,6 +157,15 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Create([FromBody] LeavePolicyDto leavePolicyDto)
         {
+            // Get the current user's ID
+            var userId = _user.UserIdInt();
+
+            var canCreate = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ManageLeavePolicies, new CancellationToken());
+            if (!canCreate)
+            {
+                return Forbid();
+            }
+
             if (leavePolicyDto == null)
                 return BadRequest(new { message = "Leave policy data cannot be null" });
 
@@ -161,6 +198,15 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Update(long id, [FromBody] LeavePolicyDto leavePolicyDto)
         {
+            // Get the current user's ID
+            var userId = _user.UserIdInt();
+
+            var canUpdate = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ManageLeavePolicies, new CancellationToken());
+            if (!canUpdate)
+            {
+                return Forbid();
+            }
+
             if (leavePolicyDto == null)
                 return BadRequest(new { message = "Leave policy data cannot be null" });
                 
@@ -194,11 +240,18 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Delete(long id)
         {
+            // Get the current user's ID
+            var userId = _user.UserIdInt();
+
+            var canDelete = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ManageLeavePolicies, new CancellationToken());
+            if (!canDelete)
+            {
+                return Forbid();
+            }
+
             var leavePolicy = await _service.GetLeavePolicyByIdAsync(id);
             if (leavePolicy == null)
                 return NotFound(new { message = $"Leave policy with ID {id} not found" });
-            
-            var userId = _user.UserIdInt();
 
             await _service.DeleteLeavePolicyAsync(id, userId);
 

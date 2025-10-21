@@ -94,7 +94,7 @@ namespace HRMS_Domain.Configuration
         /// <summary>
         /// Permission to manage leave allocations.
         /// </summary>
-        public string ManageAllocation { get; set; } = string.Empty;
+        public string ManageLeaveAllocation { get; set; } = string.Empty;
 
         /// <summary>
         /// Permission for approvers to take action on leave requests.
@@ -120,6 +120,11 @@ namespace HRMS_Domain.Configuration
         /// Permission to view leave records of the entire company.
         /// </summary>
         public string LeaveViewCompany { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Permission to manage leave policies for the entire company.
+        /// </summary>
+        public string ManageLeavePolicies { get; set; } = string.Empty;
     }
 
     public class Reimbursement
