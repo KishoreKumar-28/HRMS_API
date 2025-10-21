@@ -1,6 +1,8 @@
-﻿using HRMS_Application.Interfaces.LeaveManagement;
+﻿using HRMS_Application.Interfaces.CompanyBranchWithAddress;
+using HRMS_Application.Interfaces.ICompanyService;
+using HRMS_Application.Interfaces.LeaveManagement;
+using HRMS_Application.Interfaces.Masters;
 using HRMS_Domain.Constants;
-using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Utilities.Data;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
@@ -11,11 +13,18 @@ namespace HRMS_Application.Services.LeaveManagement
     public class LeavePolicyService : ILeavePolicyService
     {
         private readonly ILeavePolicyRepository _repository;
-        private readonly HRMSDbContext _context;
-        public LeavePolicyService(ILeavePolicyRepository repository, HRMSDbContext context)
+        private readonly ILeaveTypeService _leaveTypeService;
+        private readonly IEmployeeTypeService _employeeTypeService;
+        private readonly ICompanyService _companyService;
+        private readonly ICompanyBranchWithAddressService _companyBranchWithAddressService;
+
+        public LeavePolicyService(ILeavePolicyRepository repository, ILeaveTypeService leaveTypeService, IEmployeeTypeService employeeTypeService, ICompanyService companyService, ICompanyBranchWithAddressService companyBranchWithAddressService)
         {
             _repository = repository;
-            _context = context;
+            _leaveTypeService = leaveTypeService;
+            _employeeTypeService = employeeTypeService;
+            _companyService = companyService;
+            _companyBranchWithAddressService = companyBranchWithAddressService;
         }
 
         /// <inheritdoc />
@@ -26,20 +35,20 @@ namespace HRMS_Application.Services.LeaveManagement
             DataHelper.SanitizeLeavePolicyDto(leavePolicyDto);
 
             // Validation: Validate employee type and leave type exist in the system
-            var empTypeExists = await _context.EmployeeTypes.FindAsync(leavePolicyDto.EmpTypeId);
+            var empTypeExists = await _employeeTypeService.GetEmployeeTypeAsync(leavePolicyDto.EmpTypeId);
             if (empTypeExists == null)
             {
                 throw new KeyNotFoundException("The specified employee type does not exist.");
             }
 
-            var leaveTypeExists = await _context.LeaveTypes.FindAsync(leavePolicyDto.LeaveTypeId);
+            var leaveTypeExists = await _leaveTypeService.GetLeaveTypeAsync(leavePolicyDto.LeaveTypeId);
             if (leaveTypeExists == null)
             {
                 throw new KeyNotFoundException("The specified leave type does not exist.");
             }
 
             // Validation: Validate Company exists in the system
-            var companyExists = await _context.Companies.FindAsync(leavePolicyDto.CompanyId);
+            var companyExists = await _companyService.GetCompanies(leavePolicyDto.CompanyId);
             if (companyExists == null)
             {
                 throw new KeyNotFoundException("The specified company does not exist.");
@@ -48,7 +57,10 @@ namespace HRMS_Application.Services.LeaveManagement
             // Validate branch exists (if specified)
             if (leavePolicyDto.BranchId.HasValue)
             {
-                var branchExists = await _context.Branches.FindAsync(leavePolicyDto.BranchId.Value);
+                var branches = await _companyBranchWithAddressService.GetBranchesAsync(leavePolicyDto.CompanyId);
+
+                var branchExists = branches.Items.FirstOrDefault(b => b.BranchId == leavePolicyDto.BranchId.Value);
+
                 if (branchExists == null)
                 {
                     throw new KeyNotFoundException($"The branch with ID {leavePolicyDto.BranchId.Value} does not exist.");
@@ -107,7 +119,6 @@ namespace HRMS_Application.Services.LeaveManagement
         /// <inheritdoc />
         public async Task<bool> DeleteLeavePolicyAsync(long leavePolicyId, int deletedBy)
         {
-            // TODO: Allow delete only if leave policy is not in use
             return await _repository.DeleteLeavePolicyAsync(leavePolicyId, deletedBy);
         }
 
