@@ -433,6 +433,10 @@ public partial class User
 
     public virtual ICollection<QuarterlyReview> QuarterlyReviewEditedByNavigations { get; set; } = new List<QuarterlyReview>();
 
+    public virtual ICollection<RatingDefinition> RatingDefinitionCreatedByNavigations { get; set; } = new List<RatingDefinition>();
+
+    public virtual ICollection<RatingDefinition> RatingDefinitionEditedByNavigations { get; set; } = new List<RatingDefinition>();
+
     public virtual ICollection<RegularizationTypeMaster> RegularizationTypeMasterCreatedByNavigations { get; set; } = new List<RegularizationTypeMaster>();
 
     public virtual ICollection<RegularizationTypeMaster> RegularizationTypeMasterEditedByNavigations { get; set; } = new List<RegularizationTypeMaster>();

@@ -8,6 +8,7 @@ using System.Globalization;
 
 namespace HRMS_Application.Services.LeaveManagement
 {
+    /// <inheritdoc />
     public class LeaveEmailService : ILeaveEmailService
     {
         private readonly IEmailSender _emailSender;
@@ -63,10 +64,17 @@ namespace HRMS_Application.Services.LeaveManagement
             var bodyHtml = EmailTemplates.BuildLeaveApprovedEmail(toEmployeeName, leaveType, leaveDates);
 
             // Send email notification
+            if (string.IsNullOrWhiteSpace(toEmail))
+                return false;
+
             try
             {
-                await _emailSender.SendEmailAsync(toEmail, subject, bodyHtml);
-                return true;
+                if (!string.IsNullOrWhiteSpace(toEmail))
+                {
+                    await _emailSender.SendEmailAsync(toEmail, subject, bodyHtml);
+                    return true;
+                }
+                return false;
             }
             catch (Exception)
             {
@@ -124,10 +132,17 @@ namespace HRMS_Application.Services.LeaveManagement
             var bodyHtml = EmailTemplates.BuildLeaveApprovalRequestEmail(managerName, employeeName, leaveType, leaveDates, approvalUrl);
 
             // Send email notification
+            if (string.IsNullOrWhiteSpace(toEmail))
+                return false;
+
             try
             {
-                await _emailSender.SendEmailAsync(toEmail, subject, bodyHtml);
-                return true;
+                if (!string.IsNullOrWhiteSpace(toEmail))
+                {
+                    await _emailSender.SendEmailAsync(toEmail, subject, bodyHtml);
+                    return true;
+                }
+                return false;
             }
             catch (Exception)
             {

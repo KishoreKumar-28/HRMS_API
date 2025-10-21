@@ -21,6 +21,11 @@ namespace HRMS_API.Controllers
         private readonly IAuthService _auth;
         private readonly CurrentUserAccessor _me;
 
+        /// <summary>  
+        /// Initializes a new instance of the <see cref="AuthController"/> class.  
+        /// </summary>  
+        /// <param name="auth">The authentication service to handle authentication-related operations.</param>  
+        /// <param name="me">The accessor for the current user's context and information.</param>  
         public AuthController(IAuthService auth, CurrentUserAccessor me)
         {
             _auth = auth;

@@ -8,6 +8,7 @@ using System.Text.Json.Serialization;
 
 namespace HRMS_Infrastructure.Repository.LeaveManagement
 {
+    /// <inheritdoc />  
     public class LeaveEntitlementRepository : ILeaveEntitlementRepository
     {
         private readonly HRMSDbContext _context;
@@ -43,6 +44,10 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     IsActive = leaveEntitlementDto.IsActive,
                 };
 
+                _context.LeaveEntitlements.Add(leaveEntitlement);
+                await _context.SaveChangesAsync();
+
+                // Now that LeaveEntitlementId is generated, create AuditLog with correct RecordId
                 var reason = new AuditLog
                 {
                     TableName = _context.Model.FindEntityType(typeof(LeaveEntitlement))?.GetTableName(),
@@ -53,18 +58,12 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     EditBy = leaveEntitlementDto.CreatedBy,
                     EditedAt = DateTime.UtcNow,
                 };
-
-                _context.LeaveEntitlements.Add(leaveEntitlement);
                 _context.AuditLogs.Add(reason);
-
                 await _context.SaveChangesAsync();
 
-                // Now that LeaveTypeId is generated, update RecordId
-                reason.RecordId = leaveEntitlement.LeaveEntitlementId.ToString();
+                // Set AuditId only once
                 leaveEntitlement.AuditId = reason.AuditId;
-
                 _context.LeaveEntitlements.Update(leaveEntitlement);
-                _context.AuditLogs.Update(reason);
                 await _context.SaveChangesAsync();
 
                 await transaction.CommitAsync();

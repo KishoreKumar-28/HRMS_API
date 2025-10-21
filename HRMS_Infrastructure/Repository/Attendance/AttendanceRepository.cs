@@ -95,7 +95,13 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .Include(u => u.Department)
                 .Include(u => u.Team)
                 .Where(u => u.UserId == userId)
-                .Select(u => new UserBasicDto(u.UserId, u.UserName, u.EmployeeCode, u.Department.DepartmentName, u.Team.TeamName))
+                .Select(u => new UserBasicDto(
+                    u.UserId,
+                    u.UserName,
+                    u.EmployeeCode,
+                    u.Department!.DepartmentName ?? string.Empty,
+                    u.Team!.TeamName ?? string.Empty
+                ))
                 .FirstOrDefaultAsync(ct);
         }
         public async Task<List<UserBasicDto>> GetUsersByCompanyBranchAsync(
@@ -121,20 +127,25 @@ namespace HRMS_Infrastructure.Repository.Attendance
             if (divisionId.HasValue)
                 qry = qry.Where(u => u.TeamId == divisionId.Value);
             if (!string.IsNullOrWhiteSpace(employeeCode))
-                qry = qry.Where(u => EF.Functions.ILike(u.EmployeeCode, $"%{employeeCode.Trim()}%"));
+            {
+                var emp = employeeCode.Trim();
+                qry = qry.Where(u => u.EmployeeCode != null &&
+                                     EF.Functions.ILike(u.EmployeeCode, $"%{emp}%"));
+            }
 
             if (!string.IsNullOrWhiteSpace(searchText))
             {
                 string search = searchText.Trim();
                 qry = qry.Where(u =>
-                    EF.Functions.ILike(u.UserName, $"%{search}%") ||
-                    EF.Functions.ILike(u.EmployeeCode, $"%{search}%"));
+                    (u.UserName != null && EF.Functions.ILike(u.UserName, $"%{search}%")) ||
+                    (u.EmployeeCode != null && EF.Functions.ILike(u.EmployeeCode, $"%{search}%"))
+                );
             }
 
             qry = qry.OrderBy(u => u.EmployeeCode);
 
             return await qry
-                .Select(u => new UserBasicDto(u.UserId, u.UserName, u.EmployeeCode, u.Department.DepartmentName, u.Team.TeamName))
+                .Select(u => new UserBasicDto(u.UserId, u.UserName, u.EmployeeCode, u.Department!.DepartmentName ?? string.Empty, u.Team!.TeamName ?? string.Empty))
                 .ToListAsync(ct);
         }
         public async Task<User?> GetUserJoiningDateAsync(int userId, CancellationToken ct)

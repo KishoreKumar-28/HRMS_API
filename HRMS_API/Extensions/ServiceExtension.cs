@@ -1,6 +1,5 @@
 ﻿using HRMS_Application.Interfaces.Approvals;
 using HRMS_Application.Interfaces.AssignShiftUser;
-using HRMS_Application.Interfaces.AssignShiftUser;
 using HRMS_Application.Interfaces.Attendance;
 using HRMS_Application.Interfaces.Auth;
 using HRMS_Application.Interfaces.EmployeeOffboarding;
@@ -114,6 +113,10 @@ using HRMS_Application.Interfaces.CompanyBranchWithAddress;
 using HRMS_Infrastructure.Repository.CompanyBranchWithAddressRepository;
 using HRMS_Application.Services.CompanyBranchWithAddress;
 using HRMS_Infrastructure.Repository.Approvals;
+using HRMS_Application.Interfaces.Notifications;
+using HRMS_Application.Services.Notifications;
+using HRMS_Infrastructure.Interfaces.Notifications;
+using HRMS_Infrastructure.Repository.Notifications;
 
 namespace HRMS_API.Extensions
 {
@@ -295,6 +298,11 @@ namespace HRMS_API.Extensions
 
             services.AddScoped<IEmployeePrefix, EmployeePrefixRepo>();
             services.AddScoped<IEmployeePrefixServices, EmployeePrefixServices>();
+
+            services.AddScoped<INotificationRepository, NotificationRepository>();
+            services.AddScoped<IUserDeviceRepository, UserDeviceRepository>();
+            services.AddScoped<INotificationService, NotificationService>();
+
             return services;
         }
 

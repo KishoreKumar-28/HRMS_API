@@ -44,7 +44,7 @@ namespace HRMS_UnitTests.API.Attendance
             var options = new OptionsWrapper<AttendanceRulesOptions>(rules);
             _svc = new AttendancePunchService(repo, options, locrepo);
         }
-        private async Task Log(string step, bool passed, object? data = null, string? message = null)
+        private Task Log(string step, bool passed, object? data = null, string? message = null)
         {
             Directory.CreateDirectory(LogDirectory);
 
@@ -65,6 +65,7 @@ namespace HRMS_UnitTests.API.Attendance
 
             lock (_fileLock)
                 File.AppendAllText(LogFile, sb.ToString());
+            return Task.CompletedTask;
         }
 
         [Fact(DisplayName = "Full Attendance Punch Flow - CheckIn → BreakOut → BreakIn → CheckOut")]

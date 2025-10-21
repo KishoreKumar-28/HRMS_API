@@ -17,7 +17,7 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         /// </summary>
         [Display(Name = "Employee Type")]
         [Required(ErrorMessage = "{0} field is required.")]
-        [Range(1, int.MaxValue, ErrorMessage = "{0} must be a positive value.")]
+        [Range(1, int.MaxValue, ErrorMessage = "{1} must be a positive value.")]
         public int EmpTypeId { get; set; }
 
         /// <summary>
@@ -25,7 +25,7 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         /// </summary>
         [Display(Name = "Leave Type")]
         [Required(ErrorMessage = "{0} field is required.")]
-        [Range(1, int.MaxValue, ErrorMessage = "{0} must be a positive value.")]
+        [Range(1, int.MaxValue, ErrorMessage = "{1} must be a positive value.")]
         public int LeaveTypeId { get; set; }
 
         /// <summary>

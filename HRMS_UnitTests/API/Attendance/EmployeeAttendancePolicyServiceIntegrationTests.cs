@@ -47,7 +47,7 @@ namespace HRMS_UnitTests.API.Attendance
             _service = new EmployeeAttendancePolicyService(repo, audit, db);
         }
 
-        private async Task LogResult(string step, bool passed, object? data = null, string? message = null)
+        private Task LogResult(string step, bool passed, object? data = null, string? message = null)
         {
             Directory.CreateDirectory(LogDirectory);
             var logEntry = new StringBuilder();
@@ -61,6 +61,7 @@ namespace HRMS_UnitTests.API.Attendance
 
             lock (_fileLock)
                 File.AppendAllText(LogFile, logEntry.ToString());
+            return Task.CompletedTask;
         }
 
         [Fact(DisplayName = "EmployeeAttendancePolicy - Full Lifecycle (Create, Update, Get, List, Deactivate, Reactivate)")]

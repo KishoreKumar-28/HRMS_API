@@ -51,7 +51,7 @@ namespace HRMS_UnitTests.API.Attendance
 
         private HRMSDbContext CreateContext() => new HRMSDbContext(_options);
 
-        private async Task LogResult(string step, bool passed, object? data = null, string? message = null)
+        private Task LogResult(string step, bool passed, object? data = null, string? message = null)
         {
             Directory.CreateDirectory(LogDirectory);
 
@@ -72,6 +72,8 @@ namespace HRMS_UnitTests.API.Attendance
             {
                 File.AppendAllText(LogFile, log.ToString());
             }
+
+            return Task.CompletedTask;
         }
 
         [Fact(DisplayName = "Full DeviceType Lifecycle - Create, Update, Get, List, Deactivate, Reactivate")]

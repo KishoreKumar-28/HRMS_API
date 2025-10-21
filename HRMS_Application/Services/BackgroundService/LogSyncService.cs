@@ -8,13 +8,13 @@ using System.Threading.Tasks;
 
 namespace HRMS_Application.Services.BackgroundService
 {
-    public class LogSyncService : Microsoft.Extensions.Hosting.BackgroundService 
+    public class LogSyncService : Microsoft.Extensions.Hosting.BackgroundService
     {
         private readonly IConfiguration _config;
 
         public LogSyncService(IConfiguration config)
         {
-            _config = config;
+            _config = config ?? throw new ArgumentNullException(nameof(config));
         }
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -23,8 +23,14 @@ namespace HRMS_Application.Services.BackgroundService
             {
                 try
                 {
-                    string conn = _config["AzureBlob:ConnectionString"];
-                    string container = _config["AzureBlob:LogContainerName"];
+                    string? conn = _config["AzureBlob:ConnectionString"];
+                    string? container = _config["AzureBlob:LogContainerName"];
+
+                    if (string.IsNullOrEmpty(conn) || string.IsNullOrEmpty(container))
+                    {
+                        AppLogger.Error("Azure Blob configuration is missing or invalid.");
+                        continue;
+                    }
 
                     await AppLogger.UploadLogsToBlobAsync(conn, container);
                 }
