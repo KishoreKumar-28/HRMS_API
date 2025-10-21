@@ -217,12 +217,14 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<UserDevice> UserDevices { get; set; }
 
-    public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
+    public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }   
+
 
     public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");

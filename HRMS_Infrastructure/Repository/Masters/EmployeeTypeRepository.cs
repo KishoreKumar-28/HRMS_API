@@ -43,6 +43,9 @@ namespace HRMS_Infrastructure.Repository.Masters
                     CreatedAt = DateTime.UtcNow,
                 };
 
+                _context.EmployeeTypes.Add(empType);
+                await _context.SaveChangesAsync();
+
                 var auditLog = new AuditLog
                 {
                     TableName = _context.Model.FindEntityType(typeof(EmployeeType))?.GetTableName(),
@@ -54,13 +57,17 @@ namespace HRMS_Infrastructure.Repository.Masters
                     EditedAt = DateTime.UtcNow
                 };
 
-                _context.EmployeeTypes.Add(empType);
                 _context.AuditLogs.Add(auditLog);
-
                 await _context.SaveChangesAsync();
 
+                // Update Audit Log with the generated AuditId
+                empType.AuditId = auditLog.AuditId;
+                _context.EmployeeTypes.Update(empType);
+                await _context.SaveChangesAsync();
+
+                await transaction.CommitAsync();
+
                 var createdEntity = await GetEmployeeTypeAsync(empType.EmpTypeId);
-                
                 return createdEntity;
             }
             catch (Exception ex)
@@ -85,28 +92,32 @@ namespace HRMS_Infrastructure.Repository.Masters
                 if (empType == null)
                     return false;
 
-                var auditLog = new AuditLog
+                var options = new JsonSerializerOptions
                 {
-                    TableName = _context.Model.FindEntityType(typeof(EmployeeType))?.GetTableName(),
-                    RecordId = employeeTypeId.ToString(),
-                    OldValue = JsonSerializer.Serialize(empType),
-                    NewValue = null,
-                    AuditInfo = $"Deleted Employee Type: {empType.EmpTypeName}",
-                    EditBy = deletedBy,
-                    EditedAt = DateTime.UtcNow
+                    ReferenceHandler = ReferenceHandler.IgnoreCycles
                 };
+
+                var oldValue = JsonSerializer.Serialize(empType, options);
 
                 // Soft delete
                 empType.IsActive = false;
                 empType.UpdatedAt = DateTime.UtcNow;
                 empType.EditedBy = deletedBy;
 
-                // Update Audit Log with new value
-                auditLog.NewValue = JsonSerializer.Serialize(empType);
+                var newValue = JsonSerializer.Serialize(empType, options);
+
+                var auditLog = new AuditLog
+                {
+                    TableName = _context.Model.FindEntityType(typeof(EmployeeType))?.GetTableName(),
+                    RecordId = employeeTypeId.ToString(),
+                    OldValue = oldValue,
+                    NewValue = newValue,
+                    AuditInfo = $"Deleted Employee Type: {empType.EmpTypeName}",
+                    EditBy = deletedBy,
+                    EditedAt = DateTime.UtcNow
+                };
 
                 _context.AuditLogs.Add(auditLog);
-                _context.EmployeeTypes.Update(empType);
-
                 await _context.SaveChangesAsync();
 
                 // Update Audit Log with the generated AuditId

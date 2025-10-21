@@ -69,7 +69,7 @@ namespace HRMS_UnitTests.API.Attendance
         }
         private HRMSDbContext CreateNewContext() => new HRMSDbContext(_options);
 
-        private async Task LogResult(string step, bool passed, object? data = null, string? message = null)
+        private Task LogResult(string step, bool passed, object? data = null, string? message = null)
         {
             Directory.CreateDirectory(LogDirectory);
 
@@ -86,6 +86,8 @@ namespace HRMS_UnitTests.API.Attendance
             {
                 File.AppendAllText(LogFile, logEntry.ToString());
             }
+
+            return Task.CompletedTask;
         }
 
         [Fact(DisplayName = "AttendanceService - Full Workflow (List, Summary, Calendar, LateEarlyReport)")]
