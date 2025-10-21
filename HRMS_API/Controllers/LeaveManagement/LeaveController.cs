@@ -319,9 +319,11 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetLeaveHistory([FromQuery] LeaveHistoryQuery query, CancellationToken ct)
         {
-            var canViewSelf = await _user.HasPermissionAsync(_user.UserIdInt(), _permissions.LeaveManagement.LeaveViewSelf, ct);
-            var canViewTeam = await _user.HasPermissionAsync(_user.UserIdInt(), _permissions.LeaveManagement.LeaveViewTeam, ct);
-            var canViewCompany = await _user.HasPermissionAsync(_user.UserIdInt(), _permissions.LeaveManagement.LeaveViewCompany, ct);
+            var userId = _user.UserIdInt();
+
+            var canViewSelf = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveViewSelf, ct);
+            var canViewTeam = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveViewTeam, ct);
+            var canViewCompany = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveViewCompany, ct);
 
             if (!canViewSelf && !canViewTeam && !canViewCompany)
             {
