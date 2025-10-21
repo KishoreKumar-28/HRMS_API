@@ -67,7 +67,7 @@ namespace HRMS_API.Controllers.LeaveManagement
             // Get the current user's ID
             var userId = _user.UserIdInt();
 
-            var canCredit = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ManageLeaveAllocation, ct);
+            var canCredit = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ManageLeaveEntitlement, ct);
 
             if (!canCredit)
             {
