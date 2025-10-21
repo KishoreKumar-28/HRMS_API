@@ -21,12 +21,22 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         public int EmpTypeId { get; set; }
 
         /// <summary>
+        /// Gets or sets the name of the employee type.
+        /// </summary>
+        public string? EmpTypeName { get; set; } = null;
+
+        /// <summary>
         /// Type of leave this policy governs (e.g. sick leave, casual leave)
         /// </summary>
         [Display(Name = "Leave Type")]
         [Required(ErrorMessage = "{0} field is required.")]
         [Range(1, int.MaxValue, ErrorMessage = "{1} must be a positive value.")]
         public int LeaveTypeId { get; set; }
+
+        /// <summary>
+        /// Gets or sets the name of the leave type.
+        /// </summary>
+        public string? LeaveTypeName { get; set; } = null;
 
         /// <summary>
         /// Maximum number of leave days allowed per year
