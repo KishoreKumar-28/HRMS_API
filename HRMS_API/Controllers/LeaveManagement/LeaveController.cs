@@ -44,8 +44,6 @@ namespace HRMS_API.Controllers.LeaveManagement
             _permissions = permissions?.Value ?? throw new ArgumentNullException(nameof(permissions));
         }
 
-        // Only method XML comments are changed to include permission details.
-
         /// <summary>
         /// Credits leave entitlements for an employee.
         /// </summary>
@@ -53,6 +51,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// Requires permission: <c>LeaveManagement.ManageAllocation</c>
         /// </remarks>
         /// <param name="creditLeaveRequest">The request containing employee ID to credit leave for.</param>
+        /// <param name="ct">Cancellation token.</param>
         /// <returns>HTTP 200 with updated leave entitlements, or HTTP 400 on error.</returns>
         /// <response code="200">Returns the updated leave entitlements</response>
         /// <response code="400">If the request data is null or invalid</response>
@@ -182,6 +181,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// Requires permission: <c>LeaveManagement.LeaveActionApprover</c>
         /// </remarks>
         /// <param name="id">Leave Transaction ID to reject.</param>
+        /// <param name="ct">Cancellation token.</param>
         /// <returns>HTTP 200 on successful rejection, HTTP 400 if rejection fails.</returns>
         /// <response code="200">If leave was successfully rejected</response>
         /// <response code="400">If the leave rejection fails</response>
@@ -232,6 +232,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// Requires permission: <c>LeaveManagement.LeaveActionSelf</c>
         /// </remarks>
         /// <param name="id">Leave Transaction ID to withdraw.</param>
+        /// <param name="ct">Cancellation token.</param>
         /// <returns>HTTP 200 on successful withdrawal, HTTP 400 if withdrawal fails.</returns>
         /// <response code="200">If leave was successfully withdrawn</response>
         /// <response code="400">If the leave withdrawal fails</response>
@@ -268,6 +269,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// Requires permission: <c>LeaveManagement.LeaveActionSelf</c> or <c>LeaveManagement.LeaveActionApprover</c>
         /// </remarks>
         /// <param name="id">Leave Transaction ID to revoke.</param>
+        /// <param name="ct">Cancellation token.</param>
         /// <returns>HTTP 200 on successful revocation, HTTP 400 if revocation fails.</returns>
         /// <response code="200">If leave was successfully revoked</response>
         /// <response code="400">If the leave revocation fails</response>
@@ -306,6 +308,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// Requires permission: <c>LeaveManagement.ViewLeaveSelf</c>, <c>LeaveManagement.ViewLeaveTeam</c>, or <c>LeaveManagement.ViewLeaveCompany</c>
         /// </remarks>
         /// <param name="query">Query parameters for filtering leave history.</param>
+        /// <param name="ct">Cancellation token.</param>
         /// <returns>HTTP 200 with paged list of leave transactions.</returns>
         /// <response code="200">Returns the leave history based on the query filters</response>
         /// <response code="401">If user is not authenticated</response>
