@@ -4,6 +4,7 @@ using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.QuarterlyGoalsReview;
 using HRMS_Domain.Models.DTOs.QuarterMaster;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Validation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -216,7 +217,33 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
             var result = await _service.GetRatingDefinitionsAsync(id, ct);
             return Ok(result);
         }
-        #endregion 
+        #endregion
+
+
+        #region Goal Kra review methods
+
+        /// <summary>
+        /// Creates a new KRA Review (Employee self-review with optional comment).
+        /// </summary>
+        /// <param name="dto">Review details including Rating and Comment.</param>
+        /// <returns>ActionResult with success message.</returns>
+        /// 
+        [HttpPost("kra-review-create")]
+        public async Task<IActionResult> CreateKraReviewAsync([FromBody] GoalKraReviewCreateDto dto, CancellationToken ct)
+        {
+            Guard.NotNull(dto, nameof(dto));
+
+            var userId = _user.UserIdInt();
+
+            if (userId <= 0)
+                return Unauthorized("Invalid or missing user identity.");
+
+            await _service.CreateKraReviewAsync(dto, userId, ct);
+
+            return StatusCode(StatusCodes.Status201Created, "KRA review created successfully.");
+        }
+
+        #endregion
 
     }
 }
