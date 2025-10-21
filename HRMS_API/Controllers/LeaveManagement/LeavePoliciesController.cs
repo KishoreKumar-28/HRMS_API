@@ -41,6 +41,9 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <summary>
         /// Gets all Leave Policies.
         /// </summary>
+        /// <remarks>
+        /// Requires permission: <c>LeaveManagement.ManageLeavePolicies</c>
+        /// </remarks>
         /// <returns>HTTP 200 with collection of leave policies.</returns>
         /// <response code="200">Returns the collection of leave policies</response>
         /// <response code="401">If user is not authenticated</response>
@@ -68,6 +71,9 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <summary>
         /// Gets a specific leave policy by ID.
         /// </summary>
+        /// <remarks>
+        /// Requires permission: <c>LeaveManagement.ManageLeavePolicies</c>
+        /// </remarks>
         /// <param name="id">Leave Policy ID.</param>
         /// <returns>HTTP 200 with LeavePolicyDto if found, otherwise HTTP 404.</returns>
         /// <response code="200">Returns the leave policy with the specified ID</response>
@@ -99,6 +105,9 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <summary>
         /// Gets leave policies filtered by company, branch, employee type, and/or leave type ID.
         /// </summary>
+        /// <remarks>
+        /// Requires permission: <c>LeaveManagement.ManageLeavePolicies</c>
+        /// </remarks>
         /// <param name="companyId">Company ID</param>
         /// <param name="branchId">Branch ID</param>
         /// <param name="employeeTypeId">Employee Type ID</param>
@@ -144,6 +153,9 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <summary>
         /// Creates a new leave policy.
         /// </summary>
+        /// <remarks>
+        /// Requires permission: <c>LeaveManagement.ManageLeavePolicies</c>
+        /// </remarks>
         /// <param name="leavePolicyDto">Leave policy data.</param>
         /// <returns>HTTP 201 with created LeavePolicyDto, or HTTP 400/500 on error.</returns>
         /// <response code="201">Returns the newly created leave policy</response>
@@ -182,6 +194,9 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <summary>
         /// Updates an existing leave policy.
         /// </summary>
+        /// <remarks>
+        /// Requires permission: <c>LeaveManagement.ManageLeavePolicies</c>
+        /// </remarks>
         /// <param name="id">The leave policy ID.</param>
         /// <param name="leavePolicyDto">Updated leave policy data.</param>
         /// <returns>HTTP 200 on success, HTTP 400/404 on error.</returns>
@@ -227,6 +242,9 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <summary>
         /// Deletes a leave policy by ID.
         /// </summary>
+        /// <remarks>
+        /// Requires permission: <c>LeaveManagement.ManageLeavePolicies</c>
+        /// </remarks>
         /// <param name="id">Leave policy ID.</param>
         /// <returns>HTTP 204 on success, HTTP 404 if not found.</returns>
         /// <response code="204">If leave policy was successfully deleted</response>
