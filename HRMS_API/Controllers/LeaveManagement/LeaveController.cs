@@ -49,9 +49,9 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <summary>
         /// Credits leave entitlements for an employee.
         /// </summary>
-        /// <permission>
+        /// <remarks>
         /// Requires permission: <c>LeaveManagement.ManageAllocation</c>
-        /// </permission>
+        /// </remarks>
         /// <param name="creditLeaveRequest">The request containing employee ID to credit leave for.</param>
         /// <returns>HTTP 200 with updated leave entitlements, or HTTP 400 on error.</returns>
         /// <response code="200">Returns the updated leave entitlements</response>
@@ -88,9 +88,9 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <summary>
         /// Applies for a leave.
         /// </summary>
-        /// <permission>
+        /// <remarks>
         /// Requires permission: <c>LeaveManagement.LeaveActionSelf</c>
-        /// </permission>
+        /// </remarks>
         /// <param name="applyLeaveRequest">The leave application details.</param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>HTTP 200 on successful application, HTTP 400 if application fails.</returns>
@@ -127,9 +127,9 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <summary>
         /// Approves a leave request by a manager.
         /// </summary>
-        /// <permission>
+        /// <remarks>
         /// Requires permission: <c>LeaveManagement.LeaveActionApprover</c>
-        /// </permission>
+        /// </remarks>
         /// <param name="id">Leave Transaction ID to approve.</param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>HTTP 200 on successful approval, HTTP 400 if approval fails.</returns>
@@ -178,9 +178,9 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <summary>
         /// Rejects a leave request by a manager.
         /// </summary>
-        /// <permission>
+        /// <remarks>
         /// Requires permission: <c>LeaveManagement.LeaveActionApprover</c>
-        /// </permission>
+        /// </remarks>
         /// <param name="id">Leave Transaction ID to reject.</param>
         /// <returns>HTTP 200 on successful rejection, HTTP 400 if rejection fails.</returns>
         /// <response code="200">If leave was successfully rejected</response>
@@ -228,9 +228,9 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <summary>
         /// Withdraws a pending leave request.
         /// </summary>
-        /// <permission>
+        /// <remarks>
         /// Requires permission: <c>LeaveManagement.LeaveActionSelf</c>
-        /// </permission>
+        /// </remarks>
         /// <param name="id">Leave Transaction ID to withdraw.</param>
         /// <returns>HTTP 200 on successful withdrawal, HTTP 400 if withdrawal fails.</returns>
         /// <response code="200">If leave was successfully withdrawn</response>
@@ -264,9 +264,9 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <summary>
         /// Revoke an approved leave.
         /// </summary>
-        /// <permission>
+        /// <remarks>
         /// Requires permission: <c>LeaveManagement.LeaveActionSelf</c> or <c>LeaveManagement.LeaveActionApprover</c>
-        /// </permission>
+        /// </remarks>
         /// <param name="id">Leave Transaction ID to revoke.</param>
         /// <returns>HTTP 200 on successful revocation, HTTP 400 if revocation fails.</returns>
         /// <response code="200">If leave was successfully revoked</response>
@@ -302,9 +302,9 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <summary>
         /// Gets leave history based on provided filters.
         /// </summary>
-        /// <permission>
+        /// <remarks>
         /// Requires permission: <c>LeaveManagement.ViewLeaveSelf</c>, <c>LeaveManagement.ViewLeaveTeam</c>, or <c>LeaveManagement.ViewLeaveCompany</c>
-        /// </permission>
+        /// </remarks>
         /// <param name="query">Query parameters for filtering leave history.</param>
         /// <returns>HTTP 200 with paged list of leave transactions.</returns>
         /// <response code="200">Returns the leave history based on the query filters</response>
@@ -333,9 +333,9 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <summary>
         /// Calculates the number of leave days between two dates, considering leave day parts.
         /// </summary>
-        /// <permission>
+        /// <remarks>
         /// Requires authenticated user.
-        /// </permission>
+        /// </remarks>
         /// <param name="request">The request containing calculation parameters.</param>
         /// <returns>HTTP 200 with the calculated leave days.</returns>
         /// <response code="200">Returns the calculated leave days</response>
@@ -369,9 +369,9 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <summary>
         /// Gets all possible leave statuses.
         /// </summary>
-        /// <permission>
+        /// <remarks>
         /// Requires authenticated user.
-        /// </permission>
+        /// </remarks>
         /// <returns>HTTP 200 with array of leave statuses.</returns>
         /// <response code="200">Returns the list of leave statuses</response>
         /// <response code="401">If user is not authenticated</response>
@@ -397,9 +397,9 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <summary>
         /// Gets all possible leave day parts.
         /// </summary>
-        /// <permission>
+        /// <remarks>
         /// Requires authenticated user.
-        /// </permission>
+        /// </remarks>
         /// <returns>HTTP 200 with array of leave day parts.</returns>
         /// <response code="200">Returns the list of leave day parts</response>
         /// <response code="401">If user is not authenticated</response>
