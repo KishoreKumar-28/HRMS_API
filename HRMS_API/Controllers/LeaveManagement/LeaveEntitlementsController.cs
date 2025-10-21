@@ -94,6 +94,9 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <summary>
         /// Updates an existing leave entitlement.
         /// </summary>
+        /// <remarks>
+        /// Requires permission: <c>LeaveManagement.ManageLeaveEntitlement</c>
+        /// </remarks>
         /// <param name="empId">Employee ID for the leave entitlement.</param>
         /// <param name="leaveEntitlementDto">Updated leave entitlement data.</param>
         /// <returns>HTTP 200 on success with updated entity, HTTP 400/404 on error.</returns>
@@ -140,6 +143,9 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <summary>
         /// Deletes a leave entitlement by ID.
         /// </summary>
+        /// <remarks>
+        /// Requires permission: <c>LeaveManagement.ManageLeaveEntitlement</c>
+        /// </remarks>
         /// <param name="id">Leave Entitlement ID.</param>
         /// <returns>HTTP 204 on success, HTTP 404 if not found.</returns>
         /// <response code="204">If leave entitlement was successfully deleted</response>
@@ -166,8 +172,6 @@ namespace HRMS_API.Controllers.LeaveManagement
             var leaveEntitlement = await _service.GetLeaveEntitlementByIdAsync(id);
             if (leaveEntitlement == null)
                 return NotFound(new { message = $"Leave entitlement with ID {id} not found" });
-
-            var userId = _user.UserIdInt();
 
             await _service.DeleteLeaveEntitlementAsync(id, userId);
 

@@ -48,7 +48,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// Credits leave entitlements for an employee.
         /// </summary>
         /// <remarks>
-        /// Requires permission: <c>LeaveManagement.ManageAllocation</c>
+        /// Requires permission: <c>LeaveManagement.ManageLeaveEntitlement</c>
         /// </remarks>
         /// <param name="creditLeaveRequest">The request containing employee ID to credit leave for.</param>
         /// <param name="ct">Cancellation token.</param>
