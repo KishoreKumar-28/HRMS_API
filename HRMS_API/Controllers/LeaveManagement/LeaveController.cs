@@ -32,14 +32,16 @@ namespace HRMS_API.Controllers.LeaveManagement
         private readonly PermissionSettings _permissions;
 
         /// <summary>
-        /// Initializes a new instance of the LeaveController class.
+        /// Initializes a new instance of the <see cref="LeaveController"/> class.
         /// </summary>
-        /// <param name="leaveManagerService">Service for managing leave.</param>
-        /// <param name="user">Current user accessor for user information.</param>
-        /// <param name="permissions">Configured permission settings.</param>
-        public LeaveController(ILeaveManagerService leaveManagerService, CurrentUserAccessor user, IOptions<PermissionSettings> permissions)
+        /// <param name="leaveManagerService">The service for managing leave operations.</param>
+        /// <param name="leaveTransactionService">The service for managing leave transactions.</param>
+        /// <param name="user">The accessor for current user information.</param>
+        /// <param name="permissions">The configured permission settings.</param>
+        public LeaveController(ILeaveManagerService leaveManagerService, ILeaveTransactionService leaveTransactionService, CurrentUserAccessor user, IOptions<PermissionSettings> permissions)
         {
             _leaveManagerService = leaveManagerService ?? throw new ArgumentNullException(nameof(leaveManagerService));
+            _leaveTransactionService = leaveTransactionService ?? throw new ArgumentNullException(nameof(leaveTransactionService));
             _user = user ?? throw new ArgumentNullException(nameof(user));
             _permissions = permissions?.Value ?? throw new ArgumentNullException(nameof(permissions));
         }
