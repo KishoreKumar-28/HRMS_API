@@ -25,6 +25,8 @@ public partial class Hrallocation
 
     public short? BranchId { get; set; }
 
+    public bool? IsAssigned { get; set; }
+
     public virtual User AllocatedToNavigation { get; set; } = null!;
 
     public virtual Branch? Branch { get; set; }
