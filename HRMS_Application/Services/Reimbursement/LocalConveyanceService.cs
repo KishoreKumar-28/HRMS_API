@@ -219,16 +219,16 @@ namespace HRMS_Application.Services.Reimbursement
 
             switch (currentStatusName)
             {
-                case "PendingDeptHead":
+                case "Pending Dept Head":
                     if (approverId != creator.ReportingTo)
                         throw new UnauthorizedAccessException("Only the reporting head can approve this stage.");
                     entity.ReportingHeadApprovedBy = approverId;
-                    entity.StatusId = await _repository.GetStatusIdByNameAsync("PendingHR", cancellationToken);
+                    entity.StatusId = await _repository.GetStatusIdByNameAsync("Pending HR", cancellationToken);
                     break;
 
                 case "PendingHR":
                     entity.HrmanagerApprovedBy = approverId;
-                    entity.StatusId = await _repository.GetStatusIdByNameAsync("PendingFinance", cancellationToken);
+                    entity.StatusId = await _repository.GetStatusIdByNameAsync("Pending Finance", cancellationToken);
                     break;
 
                 case "PendingFinance":
