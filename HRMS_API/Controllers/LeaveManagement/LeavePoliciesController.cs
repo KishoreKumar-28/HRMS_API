@@ -1,8 +1,10 @@
 ﻿using HRMS_Application.Interfaces.LeaveManagement;
+using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace HRMS_API.Controllers.LeaveManagement
 {
@@ -22,16 +24,18 @@ namespace HRMS_API.Controllers.LeaveManagement
     {
         private readonly ILeavePolicyService _service;
         private readonly CurrentUserAccessor _user;
+        private readonly PermissionSettings _permissions;
 
         /// <summary>
         /// Initializes a new instance of the LeavePoliciesController class.
         /// </summary>
         /// <param name="service">Service for leave policy business logic.</param>
         /// <param name="user">Current user accessor for user information.</param>
-        public LeavePoliciesController(ILeavePolicyService service, CurrentUserAccessor user)
+        public LeavePoliciesController(ILeavePolicyService service, CurrentUserAccessor user, IOptions<PermissionSettings> permissions)
         {
             _service = service ?? throw new ArgumentNullException(nameof(service));
             _user = user ?? throw new ArgumentNullException(nameof(user));
+            _permissions = permissions.Value ?? throw new ArgumentNullException(nameof(permissions));
         }
 
         /// <summary>
