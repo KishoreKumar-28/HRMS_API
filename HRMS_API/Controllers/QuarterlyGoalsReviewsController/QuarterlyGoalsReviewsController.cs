@@ -178,7 +178,7 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
             return Ok(new { Message = $"Goal KRA {action} successfully." });
         }
 
-        #region
+        #region Master for list Rating Definition
 
         [HttpPost("ratinglistcreate")]
         [ProducesResponseType(StatusCodes.Status200OK)]
