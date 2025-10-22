@@ -142,12 +142,16 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
         public async Task<IEnumerable<LeavePolicyDto>> GetAllLeavePolicyAsync()
         {
             return await _context.LeavePolicies
+                       .Include(lp => lp.EmpType)
+                       .Include(lp => lp.LeaveType)
                        .Include(lp => lp.MaritalStatuses)
                        .Select(lt => new LeavePolicyDto
                        {
                            LeavePolicyId = lt.LeavePolicyId,
                            EmpTypeId = lt.EmpTypeId,
+                           EmpTypeName = lt.EmpType.EmpTypeName,
                            LeaveTypeId = lt.LeaveTypeId,
+                           LeaveTypeName = lt.LeaveType.LeaveTypeName,
                            YearlyLeaveLimit = lt.YearlyLeaveLimit,
                            CompanyId = lt.CompanyId,
                            BranchId = lt.BranchId,
@@ -174,6 +178,8 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
         public async Task<IEnumerable<LeavePolicyDto>> GetLeavePolicyAsync(Guid? companyId = null, int? branchId = null, int? empTypeId = null, int? leaveTypeId = null)
         {
             return await _context.LeavePolicies
+                        .Include(lp => lp.EmpType)
+                        .Include(lp => lp.LeaveType)
                         .Include(lp => lp.MaritalStatuses)
                         .Where(lp =>
                             (!companyId.HasValue || lp.CompanyId == companyId) &&
@@ -184,7 +190,9 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                         {
                             LeavePolicyId = lt.LeavePolicyId,
                             EmpTypeId = lt.EmpTypeId,
+                            EmpTypeName = lt.EmpType.EmpTypeName,
                             LeaveTypeId = lt.LeaveTypeId,
+                            LeaveTypeName = lt.LeaveType.LeaveTypeName,
                             YearlyLeaveLimit = lt.YearlyLeaveLimit,
                             CompanyId = lt.CompanyId,
                             BranchId = lt.BranchId,
@@ -211,13 +219,17 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
         public async Task<LeavePolicyDto> GetLeavePolicyByIdAsync(long leavePolicyId)
         {
             return await _context.LeavePolicies
+                                   .Include(lp => lp.EmpType)
+                                   .Include(lp => lp.LeaveType)
                                    .Include(lp => lp.MaritalStatuses)
                                    .Where(lp => lp.LeavePolicyId == leavePolicyId)
                                    .Select(lt => new LeavePolicyDto
                                    {
                                        LeavePolicyId = lt.LeavePolicyId,
                                        EmpTypeId = lt.EmpTypeId,
+                                       EmpTypeName = lt.EmpType.EmpTypeName,
                                        LeaveTypeId = lt.LeaveTypeId,
+                                       LeaveTypeName = lt.LeaveType.LeaveTypeName,
                                        YearlyLeaveLimit = lt.YearlyLeaveLimit,
                                        CompanyId = lt.CompanyId,
                                        BranchId = lt.BranchId,

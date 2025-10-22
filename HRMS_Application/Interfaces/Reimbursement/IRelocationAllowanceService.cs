@@ -1,4 +1,5 @@
 ﻿using HRMS_Domain.Models.DTOs.Reimbursement;
+using HRMS_Domain.Models.Entity;
 
 namespace HRMS_Application.Interfaces.Reimbursement
 {

@@ -44,5 +44,16 @@
         /// Gets or sets the search term to filter leave history.
         /// </summary>
         public string? SearchTerm { get; set; } = null;
+
+        /// <summary>
+        /// Gets or sets the company ID to filter leave history.
+        /// </summary>
+        public Guid? CompanyId { get; set; } = null;
+
+        // Add BranchId to filter leave history by branch
+        /// <summary>
+        /// Gets or sets the branch ID to filter leave history.
+        /// </summary>
+        public Guid? BranchId { get; set; } = null;
     }
 }
