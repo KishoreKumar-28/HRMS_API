@@ -300,7 +300,7 @@ namespace HRMS_Application.Services.Reimbursement
 
         public async Task<IEnumerable<ShiftAllowanceDto>> GetPendingReimbursementsAsync(int userId, CancellationToken cancellationToken = default)
         {
-            int statusId = await _repository.GetStatusIdByNameAsync("PendingDeptHead", cancellationToken);
+            int statusId = await _repository.GetStatusIdByNameAsync("Pending Dept Head", cancellationToken);
             var list = await _repository.GetPendingByStatusAsync(statusId, cancellationToken);
             var userList = list.Where(r => r.UserId == userId);
 
@@ -349,8 +349,8 @@ namespace HRMS_Application.Services.Reimbursement
             entity.EditedAt = DateTime.UtcNow;
             entity.EditedBy = approvedByUserId;
 
-            var pendingHRId = await _repository.GetStatusIdByNameAsync("PendingHR", cancellationToken);
-            var pendingFinanceId = await _repository.GetStatusIdByNameAsync("PendingFinance", cancellationToken);
+            var pendingHRId = await _repository.GetStatusIdByNameAsync("Pending HR", cancellationToken);
+            var pendingFinanceId = await _repository.GetStatusIdByNameAsync("Pending Finance", cancellationToken);
             var closedId = await _repository.GetStatusIdByNameAsync("Closed", cancellationToken);
 
             if (newStatusId == pendingHRId)

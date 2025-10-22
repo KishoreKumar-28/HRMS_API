@@ -20,5 +20,7 @@ namespace HRMS_Infrastructure.Interfaces.Reimbursement
 
         Task<User?> GetUserByIdAsync(int userId, CancellationToken cancellationToken = default);
         Task<User?> GetUserByRoleAsync(string roleName, CancellationToken cancellationToken = default);
+        IQueryable<RelocationAllowance> Query();
+
     }
 }
