@@ -64,7 +64,7 @@ namespace HRMS_Domain.Models.Request
         /// <summary>
         /// Additional details for the leave application (optional).
         /// </summary>
-        [MaxLength(500, ErrorMessage = "Leave Detail cannot exceed {1} characters.")]
-        public string? LeaveDetail { get; set; }
+        [MaxLength(500, ErrorMessage = "Remarks cannot exceed {1} characters.")]
+        public string? Remarks { get; set; }
     }
 }
