@@ -17,6 +17,13 @@ using System.Linq;
 
 namespace HRMS_API.Controllers.UserManagement
 {
+    /// <summary>
+    /// Handles all membership-related operations such as retrieval, creation, and deletion.
+    /// </summary>
+    /// <remarks>
+    /// This controller provides endpoints to manage employee membership details within the HRMS system.
+    /// All routes under this controller are secured using JWT authentication.
+    /// </remarks>
     [Authorize]
     [Route("api/membership")]
     [ApiController]
@@ -27,6 +34,14 @@ namespace HRMS_API.Controllers.UserManagement
         private readonly PermissionSettings _options;
         private readonly IUserPermissionValidator _permissionValidator;
         private readonly IUserManagementService _userManagementService;
+        /// <summary>
+        /// Initializes a new instance of the <see cref="MembershipController"/> class.
+        /// </summary>
+        /// <param name="membershipService">Service responsible for managing employee membership records and related operations.</param>
+        /// <param name="user">Accessor for retrieving the currently logged-in user's context and claims.</param>
+        /// <param name="options">Provides access to configured permission settings.</param>
+        /// <param name="userPermissionValidator">Validator used to verify user roles and permission access.</param>
+        /// <param name="userManagementService">Service for fetching user management and profile information.</param>
         public MembershipController(IMembershipService membershipService, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator userPermissionValidator, IUserManagementService userManagementService)
         {
             _membershipService = membershipService;
@@ -60,6 +75,8 @@ namespace HRMS_API.Controllers.UserManagement
             }
             else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
             {
+                if(dto.UserId == null)
+                    return BadRequest("UserId is required to create membership data.");
                 var targetUser = await _userManagementService.GetUserByIdAsync((int)dto.UserId, ct)
                     ?? throw new KeyNotFoundException($"User {dto.UserId} not found.");
 
@@ -117,7 +134,8 @@ namespace HRMS_API.Controllers.UserManagement
 
                 if (targetDto.UserId <= 0)
                     return BadRequest("Invalid user ID in membership data.");
-
+                if (targetDto.UserId == null)
+                    return NotFound($"UserId not found for membership {dto.MembershipId}.");
                 var targetUser = await _userManagementService.GetUserByIdAsync((int)targetDto.UserId, ct)
                     ?? throw new KeyNotFoundException($"User {dto.UserId} not found.");
 
@@ -189,6 +207,8 @@ namespace HRMS_API.Controllers.UserManagement
                     return NotFound($"Membership data with ID {membershipId} not found.");
                 if (targetDto.UserId <= 0)
                     return BadRequest("Invalid user ID in membership data.");
+                if (targetDto.UserId == null)
+                    return NotFound($"UserId not found for membership {membershipId}.");
                 var targetUser = await _userManagementService.GetUserByIdAsync((int)targetDto.UserId, ct);
                 if (targetUser == null)
                     return NotFound($"User {targetDto.UserId} not found.");
@@ -260,7 +280,8 @@ namespace HRMS_API.Controllers.UserManagement
 
                     if (targetDto == null)
                         return NotFound($"Membership data {membershipId} not found.");
-
+                    if (targetDto.UserId == null)
+                        return NotFound($"UserId not found for membership {membershipId}.");
                     var targetUser = await _userManagementService.GetUserByIdAsync((int)targetDto.UserId, ct);
                     if (targetUser == null)
                         return NotFound($"User not found.");
@@ -291,9 +312,11 @@ namespace HRMS_API.Controllers.UserManagement
                 ct);
 
                 // Filter backend results (only same-company users)
-                var filteredItems = result.Items.Where(r => companyUserIds.Contains((int)r.UserId)).ToList();
+                var filteredItems = result.Items
+    .Where(r => r.UserId.HasValue && companyUserIds.Contains(r.UserId.Value))
+    .ToList();
 
-                
+
                 var filteredResult = new PagedResult<MembershipDto>
                 {
                     Items = (IEnumerable<MembershipDto>)filteredItems,
@@ -393,6 +416,8 @@ namespace HRMS_API.Controllers.UserManagement
                 if (targetData == null)
                     return NotFound($"Membership data {membershipId} not found.");
 
+                if (targetDtoUserId == null)
+                    return NotFound($"UserId not found for membership {membershipId}.");
                 var targetUser = await _userManagementService.GetUserByIdAsync((int)targetDtoUserId, ct);
                 if (targetUser == null)
                     return NotFound($"User not found.");

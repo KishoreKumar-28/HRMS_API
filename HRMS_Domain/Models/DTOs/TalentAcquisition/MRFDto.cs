@@ -62,6 +62,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public int CurrentStatus { get; set; }
         public string? CurrentStatusName { get; set; }
         public bool? IsActive { get; set; }
+        public HrallocationDto? Allocation { get; set; }
     }
     public class MrfGetDto
     {

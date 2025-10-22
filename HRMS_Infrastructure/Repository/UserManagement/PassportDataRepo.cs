@@ -50,7 +50,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 .Include(p => p.CreatedByNavigation)
                 .Include(p => p.EditedByNavigation)
                 .AsQueryable();
-
+           
             if (userId.HasValue)
                 query = query.Where(p => p.UserId == userId.Value);
 
@@ -60,15 +60,15 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             if (isActive.HasValue)
                 query = query.Where(p => p.IsActive == isActive.Value);
 
-          
+
             if (!string.IsNullOrWhiteSpace(searchText))
             {
-                searchText = searchText.ToLower();
+                var pattern = $"%{searchText}%";
 
                 query = query.Where(p =>
-                    p.PassportNumber.ToLower().Contains(searchText) ||
-                    p.Name.ToLower().Contains(searchText) ||
-                    p.PlaceOfIssue.ToLower().Contains(searchText)
+                    (!string.IsNullOrWhiteSpace(p.PassportNumber) && EF.Functions.Like(p.PassportNumber.ToLower(), pattern)) ||
+                    (!string.IsNullOrWhiteSpace(p.Name) && EF.Functions.Like(p.Name.ToLower(), pattern)) ||
+                    (!string.IsNullOrWhiteSpace(p.PlaceOfIssue) && EF.Functions.Like(p.PlaceOfIssue.ToLower(), pattern))
                 );
             }
 

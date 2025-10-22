@@ -74,6 +74,8 @@ namespace HRMS_API.Controllers.TalentAcquisition
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid user in token.");
+            if (!await _user.HasPermissionAsync(loggedInUserId, _options.CandidateScreenings.CandidateManage, ct))
+                throw new SecurityException("You do not have permission.");
 
             var result = await _service.DeleteCandidateAsync(candidateId, loggedInUserId, reason, ct);
             return result ? Ok("Candidate deleted successfully.") : StatusCode(500, "Failed to delete candidate.");
@@ -84,7 +86,6 @@ namespace HRMS_API.Controllers.TalentAcquisition
      CancellationToken ct,
      int? candidateId = null,
      int? mrfId = null,
-     bool? isActive = null,
      int? statusId = null,
      string? searchText = null,
      int pageNo = 1,
@@ -97,22 +98,26 @@ namespace HRMS_API.Controllers.TalentAcquisition
             if (companyId == Guid.Empty)
                 return Unauthorized("Invalid or missing Company ID in token.");
 
-            var branchId = _user.BranchId(); 
+            var branchId = _user.BranchId();
             if (branchId == null)
                 return Unauthorized("Invalid or missing Branch ID in token.");
 
+            // Permission check
+            if (!await _user.HasPermissionAsync(loggedInUserId, _options.CandidateScreenings.CandidateHRView, ct))
+                throw new SecurityException("You do not have permission.");
+
+            // Call service with IsActive forced to true
             var result = await _service.GetCandidateListAsyncs(
                 loggedInUserId,
                 companyId,
                 (short)branchId,
                 candidateId,
                 mrfId,
-                isActive,
-                statusId,
-                searchText,
-                pageNo,
-                pageSize,
-                ct);
+                statusId: statusId,
+                searchText: searchText,
+                pageNo: pageNo,
+                pageSize: pageSize,
+                ct: ct);
 
             return Ok(result);
         }
@@ -125,7 +130,8 @@ namespace HRMS_API.Controllers.TalentAcquisition
             
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid user in token.");
-
+            if (!await _user.HasPermissionAsync(loggedInUserId, _options.CandidateScreenings.CandidateHRManage, ct))
+                throw new SecurityException("You do not have permission.");
             var success = await _service.ApproveCandidateAsync(loggedInUserId, request, ct);                                                                                                                        
 
             if (!success)
@@ -133,6 +139,8 @@ namespace HRMS_API.Controllers.TalentAcquisition
 
             return Ok(new { Message = "Candidate approved successfully" });
         }
+
+
         [HttpPost("select-candidate")]
         public async Task<IActionResult> ApproveOverallCandidate([FromBody] CandidateWholeApprovalRequest request, CancellationToken ct)
         {
@@ -141,7 +149,8 @@ namespace HRMS_API.Controllers.TalentAcquisition
 
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized(new { message = "Invalid user in token." });
-
+            if (!await _user.HasPermissionAsync(loggedInUserId, _options.CandidateScreenings.CandidateHRManage, ct))
+                throw new SecurityException("You do not have permission.");
             var response = await _service.ApproveWholeCandidateAsync(loggedInUserId, request, ct);
 
             if (!response.Success)
