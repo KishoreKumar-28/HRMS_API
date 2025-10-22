@@ -21,6 +21,10 @@ public partial class AuditLog
 
     public DateTime EditedAt { get; set; }
 
+    public virtual ICollection<DocumentTypeMaster> DocumentTypeMasters { get; set; } = new List<DocumentTypeMaster>();
+
+    public virtual ICollection<DocumentType> DocumentTypes { get; set; } = new List<DocumentType>();
+
     public virtual ICollection<EmployeeType> EmployeeTypes { get; set; } = new List<EmployeeType>();
 
     public virtual ICollection<LeaveEntitlement> LeaveEntitlements { get; set; } = new List<LeaveEntitlement>();
@@ -30,4 +34,10 @@ public partial class AuditLog
     public virtual ICollection<LeaveTransaction> LeaveTransactions { get; set; } = new List<LeaveTransaction>();
 
     public virtual ICollection<LeaveType> LeaveTypes { get; set; } = new List<LeaveType>();
+
+    public virtual ICollection<PreofferApproval> PreofferApprovals { get; set; } = new List<PreofferApproval>();
+
+    public virtual ICollection<PreofferCompanyDocument> PreofferCompanyDocuments { get; set; } = new List<PreofferCompanyDocument>();
+
+    public virtual ICollection<PreofferEmployeeDocument> PreofferEmployeeDocuments { get; set; } = new List<PreofferEmployeeDocument>();
 }

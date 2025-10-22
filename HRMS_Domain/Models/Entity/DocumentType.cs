@@ -7,23 +7,29 @@ public partial class DocumentType
 {
     public int DocumentTypeId { get; set; }
 
-    public string Name { get; set; } = null!;
+    public int DocumentTypeMasterId { get; set; }
 
-    public int CreatedBy { get; set; }
+    public string DocumentTypeName { get; set; } = null!;
 
-    public int? EditedBy { get; set; }
-
-    public int? ReasonId { get; set; }
+    public int? CreatedBy { get; set; }
 
     public DateTime CreatedAt { get; set; }
 
-    public DateTime? EditedAt { get; set; }
+    public int? EditedBy { get; set; }
+
+    public DateTime EditedAt { get; set; }
 
     public bool IsActive { get; set; }
 
-    public virtual User CreatedByNavigation { get; set; } = null!;
+    public long? ReasonId { get; set; }
+
+    public virtual User? CreatedByNavigation { get; set; }
+
+    public virtual DocumentTypeMaster DocumentTypeMaster { get; set; } = null!;
 
     public virtual User? EditedByNavigation { get; set; }
 
-    public virtual ICollection<EmployeePreOfferDocument> EmployeePreOfferDocuments { get; set; } = new List<EmployeePreOfferDocument>();
+    public virtual ICollection<PreofferCompanyDocument> PreofferCompanyDocuments { get; set; } = new List<PreofferCompanyDocument>();
+
+    public virtual AuditLog? Reason { get; set; }
 }

@@ -16,6 +16,9 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string NoticePeriod { get; set; } = null!;
         public short DepartmentId { get; set; }
         public string UploadResume { get; set; } = null!;
+        public string ResumeName { get; set; } = null!;
+        public string ResumeUrl { get; set; } = null!;
+
         public string TempWorkforceId { get; set; } = null!;
         public string CandidateName { get; set; } = null!;
         public string Gender { get; set; } = null!;
@@ -49,6 +52,8 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string TempWorkforceId { get; set; } = null!;
         public string CandidateName { get; set; } = null!;
         public string Gender { get; set; } = null!;
+        public string ResumeName { get; set; } = null!;
+        public string ResumeUrl { get; set; } = null!;
         public DateTime Dob { get; set; }
         public string EmailId { get; set; } = null!;
         public string ContactNumber { get; set; } = null!;
@@ -90,6 +95,8 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public int Mrfid { get; set; }
         public string Experience { get; set; } = null!;
         public string UploadResume { get; set; } = null!;
+        public string ResumeName { get; set; } = null!;
+        public string ResumeUrl { get; set; } = null!;
         public string TempWorkforceId { get; set; } = null!;
         public string CandidateName { get; set; } = null!;
         public string Gender { get; set; } = null!;

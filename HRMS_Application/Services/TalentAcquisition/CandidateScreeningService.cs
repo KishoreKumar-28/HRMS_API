@@ -89,6 +89,10 @@ namespace HRMS_Application.Services.TalentAcquisition
                 EndDate = c.EndDate,
                 ReferralEmployeeId = c.ReferralEmployeeId,
                 ContactNumber = c.ContactNumber,
+                UploadResume = c.UploadResume,
+                TempWorkforceId = c.TempWorkforceId,
+                ResumeName=c.ResumeName,
+                ResumeUrl=c.ResumeUrl,
                 Dob = c.Dob,
                 Experience = c.Experience,
                 CompanyName = c.CompanyName,
@@ -154,6 +158,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                 CandidateId = entity.CandidateId,
                 Mrfid = entity.Mrfid,
                 UploadResume = entity.UploadResume,
+                ResumeName = entity.ResumeName,
+                ResumeUrl = entity.ResumeUrl,
                 TempWorkforceId = entity.TempWorkforceId,
                 CandidateName = entity.CandidateName,
                 Gender = entity.Gender,
@@ -196,6 +202,8 @@ namespace HRMS_Application.Services.TalentAcquisition
             {
                 Mrfid = dto.Mrfid,
                 UploadResume = dto.UploadResume,
+                ResumeName = dto.ResumeName,
+                ResumeUrl = dto.ResumeUrl,
                 TempWorkforceId = dto.TempWorkforceId,
                 CandidateName = dto.CandidateName,
                 Gender = dto.Gender,
@@ -265,6 +273,8 @@ namespace HRMS_Application.Services.TalentAcquisition
             entity.CompanyId = _currentUser.CompanyId();
             entity.BranchId = (short?)_currentUser.BranchId();
             entity.UploadResume = dto.UploadResume;
+            entity.ResumeName = dto.ResumeName;
+           entity. ResumeUrl = dto.ResumeUrl;
             entity.TempWorkforceId = dto.TempWorkforceId;
             entity.CandidateName = dto.CandidateName;
             entity.DepartmentId = dto.DepartmentId;
@@ -377,6 +387,9 @@ namespace HRMS_Application.Services.TalentAcquisition
                 CandidateName = c.CandidateName,
                 EmailId = c.EmailId,
                 Dob = c.Dob,
+                UploadResume=c.UploadResume,
+                ResumeName=c.ResumeName,
+                ResumeUrl=c.ResumeUrl,
                 ContactNumber = c.ContactNumber,
                 HighestQualification = c.HighestQualification,
                 EducationStartDate = c.EducationStartDate,

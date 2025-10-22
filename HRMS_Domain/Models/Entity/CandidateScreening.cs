@@ -83,6 +83,10 @@ public partial class CandidateScreening
 
     public DateTime? EducationEndDate { get; set; }
 
+    public string? ResumeName { get; set; }
+
+    public string? ResumeUrl { get; set; }
+
     public virtual User? ApprovedByNavigation { get; set; }
 
     public virtual Branch? Branch { get; set; }

@@ -41,6 +41,10 @@ public partial class LeaveTransaction
 
     public long? AuditId { get; set; }
 
+    public bool IsMedicalLeave { get; set; }
+
+    public string? LeaveDocument { get; set; }
+
     public virtual AuditLog? Audit { get; set; }
 
     public virtual User Emp { get; set; } = null!;
