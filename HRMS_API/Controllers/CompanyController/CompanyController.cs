@@ -13,6 +13,9 @@ using System.Runtime.CompilerServices;
 
 namespace HRMS_API.Controllers.CompanyController
 {    
+    /// <summary>
+    /// Controller for managing company-related operations such as retrieval, addition, update, and deletion.
+    /// </summary>
     [Route("api/company")]
     [Authorize]
     [ApiController]
@@ -22,6 +25,12 @@ namespace HRMS_API.Controllers.CompanyController
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _options;
 
+        /// <summary>
+        /// Initializes a new instance of the <see cref="CompanyController"/> class.
+        /// </summary>
+        /// <param name="service">Service for company operations.</param>
+        /// <param name="user">Accessor for current user information.</param>
+        /// <param name="options">Permission settings options.</param>
         public CompanyController(ICompanyService service, CurrentUserAccessor user, IOptions<PermissionSettings> options)
         {
             _service = service;
@@ -29,6 +38,13 @@ namespace HRMS_API.Controllers.CompanyController
             _options = options.Value;
         }
 
+        /// <summary>
+        /// Retrieves a paged list of companies or a specific company by ID.
+        /// </summary>
+        /// <param name="id">Optional company ID to filter by.</param>
+        /// <param name="pageNo">Page number for pagination.</param>
+        /// <param name="pageSize">Page size for pagination.</param>
+        /// <returns>Paged result of companies.</returns>
         [HttpGet]
         [EnableRateLimiting(PolicyNames.SlidingPerIp)]
         [ProducesResponseType(StatusCodes.Status200OK)]      
@@ -47,6 +63,11 @@ namespace HRMS_API.Controllers.CompanyController
             return Ok(pagedCompanies);            
         }
 
+        /// <summary>
+        /// Adds a new company.
+        /// </summary>
+        /// <param name="companyName">Name of the company to add.</param>
+        /// <returns>Status of the add operation.</returns>
         [HttpPost]
         [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status201Created)] 
@@ -79,6 +100,12 @@ namespace HRMS_API.Controllers.CompanyController
             return StatusCode(StatusCodes.Status201Created);
         }
 
+        /// <summary>
+        /// Updates an existing company.
+        /// </summary>
+        /// <param name="companyId">ID of the company to update.</param>
+        /// <param name="companyName">New name for the company.</param>
+        /// <returns>Status of the update operation.</returns>
         [HttpPut]
         [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status201Created)]
@@ -106,6 +133,11 @@ namespace HRMS_API.Controllers.CompanyController
             return Ok();
         }
 
+        /// <summary>
+        /// Deletes a company by ID.
+        /// </summary>
+        /// <param name="companyId">ID of the company to delete.</param>
+        /// <returns>Status of the delete operation.</returns>
         [HttpDelete]
         [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
         [ProducesResponseType(StatusCodes.Status201Created)]

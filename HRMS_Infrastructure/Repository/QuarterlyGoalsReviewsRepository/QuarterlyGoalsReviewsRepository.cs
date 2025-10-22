@@ -209,10 +209,10 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
                 .FirstOrDefaultAsync(s => s.StatusAction == action && s.IsActive == true, ct);
         }
 
-        public async Task<GoalKra?> GetGoalKraByIdAsync(int kraId, CancellationToken ct = default)
+        public async Task<GoalKra?> GetGoalKraByIdAsync(int kraId, int userId, CancellationToken ct = default)
         {
             return await _context.GoalKras
-                .FirstOrDefaultAsync(k => k.Kraid == kraId && k.IsActive == true, ct);
+                .FirstOrDefaultAsync(k => k.Kraid == kraId && k.UserId == userId && k.IsActive == true, ct);
         }
 
         public async Task<User?> GetUserWithManagerAsync(int userId, CancellationToken ct = default)
@@ -437,6 +437,53 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
         }
 
 
+        #endregion
+
+
+
+        #region Master for list Rating Definition
+        public async Task AddRatingDefinitionAsync(RatingDefinition entity, CancellationToken ct = default)
+        {
+            _context.RatingDefinitions.Add(entity);
+            await _context.SaveChangesAsync(ct);
+        }
+
+        public async Task<List<RatingDefinition>> GetAllRatingDefinitionsAsync(CancellationToken ct = default)
+        {            
+                return await _context.RatingDefinitions
+                    .AsNoTracking()
+                    .Where(r => r.IsActive == true)
+                    .ToListAsync(ct);
+        }
+
+        public async Task<RatingDefinition?> GetRatingDefinitionByIdAsync(short ratingId, CancellationToken ct = default)
+        {
+            return await _context.RatingDefinitions
+                .AsNoTracking()
+                .FirstOrDefaultAsync(r => r.RatingId == ratingId && r.IsActive == true, ct);
+        }
+
+        #endregion
+
+
+
+        #region Goal Kra review methods 
+        public async Task AddKraReviewAsync(GoalKrareview entity, CancellationToken ct = default)
+        {
+            _context.GoalKrareviews.Add(entity);
+            await _context.SaveChangesAsync(ct);
+        }
+
+        public async Task<bool> IsKraReviewExistsAsync(int kraId, int reviewerId, CancellationToken ct = default)
+        {
+            return await _context.GoalKrareviews.AsNoTracking()
+                .AnyAsync(r => r.Kraid == kraId && r.ReviewerId == reviewerId && r.IsActive == true, ct);
+        }
+        public async Task AddGoalKraReviewCommentAsync(GoalKrareviewComment entity, CancellationToken ct = default)
+        {
+            _context.GoalKrareviewComments.Add(entity);
+            await _context.SaveChangesAsync(ct);
+        }
         #endregion
 
     }

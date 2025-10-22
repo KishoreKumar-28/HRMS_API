@@ -15,6 +15,9 @@ using SendGrid.Helpers.Errors.Model;
 
 namespace HRMS_API.Controllers.UserManagement.EmployeeBankInfoController
 {
+    /// <summary>
+    /// Controller for managing employee bank information, including add, update, get, delete, and status update operations.
+    /// </summary>
     [Authorize]
     [Route("api/[controller]")]
     [ApiController]
@@ -26,7 +29,20 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeBankInfoController
         private readonly IUserPermissionValidator _permissionValidator;
         private readonly IUserManagementService _userManagementService;
 
-        public EmployeeBankInfoController(IEmployeeBankInfoService service, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator userPermissionValidator, IUserManagementService userManagementService)
+        /// <summary>
+        /// Initializes a new instance of the <see cref="EmployeeBankInfoController"/> class.
+        /// </summary>
+        /// <param name="service">Service for employee bank info operations.</param>
+        /// <param name="user">Accessor for current user information.</param>
+        /// <param name="options">Permission settings options.</param>
+        /// <param name="userPermissionValidator">Validator for user permissions.</param>
+        /// <param name="userManagementService">Service for user management operations.</param>
+        public EmployeeBankInfoController(
+            IEmployeeBankInfoService service,
+            CurrentUserAccessor user,
+            IOptions<PermissionSettings> options,
+            IUserPermissionValidator userPermissionValidator,
+            IUserManagementService userManagementService)
         {
             _service = service;
             _user = user;
@@ -36,9 +52,8 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeBankInfoController
         }
 
         /// <summary>
-        /// Add Employee Bank Account by User
+        /// Add Employee Bank Account by User.
         /// </summary>
-
         [HttpPost]
         [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status201Created)]
@@ -99,7 +114,7 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeBankInfoController
         /// </summary>
 
         /// <summary>
-        /// Update Employee Bank Info (Self or HR)
+        /// Update Employee Bank Info (Self or HR).
         /// </summary>
         [HttpPut]
         [ProducesResponseType(StatusCodes.Status200OK)]
@@ -171,9 +186,8 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeBankInfoController
 
 
         /// <summary>
-        /// Get EmployeeBankInfo for own user or HR (with targetUserId), supports search & pagination
+        /// Gets EmployeeBankInfo for own user or HR (with targetUserId). Supports search and pagination.
         /// </summary>
-
         [HttpGet]
         [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status201Created)]
@@ -206,9 +220,8 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeBankInfoController
         }
 
         /// <summary>
-        /// Delete Employee bank by User
+        /// Delete Employee bank by User.
         /// </summary>
-
         [HttpDelete]
         [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
         [ProducesResponseType(StatusCodes.Status201Created)]
@@ -240,6 +253,13 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeBankInfoController
             return StatusCode(StatusCodes.Status204NoContent);
         }
 
+        /// <summary>
+        /// Updates the status of an employee bank info record.
+        /// </summary>
+        /// <param name="bankInfoId">The bank info ID.</param>
+        /// <param name="statusId">The new status ID.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <returns>An IActionResult indicating the result of the operation.</returns>
         [HttpPatch("status")]
         [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status201Created)]

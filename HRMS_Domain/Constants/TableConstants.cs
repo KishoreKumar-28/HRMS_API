@@ -28,5 +28,6 @@ namespace HRMS_Domain.Constants
         public const string PreviousEmployment = "PreviousEmployments";
         public const string IdentificationDetails = "IdentificationDetails";
         public const string EventsOption = "EventsOption";
+        public const string GoalKrareview = "GoalKrareview";
     }
 }

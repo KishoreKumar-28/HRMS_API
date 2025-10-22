@@ -14,7 +14,7 @@ public partial class HRMSDbContext : DbContext
     }
 
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
-
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
 
     public virtual DbSet<AssignShift> AssignShifts { get; set; }
@@ -112,6 +112,12 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<ExceptionLog> ExceptionLogs { get; set; }
 
     public virtual DbSet<GoalKra> GoalKras { get; set; }
+
+    public virtual DbSet<GoalKraoverallComment> GoalKraoverallComments { get; set; }
+
+    public virtual DbSet<GoalKrareview> GoalKrareviews { get; set; }
+
+    public virtual DbSet<GoalKrareviewComment> GoalKrareviewComments { get; set; }
 
     public virtual DbSet<Holiday> Holidays { get; set; }
 
@@ -211,8 +217,10 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<UserDevice> UserDevices { get; set; }
 
-    public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
+    public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }   
+
+
+    public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -1759,6 +1767,93 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.User).WithMany(p => p.GoalKraUsers)
                 .HasForeignKey(d => d.UserId)
                 .HasConstraintName("fk_goalkra_user");
+        });
+
+        modelBuilder.Entity<GoalKraoverallComment>(entity =>
+        {
+            entity.HasKey(e => e.OverallCommentId).HasName("GoalKRAOverallComment_pkey");
+
+            entity.ToTable("GoalKRAOverallComment");
+
+            entity.HasIndex(e => e.GoalId, "idx_overall_goal");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.Goal).WithMany(p => p.GoalKraoverallComments)
+                .HasForeignKey(d => d.GoalId)
+                .HasConstraintName("fk_overall_goal");
+
+            entity.HasOne(d => d.ParentComment).WithMany(p => p.InverseParentComment)
+                .HasForeignKey(d => d.ParentCommentId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_overall_parent");
+
+            entity.HasOne(d => d.User).WithMany(p => p.GoalKraoverallComments)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("fk_overall_user");
+        });
+
+        modelBuilder.Entity<GoalKrareview>(entity =>
+        {
+            entity.HasKey(e => e.ReviewId).HasName("GoalKRAReview_pkey");
+
+            entity.ToTable("GoalKRAReview");
+
+            entity.HasIndex(e => e.Kraid, "idx_review_kra");
+
+            entity.HasIndex(e => e.StatusId, "idx_review_status");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.EvaluationType).HasMaxLength(30);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Kraid).HasColumnName("KRAId");
+            entity.Property(e => e.StatusId).HasDefaultValue(0);
+
+            entity.HasOne(d => d.Kra).WithMany(p => p.GoalKrareviews)
+                .HasForeignKey(d => d.Kraid)
+                .HasConstraintName("fk_review_kra");
+
+            entity.HasOne(d => d.Rating).WithMany(p => p.GoalKrareviews)
+                .HasForeignKey(d => d.RatingId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_review_rating");
+
+            entity.HasOne(d => d.Reviewer).WithMany(p => p.GoalKrareviews)
+                .HasForeignKey(d => d.ReviewerId)
+                .HasConstraintName("fk_review_user");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.GoalKrareviews)
+                .HasForeignKey(d => d.StatusId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_review_status");
+        });
+
+        modelBuilder.Entity<GoalKrareviewComment>(entity =>
+        {
+            entity.HasKey(e => e.CommentId).HasName("GoalKRAReviewComment_pkey");
+
+            entity.ToTable("GoalKRAReviewComment");
+
+            entity.HasIndex(e => e.ParentCommentId, "idx_reviewcomment_parent");
+
+            entity.HasIndex(e => e.ReviewId, "idx_reviewcomment_review");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.ParentComment).WithMany(p => p.InverseParentComment)
+                .HasForeignKey(d => d.ParentCommentId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_reviewcomment_parent");
+
+            entity.HasOne(d => d.Review).WithMany(p => p.GoalKrareviewComments)
+                .HasForeignKey(d => d.ReviewId)
+                .HasConstraintName("fk_reviewcomment_review");
+
+            entity.HasOne(d => d.User).WithMany(p => p.GoalKrareviewComments)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("fk_reviewcomment_user");
         });
 
         modelBuilder.Entity<Holiday>(entity =>
@@ -3392,6 +3487,33 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.ProfileImage).HasMaxLength(500);
             entity.Property(e => e.Section).HasColumnName("section");
             entity.Property(e => e.UserName).HasColumnType("character varying");
+        });
+
+        modelBuilder.Entity<WorkforceSignOffComment>(entity =>
+        {
+            entity.HasKey(e => e.SignOffId).HasName("WorkforceSignOffComment_pkey");
+
+            entity.ToTable("WorkforceSignOffComment");
+
+            entity.HasIndex(e => e.GoalId, "idx_signoff_goal");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.Goal).WithMany(p => p.WorkforceSignOffComments)
+                .HasForeignKey(d => d.GoalId)
+                .HasConstraintName("fk_signoff_goal");
+
+            entity.HasOne(d => d.ParentSignOff).WithMany(p => p.InverseParentSignOff)
+                .HasForeignKey(d => d.ParentSignOffId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_signoff_parent");
+
+            modelBuilder.Entity<PendingApprovalDto>().HasNoKey(); ;
+
+            entity.HasOne(d => d.User).WithMany(p => p.WorkforceSignOffComments)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("fk_signoff_user");
         });
         modelBuilder.HasSequence("Reason_ReasonId_seq");
         modelBuilder.HasSequence("reimbursement_approval_id_seq");
