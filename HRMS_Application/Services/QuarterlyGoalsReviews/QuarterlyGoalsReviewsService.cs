@@ -172,14 +172,21 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
                 if (relatedKras.Any())
                 {
-                    var totalWeightage = relatedKras.Sum(k => k.WeightagePercent);
+                    // All KRA statuses
+                    var kraStatuses = relatedKras.Select(k => k.Status?.StatusAction?.ToLower() ?? "").ToList();
 
-                    if (totalWeightage < 100)
-                        status = "Pending with Me";
-                    else if (totalWeightage == 100)
+                    if (kraStatuses.All(s => s == "completed"))
+                    {
+                        status = "Completed";
+                    }
+                    else if (kraStatuses.Any(s => s == "pending with manager"))
+                    {
                         status = "Pending with Reporting Manager";
+                    }
                     else
-                        status = "Invalid Weightage Configuration";
+                    {
+                        status = "Pending with me";
+                    }
                 }
 
                 return new QuarterlyGoalGetDto
@@ -234,6 +241,70 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
         }
 
 
+        public async Task<QuarterlyGoalGetDto?> GetGoalDetailsByIdAsync(int goalId, int userId, CancellationToken ct = default)
+        {
+            var (goal, kras, companyName) = await _repo.GetGoalWithKrasByUserAsync(goalId, userId, ct);
+
+            if (goal == null)
+                return null;
+
+            string status = "Pending with me";
+
+            if (kras.Any())
+            {
+                var kraStatuses = kras
+                    .Select(k => (k.Status?.StatusAction ?? "").Trim().ToLower())
+                    .ToList();
+
+                if (kraStatuses.All(s => s == "completed"))
+                {
+                    status = "Completed";
+                }
+                else if (kraStatuses.Any(s => s.Contains("manager")))
+                {
+                    status = "Pending with Reporting Manager";
+                }
+                else
+                {
+                    status = "Pending with me";
+                }
+            }
+
+            var goalDto = new QuarterlyGoalGetDto
+            {
+                GoalId = goal.GoalId,
+                GoalTitle = goal.GoalTitle,
+                YearRange = goal.YearRange,
+                CreatedAt = goal.CreatedAt,
+                IsActive = goal.IsActive,
+                QuarterTitle = goal.QidNavigation?.Title,
+                CompanyId = goal.QidNavigation?.CompanyId.ToString(),
+                CompanyName = companyName,
+                StatusText = status,
+                Kras = kras.Select(k => new GoalKraGetDto
+                {
+                    Kraid = k.Kraid,
+                    GoalId = k.GoalId,
+                    UserId = k.UserId,
+                    StatusId = k.StatusId,
+                    StatusName = k.Status?.StatusAction,
+                    KraTitle = k.KraTitle,
+                    WeightagePercent = k.WeightagePercent,
+                    KpiDescription = k.KpiDescription,
+                    MeasurementCriteria = k.MeasurementCriteria,
+                    Remarks = k.Remarks,
+                    StartDate = k.StartDate,
+                    EndDate = k.EndDate,
+                    IsActive = k.IsActive,
+                    CreatedAt = k.CreatedAt,
+                    EditedAt = k.EditedAt,
+                    CreatedByUserName = k.CreatedByNavigation?.UserName,
+                    EditedByUserName = k.EditedByNavigation?.UserName
+                }).ToList()
+            };
+
+            return goalDto;
+        }
 
 
         #region master which is list all the quarters q1 to q4 master's of that cycle of that year
@@ -339,71 +410,92 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
         #endregion
 
-        public async Task AddGoalKraAsync(GoalKraDto dto, int userId, CancellationToken ct = default)
+        public async Task AddGoalKrasBulkAsync(GoalKraBulkCreateDto dto, int userId, CancellationToken ct = default)
         {
-            if (string.IsNullOrWhiteSpace(dto.KraTitle))
-                throw new ArgumentException("KRA Title cannot be empty.");
-            if (dto.WeightagePercent <= 0)
-                throw new ArgumentException("Weightage must be positive.");
+            // Validate inputs
+            if (dto.Kras == null || dto.Kras.Count == 0)
+                throw new ArgumentException("At least one KRA must be provided.");
 
+            // Validate individual KRAs
+            foreach (var k in dto.Kras)
+            {
+                if (string.IsNullOrWhiteSpace(k.KraTitle))
+                    throw new ArgumentException("KRA Title cannot be empty.");
+                if (k.WeightagePercent <= 0)
+                    throw new ArgumentException($"Weightage for '{k.KraTitle}' must be positive.");
+                if (k.StartDate > k.EndDate)
+                    throw new ArgumentException($"Invalid date range for '{k.KraTitle}'.");
+            }
+
+            // Get current total weightage from DB
             var totalWeightage = await _repo.GetTotalKraWeightageAsync(dto.GoalId, ct);
-            if (totalWeightage + dto.WeightagePercent > 100)
-                throw new InvalidOperationException($"Total weightage cannot exceed 100%. Current total: {totalWeightage}%.");
+            var newWeightage = dto.Kras.Sum(x => x.WeightagePercent);
+            var finalTotal = totalWeightage + newWeightage;
 
+            if (finalTotal > 100)
+                throw new InvalidOperationException($"Total weightage cannot exceed 100%. Current: {totalWeightage}%, adding: {newWeightage}%.");
 
+            // Get status “Pending with Manager”
             var pendingStatus = await _repo.GetStatusByActionAsync("Pending with Manager", ct)
                 ?? throw new InvalidOperationException("Pending with Manager status not configured.");
 
-            var entity = new GoalKra
+            // Loop & Save each KRA through repository
+            foreach (var k in dto.Kras)
             {
-                GoalId = dto.GoalId,
-                UserId = dto.UserId,
-                KraTitle = dto.KraTitle,
-                WeightagePercent = dto.WeightagePercent,
-                KpiDescription = dto.KpiDescription,
-                MeasurementCriteria = dto.MeasurementCriteria,
-                Remarks = dto.Remarks,
-                StartDate = dto.StartDate,
-                EndDate = dto.EndDate,
-                StatusId = pendingStatus.StatusId,
-                CreatedBy = userId,
-                CreatedAt = DateTime.UtcNow,
-                IsActive = true
-            };
+                var entity = new GoalKra
+                {
+                    GoalId = dto.GoalId,
+                    UserId = dto.UserId,
+                    KraTitle = k.KraTitle,
+                    WeightagePercent = k.WeightagePercent,
+                    KpiDescription = k.KpiDescription,
+                    MeasurementCriteria = k.MeasurementCriteria,
+                    Remarks = k.Remarks,
+                    StartDate = k.StartDate,
+                    EndDate = k.EndDate,
+                    StatusId = pendingStatus.StatusId,
+                    CreatedBy = userId,
+                    CreatedAt = DateTime.UtcNow,
+                    IsActive = true
+                };
 
-            await _repo.AddGoalKraAsync(entity, ct);
+                await _repo.AddGoalKraAsync(entity, ct);
 
-            await _audit.AddAsync(
-                TableConstants.GoalKra,
-                entity.Kraid.ToString(),
-                null,
-                entity,
-                "Goal KRA created (Pending with Manager)",
-                userId,
-                ct);
+                // audit for each KRA
+                await _audit.AddAsync(
+                    TableConstants.GoalKra,
+                    entity.Kraid.ToString(),
+                    null,
+                    entity,
+                    "Goal KRA created (Pending with Manager)",
+                    userId,
+                    ct
+                );
+            }
 
-
-            var newTotal = totalWeightage + dto.WeightagePercent;
-            if (newTotal == 100)
+            // After all KRAs inserted — if total weightage reached 100%, send notification
+            if (finalTotal == 100)
             {
                 var employee = await _repo.GetUserWithManagerAsync(dto.UserId, ct);
                 if (employee?.ReportingToNavigation == null) return;
 
                 var manager = employee.ReportingToNavigation;
 
-                string baseUrl = _config["GoalKra:BaseUrl"]
-                 ?? throw new InvalidOperationException("GoalKra BaseUrl not configured.");
+                // need to change the base url
 
-                string approveUrl = $"{baseUrl}/api/QuarterlyGoalsReviews/{entity.Kraid}/review?action=approve";
-                string rejectUrl = $"{baseUrl}/api/QuarterlyGoalsReviews/{entity.Kraid}/review?action=reject";
+                string baseUrl = _config["GoalKra:BaseUrl"]
+                    ?? throw new InvalidOperationException("GoalKra BaseUrl not configured.");
+
+                string approveUrl = $"{baseUrl}/api/QuarterlyGoalsReviews/{dto.GoalId}/review?action=approve";
+                string rejectUrl = $"{baseUrl}/api/QuarterlyGoalsReviews/{dto.GoalId}/review?action=reject";
 
                 var html = EmailTemplates.BuildKraSubmissionEmail(
                     managerName: manager.UserName,
                     employeeName: employee.UserName,
                     designation: employee.Designation?.DesignationName ?? "Employee",
-                    kraTitle: entity.KraTitle,
-                    description: entity.KpiDescription,
-                    weightage: entity.WeightagePercent,
+                    kraTitle: "All KRAs Submitted",
+                    description: "Employee has submitted all KRAs for this goal.",
+                    weightage: finalTotal,
                     approveUrl: approveUrl,
                     rejectUrl: rejectUrl
                 );
@@ -414,7 +506,6 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     html,
                     ct);
             }
-
         }
 
         //  approve or reject the goals
@@ -757,65 +848,131 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
 
 
-        #region Goal Kra review methods interface
-        public async Task CreateKraReviewAsync(GoalKraReviewCreateDto dto, int userId, CancellationToken ct = default)
+        #region Goal Kra review methods
+
+        public async Task CreateKraReviewsBulkAsync(GoalKraReviewBulkCreateDto dto, int userId, CancellationToken ct = default)
+        {
+            Guard.NotNull(dto, nameof(dto));
+            if (dto.Reviews == null || dto.Reviews.Count == 0)
+                throw new ArgumentException("At least one review must be provided.");
+
+            // Validate if Goal exists and all KRAs are complete
+            var totalWeightage = await _repo.GetTotalKraWeightageAsync(dto.GoalId, ct);
+            if (totalWeightage < 100)
+                throw new InvalidOperationException(
+                    $"You can only start reviews once all KRAs under this goal reach 100% weightage. Current total: {totalWeightage}%.");
+
+            // Fetch "Pending with Manager" status
+            var pendingStatus = await _repo.GetStatusByActionAsync("Pending with Manager", ct)
+                ?? throw new InvalidOperationException("Pending with Manager status not configured.");
+
+            // Loop through each review
+            foreach (var reviewDto in dto.Reviews)
+            {
+                // Validate each KRA
+                var kra = await _repo.GetGoalKraByIdAsync(reviewDto.KraId, userId, ct);
+                if (kra == null)
+                    throw new KeyNotFoundException($"KRA with Id {reviewDto.KraId} not found for Goal {dto.GoalId}.");
+
+                bool reviewExists = await _repo.IsKraReviewExistsAsync(reviewDto.KraId, userId, ct);
+                if (reviewExists)
+                    throw new InvalidOperationException($"Review for KRA {reviewDto.KraId} already submitted.");
+
+                var review = new GoalKrareview
+                {
+                    Kraid = reviewDto.KraId,
+                    ReviewerId = userId,
+                    EvaluationType = "Workforce",
+                    RatingId = reviewDto.RatingId,
+                    SummaryComment = reviewDto.SummaryComment,
+                    StatusId = pendingStatus.StatusId,
+                    IsActive = true,
+                    CreatedBy = userId,
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                await _repo.AddKraReviewAsync(review, ct);
+
+                // Optional comment
+                if (!string.IsNullOrWhiteSpace(reviewDto.CommentText))
+                {
+                    var comment = new GoalKrareviewComment
+                    {
+                        ReviewId = review.ReviewId,
+                        CommentText = reviewDto.CommentText,
+                        UserId = userId,
+                        IsActive = true,
+                        CreatedAt = DateTime.UtcNow,
+                        CreatedBy = userId
+                    };
+
+                    await _repo.AddGoalKraReviewCommentAsync(comment, ct);
+                }
+
+                // Audit entry per review
+                await _audit.AddAsync(
+                    TableConstants.GoalKrareview,
+                    review.ReviewId.ToString(),
+                    null,
+                    new
+                    {
+                        review.ReviewId,
+                        review.Kraid,
+                        review.ReviewerId,
+                        review.RatingId,
+                        review.StatusId
+                    },
+                    "Employee submitted KRA Review (Pending with Manager)",                  
+                    userId,
+                    ct
+                );
+            }
+           
+        }
+
+
+        // Overall comments api which is only commented when all the kra review is completed by the employee
+        public async Task CreateKraOverallCommentAsync(GoalKraOverallCommentCreateDto dto, int userId, CancellationToken ct = default)
         {
             Guard.NotNull(dto, nameof(dto));
 
-            // Validate if the KRA exists
-            var kra = await _repo.GetGoalKraByIdAsync(dto.KraId, userId, ct);
-            if (kra == null)
-                throw new KeyNotFoundException($"KRA with Id {dto.KraId} not found.");
+            // Validate Goal
+            var goal = await _repo.GetGoalByIdAsync(dto.GoalId, ct);
+            if (goal == null)
+                throw new KeyNotFoundException($"Goal with Id {dto.GoalId} not found.");
 
-            // Check if the review already exists for this KRA and user
-            bool reviewExists = await _repo.IsKraReviewExistsAsync(dto.KraId, userId, ct);
-            if (reviewExists)
-                throw new InvalidOperationException("You have already submitted a review for this KRA.");
+            // Ensure all KRAs are reviewed and total weightage is 100
+            var totalWeightage = await _repo.GetTotalKraWeightageAsync(dto.GoalId, ct);
+            if (totalWeightage < 100)
+                throw new InvalidOperationException("All KRAs must be created with 100% total weightage before adding overall comments.");
 
-            // Fetch “Pending with Me” status
-            var pendingStatus = await _repo.GetStatusByActionAsync("Pending with Me", ct)
-                ?? throw new InvalidOperationException("Pending with Me status not configured.");
 
-            var review = new GoalKrareview
+            bool allReviewed = await _repo.IsAllKraReviewedAsync(dto.GoalId, userId, ct);
+            if (!allReviewed)
+                throw new InvalidOperationException("You can only add an overall comment once all KRAs under this goal are reviewed.");
+
+            var comment = new GoalKraoverallComment
             {
-                Kraid = dto.KraId,
-                ReviewerId = userId,
-                EvaluationType = "Workforce",
-                RatingId = dto.RatingId,
-                SummaryComment = dto.SummaryComment,
-                StatusId = pendingStatus.StatusId,
+                GoalId = dto.GoalId,
+                CommentText = dto.CommentText,
+                UserId = userId,
                 IsActive = true,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow
             };
 
-            await _repo.AddKraReviewAsync(review, ct);
-
-            if (!string.IsNullOrWhiteSpace(dto.CommentText))
-            {
-                var comment = new GoalKrareviewComment
-                {
-                    ReviewId = review.ReviewId,
-                    CommentText = dto.CommentText,
-                    UserId = userId,
-                    IsActive = true,
-                    CreatedAt = DateTime.UtcNow,
-                    CreatedBy = userId
-                };
-
-                await _repo.AddGoalKraReviewCommentAsync(comment, ct);
-               
-            }
+            await _repo.AddGoalKraOverallCommentAsync(comment, ct);
 
             await _audit.AddAsync(
-                   TableConstants.GoalKrareview,
-                   review.ReviewId.ToString(),
-                   null,
-                   review,
-                   "Employee submitted KRA Review (Pending with Me)",
-                   userId,
-                   ct
-                   );
+                TableConstants.GoalKraoverallComment,
+                comment.OverallCommentId.ToString(),
+                null,
+                new { comment.OverallCommentId, comment.GoalId, comment.UserId },
+                "Employee submitted overall comment after completing all KRA reviews.",
+                userId,
+                ct
+                );
+
         }
 
         #endregion

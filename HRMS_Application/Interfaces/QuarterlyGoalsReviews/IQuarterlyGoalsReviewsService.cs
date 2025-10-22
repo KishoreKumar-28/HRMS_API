@@ -18,7 +18,9 @@ namespace HRMS_Application.Interfaces.QuarterlyGoalsReviews
         Task<(IEnumerable<QuarterlyGoalGetDto> Goals, IEnumerable<QuarterlyReviewGetDto> Reviews)>
             GetCurrentYearGoalsAndReviewsAsync(int userId, CancellationToken cancellationToken = default);
 
-        Task AddGoalKraAsync(GoalKraDto dto, int userId, CancellationToken ct = default);
+        Task AddGoalKrasBulkAsync(GoalKraBulkCreateDto dto, int userId, CancellationToken ct = default);
+
+        Task<QuarterlyGoalGetDto?> GetGoalDetailsByIdAsync(int goalId, int userId, CancellationToken ct = default);
 
         Task ReviewGoalKraAsync(int goalId, int userId, int managerUserId, string action, CancellationToken ct = default);
 
@@ -40,7 +42,9 @@ namespace HRMS_Application.Interfaces.QuarterlyGoalsReviews
 
 
         #region Goal Kra review methods interface
-        Task CreateKraReviewAsync(GoalKraReviewCreateDto dto, int userId, CancellationToken ct = default);
+        Task CreateKraReviewsBulkAsync(GoalKraReviewBulkCreateDto dto, int userId, CancellationToken ct = default);
+
+        Task CreateKraOverallCommentAsync(GoalKraOverallCommentCreateDto dto, int userId, CancellationToken ct = default);
         #endregion
 
     }
