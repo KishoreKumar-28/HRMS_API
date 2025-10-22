@@ -67,6 +67,8 @@ public partial class Company
 
     public virtual ICollection<PasswordResetToken> PasswordResetTokens { get; set; } = new List<PasswordResetToken>();
 
+    public virtual ICollection<PreofferCompanyDocument> PreofferCompanyDocuments { get; set; } = new List<PreofferCompanyDocument>();
+
     public virtual ICollection<QuarterMaster> QuarterMasters { get; set; } = new List<QuarterMaster>();
 
     public virtual ICollection<ReimbursementApproval> ReimbursementApprovals { get; set; } = new List<ReimbursementApproval>();
