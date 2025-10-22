@@ -34,7 +34,7 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
         Task UpdateAsync(User entity, CancellationToken ct);
 
 
-        IQueryable<User> GetUserListQueryable(Guid? companyId = null, string searchText = null,
+        IQueryable<User> GetUserListQueryable(Guid? companyId = null, string? searchText = null,
             int? branchId = null,
             int? userId = null,
             string? userName = null,

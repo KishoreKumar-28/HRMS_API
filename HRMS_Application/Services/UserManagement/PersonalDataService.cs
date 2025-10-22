@@ -82,7 +82,7 @@ namespace HRMS_Application.Services.UserManagement
                 EditedBy = p.EditedBy,
                 EditedByName = p.EditedByNavigation?.UserName,
 
-                CreatedAt = (DateTime)p.CreatedAt,
+                CreatedAt = p.CreatedAt?? throw new InvalidOperationException("CreatedAt cannot be null."),
                 EditedAt = p.EditedAt,
 
                 ReasonId = p.ReasonId,
@@ -319,7 +319,7 @@ namespace HRMS_Application.Services.UserManagement
                 EditedBy = p.EditedBy,
                 EditedByName = p.EditedByNavigation?.UserName,
 
-                CreatedAt = (DateTime)p.CreatedAt,   // keep nullable if DTO allows
+                CreatedAt = p.CreatedAt?? throw new InvalidOperationException("CreatedAt cannot be null."),  
                 EditedAt = p.EditedAt,
 
                 ReasonId = p.ReasonId,

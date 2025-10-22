@@ -81,18 +81,18 @@ namespace HRMS_Application.Services.UserManagement
                 IsActive = p.IsActive,
 
                 CreatedBy = p.CreatedBy,
-                CreatedByName = p.CreatedByNavigation?.UserName,
+                CreatedByName = p.CreatedByNavigation?.UserName ?? string.Empty,
 
                 EditedBy = p.EditedBy,
-                EditedByName = p.EditedByNavigation?.UserName,
+                EditedByName = p.EditedByNavigation?.UserName ?? string.Empty,
 
                 CreatedAt = p.CreatedAt,
                 EditedAt = p.EditedAt,
 
                 ReasonId = p.ReasonId,
                 ReasonName = p.ReasonId.HasValue && reasonDict.TryGetValue(p.ReasonId.Value, out var reasonName)
-                    ? reasonName
-                    : null
+                    ? reasonName??string.Empty
+                    : string.Empty
             });
 
             return result;
@@ -111,10 +111,18 @@ namespace HRMS_Application.Services.UserManagement
             {
                 return true;
             }
-            if (await _passportDataRepo.ExistsAsync(dto.PassportNumber,dto.UserId, ct))
+            if(dto.HasPassport==true &&string.IsNullOrWhiteSpace(dto.PassportNumber))
             {
-                throw new InvalidOperationException("Passport data already exists for the user.");
+                throw new ArgumentException("PassportNumber is required when HasPassport is true.");
             }
+            if(dto.HasPassport == true && !string.IsNullOrWhiteSpace(dto.PassportNumber))
+            {
+                if (await _passportDataRepo.ExistsAsync(dto.PassportNumber, dto.UserId, ct))
+                {
+                    throw new InvalidOperationException("Passport data already exists for the user.");
+                }
+            }
+            
             var entity = new PassportDatum
             {
                 UserId = dto.UserId,
@@ -351,15 +359,15 @@ namespace HRMS_Application.Services.UserManagement
                 Ecnrstatus = p.Ecnrstatus,
                 IsActive = p.IsActive,
                 CreatedBy = p.CreatedBy,
-                CreatedByName = p.CreatedByNavigation?.UserName,
+                CreatedByName = p.CreatedByNavigation?.UserName ?? string.Empty,
                 EditedBy = p.EditedBy,
-                EditedByName = p.EditedByNavigation?.UserName,
+                EditedByName = p.EditedByNavigation?.UserName ?? string.Empty,
                 CreatedAt = p.CreatedAt,
                 EditedAt = p.EditedAt,
                 ReasonId = p.ReasonId,
                 ReasonName = p.ReasonId.HasValue && reasonDict.TryGetValue(p.ReasonId.Value, out var reasonName)
-                    ? reasonName
-                    : null
+    ? reasonName ?? string.Empty
+    : string.Empty
             });
 
             return new PagedResult<PassportDataDto>
