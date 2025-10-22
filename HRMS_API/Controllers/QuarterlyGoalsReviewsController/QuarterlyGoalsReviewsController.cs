@@ -320,6 +320,32 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
             return Ok(new { message = "Overall comment submitted successfully." });
         }
 
+        /// <summary>
+        /// Retrieves the summary of a goal review for the current user.
+        /// </summary>
+        /// <param name="goalId">The unique identifier of the goal.</param>
+        /// <param name="reviewId">The unique identifier of the review (currently unused).</param>
+        /// <param name="ct">A cancellation token for the asynchronous operation.</param>
+        /// <returns>
+        /// An <see cref="IActionResult"/> containing the goal review summary if found;
+        /// otherwise, returns 401 if the user is unauthorized or 404 if no reviews are found for the specified goal.
+        /// </returns>
+        [HttpGet("get-goal-review-summary")]
+        public async Task<IActionResult> GetGoalReviewSummaryAsync([FromQuery] int goalId, [FromQuery] int? reviewId, CancellationToken ct)
+        {
+            int userId = _user.UserIdInt();
+
+            if (userId <= 0)
+                return Unauthorized("Invalid or missing user identity.");
+
+            var result = await _service.GetGoalReviewSummaryAsync(goalId, userId, reviewId, ct);
+            if (result == null)
+                return NotFound(new { message = $"No reviews found for Goal ID {goalId}." });
+
+            return Ok(result);
+        }
+
+
         #endregion
 
     }

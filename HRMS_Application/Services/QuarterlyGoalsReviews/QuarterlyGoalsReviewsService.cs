@@ -930,7 +930,6 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
            
         }
 
-
         // Overall comments api which is only commented when all the kra review is completed by the employee
         public async Task CreateKraOverallCommentAsync(GoalKraOverallCommentCreateDto dto, int userId, CancellationToken ct = default)
         {
@@ -974,6 +973,66 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 );
 
         }
+
+        public async Task<GoalKraReviewSummaryDto?> GetGoalReviewSummaryAsync(int goalId, int userId, long? reviewId = null, CancellationToken ct = default)
+        {
+            var (goal, reviews, overallComments) = await _repo.GetGoalReviewSummaryAsync(goalId, userId, reviewId, ct);
+
+            if (goal == null)
+                return null;
+
+            var statusText = "Pending with Me";
+            if (reviews.Any())
+            {
+                bool allReviewed = reviews.All(r => r.RatingId > 0 && r.SummaryComment != null);
+                bool anyPending = reviews.Any(r => r.RatingId == 0 || r.SummaryComment == null);
+
+                if (allReviewed)
+                    statusText = "Completed";
+                else if (anyPending)
+                    statusText = "Pending with Me";
+                else
+                    statusText = "In Progress";
+            }
+
+            var dto = new GoalKraReviewSummaryDto
+            {
+                GoalId = goal.GoalId,
+                GoalTitle = goal.GoalTitle,
+                YearRange = goal.YearRange,
+                StatusText = statusText,
+                Reviews = reviews.Select(r => new GoalKraReviewItemDto
+                {
+                    ReviewId = r.ReviewId,
+                    KraId = r.Kraid,
+                    KraTitle = r.Kra?.KraTitle ?? string.Empty,
+                    WeightagePercent = r.Kra?.WeightagePercent ?? 0,
+                    KpiDescription = r.Kra?.KpiDescription,
+                    EvaluationType = r.EvaluationType,
+                    RatingId = r.RatingId,
+                    RatingName = r.Rating?.RatingName ?? string.Empty,
+                    SummaryComment = r.SummaryComment,
+                    StatusName = r.Status?.StatusAction ?? "N/A",
+                    Comments = r.GoalKrareviewComments.Select(c => new GoalKraReviewCommentGetDto
+                    {
+                        CommentId = c.CommentId,
+                        CommentText = c.CommentText,
+                        CommentedBy = c.User?.UserName ?? "N/A",
+                        CreatedAt = c.CreatedAt
+                    }).ToList()
+                }).ToList(),
+                OverallComments = overallComments.Select(c => new GoalKraOverallCommentGetDto
+                {
+                    OverallCommentId = c.OverallCommentId,
+                    CommentText = c.CommentText,
+                    CommentedBy = c.User?.UserName ?? "N/A",
+                    CreatedAt = c.CreatedAt
+                }).ToList()
+            };
+
+            return dto;
+        }
+
 
         #endregion
 

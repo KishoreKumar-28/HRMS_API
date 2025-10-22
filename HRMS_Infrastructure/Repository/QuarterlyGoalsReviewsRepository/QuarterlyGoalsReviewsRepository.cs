@@ -543,6 +543,49 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
                 .FirstOrDefaultAsync(g => g.GoalId == goalId && g.IsActive == true, ct);
         }
 
+        public async Task<(QuarterlyGoal? Goal, List<GoalKrareview> Reviews, List<GoalKraoverallComment> OverallComments)>
+            GetGoalReviewSummaryAsync(int goalId, int userId, long? reviewId = null, CancellationToken ct = default)
+        {
+            var goal = await _context.QuarterlyGoals
+                .Include(g => g.QidNavigation)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(g => g.GoalId == goalId && g.IsActive == true, ct);
+
+            if (goal == null)
+                return (null, new List<GoalKrareview>(), new List<GoalKraoverallComment>());
+
+            // Base query for reviews
+            var query = _context.GoalKrareviews
+                .AsNoTracking()
+                .Include(r => r.Kra)
+                    .ThenInclude(k => k.Status)
+                    .Include(r => r.Status)
+                .Include(r => r.Rating)
+                .Include(r => r.GoalKrareviewComments)
+                    .ThenInclude(c => c.User)
+                .Where(r => r.Kra.GoalId == goalId && r.ReviewerId == userId && r.IsActive == true);
+
+            // If reviewId is passed, filter only that review
+            if (reviewId.HasValue)
+                query = query.Where(r => r.ReviewId == reviewId.Value);
+
+            var reviews = await query
+                .OrderBy(r => r.Kra.KraTitle)
+                .ToListAsync(ct);
+
+            // Get all overall comments for this goal
+            var overallComments = await _context.GoalKraoverallComments
+                .AsNoTracking()
+                .Include(c => c.User)
+                .Where(c => c.GoalId == goalId && c.UserId == userId && c.IsActive == true)
+                .OrderByDescending(c => c.CreatedAt)
+                .ToListAsync(ct);
+
+            return (goal, reviews, overallComments);
+        }
+
+
+
         #endregion
 
     }
