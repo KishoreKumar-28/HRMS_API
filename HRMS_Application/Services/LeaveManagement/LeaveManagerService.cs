@@ -347,9 +347,11 @@ namespace HRMS_Application.Services.LeaveManagement
         {
             // Get Current Logged in User ID
             int loggedInUserId = _user.UserIdInt();
+            Guid loggedInUserCompanyId = _user.CompanyId();
 
             bool canViewSelf = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveViewSelf);
             bool canViewTeam = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveViewTeam);
+            bool canViewCompany = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveViewCompany);
 
             // If ViewLeaveSelf is true, set EmpId to the current user's ID
             if (canViewSelf && !canViewTeam)
@@ -375,6 +377,19 @@ namespace HRMS_Application.Services.LeaveManagement
                     query.EmpId = null;
                     query.ReportingManagerId = loggedInUserId;
                 }
+            }
+
+            else if (canViewCompany)
+            {
+                // Company-wide access, no need to filter by EmpId or ReportingManagerId
+                query.EmpId = null;
+                query.ReportingManagerId = null;
+                query.CompanyId = loggedInUserCompanyId;
+            }
+            else
+            {
+                // No permissions to view leave records
+                return new PagedResult<LeaveTransactionDto>();
             }
 
             var leaveHistory = await _leaveTransactionService.GetLeaveTransactionsAsync(query);
