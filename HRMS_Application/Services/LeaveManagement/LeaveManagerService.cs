@@ -201,6 +201,8 @@ namespace HRMS_Application.Services.LeaveManagement
         {
             ArgumentNullException.ThrowIfNull(applyLeaveRequest, nameof(applyLeaveRequest));
 
+            var leaveDocumentUrl = string.Empty;
+
             LeaveValidationResult canApply = await CanApplyLeave(applyLeaveRequest.EmpId, applyLeaveRequest.FromDate, applyLeaveRequest.FromLeaveDayPart, applyLeaveRequest.ToDate, applyLeaveRequest.LeaveTypeId, applyLeaveRequest.NumberOfDays, applyLeaveRequest.ToLeaveDayPart);
 
 
@@ -218,6 +220,13 @@ namespace HRMS_Application.Services.LeaveManagement
                 {
                     return LeaveValidationResult.Invalid("Leave document is required for medical leave more than 2 days.");
                 }
+            }
+
+            // Upload Leave Document to Blob Storage if exists.
+            if (applyLeaveRequest.LeaveDocument != null && applyLeaveRequest.LeaveDocument.Length > 0)
+            {
+                var documentUrl = await _leaveTransactionService.UploadLeaveDocumentAsync(applyLeaveRequest.LeaveDocument, applyLeaveRequest.EmpId);
+                leaveDocumentUrl = documentUrl;
             }
 
             LeaveTransactionDto leaveTransaction = new()

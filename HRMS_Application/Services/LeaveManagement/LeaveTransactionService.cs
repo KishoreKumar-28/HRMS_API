@@ -1,12 +1,14 @@
-﻿using HRMS_Application.Interfaces.LeaveManagement;
+﻿using HRMS_Application.Interfaces.FileUploadService;
+using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
-using System.Linq;
+using Microsoft.Extensions.Configuration;
 
 namespace HRMS_Application.Services.LeaveManagement
 {
@@ -16,12 +18,18 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly ILeaveTransactionRepository _repository;
         private readonly HRMSDbContext _context;
         private readonly IUserManagementService _userManagementService;
+        private readonly IFileUploadService _fileUploadService;
+        private readonly string _leaveDocumentBasePath;
+        private readonly string _leaveDocumentContainerName;
 
-        public LeaveTransactionService(ILeaveTransactionRepository repository, IUserManagementService userManagementService, HRMSDbContext context)
+        public LeaveTransactionService(ILeaveTransactionRepository repository, IUserManagementService userManagementService, HRMSDbContext context, IFileUploadService fileUploadService, IConfiguration configuration)
         {
             _repository = repository;
             _context = context;
             _userManagementService = userManagementService;
+            _fileUploadService = fileUploadService;
+            _leaveDocumentBasePath = configuration["LeaveManagement:DocumentBasePath"] ?? "";
+            _leaveDocumentContainerName = configuration["LeaveManagement:DocumentContainerName"] ?? "";
         }
 
         public async Task<LeaveTransactionDto> CreateLeaveTransactionAsync(LeaveTransactionDto leaveTransactionDto)
@@ -127,6 +135,19 @@ namespace HRMS_Application.Services.LeaveManagement
         {
             var leaveTransactions = await _repository.GetLeaveTransactionsByEmployeeIdAsync(empId);
             return leaveTransactions.OrderByDescending(x => x.CreatedAt);
+        }
+
+        public Task<string> UploadLeaveDocumentAsync(IFormFile leaveDocument, long empId)
+        {
+            using var memoryStream = new MemoryStream();
+            leaveDocument.CopyTo(memoryStream);
+            var fileBytes = memoryStream.ToArray();
+            var base64String = Convert.ToBase64String(fileBytes);
+            var leaveDocumentBase64 = $"data:{leaveDocument.ContentType};base64,{base64String}";
+
+
+            // Use the file upload service to upload the document
+            return _fileUploadService.UploadBase64File(leaveDocumentBase64, $"{_leaveDocumentBasePath}/leave_documents","");
         }
     }
 }

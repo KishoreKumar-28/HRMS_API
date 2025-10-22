@@ -1,5 +1,7 @@
 ﻿using HRMS_Domain.Models.DTOs.LeaveManagement;
+using HRMS_Domain.Models.Request;
 using HRMS_Domain.Utilities.Pagination;
+using Microsoft.AspNetCore.Http;
 
 namespace HRMS_Application.Interfaces.LeaveManagement
 {
@@ -37,5 +39,10 @@ namespace HRMS_Application.Interfaces.LeaveManagement
         /// Retrieves all leave transactions for a specific employee.
         /// </summary>
         Task<IEnumerable<LeaveTransactionDto>> GetLeaveTransactionsByEmployeeIdAsync(long empId);
+
+        /// <summary>
+        /// Uploads a leave document for a specific employee.
+        /// </summary>
+        Task<string> UploadLeaveDocumentAsync(IFormFile leaveDocument, long empId);
     }
 }
