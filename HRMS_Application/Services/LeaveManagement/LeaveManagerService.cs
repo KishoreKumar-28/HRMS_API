@@ -216,9 +216,9 @@ namespace HRMS_Application.Services.LeaveManagement
             // Validate Leave document.
             if (applyLeaveRequest.IsMedicalLeave)
             {
-                if (leaveDaysResponse.TotalLeaveDays <= 2 && applyLeaveRequest.LeaveDocument == null && applyLeaveRequest.LeaveDocument?.Length < 0)
+                if (applyLeaveRequest.LeaveDocument == null && applyLeaveRequest.LeaveDocument?.Length == 0)
                 {
-                    return LeaveValidationResult.Invalid("Leave document is required for medical leave more than 2 days.");
+                    return LeaveValidationResult.Invalid("Leave document is required for medical leave.");
                 }
             }
 
