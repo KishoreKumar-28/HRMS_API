@@ -43,6 +43,8 @@ public partial class GoalKra
 
     public virtual QuarterlyGoal Goal { get; set; } = null!;
 
+    public virtual ICollection<GoalKrareview> GoalKrareviews { get; set; } = new List<GoalKrareview>();
+
     public virtual Status Status { get; set; } = null!;
 
     public virtual User User { get; set; } = null!;
