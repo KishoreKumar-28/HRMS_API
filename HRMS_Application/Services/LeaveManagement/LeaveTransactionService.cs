@@ -87,7 +87,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 query = query.Where(t =>
                     (!string.IsNullOrEmpty(t.EmployeeName) && t.EmployeeName.Contains(searchTerm, StringComparison.CurrentCultureIgnoreCase)) ||
                     (!string.IsNullOrEmpty(t.LeaveReason) && t.LeaveReason.Contains(searchTerm, StringComparison.CurrentCultureIgnoreCase)) ||
-                    (!string.IsNullOrEmpty(t.LeaveDetail) && t.LeaveDetail.Contains(searchTerm, StringComparison.CurrentCultureIgnoreCase))
+                    (!string.IsNullOrEmpty(t.Remarks) && t.Remarks.Contains(searchTerm, StringComparison.CurrentCultureIgnoreCase))
                 );
             }
 

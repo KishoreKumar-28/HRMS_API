@@ -222,7 +222,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 ToLeaveDayPart = applyLeaveRequest.ToLeaveDayPart,
                 NumberOfDays = leaveDaysResponse.TotalLeaveDays,
                 LeaveReason = applyLeaveRequest.LeaveReason,
-                LeaveDetail = applyLeaveRequest.LeaveDetail,
+                Remarks = applyLeaveRequest.LeaveDetail,
                 LeaveStatus = LeaveStatusConstants.Pending, // Pending Approval
                 CreatedBy = createdBy,
                 CreatedAt = DateTime.UtcNow,

@@ -86,8 +86,8 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         /// <summary>
         /// Gets or sets additional details about the leave.
         /// </summary>
-        [StringLength(500, ErrorMessage = "Leave Detail cannot exceed {1} characters.")]
-        public string? LeaveDetail { get; set; }
+        [StringLength(500, ErrorMessage = "Remarks cannot exceed {1} characters.")]
+        public string? Remarks { get; set; }
 
         /// <summary>
         /// Gets or sets the status of the leave.
@@ -104,6 +104,16 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         /// Gets or sets the ID of the user who changed the status.
         /// </summary>
         public int? StatusChangedBy { get; set; }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the leave is a medical leave.
+        /// </summary>
+        public bool IsMedicalLeave { get; set; }
+
+        /// <summary>
+        /// Gets or sets the document associated with the leave, if any.
+        /// </summary>
+        public string? LeaveDocument { get; set; }
 
         /// <summary>
         /// Gets or sets a value indicating whether the leave transaction is active.
