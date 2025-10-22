@@ -29,6 +29,15 @@ namespace HRMS_API.Controllers.Approvals
         private readonly PermissionSettings _options;
         private readonly IUserPermissionValidator _permissionValidator;
         private readonly IMasterService _masterService;
+        
+        /// <summary>
+        /// Initializes a new instance of the <see cref="UserManagementApprovalsController"/> class.
+        /// </summary>
+        /// <param name="approvalService">Service responsible for handling user management approval workflows.</param>
+        /// <param name="user">Provides access to the currently authenticated user's context and claims.</param>
+        /// <param name="options">Provides access to configured permission settings.</param>
+        /// <param name="userPermissionValidator">Validator for checking user roles and permission access.</param>
+        /// <param name="masterService">Service for fetching master data and related configurations.</param>
         public UserManagementApprovalsController(IUserManagementApprovals approvalService, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator userPermissionValidator, IMasterService masterService)
         {
             _approvalService = approvalService;
@@ -82,12 +91,20 @@ namespace HRMS_API.Controllers.Approvals
             }
         }
 
-        // <summary>
-        // Get all pending approvals across all checklists.
-        // </summary>
-        // <param name = "ct" > CancellationToken </ param >
-        // < returns > List of pending approvals</returns>
-           [HttpGet("pending")]
+        /// <summary>
+        /// Retrieves a paginated list of pending approval requests with optional search and filtering.
+        /// </summary>
+        /// <param name="searchText">Optional text to filter pending approvals by employee name, code, or related fields.</param>
+        /// <param name="pageNo">Optional page number for pagination (defaults to first page).</param>
+        /// <param name="pageSize">Optional number of records per page.</param>
+        /// <param name="ct">Cancellation token to cancel the operation if needed.</param>
+        /// <returns>
+        /// Returns a list of <see cref="PendingApprovalDto"/> items representing pending approvals.
+        /// </returns>
+        /// <response code="200">Successfully retrieved the list of pending approvals.</response>
+        /// <response code="401">If the user is not authenticated.</response>
+        /// <response code="403">If the user lacks permission to view pending approvals.</response>
+        [HttpGet("pending")]
            public async Task<ActionResult<List<PendingApprovalDto>>> GetAllPendingApprovals(string? searchText = null,
         int? pageNo = null,
         int? pageSize = null, CancellationToken ct = default)
