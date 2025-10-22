@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using Microsoft.AspNetCore.Http;
+using System.ComponentModel.DataAnnotations;
 
 namespace HRMS_Domain.Models.DTOs.LeaveManagement
 {
@@ -113,7 +114,7 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         /// <summary>
         /// Gets or sets the document associated with the leave, if any.
         /// </summary>
-        public string? LeaveDocument { get; set; }
+        public IFormFile? LeaveDocument { get; set; }
 
         /// <summary>
         /// Gets or sets a value indicating whether the leave transaction is active.
