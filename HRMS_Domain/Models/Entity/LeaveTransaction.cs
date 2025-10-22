@@ -23,7 +23,7 @@ public partial class LeaveTransaction
 
     public string LeaveReason { get; set; } = null!;
 
-    public string? LeaveDetail { get; set; }
+    public string? Remarks { get; set; }
 
     public int LeaveStatus { get; set; }
 
