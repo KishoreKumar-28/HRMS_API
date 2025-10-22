@@ -466,7 +466,7 @@ namespace HRMS_Application.Services.MRF
      short? branchId,
      int? mrfId,
      int? statusId,
-     string? searchText, // <-- new parameter
+     string? searchText,
      int pageNo,
      int pageSize,
      CancellationToken ct = default)
@@ -476,7 +476,7 @@ namespace HRMS_Application.Services.MRF
                 branchId,
                 mrfId,
                 statusId,
-                searchText, // <-- pass searchText
+                searchText,
                 pageNo,
                 pageSize,
                 ct
@@ -484,6 +484,7 @@ namespace HRMS_Application.Services.MRF
 
             var dtoList = mrfs.Items.Select(mrf =>
             {
+                // 🔹 Latest HR Manager status
                 var latestHrManagerStatus = mrf.MrfstatusHistories
                     .Where(h => h.IsActive && h.ApprovedByNavigation?.Role?.RoleName == "HR Manager")
                     .OrderByDescending(h => h.ActionDate)
@@ -492,6 +493,34 @@ namespace HRMS_Application.Services.MRF
                 var currentStatusId = latestHrManagerStatus?.StatusId ?? 3;
                 var currentStatusName = latestHrManagerStatus?.Status?.StatusAction ?? "Pending";
 
+                // 🔹 Map HR Allocation (latest active record)
+                var allocation = mrf.Hrallocations?
+                    .Where(a => a.IsActive)
+                    .OrderByDescending(a => a.AllocationId)
+                    .Select(a => new HrallocationDto
+                    {
+                        AllocationId = a.AllocationId,
+                        Mrfid = a.Mrfid,
+                        AllocatedTo = a.AllocatedTo,
+                        IsAssigned = a.IsAssigned,
+                        AllocatedToName = a.AllocatedToNavigation != null
+                            ? a.AllocatedToNavigation.UserName
+                            : string.Empty,
+                        CreatedBy = a.CreatedBy,
+                        CreatedByName = a.CreatedByNavigation != null
+                            ? a.CreatedByNavigation.UserName
+                            : string.Empty,
+                        EditedBy = a.EditedBy,
+                        EditedByName = a.EditedByNavigation != null
+                            ? a.EditedByNavigation.UserName
+                            : string.Empty,
+                        CreatedAt = a.CreatedAt,
+                        EditedAt = a.EditedAt,
+                        IsActive = a.IsActive
+                    })
+                    .FirstOrDefault();
+
+                
                 return new MrfMasterDto
                 {
                     MrfId = mrf.Mrfid,
@@ -509,7 +538,8 @@ namespace HRMS_Application.Services.MRF
                     CreatedByName = mrf.CreatedByNavigation?.UserName,
                     EditedByName = mrf.EditedByNavigation?.UserName,
                     CurrentStatus = currentStatusId,
-                    CurrentStatusName = currentStatusName
+                    CurrentStatusName = currentStatusName,
+                    Allocation = allocation 
                 };
             }).ToList();
 
@@ -521,6 +551,7 @@ namespace HRMS_Application.Services.MRF
                 Items = dtoList
             };
         }
+
 
 
 

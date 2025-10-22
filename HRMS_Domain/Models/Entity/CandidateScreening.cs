@@ -11,7 +11,7 @@ public partial class CandidateScreening
 
     public string UploadResume { get; set; } = null!;
 
-    public string WorkforceId { get; set; } = null!;
+    public string TempWorkforceId { get; set; } = null!;
 
     public string CandidateName { get; set; } = null!;
 
@@ -43,9 +43,9 @@ public partial class CandidateScreening
 
     public bool IsActive { get; set; }
 
-    public decimal CurrentCtc { get; set; }
+    public string CurrentCtc { get; set; } = null!;
 
-    public decimal ExpectedCtc { get; set; }
+    public string ExpectedCtc { get; set; } = null!;
 
     public string Location { get; set; } = null!;
 
@@ -61,7 +61,7 @@ public partial class CandidateScreening
 
     public int? ApprovedBy { get; set; }
 
-    public int Experience { get; set; }
+    public string Experience { get; set; } = null!;
 
     public bool? IsSelected { get; set; }
 
@@ -71,13 +71,21 @@ public partial class CandidateScreening
 
     public short? BranchId { get; set; }
 
-    public short? BranchId1 { get; set; }
+    public string? CompanyName { get; set; }
+
+    public string? NoticePeriod { get; set; }
+
+    public bool? IsAddCandidate { get; set; }
+
+    public decimal? Percentage { get; set; }
+
+    public DateTime? EducationStartDate { get; set; }
+
+    public DateTime? EducationEndDate { get; set; }
 
     public virtual User? ApprovedByNavigation { get; set; }
 
     public virtual Branch? Branch { get; set; }
-
-    public virtual Branch? BranchId1Navigation { get; set; }
 
     public virtual Company? Company { get; set; }
 

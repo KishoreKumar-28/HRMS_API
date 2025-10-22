@@ -279,6 +279,12 @@ public partial class User
 
     public virtual ICollection<GoalKra> GoalKraUsers { get; set; } = new List<GoalKra>();
 
+    public virtual ICollection<GoalKraoverallComment> GoalKraoverallComments { get; set; } = new List<GoalKraoverallComment>();
+
+    public virtual ICollection<GoalKrareviewComment> GoalKrareviewComments { get; set; } = new List<GoalKrareviewComment>();
+
+    public virtual ICollection<GoalKrareview> GoalKrareviews { get; set; } = new List<GoalKrareview>();
+
     public virtual ICollection<Holiday> HolidayCreatedByNavigations { get; set; } = new List<Holiday>();
 
     public virtual ICollection<Holiday> HolidayEditedByNavigations { get; set; } = new List<Holiday>();
@@ -433,6 +439,10 @@ public partial class User
 
     public virtual ICollection<QuarterlyReview> QuarterlyReviewEditedByNavigations { get; set; } = new List<QuarterlyReview>();
 
+    public virtual ICollection<RatingDefinition> RatingDefinitionCreatedByNavigations { get; set; } = new List<RatingDefinition>();
+
+    public virtual ICollection<RatingDefinition> RatingDefinitionEditedByNavigations { get; set; } = new List<RatingDefinition>();
+
     public virtual ICollection<RegularizationTypeMaster> RegularizationTypeMasterCreatedByNavigations { get; set; } = new List<RegularizationTypeMaster>();
 
     public virtual ICollection<RegularizationTypeMaster> RegularizationTypeMasterEditedByNavigations { get; set; } = new List<RegularizationTypeMaster>();
@@ -496,4 +506,6 @@ public partial class User
     public virtual ICollection<Team> TeamCreatedByNavigations { get; set; } = new List<Team>();
 
     public virtual ICollection<Team> TeamEditedByNavigations { get; set; } = new List<Team>();
+
+    public virtual ICollection<WorkforceSignOffComment> WorkforceSignOffComments { get; set; } = new List<WorkforceSignOffComment>();
 }
