@@ -73,6 +73,8 @@ namespace HRMS_Domain.Configuration
     }
     public class CandidateScreenings
     {
+        public string CandidateHRView { get; set; } = string.Empty;
+        public string CandidateHRManage { get; set; } = string.Empty;
         public string CandidateManage { get; set; } = string.Empty;
         public string CandidateView { get; set; } = string.Empty;
 

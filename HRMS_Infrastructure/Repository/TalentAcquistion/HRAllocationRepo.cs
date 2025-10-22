@@ -77,6 +77,11 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
         }
 
 
+        public async Task<bool> IsMrfAlreadyAssignedAsync(int mrfId, CancellationToken ct = default)
+        {
+            return await _dbContext.Hrallocations
+                .AnyAsync(a => a.Mrfid == mrfId && a.IsAssigned == true && a.IsActive == true, ct);
+        }
 
 
 

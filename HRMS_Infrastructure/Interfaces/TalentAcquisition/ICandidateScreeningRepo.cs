@@ -1,4 +1,6 @@
-﻿using HRMS_Domain.Models.Entity;
+﻿using HRMS_Domain.Models.DTOs.TalentAcquisition;
+using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Pagination;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -10,12 +12,12 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
     public interface ICandidateScreeningRepo
     {
         Task<(IEnumerable<CandidateScreening> Candidates, int TotalCount)> GetCandidateListAsync(
-      int? candidateId = null,
-      int? mrfId = null,
-      bool? isActive = null,
-      int pageNo = 1,
-      int pageSize = 10,
-      CancellationToken ct = default);
+       int? candidateId = null,
+       int? mrfId = null,
+       bool isActive = true, // default only active
+       int pageNo = 1,
+       int pageSize = 10,
+       CancellationToken ct = default);
 
         Task<CandidateScreening?> GetByIdAsync(int candidateId, CancellationToken ct = default);
 
@@ -29,8 +31,9 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
       short branchId,
       int? candidateId = null,
       int? mrfId = null,
-      bool? isActive = null,
+      bool? isActive = true,
       int? statusId = null,
+      string? searchText = null,
       int pageNo = 1,
       int pageSize = 10,
       CancellationToken ct = default);
@@ -39,6 +42,6 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
       CandidateScreening candidate,
       User? userToCreate = null,
       CancellationToken ct = default);
-
+        Task<bool> IsApprovedByHrManagerAsync(int candidateId, CancellationToken ct = default);
     }
 }

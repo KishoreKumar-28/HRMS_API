@@ -43,8 +43,6 @@ public partial class Status
 
     public virtual ICollection<EmployeeOtherCourse> EmployeeOtherCourses { get; set; } = new List<EmployeeOtherCourse>();
 
-    public virtual ICollection<EmployeePreOfferDocument> EmployeePreOfferDocuments { get; set; } = new List<EmployeePreOfferDocument>();
-
     public virtual ICollection<EmployeeQualification> EmployeeQualifications { get; set; } = new List<EmployeeQualification>();
 
     public virtual ICollection<EmployeeReference> EmployeeReferences { get; set; } = new List<EmployeeReference>();
@@ -72,6 +70,10 @@ public partial class Status
     public virtual ICollection<MobileBillReimbursement> MobileBillReimbursementStatuses { get; set; } = new List<MobileBillReimbursement>();
 
     public virtual ICollection<MrfstatusHistory> MrfstatusHistories { get; set; } = new List<MrfstatusHistory>();
+
+    public virtual ICollection<PreofferApproval> PreofferApprovals { get; set; } = new List<PreofferApproval>();
+
+    public virtual ICollection<PreofferEmployeeDocument> PreofferEmployeeDocuments { get; set; } = new List<PreofferEmployeeDocument>();
 
     public virtual ICollection<PreviousEmployment> PreviousEmployments { get; set; } = new List<PreviousEmployment>();
 

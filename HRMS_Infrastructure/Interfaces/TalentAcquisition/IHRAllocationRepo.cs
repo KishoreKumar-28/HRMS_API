@@ -26,7 +26,7 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
         Task<Hrallocation?> GetByIdAsync(int allocationId, CancellationToken ct = default);
 
         Task SaveAsync(Hrallocation entity, CancellationToken ct = default);
-
+        Task<bool> IsMrfAlreadyAssignedAsync(int mrfId, CancellationToken ct = default);
         Task UpdateAsync(Hrallocation entity, CancellationToken ct = default);
 
         Task DeleteAsync(Hrallocation entity, CancellationToken ct = default);
