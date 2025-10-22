@@ -32,9 +32,13 @@ namespace HRMS_API.Controllers.UserManagement
         private readonly IUserPermissionValidator _permissionValidator;
         private readonly IUserManagementService _userManagementService;
         /// <summary>
-        /// Initializes a new instance of the PassportDataController.
+        /// Initializes a new instance of the <see cref="PassportDataController"/> class.
         /// </summary>
-        /// <param name="passportDataService">Service for passport data operations.</param>
+        /// <param name="passportDataService">Service responsible for managing employee passport and visa-related data.</param>
+        /// <param name="user">Provides access to the currently authenticated user's context and claims.</param>
+        /// <param name="options">Provides access to configured permission settings.</param>
+        /// <param name="permissionValidator">Validator for verifying user roles and permission access.</param>
+        /// <param name="userManagementService">Service for retrieving user information and related management data.</param>
         public PassportDataController(IPassportDataService passportDataService, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator permissionValidator, IUserManagementService userManagementService)
         {
             _passportDataService = passportDataService;
@@ -182,7 +186,6 @@ namespace HRMS_API.Controllers.UserManagement
         /// Deletes (soft delete) a passport data record by ID.
         /// </summary>
         /// <param name="passportId">ID of the passport data record to delete.</param>
-        /// <param name="deletedBy">ID of the user performing the deletion.</param>
         /// <param name="reason">Reason for deletion.</param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>

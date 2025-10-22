@@ -26,6 +26,7 @@ using System;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.Design;
 using System.IO;
+using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using System.Threading;
 
@@ -144,34 +145,37 @@ namespace HRMS_Application.Services.UserManagement
         // Generate a secure random password
         private static string GenerateSecurePassword(int length = 12)
         {
+            if (length < 4)
+                throw new ArgumentOutOfRangeException(nameof(length), "Password length must be at least 4.");
+
             const string upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
             const string lower = "abcdefghijklmnopqrstuvwxyz";
             const string digits = "0123456789";
             const string specials = "!@#$%^&*()_+-=[]{}|;:,.<>?";
 
             string allChars = upper + lower + digits + specials;
-            var random = new System.Security.Cryptography.RNGCryptoServiceProvider();
-            var passwordChars = new char[length];
 
-            // ensure 1 of each required type
-            passwordChars[0] = upper[RandomNumber(upper.Length)];
-            passwordChars[1] = lower[RandomNumber(lower.Length)];
-            passwordChars[2] = digits[RandomNumber(digits.Length)];
-            passwordChars[3] = specials[RandomNumber(specials.Length)];
+            var password = new char[length];
+            int i = 0;
 
-            // fill remaining random characters
-            for (int i = 4; i < length; i++)
-                passwordChars[i] = allChars[RandomNumber(allChars.Length)];
+            // Ensure at least one of each required type
+            password[i++] = upper[RandomNumberGenerator.GetInt32(upper.Length)];
+            password[i++] = lower[RandomNumberGenerator.GetInt32(lower.Length)];
+            password[i++] = digits[RandomNumberGenerator.GetInt32(digits.Length)];
+            password[i++] = specials[RandomNumberGenerator.GetInt32(specials.Length)];
 
-            // shuffle password for randomness
-            return new string(passwordChars.OrderBy(_ => Guid.NewGuid()).ToArray());
+            // Fill remaining characters
+            for (; i < length; i++)
+                password[i] = allChars[RandomNumberGenerator.GetInt32(allChars.Length)];
 
-            int RandomNumber(int max)
+            // Crypto-safe Fisher–Yates shuffle
+            for (int n = password.Length - 1; n > 0; n--)
             {
-                var data = new byte[4];
-                random.GetBytes(data);
-                return (int)(BitConverter.ToUInt32(data, 0) % (uint)max);
+                int j = RandomNumberGenerator.GetInt32(n + 1); // [0, n]
+                (password[n], password[j]) = (password[j], password[n]);
             }
+
+            return new string(password);
         }
         public void NormalizeAndValidate(UserInDto dto)
         {
@@ -375,6 +379,9 @@ namespace HRMS_Application.Services.UserManagement
             if (!existPrefix.Any())
                 throw new ArgumentException($"No active prefix configured for Company & Employee type");
             var prefix = existPrefix.FirstOrDefault();
+            if (prefix == null)
+                throw new InvalidOperationException("Prefix configuration not found. Cannot generate Employee Code.");
+
             int nextNumber = prefix.Sequence + 1;
             string employeeCode = $"{prefix.Prefix}{nextNumber:D3}";
 
@@ -382,11 +389,13 @@ namespace HRMS_Application.Services.UserManagement
             var normalizedEmail = Guard.Normalize(dto.Email)?.ToLowerInvariant();
             var normalizedPersonalEmail = Guard.Normalize(dto.PersonalEmail)?.ToLowerInvariant();
             var normalizedEmployeeCode = Guard.Normalize(employeeCode);
-    
+            if(normalizedEmail != null)
             if (await _userManagement.ExistsUserEmailAsync(normalizedEmail))
                 throw new InvalidOperationException("Email already exists.");
-            if (await _userManagement.ExistsUserPersonalEmailAsync(normalizedPersonalEmail))
+            if (normalizedPersonalEmail != null)
+                if (await _userManagement.ExistsUserPersonalEmailAsync(normalizedPersonalEmail))
                 throw new InvalidOperationException("Personal Email already exists.");
+            if(normalizedEmployeeCode != null)
             if (await _userManagement.ExistsUserEmployeeCodeAsync(normalizedEmployeeCode))
                 throw new InvalidOperationException("EmployeeCode already exists.");
 
@@ -412,7 +421,7 @@ namespace HRMS_Application.Services.UserManagement
             NormalizeAndValidate(dto);
             var plainPassword = GenerateSecurePassword();
             var hashedPassword = BCrypt.Net.BCrypt.HashPassword(plainPassword);
-
+           
             var user = new User
             {
                 CreatedAt = DateTime.UtcNow,
@@ -420,7 +429,8 @@ namespace HRMS_Application.Services.UserManagement
                 UserName = normalizedUserName!,
                 Email = normalizedEmail!,
                 Password = hashedPassword,
-                EmployeeCode = ToUpper(normalizedEmployeeCode),
+                EmployeeCode = normalizedEmployeeCode?.ToUpperInvariant()
+               ?? throw new ArgumentException("Employee code cannot be null or empty.", nameof(normalizedEmployeeCode)),
                 CompanyId = dto.CompanyId,
                 RoleId = dto.RoleId,
                 BranchId = dto.BranchId,
@@ -436,7 +446,7 @@ namespace HRMS_Application.Services.UserManagement
                 JoiningDate = dto.JoiningDate,
                 IsActive = true,
                 EmpTypeId = dto.EmpTypeId,               
-                Gender = dto.Gender,
+                Gender = !string.IsNullOrWhiteSpace(dto.Gender) ? dto.Gender : "N/A",
                 FirstLogin = true,
                 PersonalEmail = dto.PersonalEmail,
             };
@@ -444,8 +454,8 @@ namespace HRMS_Application.Services.UserManagement
             var userId = await _userManagement.AddAsync(user, ct);
             if(userId <= 0)
                 throw new InvalidOperationException("Failed to create user.");
-           
-            await _employeePrefixRepo.UpdateSequenceAsync(dto.CompanyId,(int)dto.EmpTypeId, nextNumber, _currentUser.UserIdInt(), ct);
+           if(dto.EmpTypeId!=null)
+              await _employeePrefixRepo.UpdateSequenceAsync(dto.CompanyId,(int)dto.EmpTypeId, nextNumber, _currentUser.UserIdInt(), ct);
             var emailBody = EmailTemplates.BuildUserCreationEmail(
                       userName: user.UserName, ToUpper(normalizedEmployeeCode),user.Email, plainPassword, _resetOpt.BaseUrl
                   );
@@ -477,10 +487,11 @@ namespace HRMS_Application.Services.UserManagement
             var normalizedUserName = Guard.Normalize(dto.UserName);
             var normalizedEmail = Guard.Normalize(dto.Email)?.ToLowerInvariant();
             var normalizedPersonalEmail = Guard.Normalize(dto.PersonalEmail)?.ToLowerInvariant();
-   
+            if(normalizedEmail!=null)
             if (await _userManagement.ExcludeUserEmailExistsAsync(normalizedEmail, dto.UserId))
                 throw new InvalidOperationException("Email already exists.");
-            if (await _userManagement.ExcludeUserPersonalEmailAsync(normalizedPersonalEmail, dto.UserId))
+            if (normalizedPersonalEmail != null)
+                if (await _userManagement.ExcludeUserPersonalEmailAsync(normalizedPersonalEmail, dto.UserId))
                 throw new InvalidOperationException("Personal Email already exists.");
        
             if (string.IsNullOrWhiteSpace(normalizedUserName))
@@ -520,7 +531,7 @@ namespace HRMS_Application.Services.UserManagement
             user.ProbationMonths = dto.ProbationMonths;
             user.IsConfirmed = dto.IsConfirmed ?? user.IsConfirmed;
             user.ConfirmedDate = (dto.IsConfirmed == true && dto.ConfirmedDate.HasValue) ? dto.ConfirmedDate : null;
-            user.Gender = dto.Gender;
+            user.Gender = !string.IsNullOrWhiteSpace(dto.Gender) ? dto.Gender : "N/A";
             user.PersonalEmail = dto.PersonalEmail;
             user.EditedBy = dto.EditedBy;
             user.EditedAt = DateTime.UtcNow;
@@ -806,7 +817,7 @@ namespace HRMS_Application.Services.UserManagement
                 isActive: true,
                 ct: ct);
             var user = users.FirstOrDefault();
-            
+            if (user == null) throw new NotFoundException($"User not found for the is user { UserId }.");
             var reportToUsers = await _userManagement.GetUserListAsync(
                 companyId: companyId,
                 branchId: null,
@@ -828,7 +839,7 @@ namespace HRMS_Application.Services.UserManagement
                 DesignationId = u.DesignationId,
                 Designation = u.Designation?.DesignationName,
 
-                ProfileImage=u.ProfileImage
+                ProfileImage=!string.IsNullOrWhiteSpace(u.ProfileImage) ? u.ProfileImage : "N/A"
             });
 
             return result;
@@ -1102,10 +1113,10 @@ namespace HRMS_Application.Services.UserManagement
                 Address = r.Address,
                 PhoneNo = r.PhoneNo,
                 StatusId = r.StatusId,
-                StatusName = r.Status?.StatusAction,
-                CreatedByName = r.CreatedByNavigation?.UserName,
-                EditedByName = r.EditedByNavigation?.UserName,
-                UserName = r.User?.UserName,
+                StatusName = r.Status?.StatusAction ?? "N/A",
+                CreatedByName = r.CreatedByNavigation?.UserName?? "N/A",
+                EditedByName = r.EditedByNavigation?.UserName ?? "N/A",
+                UserName = r.User?.UserName ?? "N/A",
                 IsActive = r.IsActive,
                 CreatedAt = r.CreatedAt,
                 EditedAt = r.EditedAt
@@ -1125,12 +1136,12 @@ namespace HRMS_Application.Services.UserManagement
                 AttachmentFilePath = b.AttachmentFilePath,
                 AttachmentFilePathName = b.AttachmentFilePathName,
                 StatusId = b.StatusId,
-                StatusName = b.Status?.StatusAction,
+                StatusName = b.Status?.StatusAction ?? "N/A",
                 CreatedAt = b.CreatedAt,
                 EditedAt = b.EditedAt,
                 IsActive = b.IsActive,
-                CreatedByUserName = b.CreatedByNavigation?.UserName,
-                EditedByUserName = b.EditedByNavigation?.UserName
+                CreatedByUserName = b.CreatedByNavigation?.UserName ?? "N/A",
+                EditedByUserName = b.EditedByNavigation?.UserName ?? "N/A"
             }).ToList();
 
             return new EmployeeProfileOthersDto
@@ -1197,19 +1208,19 @@ namespace HRMS_Application.Services.UserManagement
                     CourseId = c.CourseId,
                     CertificationCourseName = c.CertificationCourseName,
                     IsCertification = c.IsCertification,
-                    Institute = c.Institute,
+                    Institute = !string.IsNullOrWhiteSpace(c.Institute) ? c.Institute : "N/A",
                     InstituteName = c.InstituteName,
                     ValidUpto = c.ValidUpto,
                     YearOfPassing = c.YearOfPassing,
                     CourseAppraisal = c.CourseAppraisal,
                     StatusId = c.StatusId,
-                    StatusName = c.StatusNavigation?.StatusAction,
+                    StatusName = c.StatusNavigation?.StatusAction ?? "N/A",
                     CreatedAt = c.CreatedAt,
                     EditedAt = c.EditedAt,
                     IsActive = c.IsActive,
-                    CreatedByName = c.CreatedByNavigation?.UserName,
-                    EditedByName = c.EditedByNavigation?.UserName,
-                    UserName = c.User?.UserName
+                    CreatedByName = c.CreatedByNavigation?.UserName ?? "N/A",
+                    EditedByName = c.EditedByNavigation?.UserName ?? "N/A",
+                    UserName = c.User?.UserName ?? "N/A"
                 })
             };
 
@@ -1231,7 +1242,7 @@ namespace HRMS_Application.Services.UserManagement
             var dob = personalData?
                 .Where(p => p.IsActive == true && p.Dob.HasValue)
                 .OrderByDescending(p => p.EditedAt ?? p.CreatedAt)
-                .Select(p => p.Dob.Value)
+                .Select(p => p.Dob)
                 .FirstOrDefault();
 
             DateOnly? retirementDate = dob != null
@@ -1278,7 +1289,7 @@ namespace HRMS_Application.Services.UserManagement
                 PersonalInfo = new PersonalInfoDto
                 {
                     UserId = user.UserId,
-                    EmployeeCode = user.EmployeeCode,
+                    EmployeeCode = Guard.RequireEmployeeCode(user),
                     FullName = user.UserName,
                     DateOfJoining = user.JoiningDate ?? DateOnly.FromDateTime(DateTime.UtcNow),
                     DateOfRetirement = retirementDate,
@@ -1301,7 +1312,7 @@ namespace HRMS_Application.Services.UserManagement
                         ? new ManagerInfoDto
                         {
                             ManagerId = user.ReportingTo.Value,
-                            ManagerName = user.ReportingToNavigation?.UserName
+                            ManagerName = user.ReportingToNavigation?.UserName ?? "N/A"
                         }
                         : null,
                     CompanyAddress = fullAddress
@@ -1333,11 +1344,11 @@ namespace HRMS_Application.Services.UserManagement
             {
                 EffectiveFrom = user.JoiningDate ?? DateOnly.FromDateTime(DateTime.UtcNow),
                 ReasonForMovement = "New Hire",
-                LegalEntity = user.Company?.Name,
-                Department = user.Department?.DepartmentName,
-                Role = user.Role?.RoleName,
-                Designation = user.Designation?.DesignationName,
-                HubLocation = user.Branch?.BranchName,
+                LegalEntity = user.Company?.Name??"N/A",
+                Department = user.Department ?.DepartmentName ?? "N/A",            
+                Role = user.Role ?.RoleName ?? "N/A",
+                Designation = user.Designation ?.DesignationName ?? "N/A",
+                HubLocation = user.Branch ?.BranchName ?? "N/A",
                 EmploymentStatus = user.IsProbation ? "Probation" : "Permanent"
             }
         }
