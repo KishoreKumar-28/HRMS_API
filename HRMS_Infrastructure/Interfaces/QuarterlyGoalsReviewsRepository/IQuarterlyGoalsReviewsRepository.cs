@@ -64,6 +64,11 @@ namespace HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository
         Task AddKraReviewAsync(GoalKrareview entity, CancellationToken ct = default);
         Task<bool> IsKraReviewExistsAsync(int kraId, int reviewerId, CancellationToken ct = default);
         Task AddGoalKraReviewCommentAsync(GoalKrareviewComment entity, CancellationToken ct = default);
+
+
+        Task<QuarterlyGoal?> GetGoalByIdAsync(int goalId, CancellationToken ct = default);
+        Task<bool> IsAllKraReviewedAsync(int goalId, int userId, CancellationToken ct);
+        Task AddGoalKraOverallCommentAsync(GoalKraoverallComment entity, CancellationToken ct);
         #endregion
     }
 }

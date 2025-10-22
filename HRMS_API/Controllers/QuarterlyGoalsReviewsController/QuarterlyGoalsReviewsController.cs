@@ -141,7 +141,7 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
         /// </summary>
 
         [HttpPost("AddGoalKra")]
-        public async Task<IActionResult> AddGoalKra([FromBody] GoalKraDto dto, CancellationToken ct = default)
+        public async Task<IActionResult> AddGoalKra([FromBody] GoalKraBulkCreateDto dto, CancellationToken ct = default)
         {
             var userId = _user.UserIdInt();
             if (userId <= 0)
@@ -149,7 +149,7 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
                 return Unauthorized("Invalid user information in token.");
             }
 
-            await _service.AddGoalKraAsync(dto, userId, ct);
+            await _service.AddGoalKrasBulkAsync(dto, userId, ct);
 
             return StatusCode(StatusCodes.Status201Created, "Goal KRA created successfully (Pending with Manager).");
         }
@@ -229,7 +229,7 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
         /// <returns>ActionResult with success message.</returns>
         /// 
         [HttpPost("kra-review-create")]
-        public async Task<IActionResult> CreateKraReviewAsync([FromBody] GoalKraReviewCreateDto dto, CancellationToken ct)
+        public async Task<IActionResult> CreateKraReviewAsync([FromBody] GoalKraReviewBulkCreateDto dto, CancellationToken ct)
         {
             Guard.NotNull(dto, nameof(dto));
 
@@ -238,9 +238,30 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
             if (userId <= 0)
                 return Unauthorized("Invalid or missing user identity.");
 
-            await _service.CreateKraReviewAsync(dto, userId, ct);
+            await _service.CreateKraReviewsBulkAsync(dto, userId, ct);
 
             return StatusCode(StatusCodes.Status201Created, "KRA review created successfully.");
+        }
+
+        /// <summary>
+        /// Creates an overall comment for a KRA (Key Result Area) as part of the quarterly goals review process.
+        /// </summary>
+        /// <param name="dto">The data transfer object containing the overall comment details.</param>
+        /// <param name="ct">Cancellation token for the async operation.</param>
+        /// <returns>
+        /// An <see cref="IActionResult"/> indicating the result of the operation.
+        /// Returns 200 OK with a success message if the comment is submitted successfully,
+        /// or 401 Unauthorized if the user identity is invalid or missing.
+        /// </returns>
+        [HttpPost("create-overall-comment")]
+        public async Task<IActionResult> CreateKraOverallCommentAsync([FromBody] GoalKraOverallCommentCreateDto dto, CancellationToken ct)
+        {
+            int userId = _user.UserIdInt();
+            if (userId <= 0)
+                return Unauthorized("Invalid or missing user identity.");
+
+            await _service.CreateKraOverallCommentAsync(dto, userId, ct);
+            return Ok(new { message = "Overall comment submitted successfully." });
         }
 
         #endregion
