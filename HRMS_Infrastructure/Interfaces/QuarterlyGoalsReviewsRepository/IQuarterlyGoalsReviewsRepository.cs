@@ -54,6 +54,9 @@ namespace HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository
 
         Task<List<GoalKra>> GetGoalKrasByGoalAndUserAsync(int goalId, int userId, CancellationToken ct = default);
 
+        Task<(QuarterlyGoal? Goal, List<GoalKra> Kras, string CompanyName)>
+GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = default);
+
         Task<decimal> GetTotalKraWeightageAsync(int goalId, CancellationToken ct = default);
 
         Task AddRatingDefinitionAsync(RatingDefinition entity, CancellationToken ct = default);

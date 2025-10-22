@@ -241,6 +241,70 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
         }
 
 
+        public async Task<QuarterlyGoalGetDto?> GetGoalDetailsByIdAsync(int goalId, int userId, CancellationToken ct = default)
+        {
+            var (goal, kras, companyName) = await _repo.GetGoalWithKrasByUserAsync(goalId, userId, ct);
+
+            if (goal == null)
+                return null;
+
+            string status = "Pending with me";
+
+            if (kras.Any())
+            {
+                var kraStatuses = kras
+                    .Select(k => (k.Status?.StatusAction ?? "").Trim().ToLower())
+                    .ToList();
+
+                if (kraStatuses.All(s => s == "completed"))
+                {
+                    status = "Completed";
+                }
+                else if (kraStatuses.Any(s => s.Contains("manager")))
+                {
+                    status = "Pending with Reporting Manager";
+                }
+                else
+                {
+                    status = "Pending with me";
+                }
+            }
+
+            var goalDto = new QuarterlyGoalGetDto
+            {
+                GoalId = goal.GoalId,
+                GoalTitle = goal.GoalTitle,
+                YearRange = goal.YearRange,
+                CreatedAt = goal.CreatedAt,
+                IsActive = goal.IsActive,
+                QuarterTitle = goal.QidNavigation?.Title,
+                CompanyId = goal.QidNavigation?.CompanyId.ToString(),
+                CompanyName = companyName,
+                StatusText = status,
+                Kras = kras.Select(k => new GoalKraGetDto
+                {
+                    Kraid = k.Kraid,
+                    GoalId = k.GoalId,
+                    UserId = k.UserId,
+                    StatusId = k.StatusId,
+                    StatusName = k.Status?.StatusAction,
+                    KraTitle = k.KraTitle,
+                    WeightagePercent = k.WeightagePercent,
+                    KpiDescription = k.KpiDescription,
+                    MeasurementCriteria = k.MeasurementCriteria,
+                    Remarks = k.Remarks,
+                    StartDate = k.StartDate,
+                    EndDate = k.EndDate,
+                    IsActive = k.IsActive,
+                    CreatedAt = k.CreatedAt,
+                    EditedAt = k.EditedAt,
+                    CreatedByUserName = k.CreatedByNavigation?.UserName,
+                    EditedByUserName = k.EditedByNavigation?.UserName
+                }).ToList()
+            };
+
+            return goalDto;
+        }
 
 
         #region master which is list all the quarters q1 to q4 master's of that cycle of that year

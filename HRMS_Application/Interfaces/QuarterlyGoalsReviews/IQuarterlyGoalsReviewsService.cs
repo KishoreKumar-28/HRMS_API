@@ -20,6 +20,8 @@ namespace HRMS_Application.Interfaces.QuarterlyGoalsReviews
 
         Task AddGoalKrasBulkAsync(GoalKraBulkCreateDto dto, int userId, CancellationToken ct = default);
 
+        Task<QuarterlyGoalGetDto?> GetGoalDetailsByIdAsync(int goalId, int userId, CancellationToken ct = default);
+
         Task ReviewGoalKraAsync(int goalId, int userId, int managerUserId, string action, CancellationToken ct = default);
 
         // manager        

@@ -319,6 +319,30 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
                 .SumAsync(k => (decimal?)k.WeightagePercent ?? 0, ct);
         }
 
+        public async Task<(QuarterlyGoal? Goal, List<GoalKra> Kras, string CompanyName)>
+GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = default)
+        {
+            var goal = await _context.QuarterlyGoals
+                .Include(g => g.QidNavigation)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(g => g.GoalId == goalId && g.IsActive == true, ct);
+
+            if (goal == null)
+                return (null, new List<GoalKra>(), string.Empty);
+
+            var kras = await _context.GoalKras
+                .AsNoTracking()
+                .Include(k => k.Status)
+                .Include(k => k.CreatedByNavigation)
+                .Include(k => k.EditedByNavigation)
+                .Where(k => k.GoalId == goalId && k.UserId == userId && k.IsActive == true)
+                .ToListAsync(ct);
+
+            // Get company name for reference
+            string companyName = goal.QidNavigation?.Company?.Name ?? string.Empty;
+
+            return (goal, kras, companyName);
+        }
 
 
         #region master which is list all the quarters q1 to q4 master's of that cycle of that year
