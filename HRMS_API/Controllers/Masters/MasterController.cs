@@ -17,6 +17,10 @@ using static HRMS_Infrastructure.Repository.Masters.MasterRepo;
 
 namespace HRMS_API.Controllers.Masters
 {
+    /// <summary>
+    /// Controller for managing master data such as roles, countries, states, cities, departments, designations, and more.
+    /// Provides endpoints for CRUD operations and supports filtering, pagination, and authorization.
+    /// </summary>
     [Route("api/[controller]")]
     [ApiController]
     public class MasterController : ControllerBase
@@ -24,6 +28,12 @@ namespace HRMS_API.Controllers.Masters
         private readonly IMasterService _masterService;
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _options;
+        /// <summary>
+        /// Initializes a new instance of the <see cref="MasterController"/> class.
+        /// </summary>
+        /// <param name="roleService">Service for managing master data.</param>
+        /// <param name="user">Current user accessor for retrieving user information.</param>
+        /// <param name="options">Permission settings for authorization checks.</param>
         public MasterController(IMasterService roleService, CurrentUserAccessor user, IOptions<PermissionSettings> options)
         {
             _masterService = roleService;
@@ -116,67 +126,67 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> AddRole([FromQuery] string roleName, [FromQuery] Guid? companyId, CancellationToken ct)
+        public async Task<IActionResult> AddRole([FromBody] CreateRoleRequestDto request, CancellationToken ct)
         {
-            AppLogger.Info($"Adding new Role: {roleName}");
-
-            if (string.IsNullOrEmpty(roleName))
-            {
-                AppLogger.Warn("RoleName is null or empty.");
+            if (string.IsNullOrWhiteSpace(request.RoleName))
                 return BadRequest("RoleName should not be null or empty.");
-            }
 
             if (!int.TryParse(_user.UserId, out int userId))
-            {
-                AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
-            }
 
             if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
                 throw new SecurityException("You do not have permission.");
+
             var roleClaim = User.FindFirst("role")?.Value ??
                             User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
-            var isSuperAdmin = string.Equals(roleClaim, "Super Admin", StringComparison.OrdinalIgnoreCase);
+
+            var isSuperAdminUser = string.Equals(roleClaim, "Super Admin", StringComparison.OrdinalIgnoreCase);
 
             Guid resolvedCompanyId;
 
-           
-            if (isSuperAdmin)
+            if (isSuperAdminUser)
             {
-                if (!companyId.HasValue || companyId.Value == Guid.Empty)
-                {
-                    AppLogger.Warn("SuperAdmin must specify a valid companyId.");
+                // SuperAdmin must provide companyId
+                if (!request.CompanyId.HasValue || request.CompanyId.Value == Guid.Empty)
                     return BadRequest("SuperAdmin must specify a valid companyId.");
-                }
 
-                resolvedCompanyId = companyId.Value;
-                AppLogger.Info($"SuperAdmin using provided companyId: {resolvedCompanyId}");
+                // SuperAdmin must explicitly send IsSuperAdmin field
+                if (!request.IsSuperAdmin.HasValue)
+                    return BadRequest("SuperAdmin must specify IsSuperAdmin field (true/false).");
+
+                resolvedCompanyId = request.CompanyId.Value;
+
+                await _masterService.AddRoleAsync(
+                    request.RoleName.Trim(),
+                    userId,
+                    resolvedCompanyId,
+                    request.IsSuperAdmin.Value,
+                    ct
+                );
             }
             else
             {
-               
-                if (companyId.HasValue)
-                {
-                    AppLogger.Warn($"Non-SuperAdmin user tried to pass companyId in query: {companyId}");
-                    return Forbid("You are not allowed to specify companyId.");
-                }
+                // Non-SuperAdmin must NOT send companyId or IsSuperAdmin
+                if (request.CompanyId.HasValue || request.IsSuperAdmin.HasValue)
+                    return Forbid("You are not allowed to specify companyId or IsSuperAdmin.");
 
-                
                 var companyIdClaim = User.FindFirst("companyid")?.Value;
                 if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out resolvedCompanyId))
-                {
-                    AppLogger.Warn("Invalid or missing Company ID in token.");
                     return Unauthorized("Invalid or missing Company ID in token.");
-                }
 
-                AppLogger.Info($"Using companyId from token: {resolvedCompanyId}");
+                await _masterService.AddRoleAsync(
+                    request.RoleName.Trim(),
+                    userId,
+                    resolvedCompanyId,
+                    false, // Force false for normal users
+                    ct
+                );
             }
 
-            await _masterService.AddRoleAsync(roleName, userId, resolvedCompanyId, ct);
-
-            AppLogger.Info($"Role '{roleName}' added successfully by UserId={userId} for CompanyId={resolvedCompanyId}.");
+            AppLogger.Info($"Role '{request.RoleName}' added successfully by UserId={userId} for CompanyId={resolvedCompanyId}.");
             return StatusCode(StatusCodes.Status201Created);
         }
+
 
 
 
@@ -186,21 +196,21 @@ namespace HRMS_API.Controllers.Masters
         [Authorize]
         [HttpPut("Roles")]
         [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
-        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> UpdateRole([FromQuery] short id, [FromQuery] string roleName, CancellationToken ct)
+        public async Task<IActionResult> UpdateRole([FromBody] UpdateRoleRequestDto dto, CancellationToken ct)
         {
-            AppLogger.Info($"Updating Role Id={id}, NewName={roleName}");
-
-            if (string.IsNullOrWhiteSpace(roleName))
+            if (dto == null || string.IsNullOrWhiteSpace(dto.RoleName))
                 return BadRequest("RoleName should not be null or empty.");
 
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            // Check if user is SuperAdmin
+            // Determine SuperAdmin status
             var roleClaim = User.FindFirst("role")?.Value ??
                             User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
             bool isSuperAdmin = string.Equals(roleClaim, "Super Admin", StringComparison.OrdinalIgnoreCase);
@@ -209,24 +219,45 @@ namespace HRMS_API.Controllers.Masters
 
             if (!isSuperAdmin)
             {
+                // Permission validation for normal users
                 if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
                     throw new SecurityException("You do not have permission.");
 
+                // Company from token
                 var companyIdClaim = User.FindFirst("companyid")?.Value;
                 if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid parsedCompanyId))
                     return Unauthorized("Invalid or missing Company ID in token.");
 
                 companyId = parsedCompanyId;
+
+                // Non-superadmins must NOT provide IsSuperAdmin field
+                if (dto.IsSuperAdmin.HasValue)
+                    return Forbid("You are not allowed to update IsSuperAdmin field.");
+            }
+            else
+            {
+                // SuperAdmin must provide IsSuperAdmin explicitly
+                if (!dto.IsSuperAdmin.HasValue)
+                    return BadRequest("SuperAdmin must specify IsSuperAdmin field (true/false).");
             }
 
-            var result = await _masterService.UpdateRoleAsync(id, roleName, userId, companyId, isSuperAdmin, ct);
+            var result = await _masterService.UpdateRoleAsync(
+                dto.RoleId,
+                dto.RoleName,
+                userId,
+                companyId,
+                isSuperAdmin,
+                dto.IsSuperAdmin, // pass new field
+                ct
+            );
 
             if (!result)
-                return NotFound();
+                return NotFound($"Role with Id={dto.RoleId} not found.");
 
-            AppLogger.Info($"Role Id={id} updated successfully by UserId={userId} (SuperAdmin={isSuperAdmin}).");
+            AppLogger.Info($"Role Id={dto.RoleId} updated successfully by UserId={userId} (SuperAdmin={isSuperAdmin}).");
             return Ok("Role updated successfully.");
         }
+
 
         /// <summary>
         /// Delete Roles by Super Admin
@@ -1551,7 +1582,9 @@ namespace HRMS_API.Controllers.Masters
             AppLogger.Info($"Team Id={id} deleted successfully by UserId={userId} (SuperAdmin={isSuperAdmin}).");
             return NoContent();
         }
-
+        /// <summary>
+        /// Get shift Master Details
+        /// </summary>
         [Authorize]
         [HttpGet("Shifts")]
         [EnableRateLimiting(PolicyNames.SlidingPerIp)]
@@ -2361,6 +2394,7 @@ namespace HRMS_API.Controllers.Masters
         /// <param name="id">Optional ShiftType Id to filter the results.</param>
         /// <param name="name">Optional name to search ShiftTypes.</param>
         /// <param name="pageNo">Optional page number for pagination.</param>
+        ///  /// <param name="sortOrder">Sorting data.</param>
         /// <param name="pageSize">Optional page size for pagination.</param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>Paged list of ShiftTypes.</returns>
@@ -2499,6 +2533,27 @@ namespace HRMS_API.Controllers.Masters
             AppLogger.Info($"ShiftType Id={id} deleted successfully by UserId={userId}");
             return NoContent();
         }
+        /// <summary>
+        /// Retrieves a paginated list of Approve Checklists for the current user's company.
+        /// </summary>
+        /// <param name="id">Optional. The ID of a specific checklist to filter by.</param>
+        /// <param name="name">Optional. The name of the checklist to search for.</param>
+        /// <param name="pageNo">Optional. The page number for pagination. Defaults to 1 if not provided.</param>
+        /// <param name="pageSize">Optional. The number of items per page for pagination. Defaults to 10 if not provided.</param>
+        /// <param name="ct">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+        /// <returns>
+        /// Returns an <see cref="ActionResult{PagedResult}"/> containing a paged list of <see cref="ApproveCheckListDto"/> items:
+        /// <list type="bullet">
+        /// <item><description>Returns <see cref="UnauthorizedResult"/> 401 if the company ID in the token is invalid or missing.</description></item>
+        /// <item><description>Returns <see cref="OkObjectResult"/> 200 with an empty list if no checklists match the given criteria.</description></item>
+        /// <item><description>Returns <see cref="OkObjectResult"/> 200 with the paginated list of checklists if results are found.</description></item>
+        /// </list>
+        /// </returns>
+        /// <remarks>
+        /// Authorization is required. The endpoint extracts the company ID from the user's JWT token and fetches checklists only for that company.
+        /// Logs are created for auditing both fetch attempts and results.
+        /// Supports optional filtering by checklist ID and name, as well as pagination.
+        /// </remarks>
 
         [Authorize]
         [HttpGet("ApproveCheckLists")]
@@ -2536,7 +2591,22 @@ namespace HRMS_API.Controllers.Masters
 
             return Ok(result);
         }
-
+        // <summary>
+        /// Adds a new Approve Checklist for the company of the current user.
+        /// <param name="checkListName">The name of the checklist to be added.</param>
+        /// <param name="ct">A token to observe while waiting for the task to complete.</param>
+        /// <returns>
+        /// Returns an <see cref="IActionResult"/> indicating the result of the add operation:
+        /// <list type="bullet">
+        /// <item><description><see cref="StatusCodeResult"/> 201 (Created) if the checklist was successfully added.</description></item>
+        /// <item><description><see cref="BadRequestResult"/> 400 if the checklist name is null or empty.</description></item>
+        /// <item><description><see cref="UnauthorizedResult"/> 401 if the user or company information in the token is invalid or missing.</description></item>
+        /// </list>
+        /// </returns>
+        /// <remarks>
+        /// Authorization is required. The current user's ID and company ID are extracted from the JWT token. 
+        /// The operation logs the creation action and persists the checklist in the database.
+        /// </remarks>
         [Authorize]
         [HttpPost("ApproveCheckLists")]
         public async Task<IActionResult> AddApproveCheckList(
@@ -2570,7 +2640,25 @@ namespace HRMS_API.Controllers.Masters
             AppLogger.Info($"ApproveCheckList '{checkListName}' added successfully by UserId={userId}.");
             return StatusCode(StatusCodes.Status201Created);
         }
-
+        /// <summary>
+        /// Updates the name of an existing Approve Checklist record.
+        /// </summary>
+        /// <param name="id">The unique identifier of the Approve Checklist to update.</param>
+        /// <param name="checkListName">The new name for the Approve Checklist.</param>
+        /// <param name="ct">A token to observe while waiting for the task to complete.</param>
+        /// <returns>
+        /// Returns an <see cref="IActionResult"/> indicating the result of the operation:
+        /// <list type="bullet">
+        /// <item><description><see cref="OkResult"/> if the checklist was successfully updated.</description></item>
+        /// <item><description><see cref="BadRequestResult"/> if <paramref name="checkListName"/> is null or empty.</description></item>
+        /// <item><description><see cref="UnauthorizedResult"/> if the user or company information is invalid or missing in the token.</description></item>
+        /// <item><description><see cref="NotFoundResult"/> if the specified checklist ID does not exist.</description></item>
+        /// </list>
+        /// </returns>
+        /// <remarks>
+        /// This endpoint requires authorization.
+        /// It retrieves the current user and company information from the JWT token claims.
+        /// </remarks>
         [Authorize]
         [HttpPut("ApproveCheckLists")]
         public async Task<IActionResult> UpdateApproveCheckList(
@@ -2610,7 +2698,24 @@ namespace HRMS_API.Controllers.Masters
             AppLogger.Info($"ApproveCheckList Id={id} updated successfully by UserId={userId}.");
             return Ok();
         }
-
+        /// <summary>
+        /// Soft deletes an existing Approve Checklist by its unique identifier.
+        /// </summary>
+        /// <param name="id">The unique identifier of the Approve Checklist to delete.</param>
+        /// <param name="ct">A token to observe while waiting for the task to complete.</param>
+        /// <returns>
+        /// Returns an <see cref="IActionResult"/> indicating the result of the delete operation:
+        /// <list type="bullet">
+        /// <item><description><see cref="NoContentResult"/> if the checklist was successfully soft-deleted.</description></item>
+        /// <item><description><see cref="BadRequestResult"/> if the provided <paramref name="id"/> is invalid.</description></item>
+        /// <item><description><see cref="UnauthorizedResult"/> if the user information in the token is invalid or missing.</description></item>
+        /// <item><description><see cref="NotFoundResult"/> if the checklist with the specified ID was not found.</description></item>
+        /// </list>
+        /// </returns>
+        /// <remarks>
+        /// This operation performs a **soft delete**, meaning the record remains in the database but is marked as inactive.
+        /// Authorization is required, and the current user ID is extracted from the JWT token.
+        /// </remarks>
         [Authorize]
         [HttpDelete("ApproveCheckLists")]
         public async Task<IActionResult> DeleteApproveCheckList([FromQuery] short id, CancellationToken ct)

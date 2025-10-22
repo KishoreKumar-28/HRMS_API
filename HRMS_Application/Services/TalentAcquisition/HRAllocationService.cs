@@ -3,6 +3,7 @@ using HRMS_Domain.Models.DTOs.Auth;
 using HRMS_Domain.Models.DTOs.TalentAcquisition;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.TalentAcquisition;
@@ -25,18 +26,19 @@ namespace HRMS_Application.Services.TalentAcquisition
         }
 
         public async Task<PagedResult<HrallocationDto>> GetAllocationListAsync(
-     Guid companyId,
-     short? branchId = null,          // new branch filter
-     int pageNo = 1,
-     int pageSize = 10,
-     int? allocationId = null,
-     int? mrfId = null,
-     int? allocatedTo = null,
-     bool? isActive = null,
-     CancellationToken ct = default)
+      Guid companyId,
+      short? branchId = null,
+      int pageNo = 1,
+      int pageSize = 10,
+      int? allocationId = null,
+      int? mrfId = null,
+      int? allocatedTo = null,
+      bool? isActive = null,
+      string? searchText = null, 
+      CancellationToken ct = default)
         {
             var (allocations, totalCount) = await _repo.GetAllocationListAsync(
-                companyId, branchId, allocationId, mrfId, allocatedTo, isActive, pageNo, pageSize, ct);
+                companyId, branchId, allocationId, mrfId, allocatedTo, isActive, pageNo, pageSize, searchText, ct); // ✅ pass searchText
 
             var result = allocations.Select(h => new HrallocationDto
             {
@@ -51,7 +53,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 CreatedAt = h.CreatedAt,
                 EditedAt = h.EditedAt,
                 IsActive = h.IsActive,
-               
+                IsAssigned=h.IsAssigned,
             }).ToList();
 
             return new PagedResult<HrallocationDto>
@@ -64,8 +66,17 @@ namespace HRMS_Application.Services.TalentAcquisition
         }
 
 
+
         public async Task<bool> CreateAllocationAsync(HrallocationInDto dto, int loggedInUserId, CancellationToken ct = default)
         {
+           
+            bool alreadyAssigned = await _repo.IsMrfAlreadyAssignedAsync(dto.Mrfid, ct);
+            if (alreadyAssigned)
+            {
+                AppLogger.Warn($"MRF Id={dto.Mrfid} is already assigned.");
+                throw new InvalidOperationException($"MRF Id {dto.Mrfid} is already assigned and cannot be allocated again.");
+            }
+
             var entity = new Hrallocation
             {
                 Mrfid = dto.Mrfid,
@@ -74,7 +85,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                 BranchId = (short?)_user.BranchId(),
                 CreatedBy = loggedInUserId,
                 CreatedAt = DateTime.UtcNow,
-                IsActive = dto.IsActive ?? true
+                IsActive = dto.IsActive ?? true,
+                IsAssigned = true
             };
 
             await _repo.SaveAsync(entity, ct);
@@ -91,6 +103,7 @@ namespace HRMS_Application.Services.TalentAcquisition
             return true;
         }
 
+
         public async Task<bool> UpdateAllocationAsync(HrallocationInDto dto, int loggedInUserId, CancellationToken ct = default)
         {
             if (!dto.AllocationId.HasValue) throw new ArgumentException("AllocationId is required for update.");
@@ -102,6 +115,7 @@ namespace HRMS_Application.Services.TalentAcquisition
 
             entity.Mrfid = dto.Mrfid;
             entity.AllocatedTo = dto.AllocatedTo;
+            entity.IsAssigned = true;
             entity.IsActive = dto.IsActive ?? entity.IsActive;
             entity.EditedBy = loggedInUserId;
             entity.EditedAt = DateTime.UtcNow;
@@ -114,7 +128,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 entity.AllocationId.ToString(),
                 oldSnapshot,
                 newSnapshot,
-                "Updated HR allocation",
+                reasonText:dto.ReasonToEdit ?? "loggedInUserId",
                 loggedInUserId,
                 ct);
 
@@ -147,16 +161,28 @@ namespace HRMS_Application.Services.TalentAcquisition
             return true;
         }
         public async Task<PagedResult<AllocationWithMrfDto>> GetAllocationsForUserAsync(
-      int loggedUserId, int pageNo, int pageSize, string? searchText = null, CancellationToken ct = default)
+        int loggedUserId,
+        int? allocationId,
+        int pageNo,
+        int pageSize,
+        string? searchText = null,
+        CancellationToken ct = default)
         {
-            var (items, totalCount) = await _repo.GetAllocationsForUserAsync(loggedUserId, pageNo, pageSize, searchText, ct);
+            var (items, totalCount) = await _repo.GetAllocationsForUserAsync(
+                loggedUserId,
+                allocationId,
+                pageNo,
+                pageSize,
+                searchText,
+                ct
+            );
 
             var result = items.Select(a => new AllocationWithMrfDto
             {
                 AllocationId = a.AllocationId,
                 MrfId = a.Mrfid,
-                
                 AllocatedTo = a.AllocatedTo,
+                IsAssigned=a.IsAssigned,
                 CreatedAt = a.CreatedAt,
                 IsActive = a.IsActive,
                 Mrfnumber = a.Mrf.Mrfnumber,
@@ -179,6 +205,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 PageSize = pageSize
             };
         }
+
 
     }
 }

@@ -11,6 +11,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public int? AllocationId { get; set; } // Nullable for Create
         public int Mrfid { get; set; }
         public int AllocatedTo { get; set; }
+        public string ReasonToEdit { get; set; } = string.Empty;
         public bool? IsActive { get; set; }
     }
 
@@ -19,6 +20,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public int AllocationId { get; set; }
         public int Mrfid { get; set; }
         public int AllocatedTo { get; set; }
+        public bool? IsAssigned { get; set; }
         public string AllocatedToName { get; set; } = string.Empty;
         public int CreatedBy { get; set; }
         public string CreatedByName { get; set; } = string.Empty;
@@ -33,6 +35,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public int AllocationId { get; set; }
         public int MrfId { get; set; }
         public int AllocatedTo { get; set; }
+        public bool? IsAssigned { get; set; }
         public DateTime? CreatedAt { get; set; }
         public bool? IsActive { get; set; }
         public string RequestedByName { get; set; } = string.Empty;

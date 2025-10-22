@@ -15,6 +15,7 @@ using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.Design;
 using System.Linq;
+using System.Security;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -53,6 +54,7 @@ namespace HRMS_Application.Services.Masters
             {
                 RoleId = r.RoleId,
                 RoleName = r.RoleName,
+                IsSuperAdmin=r.IsSuperAdmin,
                 IsActive = r.IsActive,
                 CreatedBy = r.CreatedBy,
                 EditedBy = r.EditedBy,
@@ -92,36 +94,33 @@ namespace HRMS_Application.Services.Masters
 
 
 
-        public async Task AddRoleAsync(string roleName, int userId, Guid companyId, CancellationToken ct = default)
+        public async Task AddRoleAsync(string roleName, int userId, Guid companyId, bool isSuperAdmin, CancellationToken ct = default)
         {
             Guard.NotNull(roleName, nameof(roleName));
             Guard.Positive(userId, nameof(userId));
 
-            // Trim and validate role name
             roleName = roleName.Trim();
-            AppLogger.Info($"[Service] Creating Role='{roleName}' for CompanyId={companyId}, By={userId}");
+
+            AppLogger.Info($"[Service] Creating Role='{roleName}', IsSuperAdmin={isSuperAdmin}, CompanyId={companyId}, By={userId}");
 
             if (!Regex.IsMatch(roleName, @"^[A-Za-z\s]+$"))
-                throw new ValidationException("Role name can only contain letters and spaces. Numbers or special characters are not allowed.");
+                throw new ValidationException("Role name can only contain letters and spaces.");
 
-            // Check for duplicates **within the same company**
             var existingRoles = (await _masterRepository.GetRolesAsync(null, null, companyId, null, ct))
                 .Where(r => r.RoleName != null
                             && r.RoleName.Equals(roleName, StringComparison.OrdinalIgnoreCase)
-                            && r.CompanyId == companyId) 
+                            && r.CompanyId == companyId)
                 .ToList();
 
             if (existingRoles.Any())
-            {
-                AppLogger.Warn($"[Service] Duplicate Role creation attempt. Role='{roleName}', CompanyId={companyId}");
                 throw new InvalidOperationException($"Role '{roleName}' already exists for this company.");
-            }
 
             var role = new Role
             {
                 RoleName = roleName,
                 CompanyId = companyId,
                 IsActive = true,
+                IsSuperAdmin = isSuperAdmin,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow
             };
@@ -144,67 +143,86 @@ namespace HRMS_Application.Services.Masters
         }
 
 
+
         public async Task<bool> UpdateRoleAsync(
-      short id,
-      string roleName,
-      int userId,
-      Guid? companyId,      // nullable to allow SuperAdmin
-      bool isSuperAdmin,    // flag to skip company check
-      CancellationToken ct = default)
+     short id,
+     string roleName,
+     int userId,
+     Guid? companyId,
+     bool isSuperAdminUser,
+     bool? isSuperAdminField,  // may be null for normal users
+     CancellationToken ct = default)
         {
             Guard.Positive(id, nameof(id));
             Guard.NotNull(roleName, nameof(roleName));
 
             roleName = roleName.Trim();
-            AppLogger.Info($"[Service] Updating Role Id={id}, NewName='{roleName}', CompanyId={companyId}, UserId={userId}, SuperAdmin={isSuperAdmin}");
+            AppLogger.Info($"[Service] Updating Role Id={id}, NewName='{roleName}', CompanyId={companyId}, UserId={userId}, SuperAdmin={isSuperAdminUser}");
 
-            if (!Regex.IsMatch(roleName, @"^[A-Za-z\s]+$"))
-                throw new ValidationException("Role name can only contain letters and spaces.");
+            
 
             // Fetch role
             var role = await _masterRepository.GetRoleByIdAsync(id, ct);
 
-            // Company check only for non-SuperAdmin
-            if (role == null || (!isSuperAdmin && role.CompanyId != companyId))
-            {
-                AppLogger.Error($"[Service] Role not found or mismatch for update. Id={id}, CompanyId={companyId}");
-                throw new InvalidOperationException($"Role with Id {id} not found for this company.");
-            }
+            if (role == null)
+                throw new KeyNotFoundException($"Role with Id {id} not found.");
 
-            // Duplicate check
+            // Company check for non-SuperAdmin users
+            if (!isSuperAdminUser && role.CompanyId != companyId)
+                throw new SecurityException("You are not authorized to update this role.");
+
+            // Check for duplicate name
             var existingRoles = (await _masterRepository.GetRolesAsync(
                 null,
                 null,
-                isSuperAdmin ? Guid.Empty : companyId.Value,  // allow all for SuperAdmin
+                isSuperAdminUser ? Guid.Empty : companyId!.Value,
                 null,
                 ct))
                 .Where(r => r.RoleName != null
                             && r.RoleName.Equals(roleName, StringComparison.OrdinalIgnoreCase)
-                            && (isSuperAdmin || r.CompanyId == companyId)  // filter duplicates for normal users
+                            && (isSuperAdminUser || r.CompanyId == companyId)
                             && r.RoleId != id)
                 .ToList();
 
             if (existingRoles.Any())
-            {
-                AppLogger.Warn($"[Service] Duplicate Role update attempt. Role='{roleName}', CompanyId={companyId}");
                 throw new InvalidOperationException($"Role '{roleName}' already exists for this company.");
-            }
 
-            var oldValueJson = role;
+            // Keep old data for audit
+            var oldData = new
+            {
+                role.RoleId,
+                role.RoleName,
+                role.IsSuperAdmin,
+                role.CompanyId,
+                role.EditedBy,
+                role.EditedAt
+            };
 
+            // Update role name and optionally IsSuperAdmin (only for SuperAdmin users)
             role.RoleName = roleName;
+            if (isSuperAdminUser && isSuperAdminField.HasValue)
+                role.IsSuperAdmin = isSuperAdminField.Value;
+
             role.EditedBy = userId;
             role.EditedAt = DateTime.UtcNow;
 
             await _masterRepository.UpdateRoleAsync(role, ct);
 
-            var newValueJson = role;
+            var newData = new
+            {
+                role.RoleId,
+                role.RoleName,
+                role.IsSuperAdmin,
+                role.CompanyId,
+                role.EditedBy,
+                role.EditedAt
+            };
 
             var auditId = await _auditRepository.AddAsync(
                 nameof(Role),
                 role.RoleId.ToString(),
-                oldValueJson,
-                newValueJson,
+                oldData,
+                newData,
                 "Role Updated",
                 userId,
                 ct
@@ -213,10 +231,10 @@ namespace HRMS_Application.Services.Masters
             role.ReasonId = auditId;
             await _masterRepository.UpdateRoleAsync(role, ct);
 
-            AppLogger.Info($"[Service] Role updated successfully. RoleId={id}, CompanyId={role.CompanyId}, SuperAdmin={isSuperAdmin}");
-
+            AppLogger.Info($"[Service] Role updated successfully. RoleId={id}, CompanyId={role.CompanyId}, SuperAdmin={isSuperAdminUser}");
             return true;
         }
+
 
 
 
@@ -490,7 +508,7 @@ namespace HRMS_Application.Services.Masters
                 StateId = s.StateId,
                 StateName = s.StateName,
                 CountryId = s.CountryId,
-                CountryName = s.Country?.CountryName,
+                CountryName = s.Country?.CountryName ?? string.Empty,
                 IsActive = s.IsActive,
                 CreatedBy = s.CreatedBy,
                 EditedBy = s.EditedBy,
@@ -752,9 +770,9 @@ namespace HRMS_Application.Services.Masters
                 CityId = c.CityId,
                 CityName = c.CityName,
                 StateId = c.StateId,
-                StateName = c.State?.StateName,
+                StateName = c.State?.StateName ?? string.Empty,
+                CountryName = c.State?.Country?.CountryName ?? string.Empty,
                 CountryId = c.State?.CountryId,
-                CountryName = c.State?.Country?.CountryName,
                 IsActive = c.IsActive,
                 CreatedBy = c.CreatedBy,
                 EditedBy = c.EditedBy,
@@ -1028,7 +1046,7 @@ namespace HRMS_Application.Services.Masters
             AppLogger.Debug($"[Service] Fetching Departments. CompanyId={companyId}, Id={id}, Name={name}, SortOrder={sortOrder}, PageNo={pageNo}, PageSize={pageSize}");
 
             // Fetch all departments (ignore name filter at repo level for flexibility)
-            var departments = await _masterRepository.GetDepartmentsAsync(id, null,null, ct);
+            var departments = await _masterRepository.GetDepartmentsAsync(id, null, string.Empty, ct);
 
             // Filter by company
             var filtered = departments.Where(d => d.CompanyId == companyId).ToList();
@@ -2092,6 +2110,69 @@ namespace HRMS_Application.Services.Masters
             AppLogger.Info($"[Service] Team soft deleted successfully. Id={team.TeamId}, AuditId={auditId}, SuperAdmin={isSuperAdmin}");
             return true;
         }
+        public async Task<PagedResult<ShiftDto>> GetShiftsAsync(
+    Guid companyId,
+    int? shiftId = null,
+    string? Name = null,
+    string? sortOrder = "asc",
+    int? pageNo = null,
+    int? pageSize = null,
+    CancellationToken ct = default)
+        {
+            AppLogger.Info($"[Service] Fetching active Shifts. CompanyId={companyId}, ShiftId={shiftId}, ShiftName='{Name}', SortOrder={sortOrder}, PageNo={pageNo}, PageSize={pageSize}");
+
+            var shifts = await _masterRepository.GetShiftsAsync(shiftId, Name, companyId, sortOrder, ct);
+
+            // Map to DTO
+            var shiftDtos = shifts.Select(s => new ShiftDto
+            {
+                ShiftId = s.ShiftId,
+                ShiftCode = s.ShiftCode,
+                ShiftName = s.ShiftName,
+                ShiftTypeId = s.ShiftTypeId,
+                ShiftTypeName = s.ShiftType?.ShiftTypeName ?? string.Empty,
+                StartTime = s.StartTime,
+                EndTime = s.EndTime,
+                CrossMidnight = s.CrossMidnight,
+                BreakMinutes = s.BreakMinutes,
+                GraceInMinutes = s.GraceInMinutes,
+                GraceOutMinutes = s.GraceOutMinutes,
+                MinHours = s.MinHours,
+                MaxHours = s.MaxHours,
+                IsActive = s.IsActive,
+                CreatedBy = s.CreatedBy,
+                CreatedByName = s.CreatedByNavigation?.UserName,
+                EditedBy = s.EditedBy,
+                EditedByName = s.EditedByNavigation?.UserName,
+                CreatedAt = s.CreatedAt,
+                EditedAt = s.EditedAt,
+                ReasonId = s.ReasonId
+            });
+
+            int totalCount = shiftDtos.Count();
+
+            if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
+            {
+                var pagedItems = shiftDtos.Skip((pageNo.Value - 1) * pageSize.Value)
+                                          .Take(pageSize.Value);
+
+                return new PagedResult<ShiftDto>
+                {
+                    Items = pagedItems,
+                    TotalCount = totalCount,
+                    PageNo = pageNo.Value,
+                    PageSize = pageSize.Value
+                };
+            }
+
+            return new PagedResult<ShiftDto>
+            {
+                Items = shiftDtos,
+                TotalCount = totalCount,
+                PageNo = 0,
+                PageSize = 0
+            };
+        }
 
 
         public async Task<PagedResult<ShiftDto>> GetShiftsAsync(
@@ -2118,7 +2199,7 @@ namespace HRMS_Application.Services.Masters
                 ShiftCode = s.ShiftCode,
                 ShiftName = s.ShiftName,
                 ShiftTypeId = s.ShiftTypeId,
-                ShiftTypeName = s.ShiftType?.ShiftTypeName,
+                ShiftTypeName = s.ShiftType?.ShiftTypeName ?? string.Empty,
                 StartTime = s.StartTime,
                 EndTime = s.EndTime,
                 CrossMidnight = s.CrossMidnight,
@@ -2268,7 +2349,7 @@ namespace HRMS_Application.Services.Masters
                 ShiftCode = savedShift.ShiftCode,
                 ShiftName = savedShift.ShiftName,
                 ShiftTypeId = savedShift.ShiftTypeId,
-                ShiftTypeName = savedShift.ShiftType?.ShiftTypeName,
+                ShiftTypeName = savedShift.ShiftType?.ShiftTypeName ?? string.Empty,
                 StartTime = savedShift.StartTime,
                 EndTime = savedShift.EndTime,
                 CrossMidnight = savedShift.CrossMidnight,
@@ -2945,22 +3026,23 @@ namespace HRMS_Application.Services.Masters
             {
                 RoleId = rid,
                 Menus = transactions
-                    .Where(t => t.RoleId == rid && t.IsActive)
-                    .Select(t =>
-                    {
-                        var menu = menus.FirstOrDefault(m => m.MenuId == t.MenuId);
-                        return menu != null
-                            ? new GetMenusDto
-                            {
-                                MenuTransactionId = t.MenuTransactionId,
-                                MenuId = menu.MenuId,
-                                MenuName = menu.MenuName,
-                                Path = menu.Path
-                            }
-                            : null;
-                    })
-                    .Where(x => x != null)
-                    .ToList()
+        .Where(t => t.RoleId == rid && t.IsActive)
+        .Select(t =>
+        {
+            var menu = menus.FirstOrDefault(m => m.MenuId == t.MenuId);
+            return menu != null
+                ? new GetMenusDto
+                {
+                    MenuTransactionId = t.MenuTransactionId,
+                    MenuId = menu.MenuId,
+                    MenuName = menu.MenuName,
+                    Path = menu.Path
+                }
+                : null;
+        })
+        .Where(x => x != null)
+        .Cast<GetMenusDto>() // Ensure non-nullable type
+        .ToList()
             }).ToList();
 
             return result;
@@ -3177,7 +3259,7 @@ namespace HRMS_Application.Services.Masters
                         MasterId = m.MasterId,
                         MasterName = m.MasterName,
                         ColumnName = m.ColumnName,
-                        ColumnId = m.ColumnId,
+                        ColumnId = m.ColumnId ?? string.Empty,
                         EndpointName = m.EndpointName,
                         IsActive = m.IsActive
                     })
@@ -3198,7 +3280,7 @@ namespace HRMS_Application.Services.Masters
                 MasterId = m.MasterId,
                 MasterName = m.MasterName,
                 ColumnName = m.ColumnName,
-                ColumnId = m.ColumnId,
+                ColumnId = m.ColumnId ?? string.Empty,
                 EndpointName = m.EndpointName,
                 IsActive = m.IsActive
             }).ToList();
@@ -3238,9 +3320,9 @@ namespace HRMS_Application.Services.Masters
         var entity = new MasterMetum
         {
             MasterName = normalizedMasterName,
-            ColumnName = dto.ColumnName,
-            ColumnId = dto.ColumnId,
-            EndpointName = dto.EndpointName,
+            ColumnName = dto.ColumnName ?? string.Empty,
+            ColumnId = dto.ColumnId ?? string.Empty,
+            EndpointName = dto.EndpointName ?? string.Empty,
             IsActive = true,
             CreatedBy = userId,
             CreatedAt = DateTime.UtcNow
@@ -3305,9 +3387,9 @@ namespace HRMS_Application.Services.Masters
         var oldValueJson = entity;
 
         entity.MasterName = normalizedMasterName;
-        entity.ColumnName = dto.ColumnName;
-        entity.ColumnId = dto.ColumnId;
-        entity.EndpointName = dto.EndpointName;
+        entity.ColumnName = dto.ColumnName ?? string.Empty;
+        entity.ColumnId = dto.ColumnId ?? string.Empty;
+        entity.EndpointName = dto.EndpointName?? string.Empty;
         entity.EditedBy = userId;
         entity.EditedAt = DateTime.UtcNow;
 
@@ -3436,52 +3518,53 @@ namespace HRMS_Application.Services.Masters
             };
         }
         public async Task AddShiftTypeAsync(string shiftTypeName, int userId, CancellationToken ct = default)
-    {
-        // Normalize name: trim and collapse multiple spaces
-        var normalizedName = Regex.Replace(shiftTypeName?.Trim() ?? string.Empty, @"\s+", " ");
-        AppLogger.Debug($"[Service] Attempting to add ShiftType: '{normalizedName}'");
+        {
+            // Normalize name: trim and collapse multiple spaces
+            var normalizedName = Regex.Replace(shiftTypeName?.Trim() ?? string.Empty, @"\s+", " ");
+            AppLogger.Debug($"[Service] Attempting to add ShiftType: '{normalizedName}'");
 
-            if (!Regex.IsMatch(shiftTypeName, @"^[A-Za-z\s]+$"))
+            if (string.IsNullOrWhiteSpace(shiftTypeName) || !Regex.IsMatch(shiftTypeName, @"^[A-Za-z\s]+$"))
                 throw new ValidationException("ShiftType name can only contain letters and spaces. Numbers or special characters are not allowed.");
+
             if (string.IsNullOrWhiteSpace(normalizedName))
-            throw new ArgumentException("ShiftTypeName cannot be null or empty", nameof(shiftTypeName));
+                throw new ArgumentException("ShiftTypeName cannot be null or empty", nameof(shiftTypeName));
 
             var existing = await _masterRepository.GetShiftTypesAsync(null, null, "asc", ct);
             if (existing.Any(s => string.Equals(Regex.Replace(s.ShiftTypeName.Trim(), @"\s+", " "), normalizedName, StringComparison.OrdinalIgnoreCase)))
-        {
-            AppLogger.Warn($"[Service] Duplicate ShiftType detected: '{normalizedName}'");
-            throw new InvalidOperationException($"ShiftType '{normalizedName}' already exists.");
+            {
+                AppLogger.Warn($"[Service] Duplicate ShiftType detected: '{normalizedName}'");
+                throw new InvalidOperationException($"ShiftType '{normalizedName}' already exists.");
+            }
+
+            var entity = new ShiftType
+            {
+                ShiftTypeName = normalizedName,
+                IsActive = true,
+                CreatedBy = userId,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
+
+            await _masterRepository.AddAsync(entity, ct);
+
+            var auditId = await _auditRepository.AddAsync(
+                nameof(ShiftType),
+                entity.ShiftTypeId.ToString(),
+                oldValue: null,
+                newValue: entity,
+                reasonText: "ShiftType Created",
+                userId,
+                ct
+            );
+
+            entity.ReasonId = auditId;
+            await _masterRepository.UpdateAsync(entity, ct);
+
+            scope.Complete();
+
+            AppLogger.Info($"[Service] ShiftType '{normalizedName}' created successfully with Id {entity.ShiftTypeId}, AuditId={auditId}");
         }
-
-        var entity = new ShiftType
-        {
-            ShiftTypeName = normalizedName,
-            IsActive = true,
-            CreatedBy = userId,
-            CreatedAt = DateTime.UtcNow
-        };
-
-        using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
-
-        await _masterRepository.AddAsync(entity, ct);
-
-        var auditId = await _auditRepository.AddAsync(
-            nameof(ShiftType),
-            entity.ShiftTypeId.ToString(),
-            oldValue: null,
-            newValue: entity,
-            reasonText: "ShiftType Created",
-            userId,
-            ct
-        );
-
-        entity.ReasonId = auditId;
-        await _masterRepository.UpdateAsync(entity, ct);
-
-        scope.Complete();
-
-        AppLogger.Info($"[Service] ShiftType '{normalizedName}' created successfully with Id {entity.ShiftTypeId}, AuditId={auditId}");
-    }
 
 
     public async Task<bool> UpdateShiftTypeAsync(int id, string shiftTypeName, int userId, CancellationToken ct = default)
@@ -3489,7 +3572,7 @@ namespace HRMS_Application.Services.Masters
         // Normalize name: trim and collapse multiple spaces
         var normalizedName = Regex.Replace(shiftTypeName?.Trim() ?? string.Empty, @"\s+", " ");
         AppLogger.Debug($"[Service] Updating ShiftType {id} with name '{normalizedName}'");
-            if (!Regex.IsMatch(shiftTypeName, @"^[A-Za-z\s]+$"))
+            if (string.IsNullOrWhiteSpace(shiftTypeName) || !Regex.IsMatch(shiftTypeName, @"^[A-Za-z\s]+$"))
                 throw new ValidationException("ShiftType name can only contain letters and spaces. Numbers or special characters are not allowed.");
             if (string.IsNullOrWhiteSpace(normalizedName))
             throw new ArgumentException("ShiftTypeName cannot be null or empty", nameof(shiftTypeName));

@@ -8,6 +8,7 @@ using System.Globalization;
 
 namespace HRMS_Application.Services.LeaveManagement
 {
+    /// <inheritdoc />
     public class LeaveEmailService : ILeaveEmailService
     {
         private readonly IEmailSender _emailSender;
@@ -48,7 +49,7 @@ namespace HRMS_Application.Services.LeaveManagement
             if (leaveTypeDetails == null) return false;
 
             var subject = $"Leave Application {LeaveStatusConstants.ToDisplayText(leaveTransactionDto.LeaveStatus)}";
-            var toEmail = empData.OfficialEmail;
+            var toEmail = employeeDetails.Email;
             var toEmployeeName = $"{empData.Name}";
             var leaveType = leaveTypeDetails.LeaveTypeName;
 
@@ -62,7 +63,9 @@ namespace HRMS_Application.Services.LeaveManagement
             // Build Email body
             var bodyHtml = EmailTemplates.BuildLeaveApprovedEmail(toEmployeeName, leaveType, leaveDates);
 
-            // Send email notification
+            if (string.IsNullOrWhiteSpace(toEmail))
+                return false;
+
             try
             {
                 await _emailSender.SendEmailAsync(toEmail, subject, bodyHtml);
@@ -102,7 +105,7 @@ namespace HRMS_Application.Services.LeaveManagement
             if (leaveTypeDetails == null) return false;
 
             var subject = "Leave Approval Request";
-            var toEmail = managerData.OfficialEmail;
+            var toEmail = managerDetails.Email;
             var managerName = $"{managerData.Name}";
             var employeeName = $"{empData.Name}";
             var leaveType = leaveTypeDetails.LeaveTypeName;
@@ -124,6 +127,9 @@ namespace HRMS_Application.Services.LeaveManagement
             var bodyHtml = EmailTemplates.BuildLeaveApprovalRequestEmail(managerName, employeeName, leaveType, leaveDates, approvalUrl);
 
             // Send email notification
+            if (string.IsNullOrWhiteSpace(toEmail))
+                return false;
+
             try
             {
                 await _emailSender.SendEmailAsync(toEmail, subject, bodyHtml);

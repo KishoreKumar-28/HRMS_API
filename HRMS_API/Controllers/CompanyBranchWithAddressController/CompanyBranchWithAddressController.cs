@@ -10,6 +10,9 @@ using Microsoft.Extensions.Options;
 
 namespace HRMS_API.Controllers.CompanyBranchController
 {
+    /// <summary>
+    /// Controller for managing company branches with their addresses.
+    /// </summary>
     [Route("api/companybranchwithaddress")]
     [Authorize]
     [ApiController]
@@ -19,6 +22,12 @@ namespace HRMS_API.Controllers.CompanyBranchController
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _options;
 
+        /// <summary>
+        /// Initializes a new instance of the <see cref="CompanyBranchWithAddressController"/> class.
+        /// </summary>
+        /// <param name="service">Service for branch and address operations.</param>
+        /// <param name="user">Accessor for current user information.</param>
+        /// <param name="options">Permission settings options.</param>
         public CompanyBranchWithAddressController(ICompanyBranchWithAddressService service, CurrentUserAccessor user, IOptions<PermissionSettings> options)
         {
             _service = service;
@@ -27,6 +36,16 @@ namespace HRMS_API.Controllers.CompanyBranchController
         }
 
         #region GET BRANCHES (WITH ADDRESS)
+        /// <summary>
+        /// Gets a paged list of company branches with their addresses.
+        /// </summary>
+        /// <param name="companyId">Optional company ID to filter branches.</param>
+        /// <param name="branchId">Optional branch ID to filter branches.</param>
+        /// <param name="searchTerm">Optional search term for branch name or address.</param>
+        /// <param name="pageNo">Page number for pagination.</param>
+        /// <param name="pageSize">Page size for pagination.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <returns>Paged result of branches with addresses.</returns>
         [HttpGet]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -53,6 +72,12 @@ namespace HRMS_API.Controllers.CompanyBranchController
         #endregion
 
         #region ADD BRANCH (MANDATORY ADDRESS)
+        /// <summary>
+        /// Adds a new company branch with its address.
+        /// </summary>
+        /// <param name="dto">Branch and address data transfer object.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <returns>Status of the creation operation.</returns>
         [HttpPost]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -89,6 +114,12 @@ namespace HRMS_API.Controllers.CompanyBranchController
         #endregion
 
         #region UPDATE BRANCH (AND ADDRESS)
+        /// <summary>
+        /// Updates an existing company branch and its address.
+        /// </summary>
+        /// <param name="dto">Branch and address data transfer object.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <returns>Status of the update operation.</returns>
         [HttpPut]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -123,6 +154,12 @@ namespace HRMS_API.Controllers.CompanyBranchController
         #endregion
 
         #region DELETE (SOFT DELETE)
+        /// <summary>
+        /// Soft deletes a company branch.
+        /// </summary>
+        /// <param name="branchId">Branch ID to delete.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <returns>Status of the delete operation.</returns>
         [HttpDelete]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]

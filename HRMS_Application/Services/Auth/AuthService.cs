@@ -92,7 +92,7 @@ namespace HRMS_Application.Services.Auth
                 user.UserId,
                 ct);
 
-            return new AuthResponse(access, accessExp, refresh, refreshExp);
+            return new AuthResponse(access, accessExp, refresh, refreshExp, user.FirstLogin ?? false);
         }
 
         public async Task<AuthResponse> RefreshAsync(string? rawRefreshToken, IPAddress? ip, string? userAgent, CancellationToken ct = default)
@@ -152,7 +152,7 @@ namespace HRMS_Application.Services.Auth
                 user.UserId,
                 ct);
 
-            return new AuthResponse(newAccess, newAccessExp, newRefresh, newRefreshExp);
+            return new AuthResponse(newAccess, newAccessExp, newRefresh, newRefreshExp, user.FirstLogin ?? false);
         }
 
         public async Task LogoutAsync(string? rawRefreshToken, CancellationToken ct = default)
@@ -249,7 +249,7 @@ namespace HRMS_Application.Services.Auth
             if (roleName?.Equals("SuperAdmin", StringComparison.OrdinalIgnoreCase) == true)
                 return new[] { "ALL" };
 
-            return await _repo.GetPermissionsByRoleIdAsync((short)user.RoleId, ct);
+            return await _repo.GetPermissionsByRoleIdAsync((short)(user.RoleId ?? 0), ct);
         }
 
     }

@@ -22,13 +22,14 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
 
         public async Task<(IEnumerable<Hrallocation> Allocations, int TotalCount)> GetAllocationListAsync(
      Guid companyId,
-     short? branchId = null,          // new branch filter
+     short? branchId = null,
      int? allocationId = null,
      int? mrfId = null,
      int? allocatedTo = null,
      bool? isActive = null,
      int pageNo = 1,
      int pageSize = 10,
+     string? searchText = null, 
      CancellationToken ct = default)
         {
             var query = _dbContext.Hrallocations
@@ -42,10 +43,27 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
             if (branchId.HasValue)
                 query = query.Where(h => h.BranchId == branchId.Value);
 
-            if (allocationId.HasValue) query = query.Where(h => h.AllocationId == allocationId.Value);
-            if (mrfId.HasValue) query = query.Where(h => h.Mrfid == mrfId.Value);
-            if (allocatedTo.HasValue) query = query.Where(h => h.AllocatedTo == allocatedTo.Value);
-            if (isActive.HasValue) query = query.Where(h => h.IsActive == isActive.Value);
+            if (allocationId.HasValue)
+                query = query.Where(h => h.AllocationId == allocationId.Value);
+
+            if (mrfId.HasValue)
+                query = query.Where(h => h.Mrfid == mrfId.Value);
+
+            if (allocatedTo.HasValue)
+                query = query.Where(h => h.AllocatedTo == allocatedTo.Value);
+
+            if (isActive.HasValue)
+                query = query.Where(h => h.IsActive == isActive.Value);
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                var text = searchText.Trim().ToLower();
+                query = query.Where(h =>
+                    (h.Mrf.Mrfnumber.ToLower().Contains(text)) ||
+                    (h.AllocatedToNavigation.UserName.ToLower().Contains(text)) ||
+                    (h.Mrf.PositionName.ToLower().Contains(text))
+                );
+            }
 
             var totalCount = await query.CountAsync(ct);
 
@@ -58,6 +76,12 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
             return (allocations, totalCount);
         }
 
+
+        public async Task<bool> IsMrfAlreadyAssignedAsync(int mrfId, CancellationToken ct = default)
+        {
+            return await _dbContext.Hrallocations
+                .AnyAsync(a => a.Mrfid == mrfId && a.IsAssigned == true && a.IsActive == true, ct);
+        }
 
 
 
@@ -84,16 +108,28 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
             await _dbContext.SaveChangesAsync(ct);
         }
         public async Task<(IEnumerable<Hrallocation>, int)> GetAllocationsForUserAsync(
-    int loggedUserId, int pageNo, int pageSize, string? searchText = null, CancellationToken ct = default)
+     int loggedUserId,
+     int? allocationId,
+     int pageNo,
+     int pageSize,
+     string? searchText = null,
+     CancellationToken ct = default)
         {
             var query = _dbContext.Hrallocations
                 .Include(a => a.Mrf)
                     .ThenInclude(m => m.RequestedByNavigation)
                 .Include(a => a.Mrf.CreatedByNavigation)
                 .Include(a => a.Mrf.EditedByNavigation)
-                .Where(a => a.AllocatedTo == loggedUserId && a.IsActive == true)
+                .Where(a => a.AllocatedTo == loggedUserId && a.IsActive)
                 .AsQueryable();
 
+            // 🔹 Filter by allocationId if provided
+            if (allocationId.HasValue && allocationId > 0)
+            {
+                query = query.Where(a => a.AllocationId == allocationId.Value);
+            }
+
+            // 🔹 Search filter
             if (!string.IsNullOrWhiteSpace(searchText))
             {
                 searchText = searchText.ToLower();
@@ -117,6 +153,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
 
             return (items, totalCount);
         }
+
 
 
     }

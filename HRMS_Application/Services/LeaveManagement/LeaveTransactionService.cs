@@ -6,9 +6,11 @@ using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
 using Microsoft.EntityFrameworkCore;
+using System.Linq;
 
 namespace HRMS_Application.Services.LeaveManagement
 {
+    /// <inheritdoc />
     public class LeaveTransactionService : ILeaveTransactionService
     {
         private readonly ILeaveTransactionRepository _repository;
@@ -21,10 +23,10 @@ namespace HRMS_Application.Services.LeaveManagement
             _context = context;
             _userManagementService = userManagementService;
         }
+
         public async Task<LeaveTransactionDto> CreateLeaveTransactionAsync(LeaveTransactionDto leaveTransactionDto)
         {
             var createdEntity = await _repository.CreateLeaveTransactionAsync(leaveTransactionDto);
-
             return createdEntity;
         }
 
@@ -37,8 +39,16 @@ namespace HRMS_Application.Services.LeaveManagement
         {
             var query = await _repository.QueryLeaveTransactions();
 
+            if(leaveHistoryQuery.CompanyId.HasValue)
+            {
+                // Get empIds for the company
+                var empList = await _userManagementService.GetUserListAsync(leaveHistoryQuery.CompanyId.Value);
+
+                query = query.Where(t => empList.Select(e => e.UserId).Contains(t.EmpId));
+            }
+
             // Filter by employee
-            if (leaveHistoryQuery.EmpId.HasValue && leaveHistoryQuery.EmpId > 0)
+            if (leaveHistoryQuery.EmpId.HasValue && leaveHistoryQuery.EmpId.Value > 0)
                 query = query.Where(t => t.EmpId == leaveHistoryQuery.EmpId.Value);
 
             // Filter by reporting manager
@@ -75,9 +85,9 @@ namespace HRMS_Application.Services.LeaveManagement
             {
                 var searchTerm = leaveHistoryQuery.SearchTerm.Trim();
                 query = query.Where(t =>
-                    (t.EmployeeName != null && t.EmployeeName.Contains(searchTerm, StringComparison.CurrentCultureIgnoreCase)) ||
-                    (t.LeaveReason != null && t.LeaveReason.Contains(searchTerm, StringComparison.CurrentCultureIgnoreCase)) ||
-                    (t.LeaveDetail != null && t.LeaveDetail.Contains(searchTerm, StringComparison.CurrentCultureIgnoreCase))
+                    (!string.IsNullOrEmpty(t.EmployeeName) && t.EmployeeName.Contains(searchTerm, StringComparison.CurrentCultureIgnoreCase)) ||
+                    (!string.IsNullOrEmpty(t.LeaveReason) && t.LeaveReason.Contains(searchTerm, StringComparison.CurrentCultureIgnoreCase)) ||
+                    (!string.IsNullOrEmpty(t.LeaveDetail) && t.LeaveDetail.Contains(searchTerm, StringComparison.CurrentCultureIgnoreCase))
                 );
             }
 
@@ -87,7 +97,7 @@ namespace HRMS_Application.Services.LeaveManagement
             if (leaveHistoryQuery.PageSize > 0)
             {
                 query = query
-                    .Skip(((leaveHistoryQuery.PageNumber) - 1) * leaveHistoryQuery.PageSize)
+                    .Skip((leaveHistoryQuery.PageNumber - 1) * leaveHistoryQuery.PageSize)
                     .Take(leaveHistoryQuery.PageSize);
             }
 
@@ -110,17 +120,13 @@ namespace HRMS_Application.Services.LeaveManagement
         public async Task<LeaveTransactionDto> UpdateLeaveTransactionAsync(LeaveTransactionDto leaveTransactionDto)
         {
             var updatedEntity = await _repository.UpdateLeaveTransactionAsync(leaveTransactionDto);
-
             return updatedEntity;
         }
 
         public async Task<IEnumerable<LeaveTransactionDto>> GetLeaveTransactionsByEmployeeIdAsync(long empId)
         {
-            // order by CreatedAt descending in repository method
             var leaveTransactions = await _repository.GetLeaveTransactionsByEmployeeIdAsync(empId);
-            leaveTransactions = leaveTransactions.OrderByDescending(x => x.CreatedAt);
-            
-            return leaveTransactions;
+            return leaveTransactions.OrderByDescending(x => x.CreatedAt);
         }
     }
 }

@@ -198,22 +198,22 @@ namespace HRMS_Infrastructure.Repository.Masters
         }
 
         public async Task<IEnumerable<City>> GetCitiesAsync(
-     short? stateId,
-     string? name,
-     string? sortOrder = null, // optional
-     CancellationToken ct = default)
+         short? stateId,
+         string? name,
+         string? sortOrder = null, // optional
+         CancellationToken ct = default)
         {
             var query = _context.Cities
-                                .Include(c => c.State)
-                                .ThenInclude(s => s.Country)
-                                .Where(c => c.IsActive)
-                                .AsQueryable();
+                .Include(c => c.State!)
+                    .ThenInclude(s => s.Country!)
+                .Where(c => c.IsActive)
+                .AsQueryable();
 
             if (stateId.HasValue)
                 query = query.Where(c => c.StateId == stateId.Value);
 
             if (!string.IsNullOrWhiteSpace(name))
-                query = query.Where(c => c.CityName.Contains(name));
+                query = query.Where(c => c.CityName != null && c.CityName.Contains(name));
 
             // Default to "asc" if null or invalid
             bool descending = string.Equals(sortOrder, "desc", StringComparison.OrdinalIgnoreCase);
@@ -221,13 +221,8 @@ namespace HRMS_Infrastructure.Repository.Masters
                 ? query.OrderByDescending(c => c.CityName)
                 : query.OrderBy(c => c.CityName);
 
-            return await query.ToListAsync(ct);
+            return await query.ToListAsync(ct);  
         }
-
-
-
-
-
         public async Task<City?> GetCityByIdAsync(short id, CancellationToken ct = default)
         {
             return await _context.Cities.FindAsync(new object[] { id }, ct);
@@ -495,11 +490,11 @@ namespace HRMS_Infrastructure.Repository.Masters
             return shift;
         }
         public async Task<IEnumerable<Shift>> GetShiftsAsync(
-      int? shiftId,
-      string? Name,
-      Guid companyId,
-      string? sortOrder = "asc", // nullable, default ascending
-      CancellationToken ct = default)
+     int? shiftId,
+     string? Name,
+     Guid companyId,
+     string? sortOrder = "asc",
+     CancellationToken ct = default)
         {
             var query = _context.Shifts
                 .Include(s => s.ShiftType)
@@ -510,6 +505,9 @@ namespace HRMS_Infrastructure.Repository.Masters
             // Filter by company
             query = query.Where(s => s.CompanyId == companyId);
 
+            // **Filter only active records**
+            query = query.Where(s => s.IsActive==true); // Only IsActive = true
+
             if (shiftId.HasValue)
                 query = query.Where(s => s.ShiftId == shiftId.Value);
 
@@ -519,7 +517,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             // Apply sorting
             query = sortOrder?.ToLower() == "desc"
                 ? query.OrderByDescending(s => s.ShiftName)
-                : query.OrderBy(s => s.ShiftName); // default ascending
+                : query.OrderBy(s => s.ShiftName);
 
             return await query.ToListAsync(ct);
         }
@@ -856,7 +854,10 @@ namespace HRMS_Infrastructure.Repository.Masters
         }
         public async Task<ApproveCheckList> GetApproveCheckListByAction(string action, CancellationToken cancellationToken)
         {
-            return await _context.ApproveCheckLists.FirstOrDefaultAsync(s => s.CheckListName == action, cancellationToken);
+            var result = await _context.ApproveCheckLists.FirstOrDefaultAsync(s => s.CheckListName == action, cancellationToken);
+            if (result == null)
+                throw new InvalidOperationException($"ApproveCheckList with action '{action}' not found.");
+            return result;
         }
     }
 

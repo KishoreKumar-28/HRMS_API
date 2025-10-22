@@ -64,7 +64,7 @@ namespace HRMS_UnitTests.API.Attendance
             _svc = new AttendanceRegularizationService(repo, audit, permissions);
         }
 
-        private async Task LogResult(string testName, bool passed, object inputData, int httpStatusCode, string? errorMessage = null)
+        private Task LogResult(string testName, bool passed, object inputData, int httpStatusCode, string? errorMessage = null)
         {
             Directory.CreateDirectory(LogDirectory);
 
@@ -87,6 +87,8 @@ namespace HRMS_UnitTests.API.Attendance
             {
                 File.AppendAllTextAsync(LogFile, logEntry.ToString());
             }
+
+            return Task.CompletedTask;
         }
 
         // ---------------- APPLY ----------------
@@ -114,6 +116,12 @@ namespace HRMS_UnitTests.API.Attendance
         public async Task GetByIdAsync_ShouldPass()
         {
             var existing = _dbContext.AttendanceRegularizations.FirstOrDefault();
+
+            if (existing == null)
+            {
+                throw new InvalidOperationException("No AttendanceRegularizations found in the database.");
+            }
+
             var result = await _svc.GetByIdAsync(existing.RegularizationId, existing.UserId,
                 canViewAll: true, canViewTeam: false, canViewOwn: false, default);
 

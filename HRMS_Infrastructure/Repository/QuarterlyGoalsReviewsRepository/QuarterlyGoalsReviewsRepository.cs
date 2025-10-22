@@ -209,20 +209,17 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
                 .FirstOrDefaultAsync(s => s.StatusAction == action && s.IsActive == true, ct);
         }
 
-        public async Task<GoalKra?> GetGoalKraByIdAsync(int kraId, CancellationToken ct = default)
+        public async Task<GoalKra?> GetGoalKraByIdAsync(int kraId, int userId, CancellationToken ct = default)
         {
             return await _context.GoalKras
-                .FirstOrDefaultAsync(k => k.Kraid == kraId && k.IsActive == true, ct);
+                .FirstOrDefaultAsync(k => k.Kraid == kraId && k.UserId == userId && k.IsActive == true, ct);
         }
 
         public async Task<User?> GetUserWithManagerAsync(int userId, CancellationToken ct = default)
         {
             return await _context.Users
-                .Select(u => new User
-                {
-                    UserId = u.UserId,
-                    ReportingTo = u.ReportingTo 
-                })
+                .Include(u => u.ReportingToNavigation)
+                .Include(u => u.Designation)          
                 .FirstOrDefaultAsync(u => u.UserId == userId, ct);
         }
 
@@ -239,7 +236,7 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
                            IEnumerable<GoalKra> Kras,
                            string CompanyName,
                            Guid CompanyId)>
-        GetManagerGoalAndKrasAsync(int managerId, int goalId, int? kraId, string? search, int pageNumber, int pageSize, CancellationToken ct = default)
+        GetManagerGoalAndKrasAsync(int managerId, int goalId, int? userId, string? search, int pageNumber, int pageSize, CancellationToken ct = default)
         {
             var manager = await _context.Users
                 .Include(u => u.Company)
@@ -277,25 +274,11 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
 
             // If kraId is passed, find its owner first
             List<User> employees;
-            if (kraId.HasValue && kraId.Value > 0)
+            if (userId.HasValue && userId.Value > 0)
             {
-                var kraOwnerId = await _context.GoalKras
-                    .Where(k => k.Kraid == kraId && k.GoalId == goalId && k.IsActive == true)
-                    .Select(k => k.UserId)
-                    .FirstOrDefaultAsync(ct);
-
-                if (kraOwnerId > 0)
-                {
-                    employees = await _context.Users
-                        .Include(u => u.Department)
-                        .Include(u => u.Designation)
-                        .Where(u => u.UserId == kraOwnerId)
-                        .ToListAsync(ct);
-                }
-                else
-                {
-                    employees = new List<User>();
-                }
+                employees = await employeesQuery
+                    .Where(u => u.UserId == userId.Value && u.IsActive == true)
+                    .ToListAsync(ct);               
             }
             else
             {
@@ -309,25 +292,57 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
             var employeeIds = employees.Select(e => e.UserId).ToList();
 
             // Fetch KRAs
-            var krasQuery = _context.GoalKras
+            var kras = await _context.GoalKras
                 .AsNoTracking()
                 .Include(k => k.User)
                 .Include(k => k.Status)
                 .Include(k => k.CreatedByNavigation)
                 .Include(k => k.EditedByNavigation)
-                .Where(k => k.GoalId == goalId && k.IsActive == true);
-
-            if (kraId.HasValue && kraId.Value > 0)
-                krasQuery = krasQuery.Where(k => k.Kraid == kraId.Value);
-            else
-                krasQuery = krasQuery.Where(k => employeeIds.Contains(k.UserId));
-
-            var kras = await krasQuery.ToListAsync(ct);
+                .Where(k => k.GoalId == goalId && k.IsActive == true && employeeIds.Contains(k.UserId))
+                .ToListAsync(ct);
 
             return (goals, employees, kras, companyName, companyId);
         }
 
+        public async Task<List<GoalKra>> GetGoalKrasByGoalAndUserAsync(int goalId, int userId, CancellationToken ct = default)
+        {
+            return await _context.GoalKras
+                .AsNoTracking()
+                .Where(k => k.GoalId == goalId && k.UserId == userId && k.IsActive == true)
+                .ToListAsync(ct);
+        }
 
+        public async Task<decimal> GetTotalKraWeightageAsync(int goalId, CancellationToken ct = default)
+        {
+            return await _context.GoalKras
+                .Where(k => k.GoalId == goalId && k.IsActive == true)
+                .SumAsync(k => (decimal?)k.WeightagePercent ?? 0, ct);
+        }
+
+        public async Task<(QuarterlyGoal? Goal, List<GoalKra> Kras, string CompanyName)>
+GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = default)
+        {
+            var goal = await _context.QuarterlyGoals
+                .Include(g => g.QidNavigation)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(g => g.GoalId == goalId && g.IsActive == true, ct);
+
+            if (goal == null)
+                return (null, new List<GoalKra>(), string.Empty);
+
+            var kras = await _context.GoalKras
+                .AsNoTracking()
+                .Include(k => k.Status)
+                .Include(k => k.CreatedByNavigation)
+                .Include(k => k.EditedByNavigation)
+                .Where(k => k.GoalId == goalId && k.UserId == userId && k.IsActive == true)
+                .ToListAsync(ct);
+
+            // Get company name for reference
+            string companyName = goal.QidNavigation?.Company?.Name ?? string.Empty;
+
+            return (goal, kras, companyName);
+        }
 
 
         #region master which is list all the quarters q1 to q4 master's of that cycle of that year
@@ -445,6 +460,88 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
             return (goals, reviews, quarters, companyName, companyId, fiscalStart, fiscalEnd);
         }
 
+
+        #endregion
+
+
+
+        #region Master for list Rating Definition
+        public async Task AddRatingDefinitionAsync(RatingDefinition entity, CancellationToken ct = default)
+        {
+            _context.RatingDefinitions.Add(entity);
+            await _context.SaveChangesAsync(ct);
+        }
+
+        public async Task<List<RatingDefinition>> GetAllRatingDefinitionsAsync(CancellationToken ct = default)
+        {            
+                return await _context.RatingDefinitions
+                    .AsNoTracking()
+                    .Where(r => r.IsActive == true)
+                    .ToListAsync(ct);
+        }
+
+        public async Task<RatingDefinition?> GetRatingDefinitionByIdAsync(short ratingId, CancellationToken ct = default)
+        {
+            return await _context.RatingDefinitions
+                .AsNoTracking()
+                .FirstOrDefaultAsync(r => r.RatingId == ratingId && r.IsActive == true, ct);
+        }
+
+        #endregion
+
+
+
+        #region Goal Kra review methods 
+        public async Task AddKraReviewAsync(GoalKrareview entity, CancellationToken ct = default)
+        {
+            _context.GoalKrareviews.Add(entity);
+            await _context.SaveChangesAsync(ct);
+        }
+
+        public async Task<bool> IsKraReviewExistsAsync(int kraId, int reviewerId, CancellationToken ct = default)
+        {
+            return await _context.GoalKrareviews.AsNoTracking()
+                .AnyAsync(r => r.Kraid == kraId && r.ReviewerId == reviewerId && r.IsActive == true, ct);
+        }
+
+        public async Task AddGoalKraReviewCommentAsync(GoalKrareviewComment entity, CancellationToken ct = default)
+        {
+            _context.GoalKrareviewComments.Add(entity);
+            await _context.SaveChangesAsync(ct);
+        }
+
+        public async Task<bool> IsAllKraReviewedAsync(int goalId, int userId, CancellationToken ct)
+        {
+            // Get all KRAs under the goal
+            var kraIds = await _context.GoalKras
+                .Where(k => k.GoalId == goalId && k.IsActive == true)
+                .Select(k => k.Kraid)
+                .ToListAsync(ct);
+
+            if (!kraIds.Any())
+                return false;
+
+            // Count KRAs reviewed by this user
+            var reviewedCount = await _context.GoalKrareviews
+                .CountAsync(r => kraIds.Contains(r.Kraid) && r.ReviewerId == userId && r.IsActive == true, ct);
+
+            // Check if all KRAs are reviewed
+            return reviewedCount == kraIds.Count;
+
+        }
+
+        public async Task AddGoalKraOverallCommentAsync(GoalKraoverallComment entity, CancellationToken ct)
+        {
+            await _context.GoalKraoverallComments.AddAsync(entity, ct);
+            await _context.SaveChangesAsync(ct);
+        }
+
+        public async Task<QuarterlyGoal?> GetGoalByIdAsync(int goalId, CancellationToken ct = default)
+        {
+            return await _context.QuarterlyGoals
+                .AsNoTracking()
+                .FirstOrDefaultAsync(g => g.GoalId == goalId && g.IsActive == true, ct);
+        }
 
         #endregion
 

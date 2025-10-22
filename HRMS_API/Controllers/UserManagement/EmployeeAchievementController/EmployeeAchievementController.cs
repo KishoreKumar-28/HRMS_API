@@ -19,6 +19,9 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeAchievementController
     [Authorize]
     [Route("api/[controller]")]
     [ApiController]
+    /// <summary>
+    /// Controller for managing employee achievements, including add, update, get, delete, and status update operations.
+    /// </summary>
     public class EmployeeAchievementController : ControllerBase
     {
         private readonly IEmployeeAchievementService _service;
@@ -27,7 +30,20 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeAchievementController
         private readonly IUserPermissionValidator _permissionValidator;
         private readonly IUserManagementService _userManagementService;
 
-        public EmployeeAchievementController(IEmployeeAchievementService service, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator userPermissionValidator, IUserManagementService userManagementService)
+        /// <summary>
+        /// Initializes a new instance of the <see cref="EmployeeAchievementController"/> class.
+        /// </summary>
+        /// <param name="service">Service for employee achievement operations.</param>
+        /// <param name="user">Accessor for current user information.</param>
+        /// <param name="options">Permission settings options.</param>
+        /// <param name="userPermissionValidator">Validator for user permissions.</param>
+        /// <param name="userManagementService">Service for user management operations.</param>
+        public EmployeeAchievementController(
+            IEmployeeAchievementService service,
+            CurrentUserAccessor user,
+            IOptions<PermissionSettings> options,
+            IUserPermissionValidator userPermissionValidator,
+            IUserManagementService userManagementService)
         {
             _service = service;
             _user = user;
