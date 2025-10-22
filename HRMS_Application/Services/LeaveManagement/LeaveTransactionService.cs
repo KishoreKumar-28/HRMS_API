@@ -139,15 +139,14 @@ namespace HRMS_Application.Services.LeaveManagement
 
         public Task<string> UploadLeaveDocumentAsync(IFormFile leaveDocument, long empId)
         {
+            // Convert IFormFile to Base64 string
             using var memoryStream = new MemoryStream();
             leaveDocument.CopyTo(memoryStream);
             var fileBytes = memoryStream.ToArray();
             var base64String = Convert.ToBase64String(fileBytes);
             var leaveDocumentBase64 = $"data:{leaveDocument.ContentType};base64,{base64String}";
 
-
-            // Use the file upload service to upload the document
-            return _fileUploadService.UploadBase64File(leaveDocumentBase64, $"{_leaveDocumentBasePath}/leave_documents","");
+            return _fileUploadService.UploadBase64File(leaveDocumentBase64, $"{_leaveDocumentBasePath}",$"{_leaveDocumentContainerName}");
         }
     }
 }

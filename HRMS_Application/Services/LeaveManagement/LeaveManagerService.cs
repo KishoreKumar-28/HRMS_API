@@ -245,7 +245,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true,
                 IsMedicalLeave = applyLeaveRequest.IsMedicalLeave,
-                LeaveDocument = applyLeaveRequest.LeaveDocument
+                LeaveDocument = leaveDocumentUrl
             };
 
             await _leaveTransactionService.CreateLeaveTransactionAsync(leaveTransaction);
