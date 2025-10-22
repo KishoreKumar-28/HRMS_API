@@ -201,6 +201,10 @@ public partial class User
 
     public virtual ICollection<DocumentType> DocumentTypeEditedByNavigations { get; set; } = new List<DocumentType>();
 
+    public virtual ICollection<DocumentTypeMaster> DocumentTypeMasterCreatedByNavigations { get; set; } = new List<DocumentTypeMaster>();
+
+    public virtual ICollection<DocumentTypeMaster> DocumentTypeMasterEditedByNavigations { get; set; } = new List<DocumentTypeMaster>();
+
     public virtual ICollection<DrivingDatum> DrivingDatumCreatedByNavigations { get; set; } = new List<DrivingDatum>();
 
     public virtual ICollection<DrivingDatum> DrivingDatumEditedByNavigations { get; set; } = new List<DrivingDatum>();
@@ -236,10 +240,6 @@ public partial class User
     public virtual ICollection<EmployeeOtherCourse> EmployeeOtherCourseEditedByNavigations { get; set; } = new List<EmployeeOtherCourse>();
 
     public virtual ICollection<EmployeeOtherCourse> EmployeeOtherCourseUsers { get; set; } = new List<EmployeeOtherCourse>();
-
-    public virtual ICollection<EmployeePreOfferDocument> EmployeePreOfferDocumentCreatedByNavigations { get; set; } = new List<EmployeePreOfferDocument>();
-
-    public virtual ICollection<EmployeePreOfferDocument> EmployeePreOfferDocumentEditedByNavigations { get; set; } = new List<EmployeePreOfferDocument>();
 
     public virtual ICollection<EmployeePrefixMaster> EmployeePrefixMasterCreatedByNavigations { get; set; } = new List<EmployeePrefixMaster>();
 
@@ -278,6 +278,12 @@ public partial class User
     public virtual ICollection<GoalKra> GoalKraEditedByNavigations { get; set; } = new List<GoalKra>();
 
     public virtual ICollection<GoalKra> GoalKraUsers { get; set; } = new List<GoalKra>();
+
+    public virtual ICollection<GoalKraoverallComment> GoalKraoverallComments { get; set; } = new List<GoalKraoverallComment>();
+
+    public virtual ICollection<GoalKrareviewComment> GoalKrareviewComments { get; set; } = new List<GoalKrareviewComment>();
+
+    public virtual ICollection<GoalKrareview> GoalKrareviews { get; set; } = new List<GoalKrareview>();
 
     public virtual ICollection<Holiday> HolidayCreatedByNavigations { get; set; } = new List<Holiday>();
 
@@ -407,6 +413,20 @@ public partial class User
 
     public virtual ICollection<PersonalDatum> PersonalDatumUsers { get; set; } = new List<PersonalDatum>();
 
+    public virtual ICollection<PreofferApproval> PreofferApprovalCreatedByNavigations { get; set; } = new List<PreofferApproval>();
+
+    public virtual ICollection<PreofferApproval> PreofferApprovalEditedByNavigations { get; set; } = new List<PreofferApproval>();
+
+    public virtual ICollection<PreofferCompanyDocument> PreofferCompanyDocumentCreatedByNavigations { get; set; } = new List<PreofferCompanyDocument>();
+
+    public virtual ICollection<PreofferCompanyDocument> PreofferCompanyDocumentEditedByNavigations { get; set; } = new List<PreofferCompanyDocument>();
+
+    public virtual ICollection<PreofferEmployeeDocument> PreofferEmployeeDocumentCreatedByNavigations { get; set; } = new List<PreofferEmployeeDocument>();
+
+    public virtual ICollection<PreofferEmployeeDocument> PreofferEmployeeDocumentEditedByNavigations { get; set; } = new List<PreofferEmployeeDocument>();
+
+    public virtual ICollection<PreofferEmployeeDocument> PreofferEmployeeDocumentUsers { get; set; } = new List<PreofferEmployeeDocument>();
+
     public virtual ICollection<PreviousEmployment> PreviousEmploymentCreatedByNavigations { get; set; } = new List<PreviousEmployment>();
 
     public virtual ICollection<PreviousEmployment> PreviousEmploymentEditedByNavigations { get; set; } = new List<PreviousEmployment>();
@@ -500,4 +520,6 @@ public partial class User
     public virtual ICollection<Team> TeamCreatedByNavigations { get; set; } = new List<Team>();
 
     public virtual ICollection<Team> TeamEditedByNavigations { get; set; } = new List<Team>();
+
+    public virtual ICollection<WorkforceSignOffComment> WorkforceSignOffComments { get; set; } = new List<WorkforceSignOffComment>();
 }

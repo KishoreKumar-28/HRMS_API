@@ -1,6 +1,7 @@
 ﻿using HRMS_Application.Interfaces.QuarterlyGoalsReviews;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.QuarterlyGoalsReview;
+using HRMS_Domain.Models.DTOs.QuarterMaster;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.Pagination;
@@ -35,9 +36,9 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
         public async Task CreateGoalAndReviewAsync(QuarterlyGoalReviewDto dto, CancellationToken ct = default)
         {
             Guard.NotNull(dto, nameof(dto));
-            
+
             var existingGoal = await _repo.GetGoalByQuarterAndYearAsync(dto.Qid, dto.YearRange, ct);
-            
+
             if (existingGoal != null)
             {
                 existingGoal.EditedBy = dto.CreatedBy;
@@ -45,7 +46,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 existingGoal.IsActive = true;
                 await _repo.UpdateGoal(existingGoal, ct);
             }
-            
+
             else
             {
                 var goal = new QuarterlyGoal
@@ -57,21 +58,21 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     CreatedBy = dto.CreatedBy,
                     CreatedAt = DateTime.UtcNow
                 };
-                
+
                 await _repo.AddGoal(goal, ct);
             }
-            
+
             var existingReview = await _repo.GetReviewByQuarterAndYearAsync(dto.Qid, dto.YearRange, ct);
-            
+
             if (existingReview != null)
             {
                 existingReview.EditedBy = dto.CreatedBy;
                 existingReview.EditedAt = DateTime.UtcNow;
                 existingReview.IsActive = true;
-                
+
                 await _repo.UpdateReviews(existingReview, ct);
             }
-            
+
             else
             {
                 var review = new QuarterlyReview
@@ -84,7 +85,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     CreatedAt = DateTime.UtcNow
                 };
                 await _repo.AddReviews(review, ct);
-            }                                  
+            }
         }
 
 
@@ -520,13 +521,13 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
             string goalTitle = sampleKra.Goal?.GoalTitle ?? $"Goal {goalId}";
             string subject = $"Your KRAs for {goalTitle} have been {decisionText} by your Manager";
-            
+
             string body = EmailTemplates.BuildKraDecisionEmail(
                 employeeName: employee.UserName,
                 managerName: manager.UserName,
                 goalTitle: goalTitle,
                 decision: decisionText,
-                remarks: sampleKra.Remarks ?? string.Empty           
+                remarks: sampleKra.Remarks ?? string.Empty
             );
 
             await _emailSender.SendEmailAsync(employee.Email, subject, body, ct);
@@ -697,6 +698,127 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
         }
 
 
+        #region  Master for list Rating Definition
+
+        public async Task CreateRatingDefinitionAsync(RatingDefinitionCreateDto dto, int userId, CancellationToken ct = default)
+        {
+            if (dto == null) throw new ArgumentNullException(nameof(dto));
+
+            var entity = new RatingDefinition
+            {
+                RatingName = dto.RatingName,
+                Score = dto.Score,
+                Description = dto.Description,
+                CreatedBy = userId,
+                CreatedAt = DateTime.UtcNow,
+                IsActive = true
+            };
+
+            await _repo.AddRatingDefinitionAsync(entity, ct);
+        }
+
+        public async Task<IEnumerable<RatingDefinitionGetDto>> GetRatingDefinitionsAsync(short? id = null, CancellationToken ct = default)
+        {
+            if (id.HasValue)
+            {
+                var rating = await _repo.GetRatingDefinitionByIdAsync(id.Value, ct);
+                if (rating == null)
+                    return Enumerable.Empty<RatingDefinitionGetDto>();
+
+                return new List<RatingDefinitionGetDto>
+                {
+                    new RatingDefinitionGetDto
+                    {
+                        RatingId = rating.RatingId,
+                        RatingName = rating.RatingName,
+                        Score = rating.Score,
+                        Description = rating.Description,
+                        IsActive = rating.IsActive,
+                        CreatedAt = rating.CreatedAt,
+                        EditedAt = rating.EditedAt
+                    }
+                };
+            }
+
+            var all = await _repo.GetAllRatingDefinitionsAsync(ct);
+            return all.Select(r => new RatingDefinitionGetDto
+            {
+                RatingId = r.RatingId,
+                RatingName = r.RatingName,
+                Score = r.Score,
+                Description = r.Description,
+                IsActive = r.IsActive,
+                CreatedAt = r.CreatedAt,
+                EditedAt = r.EditedAt
+            });
+        }
+
+        #endregion
+
+
+
+        #region Goal Kra review methods interface
+        public async Task CreateKraReviewAsync(GoalKraReviewCreateDto dto, int userId, CancellationToken ct = default)
+        {
+            Guard.NotNull(dto, nameof(dto));
+
+            // Validate if the KRA exists
+            var kra = await _repo.GetGoalKraByIdAsync(dto.KraId, userId, ct);
+            if (kra == null)
+                throw new KeyNotFoundException($"KRA with Id {dto.KraId} not found.");
+
+            // Check if the review already exists for this KRA and user
+            bool reviewExists = await _repo.IsKraReviewExistsAsync(dto.KraId, userId, ct);
+            if (reviewExists)
+                throw new InvalidOperationException("You have already submitted a review for this KRA.");
+
+            // Fetch “Pending with Me” status
+            var pendingStatus = await _repo.GetStatusByActionAsync("Pending with Me", ct)
+                ?? throw new InvalidOperationException("Pending with Me status not configured.");
+
+            var review = new GoalKrareview
+            {
+                Kraid = dto.KraId,
+                ReviewerId = userId,
+                EvaluationType = "Workforce",
+                RatingId = dto.RatingId,
+                SummaryComment = dto.SummaryComment,
+                StatusId = pendingStatus.StatusId,
+                IsActive = true,
+                CreatedBy = userId,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            await _repo.AddKraReviewAsync(review, ct);
+
+            if (!string.IsNullOrWhiteSpace(dto.CommentText))
+            {
+                var comment = new GoalKrareviewComment
+                {
+                    ReviewId = review.ReviewId,
+                    CommentText = dto.CommentText,
+                    UserId = userId,
+                    IsActive = true,
+                    CreatedAt = DateTime.UtcNow,
+                    CreatedBy = userId
+                };
+
+                await _repo.AddGoalKraReviewCommentAsync(comment, ct);
+               
+            }
+
+            await _audit.AddAsync(
+                   TableConstants.GoalKrareview,
+                   review.ReviewId.ToString(),
+                   null,
+                   review,
+                   "Employee submitted KRA Review (Pending with Me)",
+                   userId,
+                   ct
+                   );
+        }
+
+        #endregion
 
     }
 }

@@ -17,6 +17,9 @@ using SendGrid.Helpers.Errors.Model;
 
 namespace HRMS_API.Controllers.CertificationCourseController
 {
+    /// <summary>
+    /// Controller for managing certification courses for users, including add, update, get, delete, and status patch operations.
+    /// </summary>
     [Authorize]
     [Route("api/certificationcourse")]
     [ApiController]
@@ -25,10 +28,26 @@ namespace HRMS_API.Controllers.CertificationCourseController
         private readonly ICertificationCourseService _service;
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _options; 
+        /// <summary>
+        /// Validator for user permissions.
+        /// </summary>
         private readonly IUserPermissionValidator _permissionValidator;
         private readonly IUserManagementService _userManagementService;
 
-        public CertificationCourseController(ICertificationCourseService service, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator userPermissionValidator, IUserManagementService userManagementService)
+        /// <summary>
+        /// Initializes a new instance of the <see cref="CertificationCourseController"/> class.
+        /// </summary>
+        /// <param name="service">Service for certification course operations.</param>
+        /// <param name="user">Accessor for current user information.</param>
+        /// <param name="options">Permission settings options.</param>
+        /// <param name="userPermissionValidator">Validator for user permissions.</param>
+        /// <param name="userManagementService">Service for user management operations.</param>
+        public CertificationCourseController(
+            ICertificationCourseService service,
+            CurrentUserAccessor user,
+            IOptions<PermissionSettings> options,
+            IUserPermissionValidator userPermissionValidator,
+            IUserManagementService userManagementService)
         {
             _service = service;
             _user = user;
