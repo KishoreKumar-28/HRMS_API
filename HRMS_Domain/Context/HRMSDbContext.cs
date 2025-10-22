@@ -253,7 +253,7 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_role_editedby");
         });
-
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder.Entity<ApproveCheckList>(entity =>
         {
             entity.HasKey(e => e.ApproveCheckListId).HasName("ApproveCheckList_pkey");
@@ -688,6 +688,8 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.Mrfid).HasColumnName("MRFId");
             entity.Property(e => e.NoticePeriod).HasMaxLength(50);
             entity.Property(e => e.Percentage).HasPrecision(5, 2);
+            entity.Property(e => e.ResumeName).HasMaxLength(255);
+            entity.Property(e => e.ResumeUrl).HasMaxLength(500);
             entity.Property(e => e.Specialization).HasMaxLength(200);
             entity.Property(e => e.TempWorkforceId).HasMaxLength(100);
             entity.Property(e => e.UploadResume).HasMaxLength(500);
@@ -2185,7 +2187,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.LeaveDocument).HasMaxLength(500);
             entity.Property(e => e.LeaveReason).HasMaxLength(200);
             entity.Property(e => e.NumberOfDays).HasPrecision(4, 1);
-            entity.Property(e => e.Remarks).HasMaxLength(500);
+            entity.Property(e => e.LeaveDetail).HasMaxLength(500);
 
             entity.HasOne(d => d.Audit).WithMany(p => p.LeaveTransactions)
                 .HasForeignKey(d => d.AuditId)

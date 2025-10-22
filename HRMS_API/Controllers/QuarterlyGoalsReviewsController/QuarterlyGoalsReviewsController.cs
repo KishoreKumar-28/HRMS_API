@@ -58,6 +58,10 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
         /// </summary>
         
         [HttpGet("{userId:int}")]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetCompanyGoalsAndReviews(int userId, CancellationToken ct)
         {
             var tokenUserId = _user.UserIdInt();
@@ -83,12 +87,48 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
             });
         }
 
+        /// <summary>
+        /// Retrieves the details of a specific goal for the current user.
+        /// </summary>
+        /// <param name="goalId">The unique identifier of the goal to retrieve.</param>
+        /// <param name="ct">A cancellation token for the asynchronous operation.</param>
+        /// <returns>
+        /// An <see cref="IActionResult"/> containing the goal details if found; 
+        /// otherwise, returns 401 if the user is unauthorized or 404 if the goal is not found.
+        /// </returns>
+        [HttpGet("get-goal-details/{goalId}")]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> GetGoalDetailsAsync(int goalId, CancellationToken ct)
+        {
+            int userId = _user.UserIdInt();
+
+            if (userId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
+
+            var result = await _service.GetGoalDetailsByIdAsync(goalId, userId, ct);
+
+            if (result == null)
+                return NotFound(new { message = $"Goal with ID {goalId} not found." });
+
+            return Ok(result);
+        }
+
+
 
         /// <summary>
         /// Get all company quarter goals and reviews (Q1–Q4) for Reporting head
         /// </summary>
 
         [HttpGet("reporting/{managerId}")]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetQuarterGoalsAndReviews(int managerId, CancellationToken ct)
         {
             var tokenUserId = _user.UserIdInt();
@@ -121,6 +161,10 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
         /// </summary>
 
         [HttpGet("manager/{goalId}")]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetManagerGoalAndKras(int goalId, [FromQuery] int? userId, [FromQuery] string? search, [FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 10, CancellationToken ct = default)
         {
             var managerId = _user.UserIdInt();
@@ -141,7 +185,11 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
         /// </summary>
 
         [HttpPost("AddGoalKra")]
-        public async Task<IActionResult> AddGoalKra([FromBody] GoalKraDto dto, CancellationToken ct = default)
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> AddGoalKra([FromBody] GoalKraBulkCreateDto dto, CancellationToken ct = default)
         {
             var userId = _user.UserIdInt();
             if (userId <= 0)
@@ -149,7 +197,7 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
                 return Unauthorized("Invalid user information in token.");
             }
 
-            await _service.AddGoalKraAsync(dto, userId, ct);
+            await _service.AddGoalKrasBulkAsync(dto, userId, ct);
 
             return StatusCode(StatusCodes.Status201Created, "Goal KRA created successfully (Pending with Manager).");
         }
@@ -229,7 +277,11 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
         /// <returns>ActionResult with success message.</returns>
         /// 
         [HttpPost("kra-review-create")]
-        public async Task<IActionResult> CreateKraReviewAsync([FromBody] GoalKraReviewCreateDto dto, CancellationToken ct)
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> CreateKraReviewAsync([FromBody] GoalKraReviewBulkCreateDto dto, CancellationToken ct)
         {
             Guard.NotNull(dto, nameof(dto));
 
@@ -238,9 +290,34 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
             if (userId <= 0)
                 return Unauthorized("Invalid or missing user identity.");
 
-            await _service.CreateKraReviewAsync(dto, userId, ct);
+            await _service.CreateKraReviewsBulkAsync(dto, userId, ct);
 
             return StatusCode(StatusCodes.Status201Created, "KRA review created successfully.");
+        }
+
+        /// <summary>
+        /// Creates an overall comment for a KRA (Key Result Area) as part of the quarterly goals review process.
+        /// </summary>
+        /// <param name="dto">The data transfer object containing the overall comment details.</param>
+        /// <param name="ct">Cancellation token for the async operation.</param>
+        /// <returns>
+        /// An <see cref="IActionResult"/> indicating the result of the operation.
+        /// Returns 200 OK with a success message if the comment is submitted successfully,
+        /// or 401 Unauthorized if the user identity is invalid or missing.
+        /// </returns>
+        [HttpPost("create-overall-comment")]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> CreateKraOverallCommentAsync([FromBody] GoalKraOverallCommentCreateDto dto, CancellationToken ct)
+        {
+            int userId = _user.UserIdInt();
+            if (userId <= 0)
+                return Unauthorized("Invalid or missing user identity.");
+
+            await _service.CreateKraOverallCommentAsync(dto, userId, ct);
+            return Ok(new { message = "Overall comment submitted successfully." });
         }
 
         #endregion
