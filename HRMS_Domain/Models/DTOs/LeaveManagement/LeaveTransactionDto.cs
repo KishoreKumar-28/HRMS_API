@@ -114,7 +114,7 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         /// <summary>
         /// Gets or sets the document associated with the leave, if any.
         /// </summary>
-        public IFormFile? LeaveDocument { get; set; }
+        public string? LeaveDocument { get; set; }
 
         /// <summary>
         /// Gets or sets a value indicating whether the leave transaction is active.
