@@ -32,7 +32,7 @@ namespace HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository
     GetCurrentYearGoalsAndReviewsAsync(int userId, CancellationToken cancellationToken = default);
         Task AddGoalKraAsync(GoalKra entity, CancellationToken ct = default);
         Task<Status?> GetStatusByActionAsync(string action, CancellationToken ct = default);
-        Task<GoalKra?> GetGoalKraByIdAsync(int kraId, CancellationToken ct = default);
+        Task<GoalKra?> GetGoalKraByIdAsync(int kraId, int userId, CancellationToken ct = default);
         Task<User?> GetUserWithManagerAsync(int userId, CancellationToken ct = default);
         Task UpdateGoalKraAsync(GoalKra entity, CancellationToken ct = default);
 
@@ -41,7 +41,7 @@ namespace HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository
                    IEnumerable<GoalKra> Kras,
                    string CompanyName,
                    Guid CompanyId)>
-    GetManagerGoalAndKrasAsync(int managerId, int goalId, int? kraId, string? search, int pageNumber, int pageSize, CancellationToken cancellationToken = default);
+    GetManagerGoalAndKrasAsync(int managerId, int goalId, int? userId, string? search, int pageNumber, int pageSize, CancellationToken cancellationToken = default);
 
         Task<(IEnumerable<QuarterlyGoal> Goals,
                    IEnumerable<QuarterlyReview> Reviews,
@@ -52,5 +52,18 @@ namespace HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository
                    DateTime FiscalYearEnd)>
     GetManagerQuarterGoalsAndReviewsAsync(int managerId, CancellationToken cancellationToken = default);
 
+        Task<List<GoalKra>> GetGoalKrasByGoalAndUserAsync(int goalId, int userId, CancellationToken ct = default);
+
+        Task<decimal> GetTotalKraWeightageAsync(int goalId, CancellationToken ct = default);
+
+        Task AddRatingDefinitionAsync(RatingDefinition entity, CancellationToken ct = default);
+        Task<List<RatingDefinition>> GetAllRatingDefinitionsAsync(CancellationToken ct = default);
+        Task<RatingDefinition?> GetRatingDefinitionByIdAsync(short ratingId, CancellationToken ct = default);
+
+        #region Goal Kra review methods interface
+        Task AddKraReviewAsync(GoalKrareview entity, CancellationToken ct = default);
+        Task<bool> IsKraReviewExistsAsync(int kraId, int reviewerId, CancellationToken ct = default);
+        Task AddGoalKraReviewCommentAsync(GoalKrareviewComment entity, CancellationToken ct = default);
+        #endregion
     }
 }

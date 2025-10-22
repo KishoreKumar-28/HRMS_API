@@ -37,6 +37,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// Gets all leave types.
         /// </summary>
         /// <returns>HTTP 200 with collection of leave types.</returns>
+        /// <permission>Requires any authenticated user.</permission>
         /// <response code="200">Returns the collection of leave types</response>
         /// <response code="401">If user is not authenticated</response>
         /// <response code="500">If there was an internal server error</response>
@@ -55,6 +56,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// </summary>
         /// <param name="id">Leave type ID.</param>
         /// <returns>HTTP 200 with LeaveTypeDto if found, otherwise HTTP 404.</returns>
+        /// <permission>Requires any authenticated user.</permission>
         /// <response code="200">Returns the leave type with the specified ID</response>
         /// <response code="401">If user is not authenticated</response>
         /// <response code="404">If leave type with the specified ID is not found</response>
@@ -69,7 +71,7 @@ namespace HRMS_API.Controllers.LeaveManagement
             var leaveType = await _service.GetLeaveTypeAsync(id);
             if (leaveType == null)
                 return NotFound(new { message = $"Leave type with ID {id} not found" });
-                
+
             return Ok(leaveType);
         }
 
@@ -78,17 +80,25 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// </summary>
         /// <param name="leaveTypeDto">Leave type data.</param>
         /// <returns>HTTP 201 with created LeaveTypeDto, or HTTP 400/500 on error.</returns>
+        /// <permission>Requires SuperAdmin role.</permission>
         /// <response code="201">Returns the newly created leave type</response>
         /// <response code="400">If the leave type data is null or invalid</response>
         /// <response code="401">If user is not authenticated</response>
+        /// <response code="403">If user does not have permission</response>
         /// <response code="500">If there was an internal server error</response>
         [HttpPost]
         [ProducesResponseType(typeof(LeaveTypeDto), StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Create([FromBody] LeaveTypeDto leaveTypeDto)
         {
+            var canCreate = _user.Roles.Contains("SuperAdmin");
+
+            if (!canCreate)
+                return Forbid();
+
             if (leaveTypeDto == null)
                 return BadRequest(new { message = "Leave type data cannot be null" });
 
@@ -96,7 +106,7 @@ namespace HRMS_API.Controllers.LeaveManagement
 
             var createdDto = await _service.CreateLeaveTypeAsync(leaveTypeDto);
             if (createdDto == null)
-                return StatusCode(StatusCodes.Status500InternalServerError, 
+                return StatusCode(StatusCodes.Status500InternalServerError,
                     new { message = "A problem happened while handling your request." });
 
             return CreatedAtAction(nameof(GetById), new { id = createdDto.LeaveTypeId }, createdDto);
@@ -108,22 +118,31 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <param name="id">Leave type ID.</param>
         /// <param name="leaveTypeDto">Updated leave type data.</param>
         /// <returns>HTTP 200 on success, HTTP 400/404 on error.</returns>
+        /// <permission>Requires SuperAdmin role.</permission>
         /// <response code="200">Returns the updated leave type</response>
         /// <response code="400">If the leave type data is null or invalid, or if IDs don't match</response>
         /// <response code="401">If user is not authenticated</response>
+        /// <response code="403">If user does not have permission</response>
         /// <response code="404">If leave type with the specified ID is not found</response>
         /// <response code="500">If there was an internal server error</response>
         [HttpPut("{id}")]
         [ProducesResponseType(typeof(LeaveTypeDto), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Update(int id, [FromBody] LeaveTypeDto leaveTypeDto)
         {
+
+            var canUpdate = _user.Roles.Contains("SuperAdmin");
+
+            if (!canUpdate)
+                return Forbid();
+
             if (leaveTypeDto == null)
                 return BadRequest(new { message = "Leave type data cannot be null" });
-                
+
             if (id != leaveTypeDto.LeaveTypeId)
                 return BadRequest(new { message = "ID in route must match ID in request body" });
 
@@ -143,21 +162,28 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// </summary>
         /// <param name="id">Leave type ID.</param>
         /// <returns>HTTP 204 on success, HTTP 404 if not found.</returns>
+        /// <permission>Requires SuperAdmin role.</permission>
         /// <response code="204">If leave type was successfully deleted</response>
         /// <response code="401">If user is not authenticated</response>
+        /// <response code="403">If user does not have permission</response>
         /// <response code="404">If leave type with the specified ID is not found</response>
         /// <response code="500">If there was an internal server error</response>
         [HttpDelete("{id}")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Delete(int id)
         {
+            var canDelete = _user.Roles.Contains("SuperAdmin");
+            if (!canDelete)
+                return Forbid();
+
             var leaveType = await _service.GetLeaveTypeAsync(id);
             if (leaveType == null)
                 return NotFound(new { message = $"Leave type with ID {id} not found" });
-            
+
             var userId = _user.UserIdInt();
 
             await _service.DeleteLeaveTypeAsync(id, userId);

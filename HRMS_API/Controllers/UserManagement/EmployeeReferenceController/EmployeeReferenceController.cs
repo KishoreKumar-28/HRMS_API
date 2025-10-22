@@ -16,6 +16,9 @@ using System.ComponentModel.Design;
 
 namespace HRMS_API.Controllers.UserManagement.EmployeeReferenceController
 {
+    /// <summary>
+    /// Controller for managing employee references, including add, update, delete, and status operations.
+    /// </summary>
     [Authorize]
     [Route("api/employeereference")]
     [ApiController]
@@ -27,7 +30,20 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeReferenceController
         private readonly IUserPermissionValidator _permissionValidator;
         private readonly IUserManagementService _userManagementService;
 
-        public EmployeeReferenceController(IEmployeeReferenceService service, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator userPermissionValidator, IUserManagementService userManagementService)
+        /// <summary>
+        /// Initializes a new instance of the <see cref="EmployeeReferenceController"/> class.
+        /// </summary>
+        /// <param name="service">The employee reference service.</param>
+        /// <param name="user">The current user accessor.</param>
+        /// <param name="options">The permission settings options.</param>
+        /// <param name="userPermissionValidator">The user permission validator.</param>
+        /// <param name="userManagementService">The user management service.</param>
+        public EmployeeReferenceController(
+            IEmployeeReferenceService service,
+            CurrentUserAccessor user,
+            IOptions<PermissionSettings> options,
+            IUserPermissionValidator userPermissionValidator,
+            IUserManagementService userManagementService)
         {
             _service = service;
             _user = user;
@@ -167,6 +183,13 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeReferenceController
             return Forbid();
         }
 
+        /// <summary>
+        /// Deletes an employee reference by reference ID and reason text.
+        /// </summary>
+        /// <param name="referenceId">The reference ID to delete.</param>
+        /// <param name="reasonText">The reason for deletion.</param>
+        /// <param name="cancellationToken">The cancellation token.</param>
+        /// <returns>No content result if successful.</returns>
         [HttpDelete]
         [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
         [ProducesResponseType(StatusCodes.Status201Created)]
@@ -198,7 +221,13 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeReferenceController
             return NoContent();
         }
 
-        // HR use
+        /// <summary>
+        /// Updates the status of an employee reference.
+        /// </summary>
+        /// <param name="referenceId">The reference ID to update.</param>
+        /// <param name="statusId">The new status ID.</param>
+        /// <param name="cancellationToken">The cancellation token.</param>
+        /// <returns>OK result if successful.</returns>
         [HttpPatch("status")]        
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]

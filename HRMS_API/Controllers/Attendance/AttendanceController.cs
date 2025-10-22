@@ -94,31 +94,26 @@ namespace HRMS_API.Controllers.Attendance
             return Ok(result);
         }
 
+
         /// <summary>
-        /// Retrieves an attendance summary for a given user, month, or custom date range.
+        /// Retrieves a summary of attendance data based on the provided filters.
         /// </summary>
         /// <remarks>
-        /// <para>Can be filtered by:</para>
+        /// <para><b>Permissions:</b></para>
         /// <list type="bullet">
-        /// <item><description>User ID</description></item>
-        /// <item><description>Year and Month (to fetch monthly summary)</description></item>
-        /// <item><description>Custom From / To date range</description></item>
+        /// <item><description><c>UserManagement.ManageHr</c> → View attendance for employees in the same branch.</description></item>
+        /// <item><description><c>UserManagement.ViewOwn</c> → View only own attendance summary.</description></item>
         /// </list>
-        ///
-        /// Permissions:
-        /// - Employees can only view their own summary.
-        /// - HR/Managers can view others depending on configuration.
+        /// 
+        /// Employees with only "ViewOwn" permission cannot query other users’ data.
         /// </remarks>
-        /// <param name="userId">Optional user ID. Required for HR/Manager queries.</param>
-        /// <param name="year">Optional year filter.</param>
-        /// <param name="month">Optional month filter.</param>
-        /// <param name="from">Optional custom start date.</param>
-        /// <param name="to">Optional custom end date.</param>
-        /// <param name="ct">Cancellation token.</param>
+        /// <param name="req">Request object containing filters such as UserId, year, month, department, and pagination.</param>
+        /// <param name="ct">Cancellation token for the asynchronous operation.</param>
         /// <returns>
         /// <list type="bullet">
-        /// <item><description><c>200 OK</c> → Returns summary report.</description></item>
-        /// <item><description><c>403 Forbidden</c> → If user lacks permission.</description></item>
+        /// <item><description><c>200 OK</c> → Returns the attendance summary.</description></item>
+        /// <item><description><c>403 Forbidden</c> → If the user lacks required permissions.</description></item>
+        /// <item><description><c>401 Unauthorized</c> → If JWT is missing or invalid.</description></item>
         /// </list>
         /// </returns>
         [HttpGet("summary")]
@@ -255,6 +250,8 @@ namespace HRMS_API.Controllers.Attendance
         /// </remarks>
         /// <param name="fromDate">Start date for the report (inclusive).</param>
         /// <param name="toDate">End date for the report (inclusive).</param>
+        /// <param name="page"></param>
+        /// <param name="pageSize"></param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>
         /// <list type="bullet">

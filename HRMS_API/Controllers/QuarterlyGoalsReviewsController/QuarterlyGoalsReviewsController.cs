@@ -2,7 +2,9 @@
 using HRMS_Application.Services.QuarterlyGoalsReview;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.QuarterlyGoalsReview;
+using HRMS_Domain.Models.DTOs.QuarterMaster;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Validation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -11,6 +13,9 @@ using System.Threading;
 
 namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
 {
+    /// <summary>
+    /// Controller for managing quarterly goals and reviews.
+    /// </summary>
     [Route("api/[controller]")]
     [Authorize]
     [ApiController]
@@ -21,6 +26,12 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
         private readonly PermissionSettings _options;
 
 
+        /// <summary>
+        /// Initializes a new instance of the <see cref="QuarterlyGoalsReviewsController"/> class.
+        /// </summary>
+        /// <param name="service">Service for quarterly goals and reviews operations.</param>
+        /// <param name="user">Accessor for current user information.</param>
+        /// <param name="options">Permission settings options.</param>
         public QuarterlyGoalsReviewsController(IQuarterlyGoalsReviewsService service, CurrentUserAccessor user, IOptions<PermissionSettings> options)
         {
             _service = service;
@@ -110,7 +121,7 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
         /// </summary>
 
         [HttpGet("manager/{goalId}")]
-        public async Task<IActionResult> GetManagerGoalAndKras(int goalId, [FromQuery] int? kraId, [FromQuery] string? search, [FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 10, CancellationToken ct = default)
+        public async Task<IActionResult> GetManagerGoalAndKras(int goalId, [FromQuery] int? userId, [FromQuery] string? search, [FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 10, CancellationToken ct = default)
         {
             var managerId = _user.UserIdInt();
             
@@ -119,7 +130,7 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
                 return Unauthorized("Invalid user information in token.");
             }
 
-            var result = await _service.GetManagerGoalAndKrasAsync(managerId, goalId, kraId, search, pageNumber, pageSize, ct);
+            var result = await _service.GetManagerGoalAndKrasAsync(managerId, goalId, userId, search, pageNumber, pageSize, ct);
             return Ok(result);
         }
 
@@ -149,24 +160,90 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
         /// KRA Review approve and reject for the reporting manager
         /// </summary>
 
-        [HttpPost("{kraId:int}/review")]
+        [HttpPost("{goalId:int}/approve")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> ReviewGoalKra(
-            int kraId,
+            int goalId,
+            [FromQuery] int userId,
             [FromQuery] string action,
             CancellationToken ct)
         {
             var managerUserId = _user.UserIdInt();
 
-            await _service.ReviewGoalKraAsync(kraId, managerUserId, action, ct);
+            await _service.ReviewGoalKraAsync(goalId, userId, managerUserId, action, ct);
 
             return Ok(new { Message = $"Goal KRA {action} successfully." });
         }
 
+        #region Master for list Rating Definition
+
+        [HttpPost("ratinglistcreate")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> CreateAsync([FromBody] RatingDefinitionCreateDto dto, CancellationToken ct)
+        {
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
+
+            var userId = _user.UserIdInt();
+
+            if (userId <= 0)
+            {
+                return Unauthorized("Invalid user information in token.");
+            }
+
+            await _service.CreateRatingDefinitionAsync(dto, userId, ct);
+            return StatusCode(StatusCodes.Status201Created);
+        }
+
+        /// <summary>
+        /// Get all ratings or a specific one by ID
+        /// </summary>
+        [HttpGet("ratinglist")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> GetAsync([FromQuery] short? id, CancellationToken ct)
+        {
+            var result = await _service.GetRatingDefinitionsAsync(id, ct);
+            return Ok(result);
+        }
+        #endregion
+
+
+        #region Goal Kra review methods
+
+        /// <summary>
+        /// Creates a new KRA Review (Employee self-review with optional comment).
+        /// </summary>
+        /// <param name="dto">Review details including Rating and Comment.</param>
+        /// <returns>ActionResult with success message.</returns>
+        /// 
+        [HttpPost("kra-review-create")]
+        public async Task<IActionResult> CreateKraReviewAsync([FromBody] GoalKraReviewCreateDto dto, CancellationToken ct)
+        {
+            Guard.NotNull(dto, nameof(dto));
+
+            var userId = _user.UserIdInt();
+
+            if (userId <= 0)
+                return Unauthorized("Invalid or missing user identity.");
+
+            await _service.CreateKraReviewAsync(dto, userId, ct);
+
+            return StatusCode(StatusCodes.Status201Created, "KRA review created successfully.");
+        }
+
+        #endregion
 
     }
 }

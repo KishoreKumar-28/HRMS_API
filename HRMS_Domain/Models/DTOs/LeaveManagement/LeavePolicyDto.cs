@@ -17,16 +17,26 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         /// </summary>
         [Display(Name = "Employee Type")]
         [Required(ErrorMessage = "{0} field is required.")]
-        [Range(1, int.MaxValue, ErrorMessage = "{0} must be a positive value.")]
+        [Range(1, int.MaxValue, ErrorMessage = "{1} must be a positive value.")]
         public int EmpTypeId { get; set; }
+
+        /// <summary>
+        /// Gets or sets the name of the employee type.
+        /// </summary>
+        public string? EmpTypeName { get; set; } = null;
 
         /// <summary>
         /// Type of leave this policy governs (e.g. sick leave, casual leave)
         /// </summary>
         [Display(Name = "Leave Type")]
         [Required(ErrorMessage = "{0} field is required.")]
-        [Range(1, int.MaxValue, ErrorMessage = "{0} must be a positive value.")]
+        [Range(1, int.MaxValue, ErrorMessage = "{1} must be a positive value.")]
         public int LeaveTypeId { get; set; }
+
+        /// <summary>
+        /// Gets or sets the name of the leave type.
+        /// </summary>
+        public string? LeaveTypeName { get; set; } = null;
 
         /// <summary>
         /// Maximum number of leave days allowed per year
@@ -59,12 +69,10 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         public string? Gender { get; set; }
 
         /// <summary>
-        /// Marital status specification if the policy applies to specific marital status
+        /// Marital status specification if the policy applies to any marital status
         /// </summary>
-        [Display(Name = "Marital Status")]
-        [StringLength(10, ErrorMessage = "{0} cannot exceed {1} characters.")]
-        [RegularExpression(@"^(Single|Married|)$", ErrorMessage = "{0} must be 'Single' or 'Married'.")]
-        public string? MaritalStatus { get; set; }
+        [Display(Name = "Marital Statuses")]
+        public List<int>? MaritalStatusIds { get; set; }
 
         /// <summary>
         /// Indicates if leave credits are allocated on a monthly basis

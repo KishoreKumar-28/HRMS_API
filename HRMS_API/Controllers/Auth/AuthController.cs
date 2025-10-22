@@ -21,6 +21,11 @@ namespace HRMS_API.Controllers
         private readonly IAuthService _auth;
         private readonly CurrentUserAccessor _me;
 
+        /// <summary>  
+        /// Initializes a new instance of the <see cref="AuthController"/> class.  
+        /// </summary>  
+        /// <param name="auth">The authentication service to handle authentication-related operations.</param>  
+        /// <param name="me">The accessor for the current user's context and information.</param>  
         public AuthController(IAuthService auth, CurrentUserAccessor me)
         {
             _auth = auth;
@@ -73,7 +78,7 @@ namespace HRMS_API.Controllers
 
             AppLogger.Info($"AuthController.Refresh | IP={_me.IpAddress}, UA={_me.UserAgent}");
 
-            var (access, accessExp, refresh, refreshExp) = await _auth.RefreshAsync(raw, _me.IpAddress, _me.UserAgent, ct);
+            var (access, accessExp, refresh, refreshExp, IsFirstLogin) = await _auth.RefreshAsync(raw, _me.IpAddress, _me.UserAgent, ct);
 
             Response.Cookies.Append("hrms_refresh", refresh, new CookieOptions
             {

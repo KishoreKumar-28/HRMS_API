@@ -88,16 +88,19 @@ namespace HRMS_API.Controllers.Reimbursement
             var statusPendingManager = await _service.GetStatusIdByNameAsync("Pending Dept Head", cancellationToken);
             var statusPendingHR = await _service.GetStatusIdByNameAsync("Pending HR", cancellationToken);
             var statusPendingFinance = await _service.GetStatusIdByNameAsync("Pending Finance", cancellationToken);
-            var statusClosed = await _service.GetStatusIdByNameAsync("Approved", cancellationToken);
+            var statusApproved = await _service.GetStatusIdByNameAsync("Approved", cancellationToken);
 
-            var hasManagerPermission = await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsManager, cancellationToken);
             var hasHRPermission = await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsHR, cancellationToken);
             var hasFinancePermission = await _user.HasPermissionAsync(userId, _permissions.Reimbursement.ApproveAsFinance, cancellationToken);
 
             if (currentStatusId == statusPendingManager)
             {
-                if (!hasManagerPermission)
-                    return Forbid("You do not have Manager approval rights.");
+                var creatorReportingTo = await _service.GetCreatorReportingToAsync(id, cancellationToken);
+
+                if (userId != creatorReportingTo)
+                {
+                    return Forbid("Only the reporting head can approve this stage.");
+                }
 
                 await _service.ApproveAsync(id, userId, cancellationToken);
                 return Ok(new { Message = "Approved by Manager. Sent to HR." });
@@ -106,7 +109,9 @@ namespace HRMS_API.Controllers.Reimbursement
             if (currentStatusId == statusPendingHR)
             {
                 if (!hasHRPermission)
+                {
                     return Forbid("You do not have HR approval rights.");
+                }
 
                 await _service.ApproveAsync(id, userId, cancellationToken);
                 return Ok(new { Message = "Approved by HR. Sent to Finance." });
@@ -115,14 +120,22 @@ namespace HRMS_API.Controllers.Reimbursement
             if (currentStatusId == statusPendingFinance)
             {
                 if (!hasFinancePermission)
+                {
                     return Forbid("You do not have Finance approval rights.");
+                }
 
                 await _service.ApproveAsync(id, userId, cancellationToken);
                 return Ok(new { Message = "Approved by Finance. Reimbursement process completed." });
             }
 
-            return BadRequest(new { Message = "Approval not allowed at this stage or already completed." });
+            if (currentStatusId == statusApproved)
+            {
+                return BadRequest(new { Message = "This request has already been approved." });
+            }
+
+            return BadRequest(new { Message = "Approval not allowed at this stage." });
         }
+
 
         [HttpPost("reject/{id}")]
         [Authorize]

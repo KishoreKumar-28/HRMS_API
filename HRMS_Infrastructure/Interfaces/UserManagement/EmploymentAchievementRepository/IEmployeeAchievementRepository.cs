@@ -11,7 +11,7 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement.EmploymentAchievementRep
     public interface IEmployeeAchievementRepository
     {
         Task AddEmployeeAchievement(EmployeeAchievement achievement, int userId, CancellationToken cancellationToken = default);
-        Task<EmployeeAchievement> GetEmployeeAchievementById(int achievementId, CancellationToken cancellationToken = default);
+        Task<EmployeeAchievement?> GetEmployeeAchievementById(int achievementId, CancellationToken cancellationToken = default);
         Task UpdateEmployeeAchievement(EmployeeAchievement achievement, int userId, CancellationToken cancellationToken = default);
         Task SoftDeleteUserCourses(int userId, CancellationToken cancellationToken = default);
         Task DeleteEmployeeAchievement(EmployeeAchievement achievement, int userId, CancellationToken cancellationToken = default);

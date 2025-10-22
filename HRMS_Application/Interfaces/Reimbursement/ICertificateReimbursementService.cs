@@ -34,5 +34,9 @@ namespace HRMS_Application.Interfaces.Reimbursement
         Task<int> GetCurrentStatusIdAsync(int id, CancellationToken cancellationToken = default);
 
         Task UpdateStatusAsync(int id, int newStatusId, int approvedByUserId, CancellationToken cancellationToken = default);
+       
+        Task<int> GetCreatorReportingToAsync(int reimbursementId, CancellationToken cancellationToken);
+
+
     }
 }

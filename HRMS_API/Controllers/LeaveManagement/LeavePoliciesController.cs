@@ -1,8 +1,10 @@
 ﻿using HRMS_Application.Interfaces.LeaveManagement;
+using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace HRMS_API.Controllers.LeaveManagement
 {
@@ -22,21 +24,26 @@ namespace HRMS_API.Controllers.LeaveManagement
     {
         private readonly ILeavePolicyService _service;
         private readonly CurrentUserAccessor _user;
+        private readonly PermissionSettings _permissions;
 
         /// <summary>
         /// Initializes a new instance of the LeavePoliciesController class.
         /// </summary>
         /// <param name="service">Service for leave policy business logic.</param>
         /// <param name="user">Current user accessor for user information.</param>
-        public LeavePoliciesController(ILeavePolicyService service, CurrentUserAccessor user)
+        public LeavePoliciesController(ILeavePolicyService service, CurrentUserAccessor user, IOptions<PermissionSettings> permissions)
         {
             _service = service ?? throw new ArgumentNullException(nameof(service));
             _user = user ?? throw new ArgumentNullException(nameof(user));
+            _permissions = permissions.Value ?? throw new ArgumentNullException(nameof(permissions));
         }
 
         /// <summary>
         /// Gets all Leave Policies.
         /// </summary>
+        /// <remarks>
+        /// Requires permission: <c>LeaveManagement.ManageLeavePolicies</c>
+        /// </remarks>
         /// <returns>HTTP 200 with collection of leave policies.</returns>
         /// <response code="200">Returns the collection of leave policies</response>
         /// <response code="401">If user is not authenticated</response>
@@ -47,6 +54,16 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Get()
         {
+            // Get the current user's ID
+            var userId = _user.UserIdInt();
+
+            var canView = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ManageLeavePolicies, new CancellationToken());
+
+            if (!canView)
+            {
+                return Forbid();
+            }
+
             var leavePolicies = await _service.GetAllLeavePolicyAsync();
             return Ok(leavePolicies);
         }
@@ -54,6 +71,9 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <summary>
         /// Gets a specific leave policy by ID.
         /// </summary>
+        /// <remarks>
+        /// Requires permission: <c>LeaveManagement.ManageLeavePolicies</c>
+        /// </remarks>
         /// <param name="id">Leave Policy ID.</param>
         /// <returns>HTTP 200 with LeavePolicyDto if found, otherwise HTTP 404.</returns>
         /// <response code="200">Returns the leave policy with the specified ID</response>
@@ -67,6 +87,15 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetById(long id)
         {
+            // Get the current user's ID
+            var userId = _user.UserIdInt();
+
+            var canView = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ManageLeavePolicies, new CancellationToken());
+            if (!canView)
+            {
+                return Forbid();
+            }
+
             var leavePolicy = await _service.GetLeavePolicyByIdAsync(id);
             if (leavePolicy == null)
                 return NotFound(new { message = $"Leave policy with ID {id} not found" });
@@ -76,6 +105,9 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <summary>
         /// Gets leave policies filtered by company, branch, employee type, and/or leave type ID.
         /// </summary>
+        /// <remarks>
+        /// Requires permission: <c>LeaveManagement.ManageLeavePolicies</c>
+        /// </remarks>
         /// <param name="companyId">Company ID</param>
         /// <param name="branchId">Branch ID</param>
         /// <param name="employeeTypeId">Employee Type ID</param>
@@ -98,6 +130,15 @@ namespace HRMS_API.Controllers.LeaveManagement
                                                           [FromQuery] int? employeeTypeId,
                                                           [FromQuery] int? leaveTypeId)
         {
+            // Get the current user's ID
+            var userId = _user.UserIdInt();
+
+            var canView = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ManageLeavePolicies, new CancellationToken());
+            if (!canView)
+            {
+                return Forbid();
+            }
+
             if (!companyId.HasValue && !branchId.HasValue && !employeeTypeId.HasValue && !leaveTypeId.HasValue)
                 return BadRequest(new { message = "At least one filter parameter (companyId, branchId, employeeTypeId, or leaveTypeId) must be provided." });
 
@@ -112,6 +153,9 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <summary>
         /// Creates a new leave policy.
         /// </summary>
+        /// <remarks>
+        /// Requires permission: <c>LeaveManagement.ManageLeavePolicies</c>
+        /// </remarks>
         /// <param name="leavePolicyDto">Leave policy data.</param>
         /// <returns>HTTP 201 with created LeavePolicyDto, or HTTP 400/500 on error.</returns>
         /// <response code="201">Returns the newly created leave policy</response>
@@ -125,6 +169,15 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Create([FromBody] LeavePolicyDto leavePolicyDto)
         {
+            // Get the current user's ID
+            var userId = _user.UserIdInt();
+
+            var canCreate = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ManageLeavePolicies, new CancellationToken());
+            if (!canCreate)
+            {
+                return Forbid();
+            }
+
             if (leavePolicyDto == null)
                 return BadRequest(new { message = "Leave policy data cannot be null" });
 
@@ -141,6 +194,9 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <summary>
         /// Updates an existing leave policy.
         /// </summary>
+        /// <remarks>
+        /// Requires permission: <c>LeaveManagement.ManageLeavePolicies</c>
+        /// </remarks>
         /// <param name="id">The leave policy ID.</param>
         /// <param name="leavePolicyDto">Updated leave policy data.</param>
         /// <returns>HTTP 200 on success, HTTP 400/404 on error.</returns>
@@ -157,6 +213,15 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Update(long id, [FromBody] LeavePolicyDto leavePolicyDto)
         {
+            // Get the current user's ID
+            var userId = _user.UserIdInt();
+
+            var canUpdate = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ManageLeavePolicies, new CancellationToken());
+            if (!canUpdate)
+            {
+                return Forbid();
+            }
+
             if (leavePolicyDto == null)
                 return BadRequest(new { message = "Leave policy data cannot be null" });
                 
@@ -177,6 +242,9 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <summary>
         /// Deletes a leave policy by ID.
         /// </summary>
+        /// <remarks>
+        /// Requires permission: <c>LeaveManagement.ManageLeavePolicies</c>
+        /// </remarks>
         /// <param name="id">Leave policy ID.</param>
         /// <returns>HTTP 204 on success, HTTP 404 if not found.</returns>
         /// <response code="204">If leave policy was successfully deleted</response>
@@ -190,11 +258,18 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Delete(long id)
         {
+            // Get the current user's ID
+            var userId = _user.UserIdInt();
+
+            var canDelete = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ManageLeavePolicies, new CancellationToken());
+            if (!canDelete)
+            {
+                return Forbid();
+            }
+
             var leavePolicy = await _service.GetLeavePolicyByIdAsync(id);
             if (leavePolicy == null)
                 return NotFound(new { message = $"Leave policy with ID {id} not found" });
-            
-            var userId = _user.UserIdInt();
 
             await _service.DeleteLeavePolicyAsync(id, userId);
 

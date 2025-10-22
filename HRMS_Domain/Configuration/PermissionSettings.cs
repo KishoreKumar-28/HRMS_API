@@ -88,20 +88,49 @@ namespace HRMS_Domain.Configuration
         public string ViewOwn { get; set; } = string.Empty;
     }
 
+    /// <summary>
+    /// Represents permissions related to leave management.
+    /// </summary>
     public class LeavePermissions
     {
-        public string ViewPolicies { get; set; } = string.Empty;
-        public string ManagePolicies { get; set; } = string.Empty;
-        public string ApplyLeave { get; set; } = string.Empty;
-        public string ApproveLeave { get; set; } = string.Empty;
-        public string ViewLeave { get; set; } = string.Empty;
-        public string ViewTeamLeave { get; set; } = string.Empty;
-        public string ReviewLeave { get; set; } = string.Empty;
-        public string ReviewTeamLeave { get; set; } = string.Empty;
-        public string ManageLeaveTypes { get; set; } = string.Empty;
-        public string ManageLeaveAllocations { get; set; } = string.Empty;
-        public string ViewLeaveAllocations { get; set; } = string.Empty;
+        /// <summary>
+        /// Permission to manage leave allocations.
+        /// </summary>
+        public string ManageLeaveEntitlement { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Permission for approvers to take action on leave requests.
+        /// </summary>
+        public string LeaveActionApprover { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Permission for users to take action on their own leave requests.
+        /// </summary>
+        public string LeaveActionSelf { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Permission to view own leave records.
+        /// </summary>
+        public string LeaveViewSelf { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Permission to view leave records of the team.
+        /// </summary>
+        public string LeaveViewTeam { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Permission to view leave records of the entire company.
+        /// </summary>
+        public string LeaveViewCompany { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Permission to manage leave policies for the entire company.
+        /// </summary>
+        public string ManageLeavePolicies { get; set; } = string.Empty;
+
+        public string LeaveEntitlementViewSelf { get; set; } = string.Empty;
     }
+
     public class Reimbursement
     {
         public string ApproveAsHR { get; set; } = string.Empty;

@@ -12,9 +12,9 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
-    public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
+    public virtual DbSet<AchievementType> AchievementTypes { get; set; }
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
 
     public virtual DbSet<AssignShift> AssignShifts { get; set; }
@@ -217,7 +217,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<UserDevice> UserDevices { get; set; }
 
-    public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
+    public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }   
+
 
     public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
 
@@ -3506,6 +3507,8 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.ParentSignOffId)
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_signoff_parent");
+
+            modelBuilder.Entity<PendingApprovalDto>().HasNoKey(); ;
 
             entity.HasOne(d => d.User).WithMany(p => p.WorkforceSignOffComments)
                 .HasForeignKey(d => d.UserId)

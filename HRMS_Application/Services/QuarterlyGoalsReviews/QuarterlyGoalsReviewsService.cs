@@ -1,6 +1,7 @@
 ﻿using HRMS_Application.Interfaces.QuarterlyGoalsReviews;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.QuarterlyGoalsReview;
+using HRMS_Domain.Models.DTOs.QuarterMaster;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.Pagination;
@@ -35,9 +36,9 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
         public async Task CreateGoalAndReviewAsync(QuarterlyGoalReviewDto dto, CancellationToken ct = default)
         {
             Guard.NotNull(dto, nameof(dto));
-            
+
             var existingGoal = await _repo.GetGoalByQuarterAndYearAsync(dto.Qid, dto.YearRange, ct);
-            
+
             if (existingGoal != null)
             {
                 existingGoal.EditedBy = dto.CreatedBy;
@@ -45,7 +46,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 existingGoal.IsActive = true;
                 await _repo.UpdateGoal(existingGoal, ct);
             }
-            
+
             else
             {
                 var goal = new QuarterlyGoal
@@ -57,21 +58,21 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     CreatedBy = dto.CreatedBy,
                     CreatedAt = DateTime.UtcNow
                 };
-                
+
                 await _repo.AddGoal(goal, ct);
             }
-            
+
             var existingReview = await _repo.GetReviewByQuarterAndYearAsync(dto.Qid, dto.YearRange, ct);
-            
+
             if (existingReview != null)
             {
                 existingReview.EditedBy = dto.CreatedBy;
                 existingReview.EditedAt = DateTime.UtcNow;
                 existingReview.IsActive = true;
-                
+
                 await _repo.UpdateReviews(existingReview, ct);
             }
-            
+
             else
             {
                 var review = new QuarterlyReview
@@ -84,7 +85,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     CreatedAt = DateTime.UtcNow
                 };
                 await _repo.AddReviews(review, ct);
-            }                                  
+            }
         }
 
 
@@ -171,9 +172,14 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
                 if (relatedKras.Any())
                 {
-                    status = relatedKras.All(k => k.Status?.StatusAction.ToLower() == "completed")
-                        ? "Completed"
-                        : "Pending with Reporting Manager";
+                    var totalWeightage = relatedKras.Sum(k => k.WeightagePercent);
+
+                    if (totalWeightage < 100)
+                        status = "Pending with Me";
+                    else if (totalWeightage == 100)
+                        status = "Pending with Reporting Manager";
+                    else
+                        status = "Invalid Weightage Configuration";
                 }
 
                 return new QuarterlyGoalGetDto
@@ -340,6 +346,11 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             if (dto.WeightagePercent <= 0)
                 throw new ArgumentException("Weightage must be positive.");
 
+            var totalWeightage = await _repo.GetTotalKraWeightageAsync(dto.GoalId, ct);
+            if (totalWeightage + dto.WeightagePercent > 100)
+                throw new InvalidOperationException($"Total weightage cannot exceed 100%. Current total: {totalWeightage}%.");
+
+
             var pendingStatus = await _repo.GetStatusByActionAsync("Pending with Manager", ct)
                 ?? throw new InvalidOperationException("Pending with Manager status not configured.");
 
@@ -372,132 +383,174 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 ct);
 
 
-            var employee = await _repo.GetUserWithManagerAsync(dto.UserId, ct);
-            if (employee?.ReportingToNavigation == null) return;
+            var newTotal = totalWeightage + dto.WeightagePercent;
+            if (newTotal == 100)
+            {
+                var employee = await _repo.GetUserWithManagerAsync(dto.UserId, ct);
+                if (employee?.ReportingToNavigation == null) return;
 
-            var manager = employee.ReportingToNavigation;
+                var manager = employee.ReportingToNavigation;
 
-            string approveUrl = $"{_config["AppSettings:BaseUrl"]}/api/QuarterlyGoalsReviews/{entity.Kraid}/review?action=approve";
-            string rejectUrl = $"{_config["AppSettings:BaseUrl"]}/api/QuarterlyGoalsReviews/{entity.Kraid}/review?action=reject";
+                string baseUrl = _config["GoalKra:BaseUrl"]
+                 ?? throw new InvalidOperationException("GoalKra BaseUrl not configured.");
 
-            var html = $@"
-    <div style='font-family:Arial,sans-serif;padding:20px;'>
-        <h2 style='color:#0073B7;'>New Goal KRA Submitted</h2>
-        <p><strong>Employee:</strong> {employee.UserName}</p>
-        <p><strong>Designation:</strong> {employee.Designation?.DesignationName}</p>
-        <p><strong>Goal Title:</strong> {entity.KraTitle}</p>
-        <p><strong>Description:</strong> {entity.KpiDescription}</p>
-        <p><strong>Weightage:</strong> {entity.WeightagePercent}%</p>
+                string approveUrl = $"{baseUrl}/api/QuarterlyGoalsReviews/{entity.Kraid}/review?action=approve";
+                string rejectUrl = $"{baseUrl}/api/QuarterlyGoalsReviews/{entity.Kraid}/review?action=reject";
 
-        <div style='margin-top:20px;'>
-            <a href='{approveUrl}' 
-               style='background:#28a745;color:white;padding:10px 20px;text-decoration:none;border-radius:6px;margin-right:10px;'>Approve</a>
-            <a href='{rejectUrl}' 
-               style='background:#dc3545;color:white;padding:10px 20px;text-decoration:none;border-radius:6px;'>Reject</a>
-        </div>
+                var html = EmailTemplates.BuildKraSubmissionEmail(
+                    managerName: manager.UserName,
+                    employeeName: employee.UserName,
+                    designation: employee.Designation?.DesignationName ?? "Employee",
+                    kraTitle: entity.KraTitle,
+                    description: entity.KpiDescription,
+                    weightage: entity.WeightagePercent,
+                    approveUrl: approveUrl,
+                    rejectUrl: rejectUrl
+                );
 
-        <p style='margin-top:25px;font-size:13px;color:#888;'>Sent automatically from Kryptos HRMS</p>
-    </div>";
-
-            await _emailSender.SendEmailAsync(
-                manager.Email,
-                $"KRA Approval Required – {employee.UserName}",
-                html,
-                ct);
+                await _emailSender.SendEmailAsync(
+                    manager.Email,
+                    $"KRA Approval Required – {employee.UserName}",
+                    html,
+                    ct);
+            }
 
         }
 
-        // hr approve or reject the goals
-        public async Task ReviewGoalKraAsync(int kraId, int managerUserId, string action, CancellationToken ct = default)
+        //  approve or reject the goals
+        public async Task ReviewGoalKraAsync(int goalId, int userId, int managerUserId, string action, CancellationToken ct = default)
         {
-            var goalKra = await _repo.GetGoalKraByIdAsync(kraId, ct)
-                ?? throw new KeyNotFoundException($"GoalKra {kraId} not found.");
+            // Fetch all KRAs for this goal and user
+            var userKras = await _repo.GetGoalKrasByGoalAndUserAsync(goalId, userId, ct);
+            if (!userKras.Any())
+                throw new KeyNotFoundException($"No KRAs found for GoalId={goalId} and UserId={userId}.");
 
+            // Pick one representative KRA (for audit & email reference)
+            var sampleKra = userKras.First();
 
+            // Verify manager access
+            var employee = await _repo.GetUserWithManagerAsync(userId, ct)
+                ?? throw new KeyNotFoundException($"User {userId} not found.");
+
+            if (employee.ReportingTo != managerUserId)
+                throw new UnauthorizedAccessException("Only the reporting manager can review KRAs for this user.");
+
+            // Check goal cycle validity
+
+            var (goals, reviews, kras, companyName, quarters, fiscalStart, fiscalEnd)
+                = await _repo.GetCurrentYearGoalsAndReviewsAsync(userId, ct);
+
+            if (DateTime.UtcNow > fiscalEnd)
+                throw new InvalidOperationException(
+                    $"The goal cycle for {companyName} has ended on {fiscalEnd:dd-MMM-yyyy}. " +
+                    $"You cannot approve KRAs after the cycle end date."
+                );
+
+            // Validate current status
             var pendingStatus = await _repo.GetStatusByActionAsync("Pending with Manager", ct)
                 ?? throw new InvalidOperationException("Pending with Manager status not configured.");
 
+            if (!userKras.All(k => k.StatusId == pendingStatus.StatusId))
+                throw new InvalidOperationException("Some KRAs are not in 'Pending with Manager' status and cannot be reviewed.");
 
-            if (goalKra.StatusId != pendingStatus.StatusId)
-                throw new InvalidOperationException("GoalKra is not in Pending with Manager status.");
-
-            var user = await _repo.GetUserWithManagerAsync(goalKra.UserId, ct)
-                ?? throw new KeyNotFoundException($"User {goalKra.UserId} not found.");
-
-            if (user.ReportingTo != managerUserId)
-                throw new UnauthorizedAccessException("Only the reporting manager can review this KRA.");
-
+            // Setup status variables
             Status? newStatus;
             string auditMessage;
             string decisionText;
 
             if (action.Equals("Approve", StringComparison.OrdinalIgnoreCase))
             {
+                // Check total weightage = 100% before approval
+                decimal totalWeightage = userKras.Sum(k => k.WeightagePercent);
+                if (totalWeightage != 100)
+                {
+                    throw new InvalidOperationException(
+                        $"Cannot approve. Total KRA weightage for this goal is {totalWeightage}%. It must equal 100% before approval."
+                    );
+                }
+
                 newStatus = await _repo.GetStatusByActionAsync("Completed", ct)
                     ?? throw new InvalidOperationException("Completed status not configured.");
-                auditMessage = "Goal KRA approved (Completed)";
+                auditMessage = $"All KRAs for GoalId={goalId} approved (Completed)";
                 decisionText = "approved";
             }
-
             else if (action.Equals("Reject", StringComparison.OrdinalIgnoreCase))
             {
                 newStatus = await _repo.GetStatusByActionAsync("Rejected by Manager", ct)
                     ?? throw new InvalidOperationException("Rejected status not configured.");
-                auditMessage = "Goal KRA rejected by Manager";
+                auditMessage = $"All KRAs for GoalId={goalId} rejected by Manager";
                 decisionText = "rejected";
             }
-
             else
             {
                 throw new ArgumentException("Invalid action. Must be Approve or Reject.");
             }
 
-            goalKra.StatusId = newStatus.StatusId;  
-            goalKra.EditedBy = managerUserId;
-            goalKra.EditedAt = DateTime.UtcNow;
+            // Update all KRAs
+            foreach (var kra in userKras)
+            {
+                kra.StatusId = newStatus.StatusId;
+                kra.EditedBy = managerUserId;
+                kra.EditedAt = DateTime.UtcNow;
+                await _repo.UpdateGoalKraAsync(kra, ct);
+            }
 
-            await _repo.UpdateGoalKraAsync(goalKra, ct);
-
+            // Audit entry
             await _audit.AddAsync(
                 TableConstants.GoalKra,
-                goalKra.Kraid.ToString(),
+                $"GoalId={goalId}-UserId={userId}",
                 null,
-                goalKra,
+                userKras.Select(k => new
+                {
+                    k.Kraid,
+                    k.GoalId,
+                    k.UserId,
+                    k.StatusId,
+                    k.EditedBy,
+                    k.EditedAt
+                }),
                 auditMessage,
                 managerUserId,
-                ct);
+                ct
+            );
 
-            var manager = user.ReportingToNavigation;
-            if (manager == null || string.IsNullOrEmpty(user.Email)) return;
+            // Send email notification
+            var manager = employee.ReportingToNavigation;
+            if (manager == null || string.IsNullOrEmpty(employee.Email))
+                return;
 
-            string subject = $"Your KRA has been {decisionText} by {manager.UserName}";
-            string body = $@"
-    <div style='font-family:Arial,sans-serif;padding:20px;'>
-        <h2 style='color:#0073B7;'>Goal KRA {decisionText.ToUpper()}</h2>
-        <p>Hi <strong>{user.UserName}</strong>,</p>
-        <p>Your submitted KRA titled <strong>{goalKra.KraTitle}</strong> has been <strong>{decisionText}</strong> by your reporting manager, <strong>{manager.UserName}</strong>.</p>
-        <p><strong>Remarks:</strong> {goalKra.Remarks ?? "No additional remarks."}</p>
-        <p style='margin-top:20px;'>Please log in to the HRMS portal to review the details.</p>
-        <p style='margin-top:25px;font-size:13px;color:#888;'>Sent automatically from Kryptos HRMS</p>
-    </div>";
+            string goalTitle = sampleKra.Goal?.GoalTitle ?? $"Goal {goalId}";
+            string subject = $"Your KRAs for {goalTitle} have been {decisionText} by your Manager";
 
-            await _emailSender.SendEmailAsync(
-                user.Email,
-                subject,
-                body,
-                ct);
+            string body = EmailTemplates.BuildKraDecisionEmail(
+                employeeName: employee.UserName,
+                managerName: manager.UserName,
+                goalTitle: goalTitle,
+                decision: decisionText,
+                remarks: sampleKra.Remarks ?? string.Empty
+            );
+
+            await _emailSender.SendEmailAsync(employee.Email, subject, body, ct);
         }
+
 
         // list all the users goals kra list to Reporting Manager
 
         public async Task<PagedResult<ManagerGoalKraGetDto>> GetManagerGoalAndKrasAsync(
-      int managerId, int goalId, int? kraId, string? search, int pageNumber, int pageSize, CancellationToken ct = default)
+            int managerId,
+            int goalId,
+            int? userId,
+            string? search,
+            int pageNumber,
+            int pageSize,
+            CancellationToken ct = default)
         {
             var (goals, employees, kras, companyName, companyId) =
-                await _repo.GetManagerGoalAndKrasAsync(managerId, goalId, kraId, search, pageNumber, pageSize, ct);
+                await _repo.GetManagerGoalAndKrasAsync(managerId, goalId, userId, search, pageNumber, pageSize, ct);
 
             var goal = goals.FirstOrDefault();
             if (goal == null)
+            {
                 return new PagedResult<ManagerGoalKraGetDto>
                 {
                     Items = Enumerable.Empty<ManagerGoalKraGetDto>(),
@@ -505,51 +558,70 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     PageNo = pageNumber,
                     PageSize = pageSize
                 };
+            }
 
-            // if kraId given, return only that one
-            if (kraId.HasValue && kraId.Value > 0)
+            // If a specific userId is passed — show only that user’s goals
+            if (userId.HasValue && userId.Value > 0)
             {
-                var kra = kras.FirstOrDefault();
-                if (kra == null)
-                    return new PagedResult<ManagerGoalKraGetDto> { Items = Enumerable.Empty<ManagerGoalKraGetDto>(), TotalCount = 0 };
+                var emp = employees.FirstOrDefault(e => e.UserId == userId.Value);
+                var empKras = kras.Where(k => k.UserId == userId.Value).ToList();
 
-                var emp = employees.FirstOrDefault(e => e.UserId == kra.UserId);
+                if (emp == null)
+                {
+                    return new PagedResult<ManagerGoalKraGetDto>
+                    {
+                        Items = Enumerable.Empty<ManagerGoalKraGetDto>(),
+                        TotalCount = 0
+                    };
+                }
+
+                string userStatus = empKras.Any() ? "Submitted" : "Pending with User";
+
+                string approveStatus;
+                if (!empKras.Any())
+                    approveStatus = "Not yet submitted";
+                else if (empKras.All(k => k.Status?.StatusAction == "Completed"))
+                    approveStatus = "Approved";
+                else if (empKras.Any(k => k.Status?.StatusAction == "Rejected by Manager"))
+                    approveStatus = "Rejected";
+                else if (empKras.Any(k => k.Status?.StatusAction == "Pending with Manager"))
+                    approveStatus = "Pending with Manager";
+                else
+                    approveStatus = "In Progress";
+
                 var dto = new ManagerGoalKraGetDto
                 {
-                    EmployeeId = emp?.UserId ?? 0,
-                    EmployeeName = emp?.UserName ?? "",
-                    Department = emp?.Department?.DepartmentName,
-                    Designation = emp?.Designation?.DesignationName,
+                    EmployeeId = emp.UserId,
+                    EmployeeName = emp.UserName,
+                    Department = emp.Department?.DepartmentName,
+                    Designation = emp.Designation?.DesignationName,
                     CompanyId = companyId,
                     CompanyName = companyName,
                     GoalId = goal.GoalId,
                     GoalTitle = goal.GoalTitle,
                     QuarterTitle = goal.QidNavigation?.Title,
                     YearRange = goal.YearRange,
-                    UserStatus = "Submitted",
-                    ApproveStatus = kra.Status?.StatusAction ?? "Pending",
-                    Kras = new List<GoalKraGetDto>
-            {
-                new GoalKraGetDto
-                {
-                    Kraid = kra.Kraid,
-                    GoalId = kra.GoalId,
-                    UserId = kra.UserId,
-                    KraTitle = kra.KraTitle,
-                    WeightagePercent = kra.WeightagePercent,
-                    KpiDescription = kra.KpiDescription,
-                    MeasurementCriteria = kra.MeasurementCriteria,
-                    Remarks = kra.Remarks,
-                    StatusId = kra.StatusId,
-                    StatusName = kra.Status?.StatusAction,
-                    StartDate = kra.StartDate,
-                    EndDate = kra.EndDate,
-                    CreatedAt = kra.CreatedAt,
-                    EditedAt = kra.EditedAt,
-                    CreatedByUserName = kra.CreatedByNavigation?.UserName,
-                    EditedByUserName = kra.EditedByNavigation?.UserName
-                }
-            }
+                    UserStatus = userStatus,
+                    ApproveStatus = approveStatus,
+                    Kras = empKras.Select(k => new GoalKraGetDto
+                    {
+                        Kraid = k.Kraid,
+                        GoalId = k.GoalId,
+                        UserId = k.UserId,
+                        KraTitle = k.KraTitle,
+                        WeightagePercent = k.WeightagePercent,
+                        KpiDescription = k.KpiDescription,
+                        MeasurementCriteria = k.MeasurementCriteria,
+                        Remarks = k.Remarks,
+                        StatusId = k.StatusId,
+                        StatusName = k.Status?.StatusAction,
+                        StartDate = k.StartDate,
+                        EndDate = k.EndDate,
+                        CreatedAt = k.CreatedAt,
+                        EditedAt = k.EditedAt,
+                        CreatedByUserName = k.CreatedByNavigation?.UserName,
+                        EditedByUserName = k.EditedByNavigation?.UserName
+                    }).ToList()
                 };
 
                 return new PagedResult<ManagerGoalKraGetDto>
@@ -561,27 +633,24 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 };
             }
 
-            // list mode (goalId only)
+            // 2️⃣ Otherwise — list all employees under this manager
             var result = employees.Select(emp =>
             {
                 var empKras = kras.Where(k => k.UserId == emp.UserId).ToList();
-                string userStatus;
-                string approveStatus;
 
-                if (empKras.Any())
-                {
-                    userStatus = "Submitted";
-                    approveStatus = empKras.All(k => k.Status?.StatusAction == "Completed")
-                        ? "Approved"
-                        : empKras.Any(k => k.Status?.StatusAction == "Rejected by Manager")
-                            ? "Rejected"
-                            : "Pending with Manager";
-                }
-                else
-                {
-                    userStatus = "Pending with User";
+                string userStatus = empKras.Any() ? "Submitted" : "Pending with User";
+
+                string approveStatus;
+                if (!empKras.Any())
                     approveStatus = "Not yet submitted";
-                }
+                else if (empKras.All(k => k.Status?.StatusAction == "Completed"))
+                    approveStatus = "Approved";
+                else if (empKras.Any(k => k.Status?.StatusAction == "Rejected by Manager"))
+                    approveStatus = "Rejected";
+                else if (empKras.Any(k => k.Status?.StatusAction == "Pending with Manager"))
+                    approveStatus = "Pending with Manager";
+                else
+                    approveStatus = "In Progress";
 
                 return new ManagerGoalKraGetDto
                 {
@@ -628,6 +697,128 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             };
         }
 
+
+        #region  Master for list Rating Definition
+
+        public async Task CreateRatingDefinitionAsync(RatingDefinitionCreateDto dto, int userId, CancellationToken ct = default)
+        {
+            if (dto == null) throw new ArgumentNullException(nameof(dto));
+
+            var entity = new RatingDefinition
+            {
+                RatingName = dto.RatingName,
+                Score = dto.Score,
+                Description = dto.Description,
+                CreatedBy = userId,
+                CreatedAt = DateTime.UtcNow,
+                IsActive = true
+            };
+
+            await _repo.AddRatingDefinitionAsync(entity, ct);
+        }
+
+        public async Task<IEnumerable<RatingDefinitionGetDto>> GetRatingDefinitionsAsync(short? id = null, CancellationToken ct = default)
+        {
+            if (id.HasValue)
+            {
+                var rating = await _repo.GetRatingDefinitionByIdAsync(id.Value, ct);
+                if (rating == null)
+                    return Enumerable.Empty<RatingDefinitionGetDto>();
+
+                return new List<RatingDefinitionGetDto>
+                {
+                    new RatingDefinitionGetDto
+                    {
+                        RatingId = rating.RatingId,
+                        RatingName = rating.RatingName,
+                        Score = rating.Score,
+                        Description = rating.Description,
+                        IsActive = rating.IsActive,
+                        CreatedAt = rating.CreatedAt,
+                        EditedAt = rating.EditedAt
+                    }
+                };
+            }
+
+            var all = await _repo.GetAllRatingDefinitionsAsync(ct);
+            return all.Select(r => new RatingDefinitionGetDto
+            {
+                RatingId = r.RatingId,
+                RatingName = r.RatingName,
+                Score = r.Score,
+                Description = r.Description,
+                IsActive = r.IsActive,
+                CreatedAt = r.CreatedAt,
+                EditedAt = r.EditedAt
+            });
+        }
+
+        #endregion
+
+
+
+        #region Goal Kra review methods interface
+        public async Task CreateKraReviewAsync(GoalKraReviewCreateDto dto, int userId, CancellationToken ct = default)
+        {
+            Guard.NotNull(dto, nameof(dto));
+
+            // Validate if the KRA exists
+            var kra = await _repo.GetGoalKraByIdAsync(dto.KraId, userId, ct);
+            if (kra == null)
+                throw new KeyNotFoundException($"KRA with Id {dto.KraId} not found.");
+
+            // Check if the review already exists for this KRA and user
+            bool reviewExists = await _repo.IsKraReviewExistsAsync(dto.KraId, userId, ct);
+            if (reviewExists)
+                throw new InvalidOperationException("You have already submitted a review for this KRA.");
+
+            // Fetch “Pending with Me” status
+            var pendingStatus = await _repo.GetStatusByActionAsync("Pending with Me", ct)
+                ?? throw new InvalidOperationException("Pending with Me status not configured.");
+
+            var review = new GoalKrareview
+            {
+                Kraid = dto.KraId,
+                ReviewerId = userId,
+                EvaluationType = "Workforce",
+                RatingId = dto.RatingId,
+                SummaryComment = dto.SummaryComment,
+                StatusId = pendingStatus.StatusId,
+                IsActive = true,
+                CreatedBy = userId,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            await _repo.AddKraReviewAsync(review, ct);
+
+            if (!string.IsNullOrWhiteSpace(dto.CommentText))
+            {
+                var comment = new GoalKrareviewComment
+                {
+                    ReviewId = review.ReviewId,
+                    CommentText = dto.CommentText,
+                    UserId = userId,
+                    IsActive = true,
+                    CreatedAt = DateTime.UtcNow,
+                    CreatedBy = userId
+                };
+
+                await _repo.AddGoalKraReviewCommentAsync(comment, ct);
+               
+            }
+
+            await _audit.AddAsync(
+                   TableConstants.GoalKrareview,
+                   review.ReviewId.ToString(),
+                   null,
+                   review,
+                   "Employee submitted KRA Review (Pending with Me)",
+                   userId,
+                   ct
+                   );
+        }
+
+        #endregion
 
     }
 }
