@@ -91,5 +91,9 @@ namespace HRMS_Infrastructure.Repositories.Reimbursement
 
         public async Task<User?> GetUserByRoleAsync(string roleName, CancellationToken cancellationToken = default)
             => await _context.Users.FirstOrDefaultAsync(u => u.Role.RoleName == roleName, cancellationToken);
+        public IQueryable<RelocationAllowance> Query()
+        {
+            return _context.RelocationAllowances.AsQueryable();
+        }
     }
 }

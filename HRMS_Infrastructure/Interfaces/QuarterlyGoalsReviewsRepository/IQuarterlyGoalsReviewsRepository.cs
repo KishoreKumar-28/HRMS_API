@@ -32,7 +32,7 @@ namespace HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository
     GetCurrentYearGoalsAndReviewsAsync(int userId, CancellationToken cancellationToken = default);
         Task AddGoalKraAsync(GoalKra entity, CancellationToken ct = default);
         Task<Status?> GetStatusByActionAsync(string action, CancellationToken ct = default);
-        Task<GoalKra?> GetGoalKraByIdAsync(int kraId, CancellationToken ct = default);
+        Task<GoalKra?> GetGoalKraByIdAsync(int kraId, int userId, CancellationToken ct = default);
         Task<User?> GetUserWithManagerAsync(int userId, CancellationToken ct = default);
         Task UpdateGoalKraAsync(GoalKra entity, CancellationToken ct = default);
 
@@ -54,6 +54,28 @@ namespace HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository
 
         Task<List<GoalKra>> GetGoalKrasByGoalAndUserAsync(int goalId, int userId, CancellationToken ct = default);
 
+        Task<(QuarterlyGoal? Goal, List<GoalKra> Kras, string CompanyName)>
+GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = default);
+
         Task<decimal> GetTotalKraWeightageAsync(int goalId, CancellationToken ct = default);
+
+        Task AddRatingDefinitionAsync(RatingDefinition entity, CancellationToken ct = default);
+        Task<List<RatingDefinition>> GetAllRatingDefinitionsAsync(CancellationToken ct = default);
+        Task<RatingDefinition?> GetRatingDefinitionByIdAsync(short ratingId, CancellationToken ct = default);
+
+        #region Goal Kra review methods interface
+        Task AddKraReviewAsync(GoalKrareview entity, CancellationToken ct = default);
+        Task<bool> IsKraReviewExistsAsync(int kraId, int reviewerId, CancellationToken ct = default);
+        Task AddGoalKraReviewCommentAsync(GoalKrareviewComment entity, CancellationToken ct = default);
+
+
+        Task<QuarterlyGoal?> GetGoalByIdAsync(int goalId, CancellationToken ct = default);
+        Task<bool> IsAllKraReviewedAsync(int goalId, int userId, CancellationToken ct);
+        Task AddGoalKraOverallCommentAsync(GoalKraoverallComment entity, CancellationToken ct);
+
+        Task<(QuarterlyGoal? Goal, List<GoalKrareview> Reviews, List<GoalKraoverallComment> OverallComments)>
+            GetGoalReviewSummaryAsync(int goalId, int userId, long? reviewId = null, CancellationToken ct = default);
+
+        #endregion
     }
 }

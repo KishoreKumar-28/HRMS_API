@@ -3,14 +3,17 @@ using HRMS_Application.Interfaces.HolidayService;
 using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Application.Interfaces.Masters;
 using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Domain.Configuration;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Models.DTOs.Response;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Models.Result;
+using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
+using Microsoft.Extensions.Options;
 
 namespace HRMS_Application.Services.LeaveManagement
 {
@@ -27,9 +30,11 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly IAssignShiftService _assignShiftService;
         private readonly IHolidayService _holidayService;
         private readonly IMasterService _masterService;
+        private readonly CurrentUserAccessor _user;
+        private readonly PermissionSettings _permissions;
 
         public LeaveManagerService(IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService, ILeaveTransactionService leaveTransactionService, ILeaveEmailService leaveEmailService, IMaritalDataService maritalDataService,
-            ILeaveTypeService leaveTypeService, IAssignShiftService assignShiftService, IHolidayService holidayService, IMasterService masterService)
+            ILeaveTypeService leaveTypeService, IAssignShiftService assignShiftService, IHolidayService holidayService, IMasterService masterService, CurrentUserAccessor user, IOptions<PermissionSettings> permissions)
         {
             _userManagementService = userManagementService;
             _leavePolicyService = leavePolicyService;
@@ -41,6 +46,8 @@ namespace HRMS_Application.Services.LeaveManagement
             _assignShiftService = assignShiftService;
             _holidayService = holidayService;
             _masterService = masterService;
+            _user = user ?? throw new ArgumentNullException(nameof(user));
+            _permissions = permissions?.Value ?? throw new ArgumentNullException(nameof(permissions));
         }
 
         public async Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest, int createdBy)
@@ -194,9 +201,10 @@ namespace HRMS_Application.Services.LeaveManagement
         {
             ArgumentNullException.ThrowIfNull(applyLeaveRequest, nameof(applyLeaveRequest));
 
+            var leaveDocumentUrl = string.Empty;
+
             LeaveValidationResult canApply = await CanApplyLeave(applyLeaveRequest.EmpId, applyLeaveRequest.FromDate, applyLeaveRequest.FromLeaveDayPart, applyLeaveRequest.ToDate, applyLeaveRequest.LeaveTypeId, applyLeaveRequest.NumberOfDays, applyLeaveRequest.ToLeaveDayPart);
 
-            // TODO: Validate any required attachments or documentation for certain leave types (e.g., medical certificate for sick leave).
 
             // 2. Create a new leave transaction record.
             if (!canApply.CanApply)
@@ -204,6 +212,22 @@ namespace HRMS_Application.Services.LeaveManagement
 
             // Calculate number of days including both start and end dates with leave day parts
             var leaveDaysResponse = await CalculateLeaveDays(applyLeaveRequest.EmpId, applyLeaveRequest.LeaveTypeId, applyLeaveRequest.FromDate, applyLeaveRequest.FromLeaveDayPart, applyLeaveRequest.ToDate, applyLeaveRequest.ToLeaveDayPart);
+
+            // Validate Leave document.
+            if (applyLeaveRequest.IsMedicalLeave)
+            {
+                if (applyLeaveRequest.LeaveDocument == null && applyLeaveRequest.LeaveDocument?.Length == 0)
+                {
+                    return LeaveValidationResult.Invalid("Leave document is required for medical leave.");
+                }
+            }
+
+            // Upload Leave Document to Blob Storage if exists.
+            if (applyLeaveRequest.LeaveDocument != null && applyLeaveRequest.LeaveDocument.Length > 0)
+            {
+                var documentUrl = await _leaveTransactionService.UploadLeaveDocumentAsync(applyLeaveRequest.LeaveDocument, applyLeaveRequest.EmpId);
+                leaveDocumentUrl = documentUrl;
+            }
 
             LeaveTransactionDto leaveTransaction = new()
             {
@@ -215,11 +239,13 @@ namespace HRMS_Application.Services.LeaveManagement
                 ToLeaveDayPart = applyLeaveRequest.ToLeaveDayPart,
                 NumberOfDays = leaveDaysResponse.TotalLeaveDays,
                 LeaveReason = applyLeaveRequest.LeaveReason,
-                LeaveDetail = applyLeaveRequest.LeaveDetail,
-                LeaveStatus = LeaveStatusConstants.Pending, // Pending Approval
+                Remarks = applyLeaveRequest.Remarks,
+                LeaveStatus = LeaveStatusConstants.Pending,
                 CreatedBy = createdBy,
                 CreatedAt = DateTime.UtcNow,
-                IsActive = true
+                IsActive = true,
+                IsMedicalLeave = applyLeaveRequest.IsMedicalLeave,
+                LeaveDocument = leaveDocumentUrl
             };
 
             await _leaveTransactionService.CreateLeaveTransactionAsync(leaveTransaction);
@@ -338,6 +364,53 @@ namespace HRMS_Application.Services.LeaveManagement
 
         public async Task<PagedResult<LeaveTransactionDto>> GetLeaveHistory(LeaveHistoryQuery query)
         {
+            // Get Current Logged in User ID
+            int loggedInUserId = _user.UserIdInt();
+            Guid loggedInUserCompanyId = _user.CompanyId();
+
+            bool canViewSelf = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveViewSelf);
+            bool canViewTeam = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveViewTeam);
+            bool canViewCompany = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveViewCompany);
+
+            // If ViewLeaveSelf is true, set EmpId to the current user's ID
+            if (canViewSelf && !canViewTeam)
+            {
+                query.EmpId = loggedInUserId;
+                query.ReportingManagerId = null;
+            }
+
+            // If ViewLeaveTeam is true, fetch leave records for all team members under the current user's supervision
+            else if (canViewTeam)
+            {
+                // Get all team member user IDs reporting to current user
+                var teamUserIds = await _user.GetReportingTeamUserIdsAsync(loggedInUserId, CancellationToken.None);
+                // If no team members, fallback to self
+                if (teamUserIds == null || teamUserIds.Count == 0)
+                {
+                    query.EmpId = loggedInUserId;
+                    query.ReportingManagerId = null;
+                }
+                else
+                {
+                    // If EmpId is not set, show all team members
+                    query.EmpId = null;
+                    query.ReportingManagerId = loggedInUserId;
+                }
+            }
+
+            else if (canViewCompany)
+            {
+                // Company-wide access, no need to filter by EmpId or ReportingManagerId
+                query.EmpId = null;
+                query.ReportingManagerId = null;
+                query.CompanyId = loggedInUserCompanyId;
+            }
+            else
+            {
+                // No permissions to view leave records
+                return new PagedResult<LeaveTransactionDto>();
+            }
+
             var leaveHistory = await _leaveTransactionService.GetLeaveTransactionsAsync(query);
 
             return leaveHistory ?? new PagedResult<LeaveTransactionDto>();

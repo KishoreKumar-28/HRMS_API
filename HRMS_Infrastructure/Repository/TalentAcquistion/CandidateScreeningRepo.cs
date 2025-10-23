@@ -17,12 +17,12 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
         }
 
         public async Task<(IEnumerable<CandidateScreening> Candidates, int TotalCount)> GetCandidateListAsync(
-         int? candidateId = null,
-         int? mrfId = null,
-         bool? isActive = null,
-         int pageNo = 1,
-         int pageSize = 10,
-         CancellationToken ct = default)
+      int? candidateId = null,
+      int? mrfId = null,
+      bool isActive = true, // default only active
+      int pageNo = 1,
+      int pageSize = 10,
+      CancellationToken ct = default)
         {
             var query = _dbContext.CandidateScreenings
                 .Include(c => c.CreatedByNavigation)
@@ -30,18 +30,18 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                 .Include(c => c.Mrf)
                 .Include(c => c.Status)
                 .Include(c => c.ApprovedByNavigation)
-                .Include(c => c.Interviews) 
-                    .ThenInclude(i => i.Status) 
+                .Include(c => c.Interviews)
+                    .ThenInclude(i => i.Status)
                 .AsQueryable();
+
+            // Only active records
+            query = query.Where(c => c.IsActive == isActive);
 
             if (candidateId.HasValue)
                 query = query.Where(c => c.CandidateId == candidateId.Value);
 
             if (mrfId.HasValue)
                 query = query.Where(c => c.Mrfid == mrfId.Value);
-
-            if (isActive.HasValue)
-                query = query.Where(c => c.IsActive == isActive.Value);
 
             var totalCount = await query.CountAsync(ct);
 
@@ -53,6 +53,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
 
             return (data, totalCount);
         }
+
 
 
         public async Task<CandidateScreening?> GetByIdAsync(int candidateId, CancellationToken ct = default)
@@ -85,6 +86,20 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
             _dbContext.CandidateScreenings.Update(entity);
             await _dbContext.SaveChangesAsync(ct);
         }
+        public async Task<bool> IsApprovedByHrManagerAsync(int candidateId, CancellationToken ct = default)
+        {
+            return await _dbContext.CandidateScreenings
+                .Include(a => a.ApprovedByNavigation)
+                    .ThenInclude(u => u.Role)
+                .Include(a => a.Status)
+                .AnyAsync(a =>
+                    a.CandidateId == candidateId &&
+                    a.ApprovedByNavigation.Role.RoleName == "HR Manager" &&
+                    a.Status.StatusAction == "Approved" &&
+                    a.IsActive,
+                    ct);
+        }
+
 
         public async Task DeleteAsync(CandidateScreening entity, CancellationToken ct = default)
         {
@@ -93,17 +108,19 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
             await _dbContext.SaveChangesAsync(ct);
         }
         public async Task<(IEnumerable<CandidateScreening> Candidates, int TotalCount)> GetCandidateListAsyncs(
-      Guid companyId,
-      short branchId,
-      int? candidateId = null,
-      int? mrfId = null,
-      bool? isActive = null,
-      int? statusId = null,
-      int pageNo = 1,
-      int pageSize = 10,
-      CancellationToken ct = default)
+     Guid companyId,
+     short branchId,
+     int? candidateId = null,
+     int? mrfId = null,
+     bool? isActive = true,
+     int? statusId = null,
+     string? searchText = null,
+     int pageNo = 1,
+     int pageSize = 10,
+     CancellationToken ct = default)
         {
             var query = _dbContext.CandidateScreenings
+                .AsSplitQuery()
                 .Include(c => c.CreatedByNavigation)
                 .Include(c => c.EditedByNavigation)
                 .Include(c => c.Mrf)
@@ -114,9 +131,10 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                     .ThenInclude(i => i.CreatedByNavigation)
                 .Include(c => c.Interviews)
                     .ThenInclude(i => i.EditedByNavigation)
-                .AsQueryable();
+                .Where(c => c.CompanyId == companyId && c.BranchId == branchId);
 
-            query = query.Where(c => c.CompanyId == companyId && c.BranchId == branchId); // filter by branch
+            // Always filter by IsActive = true unless explicitly overridden
+            query = query.Where(c => c.IsActive == true);
 
             if (candidateId.HasValue)
                 query = query.Where(c => c.CandidateId == candidateId.Value);
@@ -124,11 +142,21 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
             if (mrfId.HasValue)
                 query = query.Where(c => c.Mrfid == mrfId.Value);
 
-            if (isActive.HasValue)
-                query = query.Where(c => c.IsActive == isActive.Value);
-
             if (statusId.HasValue)
-                query = query.Where(c => c.StatusId == statusId.Value); // filter by status
+                query = query.Where(c => c.StatusId == statusId.Value);
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                string lowerSearch = searchText.Trim().ToLower();
+                query = query.Where(c =>
+                    c.CandidateName.ToLower().Contains(lowerSearch) ||
+                    c.EmailId.ToLower().Contains(lowerSearch) ||
+                    c.ContactNumber.ToLower().Contains(lowerSearch) ||
+                    c.HighestQualification.ToLower().Contains(lowerSearch) ||
+                    c.Location.ToLower().Contains(lowerSearch) ||
+                    c.EmployeeSource.ToLower().Contains(lowerSearch)
+                );
+            }
 
             var totalCount = await query.CountAsync(ct);
 
@@ -140,6 +168,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
 
             return (data, totalCount);
         }
+
 
 
 

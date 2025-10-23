@@ -37,9 +37,12 @@ namespace HRMS_API.Controllers.UserManagement
         private readonly PermissionSettings _options;
         private readonly IUserPermissionValidator _permissionValidator;
         /// <summary>
-        /// Initializes a new instance of the UserManagementController.
+        /// Initializes a new instance of the <see cref="UserManagementController"/> class.
         /// </summary>
-        /// <param name="userManagementService">Service for user management operations.</param>
+        /// <param name="userManagementService">Service for managing user-related operations.</param>
+        /// <param name="user">Accessor for retrieving the currently logged-in user's context and claims.</param>
+        /// <param name="options">Provides access to permission configuration settings.</param>
+        /// <param name="permissionValidator">Validator used to check user roles and permission access.</param>
         public UserManagementController(IUserManagementService userManagementService , CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator permissionValidator)
         {
             _userManagementService = userManagementService;
@@ -241,15 +244,15 @@ namespace HRMS_API.Controllers.UserManagement
         }
 
         /// <summary>
-        /// Gets a paged list of users with optional search text.
+        /// Retrieves a paginated list of users with optional filtering by company, search text, and active status.
         /// </summary>
-        /// <param name="ct">Cancellation token.</param>
-        /// <param name="searchText">Optional search text to filter users.</param>
-        /// <param name="pageNo">Page number (default 1).</param>
-        /// <param name="pageSize">Page size (default 10).</param>
-        /// <returns>
-        /// 200 OK with paged user list, 404 NotFound if no users match criteria.
-        /// </returns>
+        /// <param name="ct">Cancellation token to cancel the request if needed.</param>
+        /// <param name="companyId">Optional company ID to filter users by company.</param>
+        /// <param name="searchText">Optional search text to filter users by name, email, or employee code.</param>
+        /// <param name="pageNo">Page number for pagination (default is first page).</param>
+        /// <param name="pageSize">Number of records per page.</param>
+        /// <param name="isActive">Optional filter to include only active or inactive users.</param>
+        /// <returns>Returns a paginated list of users matching the filter criteria.</returns>
         [HttpGet("paged")]
         public async Task<IActionResult> GetUserListPaged(
      CancellationToken ct,
@@ -279,6 +282,7 @@ namespace HRMS_API.Controllers.UserManagement
                 var result = await _userManagementService.GetUserListPagedAsync(companyId, searchText, pageNo, pageSize, isActive, ct);
                 return Ok(result);
             }
+          
 
             throw new ForbiddenException("You do not have permission to view users.");
         }
@@ -582,7 +586,21 @@ namespace HRMS_API.Controllers.UserManagement
         }
 
 
-
+        /// <summary>
+        /// Retrieves personal information of a user based on access permissions.
+        /// </summary>
+        /// <remarks>
+        /// - <b>Super Admin:</b> Can view any user's personal info.<br/>
+        /// - <b>HR (ManageHr):</b> Can view users within their company.<br/>
+        /// - <b>Regular User (ViewOwn):</b> Can view only their own info.
+        /// </remarks>
+        /// <param name="userId">The ID of the user whose personal info is requested.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>Returns user personal information if authorized; otherwise, an appropriate HTTP error.</returns>
+        /// <response code="200">Personal info retrieved successfully.</response>
+        /// <response code="401">Invalid or missing authentication token.</response>
+        /// <response code="403">Access denied due to insufficient permissions.</response>
+        /// <response code="404">User not found.</response>
         [HttpGet("view-user-personal-info/{userId}")]
         public async Task<IActionResult> ViewUserInfo(int userId, CancellationToken ct)
         {
@@ -631,7 +649,21 @@ namespace HRMS_API.Controllers.UserManagement
             }
             return Ok(result);
         }
-
+        /// <summary>
+        /// Retrieves an employee profile based on user ID with role-based access validation.
+        /// </summary>
+        /// <remarks>
+        /// - Super Admin: Can view any profile.<br/>
+        /// - HR (ManageHr): Can view profiles within their company.<br/>
+        /// - Regular User (ViewOwn): Can view only their own profile.
+        /// </remarks>
+        /// <param name="userId">The ID of the employee whose profile is requested.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>Returns the employee profile if authorized and found; otherwise an appropriate HTTP error.</returns>
+        /// <response code="200">Profile retrieved successfully.</response>
+        /// <response code="401">Invalid or missing authentication token.</response>
+        /// <response code="403">Access denied due to insufficient permissions.</response>
+        /// <response code="404">Requested user not found.</response>
         [HttpGet("userprofile/others")]
         public async Task<IActionResult> GetEmployeeProfile([FromQuery] int userId, CancellationToken ct = default)
         {
@@ -738,7 +770,52 @@ namespace HRMS_API.Controllers.UserManagement
             return Forbid("You do not have permission to view education details.");
         }
 
-
+        /// <summary>
+        /// Retrieves the detailed portfolio information for a specific user.
+        /// </summary>
+        /// <remarks>
+        /// This endpoint is used to fetch the employee portfolio data for a given <c>userId</c>.
+        /// 
+        /// <para><b>Access Control:</b></para>
+        /// <list type="bullet">
+        ///   <item>
+        ///     <description>
+        ///     Users with the <b>ViewOwn</b> permission can only access their own portfolio.  
+        ///     Attempting to access another user's portfolio will result in a <see cref="ForbiddenException"/>.
+        ///     </description>
+        ///   </item>
+        ///   <item>
+        ///     <description>
+        ///     Users with the <b>ManageHr</b> permission can access any employee's portfolio.
+        ///     </description>
+        ///   </item>
+        /// </list>
+        ///
+        /// <para><b>Validation:</b></para>
+        /// <list type="bullet">
+        ///   <item><description>Checks if the user ID from the token is valid (greater than zero).</description></item>
+        ///   <item><description>Performs permission validation based on role and assigned privileges.</description></item>
+        ///   <item><description>Ensures the requested user exists in the system.</description></item>
+        /// </list>
+        ///
+        /// <para><b>Responses:</b></para>
+        /// <list type="bullet">
+        ///   <item><description><b>200 OK</b> – Returns the portfolio details of the specified user.</description></item>
+        ///   <item><description><b>401 Unauthorized</b> – Returned when the token does not contain valid user information.</description></item>
+        ///   <item><description><b>403 Forbidden</b> – Returned when the logged-in user does not have permission to view the requested portfolio.</description></item>
+        ///   <item><description><b>404 Not Found</b> – Returned when the specified user ID does not exist.</description></item>
+        /// </list>
+        /// </remarks>
+        /// <param name="userId">The unique identifier of the user whose portfolio is to be retrieved.</param>
+        /// <param name="ct">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+        /// <returns>
+        /// Returns an <see cref="IActionResult"/> containing the employee portfolio data 
+        /// if found; otherwise returns the appropriate HTTP error response.
+        /// </returns>
+        /// <response code="200">Returns the portfolio data of the specified user.</response>
+        /// <response code="401">If the logged-in user's token is invalid.</response>
+        /// <response code="403">If the logged-in user lacks permission to access the portfolio.</response>
+        /// <response code="404">If the specified user ID is not found.</response>
         [HttpGet("{userId:int}/portfolio")]
         public async Task<IActionResult> GetPortfolio(int userId, CancellationToken ct)
         {

@@ -14,16 +14,14 @@ namespace HRMS_Domain.Models.DTOs.Reimbursement
 
         public decimal TotalAmount { get; set; }
 
-        public string CertificateName { get; set; }
+        public string? CertificateName { get; set; }
 
         public DateOnly CertificateDate { get; set; }
 
-        public string DocumentUrl { get; set; }
+        public string? DocumentUrl { get; set; }
 
-        public string Description { get; set; }
+        public string? Description { get; set; }
 
         public string? ApprovalStatus { get; set; }
-
-        public string? FinanceStatus { get; set; }
     }
 }

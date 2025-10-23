@@ -1,12 +1,11 @@
 ﻿using HRMS_Application.Interfaces.LeaveManagement;
+using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
+
 using Microsoft.AspNetCore.Mvc;
-using System;
-using System.Collections.Generic;
-using System.Threading.Tasks;
+using Microsoft.Extensions.Options;
 
 namespace HRMS_API.Controllers.LeaveManagement
 {
@@ -26,16 +25,18 @@ namespace HRMS_API.Controllers.LeaveManagement
     {
         private readonly ILeaveEntitlementService _service;
         private readonly CurrentUserAccessor _user;
+        private readonly PermissionSettings _permissions;
 
         /// <summary>
         /// Initializes a new instance of the LeaveEntitlementsController class.
         /// </summary>
         /// <param name="service">Service for leave entitlements business logic.</param>
         /// <param name="user">Current user accessor for user information.</param>
-        public LeaveEntitlementsController(ILeaveEntitlementService service, CurrentUserAccessor user)
+        public LeaveEntitlementsController(ILeaveEntitlementService service, CurrentUserAccessor user, IOptions<PermissionSettings> permissions)
         {
             _service = service ?? throw new ArgumentNullException(nameof(service));
             _user = user ?? throw new ArgumentNullException(nameof(user));
+            _permissions = permissions?.Value ?? throw new ArgumentNullException(nameof(permissions));
         }
 
         /// <summary>
@@ -93,6 +94,9 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <summary>
         /// Updates an existing leave entitlement.
         /// </summary>
+        /// <remarks>
+        /// Requires permission: <c>LeaveManagement.ManageLeaveEntitlement</c>
+        /// </remarks>
         /// <param name="empId">Employee ID for the leave entitlement.</param>
         /// <param name="leaveEntitlementDto">Updated leave entitlement data.</param>
         /// <returns>HTTP 200 on success with updated entity, HTTP 400/404 on error.</returns>
@@ -109,6 +113,16 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Update(int empId, [FromBody] LeaveEntitlementDto leaveEntitlementDto)
         {
+            // Get the current user's ID
+            var userId = _user.UserIdInt();
+
+            var canUpdate = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ManageLeaveEntitlement, new CancellationToken());
+
+            if (!canUpdate)
+            {
+                return Forbid();
+            }
+
             if (leaveEntitlementDto == null)
                 return BadRequest(new { message = "Leave entitlement data cannot be null" });
                 
@@ -129,6 +143,9 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <summary>
         /// Deletes a leave entitlement by ID.
         /// </summary>
+        /// <remarks>
+        /// Requires permission: <c>LeaveManagement.ManageLeaveEntitlement</c>
+        /// </remarks>
         /// <param name="id">Leave Entitlement ID.</param>
         /// <returns>HTTP 204 on success, HTTP 404 if not found.</returns>
         /// <response code="204">If leave entitlement was successfully deleted</response>
@@ -142,11 +159,19 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Delete(long id)
         {
+            // Get the current user's ID
+            var userId = _user.UserIdInt();
+
+            var canDelete = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ManageLeaveEntitlement, new CancellationToken());
+
+            if (!canDelete)
+            {
+                return Forbid();
+            }
+
             var leaveEntitlement = await _service.GetLeaveEntitlementByIdAsync(id);
             if (leaveEntitlement == null)
                 return NotFound(new { message = $"Leave entitlement with ID {id} not found" });
-
-            var userId = _user.UserIdInt();
 
             await _service.DeleteLeaveEntitlementAsync(id, userId);
 

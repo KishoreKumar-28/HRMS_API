@@ -1,5 +1,7 @@
 ﻿using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
+using SendGrid.Helpers.Errors.Model;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -32,6 +34,12 @@ namespace HRMS_Domain.Utilities.Validation
         }
         public static void Positive(int value, string param)
         {
+            if (value <= 0) throw new ArgumentException($"{param} must be greater than zero.");
+        }
+
+        public static void Positive(int? value, string param)
+        {
+            if(!value.HasValue || value <= 0) throw new ArgumentException($"{param} must be greater than zero.");
             if (value <= 0) throw new ArgumentException($"{param} must be greater than zero.");
         }
 
@@ -97,6 +105,16 @@ namespace HRMS_Domain.Utilities.Validation
             return Convert.ToInt32(currentUser.UserId);
         }
 
+
+        #region User management null validation
+        public static string RequireEmployeeCode(User user)
+        {
+            if (string.IsNullOrWhiteSpace(user?.EmployeeCode))
+                throw new NotFoundException($"Employee code not found for user '{user?.UserName ?? "Unknown"}'.");
+            return user.EmployeeCode;
+        }
+
+        #endregion
     }
-    
+
 }

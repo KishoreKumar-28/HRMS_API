@@ -26,7 +26,7 @@ namespace HRMS_Application.Services.LeaveManagement
             _emailSender = emailSender;
             _userService = userService;
             _leaveTypeService = leaveTypeService;
-            _leavebaseUrl = configuration["AppSettings:LeaveUrl"] ?? "https://hrms.kryptos.com";
+            _leavebaseUrl = configuration["LeaveManagement:ApproverBasePath"] ?? "";
             _personalDataService = personalDataService;
         }
 
@@ -49,7 +49,7 @@ namespace HRMS_Application.Services.LeaveManagement
             if (leaveTypeDetails == null) return false;
 
             var subject = $"Leave Application {LeaveStatusConstants.ToDisplayText(leaveTransactionDto.LeaveStatus)}";
-            var toEmail = empData.OfficialEmail;
+            var toEmail = employeeDetails.Email;
             var toEmployeeName = $"{empData.Name}";
             var leaveType = leaveTypeDetails.LeaveTypeName;
 
@@ -63,18 +63,13 @@ namespace HRMS_Application.Services.LeaveManagement
             // Build Email body
             var bodyHtml = EmailTemplates.BuildLeaveApprovedEmail(toEmployeeName, leaveType, leaveDates);
 
-            // Send email notification
             if (string.IsNullOrWhiteSpace(toEmail))
                 return false;
 
             try
             {
-                if (!string.IsNullOrWhiteSpace(toEmail))
-                {
-                    await _emailSender.SendEmailAsync(toEmail, subject, bodyHtml);
-                    return true;
-                }
-                return false;
+                await _emailSender.SendEmailAsync(toEmail, subject, bodyHtml);
+                return true;
             }
             catch (Exception)
             {
@@ -110,7 +105,7 @@ namespace HRMS_Application.Services.LeaveManagement
             if (leaveTypeDetails == null) return false;
 
             var subject = "Leave Approval Request";
-            var toEmail = managerData.OfficialEmail;
+            var toEmail = managerDetails.Email;
             var managerName = $"{managerData.Name}";
             var employeeName = $"{empData.Name}";
             var leaveType = leaveTypeDetails.LeaveTypeName;
@@ -137,12 +132,8 @@ namespace HRMS_Application.Services.LeaveManagement
 
             try
             {
-                if (!string.IsNullOrWhiteSpace(toEmail))
-                {
-                    await _emailSender.SendEmailAsync(toEmail, subject, bodyHtml);
-                    return true;
-                }
-                return false;
+                await _emailSender.SendEmailAsync(toEmail, subject, bodyHtml);
+                return true;
             }
             catch (Exception)
             {

@@ -17,6 +17,9 @@ using SendGrid.Helpers.Errors.Model;
 
 namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
 {
+    /// <summary>
+    /// Controller for managing core skills of users, including add, update, delete, and retrieval operations.
+    /// </summary>
     [Authorize]
     [Route("api/coreskills")]
     [ApiController]
@@ -24,10 +27,27 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
     {
         private readonly ICoreSkillsService _service;
         private readonly CurrentUserAccessor _user;
+        /// <summary>
+        /// Permission settings options for user management.
+        /// </summary>
         private readonly PermissionSettings _options;
         private readonly IUserPermissionValidator _permissionValidator;
         private readonly IUserManagementService _userManagementService;
-        public CoreSkillsController(ICoreSkillsService service, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator userPermissionValidator, IUserManagementService userManagementService)
+
+        /// <summary>
+        /// Initializes a new instance of the <see cref="CoreSkillsController"/> class.
+        /// </summary>
+        /// <param name="service">The core skills service.</param>
+        /// <param name="user">The current user accessor.</param>
+        /// <param name="options">The permission settings options.</param>
+        /// <param name="userPermissionValidator">The user permission validator.</param>
+        /// <param name="userManagementService">The user management service.</param>
+        public CoreSkillsController(
+            ICoreSkillsService service,
+            CurrentUserAccessor user,
+            IOptions<PermissionSettings> options,
+            IUserPermissionValidator userPermissionValidator,
+            IUserManagementService userManagementService)
         {
             _service = service;
             _user = user;

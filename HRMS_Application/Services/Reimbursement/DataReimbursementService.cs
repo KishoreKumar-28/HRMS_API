@@ -311,7 +311,7 @@ namespace HRMS_Application.Services.Reimbursement
 
         public async Task<IEnumerable<DataReimbursementDto>> GetPendingByUserAsync(int userId, CancellationToken cancellationToken = default)
         {
-            int statusId = await _repository.GetStatusIdByNameAsync("PendingDeptHead", cancellationToken);
+            int statusId = await _repository.GetStatusIdByNameAsync("Pending Dept Head", cancellationToken);
             var list = await _repository.GetPendingByStatusAsync(statusId, cancellationToken);
             var userList = list.Where(r => r.UserId == userId);
 

@@ -42,7 +42,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement.EmployeeAchievementRepos
             await transaction.CommitAsync(cancellationToken);
         }
 
-        public async Task<EmployeeAchievement> GetEmployeeAchievementById(int achievementId, CancellationToken cancellationToken = default)
+        public async Task<EmployeeAchievement?> GetEmployeeAchievementById(int achievementId, CancellationToken cancellationToken = default)
         {
             return await _context.EmployeeAchievements
                 .FirstOrDefaultAsync(e => e.AchievementId == achievementId && e.IsActive == true, cancellationToken);

@@ -274,7 +274,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                     Mrfid = i.CandidateScreening.Mrfid,
                     Experience = i.CandidateScreening.Experience,
                     UploadResume = i.CandidateScreening.UploadResume,
-                    WorkforceId = i.CandidateScreening.WorkforceId,
+                    TempWorkforceId = i.CandidateScreening.TempWorkforceId,
                     CandidateName = i.CandidateScreening.CandidateName,
                     Gender = i.CandidateScreening.Gender,
                     Dob = i.CandidateScreening.Dob,
