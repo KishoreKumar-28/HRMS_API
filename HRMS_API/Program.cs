@@ -39,12 +39,7 @@ builder.Services.Configure<AttendanceRulesOptions>(builder.Configuration.GetSect
 builder.Services.Configure<PasswordResetOptions>(builder.Configuration.GetSection("PasswordReset"));
 builder.Services.Configure<SendGridOptions>(builder.Configuration.GetSection("SendGrid"));
 builder.Services.Configure<PermissionSettings>(builder.Configuration.GetSection("Permissions"));
-/*builder.Services.AddSingleton(_ =>
-{
-    var cfg = builder.Configuration.GetSection("Firebase");
-    var cred = GoogleCredential.FromFile(cfg["CredentialsPath"]!);
-    return FirebaseApp.Create(new AppOptions { ProjectId = cfg["ProjectId"], Credential = cred });
-});*/
+
 builder.Services.AddSingleton(sp =>
 {
     var cfg = builder.Configuration.GetSection("Firebase");
