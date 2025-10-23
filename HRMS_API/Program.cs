@@ -39,11 +39,23 @@ builder.Services.Configure<AttendanceRulesOptions>(builder.Configuration.GetSect
 builder.Services.Configure<PasswordResetOptions>(builder.Configuration.GetSection("PasswordReset"));
 builder.Services.Configure<SendGridOptions>(builder.Configuration.GetSection("SendGrid"));
 builder.Services.Configure<PermissionSettings>(builder.Configuration.GetSection("Permissions"));
-builder.Services.AddSingleton(_ =>
+
+builder.Services.AddSingleton(sp =>
 {
     var cfg = builder.Configuration.GetSection("Firebase");
-    var cred = GoogleCredential.FromFile(cfg["CredentialsPath"]!);
-    return FirebaseApp.Create(new AppOptions { ProjectId = cfg["ProjectId"], Credential = cred });
+    var credPath = cfg["CredentialsPath"];
+
+    if (string.IsNullOrEmpty(credPath) || !File.Exists(credPath))
+        throw new FileNotFoundException($"Firebase credentials not found at: {credPath}");
+
+    var cred = GoogleCredential.FromFile(credPath);
+    var options = new AppOptions
+    {
+        ProjectId = cfg["ProjectId"],
+        Credential = cred
+    };
+
+    return FirebaseApp.Create(options);
 });
 
 
