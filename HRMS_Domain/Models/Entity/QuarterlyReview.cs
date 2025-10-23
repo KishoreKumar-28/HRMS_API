@@ -27,5 +27,9 @@ public partial class QuarterlyReview
 
     public virtual User? EditedByNavigation { get; set; }
 
+    public virtual ICollection<GoalKraoverallComment> GoalKraoverallComments { get; set; } = new List<GoalKraoverallComment>();
+
+    public virtual ICollection<GoalKrareview> GoalKrareviews { get; set; } = new List<GoalKrareview>();
+
     public virtual QuarterMaster QidNavigation { get; set; } = null!;
 }
