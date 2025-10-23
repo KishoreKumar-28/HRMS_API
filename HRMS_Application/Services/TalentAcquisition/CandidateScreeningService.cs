@@ -36,26 +36,25 @@ namespace HRMS_Application.Services.TalentAcquisition
         }
 
         public async Task<PagedResult<CandidateScreeningDto>> GetCandidateListAsync(
-     int loggedInUserId,
-     int? candidateId = null,
-     int? mrfId = null,
-     bool? isActive = true, // default to only active records
-     string? searchText = null,
-     int pageNo = 1,
-     int pageSize = 10,
-     CancellationToken ct = default)
-        {
-            AppLogger.Debug($"[Service] Fetching candidates. User={loggedInUserId}, Candidate={candidateId}, MRF={mrfId}, Search={searchText}");
+             int loggedInUserId,
+             int? candidateId = null,
+             int? mrfId = null,
+             bool? isActive = true, // default to only active records
+             string? searchText = null,
+             int pageNo = 1,
+             int pageSize = 10,
+             CancellationToken ct = default)
+                {
+                    AppLogger.Debug($"[Service] Fetching candidates. User={loggedInUserId}, Candidate={candidateId}, MRF={mrfId}, Search={searchText}");
 
-            // fetch data from repo
-            var (data, totalCount) = await _candidateRepo.GetCandidateListAsync(
-     candidateId: candidateId,
-     mrfId: mrfId,
-     isActive: true,   // always fetch only active candidates
-     pageNo: pageNo,
-     pageSize: pageSize,
-     ct: ct
- );
+                    var (data, totalCount) = await _candidateRepo.GetCandidateListAsync(
+                     candidateId: candidateId,
+                     mrfId: mrfId,
+                     isActive: true,   
+                     pageNo: pageNo,
+                     pageSize: pageSize,
+                     ct: ct
+               );
 
 
             // only active records
@@ -84,16 +83,18 @@ namespace HRMS_Application.Services.TalentAcquisition
                 CandidateId = c.CandidateId,
                 Mrfid = c.Mrfid,
                 CandidateName = c.CandidateName,
+                Gender=c.Gender,
                 EmailId = c.EmailId,
                 StartDate = c.StartDate,
                 EndDate = c.EndDate,
                 ReferralEmployeeId = c.ReferralEmployeeId,
                 ContactNumber = c.ContactNumber,
-                UploadResume = c.UploadResume,
-                TempWorkforceId = c.TempWorkforceId,
+               
+              
                 ResumeName=c.ResumeName,
                 ResumeUrl=c.ResumeUrl,
                 Dob = c.Dob,
+                JobTitle=c.JobTitle,
                 Experience = c.Experience,
                 CompanyName = c.CompanyName,
                 NoticePeriod = c.NoticePeriod,
@@ -101,11 +102,13 @@ namespace HRMS_Application.Services.TalentAcquisition
                 EducationEndDate = c.EducationEndDate,
                 Percentage = c.Percentage,
                 HighestQualification = c.HighestQualification,
+                Specialization=c.Specialization,
+                Institution=c.Institution,
                 CurrentCtc = c.CurrentCtc,
                 ExpectedCtc = c.ExpectedCtc,
                 Location = c.Location,
                 Hrremark = c.Hrremark,
-                Availability = c.Availability,
+               
                 Status = c.Status?.StatusAction ?? string.Empty,
                 EmployeeSource = c.EmployeeSource,
                 IsActive = c.IsActive,
@@ -157,14 +160,15 @@ namespace HRMS_Application.Services.TalentAcquisition
             {
                 CandidateId = entity.CandidateId,
                 Mrfid = entity.Mrfid,
-                UploadResume = entity.UploadResume,
+               
                 ResumeName = entity.ResumeName,
                 ResumeUrl = entity.ResumeUrl,
-                TempWorkforceId = entity.TempWorkforceId,
+               
                 CandidateName = entity.CandidateName,
                 Gender = entity.Gender,
                 Dob = entity.Dob,
                 Experience=entity.Experience,
+                JobTitle = entity.JobTitle,
                 EmailId = entity.EmailId,
                 EducationStartDate = entity.EducationStartDate,
                 EducationEndDate = entity.EducationEndDate,
@@ -180,7 +184,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 CompanyName=entity.CompanyName,
                 NoticePeriod =entity.NoticePeriod,
                 Location = entity.Location,
-                Availability = entity.Availability,
+              
                 Hrremark = entity.Hrremark,
                 EmployeeSource = entity.EmployeeSource,
                 ReferralEmployeeId = entity.ReferralEmployeeId,
@@ -201,10 +205,10 @@ namespace HRMS_Application.Services.TalentAcquisition
             var entity = new CandidateScreening
             {
                 Mrfid = dto.Mrfid,
-                UploadResume = dto.UploadResume,
+              
                 ResumeName = dto.ResumeName,
                 ResumeUrl = dto.ResumeUrl,
-                TempWorkforceId = dto.TempWorkforceId,
+                
                 CandidateName = dto.CandidateName,
                 Gender = dto.Gender,
                 Dob = dto.Dob,
@@ -224,10 +228,11 @@ namespace HRMS_Application.Services.TalentAcquisition
                 CompanyName=dto.CompanyName,
                 NoticePeriod=dto.NoticePeriod,
                 Experience =dto.Experience,
+                JobTitle = dto.JobTitle,
                 Location = dto.Location,
                 CompanyId=_currentUser.CompanyId(),
                 BranchId = (short?)_currentUser.BranchId(),
-                Availability = dto.Availability,
+
                 Hrremark = dto.Hrremark,
                 EmployeeSource = dto.EmployeeSource,
                 ReferralEmployeeId = dto.ReferralEmployeeId,
@@ -255,76 +260,104 @@ namespace HRMS_Application.Services.TalentAcquisition
             if (!dto.CandidateId.HasValue)
                 throw new ArgumentException("CandidateId is required for update.");
 
-           
+            // Get candidate entity
             var entity = await _candidateRepo.GetByIdAsync(dto.CandidateId.Value, ct);
             if (entity == null)
                 throw new KeyNotFoundException($"Candidate {dto.CandidateId} not found.");
 
-          
+            // Check if HR Manager has already approved
             var isApprovedByHrManager = await _candidateRepo.IsApprovedByHrManagerAsync(dto.CandidateId.Value, ct);
             if (isApprovedByHrManager)
                 throw new InvalidOperationException("Cannot update candidate after HR Manager approval.");
 
-           
-            var oldSnapshot = JsonSerializer.Serialize(entity);
+            // Take old snapshot for audit (only necessary fields)
+            var oldSnapshot = JsonSerializer.Serialize(new
+            {
+                entity.CandidateId,
+                entity.CandidateName,
+                entity.EmailId,
+                entity.ContactNumber,
+                entity.JobTitle,
+                entity.CompanyName,
+                entity.ExpectedCtc,
+                entity.CurrentCtc,
+                entity.IsActive
+            });
 
-           
+            // Update entity fields
             entity.Mrfid = dto.Mrfid;
             entity.CompanyId = _currentUser.CompanyId();
             entity.BranchId = (short?)_currentUser.BranchId();
-            entity.UploadResume = dto.UploadResume;
             entity.ResumeName = dto.ResumeName;
-           entity. ResumeUrl = dto.ResumeUrl;
-            entity.TempWorkforceId = dto.TempWorkforceId;
+            entity.ResumeUrl = dto.ResumeUrl;
+            entity.JobTitle = dto.JobTitle;
             entity.CandidateName = dto.CandidateName;
             entity.DepartmentId = dto.DepartmentId;
             entity.Gender = dto.Gender;
             entity.Dob = dto.Dob;
             entity.EmailId = dto.EmailId;
-            entity.Availability = dto.Availability;
             entity.ContactNumber = dto.ContactNumber;
             entity.HighestQualification = dto.HighestQualification;
-            entity.EducationStartDate = dto.EducationStartDate;
-            entity.EducationEndDate = dto.EducationEndDate;
+            entity.EducationStartDate = dto.EducationStartDate?.ToUniversalTime();
+            entity.EducationEndDate = dto.EducationEndDate?.ToUniversalTime();
             entity.Percentage = dto.Percentage;
             entity.Specialization = dto.Specialization;
             entity.Institution = dto.Institution;
-            entity.StartDate = dto.StartDate;
-            entity.EndDate = dto.EndDate;
+            entity.StartDate = dto.StartDate.ToUniversalTime();
+            entity.EndDate = dto.EndDate.ToUniversalTime();
             entity.CurrentCtc = dto.CurrentCtc;
             entity.CompanyName = dto.CompanyName;
             entity.NoticePeriod = dto.NoticePeriod;
             entity.Experience = dto.Experience;
             entity.ExpectedCtc = dto.ExpectedCtc;
             entity.Location = dto.Location;
-            entity.Availability = dto.Availability;
             entity.Hrremark = dto.Hrremark;
             entity.EmployeeSource = dto.EmployeeSource;
             entity.ReferralEmployeeId = dto.ReferralEmployeeId;
-            entity.EditedAt = DateTime.UtcNow;
+            entity.EditedAt = DateTime.UtcNow.ToUniversalTime();  // Always UTC for PostgreSQL
             entity.EditedBy = loggedInUserId;
             entity.IsActive = true;
             entity.IsAddCandidate = true;
 
+            // Save updated entity
             await _candidateRepo.UpdateAsync(entity, ct);
 
-           
-            var newSnapshot = JsonSerializer.Serialize(entity);
+            // New snapshot for audit (only relevant fields)
+            var newSnapshot = JsonSerializer.Serialize(new
+            {
+                entity.CandidateId,
+                entity.CandidateName,
+                entity.EmailId,
+                entity.ContactNumber,
+                entity.JobTitle,
+                entity.CompanyName,
+                entity.ExpectedCtc,
+                entity.CurrentCtc,
+                entity.IsActive
+            });
+
+            // Add audit log
             await _auditRepo.AddAsync(
                 nameof(CandidateScreening),
                 entity.CandidateId.ToString(),
                 oldSnapshot,
                 newSnapshot,
-                "Updated candidate screening record",
+                dto.ReasonToEdit ?? "Updated the candidate details",
                 loggedInUserId,
-                ct);
+                ct
+            );
 
             return true;
         }
 
 
-        public async Task<bool> DeleteCandidateAsync(int candidateId, int loggedInUserId, string reasonText, CancellationToken ct = default)
+
+        public async Task<bool> DeleteCandidateAsync(
+    int candidateId,
+    int loggedInUserId,
+    CancellationToken ct = default)
         {
+            // 1️⃣ Get entity
             var entity = await _candidateRepo.GetByIdAsync(candidateId, ct);
             if (entity == null)
                 throw new KeyNotFoundException($"Candidate {candidateId} not found.");
@@ -334,22 +367,47 @@ namespace HRMS_Application.Services.TalentAcquisition
             if (isApproved)
                 throw new InvalidOperationException("Candidate approved by HR Manager cannot be deleted.");
 
-            var oldSnapshot = JsonSerializer.Serialize(entity);
+          
+            var oldSnapshot = JsonSerializer.Serialize(new
+            {
+                entity.CandidateId,
+                entity.CandidateName,
+                entity.EmailId,
+                entity.StatusId,
+                entity.CreatedAt,
+                entity.IsActive
+            });
 
+           
             entity.IsActive = false;
-            entity.EditedAt = DateTime.UtcNow;
+
+           
+            entity.EditedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Utc);
+            
+
             entity.EditedBy = loggedInUserId;
 
+            // 5️⃣ Update entity
             await _candidateRepo.UpdateAsync(entity, ct);
 
-            var newSnapshot = JsonSerializer.Serialize(entity);
+            // 6️⃣ New snapshot (safe - limited fields)
+            var newSnapshot = JsonSerializer.Serialize(new
+            {
+                entity.CandidateId,
+                entity.CandidateName,
+                entity.EmailId,
+                entity.StatusId,
+                entity.IsActive,
+                entity.EditedAt
+            });
 
+            // 7️⃣ Audit entry
             await _auditRepo.AddAsync(
                 nameof(CandidateScreening),
                 entity.CandidateId.ToString(),
                 oldSnapshot,
                 newSnapshot,
-                $"Soft deleted candidate screening record. Reason: {reasonText}",
+                reasonText: "Soft deleted candidate screening record.",
                 loggedInUserId,
                 ct);
 
@@ -387,7 +445,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 CandidateName = c.CandidateName,
                 EmailId = c.EmailId,
                 Dob = c.Dob,
-                UploadResume=c.UploadResume,
+                
                 ResumeName=c.ResumeName,
                 ResumeUrl=c.ResumeUrl,
                 ContactNumber = c.ContactNumber,
@@ -403,7 +461,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 EndDate = c.EndDate,
                 Experience = c.Experience,
                 Location = c.Location,
-                Availability = c.Availability,
+               
                 Hrremark = c.Hrremark,
                 EmployeeSource = c.EmployeeSource,
                 ReferralEmployeeId = c.ReferralEmployeeId,

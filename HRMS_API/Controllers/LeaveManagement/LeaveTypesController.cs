@@ -94,7 +94,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Create([FromBody] LeaveTypeDto leaveTypeDto)
         {
-            var canCreate = _user.Roles.Contains("SuperAdmin");
+            var canCreate = _user.Roles.Contains("Super Admin");
 
             if (!canCreate)
                 return Forbid();
@@ -135,7 +135,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         public async Task<IActionResult> Update(int id, [FromBody] LeaveTypeDto leaveTypeDto)
         {
 
-            var canUpdate = _user.Roles.Contains("SuperAdmin");
+            var canUpdate = _user.Roles.Contains("Super Admin");
 
             if (!canUpdate)
                 return Forbid();
@@ -176,7 +176,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Delete(int id)
         {
-            var canDelete = _user.Roles.Contains("SuperAdmin");
+            var canDelete = _user.Roles.Contains("Super Admin");
             if (!canDelete)
                 return Forbid();
 

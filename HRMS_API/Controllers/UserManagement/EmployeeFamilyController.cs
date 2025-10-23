@@ -34,6 +34,9 @@ namespace HRMS_API.Controllers.UserManagement
         /// </summary>
         /// <param name="employeeFamilyService">Service for employee family operations.</param>
         /// <param name="user">Accessor for current user information.</param>
+        ///  <param name="options">Accessor for current user information.</param>
+        ///  <param name="permissionValidator">Accessor for current user information.</param>
+
         public EmployeeFamilyController(IEmployeeFamilyService employeeFamilyService, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator permissionValidator)
         {
             _employeeFamilyService = employeeFamilyService;
@@ -45,8 +48,10 @@ namespace HRMS_API.Controllers.UserManagement
         /// Gets a paged list of employee family records with optional filters (userId, isActive).
         /// </summary>
         /// <param name="ct">Cancellation token.</param>
+        /// <param name="employeeFamilyId">Optional employee family ID filter. Must be greater than zero if provided.</param>
         /// <param name="userId">Optional user ID filter. Must be greater than zero if provided.</param>
         /// <param name="isActive">Optional active status filter.</param>
+        /// <param name="searchText">Optional search text for filtering records.</param>
         /// <param name="pageNo">Page number (default 1).</param>
         /// <param name="pageSize">Page size (default 10).</param>
         /// <returns>
@@ -60,15 +65,15 @@ namespace HRMS_API.Controllers.UserManagement
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetEmployeeFamilyList(
-     CancellationToken ct,
-     int? employeeFamilyId = null,
-     int? userId = null,
-     bool? isActive = null,
-     string? searchText = null,
-     int pageNo = 1,
-     int pageSize = 10)
+        CancellationToken ct,
+        int? employeeFamilyId = null,
+        int? userId = null,
+        bool? isActive = null,
+        string? searchText = null,
+        int pageNo = 1,
+        int pageSize = 10)
         {
-           
+
             if (userId.HasValue && userId <= 0)
                 return BadRequest("userId must be greater than zero.");
             if (pageNo <= 0)
@@ -76,7 +81,7 @@ namespace HRMS_API.Controllers.UserManagement
             if (pageSize <= 0)
                 return BadRequest("pageSize must be greater than zero.");
 
-           
+
             var loggedInUserId = _user.UserIdInt();
             var companyId = _user.CompanyId();
             var branchId = (short)_user.BranchId();
@@ -84,10 +89,10 @@ namespace HRMS_API.Controllers.UserManagement
             if (loggedInUserId <= 0)
                 return Unauthorized("Invalid or missing User ID in token.");
 
-    
+
             if (await _user.HasPermissionAsync(loggedInUserId, _options.UserManagement.ManageHr, ct))
             {
-                
+
                 var result = await _employeeFamilyService.GetEmployeeFamiliesAsync(
                     loggedInUserId,
                     userId,
@@ -242,7 +247,7 @@ namespace HRMS_API.Controllers.UserManagement
         /// Deletes (soft delete) an employee family record by ID.
         /// </summary>
         /// <param name="id">ID of the employee family record to delete. Must be greater than zero.</param>
-        /// <param name="deletedBy">ID of the user performing the deletion. Must be greater than zero.</param>
+       
         /// <param name="reason">Reason for deletion.</param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>
