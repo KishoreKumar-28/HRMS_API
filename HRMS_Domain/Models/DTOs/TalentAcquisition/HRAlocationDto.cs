@@ -49,6 +49,9 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string? Justification { get; set; }
         public DateTime? RequiredBy { get; set; }
         public bool IsBudgeted { get; set; }
+        public int AddedCandidates { get; set; }
+        public int RemainingPositions { get; set; }
+        public string? Status => RemainingPositions > 0 ? "Need to Add More" : "Completed";
     }
 
 }

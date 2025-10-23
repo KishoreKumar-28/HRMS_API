@@ -115,16 +115,27 @@ namespace HRMS_Application.Services.Masters
             dto.CreatedBy = _currentUser.UserIdInt();
             if (dto.CreatedBy <= 0)
                 throw new ArgumentException("CreatedBy is required.");
+            var normalizedName = dto.DocumentTypeMasterName?.Trim();
+            if (string.IsNullOrWhiteSpace(normalizedName))
+                throw new ArgumentException("DocumentTypeMasterName cannot be empty.");
+
+            var existing = await _documentTypeMasterRepo
+    .GetByNameAsync(normalizedName, ct);
+
+            if (existing != null && existing.IsActive)
+                throw new InvalidOperationException($"A Document Type Master with the name '{normalizedName}' already exists.");
 
             var entity = new DocumentTypeMaster
             {
-                DocumentTypeMasterName = dto.DocumentTypeMasterName,
+                DocumentTypeMasterName = normalizedName,
                 CreatedBy = dto.CreatedBy,
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true
             };
 
             var id = await _documentTypeMasterRepo.CreateDocumentTypeMasterAsync(entity, ct);
+            if (id <= 0)
+                throw new InvalidOperationException("Failed to create Document Type Master.");
 
             var auditId = await _auditRepository.AddAsync(
                 nameof(DocumentTypeMaster),
@@ -158,7 +169,15 @@ namespace HRMS_Application.Services.Masters
 
             var oldSnapshot = ToAuditObject(entity);
 
-            entity.DocumentTypeMasterName = dto.DocumentTypeMasterName;
+            var normalizedName = dto.DocumentTypeMasterName?.Trim();
+            if (string.IsNullOrWhiteSpace(normalizedName))
+                throw new ArgumentException("DocumentTypeMasterName cannot be empty.");
+
+            var existing = await _documentTypeMasterRepo.GetByNameAsync(normalizedName, ct);
+            if (existing != null && existing.DocumentTypeMasterId != dto.DocumentTypeMasterId && existing.IsActive)
+                throw new InvalidOperationException($"Another active Document Type Master with name '{normalizedName}' already exists.");
+
+            entity.DocumentTypeMasterName = normalizedName;
             entity.EditedBy = dto.EditedBy;
             entity.EditedAt = DateTime.UtcNow;
          
@@ -172,7 +191,7 @@ namespace HRMS_Application.Services.Masters
                 entity.DocumentTypeMasterId.ToString(),
                 JsonSerializer.Serialize(oldSnapshot),
                 JsonSerializer.Serialize(ToAuditObject(entity)),
-                "Updated Document Type Master",
+                dto.ReasonToEdit??"Updated Document Type Master",
                 dto.EditedBy,
                 ct);
 

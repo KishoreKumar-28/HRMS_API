@@ -15,8 +15,9 @@ namespace HRMS_Application.Interfaces.UserManagement
         Task<int> CreateUserAsync(UserInDto dto, CancellationToken ct = default);
         Task<bool> UpdateUserAsync(UserUpdateInDto dto, CancellationToken ct = default);
         Task<bool> DeleteUserAsync(int userId, int deletedBy, string reasonText, CancellationToken ct = default);
-        Task<PagedResult<UserDto>> GetUserListPagedAsync(Guid? CompanyId,
+        Task<PagedResult<UserDto>> GetUserListPagedAsync(Guid? CompanyId, 
     string? searchText,
+    int? userId = null,
     int? pageNo = null,
     int? pageSize = null,
    bool? IsActive = null,

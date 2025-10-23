@@ -16,6 +16,7 @@ namespace HRMS_Domain.Models.DTOs.QuarterlyGoalsReview
 
     public class GoalKraReviewBulkCreateDto
     {
+        public int GoalId { get; set; }
         public int QuarterlyReviewId { get; set; }
         public List<GoalKraReviewCreateDto> Reviews { get; set; } = new();
     }

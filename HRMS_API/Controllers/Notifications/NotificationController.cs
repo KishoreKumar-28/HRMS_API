@@ -7,6 +7,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace HRMS_API.Controllers.Notifications
 {
+    /// <summary>  
+    /// Controller for managing notifications.  
+    /// </summary>  
     [ApiController]
     [Authorize]
     [Route("api/notifications")]
@@ -14,14 +17,21 @@ namespace HRMS_API.Controllers.Notifications
     {
         private readonly INotificationService _svc;
 
+        /// <summary>  
+        /// Initializes a new instance of the <see cref="NotificationController"/> class.  
+        /// </summary>  
+        /// <param name="svc">The notification service.</param>  
         public NotificationController(INotificationService svc)
         {
             _svc = svc;
         }
 
-        /// <summary>
-        /// Registers a device for notifications.
-        /// </summary>
+        /// <summary>  
+        /// Registers a device for notifications.  
+        /// </summary>  
+        /// <param name="dto">The device registration details.</param>  
+        /// <param name="ct">The cancellation token.</param>  
+        /// <returns>An action result indicating the outcome of the operation.</returns>  
         [HttpPost("register-device")]
         public async Task<IActionResult> RegisterDevice([FromBody] RegisterDeviceDto dto, CancellationToken ct)
         {
@@ -29,9 +39,12 @@ namespace HRMS_API.Controllers.Notifications
             return Ok(new { message = "Device registered successfully." });
         }
 
-        /// <summary>
-        /// Sends a notification to a user.
-        /// </summary>
+        /// <summary>  
+        /// Sends a notification to a user.  
+        /// </summary>  
+        /// <param name="dto">The notification details.</param>  
+        /// <param name="ct">The cancellation token.</param>  
+        /// <returns>An action result containing the notification ID.</returns>  
         [HttpPost("send")]
         public async Task<IActionResult> Send([FromBody] SendNotificationDto dto, CancellationToken ct)
         {
@@ -39,9 +52,12 @@ namespace HRMS_API.Controllers.Notifications
             return Ok(new { NotificationId = id });
         }
 
-        /// <summary>
-        /// Retrieves notifications for the current user.
-        /// </summary>
+        /// <summary>  
+        /// Retrieves notifications for the current user.  
+        /// </summary>  
+        /// <param name="isRead">Filter for read/unread notifications.</param>  
+        /// <param name="ct">The cancellation token.</param>  
+        /// <returns>A list of notifications.</returns>  
         [HttpGet]
         public async Task<IActionResult> Get([FromQuery] bool? isRead, CancellationToken ct)
         {
@@ -49,9 +65,12 @@ namespace HRMS_API.Controllers.Notifications
             return Ok(list);
         }
 
-        /// <summary>
-        /// Marks a notification as read.
-        /// </summary>
+        /// <summary>  
+        /// Marks a notification as read.  
+        /// </summary>  
+        /// <param name="id">The notification ID.</param>  
+        /// <param name="ct">The cancellation token.</param>  
+        /// <returns>An action result indicating the outcome of the operation.</returns>  
         [HttpPost("{id:int}/read")]
         public async Task<IActionResult> MarkRead(int id, CancellationToken ct)
         {

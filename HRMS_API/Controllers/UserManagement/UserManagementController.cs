@@ -249,6 +249,7 @@ namespace HRMS_API.Controllers.UserManagement
         /// <param name="ct">Cancellation token to cancel the request if needed.</param>
         /// <param name="companyId">Optional company ID to filter users by company.</param>
         /// <param name="searchText">Optional search text to filter users by name, email, or employee code.</param>
+        /// <param name="userId">Optional user ID to filter users by user.</param>
         /// <param name="pageNo">Page number for pagination (default is first page).</param>
         /// <param name="pageSize">Number of records per page.</param>
         /// <param name="isActive">Optional filter to include only active or inactive users.</param>
@@ -258,6 +259,7 @@ namespace HRMS_API.Controllers.UserManagement
      CancellationToken ct,
      Guid? companyId = null,
      string? searchText = null,
+     int? userId=null,
      int? pageNo = null,
      int? pageSize = null,bool? isActive=null)
         {
@@ -268,7 +270,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return Unauthorized("Invalid user information in token.");
             if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct))
             {
-                var result = await _userManagementService.GetUserListPagedAsync(companyId, searchText, pageNo, pageSize, isActive, ct);
+                var result = await _userManagementService.GetUserListPagedAsync(companyId, searchText,userId, pageNo, pageSize, isActive, ct);
                 return Ok(result);
             }
             else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ManageHr, ct))
@@ -279,7 +281,7 @@ namespace HRMS_API.Controllers.UserManagement
                 if (companyId != loggedCompanyId)
                     throw new ForbiddenException("You can only view users within your own company.");
 
-                var result = await _userManagementService.GetUserListPagedAsync(companyId, searchText, pageNo, pageSize, isActive, ct);
+                var result = await _userManagementService.GetUserListPagedAsync(companyId, searchText, userId, pageNo, pageSize, isActive, ct);
                 return Ok(result);
             }
           
