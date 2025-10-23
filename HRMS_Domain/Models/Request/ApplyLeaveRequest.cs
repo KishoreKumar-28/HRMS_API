@@ -83,8 +83,8 @@ namespace HRMS_Domain.Models.Request
         /// <para>
         /// <b>Validation:</b>
         /// <list type="bullet">
-        /// <item>Accepted file types: PDF, JPG, JPEG, PNG (must be validated from Base64 content).</item>
-        /// <item>Maximum file size: 2 MB (must be validated from Base64 content).</item>
+        /// <item>Accepted file types: PDF, JPG, JPEG, PNG.</item>
+        /// <item>Maximum file size: 2 MB.</item>
         /// <item>Required for medical leave applications.</item>
         /// </list>
         /// </para>
