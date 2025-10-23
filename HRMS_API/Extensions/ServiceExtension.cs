@@ -303,6 +303,9 @@ namespace HRMS_API.Extensions
             services.AddScoped<IUserDeviceRepository, UserDeviceRepository>();
             services.AddScoped<INotificationService, NotificationService>();
 
+            services.AddScoped<IMaritalStatusRepository, MaritalStatusRepository>();
+            services.AddScoped<IMaritalStatusService, MaritalStatusService>();
+
             return services;
         }
 
