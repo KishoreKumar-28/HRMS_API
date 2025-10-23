@@ -9,10 +9,6 @@ public partial class CandidateScreening
 
     public int Mrfid { get; set; }
 
-    public string UploadResume { get; set; } = null!;
-
-    public string TempWorkforceId { get; set; } = null!;
-
     public string CandidateName { get; set; } = null!;
 
     public string Gender { get; set; } = null!;
@@ -49,8 +45,6 @@ public partial class CandidateScreening
 
     public string Location { get; set; } = null!;
 
-    public string Availability { get; set; } = null!;
-
     public string Hrremark { get; set; } = null!;
 
     public string EmployeeSource { get; set; } = null!;
@@ -86,6 +80,8 @@ public partial class CandidateScreening
     public string? ResumeName { get; set; }
 
     public string? ResumeUrl { get; set; }
+
+    public string? JobTitle { get; set; }
 
     public virtual User? ApprovedByNavigation { get; set; }
 

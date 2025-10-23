@@ -13,22 +13,33 @@ using System.Threading;
 
 namespace HRMS_API.Controllers.UserManagement
 {
-    [Route("api/[controller]")]
-    [ApiController]
-    public class PreviousEmploymentController : ControllerBase
+    
+  /// <summary>
+/// Controller responsible for managing Previous Employment details of candidates or employees.
+/// </summary>
+[ApiController]
+[Route("api/[controller]")]
+public class PreviousEmploymentController : ControllerBase
+{
+    private readonly IPreviousEmploymentService _previousEmploymentService;
+    private readonly CurrentUserAccessor _user;
+    private readonly PermissionSettings _options;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="PreviousEmploymentController"/> class.
+    /// </summary>
+    /// <param name="previousEmploymentService">The service that handles business logic for previous employment operations.</param>
+    /// <param name="user">The accessor providing details about the currently logged-in user.</param>
+    /// <param name="options">Configuration options related to permission settings.</param>
+    public PreviousEmploymentController(
+        IPreviousEmploymentService previousEmploymentService, 
+        CurrentUserAccessor user, 
+        IOptions<PermissionSettings> options)
     {
-        private readonly IPreviousEmploymentService _previousEmploymentService;
-        private readonly CurrentUserAccessor _user;
-        private readonly PermissionSettings _options;
-        public PreviousEmploymentController(IPreviousEmploymentService previousEmploymentService, CurrentUserAccessor user, IOptions<PermissionSettings> options)
-        {
-            _previousEmploymentService = previousEmploymentService;
-            _user = user;
-            _options = options.Value;
-
-        }
-
-
+        _previousEmploymentService = previousEmploymentService;
+        _user = user;
+        _options = options.Value;
+    }
         /// <summary>
         /// Get previous employment records with filters and pagination
         /// </summary>
@@ -114,6 +125,11 @@ namespace HRMS_API.Controllers.UserManagement
 
             return Ok(data);
         }
+        /// <summary>
+        /// Creates a new previous employment record for a user.
+        /// </summary>
+        /// <param name="dto">The previous employment details to create.</param>
+        /// <param name="ct">The cancellation token to cancel the operation if needed.</param>
 
         [HttpPost("create")]
         public async Task<IActionResult> CreatePreviousEmploymentAsync([FromBody] PreviousEmploymentInDto dto, CancellationToken ct)
@@ -136,6 +152,11 @@ namespace HRMS_API.Controllers.UserManagement
             }
             return StatusCode(StatusCodes.Status201Created);
         }
+        /// <summary>
+        /// Update a existing previous employment record for a user.
+        /// </summary>
+        /// <param name="dto">The previous employment details to create.</param>
+        /// <param name="ct">The cancellation token to cancel the operation if needed.</param>
 
         [HttpPut("update")]
         public async Task<IActionResult> UpdatePreviousEmploymentAsync([FromBody] PreviousEmploymentUpdateDto dto, CancellationToken ct)
@@ -158,7 +179,13 @@ namespace HRMS_API.Controllers.UserManagement
             }
             return Ok();
         }
-
+        /// <summary>
+        /// Delete a exising previous employment record for a user.
+        /// </summary>
+        /// <param name="id">The previous employment details to create.</param>
+        ///<param name="deletedBy">The previous employment details to create.</param>
+        ///   ///<param name="reason">The previous employment details to create.</param>
+        /// <param name="ct">The cancellation token to cancel the operation if needed.</param>
 
         [HttpDelete("delete/{id}")]
         public async Task<IActionResult> DeletePreviousEmployment(int id, [FromQuery] int deletedBy, [FromQuery] string reason, CancellationToken ct)

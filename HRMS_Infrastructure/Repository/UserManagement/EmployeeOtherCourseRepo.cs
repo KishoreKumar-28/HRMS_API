@@ -45,10 +45,10 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 query = query.Where(c => c.IsActive == isActive.Value);
 
             if (companyId.HasValue)
-                query = query.Where(c => c.User.CompanyId == companyId.Value);
+                query = query.Where(c => c.User!.CompanyId == companyId.Value);
 
             if (branchId.HasValue)
-                query = query.Where(c => c.User.BranchId == branchId.Value);
+                query = query.Where(c => c.User!.BranchId == branchId.Value);
 
             var totalCount = await query.CountAsync(ct);
 

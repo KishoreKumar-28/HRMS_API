@@ -29,6 +29,12 @@ namespace HRMS_API.Controllers.UserManagement
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _options;
 
+        /// <summary>
+        /// Initializes a new instance of the <see cref="EmployeeQualificationController"/> class.
+        /// </summary>
+        /// <param name="employeeQualificationService">Service for managing employee qualifications.</param>
+        /// <param name="user">Accessor for the current user context.</param>
+        /// <param name="options">Configuration settings for permissions.</param>
         public EmployeeQualificationController(IEmployeeQualificationService employeeQualificationService, CurrentUserAccessor user, IOptions<PermissionSettings> options)
         {
             _employeeQualificationService = employeeQualificationService;
