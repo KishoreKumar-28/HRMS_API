@@ -45,6 +45,8 @@ namespace HRMS_Application.Interfaces.QuarterlyGoalsReviews
         Task CreateKraReviewsBulkAsync(GoalKraReviewBulkCreateDto dto, int userId, CancellationToken ct = default);
 
         Task CreateKraOverallCommentAsync(GoalKraOverallCommentCreateDto dto, int userId, CancellationToken ct = default);
+
+        Task<GoalKraReviewSummaryDto?> GetGoalReviewSummaryAsync(int goalId, int userId, long? reviewId = null, CancellationToken ct = default);
         #endregion
 
     }

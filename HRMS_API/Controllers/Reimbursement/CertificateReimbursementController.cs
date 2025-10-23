@@ -9,6 +9,9 @@ using System.Security;
 
 namespace HRMS_API.Controllers.Reimbursement
 {
+    /// <summary>
+    /// Controller for handling certificate reimbursement requests.
+    /// </summary>
     [Route("api/[controller]")]
     [ApiController]
     public class CertificateReimbursementController : ControllerBase
@@ -17,6 +20,12 @@ namespace HRMS_API.Controllers.Reimbursement
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _permissions;
 
+        /// <summary>
+        /// Initializes a new instance of the <see cref="CertificateReimbursementController"/> class.
+        /// </summary>
+        /// <param name="service">Service for handling certificate reimbursement operations.</param>
+        /// <param name="user">Accessor for current user information.</param>
+        /// <param name="permissionSettings">Permission settings.</param>
         public CertificateReimbursementController(
             ICertificateReimbursementService service,
             CurrentUserAccessor user,
@@ -27,6 +36,12 @@ namespace HRMS_API.Controllers.Reimbursement
             _permissions = permissionSettings.Value;
         }
 
+        /// <summary>
+        /// Creates a new certificate reimbursement request.
+        /// </summary>
+        /// <param name="dto">The certificate reimbursement data transfer object.</param>
+        /// <param name="cancellationToken">Cancellation token to cancel the operation.</param>
+        /// <returns>An <see cref="IActionResult"/> containing the status of the creation.</returns>
         [HttpPost("create")]
         public async Task<IActionResult> Create([FromBody] CertificateReimbursementDto dto, CancellationToken cancellationToken)
         {
@@ -34,6 +49,13 @@ namespace HRMS_API.Controllers.Reimbursement
             return StatusCode(201, new { CertificateReimbursementId = id, Message = "Created successfully." });
         }
 
+        /// <summary>
+        /// Updates an existing certificate reimbursement request.
+        /// </summary>
+        /// <param name="id">The ID of the certificate reimbursement to update.</param>
+        /// <param name="dto">The updated certificate reimbursement data transfer object.</param>
+        /// <param name="cancellationToken">Cancellation token to cancel the operation.</param>
+        /// <returns>An <see cref="IActionResult"/> containing the status of the update.</returns>
         [HttpPut("update/{id}")]
         public async Task<IActionResult> Update(int id, [FromBody] CertificateReimbursementDto dto, CancellationToken cancellationToken)
         {
@@ -42,6 +64,12 @@ namespace HRMS_API.Controllers.Reimbursement
             return Ok(new { Message = "Updated successfully." });
         }
 
+        /// <summary>
+        /// Retrieves a certificate reimbursement request by its ID.
+        /// </summary>
+        /// <param name="id">The ID of the certificate reimbursement to retrieve.</param>
+        /// <param name="cancellationToken">Cancellation token to cancel the operation.</param>
+        /// <returns>An <see cref="IActionResult"/> containing the certificate reimbursement details.</returns>
         [HttpGet("get/{id}")]
         public async Task<IActionResult> GetById(int id, CancellationToken cancellationToken)
         {
@@ -49,6 +77,14 @@ namespace HRMS_API.Controllers.Reimbursement
             return result == null ? NotFound(new { Message = "Not found." }) : Ok(result);
         }
 
+        /// <summary>
+        /// Retrieves all certificate reimbursement requests with pagination and optional search.
+        /// </summary>
+        /// <param name="searchCertificateName">Optional search term for certificate name.</param>
+        /// <param name="pageNumber">Page number for pagination (default is 1).</param>
+        /// <param name="pageSize">Number of items per page (default is 10).</param>
+        /// <param name="cancellationToken">Cancellation token to cancel the operation.</param>
+        /// <returns>An <see cref="IActionResult"/> containing a paginated list of certificate reimbursements.</returns>
         [HttpGet("get-all")]
         public async Task<IActionResult> GetAll(
             [FromQuery] string? searchCertificateName,
@@ -67,6 +103,13 @@ namespace HRMS_API.Controllers.Reimbursement
             });
         }
 
+        /// <summary>
+        /// Deletes a certificate reimbursement request by its ID.
+        /// </summary>
+        /// <param name="id">The ID of the certificate reimbursement to delete.</param>
+        /// <param name="cancellationToken">Cancellation token to cancel the operation.</param>
+        /// <returns>An <see cref="IActionResult"/> indicating the status of the delete operation.</returns>
+        /// <exception cref="SecurityException">Thrown if the user does not have permission to delete reimbursements.</exception>
         [HttpDelete("delete/{id}")]
         public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
         {
@@ -77,6 +120,12 @@ namespace HRMS_API.Controllers.Reimbursement
             return Ok(new { Message = "Deleted successfully." });
         }
 
+        /// <summary>
+        /// Approves a certificate reimbursement request by its ID.
+        /// </summary>
+        /// <param name="id">The ID of the certificate reimbursement to approve.</param>
+        /// <param name="cancellationToken">Cancellation token to cancel the operation.</param>
+        /// <returns>An <see cref="IActionResult"/> indicating the approval status.</returns>
         [HttpPost("approve/{id}")]
         [Authorize]
         public async Task<IActionResult> Approve(int id, CancellationToken cancellationToken)
@@ -136,7 +185,13 @@ namespace HRMS_API.Controllers.Reimbursement
             return BadRequest(new { Message = "Approval not allowed at this stage." });
         }
 
-
+        /// <summary>
+        /// Rejects a certificate reimbursement request by its ID.
+        /// </summary>
+        /// <param name="id">The ID of the certificate reimbursement to reject.</param>
+        /// <param name="cancellationToken">Cancellation token to cancel the operation.</param>
+        /// <returns>An <see cref="IActionResult"/> indicating the rejection status.</returns>
+        /// <exception cref="SecurityException">Thrown if the user does not have permission to reject reimbursements.</exception>
         [HttpPost("reject/{id}")]
         [Authorize]
         public async Task<IActionResult> Reject(int id, CancellationToken cancellationToken)
@@ -154,6 +209,11 @@ namespace HRMS_API.Controllers.Reimbursement
             return Ok(new { Message = "Rejected successfully." });
         }
 
+        /// <summary>
+        /// Retrieves a list of pending certificate reimbursement requests.
+        /// </summary>
+        /// <param name="cancellationToken">Cancellation token to cancel the operation.</param>
+        /// <returns>An <see cref="IActionResult"/> containing the list of pending reimbursement requests.</returns>
         [HttpGet("get-pending")]
         [Authorize]
         public async Task<IActionResult> GetPendingReimbursements(CancellationToken cancellationToken)

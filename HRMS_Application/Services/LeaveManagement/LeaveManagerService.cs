@@ -201,9 +201,10 @@ namespace HRMS_Application.Services.LeaveManagement
         {
             ArgumentNullException.ThrowIfNull(applyLeaveRequest, nameof(applyLeaveRequest));
 
+            var leaveDocumentUrl = string.Empty;
+
             LeaveValidationResult canApply = await CanApplyLeave(applyLeaveRequest.EmpId, applyLeaveRequest.FromDate, applyLeaveRequest.FromLeaveDayPart, applyLeaveRequest.ToDate, applyLeaveRequest.LeaveTypeId, applyLeaveRequest.NumberOfDays, applyLeaveRequest.ToLeaveDayPart);
 
-            // TODO: Validate any required attachments or documentation for certain leave types (e.g., medical certificate for sick leave).
 
             // 2. Create a new leave transaction record.
             if (!canApply.CanApply)
@@ -211,6 +212,22 @@ namespace HRMS_Application.Services.LeaveManagement
 
             // Calculate number of days including both start and end dates with leave day parts
             var leaveDaysResponse = await CalculateLeaveDays(applyLeaveRequest.EmpId, applyLeaveRequest.LeaveTypeId, applyLeaveRequest.FromDate, applyLeaveRequest.FromLeaveDayPart, applyLeaveRequest.ToDate, applyLeaveRequest.ToLeaveDayPart);
+
+            // Validate Leave document.
+            if (applyLeaveRequest.IsMedicalLeave)
+            {
+                if (applyLeaveRequest.LeaveDocument == null && applyLeaveRequest.LeaveDocument?.Length == 0)
+                {
+                    return LeaveValidationResult.Invalid("Leave document is required for medical leave.");
+                }
+            }
+
+            // Upload Leave Document to Blob Storage if exists.
+            if (applyLeaveRequest.LeaveDocument != null && applyLeaveRequest.LeaveDocument.Length > 0)
+            {
+                var documentUrl = await _leaveTransactionService.UploadLeaveDocumentAsync(applyLeaveRequest.LeaveDocument, applyLeaveRequest.EmpId);
+                leaveDocumentUrl = documentUrl;
+            }
 
             LeaveTransactionDto leaveTransaction = new()
             {
@@ -222,11 +239,13 @@ namespace HRMS_Application.Services.LeaveManagement
                 ToLeaveDayPart = applyLeaveRequest.ToLeaveDayPart,
                 NumberOfDays = leaveDaysResponse.TotalLeaveDays,
                 LeaveReason = applyLeaveRequest.LeaveReason,
-                LeaveDetail = applyLeaveRequest.LeaveDetail,
-                LeaveStatus = LeaveStatusConstants.Pending, // Pending Approval
+                Remarks = applyLeaveRequest.Remarks,
+                LeaveStatus = LeaveStatusConstants.Pending,
                 CreatedBy = createdBy,
                 CreatedAt = DateTime.UtcNow,
-                IsActive = true
+                IsActive = true,
+                IsMedicalLeave = applyLeaveRequest.IsMedicalLeave,
+                LeaveDocument = leaveDocumentUrl
             };
 
             await _leaveTransactionService.CreateLeaveTransactionAsync(leaveTransaction);
