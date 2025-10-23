@@ -11,7 +11,7 @@ namespace HRMS_Application.Interfaces.Masters
         /// Retrieves all active marital statuses, ordered by creation date descending.
         /// </summary>
         /// <returns>A collection of active marital statuses.</returns>
-        Task<IEnumerable<MaritalStatusDto>> GetAllMaritalStatusesAsync();
+        Task<IEnumerable<MaritalStatusMasterDto>> GetAllMaritalStatusesAsync();
 
         /// <summary>
         /// Retrieves a marital status by its unique identifier.
@@ -19,7 +19,7 @@ namespace HRMS_Application.Interfaces.Masters
         /// <param name="maritalStatusId">The unique identifier of the marital status.</param>
         /// <returns>The marital status if found; otherwise, null.</returns>
         /// <exception cref="ArgumentException">Thrown when maritalStatusId is null or invalid.</exception>
-        Task<MaritalStatusDto> GetMaritalStatusByIdAsync(int? maritalStatusId = null);
+        Task<MaritalStatusMasterDto> GetMaritalStatusByIdAsync(int? maritalStatusId = null);
 
         /// <summary>
         /// Creates a new marital status.
@@ -28,7 +28,7 @@ namespace HRMS_Application.Interfaces.Masters
         /// <returns>The newly created marital status.</returns>
         /// <exception cref="ArgumentNullException">Thrown when maritalStatusDto is null.</exception>
         /// <exception cref="ArgumentException">Thrown when marital status name or short code already exists.</exception>
-        Task<MaritalStatusDto> CreateMaritalStatusAsync(MaritalStatusDto maritalStatusDto);
+        Task<MaritalStatusMasterDto> CreateMaritalStatusAsync(MaritalStatusMasterDto maritalStatusDto);
 
         /// <summary>
         /// Updates an existing marital status.
@@ -37,7 +37,7 @@ namespace HRMS_Application.Interfaces.Masters
         /// <returns>The updated marital status.</returns>
         /// <exception cref="ArgumentNullException">Thrown when maritalStatusDto is null.</exception>
         /// <exception cref="ArgumentException">Thrown when marital status name or short code already exists.</exception>
-        Task<MaritalStatusDto> UpdateMaritalStatusAsync(MaritalStatusDto maritalStatusDto);
+        Task<MaritalStatusMasterDto> UpdateMaritalStatusAsync(MaritalStatusMasterDto maritalStatusDto);
 
         /// <summary>
         /// Deletes a marital status by its unique identifier.
