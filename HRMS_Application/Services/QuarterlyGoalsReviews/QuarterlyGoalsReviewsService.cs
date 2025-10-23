@@ -984,11 +984,18 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             var statusText = "Pending with Me";
             if (reviews.Any())
             {
-                bool allReviewed = reviews.All(r => r.RatingId > 0 && r.SummaryComment != null);
-                bool anyPending = reviews.Any(r => r.RatingId == 0 || r.SummaryComment == null);
+                var statusList = reviews
+                    .Select(r => r.Status?.StatusAction?.ToLower() ?? string.Empty)
+                    .ToList();
 
-                if (allReviewed)
+                bool allCompleted = statusList.All(s => s.Contains("completed"));
+                bool allPendingWithManager = statusList.All(s => s.Contains("manager"));
+                bool anyPending = reviews.Any(r => r.RatingId == 0 || r.SummaryComment == null);
+                
+                if (allCompleted)
                     statusText = "Completed";
+                else if (allPendingWithManager)
+                    statusText = "Pending with Manager";
                 else if (anyPending)
                     statusText = "Pending with Me";
                 else
