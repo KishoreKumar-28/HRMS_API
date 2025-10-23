@@ -243,6 +243,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 LeaveReason = applyLeaveRequest.LeaveReason,
                 Remarks = applyLeaveRequest.Remarks,
                 LeaveStatus = LeaveStatusConstants.Pending,
+                EmergencyContact = applyLeaveRequest.EmergencyContact,
                 CreatedBy = createdBy,
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true,

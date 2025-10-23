@@ -93,5 +93,10 @@ namespace HRMS_Domain.Models.Request
         [MaxFileSize(2 * 1024 * 1024, ErrorMessage = "File size must not exceed 2 MB.")]
         [RequiredIf(nameof(IsMedicalLeave), true, ErrorMessage = "Medical leave requires a supporting document.")]
         public IFormFile? LeaveDocument { get; set; }
+
+        /// <summary>
+        /// Gets or sets the emergency contact details.
+        /// </summary>
+        public string? EmergencyContact { get;set; } = null!;
     }
 }
