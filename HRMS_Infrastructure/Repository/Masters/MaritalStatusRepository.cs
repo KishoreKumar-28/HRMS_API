@@ -23,7 +23,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
-                var maritalStatus = new MaritalStatus
+                var maritalStatus = new MaritalStatusMaster
                 {
                     MaritalStatusName = maritalStatusDto.MaritalStatusName,
                     IsActive = maritalStatusDto.IsActive,
@@ -33,7 +33,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
                 var auditLog = new AuditLog
                 {
-                    TableName = _context.Model.FindEntityType(typeof(MaritalStatus))?.GetTableName(),
+                    TableName = _context.Model.FindEntityType(typeof(MaritalStatusMaster))?.GetTableName(),
                     RecordId = maritalStatus.MaritalStatusId.ToString(),
                     OldValue = null,
                     NewValue = JsonSerializer.Serialize(maritalStatusDto),
@@ -42,7 +42,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                     EditedAt = DateTime.UtcNow
                 };
 
-                _context.MaritalStatuses.Add(maritalStatus);
+                _context.MaritalStatusMasters.Add(maritalStatus);
                 _context.AuditLogs.Add(auditLog);
 
                 await _context.SaveChangesAsync();
@@ -51,7 +51,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 auditLog.RecordId = maritalStatus.MaritalStatusId.ToString();
                 maritalStatus.AuditId = auditLog.AuditId;
 
-                _context.MaritalStatuses.Update(maritalStatus);
+                _context.MaritalStatusMasters.Update(maritalStatus);
                 _context.AuditLogs.Update(auditLog);
                 await _context.SaveChangesAsync();
 
@@ -74,17 +74,17 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             try
             {
-                var maritalStatus = await _context.MaritalStatuses.FindAsync(maritalStatusId);
+                var maritalStatus = await _context.MaritalStatusMasters.FindAsync(maritalStatusId);
                 if (maritalStatus == null)
                     return false;
 
                 var auditLog = new AuditLog
                 {
-                    TableName = _context.Model.FindEntityType(typeof(MaritalStatus))?.GetTableName(),
+                    TableName = _context.Model.FindEntityType(typeof(MaritalStatusMaster))?.GetTableName(),
                     RecordId = maritalStatusId.ToString(),
                     OldValue = JsonSerializer.Serialize(maritalStatus),
                     NewValue = null,
-                    AuditInfo = $"Deleted Marital Status: {maritalStatus.StatusName}",
+                    AuditInfo = $"Deleted Marital Status: {maritalStatus.MaritalStatusName}",
                     EditBy = deletedBy,
                     EditedAt = DateTime.UtcNow
                 };
@@ -98,13 +98,13 @@ namespace HRMS_Infrastructure.Repository.Masters
                 auditLog.NewValue = JsonSerializer.Serialize(maritalStatus);
 
                 _context.AuditLogs.Add(auditLog);
-                _context.MaritalStatuses.Update(maritalStatus);
+                _context.MaritalStatusMasters.Update(maritalStatus);
 
                 await _context.SaveChangesAsync();
 
                 // Update Audit Id with the generated AuditId
                 maritalStatus.AuditId = auditLog.AuditId;
-                _context.MaritalStatuses.Update(maritalStatus);
+                _context.MaritalStatusMasters.Update(maritalStatus);
                 await _context.SaveChangesAsync();
 
                 await transaction.CommitAsync();
@@ -121,7 +121,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
         public async Task<IEnumerable<MaritalStatusDto>> GetAllMaritalStatusesAsync()
         {
-            return await _context.MaritalStatuses
+            return await _context.MaritalStatusMasters
                         .Select(ms => new MaritalStatusDto
                         {
                             MaritalStatusId = ms.MaritalStatusId,
@@ -138,7 +138,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
         public async Task<MaritalStatusDto> GetMaritalStatusAsync(int? maritalStatusId = null)
         {
-            return await _context.MaritalStatuses
+            return await _context.MaritalStatusMasters
                                    .Where(ms => !maritalStatusId.HasValue || ms.MaritalStatusId == maritalStatusId.Value)
                                    .Select(ms => new MaritalStatusDto
                                    {
@@ -160,7 +160,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             try
             {
-                var maritalStatus = await _context.MaritalStatuses.FindAsync(maritalStatusDto.MaritalStatusId);
+                var maritalStatus = await _context.MaritalStatusMasters.FindAsync(maritalStatusDto.MaritalStatusId);
                 if (maritalStatus == null)
                     return new();
 
@@ -173,7 +173,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
                 var auditLog = new AuditLog
                 {
-                    TableName = _context.Model.FindEntityType(typeof(MaritalStatus))?.GetTableName(),
+                    TableName = _context.Model.FindEntityType(typeof(MaritalStatusMaster))?.GetTableName(),
                     RecordId = maritalStatus.MaritalStatusId.ToString(),
                     AuditInfo = $"Updated Marital Status",
                     OldValue = oldValue,
@@ -183,19 +183,19 @@ namespace HRMS_Infrastructure.Repository.Masters
                 };
 
                 // Apply updates
-                maritalStatus.M = maritalStatusDto.MaritalStatusName;
+                maritalStatus.MaritalStatusName = maritalStatusDto.MaritalStatusName;
                 maritalStatus.IsActive = maritalStatusDto.IsActive;
                 maritalStatus.EditedBy = maritalStatusDto.EditedBy;
                 maritalStatus.UpdatedAt = DateTime.UtcNow;
 
-                _context.MaritalStatus.Update(maritalStatus);
+                _context.MaritalStatusMasters.Update(maritalStatus);
                 _context.AuditLogs.Add(auditLog);
 
                 await _context.SaveChangesAsync();
 
                 // Update Audit Id with the generated AuditId
                 maritalStatus.AuditId = auditLog.AuditId;
-                _context.MaritalStatuses.Update(maritalStatus);
+                _context.MaritalStatusMasters.Update(maritalStatus);
                 await _context.SaveChangesAsync();
 
                 await transaction.CommitAsync();
