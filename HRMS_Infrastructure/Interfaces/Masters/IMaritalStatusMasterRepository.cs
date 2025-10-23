@@ -5,7 +5,7 @@ namespace HRMS_Infrastructure.Interfaces.Masters
     /// <summary>
     /// Repository interface for managing marital statuses in the HRMS system.
     /// </summary>
-    public interface IMaritalStatusRepository
+    public interface IMaritalStatusMasterRepository
     {
         /// <summary>
         /// Retrieves all marital statuses.

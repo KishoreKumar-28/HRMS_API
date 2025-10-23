@@ -6,16 +6,16 @@ using HRMS_Infrastructure.Interfaces.Masters;
 namespace HRMS_Application.Services.Masters
 {
     /// <inheritdoc />
-    public class MaritalStatusService : IMaritalStatusService
+    public class MaritalStatusMasterService : IMaritalStatusMasterService
     {
-        private readonly IMaritalStatusRepository _maritalStatusRepository;
+        private readonly IMaritalStatusMasterRepository _maritalStatusRepository;
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="MaritalStatusService"/> class.
+        /// Initializes a new instance of the <see cref="MaritalStatusMasterService"/> class.
         /// </summary>
         /// <param name="repository">Repository for marital status data access.</param>
         /// <exception cref="ArgumentNullException">Thrown when repository is null.</exception>
-        public MaritalStatusService(IMaritalStatusRepository repository)
+        public MaritalStatusMasterService(IMaritalStatusMasterRepository repository)
         {
             _maritalStatusRepository = repository ?? throw new ArgumentNullException(nameof(repository));
         }

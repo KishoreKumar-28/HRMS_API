@@ -9,11 +9,11 @@ using Microsoft.EntityFrameworkCore;
 namespace HRMS_Infrastructure.Repository.Masters
 {
     /// <inheritdoc />  
-    public class MaritalStatusRepository : IMaritalStatusRepository
+    public class MaritalStatusMasterRepository : IMaritalStatusMasterRepository
     {
         private readonly HRMSDbContext _context;
 
-        public MaritalStatusRepository(HRMSDbContext context)
+        public MaritalStatusMasterRepository(HRMSDbContext context)
         {
             _context = context;
         }

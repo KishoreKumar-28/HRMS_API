@@ -5,7 +5,7 @@ namespace HRMS_Application.Interfaces.Masters
     /// <summary>
     /// Service interface for managing marital status in the HRMS system.
     /// </summary>
-    public interface IMaritalStatusService
+    public interface IMaritalStatusMasterService
     {
         /// <summary>
         /// Retrieves all active marital statuses, ordered by creation date descending.

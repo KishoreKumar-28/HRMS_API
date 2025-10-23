@@ -32,7 +32,7 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly IMasterService _masterService;
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _permissions;
-        private readonly IMaritalStatusService _maritalStatusService;
+        private readonly IMaritalStatusMasterService _maritalStatusService;
 
         public LeaveManagerService(IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService, ILeaveTransactionService leaveTransactionService, ILeaveEmailService leaveEmailService, IMaritalDataService maritalDataService,
             ILeaveTypeService leaveTypeService, IAssignShiftService assignShiftService, IHolidayService holidayService, IMasterService masterService, CurrentUserAccessor user, IOptions<PermissionSettings> permissions)

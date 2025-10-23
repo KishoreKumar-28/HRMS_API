@@ -13,17 +13,17 @@ namespace HRMS_API.Controllers.Masters
     [Route("api/[controller]")]
     [ApiController]
     [Produces("application/json")]
-    public class MaritalStatusController : ControllerBase
+    public class MaritalStatusMasterController : ControllerBase
     {
-        private readonly IMaritalStatusService _service;
+        private readonly IMaritalStatusMasterService _service;
         private readonly CurrentUserAccessor _user;
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="MaritalStatusController"/> class.
+        /// Initializes a new instance of the <see cref="MaritalStatusMasterController"/> class.
         /// </summary>
         /// <param name="service">The service for Marital Status operations.</param>
         /// <param name="user">The accessor for current user information.</param>
-        public MaritalStatusController(IMaritalStatusService service, CurrentUserAccessor user)
+        public MaritalStatusMasterController(IMaritalStatusMasterService service, CurrentUserAccessor user)
         {
             _service = service;
             _user = user;
