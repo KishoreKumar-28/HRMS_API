@@ -22,7 +22,7 @@ namespace HRMS_Domain.Configuration
         public Holidays Holidays { get; set; } = new();
         public CandidateScreenings CandidateScreenings { get; set; } = new();
         public PermissionsManagement PermissionsManagement { get; set; } = new();
-
+        public OnboardingPermissions Onboarding { get; set; } = new();
 
     }
 
@@ -140,6 +140,13 @@ namespace HRMS_Domain.Configuration
     public class PermissionsManagement
     {
         public string ManagePermissions { get; set; } = string.Empty;
+    }
+
+    public class OnboardingPermissions
+    {
+        public string DocumentsManage { get; set; } = string.Empty;
+        public string DocumentsView { get; set; } = string.Empty;
+
     }
 }
 

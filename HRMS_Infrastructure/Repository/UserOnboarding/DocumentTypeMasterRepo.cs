@@ -97,7 +97,12 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
             _context.DocumentTypeMasters.Update(entity);
             await _context.SaveChangesAsync(ct);
         }
-
+        public async Task<DocumentTypeMaster?> GetByNameAsync(string name, CancellationToken ct)
+        {
+            return await _context.DocumentTypeMasters
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.DocumentTypeMasterName.ToLower() == name.ToLower(), ct);
+        }
 
     }
 }
