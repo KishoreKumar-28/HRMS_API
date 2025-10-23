@@ -857,7 +857,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 throw new ArgumentException("At least one review must be provided.");
 
             // Validate if Goal exists and all KRAs are complete
-            var totalWeightage = await _repo.GetTotalKraWeightageAsync(dto.GoalId, ct);
+            var totalWeightage = await _repo.GetTotalKraWeightageAsync(dto.QuarterlyReviewId, ct);
             if (totalWeightage < 100)
                 throw new InvalidOperationException(
                     $"You can only start reviews once all KRAs under this goal reach 100% weightage. Current total: {totalWeightage}%.");
@@ -872,7 +872,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 // Validate each KRA
                 var kra = await _repo.GetGoalKraByIdAsync(reviewDto.KraId, userId, ct);
                 if (kra == null)
-                    throw new KeyNotFoundException($"KRA with Id {reviewDto.KraId} not found for Goal {dto.GoalId}.");
+                    throw new KeyNotFoundException($"KRA with Id {reviewDto.KraId} not found for Goal {dto.QuarterlyReviewId}.");
 
                 bool reviewExists = await _repo.IsKraReviewExistsAsync(reviewDto.KraId, userId, ct);
                 if (reviewExists)
@@ -885,6 +885,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     EvaluationType = "Workforce",
                     RatingId = reviewDto.RatingId,
                     SummaryComment = reviewDto.SummaryComment,
+                    QuarterlyReviewId = dto.QuarterlyReviewId,
                     StatusId = pendingStatus.StatusId,
                     IsActive = true,
                     CreatedBy = userId,
@@ -936,23 +937,23 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             Guard.NotNull(dto, nameof(dto));
 
             // Validate Goal
-            var goal = await _repo.GetGoalByIdAsync(dto.GoalId, ct);
+            var goal = await _repo.GetGoalByIdAsync(dto.QuarterlyReviewId, ct);
             if (goal == null)
-                throw new KeyNotFoundException($"Goal with Id {dto.GoalId} not found.");
+                throw new KeyNotFoundException($"Goal with Id {dto.QuarterlyReviewId} not found.");
 
             // Ensure all KRAs are reviewed and total weightage is 100
-            var totalWeightage = await _repo.GetTotalKraWeightageAsync(dto.GoalId, ct);
+            var totalWeightage = await _repo.GetTotalKraWeightageAsync(dto.QuarterlyReviewId, ct);
             if (totalWeightage < 100)
                 throw new InvalidOperationException("All KRAs must be created with 100% total weightage before adding overall comments.");
 
 
-            bool allReviewed = await _repo.IsAllKraReviewedAsync(dto.GoalId, userId, ct);
+            bool allReviewed = await _repo.IsAllKraReviewedAsync(dto.QuarterlyReviewId, userId, ct);
             if (!allReviewed)
                 throw new InvalidOperationException("You can only add an overall comment once all KRAs under this goal are reviewed.");
 
             var comment = new GoalKraoverallComment
             {
-                GoalId = dto.GoalId,
+                QuarterlyReviewId = dto.QuarterlyReviewId,
                 CommentText = dto.CommentText,
                 UserId = userId,
                 IsActive = true,
@@ -966,7 +967,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 TableConstants.GoalKraoverallComment,
                 comment.OverallCommentId.ToString(),
                 null,
-                new { comment.OverallCommentId, comment.GoalId, comment.UserId },
+                new { comment.OverallCommentId, comment.QuarterlyReviewId, comment.UserId },
                 "Employee submitted overall comment after completing all KRA reviews.",
                 userId,
                 ct
@@ -974,11 +975,11 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
         }
 
-        public async Task<GoalKraReviewSummaryDto?> GetGoalReviewSummaryAsync(int goalId, int userId, long? reviewId = null, CancellationToken ct = default)
+        public async Task<GoalKraReviewSummaryDto?> GetGoalReviewSummaryAsync(int quarterlyReviewId, int userId, long? reviewId = null, CancellationToken ct = default)
         {
-            var (goal, reviews, overallComments) = await _repo.GetGoalReviewSummaryAsync(goalId, userId, reviewId, ct);
+            var (review, reviews, overallComments) = await _repo.GetGoalReviewSummaryAsync(quarterlyReviewId, userId, reviewId, ct);
 
-            if (goal == null)
+            if (review == null)
                 return null;
 
             var statusText = "Pending with Me";
@@ -1004,9 +1005,9 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
             var dto = new GoalKraReviewSummaryDto
             {
-                GoalId = goal.GoalId,
-                GoalTitle = goal.GoalTitle,
-                YearRange = goal.YearRange,
+                QuarterlyReviewId = review.ReviewId,
+                ReviewTitle = review.ReviewTitle,
+                YearRange = review.YearRange,                
                 StatusText = statusText,
                 Reviews = reviews.Select(r => new GoalKraReviewItemDto
                 {

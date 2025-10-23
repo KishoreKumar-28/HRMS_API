@@ -8,8 +8,8 @@ namespace HRMS_Domain.Models.DTOs.QuarterlyGoalsReview
 {
     public class GoalKraReviewSummaryDto
     {
-        public int GoalId { get; set; }
-        public string GoalTitle { get; set; } = string.Empty;
+        public int QuarterlyReviewId { get; set; }
+        public string ReviewTitle { get; set; } = string.Empty;
         public string YearRange { get; set; } = string.Empty;
         public string? StatusText { get; set; }
         public List<GoalKraReviewItemDto> Reviews { get; set; } = new();

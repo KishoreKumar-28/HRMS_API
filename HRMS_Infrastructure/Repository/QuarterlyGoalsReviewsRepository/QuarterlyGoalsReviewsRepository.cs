@@ -543,13 +543,13 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
                 .FirstOrDefaultAsync(g => g.GoalId == goalId && g.IsActive == true, ct);
         }
 
-        public async Task<(QuarterlyGoal? Goal, List<GoalKrareview> Reviews, List<GoalKraoverallComment> OverallComments)>
-            GetGoalReviewSummaryAsync(int goalId, int userId, long? reviewId = null, CancellationToken ct = default)
+        public async Task<(QuarterlyReview? Review, List<GoalKrareview> Reviews, List<GoalKraoverallComment> OverallComments)>
+            GetGoalReviewSummaryAsync(int quarterlyReviewId, int userId, long? reviewId = null, CancellationToken ct = default)
         {
-            var goal = await _context.QuarterlyGoals
+            var goal = await _context.QuarterlyReviews
                 .Include(g => g.QidNavigation)
                 .AsNoTracking()
-                .FirstOrDefaultAsync(g => g.GoalId == goalId && g.IsActive == true, ct);
+                .FirstOrDefaultAsync(g => g.ReviewId == quarterlyReviewId && g.IsActive == true, ct);
 
             if (goal == null)
                 return (null, new List<GoalKrareview>(), new List<GoalKraoverallComment>());
@@ -563,7 +563,7 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
                 .Include(r => r.Rating)
                 .Include(r => r.GoalKrareviewComments)
                     .ThenInclude(c => c.User)
-                .Where(r => r.Kra.GoalId == goalId && r.ReviewerId == userId && r.IsActive == true);
+                .Where(r => r.QuarterlyReviewId == quarterlyReviewId && r.ReviewerId == userId && r.IsActive == true);
 
             // If reviewId is passed, filter only that review
             if (reviewId.HasValue)
@@ -577,7 +577,7 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
             var overallComments = await _context.GoalKraoverallComments
                 .AsNoTracking()
                 .Include(c => c.User)
-                .Where(c => c.GoalId == goalId && c.UserId == userId && c.IsActive == true)
+                .Where(c => c.QuarterlyReviewId == quarterlyReviewId && c.UserId == userId && c.IsActive == true)
                 .OrderByDescending(c => c.CreatedAt)
                 .ToListAsync(ct);
 

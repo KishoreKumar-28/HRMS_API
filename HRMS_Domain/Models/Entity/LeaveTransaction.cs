@@ -23,7 +23,7 @@ public partial class LeaveTransaction
 
     public string LeaveReason { get; set; } = null!;
 
-    public string? LeaveDetail { get; set; }
+    public string? Remarks { get; set; }
 
     public int LeaveStatus { get; set; }
 
@@ -44,6 +44,8 @@ public partial class LeaveTransaction
     public bool IsMedicalLeave { get; set; }
 
     public string? LeaveDocument { get; set; }
+
+    public string? EmergencyContact { get; set; }
 
     public virtual AuditLog? Audit { get; set; }
 

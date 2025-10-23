@@ -13,6 +13,7 @@ public partial class HRMSDbContext : DbContext
     {
     }
 
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
@@ -143,6 +144,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<MaritalDatum> MaritalData { get; set; }
 
+    public virtual DbSet<MaritalStatusMaster> MaritalStatusMasters { get; set; }
+
     public virtual DbSet<MasterMetum> MasterMeta { get; set; }
 
     public virtual DbSet<MedicalDatum> MedicalData { get; set; }
@@ -226,7 +229,6 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
 
     public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -253,7 +255,7 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_role_editedby");
         });
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
+
         modelBuilder.Entity<ApproveCheckList>(entity =>
         {
             entity.HasKey(e => e.ApproveCheckListId).HasName("ApproveCheckList_pkey");
@@ -661,7 +663,6 @@ public partial class HRMSDbContext : DbContext
             entity.ToTable("CandidateScreening");
 
             entity.Property(e => e.CandidateId).UseIdentityAlwaysColumn();
-            entity.Property(e => e.Availability).HasMaxLength(100);
             entity.Property(e => e.CandidateName).HasMaxLength(200);
             entity.Property(e => e.CompanyName).HasMaxLength(200);
             entity.Property(e => e.ContactNumber).HasMaxLength(20);
@@ -684,6 +685,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.Institution).HasMaxLength(200);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.IsAddCandidate).HasDefaultValue(false);
+            entity.Property(e => e.JobTitle).HasMaxLength(150);
             entity.Property(e => e.Location).HasMaxLength(200);
             entity.Property(e => e.Mrfid).HasColumnName("MRFId");
             entity.Property(e => e.NoticePeriod).HasMaxLength(50);
@@ -691,8 +693,6 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.ResumeName).HasMaxLength(255);
             entity.Property(e => e.ResumeUrl).HasMaxLength(500);
             entity.Property(e => e.Specialization).HasMaxLength(200);
-            entity.Property(e => e.TempWorkforceId).HasMaxLength(100);
-            entity.Property(e => e.UploadResume).HasMaxLength(500);
 
             entity.HasOne(d => d.ApprovedByNavigation).WithMany(p => p.CandidateScreeningApprovedByNavigations)
                 .HasForeignKey(d => d.ApprovedBy)
@@ -1800,19 +1800,19 @@ public partial class HRMSDbContext : DbContext
 
             entity.ToTable("GoalKRAOverallComment");
 
-            entity.HasIndex(e => e.GoalId, "idx_overall_goal");
+            entity.HasIndex(e => e.QuarterlyReviewId, "idx_overall_quarterly");
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-
-            entity.HasOne(d => d.Goal).WithMany(p => p.GoalKraoverallComments)
-                .HasForeignKey(d => d.GoalId)
-                .HasConstraintName("fk_overall_goal");
 
             entity.HasOne(d => d.ParentComment).WithMany(p => p.InverseParentComment)
                 .HasForeignKey(d => d.ParentCommentId)
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_overall_parent");
+
+            entity.HasOne(d => d.QuarterlyReview).WithMany(p => p.GoalKraoverallComments)
+                .HasForeignKey(d => d.QuarterlyReviewId)
+                .HasConstraintName("fk_overall_quarterlyreview");
 
             entity.HasOne(d => d.User).WithMany(p => p.GoalKraoverallComments)
                 .HasForeignKey(d => d.UserId)
@@ -1827,6 +1827,8 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasIndex(e => e.Kraid, "idx_review_kra");
 
+            entity.HasIndex(e => e.QuarterlyReviewId, "idx_review_quarterly");
+
             entity.HasIndex(e => e.StatusId, "idx_review_status");
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
@@ -1838,6 +1840,10 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.Kra).WithMany(p => p.GoalKrareviews)
                 .HasForeignKey(d => d.Kraid)
                 .HasConstraintName("fk_review_kra");
+
+            entity.HasOne(d => d.QuarterlyReview).WithMany(p => p.GoalKrareviews)
+                .HasForeignKey(d => d.QuarterlyReviewId)
+                .HasConstraintName("fk_review_quarterly");
 
             entity.HasOne(d => d.Rating).WithMany(p => p.GoalKrareviews)
                 .HasForeignKey(d => d.RatingId)
@@ -2182,12 +2188,15 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.LeaveTransactionId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.EmergencyContact)
+                .HasMaxLength(50)
+                .HasDefaultValueSql("NULL::character varying");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.IsMedicalLeave).HasDefaultValue(false);
             entity.Property(e => e.LeaveDocument).HasMaxLength(500);
             entity.Property(e => e.LeaveReason).HasMaxLength(200);
             entity.Property(e => e.NumberOfDays).HasPrecision(4, 1);
-            entity.Property(e => e.LeaveDetail).HasMaxLength(500);
+            entity.Property(e => e.Remarks).HasMaxLength(500);
 
             entity.HasOne(d => d.Audit).WithMany(p => p.LeaveTransactions)
                 .HasForeignKey(d => d.AuditId)
@@ -2310,6 +2319,18 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.User).WithMany(p => p.MaritalDatumUsers)
                 .HasForeignKey(d => d.UserId)
                 .HasConstraintName("fk_marital_user");
+        });
+
+        modelBuilder.Entity<MaritalStatusMaster>(entity =>
+        {
+            entity.HasKey(e => e.MaritalStatusId).HasName("MaritalStatusMaster_pkey");
+
+            entity.ToTable("MaritalStatusMaster");
+
+            entity.Property(e => e.MaritalStatusId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.MaritalStatusName).HasMaxLength(50);
         });
 
         modelBuilder.Entity<MasterMetum>(entity =>
@@ -3641,6 +3662,8 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.Section).HasColumnName("section");
             entity.Property(e => e.UserName).HasColumnType("character varying");
         });
+
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         modelBuilder.Entity<WorkforceSignOffComment>(entity =>
         {
