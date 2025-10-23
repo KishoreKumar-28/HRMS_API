@@ -1,52 +1,97 @@
 ﻿using HRMS_Domain.Context;
+using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.JWT;
+using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.Notifications;
 using Microsoft.EntityFrameworkCore;
 
 namespace HRMS_Infrastructure.Repository.Notifications
 {
+    /// <summary>
+    /// Repository for notification persistence and audit logging.
+    /// </summary>
     public sealed class NotificationRepository : INotificationRepository
     {
         private readonly HRMSDbContext _db;
+        private readonly IAuditRepository _auditRepo;
+        private readonly CurrentUserAccessor _me;
 
-        public NotificationRepository(HRMSDbContext db) => _db = db;
-
-        public async Task<HRMS_Domain.Models.Entity.Notification> AddAsync(
-            HRMS_Domain.Models.Entity.Notification entity,
-            CancellationToken ct)
+        public NotificationRepository(HRMSDbContext db, IAuditRepository auditRepo, CurrentUserAccessor me)
         {
-            _db.Notifications.Add(entity);
-            await _db.SaveChangesAsync(ct);
-            return entity;
+            _db = db;
+            _auditRepo = auditRepo;
+            _me = me;
         }
 
-        public async Task<List<HRMS_Domain.Models.Entity.Notification>> GetUserNotificationsAsync(
+        #region Create Notification
+        public async Task<Notification> CreateAsync(Notification entity, string reason, int createdBy, CancellationToken ct = default)
+        {
+            using var tx = await _db.Database.BeginTransactionAsync(ct);
+            _db.Notifications.Add(entity);
+            await _db.SaveChangesAsync(ct);
+
+            await _auditRepo.AddAsync(
+                "Notification",
+                entity.NotificationId.ToString(),
+                null,
+                entity,
+                reason,
+                _me.UserIdInt(),  
+                ct);
+
+            await tx.CommitAsync(ct);
+            return entity;
+        }
+        #endregion
+
+        #region Get Notifications
+        public async Task<List<Notification>> GetUserNotificationsAsync(
             int userId,
             Guid companyId,
             short branchId,
             bool? isRead,
-            CancellationToken ct)
+            CancellationToken ct = default)
         {
-            var qry = _db.Notifications
+            var query = _db.Notifications
                 .AsNoTracking()
                 .Where(n => n.UserId == userId && n.CompanyId == companyId && n.BranchId == branchId)
                 .OrderByDescending(n => n.CreatedAt);
 
             if (isRead.HasValue)
-                qry = (IOrderedQueryable<HRMS_Domain.Models.Entity.Notification>)qry.Where(n => n.IsRead == isRead.Value);
+                query = query.Where(n => n.IsRead == isRead.Value).OrderByDescending(n => n.CreatedAt);
 
-            return await qry.ToListAsync(ct);
+            return await query.ToListAsync(ct);
         }
+        #endregion
 
-        public async Task MarkAsReadAsync(int notificationId, int userId, CancellationToken ct)
+        #region Mark As Read
+        public async Task MarkAsReadAsync(int id, int userId, string reason, int editedBy, CancellationToken ct = default)
         {
-            var n = await _db.Notifications.FirstOrDefaultAsync(
-                x => x.NotificationId == notificationId && x.UserId == userId,
+            using var tx = await _db.Database.BeginTransactionAsync(ct);
+
+            var entity = await _db.Notifications
+                .FirstOrDefaultAsync(n => n.NotificationId == id && n.UserId == userId, ct);
+
+            if (entity is null)
+                throw new InvalidOperationException("Notification not found.");
+
+            var old = new { entity.IsRead };
+            entity.IsRead = true;
+            //entity.EditedAt = DateTime.UtcNow;
+
+            await _db.SaveChangesAsync(ct);
+
+            await _auditRepo.AddAsync(
+                "Notification",
+                entity.NotificationId.ToString(),
+                old,
+                entity,
+                reason,
+                _me.UserIdInt(),  
                 ct);
 
-            if (n is null) return;
-
-            n.IsRead = true;
-            await _db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
         }
+        #endregion
     }
 }
