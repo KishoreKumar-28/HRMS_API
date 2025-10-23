@@ -42,15 +42,16 @@ namespace HRMS_API.Controllers.TalentAcquisition
             return result ? Ok("Interview created successfully.") : StatusCode(500, "Failed to create interview.");
         }
 
-        [HttpPut("update/{interviewId}")]
-        public async Task<IActionResult> UpdateInterview(int interviewId, [FromBody] InterviewUpdateDto dto, CancellationToken ct)
+        [HttpPut("update")]
+        public async Task<IActionResult> UpdateInterview([FromBody] InterviewUpdateDto dto, CancellationToken ct)
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            var result = await _service.UpdateInterviewAsync(dto, interviewId, loggedInUserId, ct);
+            var result = await _service.UpdateInterviewAsync(dto, loggedInUserId, ct);
             return result ? Ok("Interview updated successfully.") : NotFound("Interview not found.");
         }
+
 
         [HttpDelete("delete/{interviewId}")]
         public async Task<IActionResult> DeleteInterview(int interviewId, CancellationToken ct)
@@ -62,15 +63,15 @@ namespace HRMS_API.Controllers.TalentAcquisition
             return result ? Ok("Interview deleted successfully.") : NotFound("Interview not found.");
         }
         [HttpGet("my-interviews")]
-       
-        public async Task<IActionResult> GetPrimaryInterviewerInterviews(
-    int pageNo = 1, int pageSize = 10, bool? isActive = true, CancellationToken ct = default)
+
+        public async Task<IActionResult> GetCandidateInterviews(
+    int? candidateId = null, bool? isActive = true, CancellationToken ct = default)
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            var result = await _service.GetInterviewsForPrimaryInterviewerAsync(
-                loggedInUserId, isActive, pageNo, pageSize, ct);
+            var result = await _service.GetCandidateInterviewsWithFeedbackAsync(
+                loggedInUserId, candidateId, isActive, ct);
 
             return Ok(result);
         }

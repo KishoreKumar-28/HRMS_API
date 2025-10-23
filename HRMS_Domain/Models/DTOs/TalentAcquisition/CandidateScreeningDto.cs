@@ -19,7 +19,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
       
         public string ResumeName { get; set; } = null!;
         public string ResumeUrl { get; set; } = null!;
-        public string ReasonToEdit { get; set; } = null!;
+        public string? ReasonToEdit { get; set; } = null!;
       
         public string CandidateName { get; set; } = null!;
         public string Gender { get; set; } = null!;
@@ -48,6 +48,8 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
     {
         public int CandidateId { get; set; }
         public int Mrfid { get; set; }
+        public short? DepartmentId { get; set; }
+        public string DepartmentName { get; set; }   
         public string Experience { get; set; }
        
         public string JobTitle { get; set; } = null!;
@@ -99,7 +101,8 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
       
         public string ResumeName { get; set; } = null!;
         public string ResumeUrl { get; set; } = null!;
-    
+        public short? DepartmentId { get; set; }
+        public string DepartmentName { get; set; }
         public string CandidateName { get; set; } = null!;
         public string Gender { get; set; } = null!;
         public DateTime Dob { get; set; }

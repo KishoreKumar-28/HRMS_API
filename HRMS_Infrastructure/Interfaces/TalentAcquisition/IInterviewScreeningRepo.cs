@@ -18,12 +18,8 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
         Task SaveAsync(Interview entity, CancellationToken ct = default);
 
         Task UpdateAsync(Interview entity, CancellationToken ct = default);
-        Task<(IEnumerable<Interview> Interviews, int TotalCount)> GetInterviewByPrimaryInterviewerAsync(
-          int loggedInUserId,
-          bool? isActive = null,
-          int pageNo = 1,
-          int pageSize = 10,
-          CancellationToken ct = default);
+        Task<List<Interview>> GetInterviewsByInterviewerAsync(
+       int loggedInUserId, int? candidateId = null, bool? isActive = true, CancellationToken ct = default);
         Task<bool> UpdateFeedbackAndStatusAsync(
       int interviewId,
       string feedback,

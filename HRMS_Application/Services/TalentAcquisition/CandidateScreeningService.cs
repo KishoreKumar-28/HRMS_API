@@ -88,9 +88,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 StartDate = c.StartDate,
                 EndDate = c.EndDate,
                 ReferralEmployeeId = c.ReferralEmployeeId,
-                ContactNumber = c.ContactNumber,
-               
-              
+                ContactNumber = c.ContactNumber,     
                 ResumeName=c.ResumeName,
                 ResumeUrl=c.ResumeUrl,
                 Dob = c.Dob,
@@ -108,7 +106,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                 ExpectedCtc = c.ExpectedCtc,
                 Location = c.Location,
                 Hrremark = c.Hrremark,
-               
+               DepartmentId=c.DepartmentId,
+                DepartmentName = c.Department.DepartmentName,
                 Status = c.Status?.StatusAction ?? string.Empty,
                 EmployeeSource = c.EmployeeSource,
                 IsActive = c.IsActive,
@@ -183,8 +182,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 ExpectedCtc = entity.ExpectedCtc,
                 CompanyName=entity.CompanyName,
                 NoticePeriod =entity.NoticePeriod,
-                Location = entity.Location,
-              
+                Location = entity.Location,  
                 Hrremark = entity.Hrremark,
                 EmployeeSource = entity.EmployeeSource,
                 ReferralEmployeeId = entity.ReferralEmployeeId,
@@ -445,7 +443,6 @@ namespace HRMS_Application.Services.TalentAcquisition
                 CandidateName = c.CandidateName,
                 EmailId = c.EmailId,
                 Dob = c.Dob,
-                
                 ResumeName=c.ResumeName,
                 ResumeUrl=c.ResumeUrl,
                 ContactNumber = c.ContactNumber,
@@ -461,7 +458,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                 EndDate = c.EndDate,
                 Experience = c.Experience,
                 Location = c.Location,
-               
+                DepartmentId = c.DepartmentId,
+                DepartmentName = c.Department.DepartmentName,
                 Hrremark = c.Hrremark,
                 EmployeeSource = c.EmployeeSource,
                 ReferralEmployeeId = c.ReferralEmployeeId,
