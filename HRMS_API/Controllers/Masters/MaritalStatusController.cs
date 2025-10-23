@@ -69,6 +69,11 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> Create([FromBody] MaritalStatusDto dto)
         {
+            var canCreate = _user.Roles.Contains("SuperAdmin");
+
+            if (!canCreate)
+
+                return Forbid();
             if (dto == null)
                 return BadRequest("Invalid marital status data.");
             dto.CreatedBy = _user.UserIdInt();
@@ -88,6 +93,11 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> Update(int id, [FromBody] MaritalStatusDto dto)
         {
+            var canUpdate = _user.Roles.Contains("SuperAdmin");
+
+            if (!canUpdate)
+                return Forbid();
+
             if (dto == null)
                 return BadRequest("Invalid marital status data.");
             dto.MaritalStatusId = id;
@@ -109,6 +119,10 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> Delete(int id)
         {
+            var canDelete = _user.Roles.Contains("SuperAdmin");
+            if (!canDelete)
+                return Forbid();
+
             var userId = _user.UserIdInt();
             if (userId <= 0)
                 return Unauthorized("Invalid user information in token.");
