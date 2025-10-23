@@ -42,5 +42,11 @@ namespace HRMS_Domain.Utilities.Data
                                       (leavePolicyDto.Gender.Length > 1 ? leavePolicyDto.Gender.Substring(1).ToLower() : "");
             }
         }
+
+        public static void SanitizeMaritalStatusDto(MaritalStatusMasterDto maritalStatusDto)
+        {
+            if (maritalStatusDto == null) return;
+            maritalStatusDto.MaritalStatusName = maritalStatusDto.MaritalStatusName?.Trim() ?? string.Empty;
+        }
     }
 }

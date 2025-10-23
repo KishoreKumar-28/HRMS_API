@@ -1,0 +1,19 @@
+﻿using HRMS_Domain.Models.DTOs.UserOnboarding;
+using HRMS_Domain.Models.Entity;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace HRMS_Infrastructure.Interfaces.UserOnboarding
+{
+    public interface IDocumentTypeMaster
+    {
+        Task<int> CreateDocumentTypeMasterAsync(DocumentTypeMaster entity, CancellationToken ct = default);
+        Task<IEnumerable<DocumentTypeMasterLoadDto>> GetAllDocumentTypeMastersAsync(bool? isActive = true, string? sortOrder = "asc", CancellationToken ct = default);
+        Task<DocumentTypeMaster?> GetDocumentTypeMasterByIdAsync(int id, CancellationToken ct = default);
+        IQueryable<DocumentTypeMaster> GetDocumentTypeMastersQueryable(string? searchText = null, bool? isActive = true, string? sortOrder = "asc", CancellationToken ct = default);
+        Task UpdateDocumentTypeMasterAsync(DocumentTypeMaster entity, CancellationToken ct = default);
+    }
+}
