@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using HRMS_Domain.Utilities.Validation;
+using Microsoft.AspNetCore.Http;
 using System.ComponentModel.DataAnnotations;
 
 namespace HRMS_Domain.Models.Request
@@ -75,8 +76,22 @@ namespace HRMS_Domain.Models.Request
         public bool IsMedicalLeave { get; set; }
 
         /// <summary>
-        /// Document supporting the leave application (optional).
+        /// Document supporting the leave application.
+        /// <para>
+        /// <b>Optional:</b> This field is only required if <see cref="IsMedicalLeave"/> is <c>true</c>.
+        /// </para>
+        /// <para>
+        /// <b>Validation:</b>
+        /// <list type="bullet">
+        /// <item>Accepted file types: PDF, JPG, JPEG, PNG.</item>
+        /// <item>Maximum file size: 2 MB.</item>
+        /// <item>Required for medical leave applications.</item>
+        /// </list>
+        /// </para>
         /// </summary>
+        [FileExtensions(Extensions = "pdf,jpg,jpeg,png", ErrorMessage = "Only PDF, JPG, JPEG, or PNG files are allowed.")]
+        [MaxFileSize(2 * 1024 * 1024, ErrorMessage = "File size must not exceed 2 MB.")]
+        [RequiredIf(nameof(IsMedicalLeave), true, ErrorMessage = "Medical leave requires a supporting document.")]
         public IFormFile? LeaveDocument { get; set; }
     }
 }
