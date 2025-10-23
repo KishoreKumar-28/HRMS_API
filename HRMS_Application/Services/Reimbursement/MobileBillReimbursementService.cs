@@ -113,24 +113,25 @@ namespace HRMS_Application.Services.Reimbursement
 
         public async Task<MobileBillReimbursementDto?> GetByIdAsync(int id, Guid companyId, CancellationToken cancellationToken = default)
         {
-
             var entity = await _repository.GetByIdAsync(id, cancellationToken);
             if (entity == null) return null;
 
             var statusName = await _repository.GetStatusNameByIdAsync(entity.StatusId, cancellationToken);
 
+            var billDate = entity.BillDate.GetValueOrDefault(); 
+            var billNo = entity.BillNo ?? string.Empty;
+            var documentUrl = entity.DocumentUrl ?? string.Empty;
+            var description = entity.Description ?? string.Empty;
+
             return new MobileBillReimbursementDto
             {
                 MobileBillReimbursementId = entity.MobileBillReimbursementId,
                 Amount = entity.Amount,
-                BillDate = (DateOnly)entity.BillDate,
-                BillNo = entity.BillNo,
-                DocumentUrl = entity.DocumentUrl!,
-                Description = entity.Description!,
-                ApprovalStatus = statusName,
-                //FinanceStatus = entity.FinanceStatusId.HasValue
-                //    ? await _repository.GetStatusNameByIdAsync(entity.FinanceStatusId.Value, cancellationToken)
-                //    : null
+                BillDate = billDate,
+                BillNo = billNo,
+                DocumentUrl = documentUrl,
+                Description = description,
+                ApprovalStatus = statusName
             };
         }
 
@@ -215,11 +216,11 @@ namespace HRMS_Application.Services.Reimbursement
             {
                 MobileBillReimbursementId = x.MobileBillReimbursementId,
                 Amount = x.Amount,
-                BillNo = x.BillNo,
+                BillNo = x.BillNo ?? string.Empty,
                 BillDate = (DateOnly)x.BillDate!,
                 BillPeriod = (DateOnly)x.BillPeriod!,
-                Description = x.Description,
-                DocumentUrl = x.DocumentUrl,
+                Description = x.Description ?? string.Empty,
+                DocumentUrl = x.DocumentUrl ?? string.Empty,
                 ApprovalStatus = statusNameDict.TryGetValue(x.StatusId, out var approvalStatus)
                     ? approvalStatus
                     : "Unknown",
@@ -265,7 +266,6 @@ namespace HRMS_Application.Services.Reimbursement
                     break;
 
                 case "Pending Finance":
-                    // Finance approval logic
                     entity.FinanceApprovedBy = approverId;
                     entity.StatusId = await _repository.GetStatusIdByNameAsync("Approved", cancellationToken);
                     break;
@@ -338,13 +338,10 @@ namespace HRMS_Application.Services.Reimbursement
                     Amount = e.Amount,
                     BillDate = (DateOnly)e.BillDate,
                     BillPeriod = (DateOnly)e.BillPeriod,
-                    BillNo = e.BillNo,
+                    BillNo = e.BillNo ?? string.Empty,
                     DocumentUrl = e.DocumentUrl!,
                     Description = e.Description!,
-                    ApprovalStatus = await _repository.GetStatusNameByIdAsync(e.StatusId, cancellationToken),
-                    //FinanceStatus = e.FinanceStatusId.HasValue
-                    //    ? await _repository.GetStatusNameByIdAsync(e.FinanceStatusId.Value, cancellationToken)
-                    //    : null
+                    ApprovalStatus = await _repository.GetStatusNameByIdAsync(e.StatusId, cancellationToken)
                 });
             }
 

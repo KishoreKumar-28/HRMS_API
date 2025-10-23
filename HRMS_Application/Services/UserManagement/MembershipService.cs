@@ -57,15 +57,18 @@ namespace HRMS_Application.Services.UserManagement
                 CreatedAt = m.CreatedAt,
                 EditedAt = m.EditedAt,
                 ReasonId = m.ReasonId,
-                StatusId = (int)m.StatusId,
-                StatusName = m.StatusNavigation != null ? m.StatusNavigation.StatusAction : null
+                StatusId = m.StatusId??throw new Exception("Pending status not found in the system."),
+                StatusName = m.StatusNavigation != null ? m.StatusNavigation.StatusAction??string.Empty : string.Empty
             });
         }
 
         public async Task<bool> CreateMembershipAsync(MembershipInDto dto, CancellationToken ct = default)
         {
             dto.IsMember ??= false;
-
+            if (dto.CreatedBy is null or <= 0)
+                throw new ArgumentException("CreatedBy is required.", nameof(dto.CreatedBy));
+            if (dto.UserId is null or <= 0)
+                throw new ArgumentException("UserId is required.", nameof(dto.UserId));
             if (dto.IsMember == false)
             {
                 dto.Name = null;
@@ -77,7 +80,7 @@ namespace HRMS_Application.Services.UserManagement
                 dto.MembershipTenureYears = null;
                 dto.MembershipTenureMonths = null;
                 dto.Notes = null;
- 
+               
                 var userMembershipData = await _membership.GetByUserIdAsync((int)dto.UserId, ct);
 
                 if (userMembershipData != null && userMembershipData.Any(d => d.IsActive == true && d.IsMember == false))
@@ -159,7 +162,10 @@ namespace HRMS_Application.Services.UserManagement
                 }
             }
 
-
+            if (dto.UserId is null or <= 0)
+                throw new ArgumentException("UserId is required.", nameof(dto.UserId));
+            if (dto.CreatedBy is null or <= 0)
+                throw new ArgumentException("CreatedBy is required.", nameof(dto.CreatedBy));
 
             Guard.NotNull(dto, nameof(dto));
             Guard.Positive((int)dto.UserId, nameof(dto.UserId));
@@ -220,11 +226,15 @@ namespace HRMS_Application.Services.UserManagement
           
             Guard.NotNull(dto, nameof(dto));
             Guard.Positive(dto.MembershipId, nameof(dto.MembershipId));
-            Guard.Positive((int)dto.UserId, nameof(dto.UserId));
-            Guard.Positive((int)dto.EditedBy, nameof(dto.EditedBy));
+            Guard.Positive(dto.UserId, nameof(dto.UserId));
+            Guard.Positive(dto.EditedBy, nameof(dto.EditedBy));
+
+            if (dto.EditedBy is null or <= 0)
+                throw new ArgumentException("EditedBy is required.", nameof(dto.EditedBy));
             var entity = await _membership.GetByIdAsync(dto.MembershipId, ct)
                          ?? throw new KeyNotFoundException($"Membership {dto.MembershipId} not found.");
-
+            if (dto.UserId is null or <= 0)
+                throw new ArgumentException("UserId is required.", nameof(dto.UserId));
             // check for duplicate only if userId or membershipNo is changing
             if (entity.UserId == dto.UserId && entity.MembershipNo!=dto.MembershipNo)
             {
@@ -237,6 +247,7 @@ namespace HRMS_Application.Services.UserManagement
             dto.IsMember ??= false;
             if (dto.IsMember.HasValue && dto.IsMember.Value == false)
             {
+                
                 var userMembership = await _membership.GetByUserIdAsync((int)dto.UserId, ct);
 
                 if (userMembership == null || !userMembership.Any())
@@ -441,10 +452,10 @@ namespace HRMS_Application.Services.UserManagement
 
                 ReasonId = m.ReasonId,
                 ReasonName = m.ReasonId.HasValue && reasonDict.TryGetValue(m.ReasonId.Value, out var reasonName)
-                    ? reasonName
+                    ? reasonName??string.Empty
                     : string.Empty,
 
-                StatusId = (int)m.StatusId,
+                StatusId = m.StatusId?? throw new Exception("Pending status not found in the system."),
                 StatusName = m.StatusNavigation?.StatusAction ?? string.Empty
             });
 
@@ -498,29 +509,70 @@ namespace HRMS_Application.Services.UserManagement
 
         
 
+        //public async Task<List<PendingApprovalDto>> GetPendingMembershipsAsync(CancellationToken ct = default)
+        //{
+        //    var statusObj = await _statusRepository.GetStatusByAction("Pending", ct);
+        //    var checkListObj = await _masterRepo.GetApproveCheckListByAction("Membership", ct);
+        //    var pendingList = await _membership.GetMembershipDataQueryable(null, null, null, null)
+        //        .Where(l => l.StatusId == statusObj.StatusId)
+        //        .OrderByDescending(l => l.MembershipId)
+        //        .ToListAsync(ct);
+
+        //    return pendingList.Select(l => new PendingApprovalDto
+        //    {
+        //        RecordId = l.MembershipId,
+        //        CreatedDate = (DateTime)l.CreatedAt,
+        //        ChecklistId = checkListObj.ApproveCheckListId,
+        //        ChecklistName = checkListObj.CheckListName,
+        //        UserId = (int)l.UserId,
+        //        EmployeeCode = l.User?.EmployeeCode ?? string.Empty,
+        //        EmployeeName = l.User?.UserName ?? string.Empty,
+        //        StatusId = (int)l.StatusId,
+        //        StatusName = l.StatusNavigation?.StatusAction ?? string.Empty
+        //    }).ToList();
+        //}
         public async Task<List<PendingApprovalDto>> GetPendingMembershipsAsync(CancellationToken ct = default)
         {
             var statusObj = await _statusRepository.GetStatusByAction("Pending", ct);
             var checkListObj = await _masterRepo.GetApproveCheckListByAction("Membership", ct);
+            if(statusObj==null)
+                throw new Exception("Pending status not found in the system.");
             var pendingList = await _membership.GetMembershipDataQueryable(null, null, null, null)
                 .Where(l => l.StatusId == statusObj.StatusId)
                 .OrderByDescending(l => l.MembershipId)
                 .ToListAsync(ct);
 
-            return pendingList.Select(l => new PendingApprovalDto
+            var result = new List<PendingApprovalDto>();
+
+            foreach (var l in pendingList)
             {
-                RecordId = l.MembershipId,
-                CreatedDate = (DateTime)l.CreatedAt,
-                ChecklistId = checkListObj.ApproveCheckListId,
-                ChecklistName = checkListObj.CheckListName,
-                UserId = (int)l.UserId,
-                EmployeeCode = l.User?.EmployeeCode ?? string.Empty,
-                EmployeeName = l.User?.UserName ?? string.Empty,
-                StatusId = (int)l.StatusId,
-                StatusName = l.StatusNavigation?.StatusAction ?? string.Empty
-            }).ToList();
+               
+                if (l.CreatedAt == null)
+                    throw new InvalidOperationException($"CreatedAt cannot be null for MembershipId: {l.MembershipId}");
+
+                if (l.UserId == null)
+                    throw new InvalidOperationException($"UserId cannot be null for MembershipId: {l.MembershipId}");
+
+                if (l.StatusId == null)
+                    throw new InvalidOperationException($"StatusId cannot be null for MembershipId: {l.MembershipId}");
+
+                result.Add(new PendingApprovalDto
+                {
+                    RecordId = l.MembershipId,
+                    CreatedDate = l.CreatedAt.Value,
+                    ChecklistId = checkListObj.ApproveCheckListId,
+                    ChecklistName = checkListObj.CheckListName,
+                    UserId = l.UserId.Value,
+                    EmployeeCode = l.User?.EmployeeCode ?? string.Empty,
+                    EmployeeName = l.User?.UserName ?? string.Empty,
+                    StatusId = l.StatusId.Value,
+                    StatusName = l.StatusNavigation?.StatusAction ?? string.Empty
+                });
+            }
+
+            return result;
         }
 
-        
+
     }
 }

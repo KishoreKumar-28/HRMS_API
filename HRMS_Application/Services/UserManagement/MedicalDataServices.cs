@@ -218,18 +218,18 @@ namespace HRMS_Application.Services.UserManagement
                 IsActive = m.IsActive,
 
                 CreatedBy = m.CreatedBy,
-                CreatedByName = m.CreatedByNavigation?.UserName,
-
+                CreatedByName =m.CreatedByNavigation!=null? m.CreatedByNavigation?.UserName??string.Empty:string.Empty,
+              
                 EditedBy = m.EditedBy,
-                EditedByName = m.EditedByNavigation?.UserName,
-
+                EditedByName = m.EditedByNavigation != null ? m.EditedByNavigation?.UserName ?? string.Empty : string.Empty,
+     
                 CreatedAt = m.CreatedAt,
                 EditedAt = m.EditedAt,
 
                 ReasonId = m.ReasonId,
                 ReasonName = m.ReasonId.HasValue && reasonDict.TryGetValue(m.ReasonId.Value, out var reasonName)
-                    ? reasonName
-                    : null
+                    ? reasonName??string.Empty
+                    : string.Empty
             });
 
             return new PagedResult<MedicalDataDto>

@@ -34,9 +34,11 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     ToLeaveDayPart = leaveTransactionDto.ToLeaveDayPart,
                     NumberOfDays = leaveTransactionDto.NumberOfDays,
                     LeaveReason = leaveTransactionDto.LeaveReason,
-                    //LeaveDetail = leaveTransactionDto.LeaveDetail,
+                    Remarks = leaveTransactionDto.Remarks,
                     LeaveStatus = leaveTransactionDto.LeaveStatus,
                     StatusChangedBy = leaveTransactionDto.StatusChangedBy,
+                    IsMedicalLeave = leaveTransactionDto.IsMedicalLeave,
+                    LeaveDocument = leaveTransactionDto.LeaveDocument,
                     IsActive = leaveTransactionDto.IsActive,
                     CreatedBy = leaveTransactionDto.CreatedBy,
                     CreatedAt = DateTime.UtcNow
@@ -147,10 +149,12 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                         ToLeaveDayPartName = LeaveDayPartConstants.ToDisplayText(t.ToLeaveDayPart),
                         NumberOfDays = t.NumberOfDays,
                         LeaveReason = t.LeaveReason,
-                       // LeaveDetail = t.LeaveDetail,
+                        Remarks = t.Remarks,
                         LeaveStatus = t.LeaveStatus,
                         LeaveStatusName = LeaveStatusConstants.ToDisplayText(t.LeaveStatus),
                         StatusChangedBy = t.StatusChangedBy,
+                        IsMedicalLeave = t.IsMedicalLeave,
+                        LeaveDocument = t.LeaveDocument,
                         IsActive = t.IsActive,
                         CreatedBy = t.CreatedBy,
                         EditedBy = t.EditedBy,
@@ -183,10 +187,12 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     ToLeaveDayPartName = LeaveDayPartConstants.ToDisplayText(t.ToLeaveDayPart),
                     NumberOfDays = t.NumberOfDays,
                     LeaveReason = t.LeaveReason,
-                    //LeaveDetail = t.LeaveDetail,
+                    Remarks = t.Remarks,
                     LeaveStatus = t.LeaveStatus,
                     LeaveStatusName = LeaveStatusConstants.ToDisplayText(t.LeaveStatus),
                     StatusChangedBy = t.StatusChangedBy,
+                    IsMedicalLeave = t.IsMedicalLeave,
+                    LeaveDocument = t.LeaveDocument,
                     IsActive = t.IsActive,
                     CreatedBy = t.CreatedBy,
                     EditedBy = t.EditedBy,
@@ -233,9 +239,11 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 leaveTransaction.ToLeaveDayPart = leaveTransactionDto.ToLeaveDayPart;
                 leaveTransaction.NumberOfDays = leaveTransactionDto.NumberOfDays;
                 leaveTransaction.LeaveReason = leaveTransactionDto.LeaveReason;
-                //leaveTransaction.LeaveDetail = leaveTransactionDto.LeaveDetail;
+                leaveTransaction.Remarks = leaveTransactionDto.Remarks;
                 leaveTransaction.LeaveStatus = leaveTransactionDto.LeaveStatus;
                 leaveTransaction.StatusChangedBy = leaveTransactionDto.StatusChangedBy;
+                leaveTransaction.IsMedicalLeave = leaveTransactionDto.IsMedicalLeave;
+                leaveTransaction.LeaveDocument = leaveTransactionDto.LeaveDocument;
 
                 leaveTransaction.IsActive = leaveTransactionDto.IsActive;
                 leaveTransaction.EditedBy = leaveTransactionDto.EditedBy;
@@ -285,10 +293,12 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     ToLeaveDayPartName = LeaveDayPartConstants.ToDisplayText(t.ToLeaveDayPart),
                     NumberOfDays = t.NumberOfDays,
                     LeaveReason = t.LeaveReason,
-                   // LeaveDetail = t.LeaveDetail,
+                    Remarks = t.Remarks,
                     LeaveStatus = t.LeaveStatus,
                     LeaveStatusName = LeaveStatusConstants.ToDisplayText(t.LeaveStatus),
                     StatusChangedBy = t.StatusChangedBy,
+                    IsMedicalLeave = t.IsMedicalLeave,
+                    LeaveDocument = t.LeaveDocument,
                     IsActive = t.IsActive,
                     CreatedBy = t.CreatedBy,
                     EditedBy = t.EditedBy,

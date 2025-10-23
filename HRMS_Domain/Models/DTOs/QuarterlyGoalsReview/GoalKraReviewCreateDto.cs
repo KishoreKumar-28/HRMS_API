@@ -13,4 +13,10 @@ namespace HRMS_Domain.Models.DTOs.QuarterlyGoalsReview
         public string? SummaryComment { get; set; }
         public string CommentText { get; set; } = string.Empty;
     }
+
+    public class GoalKraReviewBulkCreateDto
+    {
+        public int GoalId { get; set; }
+        public List<GoalKraReviewCreateDto> Reviews { get; set; } = new();
+    }
 }
