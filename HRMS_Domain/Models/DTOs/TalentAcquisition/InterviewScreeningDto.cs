@@ -41,7 +41,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string Feedback { get; set; } = null!;
         public string Status { get; set; } = null!;
         public DateTime ScheduledDate { get; set; }
-        public int InterviewRound { get; set; }
+        public string InterviewRound { get; set; }
         public int PrimaryInterviewer { get; set; }
         public int? SecondaryInterviewer { get; set; }
         public bool IsMailToCandidate { get; set; }
@@ -67,7 +67,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public int CandidateScreeningId { get; set; }
         public string InterviewType { get; set; } = null!;
         public DateTime ScheduledDate { get; set; }
-        public int InterviewRound { get; set; }
+        public string InterviewRound { get; set; }
         public int PrimaryInterviewer { get; set; }
         public int? SecondaryInterviewer { get; set; }
         public bool IsMailToCandidate { get; set; }
@@ -83,7 +83,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public int CandidateScreeningId { get; set; }
         public string InterviewType { get; set; } = null!;
         public DateTime ScheduledDate { get; set; }
-        public int InterviewRound { get; set; }
+        public string InterviewRound { get; set; }
         public int PrimaryInterviewer { get; set; }
         public int? SecondaryInterviewer { get; set; }
         public bool IsMailToCandidate { get; set; }

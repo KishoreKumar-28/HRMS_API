@@ -213,9 +213,6 @@ namespace HRMS_Application.Services.TalentAcquisition
             AppLogger.Info($"[Service] Interview updated successfully. InterviewId={entity.InterviewId}");
             return true;
         }
-
-
-
         public async Task<bool> DeleteInterviewAsync(int interviewId, int loggedInUserId, CancellationToken ct = default)
         {
             var entity = await _repo.GetByIdAsync(interviewId, ct);
