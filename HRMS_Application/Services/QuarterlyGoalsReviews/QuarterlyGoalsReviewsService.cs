@@ -857,7 +857,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 throw new ArgumentException("At least one review must be provided.");
 
             // Validate if Goal exists and all KRAs are complete
-            var totalWeightage = await _repo.GetTotalKraWeightageAsync(dto.QuarterlyReviewId, ct);
+            var totalWeightage = await _repo.GetTotalKraWeightageAsync(dto.GoalId, ct);
             if (totalWeightage < 100)
                 throw new InvalidOperationException(
                     $"You can only start reviews once all KRAs under this goal reach 100% weightage. Current total: {totalWeightage}%.");
@@ -937,17 +937,17 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             Guard.NotNull(dto, nameof(dto));
 
             // Validate Goal
-            var goal = await _repo.GetGoalByIdAsync(dto.QuarterlyReviewId, ct);
+            var goal = await _repo.GetGoalByIdAsync(dto.GoalId, ct);
             if (goal == null)
                 throw new KeyNotFoundException($"Goal with Id {dto.QuarterlyReviewId} not found.");
 
             // Ensure all KRAs are reviewed and total weightage is 100
-            var totalWeightage = await _repo.GetTotalKraWeightageAsync(dto.QuarterlyReviewId, ct);
+            var totalWeightage = await _repo.GetTotalKraWeightageAsync(dto.GoalId, ct);
             if (totalWeightage < 100)
                 throw new InvalidOperationException("All KRAs must be created with 100% total weightage before adding overall comments.");
 
 
-            bool allReviewed = await _repo.IsAllKraReviewedAsync(dto.QuarterlyReviewId, userId, ct);
+            bool allReviewed = await _repo.IsAllKraReviewedAsync(dto.GoalId, userId, ct);
             if (!allReviewed)
                 throw new InvalidOperationException("You can only add an overall comment once all KRAs under this goal are reviewed.");
 
