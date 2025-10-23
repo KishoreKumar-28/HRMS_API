@@ -73,8 +73,8 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
         Task<bool> IsAllKraReviewedAsync(int goalId, int userId, CancellationToken ct);
         Task AddGoalKraOverallCommentAsync(GoalKraoverallComment entity, CancellationToken ct);
 
-        Task<(QuarterlyGoal? Goal, List<GoalKrareview> Reviews, List<GoalKraoverallComment> OverallComments)>
-            GetGoalReviewSummaryAsync(int goalId, int userId, long? reviewId = null, CancellationToken ct = default);
+        Task<(QuarterlyReview? Review, List<GoalKrareview> Reviews, List<GoalKraoverallComment> OverallComments)>
+            GetGoalReviewSummaryAsync(int quarterlyReviewId, int userId, long? reviewId = null, CancellationToken ct = default);
 
         #endregion
     }

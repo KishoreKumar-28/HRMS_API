@@ -12,6 +12,7 @@ public partial class HRMSDbContext : DbContext
     {
     }
 
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
@@ -1799,19 +1800,19 @@ public partial class HRMSDbContext : DbContext
 
             entity.ToTable("GoalKRAOverallComment");
 
-            entity.HasIndex(e => e.GoalId, "idx_overall_goal");
+            entity.HasIndex(e => e.QuarterlyReviewId, "idx_overall_quarterly");
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-
-            entity.HasOne(d => d.Goal).WithMany(p => p.GoalKraoverallComments)
-                .HasForeignKey(d => d.GoalId)
-                .HasConstraintName("fk_overall_goal");
 
             entity.HasOne(d => d.ParentComment).WithMany(p => p.InverseParentComment)
                 .HasForeignKey(d => d.ParentCommentId)
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_overall_parent");
+
+            entity.HasOne(d => d.QuarterlyReview).WithMany(p => p.GoalKraoverallComments)
+                .HasForeignKey(d => d.QuarterlyReviewId)
+                .HasConstraintName("fk_overall_quarterlyreview");
 
             entity.HasOne(d => d.User).WithMany(p => p.GoalKraoverallComments)
                 .HasForeignKey(d => d.UserId)
@@ -1826,6 +1827,8 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasIndex(e => e.Kraid, "idx_review_kra");
 
+            entity.HasIndex(e => e.QuarterlyReviewId, "idx_review_quarterly");
+
             entity.HasIndex(e => e.StatusId, "idx_review_status");
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
@@ -1837,6 +1840,10 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.Kra).WithMany(p => p.GoalKrareviews)
                 .HasForeignKey(d => d.Kraid)
                 .HasConstraintName("fk_review_kra");
+
+            entity.HasOne(d => d.QuarterlyReview).WithMany(p => p.GoalKrareviews)
+                .HasForeignKey(d => d.QuarterlyReviewId)
+                .HasConstraintName("fk_review_quarterly");
 
             entity.HasOne(d => d.Rating).WithMany(p => p.GoalKrareviews)
                 .HasForeignKey(d => d.RatingId)
@@ -3655,6 +3662,8 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.Section).HasColumnName("section");
             entity.Property(e => e.UserName).HasColumnType("character varying");
         });
+
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         modelBuilder.Entity<WorkforceSignOffComment>(entity =>
         {
