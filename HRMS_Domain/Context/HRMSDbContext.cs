@@ -143,6 +143,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<MaritalDatum> MaritalData { get; set; }
 
+    public virtual DbSet<MaritalStatus> MaritalStatuses { get; set; }
+
     public virtual DbSet<MasterMetum> MasterMeta { get; set; }
 
     public virtual DbSet<MedicalDatum> MedicalData { get; set; }
@@ -664,7 +666,6 @@ public partial class HRMSDbContext : DbContext
             entity.ToTable("CandidateScreening");
 
             entity.Property(e => e.CandidateId).UseIdentityAlwaysColumn();
-            entity.Property(e => e.Availability).HasMaxLength(100);
             entity.Property(e => e.CandidateName).HasMaxLength(200);
             entity.Property(e => e.CompanyName).HasMaxLength(200);
             entity.Property(e => e.ContactNumber).HasMaxLength(20);
@@ -687,6 +688,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.Institution).HasMaxLength(200);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.IsAddCandidate).HasDefaultValue(false);
+            entity.Property(e => e.JobTitle).HasMaxLength(150);
             entity.Property(e => e.Location).HasMaxLength(200);
             entity.Property(e => e.Mrfid).HasColumnName("MRFId");
             entity.Property(e => e.NoticePeriod).HasMaxLength(50);
@@ -694,8 +696,6 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.ResumeName).HasMaxLength(255);
             entity.Property(e => e.ResumeUrl).HasMaxLength(500);
             entity.Property(e => e.Specialization).HasMaxLength(200);
-            entity.Property(e => e.TempWorkforceId).HasMaxLength(100);
-            entity.Property(e => e.UploadResume).HasMaxLength(500);
 
             entity.HasOne(d => d.ApprovedByNavigation).WithMany(p => p.CandidateScreeningApprovedByNavigations)
                 .HasForeignKey(d => d.ApprovedBy)
@@ -2313,6 +2313,18 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.User).WithMany(p => p.MaritalDatumUsers)
                 .HasForeignKey(d => d.UserId)
                 .HasConstraintName("fk_marital_user");
+        });
+
+        modelBuilder.Entity<MaritalStatus>(entity =>
+        {
+            entity.HasKey(e => e.MaritalStatusId).HasName("MaritalStatus_pkey");
+
+            entity.ToTable("MaritalStatus");
+
+            entity.Property(e => e.MaritalStatusId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.MaritalStatusName).HasMaxLength(50);
         });
 
         modelBuilder.Entity<MasterMetum>(entity =>

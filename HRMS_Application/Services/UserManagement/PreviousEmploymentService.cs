@@ -39,18 +39,18 @@ namespace HRMS_Application.Services.UserManagement
         }
 
         public async Task<PagedResult<PreviousEmploymentDto>> GetPreviousEmploymentsAsync(
-    int loggedInUserId,
-    int? userId = null,
-    int? previousEmploymentId = null,
-    int? roleId = null,
-    int? designationId = null,
-    bool? isActive = null,
-    string? searchText = null,
-    int pageNo = 1,
-    int pageSize = 10,
-    Guid? companyId = null,
-    short? branchId = null,
-    CancellationToken ct = default)
+        int loggedInUserId,
+        int? userId = null,
+        int? previousEmploymentId = null,
+        int? roleId = null,
+        int? designationId = null,
+        bool? isActive = null,
+        string? searchText = null,
+        int pageNo = 1,
+        int pageSize = 10,
+        Guid? companyId = null,
+        short? branchId = null,
+        CancellationToken ct = default)
         {
             AppLogger.Debug($"[Service] Fetching PreviousEmployments. LoggedInUserId={loggedInUserId}, " +
                             $"UserId={userId}, PreviousEmploymentId={previousEmploymentId}, RoleId={roleId}, " +
@@ -110,7 +110,7 @@ namespace HRMS_Application.Services.UserManagement
                 StatusName = p.Status?.StatusAction,
                 IsActive = p.IsActive,
                 CreatedBy = p.CreatedBy,
-                CreatedByName = p.CreatedByNavigation?.UserName,
+                CreatedByName = p.CreatedByNavigation?.UserName ?? string.Empty,
                 EditedBy = p.EditedBy,
                 EditedByName = p.EditedByNavigation?.UserName,
                 CreatedAt = p.CreatedAt,
@@ -437,6 +437,7 @@ namespace HRMS_Application.Services.UserManagement
              isActive: null,
              pageNo: 1,
              pageSize: 500,
+
              companyId: null,   // pass null if you don't want to filter by company
              branchId: null,    // pass null if you don't want to filter by branch
              ct: ct
@@ -445,7 +446,6 @@ namespace HRMS_Application.Services.UserManagement
             var pendingRecords = pendingList
                 .Where(pe => pe.StatusId == statusObj.StatusId)
                 .OrderByDescending(pe => pe.Id);
-                
 
             // 4. Map to PendingApprovalDto
             return pendingRecords.Select(pe => new PendingApprovalDto
@@ -454,7 +454,7 @@ namespace HRMS_Application.Services.UserManagement
                 CreatedDate = (DateTime)pe.CreatedAt,
                 ChecklistId = checkListObj.ApproveCheckListId,
                 ChecklistName = checkListObj.CheckListName,
-                UserId = (int)pe.UserId,
+               UserId = pe.UserId ?? throw new InvalidOperationException("UserId cannot be null."),
                 EmployeeCode = pe.User?.EmployeeCode ?? string.Empty,
                 EmployeeName = pe.User?.UserName ?? string.Empty,
                 StatusId = (int)pe.StatusId,

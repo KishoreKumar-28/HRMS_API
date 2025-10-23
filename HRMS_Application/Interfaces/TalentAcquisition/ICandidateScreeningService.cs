@@ -24,7 +24,7 @@ namespace HRMS_Application.Interfaces.TalentAcquisition
 
         Task<bool> UpdateCandidateAsync(CandidateScreeningInDto dto, int loggedInUserId, CancellationToken ct = default);
 
-        Task<bool> DeleteCandidateAsync(int candidateId, int loggedInUserId, string reason, CancellationToken ct = default);
+        Task<bool> DeleteCandidateAsync(int candidateId, int loggedInUserId, CancellationToken ct = default);
         Task<PagedResult<CandidateScreeningDtos>> GetCandidateListAsyncs(
       int loggedInUserId,
       Guid companyId,
