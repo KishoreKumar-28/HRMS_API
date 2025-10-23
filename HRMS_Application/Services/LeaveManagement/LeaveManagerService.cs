@@ -35,7 +35,7 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly IMaritalStatusMasterService _maritalStatusService;
 
         public LeaveManagerService(IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService, ILeaveTransactionService leaveTransactionService, ILeaveEmailService leaveEmailService, IMaritalDataService maritalDataService,
-            ILeaveTypeService leaveTypeService, IAssignShiftService assignShiftService, IHolidayService holidayService, IMasterService masterService, CurrentUserAccessor user, IOptions<PermissionSettings> permissions)
+            ILeaveTypeService leaveTypeService, IAssignShiftService assignShiftService, IHolidayService holidayService, IMasterService masterService, CurrentUserAccessor user, IOptions<PermissionSettings> permissions, IMaritalStatusMasterService maritalStatusMasterService)
         {
             _userManagementService = userManagementService;
             _leavePolicyService = leavePolicyService;
@@ -49,6 +49,7 @@ namespace HRMS_Application.Services.LeaveManagement
             _masterService = masterService;
             _user = user ?? throw new ArgumentNullException(nameof(user));
             _permissions = permissions?.Value ?? throw new ArgumentNullException(nameof(permissions));
+            _maritalStatusService = maritalStatusMasterService;
         }
 
         public async Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest, int createdBy)
