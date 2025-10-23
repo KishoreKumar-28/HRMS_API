@@ -1,4 +1,5 @@
-﻿using HRMS_Application.Interfaces.Approvals;
+﻿using HRMS_Application.Interfaces;
+using HRMS_Application.Interfaces.Approvals;
 using HRMS_Application.Interfaces.AssignShiftUser;
 using HRMS_Application.Interfaces.Attendance;
 using HRMS_Application.Interfaces.Auth;
@@ -57,6 +58,7 @@ using HRMS_Application.Services.UserManagement.Identification;
 using HRMS_Domain.Models.DTOs.Email;
 using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Infrastructure.Interfaces;
 using HRMS_Infrastructure.Interfaces.Approvals;
 using HRMS_Infrastructure.Interfaces.AssignShiftUser;
 using HRMS_Infrastructure.Interfaces.Attendance;
@@ -88,6 +90,7 @@ using HRMS_Infrastructure.Interfaces.UserManagement.IdentificationDetail;
 using HRMS_Infrastructure.Interfaces.UserOnboarding;
 using HRMS_Infrastructure.Repositories;
 using HRMS_Infrastructure.Repositories.Reimbursement;
+using HRMS_Infrastructure.Repository;
 using HRMS_Infrastructure.Repository.Approvals;
 using HRMS_Infrastructure.Repository.AssignShiftRepository;
 using HRMS_Infrastructure.Repository.Attendance;
@@ -307,6 +310,9 @@ namespace HRMS_API.Extensions
 
             services.AddScoped<IDocumentTypeServices, DocumentTypeServices>();
             services.AddScoped<IDocumentType, DocumentTypeRepo>();
+
+            services.AddScoped<IWFHTransactionRepository, WFHTransactionRepository>();
+            services.AddScoped<IWFHTransactionService, WFHTransactionService>();
 
             return services;
         }
