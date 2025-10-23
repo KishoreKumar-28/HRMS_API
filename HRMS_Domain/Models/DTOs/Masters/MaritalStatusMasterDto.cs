@@ -3,7 +3,7 @@
     /// <summary>
     /// Data Transfer Object representing a marital status.
     /// </summary>
-    public class MaritalStatusDto
+    public class MaritalStatusMasterDto
     {
         /// <summary>
         /// Gets or sets the unique identifier for the marital status.

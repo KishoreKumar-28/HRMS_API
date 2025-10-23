@@ -1,4 +1,5 @@
 ﻿using HRMS_Domain.Models.DTOs.UserManagement;
+using System.Collections.Generic;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
 
@@ -226,9 +227,8 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
 
     public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
-    
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
 
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder
@@ -2181,6 +2181,9 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.LeaveTransactionId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.EmergencyContact)
+                .HasMaxLength(50)
+                .HasDefaultValueSql("NULL::character varying");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.IsMedicalLeave).HasDefaultValue(false);
             entity.Property(e => e.LeaveDocument).HasMaxLength(500);

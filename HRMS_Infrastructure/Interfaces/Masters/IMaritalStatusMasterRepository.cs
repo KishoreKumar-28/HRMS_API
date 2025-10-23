@@ -5,34 +5,34 @@ namespace HRMS_Infrastructure.Interfaces.Masters
     /// <summary>
     /// Repository interface for managing marital statuses in the HRMS system.
     /// </summary>
-    public interface IMaritalStatusRepository
+    public interface IMaritalStatusMasterRepository
     {
         /// <summary>
         /// Retrieves all marital statuses.
         /// </summary>
         /// <returns>A collection of marital status DTOs.</returns>
-        Task<IEnumerable<MaritalStatusDto>> GetAllMaritalStatusesAsync();
+        Task<IEnumerable<MaritalStatusMasterDto>> GetAllMaritalStatusesAsync();
 
         /// <summary>
         /// Retrieves a marital status by its ID.
         /// </summary>
         /// <param name="maritalStatusId">The ID of the marital status.</param>
         /// <returns>The marital status DTO if found.</returns>
-        Task<MaritalStatusDto> GetMaritalStatusAsync(int? maritalStatusId = null);
+        Task<MaritalStatusMasterDto> GetMaritalStatusAsync(int? maritalStatusId = null);
 
         /// <summary>
         /// Creates a new marital status.
         /// </summary>
         /// <param name="maritalStatusDto">The marital status DTO to create.</param>
         /// <returns>The created marital status DTO.</returns>
-        Task<MaritalStatusDto> CreateMaritalStatusAsync(MaritalStatusDto maritalStatusDto);
+        Task<MaritalStatusMasterDto> CreateMaritalStatusAsync(MaritalStatusMasterDto maritalStatusDto);
 
         /// <summary>
         /// Updates an existing marital status.
         /// </summary>
         /// <param name="maritalStatusDto">The marital status DTO to update.</param>
         /// <returns>The updated marital status DTO.</returns>
-        Task<MaritalStatusDto> UpdateMaritalStatusAsync(MaritalStatusDto maritalStatusDto);
+        Task<MaritalStatusMasterDto> UpdateMaritalStatusAsync(MaritalStatusMasterDto maritalStatusDto);
 
         /// <summary>
         /// Deletes a marital status by its ID.

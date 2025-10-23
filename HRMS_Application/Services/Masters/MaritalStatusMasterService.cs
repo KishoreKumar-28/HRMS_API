@@ -6,22 +6,22 @@ using HRMS_Infrastructure.Interfaces.Masters;
 namespace HRMS_Application.Services.Masters
 {
     /// <inheritdoc />
-    public class MaritalStatusService : IMaritalStatusService
+    public class MaritalStatusMasterService : IMaritalStatusMasterService
     {
-        private readonly IMaritalStatusRepository _maritalStatusRepository;
+        private readonly IMaritalStatusMasterRepository _maritalStatusRepository;
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="MaritalStatusService"/> class.
+        /// Initializes a new instance of the <see cref="MaritalStatusMasterService"/> class.
         /// </summary>
         /// <param name="repository">Repository for marital status data access.</param>
         /// <exception cref="ArgumentNullException">Thrown when repository is null.</exception>
-        public MaritalStatusService(IMaritalStatusRepository repository)
+        public MaritalStatusMasterService(IMaritalStatusMasterRepository repository)
         {
             _maritalStatusRepository = repository ?? throw new ArgumentNullException(nameof(repository));
         }
 
 
-        public async Task<MaritalStatusDto> CreateMaritalStatusAsync(MaritalStatusDto maritalStatusDto)
+        public async Task<MaritalStatusMasterDto> CreateMaritalStatusAsync(MaritalStatusMasterDto maritalStatusDto)
         {
             ArgumentNullException.ThrowIfNull(maritalStatusDto);
 
@@ -55,13 +55,13 @@ namespace HRMS_Application.Services.Masters
             return await _maritalStatusRepository.DeleteMaritalStatusAsync(maritalStatusId, deletedBy);
         }
 
-        public async Task<IEnumerable<MaritalStatusDto>> GetAllMaritalStatusesAsync()
+        public async Task<IEnumerable<MaritalStatusMasterDto>> GetAllMaritalStatusesAsync()
         {
             var all = await _maritalStatusRepository.GetAllMaritalStatusesAsync();
             return all.Where(x => x.IsActive).OrderBy(x => x.MaritalStatusName);
         }
 
-        public async Task<MaritalStatusDto> GetMaritalStatusByIdAsync(int? maritalStatusId = null)
+        public async Task<MaritalStatusMasterDto> GetMaritalStatusByIdAsync(int? maritalStatusId = null)
         {
             if (!maritalStatusId.HasValue)
                 throw new ArgumentException("Marital status ID must be provided.", nameof(maritalStatusId));
@@ -70,7 +70,7 @@ namespace HRMS_Application.Services.Masters
             return maritalStatus;
         }
 
-        public async Task<MaritalStatusDto> UpdateMaritalStatusAsync(MaritalStatusDto maritalStatusDto)
+        public async Task<MaritalStatusMasterDto> UpdateMaritalStatusAsync(MaritalStatusMasterDto maritalStatusDto)
         {
             ArgumentNullException.ThrowIfNull(maritalStatusDto);
 

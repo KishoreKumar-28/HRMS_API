@@ -43,7 +43,7 @@ namespace HRMS_Domain.Utilities.Data
             }
         }
 
-        public static void SanitizeMaritalStatusDto(MaritalStatusDto maritalStatusDto)
+        public static void SanitizeMaritalStatusDto(MaritalStatusMasterDto maritalStatusDto)
         {
             if (maritalStatusDto == null) return;
             maritalStatusDto.MaritalStatusName = maritalStatusDto.MaritalStatusName?.Trim() ?? string.Empty;

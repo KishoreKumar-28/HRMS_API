@@ -13,17 +13,17 @@ namespace HRMS_API.Controllers.Masters
     [Route("api/[controller]")]
     [ApiController]
     [Produces("application/json")]
-    public class MaritalStatusController : ControllerBase
+    public class MaritalStatusMasterController : ControllerBase
     {
-        private readonly IMaritalStatusService _service;
+        private readonly IMaritalStatusMasterService _service;
         private readonly CurrentUserAccessor _user;
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="MaritalStatusController"/> class.
+        /// Initializes a new instance of the <see cref="MaritalStatusMasterController"/> class.
         /// </summary>
         /// <param name="service">The service for Marital Status operations.</param>
         /// <param name="user">The accessor for current user information.</param>
-        public MaritalStatusController(IMaritalStatusService service, CurrentUserAccessor user)
+        public MaritalStatusMasterController(IMaritalStatusMasterService service, CurrentUserAccessor user)
         {
             _service = service;
             _user = user;
@@ -34,7 +34,7 @@ namespace HRMS_API.Controllers.Masters
         /// </summary>
         /// <returns>A list of active marital statuses.</returns>
         [HttpGet("all")]
-        [ProducesResponseType(typeof(IEnumerable<MaritalStatusDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(IEnumerable<MaritalStatusMasterDto>), StatusCodes.Status200OK)]
         public async Task<IActionResult> GetAll()
         {
             var maritalStatuses = await _service.GetAllMaritalStatusesAsync();
@@ -47,7 +47,7 @@ namespace HRMS_API.Controllers.Masters
         /// <param name="id">The unique identifier of the marital status.</param>
         /// <returns>The marital status if found; otherwise, NotFound.</returns>
         [HttpGet("{id:int}")]
-        [ProducesResponseType(typeof(MaritalStatusDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(MaritalStatusMasterDto), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> GetById(int id)
         {
@@ -65,9 +65,9 @@ namespace HRMS_API.Controllers.Masters
         /// <param name="dto">The marital status data to create.</param>
         /// <returns>The created marital status.</returns>
         [HttpPost]
-        [ProducesResponseType(typeof(MaritalStatusDto), StatusCodes.Status201Created)]
+        [ProducesResponseType(typeof(MaritalStatusMasterDto), StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        public async Task<IActionResult> Create([FromBody] MaritalStatusDto dto)
+        public async Task<IActionResult> Create([FromBody] MaritalStatusMasterDto dto)
         {
             var canCreate = _user.Roles.Contains("Super Admin");
 
@@ -88,10 +88,10 @@ namespace HRMS_API.Controllers.Masters
         /// <param name="dto">The updated marital status data.</param>
         /// <returns>The updated marital status if successful; otherwise, NotFound.</returns>
         [HttpPut("{id:int}")]
-        [ProducesResponseType(typeof(MaritalStatusDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(MaritalStatusMasterDto), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
-        public async Task<IActionResult> Update(int id, [FromBody] MaritalStatusDto dto)
+        public async Task<IActionResult> Update(int id, [FromBody] MaritalStatusMasterDto dto)
         {
             var canUpdate = _user.Roles.Contains("Super Admin");
 

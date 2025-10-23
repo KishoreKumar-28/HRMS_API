@@ -1,4 +1,5 @@
 ﻿using HRMS_Application.Interfaces.LeaveManagement;
+using HRMS_Application.Interfaces.Masters;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
@@ -12,10 +13,13 @@ namespace HRMS_Application.Services.LeaveManagement
     {
         private readonly ILeavePolicyRepository _repository;
         private readonly HRMSDbContext _context;
-        public LeavePolicyService(ILeavePolicyRepository repository, HRMSDbContext context)
+        private readonly IMaritalStatusMasterService _maritalStatusMasterService;
+
+        public LeavePolicyService(ILeavePolicyRepository repository, HRMSDbContext context, IMaritalStatusMasterService maritalStatusMasterService)
         {
             _repository = repository;
             _context = context;
+            _maritalStatusMasterService = maritalStatusMasterService;
         }
 
         /// <inheritdoc />
@@ -66,6 +70,19 @@ namespace HRMS_Application.Services.LeaveManagement
             if (existingPolicy != null && existingPolicy.Any())
             {
                 throw new InvalidOperationException($"A leave policy already exists for the given employee type and leave type for this company (ID: {leavePolicyDto.CompanyId}) or branch (ID: {leavePolicyDto.BranchId})");
+            }
+
+            // Validation: Check if the Marital Status exists (if specified)
+            if (leavePolicyDto.MaritalStatusIds != null && leavePolicyDto.MaritalStatusIds.Count != 0)
+            {
+                var allMaritalStatuses = await _maritalStatusMasterService.GetAllMaritalStatusesAsync();
+                var validIds = allMaritalStatuses.Select(ms => ms.MaritalStatusId).ToHashSet();
+                var invalidIds = leavePolicyDto.MaritalStatusIds.Where(id => !validIds.Contains(id)).ToList();
+
+                if (invalidIds.Count != 0)
+                {
+                    throw new KeyNotFoundException($"The specified marital status IDs '{string.Join(",", invalidIds)}' do not exist.");
+                }
             }
 
             // Validation: If expiry type is 'Never', expiry period must be null
@@ -173,6 +190,19 @@ namespace HRMS_Application.Services.LeaveManagement
                 if (branchExists.CompanyId != leavePolicyDto.CompanyId)
                 {
                     throw new InvalidOperationException($"The branch with ID {leavePolicyDto.BranchId.Value} does not belong to the specified company.");
+                }
+            }
+
+            // Validation: Check if the Marital Status exists (if specified)
+            if (leavePolicyDto.MaritalStatusIds != null && leavePolicyDto.MaritalStatusIds.Count != 0)
+            {
+                var allMaritalStatuses = await _maritalStatusMasterService.GetAllMaritalStatusesAsync();
+                var validIds = allMaritalStatuses.Select(ms => ms.MaritalStatusId).ToHashSet();
+                var invalidIds = leavePolicyDto.MaritalStatusIds.Where(id => !validIds.Contains(id)).ToList();
+
+                if (invalidIds.Count != 0)
+                {
+                    throw new KeyNotFoundException($"The specified marital status IDs '{string.Join(",", invalidIds)}' do not exist.");
                 }
             }
 

@@ -9,16 +9,16 @@ using Microsoft.EntityFrameworkCore;
 namespace HRMS_Infrastructure.Repository.Masters
 {
     /// <inheritdoc />  
-    public class MaritalStatusRepository : IMaritalStatusRepository
+    public class MaritalStatusMasterRepository : IMaritalStatusMasterRepository
     {
         private readonly HRMSDbContext _context;
 
-        public MaritalStatusRepository(HRMSDbContext context)
+        public MaritalStatusMasterRepository(HRMSDbContext context)
         {
             _context = context;
         }
 
-        public async Task<MaritalStatusDto> CreateMaritalStatusAsync(MaritalStatusDto maritalStatusDto)
+        public async Task<MaritalStatusMasterDto> CreateMaritalStatusAsync(MaritalStatusMasterDto maritalStatusDto)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
@@ -119,10 +119,10 @@ namespace HRMS_Infrastructure.Repository.Masters
             }
         }
 
-        public async Task<IEnumerable<MaritalStatusDto>> GetAllMaritalStatusesAsync()
+        public async Task<IEnumerable<MaritalStatusMasterDto>> GetAllMaritalStatusesAsync()
         {
             return await _context.MaritalStatusMasters
-                        .Select(ms => new MaritalStatusDto
+                        .Select(ms => new MaritalStatusMasterDto
                         {
                             MaritalStatusId = ms.MaritalStatusId,
                             MaritalStatusName = ms.MaritalStatusName,
@@ -136,11 +136,11 @@ namespace HRMS_Infrastructure.Repository.Masters
                         .ToListAsync();
         }
 
-        public async Task<MaritalStatusDto> GetMaritalStatusAsync(int? maritalStatusId = null)
+        public async Task<MaritalStatusMasterDto> GetMaritalStatusAsync(int? maritalStatusId = null)
         {
             return await _context.MaritalStatusMasters
                                    .Where(ms => !maritalStatusId.HasValue || ms.MaritalStatusId == maritalStatusId.Value)
-                                   .Select(ms => new MaritalStatusDto
+                                   .Select(ms => new MaritalStatusMasterDto
                                    {
                                        MaritalStatusId = ms.MaritalStatusId,
                                        MaritalStatusName = ms.MaritalStatusName,
@@ -154,7 +154,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                                    .FirstOrDefaultAsync() ?? new();
         }
 
-        public async Task<MaritalStatusDto> UpdateMaritalStatusAsync(MaritalStatusDto maritalStatusDto)
+        public async Task<MaritalStatusMasterDto> UpdateMaritalStatusAsync(MaritalStatusMasterDto maritalStatusDto)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync();
 
