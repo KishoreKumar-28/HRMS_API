@@ -41,7 +41,15 @@ public partial class Interview
 
     public int? StatusId { get; set; }
 
+    public Guid? CompanyId { get; set; }
+
+    public short? BranchId { get; set; }
+
+    public virtual Branch? Branch { get; set; }
+
     public virtual CandidateScreening CandidateScreening { get; set; } = null!;
+
+    public virtual Company? Company { get; set; }
 
     public virtual User CreatedByNavigation { get; set; } = null!;
 

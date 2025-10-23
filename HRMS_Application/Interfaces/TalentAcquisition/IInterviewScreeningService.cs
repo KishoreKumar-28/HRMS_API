@@ -17,11 +17,11 @@ namespace HRMS_Application.Interfaces.TalentAcquisition
 
         Task<bool> CreateInterviewAsync(InterviewCreateDto dto, int loggedInUserId, CancellationToken ct = default);
 
-        Task<bool> UpdateInterviewAsync(InterviewUpdateDto dto, int interviewId, int loggedInUserId, CancellationToken ct = default);
+        Task<bool> UpdateInterviewAsync(InterviewUpdateDto dto, int loggedInUserId, CancellationToken ct = default);
 
         Task<bool> DeleteInterviewAsync(int interviewId, int loggedInUserId, CancellationToken ct = default);
-        Task<PagedResult<InterviewDto>> GetInterviewsForPrimaryInterviewerAsync(
-    int primaryInterviewerId, bool? isActive, int pageNo, int pageSize, CancellationToken ct = default);
+        Task<List<CandidateWithInterviewsDto>> GetCandidateInterviewsWithFeedbackAsync(
+    int loggedInUserId, int? candidateId = null, bool? isActive = true, CancellationToken ct = default);
         Task<bool> UpdateInterviewFeedbackAsync(
       UpdateInterviewFeedbackDto dto,
       int loggedInUserId,

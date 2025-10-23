@@ -45,6 +45,8 @@ public partial class LeaveTransaction
 
     public string? LeaveDocument { get; set; }
 
+    public string? EmergencyContact { get; set; }
+
     public virtual AuditLog? Audit { get; set; }
 
     public virtual User Emp { get; set; } = null!;

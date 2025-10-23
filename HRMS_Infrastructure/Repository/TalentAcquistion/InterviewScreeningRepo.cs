@@ -69,29 +69,30 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
             _dbContext.Interviews.Update(entity);
             await _dbContext.SaveChangesAsync(ct);
         }
-
-        public async Task<(IEnumerable<Interview>, int)> GetInterviewByPrimaryInterviewerAsync(
-       int loggedInUserId, bool? isActive, int pageNo, int pageSize, CancellationToken ct = default)
+      
+        public async Task<List<Interview>> GetInterviewsByInterviewerAsync(
+     int loggedInUserId, int? candidateId = null, bool? isActive = true, CancellationToken ct = default)
         {
             var query = _dbContext.Interviews
-                .Include(i => i.Status) 
+                .Include(i => i.Status)
                 .Include(i => i.CandidateScreening)
-                    .ThenInclude(cs => cs.Status) 
-                .Where(i => i.PrimaryInterviewer == loggedInUserId);
+                    .ThenInclude(cs => cs.Status)
+                .Where(i => i.PrimaryInterviewer == loggedInUserId
+                         || i.SecondaryInterviewer == loggedInUserId); 
 
             if (isActive.HasValue)
                 query = query.Where(i => i.IsActive == isActive.Value);
 
-            var totalCount = await query.CountAsync(ct);
+            if (candidateId.HasValue)
+                query = query.Where(i => i.CandidateScreeningId == candidateId.Value);
 
-            var items = await query
-                .OrderByDescending(i => i.CreatedAt)
-                .Skip((pageNo - 1) * pageSize)
-                .Take(pageSize)
+            // Order by scheduled date descending
+            return await query
+                .OrderByDescending(i => i.ScheduledDate)
                 .ToListAsync(ct);
-
-            return (items, totalCount);
         }
+
+
 
         public async Task<bool> UpdateFeedbackAndStatusAsync(
      int interviewId,
