@@ -161,12 +161,12 @@ namespace HRMS_Application.Services.TalentAcquisition
             return true;
         }
         public async Task<PagedResult<AllocationWithMrfDto>> GetAllocationsForUserAsync(
-        int loggedUserId,
-        int? allocationId,
-        int pageNo,
-        int pageSize,
-        string? searchText = null,
-        CancellationToken ct = default)
+     int loggedUserId,
+     int? allocationId,
+     int pageNo,
+     int pageSize,
+     string? searchText = null,
+     CancellationToken ct = default)
         {
             var (items, totalCount) = await _repo.GetAllocationsForUserAsync(
                 loggedUserId,
@@ -177,24 +177,36 @@ namespace HRMS_Application.Services.TalentAcquisition
                 ct
             );
 
-            var result = items.Select(a => new AllocationWithMrfDto
+            var result = items.Select(a =>
             {
-                AllocationId = a.AllocationId,
-                MrfId = a.Mrfid,
-                AllocatedTo = a.AllocatedTo,
-                IsAssigned=a.IsAssigned,
-                CreatedAt = a.CreatedAt,
-                IsActive = a.IsActive,
-                Mrfnumber = a.Mrf.Mrfnumber,
-                ReqDate = a.Mrf.ReqDate,
-                PositionName = a.Mrf.PositionName,
-                NoOfPositions = a.Mrf.NoOfPositions,
-                Justification = a.Mrf.Justification,
-                RequiredBy = a.Mrf.RequiredBy,
-                IsBudgeted = a.Mrf.IsBudgeted,
-                RequestedByName = a.Mrf.RequestedByNavigation?.UserName,
-                CreatedByName = a.Mrf.CreatedByNavigation?.UserName,
-                EditedByName = a.Mrf.EditedByNavigation?.UserName
+                var addedCandidates = a.Mrf.CandidateScreenings
+                    .Count(c => c.IsActive && c.IsAddCandidate == true);
+
+                var remaining = a.Mrf.NoOfPositions - addedCandidates;
+
+                return new AllocationWithMrfDto
+                {
+                    AllocationId = a.AllocationId,
+                    MrfId = a.Mrfid,
+                    AllocatedTo = a.AllocatedTo,
+                    IsAssigned = a.IsAssigned,
+                    CreatedAt = a.CreatedAt,
+                    IsActive = a.IsActive,
+                    Mrfnumber = a.Mrf.Mrfnumber,
+                    ReqDate = a.Mrf.ReqDate,
+                    PositionName = a.Mrf.PositionName,
+                    NoOfPositions = a.Mrf.NoOfPositions,
+                    Justification = a.Mrf.Justification,
+                    RequiredBy = a.Mrf.RequiredBy,
+                    IsBudgeted = a.Mrf.IsBudgeted,
+                    RequestedByName = a.Mrf.RequestedByNavigation?.UserName,
+                    CreatedByName = a.Mrf.CreatedByNavigation?.UserName,
+                    EditedByName = a.Mrf.EditedByNavigation?.UserName,
+
+                    // 🔹 New calculated fields
+                    AddedCandidates = addedCandidates,
+                    RemainingPositions = remaining
+                };
             });
 
             return new PagedResult<AllocationWithMrfDto>
@@ -205,6 +217,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 PageSize = pageSize
             };
         }
+
 
 
     }
