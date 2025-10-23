@@ -32,10 +32,13 @@ namespace HRMS_API.Controllers.UserManagement
         private readonly IUserPermissionValidator _permissionValidator;
         private readonly IUserManagementService _userManagementService;
         /// <summary>
-        /// Creates a new instance of MedicalDataController.
+        /// Initializes a new instance of the <see cref="MedicalDataController"/> class.
         /// </summary>
-        /// <param name="medicalDataService">Service that contains business logic for medical data operations.</param>
-        /// <param name="user">Accessor to retrieve information about the current authenticated user.</param>
+        /// <param name="medicalDataService">Service containing business logic for medical data operations.</param>
+        /// <param name="user">Accessor for retrieving information about the current authenticated user.</param>
+        /// <param name="options">Configuration settings for permissions.</param>
+        /// <param name="userPermissionValidator">Validator for user permissions.</param>
+        /// <param name="userManagementService">Service for managing user information.</param>
         public MedicalDataController(IMedicalDataService medicalDataService, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator userPermissionValidator, IUserManagementService userManagementService)
         {
             _medicalDataService = medicalDataService;

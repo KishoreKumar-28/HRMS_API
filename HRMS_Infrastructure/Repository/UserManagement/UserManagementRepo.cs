@@ -5,7 +5,7 @@ using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using Microsoft.EntityFrameworkCore;
-
+using SendGrid.Helpers.Errors.Model;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -64,17 +64,26 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
         public async Task<User?> GetByIdAsync(int userId, CancellationToken ct)
         {
-            return await _hRMSDbContext.Users
+           var user=  await _hRMSDbContext.Users
                 .Include(u => u.Department)
                 .Include(u => u.Designation)
                 .Include(u => u.Role)
                 .Include(u => u.ReportingToNavigation)
                 .Include(u => u.Company)
-                .Include(u => u.Branch).ThenInclude(u => u.BranchAddresses)
                 .Include(u => u.Team)
+                .Include(u => u.Branch!).ThenInclude(u => u.BranchAddresses)
                 .Include(u => u.EmpType)
                 .AsNoTracking()
                 .FirstOrDefaultAsync(u => u.UserId == userId, ct);
+            if (user == null)
+                throw new NotFoundException($"User with ID {userId} not found.");
+
+            if (user.Branch == null)
+                throw new NotFoundException($"Branch not found for user {user.UserName}.");
+
+            if (user.Branch.BranchAddresses == null || !user.Branch.BranchAddresses.Any())
+                throw new NotFoundException($"No branch addresses found for branch '{user.Branch.BranchName}'.");
+            return user;
         }
         public async Task<bool> ExistsAsync(string email, string userName, string? employeeCode, CancellationToken ct)
         {
@@ -226,7 +235,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             _hRMSDbContext.Users.Update(entity);
             await _hRMSDbContext.SaveChangesAsync(ct);
         }
-        public IQueryable<User> GetUserListQueryable(Guid? companyId=null, string searchText = null,
+        public IQueryable<User> GetUserListQueryable(Guid? companyId=null, string? searchText = null,
             int? branchId = null,
             int? userId = null,
             string? userName = null,
@@ -287,7 +296,8 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                     (u.Shift != null && u.Shift.ShiftName.ToLower().Contains(searchText)) ||
                     u.UserName.ToLower().Contains(searchText) ||
                     u.Email.ToLower().Contains(searchText) ||
-                    u.EmployeeCode.ToLower().Contains(searchText)
+                    (u.PersonalEmail!=null && u.PersonalEmail.ToLower().Contains(searchText)) ||
+                    (u.EmployeeCode != null && u.EmployeeCode.ToLower().Contains(searchText))
                 );
             }
 
@@ -417,12 +427,23 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             Guid companyId,
             CancellationToken ct = default)
         {
-            return await _hRMSDbContext.Users
+            var users = await _hRMSDbContext.Users
                 .AsNoTracking()
                 .Include(u => u.Department)
                 .Include(u => u.Designation)
                 .Where(u => u.CompanyId == companyId && u.IsActive == true)
-                .Select(u => new ValueTuple<User, string, short>(
+                .ToListAsync(ct);
+
+            var result = new List<(User User, string DepartmentName, short DepartmentId)>();
+
+            foreach (var u in users)
+            {
+                if (u.Department == null)
+                {
+                    throw new NotFoundException($"Department not found for user '{u.UserName}' (EmployeeCode: {u.EmployeeCode}).");
+                }
+
+                result.Add((
                     new User
                     {
                         UserId = u.UserId,
@@ -434,10 +455,12 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                         ProfileImage = u.ProfileImage,
                         DepartmentId = u.DepartmentId
                     },
-                    u.Department != null ? u.Department.DepartmentName : null,
-                    u.Department != null ? u.Department.DepartmentId : (short)0
-                ))
-                .ToListAsync(ct);
+                    u.Department.DepartmentName,
+                    u.Department.DepartmentId
+                ));
+            }
+
+            return result;
         }
 
         public async Task<List<Role>> GetSuperAdminRolesAsync(Guid companyId, CancellationToken ct = default)

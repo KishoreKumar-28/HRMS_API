@@ -36,10 +36,15 @@ namespace HRMS_API.Controllers.UserManagement
         private readonly PermissionSettings _options;
         private readonly IUserPermissionValidator _permissionValidator;
         private readonly IUserManagementService _userManagementService;
+
         /// <summary>
-        /// Initializes a new instance of the PersonalDataController.
+        /// Initializes a new instance of the <see cref="PersonalDataController"/> class.
         /// </summary>
-        /// <param name="personalDataService">Service for personal data operations.</param>
+        /// <param name="personalDataService">Service for managing personal data operations.</param>
+        /// <param name="user">Accessor for retrieving the current logged-in user context.</param>
+        /// <param name="options">Provides access to configured permission settings.</param>
+        /// <param name="userPermissionValidator">Validator for checking user roles and permission access.</param>
+        /// <param name="userManagementService">Service for fetching user management-related data.</param>
         public PersonalDataController(IPersonalDataService personalDataService, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator userPermissionValidator, IUserManagementService userManagementService)
         {
             _personalDataService = personalDataService;
@@ -161,7 +166,6 @@ namespace HRMS_API.Controllers.UserManagement
         /// Deletes (soft delete) a personal data record by ID.
         /// </summary>
         /// <param name="personalId">ID of the personal data record to delete.</param>
-        /// <param name="deletedBy">ID of the user performing the deletion.</param>
         /// <param name="reason">Reason for deletion.</param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>

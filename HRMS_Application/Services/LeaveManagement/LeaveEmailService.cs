@@ -26,7 +26,7 @@ namespace HRMS_Application.Services.LeaveManagement
             _emailSender = emailSender;
             _userService = userService;
             _leaveTypeService = leaveTypeService;
-            _leavebaseUrl = configuration["AppSettings:LeaveUrl"] ?? "https://hrms.kryptos.com";
+            _leavebaseUrl = configuration["LeaveManagement:ApproverBasePath"] ?? "";
             _personalDataService = personalDataService;
         }
 

@@ -3,6 +3,7 @@ using HRMS_Domain.Models.DTOs.Auth;
 using HRMS_Domain.Models.DTOs.TalentAcquisition;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.TalentAcquisition;
@@ -52,6 +53,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 CreatedAt = h.CreatedAt,
                 EditedAt = h.EditedAt,
                 IsActive = h.IsActive,
+                IsAssigned=h.IsAssigned,
             }).ToList();
 
             return new PagedResult<HrallocationDto>
@@ -67,6 +69,14 @@ namespace HRMS_Application.Services.TalentAcquisition
 
         public async Task<bool> CreateAllocationAsync(HrallocationInDto dto, int loggedInUserId, CancellationToken ct = default)
         {
+           
+            bool alreadyAssigned = await _repo.IsMrfAlreadyAssignedAsync(dto.Mrfid, ct);
+            if (alreadyAssigned)
+            {
+                AppLogger.Warn($"MRF Id={dto.Mrfid} is already assigned.");
+                throw new InvalidOperationException($"MRF Id {dto.Mrfid} is already assigned and cannot be allocated again.");
+            }
+
             var entity = new Hrallocation
             {
                 Mrfid = dto.Mrfid,
@@ -75,7 +85,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                 BranchId = (short?)_user.BranchId(),
                 CreatedBy = loggedInUserId,
                 CreatedAt = DateTime.UtcNow,
-                IsActive = dto.IsActive ?? true
+                IsActive = dto.IsActive ?? true,
+                IsAssigned = true
             };
 
             await _repo.SaveAsync(entity, ct);
@@ -92,6 +103,7 @@ namespace HRMS_Application.Services.TalentAcquisition
             return true;
         }
 
+
         public async Task<bool> UpdateAllocationAsync(HrallocationInDto dto, int loggedInUserId, CancellationToken ct = default)
         {
             if (!dto.AllocationId.HasValue) throw new ArgumentException("AllocationId is required for update.");
@@ -103,6 +115,7 @@ namespace HRMS_Application.Services.TalentAcquisition
 
             entity.Mrfid = dto.Mrfid;
             entity.AllocatedTo = dto.AllocatedTo;
+            entity.IsAssigned = true;
             entity.IsActive = dto.IsActive ?? entity.IsActive;
             entity.EditedBy = loggedInUserId;
             entity.EditedAt = DateTime.UtcNow;
@@ -169,6 +182,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 AllocationId = a.AllocationId,
                 MrfId = a.Mrfid,
                 AllocatedTo = a.AllocatedTo,
+                IsAssigned=a.IsAssigned,
                 CreatedAt = a.CreatedAt,
                 IsActive = a.IsActive,
                 Mrfnumber = a.Mrf.Mrfnumber,

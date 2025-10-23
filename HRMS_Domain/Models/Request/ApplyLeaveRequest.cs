@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using Microsoft.AspNetCore.Http;
+using System.ComponentModel.DataAnnotations;
 
 namespace HRMS_Domain.Models.Request
 {
@@ -64,7 +65,18 @@ namespace HRMS_Domain.Models.Request
         /// <summary>
         /// Additional details for the leave application (optional).
         /// </summary>
-        [MaxLength(500, ErrorMessage = "Leave Detail cannot exceed {1} characters.")]
-        public string? LeaveDetail { get; set; }
+        [MaxLength(500, ErrorMessage = "Remarks cannot exceed {1} characters.")]
+        public string? Remarks { get; set; }
+
+        /// <summary>
+        /// Indicates whether the leave is for medical reasons.
+        /// </summary>
+        [Required(ErrorMessage = "Is Medical Leave flag is required.")]
+        public bool IsMedicalLeave { get; set; }
+
+        /// <summary>
+        /// Document supporting the leave application (optional).
+        /// </summary>
+        public IFormFile? LeaveDocument { get; set; }
     }
 }
