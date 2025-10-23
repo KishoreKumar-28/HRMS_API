@@ -34,6 +34,8 @@ namespace HRMS_API.Controllers.UserManagement
         /// </summary>
         /// <param name="employeeOtherCourseService">Service for employee other course operations.</param>
         /// <param name="user">Accessor for current user information.</param>
+        ///  <param name="options">Accessor for current user information.</param>
+        ///   <param name="permissionValidator">Accessor for current user information.</param>
         public EmployeeOtherCourseController(IEmployeeOtherCourseService employeeOtherCourseService, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator permissionValidator)
         {
             _employeeOtherCourseService = employeeOtherCourseService;
@@ -45,7 +47,9 @@ namespace HRMS_API.Controllers.UserManagement
         /// Gets a paged list of employee other course records with optional filters (userId, isActive).
         /// </summary>
         /// <param name="ct">Cancellation token.</param>
-        /// <param name="userId">Optional user ID filter. Must be greater than zero if provided.</param>
+        ///  <param name="employeeOtherCourseId">Cancellation token.</param>
+        ///   <param name="targetUserId">Cancellation token.</param>
+        ///  <param name="searchText">Cancellation token.</param>
         /// <param name="isActive">Optional active status filter.</param>
         /// <param name="pageNo">Page number (default 1).</param>
         /// <param name="pageSize">Page size (default 10).</param>
@@ -129,7 +133,7 @@ namespace HRMS_API.Controllers.UserManagement
         /// Creates a new employee other course record for the current user.
         /// </summary>
         /// <param name="dto">Employee other course transfer object.</param>
-        /// <param name="ct">Cancellation token.</param>
+        ///   /// <param name="cancellationToken">Employee other course transfer object.</param>
         /// <returns>
         /// 200 OK on success, 400 BadRequest if input is invalid, 401 Unauthorized if user is invalid, 500 InternalServerError on failure.
         /// </returns>
@@ -150,7 +154,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return Unauthorized("Invalid user information in token.");
 
             // SuperAdmin check — can only create their own record
-            if (await _permissionValidator.IsSuperAdmin((int)dto.UserId))
+            if (dto.UserId.HasValue && await _permissionValidator.IsSuperAdmin(dto.UserId.Value))
             {
                 if (dto.UserId != userId)
                     return StatusCode(StatusCodes.Status403Forbidden, new { Message = "You do not have permission" });
@@ -185,7 +189,7 @@ namespace HRMS_API.Controllers.UserManagement
         /// Updates an existing employee other course record for the current user.
         /// </summary>
         /// <param name="dto">Employee other course update transfer object.</param>
-        /// <param name="ct">Cancellation token.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>
         /// 200 OK on success, 400 BadRequest if input is invalid, 401 Unauthorized if user is invalid, 404 NotFound if record not found, 500 InternalServerError on failure.
         /// </returns>
@@ -206,7 +210,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return Unauthorized("Invalid user information in token.");
 
             // SuperAdmin check — can only update their own record
-            if (await _permissionValidator.IsSuperAdmin((int)dto.UserId))
+            if (dto.UserId.HasValue && await _permissionValidator.IsSuperAdmin(dto.UserId.Value))
             {
                 if (dto.UserId != userId)
                     return StatusCode(StatusCodes.Status403Forbidden, new { Message = "You do not have permission" });
@@ -240,7 +244,6 @@ namespace HRMS_API.Controllers.UserManagement
         /// Deletes (soft delete) an employee other course record by ID.
         /// </summary>
         /// <param name="id">ID of the employee other course record to delete. Must be greater than zero.</param>
-        /// <param name="deletedBy">ID of the user performing the deletion. Must be greater than zero.</param>
         /// <param name="reason">Reason for deletion.</param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>

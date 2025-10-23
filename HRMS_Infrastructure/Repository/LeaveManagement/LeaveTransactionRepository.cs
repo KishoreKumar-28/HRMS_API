@@ -34,7 +34,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     ToLeaveDayPart = leaveTransactionDto.ToLeaveDayPart,
                     NumberOfDays = leaveTransactionDto.NumberOfDays,
                     LeaveReason = leaveTransactionDto.LeaveReason,
-                    LeaveDetail = leaveTransactionDto.LeaveDetail,
+                    //LeaveDetail = leaveTransactionDto.LeaveDetail,
                     LeaveStatus = leaveTransactionDto.LeaveStatus,
                     StatusChangedBy = leaveTransactionDto.StatusChangedBy,
                     IsActive = leaveTransactionDto.IsActive,
@@ -147,7 +147,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                         ToLeaveDayPartName = LeaveDayPartConstants.ToDisplayText(t.ToLeaveDayPart),
                         NumberOfDays = t.NumberOfDays,
                         LeaveReason = t.LeaveReason,
-                        LeaveDetail = t.LeaveDetail,
+                       // LeaveDetail = t.LeaveDetail,
                         LeaveStatus = t.LeaveStatus,
                         LeaveStatusName = LeaveStatusConstants.ToDisplayText(t.LeaveStatus),
                         StatusChangedBy = t.StatusChangedBy,
@@ -183,7 +183,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     ToLeaveDayPartName = LeaveDayPartConstants.ToDisplayText(t.ToLeaveDayPart),
                     NumberOfDays = t.NumberOfDays,
                     LeaveReason = t.LeaveReason,
-                    LeaveDetail = t.LeaveDetail,
+                    //LeaveDetail = t.LeaveDetail,
                     LeaveStatus = t.LeaveStatus,
                     LeaveStatusName = LeaveStatusConstants.ToDisplayText(t.LeaveStatus),
                     StatusChangedBy = t.StatusChangedBy,
@@ -233,7 +233,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 leaveTransaction.ToLeaveDayPart = leaveTransactionDto.ToLeaveDayPart;
                 leaveTransaction.NumberOfDays = leaveTransactionDto.NumberOfDays;
                 leaveTransaction.LeaveReason = leaveTransactionDto.LeaveReason;
-                leaveTransaction.LeaveDetail = leaveTransactionDto.LeaveDetail;
+                //leaveTransaction.LeaveDetail = leaveTransactionDto.LeaveDetail;
                 leaveTransaction.LeaveStatus = leaveTransactionDto.LeaveStatus;
                 leaveTransaction.StatusChangedBy = leaveTransactionDto.StatusChangedBy;
 
@@ -285,7 +285,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     ToLeaveDayPartName = LeaveDayPartConstants.ToDisplayText(t.ToLeaveDayPart),
                     NumberOfDays = t.NumberOfDays,
                     LeaveReason = t.LeaveReason,
-                    LeaveDetail = t.LeaveDetail,
+                   // LeaveDetail = t.LeaveDetail,
                     LeaveStatus = t.LeaveStatus,
                     LeaveStatusName = LeaveStatusConstants.ToDisplayText(t.LeaveStatus),
                     StatusChangedBy = t.StatusChangedBy,

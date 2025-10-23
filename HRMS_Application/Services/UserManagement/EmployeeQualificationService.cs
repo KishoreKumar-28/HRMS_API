@@ -386,20 +386,22 @@ namespace HRMS_Application.Services.UserManagement
         public async Task<List<PendingApprovalDto>> GetPendingEmployeeQualificationsAsync(CancellationToken ct = default)
         {
             // 1. Fetch "Pending" status
-            var statusObj = await _statusRepository.GetStatusByAction("Pending", ct);
+            var statusObj = await _statusRepository.GetStatusByAction("Pending", ct)
+                             ?? throw new Exception("Pending status not found.");
 
             // 2. Fetch checklist metadata for Employee Qualification
-            var checkListObj = await _masterRepo.GetApproveCheckListByAction("Academy Qualification", ct);
+            var checkListObj = await _masterRepo.GetApproveCheckListByAction("Academy Qualification", ct)
+                             ?? throw new Exception("Checklist metadata not found for 'Academy Qualification'.");
 
             // 3. Query all records (paged, similar to your repo pattern)
             var (pendingList, count) = await _repo.GetAsync(
-           userId: null,
-           isActive: null,
-           pageNo: 1,
-           pageSize: 500,
-           companyId: null,   // or pass actual companyId if available
-           branchId: null,    // or pass actual branchId if available
-           ct: ct);
+                userId: null,
+                isActive: null,
+                pageNo: 1,
+                pageSize: 500,
+                companyId: null,   // or pass actual companyId if available
+                branchId: null,    // or pass actual branchId if available
+                ct: ct);
 
             // 4. Filter only Pending and order
             var pendingRecords = pendingList
@@ -410,7 +412,7 @@ namespace HRMS_Application.Services.UserManagement
             return pendingRecords.Select(eq => new PendingApprovalDto
             {
                 RecordId = eq.QualificationId,
-                CreatedDate = (DateTime)eq.CreatedAt,
+                CreatedDate = eq.CreatedAt ?? DateTime.MinValue,
                 ChecklistId = checkListObj.ApproveCheckListId,
                 ChecklistName = checkListObj.CheckListName,
                 UserId = (int)eq.UserId,
