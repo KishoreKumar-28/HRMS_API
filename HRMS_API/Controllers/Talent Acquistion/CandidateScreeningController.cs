@@ -70,14 +70,14 @@ namespace HRMS_API.Controllers.TalentAcquisition
         }
 
         [HttpDelete("delete/{candidateId}")]
-        public async Task<IActionResult> DeleteCandidate(int candidateId, [FromQuery] string reason, CancellationToken ct)
+        public async Task<IActionResult> DeleteCandidate(int candidateId, CancellationToken ct)
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid user in token.");
             if (!await _user.HasPermissionAsync(loggedInUserId, _options.CandidateScreenings.CandidateManage, ct))
                 throw new SecurityException("You do not have permission.");
 
-            var result = await _service.DeleteCandidateAsync(candidateId, loggedInUserId, reason, ct);
+            var result = await _service.DeleteCandidateAsync(candidateId, loggedInUserId, ct);
             return result ? Ok("Candidate deleted successfully.") : StatusCode(500, "Failed to delete candidate.");
         }
 
