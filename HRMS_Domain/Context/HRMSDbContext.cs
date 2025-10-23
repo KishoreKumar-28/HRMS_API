@@ -3725,6 +3725,7 @@ public partial class HRMSDbContext : DbContext
         });
         modelBuilder.HasSequence("Reason_ReasonId_seq");
         modelBuilder.HasSequence("reimbursement_approval_id_seq");
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         OnModelCreatingPartial(modelBuilder);
     }

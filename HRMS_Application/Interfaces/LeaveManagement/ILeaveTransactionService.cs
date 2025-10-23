@@ -42,7 +42,16 @@ namespace HRMS_Application.Interfaces.LeaveManagement
 
         /// <summary>
         /// Uploads a leave document for a specific employee.
+        /// <para>
+        /// <b>File max size:</b> 2 MB<br/>
+        /// <b>Accepted file types:</b> PDF, JPG, JPEG, PNG
+        /// </para>
         /// </summary>
-        Task<string> UploadLeaveDocumentAsync(IFormFile leaveDocument, long empId);
+        /// <param name="leaveDocument">The document file to upload (PDF, JPG, JPEG, PNG, max 2 MB).</param>
+        /// <param name="empId">The unique identifier of the employee for whom the document is uploaded.</param>
+        /// <returns>
+        /// A <see cref="Task{TResult}"/> representing the asynchronous operation, with a string containing the file path or URL of the uploaded document.
+        /// </returns>
+        Task<string> UploadLeaveDocumentAsync(string leaveDocument, long empId);
     }
 }
