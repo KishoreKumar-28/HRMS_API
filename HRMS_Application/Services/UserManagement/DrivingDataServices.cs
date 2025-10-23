@@ -73,9 +73,9 @@ namespace HRMS_Application.Services.UserManagement
                 ValidYear = d.ValidYear,
                 IsActive = d.IsActive,
                 CreatedBy = d.CreatedBy,
-                CreatedByName = d.CreatedByNavigation?.UserName,
+                CreatedByName = d.CreatedByNavigation != null ? d.CreatedByNavigation?.UserName ?? string.Empty : string.Empty,
                 EditedBy = d.EditedBy,
-                EditedByName = d.EditedByNavigation?.UserName,
+                EditedByName = d.EditedByNavigation != null ? d.EditedByNavigation?.UserName ?? string.Empty : string.Empty,
                 CreatedAt = d.CreatedAt,
                 EditedAt = d.EditedAt,
                 ReasonId = d.ReasonId
@@ -99,7 +99,10 @@ namespace HRMS_Application.Services.UserManagement
             AppLogger.Info($"[Service] Creating driving data for UserId={dto.UserId} by UserId={loggedInUserId}");
 
             dto.HasLicense ??= false;
-
+            if(dto.UserId==null || dto.UserId<=0)
+            {
+                throw new ValidationException("UserId is required.");
+            }
             if (dto.HasLicense == false)
             {
                 dto.LicenseNo = null;
@@ -234,7 +237,7 @@ namespace HRMS_Application.Services.UserManagement
 
         private static void DetachNavigationProperties(DrivingDatum entity)
         {
-            entity.User = null;
+            entity.User = null!;
             entity.CreatedByNavigation = null;
             entity.EditedByNavigation = null;
         }
@@ -247,6 +250,10 @@ namespace HRMS_Application.Services.UserManagement
 
             AppLogger.Info($"[Service] Updating DrivingData DlId={dto.Dlid} by UserId={loggedInUserId}");
             dto.HasLicense ??= false;
+            if (dto.UserId == null || dto.UserId <= 0)
+            {
+                throw new ValidationException("UserId is required.");
+            }
             if (dto.HasLicense.HasValue && dto.HasLicense.Value == false)
             {
                 var userDrivingData = await _drivingDataRepo.GetByUserIdAsync((int)dto.UserId, ct);
@@ -258,7 +265,7 @@ namespace HRMS_Application.Services.UserManagement
                     var oldSnapshotObj = ToAuditObject(drivingDatum); 
 
                     drivingDatum.IsActive = false;
-                    drivingDatum.EditedBy = dto.EditedBy.Value;
+                    drivingDatum.EditedBy = loggedInUserId;
                     drivingDatum.EditedAt = DateTime.UtcNow;
 
                     //// Update + audit in one go
@@ -270,7 +277,7 @@ namespace HRMS_Application.Services.UserManagement
                         oldSnapshotObj,
                         ToAuditObject(drivingDatum),
                         dto.ReasonToEdit ?? "Deactivated driving license (HasLicense = false)",
-                        dto.EditedBy.Value,
+                        loggedInUserId,
                         ct);
 
                     drivingDatum.ReasonId = auditIdVal;
@@ -452,10 +459,10 @@ namespace HRMS_Application.Services.UserManagement
                 IsActive = d.IsActive,
 
                 CreatedBy = d.CreatedBy,
-                CreatedByName = d.CreatedByNavigation?.UserName,
+                CreatedByName = d.CreatedByNavigation != null ? d.CreatedByNavigation?.UserName ?? string.Empty : string.Empty,
 
                 EditedBy = d.EditedBy,
-                EditedByName = d.EditedByNavigation?.UserName,
+                EditedByName = d.EditedByNavigation != null ? d.EditedByNavigation?.UserName ?? string.Empty : string.Empty,
 
                 CreatedAt = d.CreatedAt,
                 EditedAt = d.EditedAt,
