@@ -38,7 +38,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 .Include(p => p.Role)
                 .Include(p => p.Designation)
                 .Include(p => p.Status)
-                .Include(p => p.User) // for company & branch filtering
+                .Include(p => p.User) 
                 .AsQueryable();
 
             if (userId.HasValue)
@@ -54,10 +54,10 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 query = query.Where(p => p.IsActive == isActive.Value);
 
             if (companyId.HasValue)
-                query = query.Where(p => p.User.CompanyId == companyId.Value);
+                query = query.Where(p => p.User!.CompanyId == companyId.Value);
 
             if (branchId.HasValue)
-                query = query.Where(p => p.User.BranchId == branchId.Value);
+                query = query.Where(p => p.User!.BranchId == branchId.Value);
 
             var totalCount = await query.CountAsync(ct);
 

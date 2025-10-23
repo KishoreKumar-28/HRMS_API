@@ -29,9 +29,13 @@ public partial class GoalKrareview
 
     public int StatusId { get; set; }
 
+    public int QuarterlyReviewId { get; set; }
+
     public virtual ICollection<GoalKrareviewComment> GoalKrareviewComments { get; set; } = new List<GoalKrareviewComment>();
 
     public virtual GoalKra Kra { get; set; } = null!;
+
+    public virtual QuarterlyReview QuarterlyReview { get; set; } = null!;
 
     public virtual RatingDefinition Rating { get; set; } = null!;
 

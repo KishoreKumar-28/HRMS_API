@@ -7,8 +7,6 @@ public partial class GoalKraoverallComment
 {
     public long OverallCommentId { get; set; }
 
-    public int GoalId { get; set; }
-
     public long? ParentCommentId { get; set; }
 
     public int UserId { get; set; }
@@ -25,11 +23,13 @@ public partial class GoalKraoverallComment
 
     public DateTime? EditedAt { get; set; }
 
-    public virtual QuarterlyGoal Goal { get; set; } = null!;
+    public int QuarterlyReviewId { get; set; }
 
     public virtual ICollection<GoalKraoverallComment> InverseParentComment { get; set; } = new List<GoalKraoverallComment>();
 
     public virtual GoalKraoverallComment? ParentComment { get; set; }
+
+    public virtual QuarterlyReview QuarterlyReview { get; set; } = null!;
 
     public virtual User User { get; set; } = null!;
 }
