@@ -1,8 +1,8 @@
-﻿using HRMS_Domain.Models.DTOs.UserManagement;
+﻿using System;
+using System.Collections.Generic;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
 
 namespace HRMS_Domain.Context;
 
@@ -229,6 +229,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
     public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
+
+    public virtual DbSet<Wfhtransaction> Wfhtransactions { get; set; }
 
     public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
 
@@ -2205,7 +2207,7 @@ public partial class HRMSDbContext : DbContext
             entity.HasMany(d => d.MaritalStatuses).WithMany(p => p.LeavePolicies)
                 .UsingEntity<Dictionary<string, object>>(
                     "LeavePolicyMaritalStatus",
-                    r => r.HasOne<MaritalDatum>().WithMany()
+                    r => r.HasOne<MaritalStatusMaster>().WithMany()
                         .HasForeignKey("MaritalStatusId")
                         .HasConstraintName("fk_lpms_maritalstatus"),
                     l => l.HasOne<LeavePolicy>().WithMany()
@@ -3697,6 +3699,45 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.ProfileImage).HasMaxLength(500);
             entity.Property(e => e.Section).HasColumnName("section");
             entity.Property(e => e.UserName).HasColumnType("character varying");
+        });
+
+        modelBuilder.Entity<Wfhtransaction>(entity =>
+        {
+            entity.HasKey(e => e.WfhtransactionId).HasName("WFHTransactions_pkey");
+
+            entity.ToTable("WFHTransactions");
+
+            entity.Property(e => e.WfhtransactionId)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("WFHTransactionId");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.EmergencyContact)
+                .HasMaxLength(50)
+                .HasDefaultValueSql("NULL::character varying");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.IsMedical).HasDefaultValue(false);
+            entity.Property(e => e.NumberOfDays).HasPrecision(4, 1);
+            entity.Property(e => e.Remarks).HasMaxLength(500);
+            entity.Property(e => e.Wfhreason)
+                .HasMaxLength(200)
+                .HasColumnName("WFHReason");
+            entity.Property(e => e.WfhreasonDocument)
+                .HasMaxLength(500)
+                .HasColumnName("WFHReasonDocument");
+
+            entity.HasOne(d => d.Audit).WithMany(p => p.Wfhtransactions)
+                .HasForeignKey(d => d.AuditId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_leavetransactions_audit");
+
+            entity.HasOne(d => d.Emp).WithMany(p => p.WfhtransactionEmps)
+                .HasForeignKey(d => d.EmpId)
+                .HasConstraintName("fk_wfhtransactions_user");
+
+            entity.HasOne(d => d.StatusChangedByNavigation).WithMany(p => p.WfhtransactionStatusChangedByNavigations)
+                .HasForeignKey(d => d.StatusChangedBy)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_wfhtransactions_statuschangedby");
         });
 
         modelBuilder.Entity<WorkforceSignOffComment>(entity =>
