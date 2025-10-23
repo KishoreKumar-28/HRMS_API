@@ -301,6 +301,9 @@ namespace HRMS_API.Extensions
 
             services.AddScoped<IDocumentTypeMasterServices, DocumentTypeMasterServices>();
             services.AddScoped<IDocumentTypeMaster, DocumentTypeMasterRepo>();
+            services.AddScoped<IMaritalStatusRepository, MaritalStatusRepository>();
+            services.AddScoped<IMaritalStatusService, MaritalStatusService>();
+
             return services;
         }
 
