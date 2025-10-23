@@ -69,7 +69,7 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> Create([FromBody] MaritalStatusDto dto)
         {
-            var canCreate = _user.Roles.Contains("SuperAdmin");
+            var canCreate = _user.Roles.Contains("Super Admin");
 
             if (!canCreate)
 
@@ -93,7 +93,7 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> Update(int id, [FromBody] MaritalStatusDto dto)
         {
-            var canUpdate = _user.Roles.Contains("SuperAdmin");
+            var canUpdate = _user.Roles.Contains("Super Admin");
 
             if (!canUpdate)
                 return Forbid();
@@ -119,7 +119,7 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> Delete(int id)
         {
-            var canDelete = _user.Roles.Contains("SuperAdmin");
+            var canDelete = _user.Roles.Contains("Super Admin");
             if (!canDelete)
                 return Forbid();
 
