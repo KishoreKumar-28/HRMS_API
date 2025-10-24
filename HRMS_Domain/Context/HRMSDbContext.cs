@@ -231,12 +231,7 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<Wfhtransaction> Wfhtransactions { get; set; }
 
-    public virtual DbSet<Wfhtransaction> Wfhtransactions { get; set; }
-
-
-
     public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
