@@ -33,6 +33,8 @@ public partial class Branch
 
     public virtual ICollection<CertificateReimbursement> CertificateReimbursements { get; set; } = new List<CertificateReimbursement>();
 
+    public virtual ICollection<CompOffMaster> CompOffMasters { get; set; } = new List<CompOffMaster>();
+
     public virtual Company Company { get; set; } = null!;
 
     public virtual User? CreatedByNavigation { get; set; }
@@ -58,12 +60,6 @@ public partial class Branch
     public virtual ICollection<Mrfmaster> Mrfmasters { get; set; } = new List<Mrfmaster>();
 
     public virtual ICollection<PasswordResetToken> PasswordResetTokens { get; set; } = new List<PasswordResetToken>();
-
-    public virtual ICollection<ReimbursementApproval> ReimbursementApprovals { get; set; } = new List<ReimbursementApproval>();
-
-    public virtual ICollection<ReimbursementMaster> ReimbursementMasters { get; set; } = new List<ReimbursementMaster>();
-
-    public virtual ICollection<Reimbursement> Reimbursements { get; set; } = new List<Reimbursement>();
 
     public virtual ICollection<RelocationAllowance> RelocationAllowances { get; set; } = new List<RelocationAllowance>();
 

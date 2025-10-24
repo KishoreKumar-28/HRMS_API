@@ -1,4 +1,5 @@
-﻿using HRMS_Application.Interfaces.UserManagement;
+﻿using HRMS_Application.Interfaces.Masters;
+using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
@@ -22,11 +23,12 @@ namespace HRMS_Application.Services.UserManagement
     {
         private readonly IMaritalData _maritalData;
         private readonly IAuditRepository _audit;
-
-        public MaritalDataServices(IMaritalData maritalData, IAuditRepository audit)
+        private readonly IMaritalStatusMasterService _maritalStatusService;
+        public MaritalDataServices(IMaritalData maritalData, IAuditRepository audit,IMaritalStatusMasterService maritalStatusMasterService)
         {
             _maritalData = maritalData;
             _audit = audit;
+            _maritalStatusService = maritalStatusMasterService;
         }
 
         public async Task<IEnumerable<MaritalDataDto>> GetMaritalDataListAsync(int? userId = null, int? maritalInfoId = null, bool? isActive = null, CancellationToken ct = default)
@@ -37,7 +39,8 @@ namespace HRMS_Application.Services.UserManagement
             {
                 MaritalInfoId = m.MaritalInfoId,
                 UserId = m.UserId,
-                MaritalStatus = m.MaritalStatus,
+                MaritalStatusId = m.MaritalStatusId ?? 0,
+                MaritalStatus = m.MaritalStatus?.MaritalStatusName??"",
                 WeddingDate = m.WeddingDate,
                 CreatedBy = m.CreatedBy,
                 EditedBy = m.EditedBy,
@@ -55,12 +58,15 @@ namespace HRMS_Application.Services.UserManagement
             var hasDuplicate = await _maritalData.MaritalDuplicateExistsAsync(dto.UserId,ct);
             if (hasDuplicate)
                 throw new InvalidOperationException("Duplicate active marital record found for this user.");
-           
+            var maritalStatus = await _maritalStatusService.GetMaritalStatusByIdAsync(dto.MaritalStatusId);
+            if (maritalStatus == null)
+                throw new InvalidOperationException("Invalid Marital Status selected.");
+            bool isMarried = maritalStatus.MaritalStatusName.Equals("Married", StringComparison.OrdinalIgnoreCase);
             var entity = new MaritalDatum
             {
                 UserId = dto.UserId,
-                MaritalStatus = dto.MaritalStatus,
-                WeddingDate = dto.MaritalStatus?.Trim().Equals("Married", StringComparison.OrdinalIgnoreCase) == true
+                MaritalStatusId = dto.MaritalStatusId,
+                WeddingDate = isMarried
         ? dto.WeddingDate.HasValue? DateTime.SpecifyKind(dto.WeddingDate.Value, DateTimeKind.Utc):null
         : null,
                 CreatedBy = userId,
@@ -97,9 +103,14 @@ namespace HRMS_Application.Services.UserManagement
                          ?? throw new KeyNotFoundException($"Marital record with ID {dto.MaritalInfoId} not found.");
 
             var oldValue = JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true });
+
+            var maritalStatus = await _maritalStatusService.GetMaritalStatusByIdAsync(dto.MaritalStatusId);
+            if (maritalStatus == null)
+                throw new InvalidOperationException("Invalid Marital Status selected.");
+            bool isMarried = maritalStatus.MaritalStatusName.Equals("Married", StringComparison.OrdinalIgnoreCase);
             entity.UserId = dto.UserId;
-            entity.MaritalStatus = dto.MaritalStatus.Trim();
-            entity.WeddingDate = dto.MaritalStatus?.Trim().Equals("Married", StringComparison.OrdinalIgnoreCase) == true
+            entity.MaritalStatusId = dto.MaritalStatusId;
+            entity.WeddingDate = isMarried
     ? dto.WeddingDate.HasValue ? DateTime.SpecifyKind(dto.WeddingDate.Value, DateTimeKind.Utc) : null
     : null;
             entity.EditedBy = userId;
@@ -204,7 +215,8 @@ namespace HRMS_Application.Services.UserManagement
             {
                 MaritalInfoId = m.MaritalInfoId,
                 UserId = m.UserId,
-                MaritalStatus = m.MaritalStatus,
+                MaritalStatusId = m.MaritalStatusId ?? 0,
+                MaritalStatus = m.MaritalStatus?.MaritalStatusName??"",
                 WeddingDate = m.WeddingDate,
 
                 CreatedBy = m.CreatedBy,

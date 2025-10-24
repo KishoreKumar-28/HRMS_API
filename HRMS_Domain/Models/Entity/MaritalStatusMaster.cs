@@ -20,4 +20,8 @@ public partial class MaritalStatusMaster
     public DateTime? UpdatedAt { get; set; }
 
     public long? AuditId { get; set; }
+
+    public virtual ICollection<MaritalDatum> MaritalData { get; set; } = new List<MaritalDatum>();
+
+    public virtual ICollection<LeavePolicy> LeavePolicies { get; set; } = new List<LeavePolicy>();
 }

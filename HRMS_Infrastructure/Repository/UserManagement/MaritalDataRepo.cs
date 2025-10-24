@@ -48,6 +48,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
         {
             var query = _hRMSDbContext.MaritalData
                 .AsNoTracking()
+                .Include(m=>m.MaritalStatus)      // marital status navigation property
                 .Include(m => m.User)                 // user navigation property
                 .Include(m => m.CreatedByNavigation)  // created by
                 .Include(m => m.EditedByNavigation)   // edited by
