@@ -10,6 +10,7 @@ using HRMS_Application.Interfaces.HierarchyChart;
 using HRMS_Application.Interfaces.HolidayService;
 using HRMS_Application.Interfaces.ICompanyService;
 using HRMS_Application.Interfaces.LeaveManagement;
+using HRMS_Application.Interfaces.Master;
 using HRMS_Application.Interfaces.Masters;
 using HRMS_Application.Interfaces.Notifications;
 using HRMS_Application.Interfaces.QuarterlyGoalsReviews;
@@ -38,6 +39,7 @@ using HRMS_Application.Services.FileUploadService;
 using HRMS_Application.Services.HierarchyChart;
 using HRMS_Application.Services.HolidayService;
 using HRMS_Application.Services.LeaveManagement;
+using HRMS_Application.Services.Master;
 using HRMS_Application.Services.Masters;
 using HRMS_Application.Services.MRF;
 using HRMS_Application.Services.Notifications;
@@ -71,6 +73,7 @@ using HRMS_Infrastructure.Interfaces.HierarchyChart;
 using HRMS_Infrastructure.Interfaces.HolidayRepository;
 using HRMS_Infrastructure.Interfaces.ICompanyrepository;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
+using HRMS_Infrastructure.Interfaces.Master;
 using HRMS_Infrastructure.Interfaces.Masters;
 using HRMS_Infrastructure.Interfaces.Notifications;
 using HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository;
@@ -87,6 +90,7 @@ using HRMS_Infrastructure.Interfaces.UserManagement.EmploymentAchievementReposit
 using HRMS_Infrastructure.Interfaces.UserManagement.IdentificationDetail;
 using HRMS_Infrastructure.Interfaces.UserOnboarding;
 using HRMS_Infrastructure.Repositories;
+using HRMS_Infrastructure.Repositories.Master;
 using HRMS_Infrastructure.Repositories.Reimbursement;
 using HRMS_Infrastructure.Repository.Approvals;
 using HRMS_Infrastructure.Repository.AssignShiftRepository;
@@ -223,6 +227,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IShiftAllowanceService, ShiftAllowanceService>();
             services.AddScoped<ICertificateReimbursementRepository, CertificateReimbursementRepository>();
             services.AddScoped<ICertificateReimbursementService, CertificateReimbursementService>();
+            services.AddScoped<IIdCardTypeService, IdCardTypeService>();
+            services.AddScoped<IIdCardTypeRepository, IdCardTypeRepository>();
 
 
 
