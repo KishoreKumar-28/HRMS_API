@@ -10,16 +10,19 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         /// <summary>
         /// Gets or sets the employee ID to filter leave history.
         /// </summary>
+        [Range(1, int.MaxValue, ErrorMessage = "Employee ID must be greater than 0.")]
         public int? EmpId { get; set; } = null;
 
         /// <summary>
         /// Gets or sets the reporting manager ID to filter leave history.
         /// </summary>
+        [Range(1, int.MaxValue, ErrorMessage = "Reporting Manager ID must be greater than 0.")]
         public int? ReportingManagerId { get; set; } = null;
 
         /// <summary>
         /// Gets or sets the status to filter leave history.
         /// </summary>
+        [Range(0, int.MaxValue, ErrorMessage = "Status must be greater than or equal to 0.")]
         public int? Status { get; set; } = null;
 
         /// <summary>
