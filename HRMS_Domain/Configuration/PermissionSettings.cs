@@ -24,7 +24,7 @@ namespace HRMS_Domain.Configuration
         public PermissionsManagement PermissionsManagement { get; set; } = new();
         public OnboardingPermissions Onboarding { get; set; } = new();
 
-        public WfhPermissions WfhManagement { get; set; } = new();
+        public WFHPermissions WFHManagement { get; set; } = new();
     }
 
     public class AttendancePermissions
@@ -154,7 +154,7 @@ namespace HRMS_Domain.Configuration
     /// <summary>
     /// Represents permissions related to work-from-home (WFH) management.
     /// </summary>
-    public class WfhPermissions
+    public class WFHPermissions
     {
         /// <summary>
         /// Permission to manage WFH applications for all users.
