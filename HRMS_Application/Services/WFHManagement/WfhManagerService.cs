@@ -22,12 +22,20 @@ namespace HRMS_Application.Services.WFHManagement
         private readonly IHolidayService _holidayService;
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _permissions;
-        public WfhManagerService(IUserManagementService userManagementService, IWFHTransactionService wfhTransactionService, IAssignShiftService assignShiftService, IHolidayService holidayService, CurrentUserAccessor user, IOptions<PermissionSettings> permissions)
+
+        public WfhManagerService(
+            IUserManagementService userManagementService,
+            IWFHTransactionService wfhTransactionService,
+            IAssignShiftService assignShiftService,
+            IHolidayService holidayService,
+            CurrentUserAccessor user,
+            IOptions<PermissionSettings> permissions)
         {
-            _userManagementService = userManagementService;
-            _wfhTransactionService = wfhTransactionService;
-            _assignShiftService = assignShiftService;
-            _holidayService = holidayService;
+            _userManagementService = userManagementService ?? throw new ArgumentNullException(nameof(userManagementService));
+            _wfhTransactionService = wfhTransactionService ?? throw new ArgumentNullException(nameof(wfhTransactionService));
+            _assignShiftService = assignShiftService ?? throw new ArgumentNullException(nameof(assignShiftService));
+        _holiday_service_check: _ = holidayService; // keep parameter to preserve DI; assignment below
+            _holidayService = holidayService ?? throw new ArgumentNullException(nameof(holidayService));
             _user = user ?? throw new ArgumentNullException(nameof(user));
             _permissions = permissions?.Value ?? throw new ArgumentNullException(nameof(permissions));
         }
@@ -36,22 +44,24 @@ namespace HRMS_Application.Services.WFHManagement
         {
             ArgumentNullException.ThrowIfNull(applyWfhRequest, nameof(applyWfhRequest));
 
+            // Basic sanity for days
+            if (applyWfhRequest.NumberOfDays <= 0)
+                return LeaveValidationResult.Invalid("Number of days must be greater than zero.");
+
             // Validate basic rules via CanApplyWfh
             var canApply = await CanApplyWfh(applyWfhRequest.EmpId, applyWfhRequest.FromDate, applyWfhRequest.ToDate, applyWfhRequest.NumberOfDays);
             if (!canApply.CanApply)
                 return canApply;
 
             // Validate medical document requirement
-            if (applyWfhRequest.IsMedical)
-            {
-                if (string.IsNullOrWhiteSpace(applyWfhRequest.WfhreasonDocument))
-                    return LeaveValidationResult.Invalid("WFH supporting document is required for medical WFH.");
-            }
+            if (applyWfhRequest.IsMedical && string.IsNullOrWhiteSpace(applyWfhRequest.WfhreasonDocument))
+                return LeaveValidationResult.Invalid("WFH supporting document is required for medical WFH.");
 
             string uploadedDocumentUrl = string.Empty;
             if (!string.IsNullOrWhiteSpace(applyWfhRequest.WfhreasonDocument))
             {
                 // Upload and get URL (service may validate size/type)
+                // Ensure emp id is passed as long if service expects long
                 uploadedDocumentUrl = await _wfhTransactionService.UploadWFHDocumentAsync(applyWfhRequest.WfhreasonDocument, applyWfhRequest.EmpId);
             }
 
@@ -104,20 +114,23 @@ namespace HRMS_Application.Services.WFHManagement
 
             // Employee existence & active check
             var users = await _userManagementService.GetUserListAsync(userId: empId);
-            var employee = users.FirstOrDefault();
+            var employee = users?.FirstOrDefault();
             if (employee == null || !(employee.IsActive ?? false))
                 return LeaveValidationResult.Invalid("Employee is invalid or inactive.");
 
             // Work From Home only for Full-Time employees
-            if (employee.EmpTypeName != null && !employee.EmpTypeName.Equals("Full Time", StringComparison.OrdinalIgnoreCase))
+            if (!string.IsNullOrWhiteSpace(employee.EmpTypeName) &&
+                !employee.EmpTypeName.Equals("Full Time", StringComparison.OrdinalIgnoreCase))
+            {
                 return LeaveValidationResult.Invalid("WFH is only applicable for Full-Time employees.");
+            }
 
             // Calculate expected days (inclusive)
             decimal expectedDays = (decimal)((endDate.ToDateTime(TimeOnly.MinValue) - startDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1);
 
             // Overlap check with existing WFH transactions (Pending or Approved)
             var existingTxns = await _wfhTransactionService.GetWFHTransactionsByEmployeeIdAsync(empId);
-            bool hasOverlap = existingTxns.Any(w =>
+            bool hasOverlap = (existingTxns ?? Enumerable.Empty<WfhTransactionDto>()).Any(w =>
                 (w.Status == LeaveStatusConstants.Pending || w.Status == LeaveStatusConstants.Approved) &&
                 !(endDate < w.FromDate || startDate > w.ToDate)
             );
@@ -133,6 +146,7 @@ namespace HRMS_Application.Services.WFHManagement
 
         public async Task<PagedResult<WfhTransactionDto>> GetWfhHistory(WfhHistoryQuery query)
         {
+            if (query == null) throw new ArgumentNullException(nameof(query));
             return await _wfhTransactionService.GetWFHTransactionsAsync(query);
         }
 
@@ -143,11 +157,9 @@ namespace HRMS_Application.Services.WFHManagement
 
         public async Task<bool> RejectWfh(long wfhTransactionId, int rejectedBy)
         {
-            // Fetch transaction
             var txn = await _wfhTransactionService.GetWFHTransactionByIdAsync(wfhTransactionId);
             if (txn == null) return false;
 
-            // Only pending requests can be rejected
             if (txn.Status != LeaveStatusConstants.Pending)
                 return false;
 
@@ -162,11 +174,9 @@ namespace HRMS_Application.Services.WFHManagement
 
         public async Task<bool> RevokeWfh(long wfhTransactionId, int cancelledBy)
         {
-            // Fetch transaction
             var txn = await _wfhTransactionService.GetWFHTransactionByIdAsync(wfhTransactionId);
             if (txn == null) return false;
 
-            // Only approved requests can be revoked (cancellation of an approved WFH)
             if (txn.Status != LeaveStatusConstants.Approved)
                 return false;
 
@@ -181,11 +191,9 @@ namespace HRMS_Application.Services.WFHManagement
 
         public async Task<bool> WithdrawWfh(long wfhTransactionId, int withdrawnBy)
         {
-            // Fetch transaction
             var txn = await _wfhTransactionService.GetWFHTransactionByIdAsync(wfhTransactionId);
             if (txn == null) return false;
 
-            // Only pending requests can be withdrawn by applicant
             if (txn.Status != LeaveStatusConstants.Pending)
                 return false;
 
