@@ -159,7 +159,7 @@ namespace HRMS_Domain.Configuration
         /// <summary>
         /// Permission to manage WFH applications for all users.
         /// </summary>
-        public string ManageWfhApplications { get; set; } = string.Empty;
+        public string ManageWfhApplication { get; set; } = string.Empty;
 
         /// <summary>
         /// Permission for approvers to take action on WFH requests submitted by others.
