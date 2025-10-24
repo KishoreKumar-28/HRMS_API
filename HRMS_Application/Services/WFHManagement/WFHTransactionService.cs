@@ -20,7 +20,12 @@ namespace HRMS_Application.Services.WFHManagement
         private readonly string _wfhDocumentBasePath;
         private readonly string _wfhDocumentContainerName;
 
-        public WFHTransactionService(IWFHTransactionRepository repository, IUserManagementService userManagementService, HRMSDbContext context, IFileUploadService fileUploadService, IConfiguration configuration)
+        public WFHTransactionService(
+            IWFHTransactionRepository repository,
+            IUserManagementService userManagementService,
+            HRMSDbContext context,
+            IFileUploadService fileUploadService,
+            IConfiguration configuration)
         {
             _repository = repository;
             _context = context;
@@ -30,39 +35,83 @@ namespace HRMS_Application.Services.WFHManagement
             _wfhDocumentContainerName = configuration["WFHManagement:DocumentContainerName"] ?? "";
         }
 
-        public Task<WfhTransactionDto> CreateWFHTransactionAsync(WfhTransactionDto wfhTransactionDto)
+        public async Task<WfhTransactionDto> CreateWFHTransactionAsync(WfhTransactionDto wfhTransactionDto)
         {
-            throw new NotImplementedException();
+            ArgumentNullException.ThrowIfNull(wfhTransactionDto);
+
+            var created = await _repository.CreateWfhTransactionAsync(wfhTransactionDto);
+            return created;
         }
 
-        public Task<bool> DeleteWFHTransactionAsync(long wfhTransactionId, int deletedBy)
+        public async Task<bool> DeleteWFHTransactionAsync(long wfhTransactionId, int deletedBy)
         {
-            throw new NotImplementedException();
+            return await _repository.DeleteWfhTransactionAsync(wfhTransactionId, deletedBy);
         }
 
-        public Task<WfhTransactionDto> GetWFHTransactionByIdAsync(long id)
+        public async Task<WfhTransactionDto> GetWFHTransactionByIdAsync(long id)
         {
-            throw new NotImplementedException();
+            return await _repository.GetWfhTransactionByIdAsync(id);
         }
 
-        public Task<PagedResult<WfhTransactionDto>> GetWFHTransactionsAsync(WfhHistoryQuery wfhHistoryQuery)
+        public async Task<PagedResult<WfhTransactionDto>> GetWFHTransactionsAsync(WfhHistoryQuery wfhHistoryQuery)
         {
-            throw new NotImplementedException();
+            var query = await _repository.QueryWfhTransactions();
+
+            if (wfhHistoryQuery.EmpId.HasValue)
+                query = query.Where(x => x.EmpId == wfhHistoryQuery.EmpId.Value);
+
+            if (wfhHistoryQuery.Status !=0)
+                query = query.Where(x => x.Status == wfhHistoryQuery.Status);
+
+
+            var totalCount = query.Count();
+            var items = query
+                .Skip((wfhHistoryQuery.PageNumber - 1) * wfhHistoryQuery.PageSize)
+                .Take(wfhHistoryQuery.PageSize)
+                .ToList();
+
+            return new PagedResult<WfhTransactionDto>
+            {
+                Items = items,
+                TotalCount = totalCount,
+                PageNo = wfhHistoryQuery.PageNumber,
+                PageSize = wfhHistoryQuery.PageSize
+            };
         }
 
-        public Task<IEnumerable<WfhTransactionDto>> GetWFHTransactionsByEmployeeIdAsync(long empId)
+        public async Task<IEnumerable<WfhTransactionDto>> GetWFHTransactionsByEmployeeIdAsync(long empId)
         {
-            throw new NotImplementedException();
+            var query = await _repository.QueryWfhTransactions();
+            return query.Where(x => x.EmpId == empId).ToList();
         }
 
-        public Task<WfhTransactionDto> UpdateWFHTransactionAsync(WfhTransactionDto wfhTransactionDto)
+        public async Task<WfhTransactionDto> UpdateWFHTransactionAsync(WfhTransactionDto wfhTransactionDto)
         {
-            throw new NotImplementedException();
+            ArgumentNullException.ThrowIfNull(wfhTransactionDto);
+
+            var updated = await _repository.UpdateWfhTransactionAsync(wfhTransactionDto);
+            return updated;
         }
 
-        public Task<string> UploadWFHDocumentAsync(string wfhDocument, long empId)
+        public async Task<string> UploadWFHDocumentAsync(string wfhDocument, long empId)
         {
-            throw new NotImplementedException();
+            if (string.IsNullOrWhiteSpace(wfhDocument))
+                throw new ArgumentException("Document is required", nameof(wfhDocument));
+
+            var user = (await _userManagementService.GetUserListAsync(userId: (int)empId)).FirstOrDefault();
+            if (user == null)
+                throw new InvalidOperationException("Employee not found");
+
+            var fileName = $"WFH_{empId}_{DateTime.UtcNow:yyyyMMddHHmmss}.pdf";
+            var filePath = await _fileUploadService.UploadBase64FileAsync(
+                wfhDocument,
+                fileName,
+                user.CompanyName ?? "DefaultCompany",
+                user.BranchName ?? "DefaultBranch",
+                user.EmployeeCode ?? empId.ToString(),
+                _wfhDocumentContainerName
+            );
+            return filePath;
         }
     }
 }
