@@ -19,11 +19,13 @@ public partial class Notification
 
     public string Message { get; set; } = null!;
 
-    public string? ActionUrl { get; set; }
-
     public bool IsRead { get; set; }
 
     public DateTime CreatedAt { get; set; }
+
+    public string? Action { get; set; }
+
+    public string? EntityId { get; set; }
 
     public virtual DeviceTypeMaster? DeviceType { get; set; }
 }

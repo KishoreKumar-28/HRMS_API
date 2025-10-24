@@ -24,4 +24,20 @@ namespace HRMS_Domain.Models.DTOs.Attendance
        bool Approve,
        string? Remarks
    );
+    public sealed record CompOffDetailsDto(
+        long CompOffId,
+        int UserId,
+        string EmployeeCode,
+        string EmployeeName,
+        DateOnly WorkDate,
+        decimal WorkedHours,
+        decimal RequiredHours,
+        int StatusId,
+        string StatusName,
+        string? Remarks,
+        int? ApprovedBy,
+        DateTime? ApprovedAt,
+        DateOnly? ExpiryDate,
+        bool IsActive
+    );
 }

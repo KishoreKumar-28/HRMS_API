@@ -22,6 +22,7 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
         Task<bool> IsHolidayAsync(int userId, DateOnly date, CancellationToken ct);
         Task<bool> IsWeeklyOffAsync(int userId, DateOnly date, CancellationToken ct);
         Task<decimal?> GetRequiredHoursFromPolicyAsync(int userId, CancellationToken ct);
+        Task<Shift?> GetShiftForDateAsync(int userId, DateOnly date, CancellationToken ct);
 
     }
 }

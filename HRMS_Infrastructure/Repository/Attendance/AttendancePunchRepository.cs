@@ -168,6 +168,17 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             return policy > 0 ? policy : null;
         }
+        public async Task<Shift?> GetShiftForDateAsync(int userId, DateOnly date, CancellationToken ct)
+        {
+            var assign = await _db.AssignShifts
+                .Include(a => a.Shift)
+                .Where(a => a.UserId == userId && a.IsActive
+                            && (a.ShiftDate == date))
+                .OrderByDescending(a => a.ShiftDate)
+                .FirstOrDefaultAsync(ct);
+
+            return assign?.Shift;
+        }
 
     }
 }

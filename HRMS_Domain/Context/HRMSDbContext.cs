@@ -1,8 +1,8 @@
-﻿using HRMS_Domain.Models.DTOs.UserManagement;
+﻿using System;
+using System.Collections.Generic;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
 
 namespace HRMS_Domain.Context;
 
@@ -42,6 +42,8 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<BranchAddress> BranchAddresses { get; set; }
 
     public virtual DbSet<CandidateScreening> CandidateScreenings { get; set; }
+
+    public virtual DbSet<CategoryMaster> CategoryMasters { get; set; }
 
     public virtual DbSet<CertificateReimbursement> CertificateReimbursements { get; set; }
 
@@ -125,11 +127,13 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<Hrallocation> Hrallocations { get; set; }
 
-    public virtual DbSet<IdCardType> IdCardTypes { get; set; }
+    public virtual DbSet<IdCardTypeMaster> IdCardTypeMasters { get; set; }
 
     public virtual DbSet<IdentificationDetail> IdentificationDetails { get; set; }
 
     public virtual DbSet<Interview> Interviews { get; set; }
+
+    public virtual DbSet<Interviewmode> Interviewmodes { get; set; }
 
     public virtual DbSet<Language> Languages { get; set; }
 
@@ -201,12 +205,6 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<RegularizationTypeMaster> RegularizationTypeMasters { get; set; }
 
-    public virtual DbSet<Reimbursement> Reimbursements { get; set; }
-
-    public virtual DbSet<ReimbursementApproval> ReimbursementApprovals { get; set; }
-
-    public virtual DbSet<ReimbursementMaster> ReimbursementMasters { get; set; }
-
     public virtual DbSet<RelocationAllowance> RelocationAllowances { get; set; }
 
     public virtual DbSet<Role> Roles { get; set; }
@@ -230,7 +228,6 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<UserDevice> UserDevices { get; set; }
 
     public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
 
     public virtual DbSet<Wfhtransaction> Wfhtransactions { get; set; }
 
@@ -743,6 +740,25 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_candidate_status");
         });
 
+        modelBuilder.Entity<CategoryMaster>(entity =>
+        {
+            entity.HasKey(e => e.CategoryId).HasName("CategoryMaster_pkey");
+
+            entity.ToTable("CategoryMaster");
+
+            entity.Property(e => e.CategoryName).HasMaxLength(100);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.CategoryMasterCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .HasConstraintName("fk_created_by");
+
+            entity.HasOne(d => d.UpdatedByNavigation).WithMany(p => p.CategoryMasterUpdatedByNavigations)
+                .HasForeignKey(d => d.UpdatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_updated_by");
+        });
+
         modelBuilder.Entity<CertificateReimbursement>(entity =>
         {
             entity.HasKey(e => e.CertificateReimbursementId).HasName("CertificateReimbursement_pkey");
@@ -886,11 +902,7 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasIndex(e => e.WorkDate, "idx_compoff_workdate");
 
-            entity.Property(e => e.ApprovedAt).HasColumnType("timestamp without time zone");
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
-            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.RequiredHours).HasPrecision(5, 2);
             entity.Property(e => e.WorkedHours).HasPrecision(5, 2);
@@ -2009,26 +2021,23 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_mrf");
         });
 
-        modelBuilder.Entity<IdCardType>(entity =>
+        modelBuilder.Entity<IdCardTypeMaster>(entity =>
         {
             entity.HasKey(e => e.IdCardId).HasName("IdCardType_pkey");
 
-            entity.ToTable("IdCardType");
+            entity.ToTable("IdCardTypeMaster");
 
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.IdCardId).HasDefaultValueSql("nextval('\"IdCardType_IdCardId_seq\"'::regclass)");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IdCardTypeName).HasMaxLength(100);
-            entity.Property(e => e.UpdatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
 
-            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.IdCardTypeCreatedByNavigations)
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.IdCardTypeMasterCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_idcardtype_createdby");
 
-            entity.HasOne(d => d.UpdatedByNavigation).WithMany(p => p.IdCardTypeUpdatedByNavigations)
+            entity.HasOne(d => d.UpdatedByNavigation).WithMany(p => p.IdCardTypeMasterUpdatedByNavigations)
                 .HasForeignKey(d => d.UpdatedBy)
                 .HasConstraintName("fk_idcardtype_updatedby");
         });
@@ -2126,6 +2135,28 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.StatusId)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_interview_status");
+        });
+
+        modelBuilder.Entity<Interviewmode>(entity =>
+        {
+            entity.HasKey(e => e.Interviewmodeid).HasName("interviewmode_pkey");
+
+            entity.ToTable("interviewmode");
+
+            entity.Property(e => e.Interviewmodeid).HasColumnName("interviewmodeid");
+            entity.Property(e => e.Createdat)
+                .HasDefaultValueSql("now()")
+                .HasColumnName("createdat");
+            entity.Property(e => e.Createdby).HasColumnName("createdby");
+            entity.Property(e => e.Editedat).HasColumnName("editedat");
+            entity.Property(e => e.Editedby).HasColumnName("editedby");
+            entity.Property(e => e.Interviewmodename)
+                .HasMaxLength(100)
+                .HasColumnName("interviewmodename");
+            entity.Property(e => e.Isactive)
+                .HasDefaultValue(true)
+                .HasColumnName("isactive");
+            entity.Property(e => e.Reasonid).HasColumnName("reasonid");
         });
 
         modelBuilder.Entity<Language>(entity =>
@@ -2382,12 +2413,13 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasKey(e => e.MaritalInfoId).HasName("MaritalData_pkey");
 
+            entity.HasIndex(e => e.MaritalStatusId, "fki_fk_marital_marital_status");
+
             entity.HasIndex(e => e.UserId, "idx_marital_user");
 
             entity.Property(e => e.MaritalInfoId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.MaritalStatus).HasMaxLength(50);
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.MaritalDatumCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
@@ -2398,6 +2430,11 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.EditedBy)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_marital_editedby");
+
+            entity.HasOne(d => d.MaritalStatus).WithMany(p => p.MaritalData)
+                .HasForeignKey(d => d.MaritalStatusId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_marital_maritalstatus");
 
             entity.HasOne(d => d.User).WithMany(p => p.MaritalDatumUsers)
                 .HasForeignKey(d => d.UserId)
@@ -2711,8 +2748,9 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasIndex(e => new { e.UserId, e.CompanyId, e.BranchId }, "ix_notifications_user_company_branch");
 
-            entity.Property(e => e.ActionUrl).HasMaxLength(300);
+            entity.Property(e => e.Action).HasMaxLength(100);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.EntityId).HasMaxLength(100);
             entity.Property(e => e.IsRead).HasDefaultValue(false);
             entity.Property(e => e.Title).HasMaxLength(200);
 
@@ -3203,118 +3241,6 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull);
         });
 
-        modelBuilder.Entity<Reimbursement>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("Reimbursement_pkey");
-
-            entity.ToTable("Reimbursement");
-
-            entity.Property(e => e.Id).UseIdentityAlwaysColumn();
-            entity.Property(e => e.Amount).HasPrecision(18, 2);
-            entity.Property(e => e.BillDate).HasDefaultValueSql("CURRENT_DATE");
-            entity.Property(e => e.BillNo)
-                .HasMaxLength(100)
-                .HasDefaultValueSql("'N/A'::character varying");
-            entity.Property(e => e.BillPeriod).HasMaxLength(100);
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
-            entity.Property(e => e.Description).HasMaxLength(500);
-            entity.Property(e => e.DocumentUpload).HasMaxLength(500);
-            entity.Property(e => e.Status)
-                .HasMaxLength(50)
-                .HasDefaultValueSql("'Pending'::character varying");
-
-            entity.HasOne(d => d.Branch).WithMany(p => p.Reimbursements)
-                .HasForeignKey(d => d.BranchId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_reimbursement_branch");
-
-            entity.HasOne(d => d.Company).WithMany(p => p.Reimbursements)
-                .HasForeignKey(d => d.CompanyId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_reimbursement_company");
-
-            entity.HasOne(d => d.Employee).WithMany(p => p.Reimbursements)
-                .HasForeignKey(d => d.EmployeeId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_reimbursement_user");
-
-            entity.HasOne(d => d.ReimbursementNavigation).WithMany(p => p.Reimbursements)
-                .HasForeignKey(d => d.ReimbursementId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_reimbursement_master");
-
-            entity.HasOne(d => d.Role).WithMany(p => p.Reimbursements)
-                .HasForeignKey(d => d.RoleId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_reimbursement_role");
-        });
-
-        modelBuilder.Entity<ReimbursementApproval>(entity =>
-        {
-            entity.HasKey(e => e.ReimbursementApprovalId).HasName("ReimbursementApproval_pkey");
-
-            entity.ToTable("ReimbursementApproval");
-
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
-            entity.Property(e => e.Status)
-                .HasMaxLength(50)
-                .HasDefaultValueSql("'Pending'::character varying");
-
-            entity.HasOne(d => d.ApprovedByNavigation).WithMany(p => p.ReimbursementApprovalApprovedByNavigations)
-                .HasForeignKey(d => d.ApprovedBy)
-                .HasConstraintName("fk_reimb_approval_user");
-
-            entity.HasOne(d => d.Branch).WithMany(p => p.ReimbursementApprovals)
-                .HasForeignKey(d => d.BranchId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_reimb_approval_branch");
-
-            entity.HasOne(d => d.Company).WithMany(p => p.ReimbursementApprovals)
-                .HasForeignKey(d => d.CompanyId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_reimb_approval_company");
-
-            entity.HasOne(d => d.Employee).WithMany(p => p.ReimbursementApprovalEmployees)
-                .HasForeignKey(d => d.EmployeeId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_reimb_approval_employee");
-
-            entity.HasOne(d => d.Reimbursement).WithMany(p => p.ReimbursementApprovals)
-                .HasForeignKey(d => d.ReimbursementId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_reimb_approval_reimb");
-
-            entity.HasOne(d => d.Role).WithMany(p => p.ReimbursementApprovals)
-                .HasForeignKey(d => d.RoleId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_reimb_approval_role");
-        });
-
-        modelBuilder.Entity<ReimbursementMaster>(entity =>
-        {
-            entity.HasKey(e => e.ReimbursementId).HasName("ReimbursementMaster_pkey");
-
-            entity.ToTable("ReimbursementMaster");
-
-            entity.Property(e => e.Amount).HasPrecision(18, 2);
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
-            entity.Property(e => e.Description).HasMaxLength(255);
-            entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.ReimbursementName).HasMaxLength(100);
-
-            entity.HasOne(d => d.Branch).WithMany(p => p.ReimbursementMasters)
-                .HasForeignKey(d => d.BranchId)
-                .HasConstraintName("fk_reimbursement_branch");
-
-            entity.HasOne(d => d.Company).WithMany(p => p.ReimbursementMasters)
-                .HasForeignKey(d => d.CompanyId)
-                .HasConstraintName("fk_reimbursement_company");
-
-            entity.HasOne(d => d.User).WithMany(p => p.ReimbursementMasters)
-                .HasForeignKey(d => d.UserId)
-                .HasConstraintName("fk_reimbursement_user");
-        });
-
         modelBuilder.Entity<RelocationAllowance>(entity =>
         {
             entity.HasKey(e => e.RelocationAllowancesId).HasName("RelocationAllowances_pkey");
@@ -3744,6 +3670,45 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.ProfileImage).HasMaxLength(500);
             entity.Property(e => e.Section).HasColumnName("section");
             entity.Property(e => e.UserName).HasColumnType("character varying");
+        });
+
+        modelBuilder.Entity<Wfhtransaction>(entity =>
+        {
+            entity.HasKey(e => e.WfhtransactionId).HasName("WFHTransactions_pkey");
+
+            entity.ToTable("WFHTransactions");
+
+            entity.Property(e => e.WfhtransactionId)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("WFHTransactionId");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.EmergencyContact)
+                .HasMaxLength(50)
+                .HasDefaultValueSql("NULL::character varying");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.IsMedical).HasDefaultValue(false);
+            entity.Property(e => e.NumberOfDays).HasPrecision(4, 1);
+            entity.Property(e => e.Remarks).HasMaxLength(500);
+            entity.Property(e => e.Wfhreason)
+                .HasMaxLength(200)
+                .HasColumnName("WFHReason");
+            entity.Property(e => e.WfhreasonDocument)
+                .HasMaxLength(500)
+                .HasColumnName("WFHReasonDocument");
+
+            entity.HasOne(d => d.Audit).WithMany(p => p.Wfhtransactions)
+                .HasForeignKey(d => d.AuditId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_leavetransactions_audit");
+
+            entity.HasOne(d => d.Emp).WithMany(p => p.WfhtransactionEmps)
+                .HasForeignKey(d => d.EmpId)
+                .HasConstraintName("fk_wfhtransactions_user");
+
+            entity.HasOne(d => d.StatusChangedByNavigation).WithMany(p => p.WfhtransactionStatusChangedByNavigations)
+                .HasForeignKey(d => d.StatusChangedBy)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_wfhtransactions_statuschangedby");
         });
 
         modelBuilder.Entity<WorkforceSignOffComment>(entity =>

@@ -9,8 +9,8 @@ namespace HRMS_Application.Interfaces.Attendance
 {
     public interface ICompOffService
     {
-        Task<List<CompOffDto>> GetByUserAsync(int userId, CancellationToken ct);
-        Task<List<CompOffDto>> GetPendingApprovalsAsync(int reviewerId, CancellationToken ct);
+        Task<List<CompOffDetailsDto>> GetByUserAsync(int userId, CancellationToken ct);
+        Task<List<CompOffDetailsDto>> GetPendingApprovalsAsync(int reviewerId, CancellationToken ct);
         Task CreateAsync(int userId, DateOnly workDate, decimal workedHours, decimal requiredHours, CancellationToken ct);
         Task ReviewAsync(CompOffReviewDto dto, int reviewerId, CancellationToken ct);
     }

@@ -112,27 +112,80 @@ namespace HRMS_Application.Services.Attendance
             entity = await _repo.InsertPunchAsync(entity, ct);
 
             var summary = await RecomputeDailyAsync(uid, today, ct);
-            // ✅ Check for Comp-Off eligibility after successful checkout
             if (punchTypeCode == AttendanceConstants.PTCheckOut)
             {
                 var daily = await _repo.GetDailyAsync(uid, today, ct);
 
-                // Check if user worked on a holiday or weekly off
                 var isHoliday = await _repo.IsHolidayAsync(uid, today, ct);
                 var isWeeklyOff = await _repo.IsWeeklyOffAsync(uid, today, ct);
 
                 if ((isHoliday || isWeeklyOff) && daily?.WorkingHours is not null)
                 {
-                    // 🔍 Fetch required working hours from employee attendance policy
                     var policyHours = await _repo.GetRequiredHoursFromPolicyAsync(uid, ct);
-                    var minRequiredHours = policyHours ?? (_rules.DefaultRequiredHours > 0 ? _rules.DefaultRequiredHours : 4m);
+                    var shift = await _repo.GetShiftForDateAsync(uid, today, ct);
 
-                    AppLogger.Info($"[CompOff] Policy required hours for User={uid}: {minRequiredHours}");
+                    if (shift == null)
+                    {
+                        AppLogger.Info($"[CompOff] Skipped — No shift assigned for User={uid} on {today}");
+                        return new PunchResultDto(
+                            new PunchOutDto(entity.PunchId, entity.UserId, ToUtc(entity.PunchDateTime),
+                                punchTypeCode, AttendanceConstants.ModeWeb),
+                            await RecomputeDailyAsync(uid, today, ct));
+                    }
+
+                    if (daily.CheckInTime == null || daily.CheckOutTime == null)
+                    {
+                        AppLogger.Warn($"[CompOff] Skipped — Missing check-in/out for User={uid} on {today}");
+                        return new PunchResultDto(
+                            new PunchOutDto(entity.PunchId, entity.UserId, ToUtc(entity.PunchDateTime),
+                                punchTypeCode, AttendanceConstants.ModeWeb),
+                            await RecomputeDailyAsync(uid, today, ct));
+                    }
+
+                    // Convert actual check-in/out times to decimal for comparison (HH.mm)
+                    decimal checkInDec = daily.CheckInTime.Value.Hour + daily.CheckInTime.Value.Minute / 60m;
+                    decimal checkOutDec = daily.CheckOutTime.Value.Hour + daily.CheckOutTime.Value.Minute / 60m;
+
+                    // Define grace in hours
+                    decimal graceHours = Math.Round((decimal)_rules.GraceMinutes / 60m, 2);
+
+                    // Shift decimal range
+                    decimal shiftStart = shift.StartTime; // e.g. 9.5 for 9:30
+                    decimal shiftEnd = shift.EndTime;     // e.g. 18.0 for 6 PM
+
+                    if (shift.CrossMidnight || shiftEnd <= shiftStart)
+                        shiftEnd += 24; // handle overnight shifts (e.g., 22:00–06:00)
+
+                    // Adjust check-out if crosses midnight
+                    if (checkOutDec < checkInDec)
+                        checkOutDec += 24;
+
+                    // Compare within grace window
+                    bool withinShift =
+                        (checkInDec >= (shiftStart - graceHours)) &&
+                        (checkOutDec <= (shiftEnd + graceHours));
+
+                    if (!withinShift)
+                    {
+                        AppLogger.Warn($"[CompOff] Skipped — CheckIn/Out outside shift range | User={uid} | " +
+                                       $"Shift={shiftStart:F2}-{shiftEnd:F2} | Actual={checkInDec:F2}-{checkOutDec:F2} | " +
+                                       $"Grace={_rules.GraceMinutes} mins");
+                        return new PunchResultDto(
+                            new PunchOutDto(entity.PunchId, entity.UserId, ToUtc(entity.PunchDateTime),
+                                punchTypeCode, AttendanceConstants.ModeWeb),
+                            await RecomputeDailyAsync(uid, today, ct));
+                    }
+
+                    decimal shiftRequiredHours = shift.MinHours > 0 ? shift.MinHours : 0m;
+                    decimal policyRequiredHours = policyHours ?? (_rules.DefaultRequiredHours > 0 ? _rules.DefaultRequiredHours : 4m);
+                    decimal minRequiredHours = Math.Max(policyRequiredHours, shiftRequiredHours);
+
+                    AppLogger.Info($"[CompOff] Validation | User={uid} | PolicyReq={policyRequiredHours} | ShiftReq={shiftRequiredHours} | FinalReq={minRequiredHours}");
 
                     if (daily.WorkingHours.Value >= minRequiredHours)
                     {
                         await _compOffService.CreateAsync(uid, today, daily.WorkingHours.Value, minRequiredHours, ct);
-                        AppLogger.Info($"[CompOff] Auto-created pending Comp-Off for User={uid} | Date={today} | Worked={daily.WorkingHours} hrs");
+                        AppLogger.Info($"[CompOff] Auto-created pending Comp-Off | User={uid} | Date={today} | Worked={daily.WorkingHours} hrs");
                     }
                     else
                     {

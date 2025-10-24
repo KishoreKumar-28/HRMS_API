@@ -17,6 +17,11 @@ namespace HRMS_API.Controllers.Attendance
     {
         private readonly ICompOffService _svc;
         private readonly CurrentUserAccessor _me;
+        /// <summary>  
+        /// Initializes a new instance of the <see cref="CompOffController"/> class.  
+        /// </summary>  
+        /// <param name="svc">The service for handling Comp-Off operations.</param>  
+        /// <param name="me">The accessor for the current user.</param>  
 
         public CompOffController(ICompOffService svc, CurrentUserAccessor me)
         {

@@ -1,43 +1,35 @@
 ﻿using HRMS_Application.Interfaces.Attendance;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Attendance;
-using HRMS_Infrastructure.Interfaces.Audit;
 
 namespace HRMS_Application.Services.Attendance
 {
     public sealed class CompOffService : ICompOffService
     {
         private readonly ICompOffRepository _repo;
-        private readonly IAuditRepository _audit;
         private readonly CurrentUserAccessor _me;
 
-        public CompOffService(ICompOffRepository repo, IAuditRepository audit, CurrentUserAccessor me)
+        public CompOffService(ICompOffRepository repo, CurrentUserAccessor me)
         {
             _repo = repo;
-            _audit = audit;
             _me = me;
         }
 
-        public async Task<List<CompOffDto>> GetByUserAsync(int userId, CancellationToken ct)
+        public async Task<List<CompOffDetailsDto>> GetByUserAsync(int userId, CancellationToken ct)
         {
             var list = await _repo.GetByUserAsync(userId, ct);
-            return list.Select(x => new CompOffDto(
-                x.CompOffId, x.UserId, x.WorkDate, x.WorkedHours, x.RequiredHours, x.StatusId,
-                x.Remarks, x.ApprovedBy, x.ApprovedAt, x.ExpiryDate, x.IsActive
-            )).ToList();
+            return list;
         }
 
-        public async Task<List<CompOffDto>> GetPendingApprovalsAsync(int reviewerId, CancellationToken ct)
+        public async Task<List<CompOffDetailsDto>> GetPendingApprovalsAsync(int reviewerId, CancellationToken ct)
         {
             var list = await _repo.GetPendingForReviewerAsync(reviewerId, ct);
-            return list.Select(x => new CompOffDto(
-                x.CompOffId, x.UserId, x.WorkDate, x.WorkedHours, x.RequiredHours, x.StatusId,
-                x.Remarks, x.ApprovedBy, x.ApprovedAt, x.ExpiryDate, x.IsActive
-            )).ToList();
+            return list;
         }
 
         public async Task CreateAsync(int userId, DateOnly workDate, decimal workedHours, decimal requiredHours, CancellationToken ct)
@@ -49,9 +41,11 @@ namespace HRMS_Application.Services.Attendance
             var exists = await _repo.GetByUserAndDateAsync(userId, workDate, ct);
             if (exists != null)
             {
-                AppLogger.Warn($"Comp-Off already exists for User={userId} on {workDate}");
+                AppLogger.Warn($"[CompOff] Already exists for User={userId} on {workDate}");
                 return;
             }
+
+            var pendingStatusId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.Pending, ct);
 
             var entity = new CompOffMaster
             {
@@ -61,16 +55,14 @@ namespace HRMS_Application.Services.Attendance
                 WorkDate = workDate,
                 WorkedHours = workedHours,
                 RequiredHours = requiredHours,
-                StatusId = 1, // Pending
+                StatusId = pendingStatusId,
                 CreatedBy = _me.UserIdInt(),
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true
             };
 
-            await _repo.CreateAsync(entity, "Auto-created Comp-Off after checkout", _me.UserIdInt(), ct);
-            await _audit.AddAsync("CompOffMaster", entity.CompOffId.ToString(), null, entity, "[CREATE] Comp-Off credit generated", _me.UserIdInt(), ct);
-
-            AppLogger.Info($"[CompOff] Created new CompOff record for User={userId} on {workDate}");
+            await _repo.CreateAsync(entity, "[CREATE] Auto-created Comp-Off after checkout", _me.UserIdInt(), ct);
+            AppLogger.Info($"[CompOff] Created CompOff record | User={userId} | Date={workDate}");
         }
 
         public async Task ReviewAsync(CompOffReviewDto dto, int reviewerId, CancellationToken ct)
@@ -83,7 +75,7 @@ namespace HRMS_Application.Services.Attendance
             else
                 await _repo.RejectAsync(dto.CompOffId, "[REJECT] Comp-Off credit rejected", reviewerId, ct);
 
-            AppLogger.Info($"[CompOff] Review processed | CompOffId={dto.CompOffId} Approved={dto.Approve}");
+            AppLogger.Info($"[CompOff] Review processed | CompOffId={dto.CompOffId} | Approved={dto.Approve}");
         }
     }
 }
