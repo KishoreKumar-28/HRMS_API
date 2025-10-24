@@ -37,7 +37,7 @@ namespace HRMS_Application.Services.UserManagement
             {
                 MaritalInfoId = m.MaritalInfoId,
                 UserId = m.UserId,
-                MaritalStatus = m.MaritalStatus,
+                MaritalStatus = m.MaritalStatus?.MaritalStatusName ?? "",
                 WeddingDate = m.WeddingDate,
                 CreatedBy = m.CreatedBy,
                 EditedBy = m.EditedBy,
@@ -59,7 +59,7 @@ namespace HRMS_Application.Services.UserManagement
             var entity = new MaritalDatum
             {
                 UserId = dto.UserId,
-               // MaritalStatus = dto.MaritalStatus,
+                MaritalStatus = new(),
                 WeddingDate = dto.MaritalStatus?.Trim().Equals("Married", StringComparison.OrdinalIgnoreCase) == true
         ? dto.WeddingDate.HasValue? DateTime.SpecifyKind(dto.WeddingDate.Value, DateTimeKind.Utc):null
         : null,
@@ -98,7 +98,7 @@ namespace HRMS_Application.Services.UserManagement
 
             var oldValue = JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true });
             entity.UserId = dto.UserId;
-            entity.MaritalStatus = dto.MaritalStatus.Trim();
+            entity.MaritalStatus = new();
             entity.WeddingDate = dto.MaritalStatus?.Trim().Equals("Married", StringComparison.OrdinalIgnoreCase) == true
     ? dto.WeddingDate.HasValue ? DateTime.SpecifyKind(dto.WeddingDate.Value, DateTimeKind.Utc) : null
     : null;
@@ -204,7 +204,7 @@ namespace HRMS_Application.Services.UserManagement
             {
                 MaritalInfoId = m.MaritalInfoId,
                 UserId = m.UserId,
-                MaritalStatus = m.MaritalStatus,
+                MaritalStatus = m.MaritalStatus?.MaritalStatusName ?? "",
                 WeddingDate = m.WeddingDate,
 
                 CreatedBy = m.CreatedBy,

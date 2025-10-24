@@ -108,5 +108,9 @@ namespace HRMS_Infrastructure.Repository.Attendance
             await _auditRepo.AddAsync("DeviceTypeMaster", e.DeviceTypeId.ToString(), old, e, reason, editedBy, ct);
             await tx.CommitAsync(ct);
         }
+        public async Task<bool> ExistsAsync(short id, CancellationToken ct = default)
+        {
+            return await _db.DeviceTypeMasters.AsNoTracking().AnyAsync(x => x.DeviceTypeId == id && x.IsActive, ct);
+        }
     }
 }

@@ -12,6 +12,7 @@ namespace HRMS_Application.Interfaces.UserOnboarding
     {
         Task<bool> CreateDocumentTypeMasterAsync(DocumentTypeMasterCreateDto dto, CancellationToken ct);
         Task<bool> DeleteDocumentTypeMasterAsync(int id, int deletedBy, string reasonText, CancellationToken ct);
+        Task<IEnumerable<DocumentTypeMasterLoadDto>> GetDocumentTypeMasterListAsync(string? searchText, bool? isActive, string? sortOrder = "asc", CancellationToken ct = default);
         Task<PagedResult<DocumentTypeMasterLoadDto>> GetDocumentTypeMasterListPagedAsync(string? searchText, bool? isActive, int? pageNo = null, int? pageSize = null, string? sortOrder = "asc", CancellationToken ct = default);
         Task<bool> UpdateDocumentTypeMasterAsync(DocumentTypeMasterUpdateDto dto, CancellationToken ct);
     }

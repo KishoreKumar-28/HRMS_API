@@ -206,7 +206,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                         GoalId = k.GoalId,
                         UserId = k.UserId,
                         StatusId = k.StatusId,
-                        StatusName = k.Status?.StatusAction,
+                        StatusName = k.Status?.StatusAction ?? string.Empty,
                         KraTitle = k.KraTitle,
                         WeightagePercent = k.WeightagePercent,
                         KpiDescription = k.KpiDescription,
@@ -287,7 +287,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     GoalId = k.GoalId,
                     UserId = k.UserId,
                     StatusId = k.StatusId,
-                    StatusName = k.Status?.StatusAction,
+                    StatusName = k.Status?.StatusAction ?? string.Empty,
                     KraTitle = k.KraTitle,
                     WeightagePercent = k.WeightagePercent,
                     KpiDescription = k.KpiDescription,
@@ -705,7 +705,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                         MeasurementCriteria = k.MeasurementCriteria,
                         Remarks = k.Remarks,
                         StatusId = k.StatusId,
-                        StatusName = k.Status?.StatusAction,
+                        StatusName = k.Status?.StatusAction ?? string.Empty,
                         StartDate = k.StartDate,
                         EndDate = k.EndDate,
                         CreatedAt = k.CreatedAt,
@@ -768,7 +768,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                         MeasurementCriteria = k.MeasurementCriteria,
                         Remarks = k.Remarks,
                         StatusId = k.StatusId,
-                        StatusName = k.Status?.StatusAction,
+                        StatusName = k.Status?.StatusAction ?? string.Empty,
                         StartDate = k.StartDate,
                         EndDate = k.EndDate,
                         CreatedAt = k.CreatedAt,
@@ -857,7 +857,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 throw new ArgumentException("At least one review must be provided.");
 
             // Validate if Goal exists and all KRAs are complete
-            var totalWeightage = await _repo.GetTotalKraWeightageAsync(dto.QuarterlyReviewId, ct);
+            var totalWeightage = await _repo.GetTotalKraWeightageAsync(dto.GoalId, ct);
             if (totalWeightage < 100)
                 throw new InvalidOperationException(
                     $"You can only start reviews once all KRAs under this goal reach 100% weightage. Current total: {totalWeightage}%.");
@@ -937,17 +937,17 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             Guard.NotNull(dto, nameof(dto));
 
             // Validate Goal
-            var goal = await _repo.GetGoalByIdAsync(dto.QuarterlyReviewId, ct);
+            var goal = await _repo.GetGoalByIdAsync(dto.GoalId, ct);
             if (goal == null)
                 throw new KeyNotFoundException($"Goal with Id {dto.QuarterlyReviewId} not found.");
 
             // Ensure all KRAs are reviewed and total weightage is 100
-            var totalWeightage = await _repo.GetTotalKraWeightageAsync(dto.QuarterlyReviewId, ct);
+            var totalWeightage = await _repo.GetTotalKraWeightageAsync(dto.GoalId, ct);
             if (totalWeightage < 100)
                 throw new InvalidOperationException("All KRAs must be created with 100% total weightage before adding overall comments.");
 
 
-            bool allReviewed = await _repo.IsAllKraReviewedAsync(dto.QuarterlyReviewId, userId, ct);
+            bool allReviewed = await _repo.IsAllKraReviewedAsync(dto.GoalId, userId, ct);
             if (!allReviewed)
                 throw new InvalidOperationException("You can only add an overall comment once all KRAs under this goal are reviewed.");
 
@@ -1039,6 +1039,173 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             };
 
             return dto;
+        }
+
+        public async Task<PagedResult<ManagerGoalKraReviewGetDto>> GetManagerGoalKraReviewsAsync(
+    int managerId,
+    int quarterlyReviewId,
+    int? userId,
+    string? search,
+    int pageNumber,
+    int pageSize,
+    CancellationToken ct = default)
+        {
+            var (reviews, employees, kraReviews, overallComments, companyName, companyId) =
+                await _repo.GetManagerGoalKraReviewsAsync(managerId, quarterlyReviewId, userId, search, pageNumber, pageSize, ct);
+
+            var review = reviews.FirstOrDefault();
+            if (review == null)
+            {
+                return new PagedResult<ManagerGoalKraReviewGetDto>
+                {
+                    Items = Enumerable.Empty<ManagerGoalKraReviewGetDto>(),
+                    TotalCount = 0,
+                    PageNo = pageNumber,
+                    PageSize = pageSize
+                };
+            }
+
+            // If userId is passed — show that employee only
+            if (userId.HasValue && userId.Value > 0)
+            {
+                var emp = employees.FirstOrDefault(e => e.UserId == userId.Value);
+                var empReviews = kraReviews.Where(r => r.Kra.UserId == userId.Value).ToList();
+                var empComments = overallComments.Where(c => c.UserId == userId.Value).ToList();
+
+                if (emp == null)
+                {
+                    return new PagedResult<ManagerGoalKraReviewGetDto>
+                    {
+                        Items = Enumerable.Empty<ManagerGoalKraReviewGetDto>(),
+                        TotalCount = 0
+                    };
+                }
+
+                string approveStatus;
+                if (!empReviews.Any())
+                    approveStatus = "Not yet submitted";
+                else if (empReviews.All(r => r.Status?.StatusAction == "Completed"))
+                    approveStatus = "Approved";
+                else if (empReviews.Any(r => r.Status?.StatusAction == "Rejected by Manager"))
+                    approveStatus = "Rejected";
+                else if (empReviews.Any(r => r.Status?.StatusAction == "Pending with Manager"))
+                    approveStatus = "Pending with Manager";
+                else
+                    approveStatus = "In Progress";
+
+                var dto = new ManagerGoalKraReviewGetDto
+                {
+                    EmployeeId = emp.UserId,
+                    EmployeeName = emp.UserName,
+                    Department = emp.Department?.DepartmentName,
+                    Designation = emp.Designation?.DesignationName,
+                    CompanyId = companyId,
+                    CompanyName = companyName,
+                    QuarterlyReviewId = review.ReviewId,
+                    ReviewTitle = review.ReviewTitle,
+                    YearRange = review.YearRange,
+                    ApproveStatus = approveStatus,
+                    Reviews = empReviews.Select(r => new GoalKraReviewGetDto
+                    {
+                        ReviewId = r.ReviewId,
+                        KraId = r.Kraid,
+                        KraTitle = r.Kra?.KraTitle ?? "",
+                        WeightagePercent = r.Kra?.WeightagePercent ?? 0,
+                        KpiDescription = r.Kra?.KpiDescription,
+                        RatingName = r.Rating?.RatingName ?? "",
+                        SummaryComment = r.SummaryComment,
+                        StatusName = r.Status?.StatusAction ?? "N/A",
+                        Comments = r.GoalKrareviewComments.Select(c => new GoalKraReviewCommentGetDto
+                        {
+                            CommentId = c.CommentId,
+                            CommentText = c.CommentText,
+                            CommentedBy = c.User?.UserName ?? "N/A",
+                            CreatedAt = c.CreatedAt
+                        }).ToList()
+                    }).ToList(),
+                    OverallComments = empComments.Select(c => new GoalKraOverallCommentGetDto
+                    {
+                        OverallCommentId = c.OverallCommentId,
+                        CommentText = c.CommentText,
+                        CommentedBy = c.User?.UserName ?? "N/A",
+                        CreatedAt = c.CreatedAt
+                    }).ToList()
+                };
+
+                return new PagedResult<ManagerGoalKraReviewGetDto>
+                {
+                    Items = new[] { dto },
+                    TotalCount = 1,
+                    PageNo = 1,
+                    PageSize = 1
+                };
+            }
+
+            // Otherwise — list all employees under this manager
+            var result = employees.Select(emp =>
+            {
+                var empReviews = kraReviews.Where(r => r.Kra.UserId == emp.UserId).ToList();
+                var empComments = overallComments.Where(c => c.UserId == emp.UserId).ToList();
+
+                string approveStatus;
+                if (!empReviews.Any())
+                    approveStatus = "Not yet submitted";
+                else if (empReviews.All(r => r.Status?.StatusAction == "Completed"))
+                    approveStatus = "Approved";
+                else if (empReviews.Any(r => r.Status?.StatusAction == "Rejected by Manager"))
+                    approveStatus = "Rejected";
+                else if (empReviews.Any(r => r.Status?.StatusAction == "Pending with Manager"))
+                    approveStatus = "Pending with Manager";
+                else
+                    approveStatus = "In Progress";
+
+                return new ManagerGoalKraReviewGetDto
+                {
+                    EmployeeId = emp.UserId,
+                    EmployeeName = emp.UserName,
+                    Department = emp.Department?.DepartmentName,
+                    Designation = emp.Designation?.DesignationName,
+                    CompanyId = companyId,
+                    CompanyName = companyName,
+                    QuarterlyReviewId = review.ReviewId,
+                    ReviewTitle = review.ReviewTitle,
+                    YearRange = review.YearRange,
+                    ApproveStatus = approveStatus,
+                    Reviews = empReviews.Select(r => new GoalKraReviewGetDto
+                    {
+                        ReviewId = r.ReviewId,
+                        KraId = r.Kraid,
+                        KraTitle = r.Kra?.KraTitle ?? "",
+                        WeightagePercent = r.Kra?.WeightagePercent ?? 0,
+                        KpiDescription = r.Kra?.KpiDescription,
+                        RatingName = r.Rating?.RatingName ?? "",
+                        SummaryComment = r.SummaryComment,
+                        StatusName = r.Status?.StatusAction ?? "N/A",
+                        Comments = r.GoalKrareviewComments.Select(c => new GoalKraReviewCommentGetDto
+                        {
+                            CommentId = c.CommentId,
+                            CommentText = c.CommentText,
+                            CommentedBy = c.User?.UserName ?? "N/A",
+                            CreatedAt = c.CreatedAt
+                        }).ToList()
+                    }).ToList(),
+                    OverallComments = empComments.Select(c => new GoalKraOverallCommentGetDto
+                    {
+                        OverallCommentId = c.OverallCommentId,
+                        CommentText = c.CommentText,
+                        CommentedBy = c.User?.UserName ?? "N/A",
+                        CreatedAt = c.CreatedAt
+                    }).ToList()
+                };
+            }).ToList();
+
+            return new PagedResult<ManagerGoalKraReviewGetDto>
+            {
+                Items = result,
+                TotalCount = employees.Count(),
+                PageNo = pageNumber,
+                PageSize = pageSize
+            };
         }
 
 

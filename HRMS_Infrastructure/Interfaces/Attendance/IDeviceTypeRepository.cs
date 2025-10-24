@@ -15,5 +15,6 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
         Task<DeviceTypeMaster> CreateAsync(DeviceTypeMaster entity, string reason, int createdBy, CancellationToken ct = default);
         Task<DeviceTypeMaster> UpdateAsync(DeviceTypeMaster entity, object oldSnapshot, string reason, int editedBy, CancellationToken ct = default);
         Task ActivateAsync(int id, bool active, string reason, int editedBy, CancellationToken ct = default);
+        Task<bool> ExistsAsync(short id, CancellationToken ct = default);
     }
 }

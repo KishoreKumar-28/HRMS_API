@@ -4,33 +4,47 @@ using HRMS_Application.Interfaces.Notifications;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
+using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Notifications;
+using HRMS_Infrastructure.Interfaces.Masters;
+using HRMS_Infrastructure.Interfaces.Attendance; 
 
 namespace HRMS_Application.Services.Notifications
 {
+    /// <summary>
+    /// Handles business logic for notifications and device registration.
+    /// </summary>
     public sealed class NotificationService : INotificationService
     {
         private readonly INotificationRepository _notifRepo;
         private readonly IUserDeviceRepository _deviceRepo;
+        private readonly IDeviceTypeRepository _deviceTypeRepo;
         private readonly FirebaseMessaging _messaging;
         private readonly CurrentUserAccessor _me;
 
         public NotificationService(
             INotificationRepository notifRepo,
             IUserDeviceRepository deviceRepo,
+            IDeviceTypeRepository deviceTypeRepo, 
             FirebaseApp fbApp,
             CurrentUserAccessor me)
         {
             _notifRepo = notifRepo;
             _deviceRepo = deviceRepo;
+            _deviceTypeRepo = deviceTypeRepo;
             _messaging = FirebaseMessaging.GetMessaging(fbApp);
             _me = me;
         }
 
+        #region Register Device
         public async Task RegisterDeviceAsync(short deviceTypeId, string token, CancellationToken ct)
         {
-            if (string.IsNullOrWhiteSpace(token))
-                throw new ArgumentException("Token cannot be empty", nameof(token));
+            Guard.Positive(deviceTypeId, nameof(deviceTypeId));
+            Guard.NotNull(token, nameof(token));
+
+            var exists = await _deviceTypeRepo.ExistsAsync(deviceTypeId, ct);
+            if (!exists)
+                throw new InvalidOperationException($"Device Type ID '{deviceTypeId}' does not exist.");
 
             var entity = new UserDevice
             {
@@ -38,16 +52,18 @@ namespace HRMS_Application.Services.Notifications
                 CompanyId = _me.CompanyId(),
                 BranchId = (short)_me.BranchId(),
                 DeviceTypeId = deviceTypeId,
-                FcmToken = token,
+                FcmToken = token.Trim(),
                 IsActive = true,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
 
             await _deviceRepo.UpsertAsync(entity, ct);
-            AppLogger.Info($"Device registered for User {_me.UserIdInt()}, DeviceType: {deviceTypeId}");
+            AppLogger.Info($"Device registered for User {_me.UserIdInt()} (Type {deviceTypeId})");
         }
+        #endregion
 
+        #region Send Notification
         public async Task<int> SendNotificationAsync(
             int userId,
             string title,
@@ -55,36 +71,33 @@ namespace HRMS_Application.Services.Notifications
             string? actionUrl,
             CancellationToken ct)
         {
-            // Save notification to database
+            Guard.Positive(userId, nameof(userId));
+            Guard.NotNull(title, nameof(title));
+            Guard.NotNull(message, nameof(message));
+
             var entity = new HRMS_Domain.Models.Entity.Notification
             {
                 UserId = userId,
                 CompanyId = _me.CompanyId(),
                 BranchId = (short)_me.BranchId(),
-                Title = title,
-                Message = message,
-                ActionUrl = actionUrl,
+                Title = title.Trim(),
+                Message = message.Trim(),
+                Action = actionUrl,
                 IsRead = false,
                 CreatedAt = DateTime.UtcNow
             };
 
-            var saved = await _notifRepo.AddAsync(entity, ct);
-            AppLogger.Info($"Notification {saved.NotificationId} created for User {userId}: {title}");
+            // Save and audit handled in repo
+            var saved = await _notifRepo.CreateAsync(entity, "Notification created and sent to FCM", _me.UserIdInt(), ct);
+            AppLogger.Info($"Notification {saved.NotificationId} created for User {userId}");
 
-            // Get device tokens
-            var tokens = await _deviceRepo.GetActiveTokensAsync(
-                userId,
-                _me.CompanyId(),
-                (short)_me.BranchId(),
-                ct);
-
+            var tokens = await _deviceRepo.GetActiveTokensAsync(userId, _me.CompanyId(), (short)_me.BranchId(), ct);
             if (tokens.Count == 0)
             {
                 AppLogger.Warn($"No active devices found for User {userId}");
                 return saved.NotificationId;
             }
 
-            // Send FCM notification
             var fcmMessage = new MulticastMessage
             {
                 Tokens = tokens,
@@ -98,91 +111,55 @@ namespace HRMS_Application.Services.Notifications
                     ["notificationId"] = saved.NotificationId.ToString(),
                     ["actionUrl"] = actionUrl ?? string.Empty,
                     ["timestamp"] = DateTime.UtcNow.ToString("o")
-                },
-                Webpush = new WebpushConfig
-                {
-                    Notification = new WebpushNotification
-                    {
-                        Title = title,
-                        Body = message,
-                        Icon = "/notification-icon.png",
-                        Badge = "/badge-icon.png"
-                    },
-                    FcmOptions = new WebpushFcmOptions
-                    {
-                        Link = actionUrl
-                    }
-                },
-                Android = new AndroidConfig
-                {
-                    Priority = Priority.High,
-                    Notification = new AndroidNotification
-                    {
-                        Title = title,
-                        Body = message,
-                        ClickAction = actionUrl,
-                        Sound = "default"
-                    }
-                },
-                Apns = new ApnsConfig
-                {
-                    Aps = new Aps
-                    {
-                        Alert = new ApsAlert
-                        {
-                            Title = title,
-                            Body = message
-                        },
-                        Sound = "default",
-                        Badge = 1
-                    },
-                    FcmOptions = new ApnsFcmOptions
-                    {
-                        AnalyticsLabel = "notification"
-                    }
                 }
             };
 
             var response = await _messaging.SendEachForMulticastAsync(fcmMessage, ct);
+            AppLogger.Info($"FCM sent: {response.SuccessCount} success, {response.FailureCount} failed.");
 
-            AppLogger.Info($"FCM sent: {response.SuccessCount} succeeded, {response.FailureCount} failed out of {tokens.Count} devices");
-
-            // Handle failed tokens
+            // Deactivate invalid tokens
             for (int i = 0; i < response.Responses.Count; i++)
             {
                 if (!response.Responses[i].IsSuccess)
                 {
                     var errorCode = response.Responses[i].Exception?.MessagingErrorCode;
-                    AppLogger.Warn($"Failed to send to token: {errorCode}");
-
                     if (errorCode == MessagingErrorCode.InvalidArgument ||
                         errorCode == MessagingErrorCode.Unregistered)
                     {
                         await _deviceRepo.DeactivateTokenAsync(tokens[i], ct);
-                        AppLogger.Info($"Deactivated invalid token for User {userId}");
+                        AppLogger.Warn($"Deactivated invalid token for User {userId}");
                     }
                 }
             }
 
             return saved.NotificationId;
         }
+        #endregion
 
+        #region Get Notifications
         public async Task<List<HRMS_Domain.Models.Entity.Notification>> GetUserNotificationsAsync(
             bool? isRead,
             CancellationToken ct)
         {
-            return await _notifRepo.GetUserNotificationsAsync(
+            var list = await _notifRepo.GetUserNotificationsAsync(
                 _me.UserIdInt(),
                 _me.CompanyId(),
                 (short)_me.BranchId(),
                 isRead,
                 ct);
-        }
 
+            AppLogger.Info($"Retrieved {list.Count} notifications for user {_me.UserIdInt()}");
+            return list;
+        }
+        #endregion
+
+        #region Mark As Read
         public async Task MarkAsReadAsync(int id, CancellationToken ct)
         {
-            await _notifRepo.MarkAsReadAsync(id, _me.UserIdInt(), ct);
-            AppLogger.Info($"Notification {id} marked as read by User {_me.UserIdInt()}");
+            Guard.Positive(id, nameof(id));
+            await _notifRepo.MarkAsReadAsync(id, _me.UserIdInt(), "Notification marked as read", _me.UserIdInt(), ct);
+            AppLogger.Info($"Notification {id} marked as read by user {_me.UserIdInt()}");
         }
+        #endregion
     }
 }
