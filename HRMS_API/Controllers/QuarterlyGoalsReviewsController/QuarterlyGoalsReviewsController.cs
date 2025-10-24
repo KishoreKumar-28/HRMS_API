@@ -342,6 +342,53 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
         }
 
 
+        /// <summary>
+        /// Retrieves all KRA (Key Result Area) reviews for employees under a specific manager
+        /// within a particular quarterly review cycle. 
+        /// Managers can optionally filter by employee, search by name/designation/department,
+        /// and paginate the results.
+        /// </summary>
+        /// <param name="quarterlyReviewId">The unique ID of the quarterly review cycle.</param>
+        /// <param name="userId">
+        /// (Optional) The specific employee ID to filter results for. 
+        /// If not provided, all employees reporting to the manager are returned.
+        /// </param>
+        /// <param name="search">
+        /// (Optional) A keyword to filter employees by name, department, or designation.
+        /// </param>
+        /// <param name="pageNumber">The page number for paginated results. Default is 1.</param>
+        /// <param name="pageSize">The number of records per page. Default is 10.</param>
+        /// <param name="ct">Cancellation token for async operation.</param>
+        /// <returns>
+        /// Returns a paginated list of KRA reviews grouped by employee.
+        /// Includes each employee’s KRA review items, their review status, and overall comments (if any).
+        /// </returns>
+        [HttpGet("manager/kra-reviews/{quarterlyReviewId}")]        
+        [ProducesResponseType(StatusCodes.Status200OK)]        
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> GetManagerGoalKraReviewsAsync(
+            int quarterlyReviewId,
+            [FromQuery] int? userId,
+            [FromQuery] string? search,
+            [FromQuery] int pageNumber = 1,
+            [FromQuery] int pageSize = 10,
+            CancellationToken ct = default)
+        {
+            int managerId = _user.UserIdInt();
+            if (managerId <= 0)
+                return Unauthorized("Invalid or missing user identity.");
+
+            var result = await _service.GetManagerGoalKraReviewsAsync(managerId, quarterlyReviewId, userId, search, pageNumber, pageSize, ct);
+
+            if (result == null || !result.Items.Any())
+                return NotFound(new { message = "No KRA review data found for this review cycle." });
+
+            return Ok(result);
+        }
+
+
         #endregion
 
     }
