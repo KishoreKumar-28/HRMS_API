@@ -199,12 +199,12 @@ namespace HRMS_Infrastructure.Repository.FileUploadRepository
         #endregion
 
         public async Task<string> UploadBase64FileAsync(
-  string base64File,
-  string fileName,
-  string companyName,
-  string branchName,
-  string empCode,
-  string folderName)
+            string base64File,
+            string fileName,
+            string companyName,
+            string branchName,
+            string empCode,
+            string folderName)
         {
             if (string.IsNullOrWhiteSpace(base64File))
                 throw new ArgumentException("File content is empty.");
@@ -235,7 +235,21 @@ namespace HRMS_Infrastructure.Repository.FileUploadRepository
 
             mimeType ??= GetMimeTypeFromBytes(fileBytes);
 
-            // Determine file extension if missing
+            // Allow only valid MIME types
+            var allowedMimeTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                "image/png",
+                "image/jpeg",
+                "image/gif",
+                "application/pdf",
+                "application/msword",
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            };
+
+            if (!allowedMimeTypes.Contains(mimeType))
+                throw new InvalidOperationException("Invalid file format. Only image (PNG, JPG, GIF), PDF, DOC, or DOCX files are allowed.");
+
+            // Determine file extension
             if (!Path.HasExtension(fileName))
             {
                 fileName += mimeType switch
@@ -246,30 +260,29 @@ namespace HRMS_Infrastructure.Repository.FileUploadRepository
                     "application/pdf" => ".pdf",
                     "application/msword" => ".doc",
                     "application/vnd.openxmlformats-officedocument.wordprocessingml.document" => ".docx",
-                    _ => ".bin"
+                    _ => throw new InvalidOperationException("Invalid file format. Only image (PNG, JPG, GIF), PDF, DOC, or DOCX files are allowed.")
                 };
             }
 
-            // Build local folder structure
+            // Build folder structure
             string companyFolder = Path.Combine(_localRootPath, companyName);
             string branchFolder = Path.Combine(companyFolder, branchName);
             string empFolder = Path.Combine(branchFolder, empCode);
             string categoryFolder = Path.Combine(empFolder, folderName);
 
-            Directory.CreateDirectory(categoryFolder); // creates all folders if missing
+            Directory.CreateDirectory(categoryFolder);
 
             // Final file path
             string filePath = Path.Combine(categoryFolder, fileName);
 
-            // Write file to local storage
+            // Save file
             await File.WriteAllBytesAsync(filePath, fileBytes);
 
             // Return relative path
-            string relativePath = Path.GetRelativePath(_localRootPath, filePath)
-                                         .Replace("\\", "/");
-
+            string relativePath = Path.GetRelativePath(_localRootPath, filePath).Replace("\\", "/");
             return relativePath;
         }
+
 
 
     }
