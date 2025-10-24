@@ -27,6 +27,7 @@
 
   <ItemGroup>
     <Folder Include="Extensions\" />
+    <Folder Include="Uploads\Kryptos\Kryptos Infosys\DEV001\Testing\" />
   </ItemGroup>
 
 </Project>
