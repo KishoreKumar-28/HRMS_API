@@ -105,6 +105,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string DepartmentName { get; set; }
         public string CandidateName { get; set; } = null!;
         public string Gender { get; set; } = null!;
+        public string JobTitle { get; set; } = null!;
         public DateTime Dob { get; set; }
         public string EmailId { get; set; } = null!;
         public string ContactNumber { get; set; } = null!;
@@ -143,7 +144,8 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
     {
         public int CandidateId { get; set; }
         public int StatusId { get; set; }
-     
+       public string Reason{ get; set; } = null!;
+
     }
     public class CandidateWholeApprovalRequest
     {

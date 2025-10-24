@@ -11,5 +11,6 @@ namespace HRMS_Application.Interfaces.FileUploadService
         Task<string> UploadBase64File(string base64File, string fileName, string containerName);
         Task<List<string>> GetAllFilesInContainer(string containerName);
         Task<List<string>> GetAllContainers();
+        Task<string> UploadBase64FileAsync(string base64File, string fileName, string companyName, string branchName, string empCode, string folderName);
     }
 }

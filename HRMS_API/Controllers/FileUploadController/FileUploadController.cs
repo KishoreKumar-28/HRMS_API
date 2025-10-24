@@ -1,21 +1,39 @@
 ﻿using HRMS_Application.Interfaces.FileUploadService;
 using HRMS_Domain.Models.DTOs.FileUpload;
+using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.JWT;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HRMS_API.Controllers.FileUploadController
 {
+    /// <summary>
+    /// Controller for handling file upload operations.
+    /// </summary>
     [Route("api/[controller]")]
     [ApiController]
     public class FileUploadController : ControllerBase
     {
         private readonly IFileUploadService _service;
+        private readonly CurrentUserAccessor _user;
 
-        public FileUploadController(IFileUploadService service)
+        /// <summary>
+        /// Initializes a new instance of the <see cref="FileUploadController"/> class.
+        /// </summary>
+        /// <param name="service">The file upload service.</param>
+        /// <param name="currentUser">The current user accessor.</param>
+        public FileUploadController(IFileUploadService service, CurrentUserAccessor currentUser)
         {
             _service = service;
+            _user = currentUser;
         }
 
+        /// <summary>
+        /// Uploads a file using a base64 encoded string.
+        /// </summary>
+        /// <param name="request">The upload request containing file data.</param>
+        /// <returns>The result of the upload operation.</returns>
         [HttpPost]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -48,6 +66,11 @@ namespace HRMS_API.Controllers.FileUploadController
         }
 
         #region Get All Files in a Container
+        /// <summary>
+        /// Gets all files in the specified container.
+        /// </summary>
+        /// <param name="containerName">The name of the container.</param>
+        /// <returns>A list of file names in the container.</returns>
         [HttpGet("files/{containerName}")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -63,6 +86,10 @@ namespace HRMS_API.Controllers.FileUploadController
         #endregion
 
         #region Get All Containers
+        /// <summary>
+        /// Gets all available containers.
+        /// </summary>
+        /// <returns>A list of container names.</returns>
         [HttpGet("containers")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         public async Task<IActionResult> GetAllContainers()
@@ -71,5 +98,34 @@ namespace HRMS_API.Controllers.FileUploadController
             return Ok(containers);
         }
         #endregion
+
+        /// <summary>
+        /// Uploads a file using a base64 encoded string with additional user and folder information.
+        /// </summary>
+        /// <param name="uploads">The upload details.</param>
+        /// <returns>The result of the upload operation.</returns>
+        [HttpPost("fileupload")]
+        [Authorize]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<string> UploadBase64FileAsync([FromBody] Uploads uploads)
+        {
+            string? companyName = _user.CompanyName;
+            if (string.IsNullOrWhiteSpace(companyName))
+                return "companyName not found in token.";
+
+            string? branchName = _user.BranchName;
+            if (string.IsNullOrWhiteSpace(branchName))
+                return "branchName not found in token.";
+
+            string? empCode = _user.EmpCode;
+            if (string.IsNullOrWhiteSpace(empCode))
+                return "EmpCode not found in token.";
+
+            return await _service.UploadBase64FileAsync(uploads.Base64File, uploads.FileName, companyName.ToString(), branchName.ToString(), empCode, uploads.FolderName);
+
+        }
     }
 }

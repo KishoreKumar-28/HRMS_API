@@ -35,6 +35,8 @@ public partial class Company
 
     public virtual ICollection<CertificateReimbursement> CertificateReimbursements { get; set; } = new List<CertificateReimbursement>();
 
+    public virtual ICollection<CompOffMaster> CompOffMasters { get; set; } = new List<CompOffMaster>();
+
     public virtual User? CreatedByNavigation { get; set; }
 
     public virtual ICollection<DataReimbursement> DataReimbursements { get; set; } = new List<DataReimbursement>();
@@ -72,12 +74,6 @@ public partial class Company
     public virtual ICollection<PreofferCompanyDocument> PreofferCompanyDocuments { get; set; } = new List<PreofferCompanyDocument>();
 
     public virtual ICollection<QuarterMaster> QuarterMasters { get; set; } = new List<QuarterMaster>();
-
-    public virtual ICollection<ReimbursementApproval> ReimbursementApprovals { get; set; } = new List<ReimbursementApproval>();
-
-    public virtual ICollection<ReimbursementMaster> ReimbursementMasters { get; set; } = new List<ReimbursementMaster>();
-
-    public virtual ICollection<Reimbursement> Reimbursements { get; set; } = new List<Reimbursement>();
 
     public virtual ICollection<RelocationAllowance> RelocationAllowances { get; set; } = new List<RelocationAllowance>();
 

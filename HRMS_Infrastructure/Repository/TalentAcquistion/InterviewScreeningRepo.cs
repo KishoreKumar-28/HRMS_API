@@ -11,35 +11,55 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
         private readonly HRMSDbContext _dbContext;
         public InterviewRepository(HRMSDbContext dbContext) => _dbContext = dbContext;
 
-        public async Task<(IEnumerable<Interview>, int)> GetInterviewListAsync(
-            int? interviewId, int? candidateScreeningId, bool? isActive,
-            int pageNo, int pageSize, CancellationToken ct = default)
+        public async Task<(IEnumerable<CandidateScreening>, int)> GetCandidatesWithInterviewsAsync(
+     int? candidateScreeningId,
+     bool? isActive,
+     int? interviewStatusId, // renamed for clarity
+     string? searchText,
+     Guid companyId,
+     short? branchId,
+     int pageNo,
+     int pageSize,
+     CancellationToken ct = default)
         {
-            var query = _dbContext.Interviews
-                .Include(i => i.CandidateScreening)
-                .Include(i => i.PrimaryInterviewerNavigation)
-                .Include(i => i.SecondaryInterviewerNavigation)
+            var query = _dbContext.CandidateScreenings
+                .Include(c => c.Interviews)
                 .AsQueryable();
 
-            if (interviewId.HasValue)
-                query = query.Where(i => i.InterviewId == interviewId.Value);
+            // Filter by company & branch
+            query = query.Where(c => c.CompanyId == companyId && c.BranchId == branchId);
 
             if (candidateScreeningId.HasValue)
-                query = query.Where(i => i.CandidateScreeningId == candidateScreeningId.Value);
+                query = query.Where(c => c.CandidateId == candidateScreeningId.Value);
 
             if (isActive.HasValue)
-                query = query.Where(i => i.IsActive == isActive.Value);
+                query = query.Where(c => c.IsActive == isActive.Value);
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                searchText = searchText.ToLower();
+                query = query.Where(c => c.CandidateName.ToLower().Contains(searchText) ||
+                                         c.EmailId.ToLower().Contains(searchText) ||
+                                         c.JobTitle.ToLower().Contains(searchText));
+            }
+
+            // Filter by interview status if provided
+            if (interviewStatusId.HasValue)
+            {
+                query = query.Where(c => c.Interviews.Any(i => i.StatusId == interviewStatusId.Value));
+            }
 
             var totalCount = await query.CountAsync(ct);
 
             var items = await query
-                .OrderByDescending(i => i.CreatedAt)
+                .OrderByDescending(c => c.CreatedAt)
                 .Skip((pageNo - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync(ct);
 
             return (items, totalCount);
         }
+
 
         public async Task<Interview?> GetByIdAsync(int interviewId, CancellationToken ct = default)
         {
@@ -69,16 +89,21 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
             _dbContext.Interviews.Update(entity);
             await _dbContext.SaveChangesAsync(ct);
         }
-      
+
         public async Task<List<Interview>> GetInterviewsByInterviewerAsync(
-     int loggedInUserId, int? candidateId = null, bool? isActive = true, CancellationToken ct = default)
+     int loggedInUserId,
+     int? candidateId = null,
+     int? interviewId = null,
+     bool? isActive = true,
+     string? searchText = null,
+     CancellationToken ct = default)
         {
             var query = _dbContext.Interviews
                 .Include(i => i.Status)
                 .Include(i => i.CandidateScreening)
                     .ThenInclude(cs => cs.Status)
                 .Where(i => i.PrimaryInterviewer == loggedInUserId
-                         || i.SecondaryInterviewer == loggedInUserId); 
+                         || i.SecondaryInterviewer == loggedInUserId);
 
             if (isActive.HasValue)
                 query = query.Where(i => i.IsActive == isActive.Value);
@@ -86,12 +111,22 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
             if (candidateId.HasValue)
                 query = query.Where(i => i.CandidateScreeningId == candidateId.Value);
 
-            // Order by scheduled date descending
+            if (interviewId.HasValue)
+                query = query.Where(i => i.InterviewId == interviewId.Value);
+
+            if (!string.IsNullOrEmpty(searchText))
+            {
+                searchText = searchText.ToLower();
+                query = query.Where(i =>
+                    i.CandidateScreening.CandidateName.ToLower().Contains(searchText) ||
+                    i.CandidateScreening.EmailId.ToLower().Contains(searchText) ||
+                    i.CandidateScreening.ContactNumber.ToLower().Contains(searchText));
+            }
+
             return await query
                 .OrderByDescending(i => i.ScheduledDate)
                 .ToListAsync(ct);
         }
-
 
 
         public async Task<bool> UpdateFeedbackAndStatusAsync(

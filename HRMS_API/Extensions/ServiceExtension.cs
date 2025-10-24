@@ -55,6 +55,7 @@ using HRMS_Application.Services.UserManagement.EmployeeAchievementService;
 using HRMS_Application.Services.UserManagement.EmployeeBankInfoService;
 using HRMS_Application.Services.UserManagement.EmployeeReferenceService;
 using HRMS_Application.Services.UserManagement.Identification;
+using HRMS_Application.Services.UserOnboarding;
 using HRMS_Domain.Models.DTOs.Email;
 using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.JWT;
@@ -307,9 +308,11 @@ namespace HRMS_API.Extensions
             services.AddScoped<IMaritalStatusMasterRepository, MaritalStatusMasterRepository>();
             services.AddScoped<IMaritalStatusMasterService, MaritalStatusMasterService>();
 
-
             services.AddScoped<IDocumentTypeServices, DocumentTypeServices>();
             services.AddScoped<IDocumentType, DocumentTypeRepo>();
+
+            services.AddScoped<IPreofferCompanyDocumentService, PreofferCompanyDocumentService>();
+            services.AddScoped<IPreofferCompanyDocument, PreofferCompanyDocumentRepository>();
 
             services.AddScoped<IWFHTransactionRepository, WFHTransactionRepository>();
             services.AddScoped<IWFHTransactionService, WFHTransactionService>();

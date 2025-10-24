@@ -76,7 +76,7 @@ namespace HRMS_Domain.Models.Request
         public bool IsMedicalLeave { get; set; }
 
         /// <summary>
-        /// Document supporting the leave application.
+        /// Base64-encoded document supporting the leave application.
         /// <para>
         /// <b>Optional:</b> This field is only required if <see cref="IsMedicalLeave"/> is <c>true</c>.
         /// </para>
@@ -89,10 +89,8 @@ namespace HRMS_Domain.Models.Request
         /// </list>
         /// </para>
         /// </summary>
-        [FileExtensions(Extensions = "pdf,jpg,jpeg,png", ErrorMessage = "Only PDF, JPG, JPEG, or PNG files are allowed.")]
-        [MaxFileSize(2 * 1024 * 1024, ErrorMessage = "File size must not exceed 2 MB.")]
         [RequiredIf(nameof(IsMedicalLeave), true, ErrorMessage = "Medical leave requires a supporting document.")]
-        public IFormFile? LeaveDocument { get; set; }
+        public string? LeaveDocument { get; set; }
 
         /// <summary>
         /// Gets or sets the emergency contact details.
