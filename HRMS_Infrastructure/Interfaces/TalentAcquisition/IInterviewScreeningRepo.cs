@@ -9,9 +9,16 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
 {
     public interface IInterviewRepository
     {
-        Task<(IEnumerable<Interview>, int)> GetInterviewListAsync(
-            int? interviewId, int? candidateScreeningId, bool? isActive,
-            int pageNo, int pageSize, CancellationToken ct = default);
+        Task<(IEnumerable<CandidateScreening>, int)> GetCandidatesWithInterviewsAsync(
+      int? candidateScreeningId,
+      bool? isActive,
+      int? interviewStatusId, // renamed for clarity
+      string? searchText,
+      Guid companyId,
+      short? branchId,
+      int pageNo,
+      int pageSize,
+      CancellationToken ct = default);
 
         Task<Interview?> GetByIdAsync(int interviewId, CancellationToken ct = default);
 

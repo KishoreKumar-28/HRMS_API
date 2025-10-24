@@ -37,6 +37,10 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
        int pageSize,
        string? searchText = null,
        CancellationToken ct = default);
+        Task<bool> ExistsByMrfAndCreatedByAsync(
+            int mrfId,
+            int createdBy,
+            CancellationToken ct = default);
     }
 }
 

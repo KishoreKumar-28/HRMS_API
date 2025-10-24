@@ -1,4 +1,5 @@
 ﻿using HRMS_Domain.Context;
+using HRMS_Domain.Models.DTOs.Masters;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.TalentAcquisition;
 using Microsoft.EntityFrameworkCore;
@@ -32,7 +33,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                 .Include(c => c.ApprovedByNavigation)
                 .Include(c => c.Interviews)
                     .ThenInclude(i => i.Status)
-                .Include(c => c.Department) // ✅ Include Department
+                .Include(c => c.Department) 
                 .AsQueryable();
 
             // Only active records
@@ -200,7 +201,26 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
 
             return true;
         }
+        public async Task<int?> GetNoOfPositionsAsync(int mrfId, CancellationToken ct = default)
+        {
+            return await _dbContext.Mrfmasters
+                .Where(x => x.Mrfid == mrfId && x.IsActive)
+                .Select(x => (int?)x.NoOfPositions)
+                .FirstOrDefaultAsync(ct);
+        }
+        public async Task<int> GetActiveCandidateCountByMrfIdAsync(int mrfId, CancellationToken ct = default)
+        {
+           
+            int rejectedStatusId = 5;
 
+            return await _dbContext.CandidateScreenings
+                .AsNoTracking() // Avoid EF tracking issues
+                .Where(c => c.Mrfid == mrfId
+                            && c.IsActive
+                            && c.StatusId != rejectedStatusId)
+                .CountAsync(ct);
+        }
+       
 
     }
 }

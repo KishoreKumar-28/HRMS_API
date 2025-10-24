@@ -83,6 +83,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public int CandidateScreeningId { get; set; }
         public string InterviewType { get; set; } = null!;
         public DateTime ScheduledDate { get; set; }
+        public string ReasonToEdit { get; set; } = null!;
         public string InterviewRound { get; set; }
         public int PrimaryInterviewer { get; set; }
         public int? SecondaryInterviewer { get; set; }

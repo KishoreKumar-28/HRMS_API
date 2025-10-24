@@ -1,4 +1,5 @@
-﻿using HRMS_Domain.Models.DTOs.TalentAcquisition;
+﻿using HRMS_Domain.Models.DTOs.Masters;
+using HRMS_Domain.Models.DTOs.TalentAcquisition;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Pagination;
 using System;
@@ -43,5 +44,9 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
       User? userToCreate = null,
       CancellationToken ct = default);
         Task<bool> IsApprovedByHrManagerAsync(int candidateId, CancellationToken ct = default);
+        Task<int?> GetNoOfPositionsAsync(int mrfId, CancellationToken ct = default);
+        Task<int> GetActiveCandidateCountByMrfIdAsync(int mrfId, CancellationToken ct = default);
+      
+
     }
 }

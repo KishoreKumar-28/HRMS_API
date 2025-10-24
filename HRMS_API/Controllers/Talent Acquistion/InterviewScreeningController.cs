@@ -19,18 +19,33 @@ namespace HRMS_API.Controllers.TalentAcquisition
             _user = user;
         }
 
-        [HttpGet("list")]
-        public async Task<IActionResult> GetInterviewList(
-            CancellationToken ct,
-            int? interviewId = null,
-            int? candidateScreeningId = null,
-            bool? isActive = null,
-            int pageNo = 1,
-            int pageSize = 10)
+        [HttpGet("candidate-with-interviews")]
+        public async Task<IActionResult> GetCandidatesWithInterviews(
+     CancellationToken ct,
+     int? candidateScreeningId = null,
+     bool? isActive = null,
+     int? statusId = null,  // This is interview status
+     string? searchText = null,
+     int pageNo = 1,
+     int pageSize = 10)
         {
-            var result = await _service.GetInterviewListAsync(interviewId, candidateScreeningId, isActive, pageNo, pageSize, ct);
+            Guid companyId = _user.CompanyId();
+            short? branchId = (short?)_user.BranchId();
+
+            var result = await _service.GetCandidatesWithInterviewsAsync(
+                candidateScreeningId,
+                isActive,
+                statusId,
+                searchText,
+                pageNo,
+                pageSize,
+                companyId,
+                branchId,
+                ct);
+
             return Ok(result);
         }
+
 
         [HttpPost("create")]
         public async Task<IActionResult> CreateInterview([FromBody] InterviewCreateDto dto, CancellationToken ct)
@@ -54,14 +69,21 @@ namespace HRMS_API.Controllers.TalentAcquisition
 
 
         [HttpDelete("delete/{interviewId}")]
-        public async Task<IActionResult> DeleteInterview(int interviewId, CancellationToken ct)
+        public async Task<IActionResult> DeleteInterview(
+     int interviewId,
+     [FromHeader(Name = "Reason")] string? reasonToDelete, // bind header
+     CancellationToken ct)
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            var result = await _service.DeleteInterviewAsync(interviewId, loggedInUserId, ct);
-            return result ? Ok("Interview deleted successfully.") : NotFound("Interview not found.");
+            var result = await _service.DeleteInterviewAsync(interviewId, loggedInUserId, reasonToDelete, ct);
+
+            return result
+                ? Ok("Interview deleted successfully.")
+                : NotFound("Interview not found.");
         }
+
         [HttpGet("my-interviews")]
 
         public async Task<IActionResult> GetCandidateInterviews(

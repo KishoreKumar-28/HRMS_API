@@ -11,35 +11,55 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
         private readonly HRMSDbContext _dbContext;
         public InterviewRepository(HRMSDbContext dbContext) => _dbContext = dbContext;
 
-        public async Task<(IEnumerable<Interview>, int)> GetInterviewListAsync(
-            int? interviewId, int? candidateScreeningId, bool? isActive,
-            int pageNo, int pageSize, CancellationToken ct = default)
+        public async Task<(IEnumerable<CandidateScreening>, int)> GetCandidatesWithInterviewsAsync(
+     int? candidateScreeningId,
+     bool? isActive,
+     int? interviewStatusId, // renamed for clarity
+     string? searchText,
+     Guid companyId,
+     short? branchId,
+     int pageNo,
+     int pageSize,
+     CancellationToken ct = default)
         {
-            var query = _dbContext.Interviews
-                .Include(i => i.CandidateScreening)
-                .Include(i => i.PrimaryInterviewerNavigation)
-                .Include(i => i.SecondaryInterviewerNavigation)
+            var query = _dbContext.CandidateScreenings
+                .Include(c => c.Interviews)
                 .AsQueryable();
 
-            if (interviewId.HasValue)
-                query = query.Where(i => i.InterviewId == interviewId.Value);
+            // Filter by company & branch
+            query = query.Where(c => c.CompanyId == companyId && c.BranchId == branchId);
 
             if (candidateScreeningId.HasValue)
-                query = query.Where(i => i.CandidateScreeningId == candidateScreeningId.Value);
+                query = query.Where(c => c.CandidateId == candidateScreeningId.Value);
 
             if (isActive.HasValue)
-                query = query.Where(i => i.IsActive == isActive.Value);
+                query = query.Where(c => c.IsActive == isActive.Value);
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                searchText = searchText.ToLower();
+                query = query.Where(c => c.CandidateName.ToLower().Contains(searchText) ||
+                                         c.EmailId.ToLower().Contains(searchText) ||
+                                         c.JobTitle.ToLower().Contains(searchText));
+            }
+
+            // Filter by interview status if provided
+            if (interviewStatusId.HasValue)
+            {
+                query = query.Where(c => c.Interviews.Any(i => i.StatusId == interviewStatusId.Value));
+            }
 
             var totalCount = await query.CountAsync(ct);
 
             var items = await query
-                .OrderByDescending(i => i.CreatedAt)
+                .OrderByDescending(c => c.CreatedAt)
                 .Skip((pageNo - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync(ct);
 
             return (items, totalCount);
         }
+
 
         public async Task<Interview?> GetByIdAsync(int interviewId, CancellationToken ct = default)
         {
