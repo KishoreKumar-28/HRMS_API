@@ -89,16 +89,21 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
             _dbContext.Interviews.Update(entity);
             await _dbContext.SaveChangesAsync(ct);
         }
-      
+
         public async Task<List<Interview>> GetInterviewsByInterviewerAsync(
-     int loggedInUserId, int? candidateId = null, bool? isActive = true, CancellationToken ct = default)
+     int loggedInUserId,
+     int? candidateId = null,
+     int? interviewId = null,
+     bool? isActive = true,
+     string? searchText = null,
+     CancellationToken ct = default)
         {
             var query = _dbContext.Interviews
                 .Include(i => i.Status)
                 .Include(i => i.CandidateScreening)
                     .ThenInclude(cs => cs.Status)
                 .Where(i => i.PrimaryInterviewer == loggedInUserId
-                         || i.SecondaryInterviewer == loggedInUserId); 
+                         || i.SecondaryInterviewer == loggedInUserId);
 
             if (isActive.HasValue)
                 query = query.Where(i => i.IsActive == isActive.Value);
@@ -106,12 +111,22 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
             if (candidateId.HasValue)
                 query = query.Where(i => i.CandidateScreeningId == candidateId.Value);
 
-            // Order by scheduled date descending
+            if (interviewId.HasValue)
+                query = query.Where(i => i.InterviewId == interviewId.Value);
+
+            if (!string.IsNullOrEmpty(searchText))
+            {
+                searchText = searchText.ToLower();
+                query = query.Where(i =>
+                    i.CandidateScreening.CandidateName.ToLower().Contains(searchText) ||
+                    i.CandidateScreening.EmailId.ToLower().Contains(searchText) ||
+                    i.CandidateScreening.ContactNumber.ToLower().Contains(searchText));
+            }
+
             return await query
                 .OrderByDescending(i => i.ScheduledDate)
                 .ToListAsync(ct);
         }
-
 
 
         public async Task<bool> UpdateFeedbackAndStatusAsync(

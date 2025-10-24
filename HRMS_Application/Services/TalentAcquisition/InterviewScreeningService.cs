@@ -321,11 +321,18 @@ namespace HRMS_Application.Services.TalentAcquisition
         }
 
 
-        public async Task<List<CandidateWithInterviewsDto>> GetCandidateInterviewsWithFeedbackAsync(
-         int loggedInUserId, int? candidateId = null, bool? isActive = true, CancellationToken ct = default)
+        public async Task<PagedResult<CandidateWithInterviewsDto>> GetCandidateInterviewsWithFeedbackAsync(
+     int loggedInUserId,
+     int? candidateId = null,
+     int? interviewId = null,
+     bool? isActive = true,
+     string? searchText = null,
+     int pageNo = 1,
+     int pageSize = 10,
+     CancellationToken ct = default)
         {
             var interviews = await _repo.GetInterviewsByInterviewerAsync(
-                loggedInUserId, candidateId, isActive, ct);
+                loggedInUserId, candidateId, interviewId, isActive, searchText, ct);
 
             var grouped = interviews
                 .GroupBy(i => i.CandidateScreeningId)
@@ -375,11 +382,22 @@ namespace HRMS_Application.Services.TalentAcquisition
                             UpdatedAt = i.UpdatedAt
                         }).ToList()
                     };
-                })
+                });
+
+            var totalCount = grouped.Count();
+            var items = grouped
+                .Skip((pageNo - 1) * pageSize)
+                .Take(pageSize)
                 .ToList();
 
-            return grouped;
+            return new PagedResult<CandidateWithInterviewsDto>
+            {
+                Items = items,
+                TotalCount = totalCount
+            };
         }
+
+
 
         public async Task<bool> UpdateInterviewFeedbackAsync(
      UpdateInterviewFeedbackDto dto,

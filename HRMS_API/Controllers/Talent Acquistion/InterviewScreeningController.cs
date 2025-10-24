@@ -85,18 +85,32 @@ namespace HRMS_API.Controllers.TalentAcquisition
         }
 
         [HttpGet("my-interviews")]
-
         public async Task<IActionResult> GetCandidateInterviews(
-    int? candidateId = null, bool? isActive = true, CancellationToken ct = default)
+    int? candidateId = null,
+    int? interviewId = null,
+    bool? isActive = true,
+    string? searchText = null,
+    int pageNo = 1,
+    int pageSize = 10,
+    CancellationToken ct = default)
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
             var result = await _service.GetCandidateInterviewsWithFeedbackAsync(
-                loggedInUserId, candidateId, isActive, ct);
+                loggedInUserId,
+                candidateId,
+                interviewId,
+                isActive,
+                searchText,
+                pageNo,
+                pageSize,
+                ct);
 
             return Ok(result);
         }
+
+
         [HttpPut("{interviewId}/feedback")]
         public async Task<IActionResult> UpdateFeedback(
       int interviewId,

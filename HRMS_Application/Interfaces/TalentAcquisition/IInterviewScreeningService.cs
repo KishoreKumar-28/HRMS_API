@@ -31,8 +31,15 @@ namespace HRMS_Application.Interfaces.TalentAcquisition
      int loggedInUserId,
      string? reasonToDelete, // pass reason from header
      CancellationToken ct = default);
-        Task<List<CandidateWithInterviewsDto>> GetCandidateInterviewsWithFeedbackAsync(
-    int loggedInUserId, int? candidateId = null, bool? isActive = true, CancellationToken ct = default);
+        Task<PagedResult<CandidateWithInterviewsDto>> GetCandidateInterviewsWithFeedbackAsync(
+     int loggedInUserId,
+     int? candidateId = null,
+     int? interviewId = null,
+     bool? isActive = true,
+     string? searchText = null,
+     int pageNo = 1,
+     int pageSize = 10,
+     CancellationToken ct = default);
         Task<bool> UpdateInterviewFeedbackAsync(
       UpdateInterviewFeedbackDto dto,
       int loggedInUserId,
