@@ -129,13 +129,11 @@ namespace HRMS_Application.Services.WFHManagement
 
         public async Task<PagedResult<WfhTransactionDto>> GetWfhHistory(WfhHistoryQuery query)
         {
-            // Directly delegate to the transaction service
             return await _wfhTransactionService.GetWFHTransactionsAsync(query);
         }
 
         public async Task<WfhTransactionDto> GetWfhTransactionByIdAsync(long id)
         {
-            // Directly delegate to the transaction service
             return await _wfhTransactionService.GetWFHTransactionByIdAsync(id);
         }
 
