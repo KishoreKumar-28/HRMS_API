@@ -156,6 +156,7 @@ namespace HRMS_Infrastructure.Repository.MRF
                 .Include(m => m.CreatedByNavigation)
                 .Include(m => m.EditedByNavigation)
                 .Include(m => m.MrfstatusHistories)
+                .Include(m => m.CandidateScreenings)
                     .ThenInclude(h => h.Status)
                 .Include(m => m.MrfstatusHistories)
                     .ThenInclude(h => h.ApprovedByNavigation)

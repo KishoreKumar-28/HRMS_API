@@ -40,5 +40,14 @@ namespace HRMS_Application.Services.FileUploadService
             return await _repository.GetAllContainers();
         }
 
+        public async Task<string> UploadBase64FileAsync(string base64File, string fileName, string companyName, string branchName, string empCode, string folderName)
+        {
+            if (base64File == null || fileName == null || companyName == null || branchName == null || empCode == null || folderName == null)
+            {
+                throw new ArgumentNullException("One or more required parameters are null.");
+            }
+            return await _repository.UploadBase64FileAsync(base64File, fileName, companyName, branchName, empCode, folderName);
+        }
+
     }
 }
