@@ -31,10 +31,6 @@ public partial class Role
 
     public virtual ICollection<PreviousEmployment> PreviousEmployments { get; set; } = new List<PreviousEmployment>();
 
-    public virtual ICollection<ReimbursementApproval> ReimbursementApprovals { get; set; } = new List<ReimbursementApproval>();
-
-    public virtual ICollection<Reimbursement> Reimbursements { get; set; } = new List<Reimbursement>();
-
     public virtual ICollection<RolePermission> RolePermissions { get; set; } = new List<RolePermission>();
 
     public virtual ICollection<User> Users { get; set; } = new List<User>();

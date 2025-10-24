@@ -13,7 +13,7 @@ public partial class Interview
 
     public DateTime ScheduledDate { get; set; }
 
-    public int InterviewRound { get; set; }
+    public string InterviewRound { get; set; } = null!;
 
     public int PrimaryInterviewer { get; set; }
 

@@ -40,4 +40,6 @@ public partial class AuditLog
     public virtual ICollection<PreofferCompanyDocument> PreofferCompanyDocuments { get; set; } = new List<PreofferCompanyDocument>();
 
     public virtual ICollection<PreofferEmployeeDocument> PreofferEmployeeDocuments { get; set; } = new List<PreofferEmployeeDocument>();
+
+    public virtual ICollection<Wfhtransaction> Wfhtransactions { get; set; } = new List<Wfhtransaction>();
 }
