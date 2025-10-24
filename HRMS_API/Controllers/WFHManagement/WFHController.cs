@@ -25,7 +25,6 @@ namespace HRMS_API.Controllers.WFHManagement
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _permissions;
 
-        // Write XML Comments for the constructor
         /// <summary>
         /// Initializes a new instance of the <see cref="WFHController"/> class.
         /// </summary>
@@ -288,11 +287,11 @@ namespace HRMS_API.Controllers.WFHManagement
         /// </summary>
         /// <remarks>The user's permissions are checked to determine whether they can view the requested
         /// WFH transaction. Permissions are evaluated at the self, team, or company level. If the user lacks the
-        /// required permissions, the request is denied with a <see cref="ForbidResult"/>.</remarks>
+        /// required permissions, the request is denied.</remarks>
         /// <param name="id">The unique identifier of the WFH transaction to retrieve.</param>
         /// <param name="ct">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
         /// <returns>An <see cref="IActionResult"/> containing the WFH transaction details if found and accessible to the user;
-        /// otherwise, a <see cref="NotFoundResult"/> if the transaction does not exist, or a <see cref="ForbidResult"/>
+        /// otherwise, a <see cref="NotFoundResult"/> if the transaction does not exist.
         /// if the user does not have the necessary permissions to view the transaction.</returns>
         [HttpGet("{id}")]
         [ProducesResponseType(typeof(WfhTransactionDto), StatusCodes.Status200OK)]
