@@ -9,17 +9,8 @@ namespace HRMS_Infrastructure.Interfaces.Notifications
 {
     public interface INotificationRepository
     {
-        Task<HRMS_Domain.Models.Entity.Notification> AddAsync(
-            HRMS_Domain.Models.Entity.Notification entity,
-            CancellationToken ct);
-
-        Task<List<HRMS_Domain.Models.Entity.Notification>> GetUserNotificationsAsync(
-            int userId,
-            Guid companyId,
-            short branchId,
-            bool? isRead,
-            CancellationToken ct);
-
-        Task MarkAsReadAsync(int notificationId, int userId, CancellationToken ct);
+        Task<Notification> CreateAsync(Notification entity, string reason, int createdBy, CancellationToken ct = default);
+        Task<List<Notification>> GetUserNotificationsAsync(int userId, Guid companyId, short branchId, bool? isRead, CancellationToken ct = default);
+        Task MarkAsReadAsync(int id, int userId, string reason, int editedBy, CancellationToken ct = default);
     }
 }

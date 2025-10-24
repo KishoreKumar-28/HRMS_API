@@ -872,7 +872,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 // Validate each KRA
                 var kra = await _repo.GetGoalKraByIdAsync(reviewDto.KraId, userId, ct);
                 if (kra == null)
-                    throw new KeyNotFoundException($"KRA with Id {reviewDto.KraId} not found for Goal {dto.GoalId}.");
+                    throw new KeyNotFoundException($"KRA with Id {reviewDto.KraId} not found for Goal {dto.QuarterlyReviewId}.");
 
                 bool reviewExists = await _repo.IsKraReviewExistsAsync(reviewDto.KraId, userId, ct);
                 if (reviewExists)
@@ -885,6 +885,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     EvaluationType = "Workforce",
                     RatingId = reviewDto.RatingId,
                     SummaryComment = reviewDto.SummaryComment,
+                    QuarterlyReviewId = dto.QuarterlyReviewId,
                     StatusId = pendingStatus.StatusId,
                     IsActive = true,
                     CreatedBy = userId,
@@ -938,7 +939,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             // Validate Goal
             var goal = await _repo.GetGoalByIdAsync(dto.GoalId, ct);
             if (goal == null)
-                throw new KeyNotFoundException($"Goal with Id {dto.GoalId} not found.");
+                throw new KeyNotFoundException($"Goal with Id {dto.QuarterlyReviewId} not found.");
 
             // Ensure all KRAs are reviewed and total weightage is 100
             var totalWeightage = await _repo.GetTotalKraWeightageAsync(dto.GoalId, ct);
@@ -952,7 +953,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
             var comment = new GoalKraoverallComment
             {
-                GoalId = dto.GoalId,
+                QuarterlyReviewId = dto.QuarterlyReviewId,
                 CommentText = dto.CommentText,
                 UserId = userId,
                 IsActive = true,
@@ -966,7 +967,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 TableConstants.GoalKraoverallComment,
                 comment.OverallCommentId.ToString(),
                 null,
-                new { comment.OverallCommentId, comment.GoalId, comment.UserId },
+                new { comment.OverallCommentId, comment.QuarterlyReviewId, comment.UserId },
                 "Employee submitted overall comment after completing all KRA reviews.",
                 userId,
                 ct
@@ -974,21 +975,28 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
         }
 
-        public async Task<GoalKraReviewSummaryDto?> GetGoalReviewSummaryAsync(int goalId, int userId, long? reviewId = null, CancellationToken ct = default)
+        public async Task<GoalKraReviewSummaryDto?> GetGoalReviewSummaryAsync(int quarterlyReviewId, int userId, long? reviewId = null, CancellationToken ct = default)
         {
-            var (goal, reviews, overallComments) = await _repo.GetGoalReviewSummaryAsync(goalId, userId, reviewId, ct);
+            var (review, reviews, overallComments) = await _repo.GetGoalReviewSummaryAsync(quarterlyReviewId, userId, reviewId, ct);
 
-            if (goal == null)
+            if (review == null)
                 return null;
 
             var statusText = "Pending with Me";
             if (reviews.Any())
             {
-                bool allReviewed = reviews.All(r => r.RatingId > 0 && r.SummaryComment != null);
-                bool anyPending = reviews.Any(r => r.RatingId == 0 || r.SummaryComment == null);
+                var statusList = reviews
+                    .Select(r => r.Status?.StatusAction?.ToLower() ?? string.Empty)
+                    .ToList();
 
-                if (allReviewed)
+                bool allCompleted = statusList.All(s => s.Contains("completed"));
+                bool allPendingWithManager = statusList.All(s => s.Contains("manager"));
+                bool anyPending = reviews.Any(r => r.RatingId == 0 || r.SummaryComment == null);
+                
+                if (allCompleted)
                     statusText = "Completed";
+                else if (allPendingWithManager)
+                    statusText = "Pending with Manager";
                 else if (anyPending)
                     statusText = "Pending with Me";
                 else
@@ -997,9 +1005,9 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
             var dto = new GoalKraReviewSummaryDto
             {
-                GoalId = goal.GoalId,
-                GoalTitle = goal.GoalTitle,
-                YearRange = goal.YearRange,
+                QuarterlyReviewId = review.ReviewId,
+                ReviewTitle = review.ReviewTitle,
+                YearRange = review.YearRange,                
                 StatusText = statusText,
                 Reviews = reviews.Select(r => new GoalKraReviewItemDto
                 {
@@ -1036,5 +1044,5 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
         #endregion
 
-    }
+    } 
 }

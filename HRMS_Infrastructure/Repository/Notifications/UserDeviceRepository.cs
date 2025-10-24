@@ -1,50 +1,114 @@
 ﻿using HRMS_Domain.Context;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.JWT;
+using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.Notifications;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace HRMS_Infrastructure.Repository.Notifications
 {
+    /// <summary>
+    /// Repository for user device registration and token management with audit logging.
+    /// </summary>
     public sealed class UserDeviceRepository : IUserDeviceRepository
     {
         private readonly HRMSDbContext _db;
-        public UserDeviceRepository(HRMSDbContext db) => _db = db;
+        private readonly IAuditRepository _auditRepo;
+        private readonly CurrentUserAccessor _me;
 
-        public async Task UpsertAsync(UserDevice entity, CancellationToken ct)
+        public UserDeviceRepository(HRMSDbContext db, IAuditRepository auditRepo, CurrentUserAccessor me)
         {
-            var existing = await _db.UserDevices.FirstOrDefaultAsync(x => x.FcmToken == entity.FcmToken, ct);
-            if (existing is null)
-                _db.UserDevices.Add(entity);
-            else
-            {
-                existing.UserId = entity.UserId;
-                existing.CompanyId = entity.CompanyId;
-                existing.BranchId = entity.BranchId;
-                existing.DeviceTypeId = entity.DeviceTypeId;
-                existing.IsActive = true;
-                existing.UpdatedAt = DateTime.UtcNow;
-            }
-            await _db.SaveChangesAsync(ct);
+            _db = db;
+            _auditRepo = auditRepo;
+            _me = me;
         }
 
-        public Task<List<string>> GetActiveTokensAsync(int userId, Guid companyId, short branchId, CancellationToken ct) =>
-            _db.UserDevices
+        #region Upsert (Register or Update)
+        public async Task UpsertAsync(UserDevice entity, CancellationToken ct = default)
+        {
+            using var tx = await _db.Database.BeginTransactionAsync(ct);
+
+            var existing = await _db.UserDevices
+                .FirstOrDefaultAsync(x =>
+                    x.UserId == entity.UserId &&
+                    x.CompanyId == entity.CompanyId &&
+                    x.BranchId == entity.BranchId &&
+                    x.DeviceTypeId == entity.DeviceTypeId, ct);
+
+            if (existing is null)
+            {
+                _db.UserDevices.Add(entity);
+                await _db.SaveChangesAsync(ct);
+
+                await _auditRepo.AddAsync(
+                    "UserDevice",
+                    entity.UserDeviceId.ToString(),
+                    null,
+                    entity,
+                    "Device registered for FCM",
+                    _me.UserIdInt(),
+                    ct);
+            }
+            else
+            {
+                var old = new { existing.FcmToken, existing.UpdatedAt, existing.IsActive };
+                existing.FcmToken = entity.FcmToken;
+                existing.IsActive = true;
+                existing.UpdatedAt = DateTime.UtcNow;
+
+                await _db.SaveChangesAsync(ct);
+
+                await _auditRepo.AddAsync(
+                    "UserDevice",
+                    existing.UserDeviceId.ToString(),
+                    old,
+                    existing,
+                    "Device token updated for FCM",
+                    _me.UserIdInt(),
+                    ct);
+            }
+
+            await tx.CommitAsync(ct);
+        }
+        #endregion
+
+        #region Get Active Tokens
+        public async Task<List<string>> GetActiveTokensAsync(int userId, Guid companyId, short branchId, CancellationToken ct = default)
+        {
+            return await _db.UserDevices
+                .AsNoTracking()
                 .Where(x => x.UserId == userId && x.CompanyId == companyId && x.BranchId == branchId && x.IsActive)
                 .Select(x => x.FcmToken)
                 .ToListAsync(ct);
-
-        public async Task DeactivateTokenAsync(string token, CancellationToken ct)
-        {
-            var d = await _db.UserDevices.FirstOrDefaultAsync(x => x.FcmToken == token, ct);
-            if (d is null) return;
-            d.IsActive = false;
-            d.UpdatedAt = DateTime.UtcNow;
-            await _db.SaveChangesAsync(ct);
         }
+        #endregion
+
+        #region Deactivate Invalid Token
+        public async Task DeactivateTokenAsync(string token, CancellationToken ct = default)
+        {
+            using var tx = await _db.Database.BeginTransactionAsync(ct);
+
+            var device = await _db.UserDevices.FirstOrDefaultAsync(x => x.FcmToken == token, ct);
+            if (device is null)
+                return;
+
+            var old = new { device.IsActive };
+            device.IsActive = false;
+            device.UpdatedAt = DateTime.UtcNow;
+
+            await _db.SaveChangesAsync(ct);
+
+            await _auditRepo.AddAsync(
+                "UserDevice",
+                device.UserDeviceId.ToString(),
+                old,
+                device,
+                "Invalid FCM token deactivated",
+                _me.UserIdInt(),
+                ct);
+
+            await tx.CommitAsync(ct);
+        }
+        #endregion
     }
 }

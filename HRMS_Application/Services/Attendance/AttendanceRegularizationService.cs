@@ -283,7 +283,7 @@ namespace HRMS_Application.Services.Attendance
             {
                 "status" => req.SortDir == "desc" ? qry.OrderByDescending(r => r.Status.StatusCode) : qry.OrderBy(r => r.Status.StatusCode),
                 "date" => req.SortDir == "desc" ? qry.OrderByDescending(r => r.Attendance.AttendanceDate) : qry.OrderBy(r => r.Attendance.AttendanceDate),
-                _ => qry.OrderBy(r => r.Attendance.AttendanceDate)
+                _ => qry.OrderByDescending(r => r.Attendance.CreatedAt)
             };
 
             var items = await qry.Skip((req.Page - 1) * req.PageSize).Take(req.PageSize)

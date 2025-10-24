@@ -108,32 +108,28 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
             await _dbContext.SaveChangesAsync(ct);
         }
         public async Task<(IEnumerable<Hrallocation>, int)> GetAllocationsForUserAsync(
-     int loggedUserId,
-     int? allocationId,
-     int pageNo,
-     int pageSize,
-     string? searchText = null,
-     CancellationToken ct = default)
+      int loggedUserId,
+      int? allocationId,
+      int pageNo,
+      int pageSize,
+      string? searchText = null,
+      CancellationToken ct = default)
         {
             var query = _dbContext.Hrallocations
                 .Include(a => a.Mrf)
                     .ThenInclude(m => m.RequestedByNavigation)
                 .Include(a => a.Mrf.CreatedByNavigation)
                 .Include(a => a.Mrf.EditedByNavigation)
+                .Include(a => a.Mrf.CandidateScreenings) // 🔹 Include candidates to count
                 .Where(a => a.AllocatedTo == loggedUserId && a.IsActive)
                 .AsQueryable();
 
-            // 🔹 Filter by allocationId if provided
             if (allocationId.HasValue && allocationId > 0)
-            {
                 query = query.Where(a => a.AllocationId == allocationId.Value);
-            }
 
-            // 🔹 Search filter
             if (!string.IsNullOrWhiteSpace(searchText))
             {
                 searchText = searchText.ToLower();
-
                 query = query.Where(a =>
                     a.Mrf.PositionName.ToLower().Contains(searchText) ||
                     a.Mrf.Justification.ToLower().Contains(searchText) ||

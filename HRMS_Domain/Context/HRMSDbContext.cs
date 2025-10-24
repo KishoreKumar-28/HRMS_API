@@ -2,6 +2,8 @@
 using System.Collections.Generic;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
 
 namespace HRMS_Domain.Context;
 
@@ -223,6 +225,7 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<UserDevice> UserDevices { get; set; }
 
     public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
 
     public virtual DbSet<Wfhtransaction> Wfhtransactions { get; set; }
 
@@ -230,6 +233,7 @@ public partial class HRMSDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -3688,6 +3692,7 @@ public partial class HRMSDbContext : DbContext
         });
         modelBuilder.HasSequence("Reason_ReasonId_seq");
         modelBuilder.HasSequence("reimbursement_approval_id_seq");
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         OnModelCreatingPartial(modelBuilder);
     }
