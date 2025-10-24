@@ -1,0 +1,38 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace HRMS_Domain.Models.DTOs.QuarterlyGoalsReview
+{
+    public class ManagerGoalKraReviewGetDto
+    {
+        public int EmployeeId { get; set; }
+        public string EmployeeName { get; set; } = string.Empty;
+        public string? Department { get; set; }
+        public string? Designation { get; set; }
+        public Guid? CompanyId { get; set; }
+        public string? CompanyName { get; set; }
+
+        public int QuarterlyReviewId { get; set; }
+        public string? ReviewTitle { get; set; }
+        public string? YearRange { get; set; }
+
+        public string? ApproveStatus { get; set; }
+        public List<GoalKraReviewGetDto> Reviews { get; set; } = new();
+        public List<GoalKraOverallCommentGetDto> OverallComments { get; set; } = new();
+    }
+    public class GoalKraReviewGetDto
+    {
+        public long ReviewId { get; set; }
+        public long KraId { get; set; }
+        public string KraTitle { get; set; } = string.Empty;
+        public decimal WeightagePercent { get; set; }
+        public string? KpiDescription { get; set; }
+        public string? RatingName { get; set; }
+        public string? SummaryComment { get; set; }
+        public string? StatusName { get; set; }
+        public List<GoalKraReviewCommentGetDto> Comments { get; set; } = new();
+    }
+}

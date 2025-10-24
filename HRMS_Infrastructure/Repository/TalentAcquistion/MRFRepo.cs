@@ -160,6 +160,8 @@ namespace HRMS_Infrastructure.Repository.MRF
                 .Include(m => m.MrfstatusHistories)
                     .ThenInclude(h => h.ApprovedByNavigation)
                         .ThenInclude(u => u.Role)
+                .Include(m => m.CandidateScreenings)
+                    .ThenInclude(h => h.Status)
                 .Include(m => m.Hrallocations)
                     .ThenInclude(a => a.AllocatedToNavigation)
                 .Include(m => m.Hrallocations)
@@ -172,27 +174,14 @@ namespace HRMS_Infrastructure.Repository.MRF
                     m.MrfstatusHistories.Any(h =>
                         h.Status.StatusAction == "Approved" &&
                         h.ApprovedByNavigation.Role.RoleName == "CEO" &&
-                        h.IsActive));
+                        h.IsActive)
+                );
 
             if (branchId.HasValue)
                 query = query.Where(m => m.BranchId == branchId.Value);
 
             if (mrfId.HasValue)
                 query = query.Where(m => m.Mrfid == mrfId.Value);
-
-            if (statusId.HasValue)
-            {
-                query = query.Where(m =>
-                    m.MrfstatusHistories
-                        .Where(h =>
-                            h.ApprovedByNavigation != null &&
-                            h.ApprovedByNavigation.Role != null &&
-                            h.ApprovedByNavigation.Role.RoleName == "HR Manager" &&
-                            h.IsActive)
-                        .OrderByDescending(h => h.CreatedAt)
-                        .Select(h => h.StatusId)
-                        .FirstOrDefault() == statusId.Value);
-            }
 
             // 🔍 Search by position, MRF number, or justification
             if (!string.IsNullOrWhiteSpace(searchText))

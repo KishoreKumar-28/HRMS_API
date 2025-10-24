@@ -1,12 +1,6 @@
 ﻿using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Domain.Models.DTOs.Masters;
 using HRMS_Infrastructure.Interfaces.UserManagement;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using static HRMS_Application.Services.UserManagement.ProfileCompletionService;
-
 namespace HRMS_Application.Services.UserManagement
 {
 
@@ -24,7 +18,7 @@ namespace HRMS_Application.Services.UserManagement
             var status = new Dictionary<string, bool>();
 
             status["PersonalInfo"] = await _repo.GetPersonalInfoAsync(userId, ct) != null;
-            //status["MaritalInfo"] = await _repo.GetMaritalInfoAsync(userId, ct) is { MaritalStatus: not null and not "" };
+            status["MaritalInfo"] = await _repo.GetMaritalInfoAsync(userId, ct) is { MaritalStatusId: > 0 };
             status["MedicalInfo"] = await _repo.GetMedicalInfoAsync(userId, ct) is { BloodGroup: not null and not "" };
             status["LanguageInfo"] = await _repo.GetLanguageInfoAsync(userId, ct) != null;
             status["CoreSkills"] = await _repo.GetCoreskillsInfoAsync(userId, ct) != null;

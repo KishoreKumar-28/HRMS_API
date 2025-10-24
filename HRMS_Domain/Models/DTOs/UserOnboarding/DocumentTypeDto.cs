@@ -29,17 +29,13 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
     {
         public string DocumentTypeName { get; set; } = string.Empty;
         public int DocumentTypeMasterId { get; set; }
-        public int CreatedBy { get; set; }
-        public long? ReasonId { get; set; }
+     
     }
     public class DocumentTypeUpdateDto
     {
         public int DocumentTypeId { get; set; }
         public int DocumentTypeMasterId { get; set; }
         public string DocumentTypeName { get; set; } = string.Empty;
-        public int EditedBy { get; set; }
-        public long? ReasonId { get; set; }
-        public bool? IsActive { get; set; }
         public string? ReasonToEdit { get; set; }
     }
 }

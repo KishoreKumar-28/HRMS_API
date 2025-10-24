@@ -112,9 +112,7 @@ namespace HRMS_Application.Services.Masters
         {
             ValidateDocumentTypeMasterDto(dto);
 
-            dto.CreatedBy = _currentUser.UserIdInt();
-            if (dto.CreatedBy <= 0)
-                throw new ArgumentException("CreatedBy is required.");
+           
             var normalizedName = dto.DocumentTypeMasterName?.Trim();
             if (string.IsNullOrWhiteSpace(normalizedName))
                 throw new ArgumentException("DocumentTypeMasterName cannot be empty.");
@@ -128,7 +126,7 @@ namespace HRMS_Application.Services.Masters
             var entity = new DocumentTypeMaster
             {
                 DocumentTypeMasterName = normalizedName,
-                CreatedBy = dto.CreatedBy,
+                CreatedBy = _currentUser.UserIdInt(),
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true
             };
@@ -143,7 +141,7 @@ namespace HRMS_Application.Services.Masters
                 null,
                 JsonSerializer.Serialize(ToAuditObject(entity)),
                 "Created new Document Type Master",
-                dto.CreatedBy,
+                _currentUser.UserIdInt(),
                 ct);
 
             entity.ReasonId = auditId;
@@ -160,9 +158,7 @@ namespace HRMS_Application.Services.Masters
             if (dto.DocumentTypeMasterId <= 0)
                 throw new ArgumentException("DocumentTypeMasterId is required.", nameof(dto.DocumentTypeMasterId));
 
-            dto.EditedBy = _currentUser.UserIdInt();
-            if (dto.EditedBy <= 0)
-                throw new ArgumentException("EditedBy is required.", nameof(dto.EditedBy));
+          
 
             var entity = await _documentTypeMasterRepo.GetDocumentTypeMasterByIdAsync(dto.DocumentTypeMasterId, ct)
                          ?? throw new KeyNotFoundException($"DocumentTypeMaster ID {dto.DocumentTypeMasterId} not found.");
@@ -178,12 +174,10 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException($"Another active Document Type Master with name '{normalizedName}' already exists.");
 
             entity.DocumentTypeMasterName = normalizedName;
-            entity.EditedBy = dto.EditedBy;
+            entity.EditedBy = _currentUser.UserIdInt();
             entity.EditedAt = DateTime.UtcNow;
-         
-            if (dto.IsActive.HasValue)
-                entity.IsActive = dto.IsActive.Value;
-
+            entity.IsActive = true;
+            
             await _documentTypeMasterRepo.UpdateDocumentTypeMasterAsync(entity, ct);
 
             var auditId = await _auditRepository.AddAsync(
@@ -192,7 +186,7 @@ namespace HRMS_Application.Services.Masters
                 JsonSerializer.Serialize(oldSnapshot),
                 JsonSerializer.Serialize(ToAuditObject(entity)),
                 dto.ReasonToEdit??"Updated Document Type Master",
-                dto.EditedBy,
+                _currentUser.UserIdInt(),
                 ct);
 
             entity.ReasonId = auditId;
@@ -245,9 +239,59 @@ namespace HRMS_Application.Services.Masters
             return new DocumentTypeMasterCreateDto
             {
                 DocumentTypeMasterName = entity.DocumentTypeMasterName,
-                CreatedBy = entity.CreatedBy ?? 0,
-                ReasonId = entity.ReasonId
+               
             };
         }
+
+
+        public async Task<IEnumerable<DocumentTypeMasterLoadDto>> GetDocumentTypeMasterListAsync(
+    string? searchText,
+    bool? isActive,
+    string? sortOrder = "asc",
+    CancellationToken ct = default)
+        {
+            // 1️⃣ Base query with filters
+            var query = _documentTypeMasterRepo.GetDocumentTypeMastersQueryable(searchText, isActive, sortOrder, ct);
+
+            // 2️⃣ Retrieve all items
+            var items = await query.ToListAsync(ct);
+
+            // 3️⃣ Collect ReasonIds for audit logs
+            var reasonIds = items
+                .Where(p => p.ReasonId.HasValue)
+                .Select(p => p.ReasonId!.Value)
+                .Distinct()
+                .ToList();
+
+            // 4️⃣ Load audit logs if any
+            var reasons = reasonIds.Any()
+                ? await _auditRepository.GetAuditLogs(reasonIds, ct)
+                : new List<AuditLog>();
+
+            var reasonDict = reasons
+                .DistinctBy(r => r.AuditId)
+                .ToDictionary(r => r.AuditId, r => r.AuditInfo);
+
+            // 5️⃣ Project results into DTOs
+            var result = items.Select(p => new DocumentTypeMasterLoadDto
+            {
+                DocumentTypeMasterId = p.DocumentTypeMasterId,
+                DocumentTypeMasterName = p.DocumentTypeMasterName,
+                IsActive = p.IsActive,
+                CreatedAt = p.CreatedAt,
+                EditedAt = p.EditedAt,
+                CreatedBy = p.CreatedBy,
+                CreatedByName = p.CreatedByNavigation?.UserName ?? string.Empty,
+                EditedBy = p.EditedBy,
+                EditedByName = p.EditedByNavigation?.UserName ?? string.Empty,
+                ReasonId = p.ReasonId,
+                Reason = p.ReasonId.HasValue && reasonDict.TryGetValue(p.ReasonId.Value, out var reasonName)
+                    ? reasonName ?? string.Empty
+                    : string.Empty
+            });
+
+            return result;
+        }
+
     }
 }

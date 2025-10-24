@@ -83,6 +83,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public int CandidateScreeningId { get; set; }
         public string InterviewType { get; set; } = null!;
         public DateTime ScheduledDate { get; set; }
+        public string ReasonToEdit { get; set; } = null!;
         public string InterviewRound { get; set; }
         public int PrimaryInterviewer { get; set; }
         public int? SecondaryInterviewer { get; set; }
@@ -97,7 +98,17 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string Feedback { get; set; } = string.Empty;
         public int StatusId { get; set; }   
     }
-
+    public class InterviewModeDto
+    {
+        public int InterviewModeId { get; set; }
+        public string InterviewModeName { get; set; } = string.Empty;
+        public int CreatedBy { get; set; }
+        public int? EditedBy { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public DateTime? EditedAt { get; set; }
+        public bool IsActive { get; set; }
+        public int? ReasonId { get; set; }
+    }
 
     public class InterviewDeleteDto
     {

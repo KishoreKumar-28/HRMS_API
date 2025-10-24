@@ -231,13 +231,16 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<Wfhtransaction> Wfhtransactions { get; set; }
 
-    public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
+    public virtual DbSet<Wfhtransaction> Wfhtransactions { get; set; }
 
+
+
+    public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -261,7 +264,7 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_role_editedby");
         });
-
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder.Entity<ApproveCheckList>(entity =>
         {
             entity.HasKey(e => e.ApproveCheckListId).HasName("ApproveCheckList_pkey");
