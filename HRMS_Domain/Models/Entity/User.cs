@@ -137,6 +137,8 @@ public partial class User
 
     public virtual ICollection<City> CityEditedByNavigations { get; set; } = new List<City>();
 
+    public virtual ICollection<CompOffMaster> CompOffMasters { get; set; } = new List<CompOffMaster>();
+
     public virtual Company Company { get; set; } = null!;
 
     public virtual ICollection<Company> CompanyCreatedByNavigations { get; set; } = new List<Company>();
@@ -294,6 +296,10 @@ public partial class User
     public virtual ICollection<Hrallocation> HrallocationCreatedByNavigations { get; set; } = new List<Hrallocation>();
 
     public virtual ICollection<Hrallocation> HrallocationEditedByNavigations { get; set; } = new List<Hrallocation>();
+
+    public virtual ICollection<IdCardType> IdCardTypeCreatedByNavigations { get; set; } = new List<IdCardType>();
+
+    public virtual ICollection<IdCardType> IdCardTypeUpdatedByNavigations { get; set; } = new List<IdCardType>();
 
     public virtual ICollection<IdentificationDetail> IdentificationDetailCreatedByNavigations { get; set; } = new List<IdentificationDetail>();
 
@@ -520,6 +526,10 @@ public partial class User
     public virtual ICollection<Team> TeamCreatedByNavigations { get; set; } = new List<Team>();
 
     public virtual ICollection<Team> TeamEditedByNavigations { get; set; } = new List<Team>();
+
+    public virtual ICollection<Wfhtransaction> WfhtransactionEmps { get; set; } = new List<Wfhtransaction>();
+
+    public virtual ICollection<Wfhtransaction> WfhtransactionStatusChangedByNavigations { get; set; } = new List<Wfhtransaction>();
 
     public virtual ICollection<WorkforceSignOffComment> WorkforceSignOffComments { get; set; } = new List<WorkforceSignOffComment>();
 }

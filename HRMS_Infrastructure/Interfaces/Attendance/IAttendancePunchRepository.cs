@@ -19,5 +19,9 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
         Task<DailyAttendance?> GetDailyAsync(int userId, DateOnly attendanceDate, CancellationToken ct = default);
         Task UpsertDailyAsync(DailyAttendance daily, CancellationToken ct = default);
         Task<AttendanceLocation?> GetLocationAsync(int locationId, CancellationToken ct = default);
+        Task<bool> IsHolidayAsync(int userId, DateOnly date, CancellationToken ct);
+        Task<bool> IsWeeklyOffAsync(int userId, DateOnly date, CancellationToken ct);
+        Task<decimal?> GetRequiredHoursFromPolicyAsync(int userId, CancellationToken ct);
+
     }
 }

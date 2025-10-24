@@ -298,6 +298,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<INotificationRepository, NotificationRepository>();
             services.AddScoped<IUserDeviceRepository, UserDeviceRepository>();
             services.AddScoped<INotificationService, NotificationService>();
+            services.AddScoped<ICompOffRepository, CompOffRepository>();
+            services.AddScoped<ICompOffService, CompOffService>();
 
             services.AddScoped<IDocumentTypeMasterServices, DocumentTypeMasterServices>();
             services.AddScoped<IDocumentTypeMaster, DocumentTypeMasterRepo>();

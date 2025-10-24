@@ -1,5 +1,6 @@
-﻿using HRMS_Domain.Models.DTOs.UserManagement;
+﻿using System;
 using System.Collections.Generic;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,7 +13,6 @@ public partial class HRMSDbContext : DbContext
     {
     }
 
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
@@ -48,6 +48,8 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<CertificationCourse> CertificationCourses { get; set; }
 
     public virtual DbSet<City> Cities { get; set; }
+
+    public virtual DbSet<CompOffMaster> CompOffMasters { get; set; }
 
     public virtual DbSet<Company> Companies { get; set; }
 
@@ -122,6 +124,8 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<Holiday> Holidays { get; set; }
 
     public virtual DbSet<Hrallocation> Hrallocations { get; set; }
+
+    public virtual DbSet<IdCardType> IdCardTypes { get; set; }
 
     public virtual DbSet<IdentificationDetail> IdentificationDetails { get; set; }
 
@@ -227,10 +231,15 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
 
+    public virtual DbSet<Wfhtransaction> Wfhtransactions { get; set; }
+
     public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
+
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -860,6 +869,47 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.State).WithMany(p => p.Cities)
                 .HasForeignKey(d => d.StateId)
                 .HasConstraintName("fk_city_state");
+        });
+
+        modelBuilder.Entity<CompOffMaster>(entity =>
+        {
+            entity.HasKey(e => e.CompOffId).HasName("CompOffMaster_pkey");
+
+            entity.ToTable("CompOffMaster");
+
+            entity.HasIndex(e => e.IsActive, "idx_compoff_isactive");
+
+            entity.HasIndex(e => e.StatusId, "idx_compoff_statusid");
+
+            entity.HasIndex(e => e.UserId, "idx_compoff_userid");
+
+            entity.HasIndex(e => e.WorkDate, "idx_compoff_workdate");
+
+            entity.Property(e => e.ApprovedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.RequiredHours).HasPrecision(5, 2);
+            entity.Property(e => e.WorkedHours).HasPrecision(5, 2);
+
+            entity.HasOne(d => d.Branch).WithMany(p => p.CompOffMasters)
+                .HasForeignKey(d => d.BranchId)
+                .HasConstraintName("fk_compoff_branch");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.CompOffMasters)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("fk_compoff_company");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.CompOffMasters)
+                .HasForeignKey(d => d.StatusId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_compoff_status");
+
+            entity.HasOne(d => d.User).WithMany(p => p.CompOffMasters)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("fk_compoff_user");
         });
 
         modelBuilder.Entity<Company>(entity =>
@@ -1958,6 +2008,30 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_mrf");
         });
 
+        modelBuilder.Entity<IdCardType>(entity =>
+        {
+            entity.HasKey(e => e.IdCardId).HasName("IdCardType_pkey");
+
+            entity.ToTable("IdCardType");
+
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.IdCardTypeName).HasMaxLength(100);
+            entity.Property(e => e.UpdatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.IdCardTypeCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_idcardtype_createdby");
+
+            entity.HasOne(d => d.UpdatedByNavigation).WithMany(p => p.IdCardTypeUpdatedByNavigations)
+                .HasForeignKey(d => d.UpdatedBy)
+                .HasConstraintName("fk_idcardtype_updatedby");
+        });
+
         modelBuilder.Entity<IdentificationDetail>(entity =>
         {
             entity.HasKey(e => e.IdentificationId).HasName("IdentificationDetails_pkey");
@@ -2004,14 +2078,23 @@ public partial class HRMSDbContext : DbContext
             entity.ToTable("Interview");
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.InterviewRound).HasColumnType("character varying");
             entity.Property(e => e.InterviewType).HasMaxLength(100);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.IsMailToCandidate).HasDefaultValue(false);
             entity.Property(e => e.MeetingLink).HasMaxLength(500);
 
+            entity.HasOne(d => d.Branch).WithMany(p => p.Interviews)
+                .HasForeignKey(d => d.BranchId)
+                .HasConstraintName("fk_interview_branch");
+
             entity.HasOne(d => d.CandidateScreening).WithMany(p => p.Interviews)
                 .HasForeignKey(d => d.CandidateScreeningId)
                 .HasConstraintName("fk_candidatescreening");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.Interviews)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("fk_interview_company");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.InterviewCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
@@ -2168,7 +2251,7 @@ public partial class HRMSDbContext : DbContext
             entity.HasMany(d => d.MaritalStatuses).WithMany(p => p.LeavePolicies)
                 .UsingEntity<Dictionary<string, object>>(
                     "LeavePolicyMaritalStatus",
-                    r => r.HasOne<MaritalDatum>().WithMany()
+                    r => r.HasOne<MaritalStatusMaster>().WithMany()
                         .HasForeignKey("MaritalStatusId")
                         .HasConstraintName("fk_lpms_maritalstatus"),
                     l => l.HasOne<LeavePolicy>().WithMany()
@@ -3662,7 +3745,44 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.UserName).HasColumnType("character varying");
         });
 
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
+        modelBuilder.Entity<Wfhtransaction>(entity =>
+        {
+            entity.HasKey(e => e.WfhtransactionId).HasName("WFHTransactions_pkey");
+
+            entity.ToTable("WFHTransactions");
+
+            entity.Property(e => e.WfhtransactionId)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("WFHTransactionId");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.EmergencyContact)
+                .HasMaxLength(50)
+                .HasDefaultValueSql("NULL::character varying");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.IsMedical).HasDefaultValue(false);
+            entity.Property(e => e.NumberOfDays).HasPrecision(4, 1);
+            entity.Property(e => e.Remarks).HasMaxLength(500);
+            entity.Property(e => e.Wfhreason)
+                .HasMaxLength(200)
+                .HasColumnName("WFHReason");
+            entity.Property(e => e.WfhreasonDocument)
+                .HasMaxLength(500)
+                .HasColumnName("WFHReasonDocument");
+
+            entity.HasOne(d => d.Audit).WithMany(p => p.Wfhtransactions)
+                .HasForeignKey(d => d.AuditId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_leavetransactions_audit");
+
+            entity.HasOne(d => d.Emp).WithMany(p => p.WfhtransactionEmps)
+                .HasForeignKey(d => d.EmpId)
+                .HasConstraintName("fk_wfhtransactions_user");
+
+            entity.HasOne(d => d.StatusChangedByNavigation).WithMany(p => p.WfhtransactionStatusChangedByNavigations)
+                .HasForeignKey(d => d.StatusChangedBy)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_wfhtransactions_statuschangedby");
+        });
 
         modelBuilder.Entity<WorkforceSignOffComment>(entity =>
         {
@@ -3690,8 +3810,6 @@ public partial class HRMSDbContext : DbContext
         });
         modelBuilder.HasSequence("Reason_ReasonId_seq");
         modelBuilder.HasSequence("reimbursement_approval_id_seq");
-
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         OnModelCreatingPartial(modelBuilder);
     }

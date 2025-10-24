@@ -19,15 +19,18 @@ namespace HRMS_Application.Services.Attendance
         private readonly IAttendancePunchRepository _repo;
         private readonly IAttendanceLocationRepository _locationRepository;
         private readonly AttendanceRulesOptions _rules;
+        private readonly ICompOffService _compOffService;
 
         public AttendancePunchService(
             IAttendancePunchRepository repo,
             IOptions<AttendanceRulesOptions> rules,
-            IAttendanceLocationRepository locationRepository)
+            IAttendanceLocationRepository locationRepository,
+            ICompOffService compOffService)
         {
             _repo = repo;
             _rules = rules.Value;
             _locationRepository = locationRepository;
+            _compOffService = compOffService;
         }
 
         public Task<PunchResultDto> CheckInAsync(int uid, PunchRequestDto dto, CancellationToken ct)
@@ -109,6 +112,35 @@ namespace HRMS_Application.Services.Attendance
             entity = await _repo.InsertPunchAsync(entity, ct);
 
             var summary = await RecomputeDailyAsync(uid, today, ct);
+            // ✅ Check for Comp-Off eligibility after successful checkout
+            if (punchTypeCode == AttendanceConstants.PTCheckOut)
+            {
+                var daily = await _repo.GetDailyAsync(uid, today, ct);
+
+                // Check if user worked on a holiday or weekly off
+                var isHoliday = await _repo.IsHolidayAsync(uid, today, ct);
+                var isWeeklyOff = await _repo.IsWeeklyOffAsync(uid, today, ct);
+
+                if ((isHoliday || isWeeklyOff) && daily?.WorkingHours is not null)
+                {
+                    // 🔍 Fetch required working hours from employee attendance policy
+                    var policyHours = await _repo.GetRequiredHoursFromPolicyAsync(uid, ct);
+                    var minRequiredHours = policyHours ?? (_rules.DefaultRequiredHours > 0 ? _rules.DefaultRequiredHours : 4m);
+
+                    AppLogger.Info($"[CompOff] Policy required hours for User={uid}: {minRequiredHours}");
+
+                    if (daily.WorkingHours.Value >= minRequiredHours)
+                    {
+                        await _compOffService.CreateAsync(uid, today, daily.WorkingHours.Value, minRequiredHours, ct);
+                        AppLogger.Info($"[CompOff] Auto-created pending Comp-Off for User={uid} | Date={today} | Worked={daily.WorkingHours} hrs");
+                    }
+                    else
+                    {
+                        AppLogger.Info($"[CompOff] Not eligible (worked {daily.WorkingHours} hrs < {minRequiredHours}) | User={uid} | Date={today}");
+                    }
+                }
+            }
+
 
             AppLogger.Info($"PunchAndProcessAsync completed | User={uid} PunchId={entity.PunchId}");
 
