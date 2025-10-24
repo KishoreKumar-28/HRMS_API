@@ -59,7 +59,7 @@ namespace HRMS_Application.Services.UserManagement
             var entity = new MaritalDatum
             {
                 UserId = dto.UserId,
-                MaritalStatus = dto.MaritalStatus,
+               // MaritalStatus = dto.MaritalStatus,
                 WeddingDate = dto.MaritalStatus?.Trim().Equals("Married", StringComparison.OrdinalIgnoreCase) == true
         ? dto.WeddingDate.HasValue? DateTime.SpecifyKind(dto.WeddingDate.Value, DateTimeKind.Utc):null
         : null,

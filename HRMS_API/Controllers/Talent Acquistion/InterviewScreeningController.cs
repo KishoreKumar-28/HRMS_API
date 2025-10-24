@@ -68,7 +68,7 @@ namespace HRMS_API.Controllers.TalentAcquisition
         }
 
 
-        [HttpDelete("delete/{interviewId}")]
+        [HttpDelete("delete")]
         public async Task<IActionResult> DeleteInterview(
      int interviewId,
      [FromHeader(Name = "Reason")] string? reasonToDelete, // bind header

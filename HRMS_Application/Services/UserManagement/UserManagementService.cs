@@ -4,6 +4,7 @@ using HRMS_Domain.Models.DTOs.Auth;
 using HRMS_Domain.Models.DTOs.CertificationCourse;
 using HRMS_Domain.Models.DTOs.EmployeeBank;
 using HRMS_Domain.Models.DTOs.EmployeeReference;
+using HRMS_Domain.Models.DTOs.IdentificationDetail;
 using HRMS_Domain.Models.DTOs.Masters;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
@@ -1102,7 +1103,8 @@ namespace HRMS_Application.Services.UserManagement
 
         public async Task<EmployeeProfileOthersDto> GetEmployeeProfileAsync(int userId, CancellationToken ct = default)
         {
-            var (references, bankInfos) = await _userManagement.GetEmployeeProfileByUserAsync(userId, ct);
+            var (references, bankInfos, identifications) =
+        await _userManagement.GetEmployeeProfileByUserAsync(userId, ct);
 
             var referenceDtos = references.Select(r => new EmployeeReferenceGetDto
             {
@@ -1143,12 +1145,36 @@ namespace HRMS_Application.Services.UserManagement
                 CreatedByUserName = b.CreatedByNavigation?.UserName ?? "N/A",
                 EditedByUserName = b.EditedByNavigation?.UserName ?? "N/A"
             }).ToList();
+            var identificationDtos = identifications.Select(i => new IdentificationDetailGetDto
+            {
+                IdentificationId = i.IdentificationId,
+                UserId = i.UserId,
+                PanNo = i.PanNo,
+                PanFileName = i.PanFileName,
+                PanFileUrl = i.PanFileUrl,
+                NameAsPerPanNo = i.NameAsPerPanNo,
+                AadharNo = i.AadharNo,
+                NameAsPerAadhar = i.NameAsPerAadhar,
+                AadharFileName = i.AadharFileName,
+                AadharFileUrl = i.AadharFileUrl,
+                Pfno = i.Pfno,
+                Esino = i.Esino,
+                ElectionCardNo = i.ElectionCardNo,
+                RationCardNo = i.RationCardNo,
+                NationalPopulationRegister = i.NationalPopulationRegister,
+                IsActive = i.IsActive,
+                CreatedAt = i.CreatedAt,
+                EditedAt = i.EditedAt,
+                
+            }).ToList();
 
             return new EmployeeProfileOthersDto
             {
                 References = referenceDtos,
-                BankInfos = bankInfoDtos
+                BankInfos = bankInfoDtos,
+                Identifications = identificationDtos  
             };
+
         }
         public async Task<EmployeeEducationDetailsDto> GetEmployeeEducationDetailsAsync(int userId, CancellationToken ct = default)
         {

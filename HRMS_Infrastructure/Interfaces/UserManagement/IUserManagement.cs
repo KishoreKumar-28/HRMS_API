@@ -49,7 +49,7 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
         Task<IEnumerable<Membership>> GetMembershipsAsync(int userId, CancellationToken ct);
         Task<IEnumerable<EmployeeAchievement>> GetAchievementsAsync(int userId, CancellationToken ct);
 
-        Task<(List<EmployeeReference> References, List<EmployeeBankInfo> BankInfos)> GetEmployeeProfileByUserAsync(int userId, CancellationToken ct = default);
+        Task<(List<EmployeeReference> References, List<EmployeeBankInfo> BankInfos, List<HRMS_Domain.Models.Entity.IdentificationDetail> Identifications)> GetEmployeeProfileByUserAsync(int userId, CancellationToken ct = default);
         Task<(IEnumerable<EmployeeQualification> Qualifications,
       IEnumerable<EmployeeOtherCourse> OtherCourses,
       IEnumerable<CertCourse> CertificationCourses)>
