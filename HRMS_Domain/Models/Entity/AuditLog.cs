@@ -41,5 +41,5 @@ public partial class AuditLog
 
     public virtual ICollection<PreofferEmployeeDocument> PreofferEmployeeDocuments { get; set; } = new List<PreofferEmployeeDocument>();
 
-    public virtual ICollection<Wfhtransaction> Wfhtransactions { get; set; } = new List<Wfhtransaction>();
+    public virtual ICollection<WfhtransactionDto> Wfhtransactions { get; set; } = new List<WfhtransactionDto>();
 }

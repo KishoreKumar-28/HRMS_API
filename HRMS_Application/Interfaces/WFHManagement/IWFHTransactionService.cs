@@ -8,69 +8,47 @@ namespace HRMS_Application.Interfaces.WFHManagement
     public interface IWFHTransactionService
     {
         /// <summary>
-        /// Applies for work-from-home for an employee.
+        /// Retrieves paged leave transactions based on the provided query.
         /// </summary>
-        /// <param name="applyWfhRequest">The request containing work-from-home application details.</param>
-        /// <param name="createdBy">The ID of the user who created the request.</param>
-        /// <returns>The result of the work-from-home validation.</returns>
-        Task<LeaveValidationResult> ApplyWfh(ApplyWfhRequest applyWfhRequest, int createdBy);
+        Task<PagedResult<WfhTransactionDto>> GetLeaveTransactionsAsync(WfhHistoryQuery leaveHistoryQuery);
 
         /// <summary>
-        /// Validates if an employee can apply for work-from-home.
+        /// Retrieves a leave transaction by its unique identifier.
         /// </summary>
-        /// <param name="empId">The ID of the employee.</param>
-        /// <param name="startDate">The start date of the work-from-home.</param>
-        /// <param name="endDate">The end date of the work-from-home.</param>
-        /// <param name="numberOfDays">The number of work-from-home days.</param>
-        /// <returns>The result of the work-from-home validation.</returns>
-        Task<LeaveValidationResult> CanApplyWfh(int empId, DateOnly startDate, DateOnly endDate, decimal numberOfDays);
+        Task<WfhTransactionDto> GetLeaveTransactionByIdAsync(long id);
 
         /// <summary>
-        /// Approves a work-from-home application.
+        /// Creates a new leave transaction.
         /// </summary>
-        /// <param name="wfhTransactionId">The ID of the work-from-home transaction.</param>
-        /// <param name="approvedBy">The ID of the user who approved the work-from-home.</param>
-        /// <returns>True if the work-from-home application was approved; otherwise, false.</returns>
-        Task<bool> ApproveWfh(long wfhTransactionId, int approvedBy);
+        Task<WfhTransactionDto> CreateLeaveTransactionAsync(WfhTransactionDto leaveTransactionDto);
 
         /// <summary>
-        /// Rejects a work-from-home application.
+        /// Updates an existing leave transaction.
         /// </summary>
-        /// <param name="wfhTransactionId">The ID of the work-from-home transaction.</param>
-        /// <param name="rejectedBy">The ID of the user who rejected the work-from-home application.</param>
-        /// <returns>True if the work-from-home application was rejected; otherwise, false.</returns>
-        Task<bool> RejectWfh(long wfhTransactionId, int rejectedBy);
+        Task<WfhTransactionDto> UpdateLeaveTransactionAsync(WfhTransactionDto leaveTransactionDto);
 
         /// <summary>
-        /// Revokes an approved work-from-home application.
+        /// Deletes a leave transaction by its unique identifier.
         /// </summary>
-        /// <param name="wfhTransactionId">The ID of the work-from-home transaction.</param>
-        /// <param name="cancelledBy">The ID of the user who cancelled the work-from-home application.</param>
-        /// <returns>True if the work-from-home application was revoked; otherwise, false.</returns>
-        Task<bool> RevokeWfh(long wfhTransactionId, int cancelledBy);
+        Task<bool> DeleteLeaveTransactionAsync(long leaveTransactionId, int deletedBy);
 
         /// <summary>
-        /// Withdraws a pending work-from-home application.
+        /// Retrieves all leave transactions for a specific employee.
         /// </summary>
-        /// <param name="wfhTransactionId">The ID of the work-from-home transaction.</param>
-        /// <param name="withdrawnBy">The ID of the user who withdrew the work-from-home application.</param>
-        /// <returns>True if the work-from-home application was withdrawn; otherwise, false.</returns>
-        Task<bool> WithdrawWfh(long wfhTransactionId, int withdrawnBy);
+        Task<IEnumerable<WfhTransactionDto>> GetLeaveTransactionsByEmployeeIdAsync(long empId);
 
         /// <summary>
-        /// Gets the work-from-home history for an employee.
+        /// Uploads a leave document for a specific employee.
+        /// <para>
+        /// <b>File max size:</b> 2 MB<br/>
+        /// <b>Accepted file types:</b> PDF, JPG, JPEG, PNG
+        /// </para>
         /// </summary>
-        /// <param name="query">The query parameters for retrieving work-from-home history.</param>
-        /// <returns>A paged result of work-from-home transactions.</returns>
-        Task<PagedResult<WfhTransactionDto>> GetWfhHistory(WfhHistoryQuery query);
-
-        /// <summary>
-        /// Retrieves a work-from-home transaction by its unique identifier.
-        /// </summary>
-        /// <param name="id">The unique identifier of the work-from-home transaction to retrieve.</param>
-        /// <returns>A task that represents the asynchronous operation. The task result contains a  <see
-        /// cref="WfhTransactionDto"/> object representing the work-from-home transaction,  or <see langword="null"/> if
-        /// no transaction with the specified identifier exists.</returns>
-        Task<WfhTransactionDto> GetWfhTransactionByIdAsync(long id);
+        /// <param name="leaveDocument">The document file to upload (PDF, JPG, JPEG, PNG, max 2 MB).</param>
+        /// <param name="empId">The unique identifier of the employee for whom the document is uploaded.</param>
+        /// <returns>
+        /// A <see cref="Task{TResult}"/> representing the asynchronous operation, with a string containing the file path or URL of the uploaded document.
+        /// </returns>
+        Task<string> UploadLeaveDocumentAsync(string leaveDocument, long empId);
     }
 }

@@ -29,42 +29,38 @@ namespace HRMS_Application.Services.WFHManagement
             _wfhDocumentBasePath = configuration["WFHManagement:DocumentBasePath"] ?? "";
             _wfhDocumentContainerName = configuration["WFHManagement:DocumentContainerName"] ?? "";
         }
-        public Task<LeaveValidationResult> ApplyWfh(ApplyWfhRequest applyWfhRequest, int createdBy)
+
+        public Task<WfhTransactionDto> CreateLeaveTransactionAsync(WfhTransactionDto leaveTransactionDto)
         {
             throw new NotImplementedException();
         }
 
-        public Task<bool> ApproveWfh(long wfhTransactionId, int approvedBy)
+        public Task<bool> DeleteLeaveTransactionAsync(long leaveTransactionId, int deletedBy)
         {
             throw new NotImplementedException();
         }
 
-        public Task<LeaveValidationResult> CanApplyWfh(int empId, DateOnly startDate, DateOnly endDate, decimal numberOfDays)
+        public Task<WfhTransactionDto> GetLeaveTransactionByIdAsync(long id)
         {
             throw new NotImplementedException();
         }
 
-        public Task<PagedResult<WfhTransactionDto>> GetWfhHistory(WfhHistoryQuery query)
+        public Task<PagedResult<WfhTransactionDto>> GetLeaveTransactionsAsync(WfhHistoryQuery leaveHistoryQuery)
         {
             throw new NotImplementedException();
         }
 
-        public Task<WfhTransactionDto> GetWfhTransactionByIdAsync(long id)
+        public Task<IEnumerable<WfhTransactionDto>> GetLeaveTransactionsByEmployeeIdAsync(long empId)
         {
             throw new NotImplementedException();
         }
 
-        public Task<bool> RejectWfh(long wfhTransactionId, int rejectedBy)
+        public Task<WfhTransactionDto> UpdateLeaveTransactionAsync(WfhTransactionDto leaveTransactionDto)
         {
             throw new NotImplementedException();
         }
 
-        public Task<bool> RevokeWfh(long wfhTransactionId, int cancelledBy)
-        {
-            throw new NotImplementedException();
-        }
-
-        public Task<bool> WithdrawWfh(long wfhTransactionId, int withdrawnBy)
+        public Task<string> UploadLeaveDocumentAsync(string leaveDocument, long empId)
         {
             throw new NotImplementedException();
         }
