@@ -229,6 +229,9 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
 
         #region Master for list Rating Definition
 
+        /// <summary>
+        /// Create the rating definition
+        /// </summary>
         [HttpPost("ratinglistcreate")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
