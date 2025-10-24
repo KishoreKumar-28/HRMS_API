@@ -82,7 +82,7 @@ namespace HRMS_Application.Services.Notifications
                 BranchId = (short)_me.BranchId(),
                 Title = title.Trim(),
                 Message = message.Trim(),
-                ActionUrl = actionUrl,
+                Action = actionUrl,
                 IsRead = false,
                 CreatedAt = DateTime.UtcNow
             };

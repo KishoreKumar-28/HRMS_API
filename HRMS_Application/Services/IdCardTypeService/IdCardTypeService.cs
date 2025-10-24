@@ -73,7 +73,7 @@ namespace HRMS_Application.Services.Master
 
         public async Task<int> CreateAsync(IdCardTypeRequestDto request, int userId, CancellationToken cancellationToken = default)
         {
-            var entity = new IdCardType
+            var entity = new IdCardTypeMaster
             {
                 IdCardTypeName = request.IdCardTypeName,
                 CreatedBy = userId,
