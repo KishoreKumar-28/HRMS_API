@@ -22,6 +22,7 @@ namespace HRMS_API.Controllers.WFHManagement
     public class WFHController : ControllerBase
     {
         private readonly IWFHTransactionService _wfhTransactionService;
+        private readonly IWfhManagerService _wfhManagerService;
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _permissions;
 
@@ -71,7 +72,7 @@ namespace HRMS_API.Controllers.WFHManagement
                 return BadRequest(new { message = "ApplyWfhRequest cannot be null." });
             }
 
-            var result = await _wfhTransactionService.ApplyWfh(applyWfhRequest, userId);
+            var result = await _wfhManagerService.ApplyWfh(applyWfhRequest, userId);
 
             return result.CanApply
                 ? Ok(new { message = "Wfh applied successfully" })
@@ -102,7 +103,7 @@ namespace HRMS_API.Controllers.WFHManagement
         {
             int userId = _user.UserIdInt();
 
-            var wfhTransactionDto = await _wfhTransactionService.GetWfhHistory(new WfhHistoryQuery());
+            var wfhTransactionDto = await _wfhManagerService.GetWfhHistory(new WfhHistoryQuery());
 
             var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(userId, ct);
 
@@ -116,7 +117,7 @@ namespace HRMS_API.Controllers.WFHManagement
                 return NotFound(new { message = "work-from-home transaction not found." });
             }
 
-            var result = await _wfhTransactionService.ApproveWfh(id, userId);
+            var result = await _wfhManagerService.ApproveWfh(id, userId);
             return result
                 ? Ok(new { message = "Work-from-home request approved successfully" })
                 : BadRequest(new { message = "Failed to approve work-from-home request" });
@@ -142,7 +143,7 @@ namespace HRMS_API.Controllers.WFHManagement
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> RejectLeave(long id, CancellationToken ct)
+        public async Task<IActionResult> RejectWfh(long id, CancellationToken ct)
         {
             int userId = _user.UserIdInt();
 
@@ -153,21 +154,21 @@ namespace HRMS_API.Controllers.WFHManagement
                 return Forbid();
             }
 
-            var leaveTransactionDto = await _wfhTransactionService.GetWfhTransactionByIdAsync(id);
+            var wfhTransactionDto = await _wfhManagerService.GetWfhTransactionByIdAsync(id);
 
-            if (leaveTransactionDto == null)
+            if (wfhTransactionDto == null)
             {
                 return NotFound(new { message = "work-from-home transaction not found." });
             }
 
             var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(userId, ct);
 
-            if (!reportingTeamUserIds.Contains(leaveTransactionDto.EmpId))
+            if (!reportingTeamUserIds.Contains(wfhTransactionDto.EmpId))
             {
                 return Forbid();
             }
 
-            var result = await _wfhTransactionService.RejectWfh(id, userId);
+            var result = await _wfhManagerService.RejectWfh(id, userId);
             return result
                 ? Ok(new { message = "Work-from-home request rejected successfully" })
                 : BadRequest(new { message = "Failed to reject work-from-home request" });
@@ -204,7 +205,7 @@ namespace HRMS_API.Controllers.WFHManagement
                 return Forbid();
             }
 
-            var result = await _wfhTransactionService.WithdrawWfh(id, userId);
+            var result = await _wfhManagerService.WithdrawWfh(id, userId);
             return result
                 ? Ok(new { message = "Work-from-home request withdrawn successfully" })
                 : BadRequest(new { message = "Failed to withdraw work-from-home request" });
@@ -230,7 +231,7 @@ namespace HRMS_API.Controllers.WFHManagement
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> RevokeLeave(long id, CancellationToken ct)
+        public async Task<IActionResult> RevokeWfh(long id, CancellationToken ct)
         {
             int userId = _user.UserIdInt();
 
@@ -242,7 +243,7 @@ namespace HRMS_API.Controllers.WFHManagement
                 return Forbid();
             }
 
-            var result = await _wfhTransactionService.RevokeWfh(id, userId);
+            var result = await _wfhManagerService.RevokeWfh(id, userId);
             return result
                 ? Ok(new { message = "Work-from-home request cancelled successfully" })
                 : BadRequest(new { message = "Failed to cancel work-from-home request" });
@@ -264,7 +265,7 @@ namespace HRMS_API.Controllers.WFHManagement
         [ProducesResponseType(typeof(PagedResult<WfhTransactionDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> GetLeaveHistory([FromBody] WfhHistoryQuery query, CancellationToken ct)
+        public async Task<IActionResult> GetWfhHistory([FromBody] WfhHistoryQuery query, CancellationToken ct)
         {
             var userId = _user.UserIdInt();
 
@@ -277,9 +278,9 @@ namespace HRMS_API.Controllers.WFHManagement
                 return Forbid();
             }
 
-            var leaveHistory = await _wfhTransactionService.GetWfhHistory(query);
+            var wfhHistory = await _wfhManagerService.GetWfhHistory(query);
 
-            return Ok(leaveHistory);
+            return Ok(wfhHistory);
         }
 
         /// <summary>
@@ -302,7 +303,9 @@ namespace HRMS_API.Controllers.WFHManagement
         public async Task<IActionResult> GetWfhTransactionById(long id, CancellationToken ct)
         {
             var userId = _user.UserIdInt();
-            var wfhTransactionDto = await _wfhTransactionService.GetWfhTransactionByIdAsync(id);
+
+            var wfhTransactionDto = await _wfhManagerService.GetWfhTransactionByIdAsync(id);
+
             if (wfhTransactionDto == null)
             {
                 return NotFound(new { message = "WFH transaction not found." });
