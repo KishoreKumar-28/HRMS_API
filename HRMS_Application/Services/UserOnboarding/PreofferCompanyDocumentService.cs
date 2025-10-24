@@ -222,6 +222,26 @@ namespace HRMS_Application.Services.UserOnboarding
 
             return await _repo.GetPreofferCompanyDocumentsWithMasterAsync(companyId, ct);
         }
+
+        /// <summary>
+        /// Retrieves a single Pre-offer Company Document record by its unique ID.
+        /// </summary>
+        /// <param name="id">The unique identifier of the Pre-offer Company Document.</param>
+        /// <param name="ct">Cancellation token to cancel the operation.</param>
+        /// <returns>
+        /// Returns the Pre-offer Company Document entity if found; otherwise throws a KeyNotFoundException.
+        /// </returns>
+        public async Task<PreofferCompanyDocument> GetPreofferCompanyDocumentByIdAsync(long id, CancellationToken ct)
+        {
+            if (id <= 0)
+                throw new ArgumentException("Invalid PreofferCompanyDocId.", nameof(id));
+
+            var entity = await _repo.GetPreofferCompanyDocumentByIdAsync(id, ct)
+                ?? throw new KeyNotFoundException($"Pre-offer Company Document with ID {id} not found.");
+
+            return entity;
+        }
+
         #endregion
     }
 }

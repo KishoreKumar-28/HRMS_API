@@ -7,6 +7,7 @@ namespace HRMS_Application.Interfaces.UserOnboarding
     {
         Task<bool> CreatePreofferCompanyDocumentAsync(PreofferCompanyDocumentCreateDto dto, CancellationToken ct);
         Task<bool> DeactivatePreofferCompanyDocumentAsync(long id, string reason, CancellationToken ct);
+        Task<PreofferCompanyDocument> GetPreofferCompanyDocumentByIdAsync(long id, CancellationToken ct);
         Task<IEnumerable<PreofferCompanyDocument>> GetPreofferCompanyDocumentsByCompanyIdAsync(Guid companyId, CancellationToken ct);
         Task<IEnumerable<PreofferCompanyDocumentListDto>> GetPreofferCompanyDocumentsWithMasterAsync(Guid companyId, CancellationToken ct);
         Task<bool> UpdatePreofferCompanyDocumentAsync(PreofferCompanyDocumentUpdateDto dto, CancellationToken ct);
