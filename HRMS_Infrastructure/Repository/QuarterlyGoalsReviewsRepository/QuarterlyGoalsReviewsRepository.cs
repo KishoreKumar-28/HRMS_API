@@ -90,7 +90,7 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
                 .Include(u => u.Company)
                 .FirstOrDefaultAsync(u => u.UserId == userId, cancellationToken);
 
-            if (user == null || user.CompanyId == null)
+            if (user == null || user.CompanyId == Guid.Empty)
                 return (Enumerable.Empty<QuarterlyGoal>(), Enumerable.Empty<QuarterlyReview>(),
                         Enumerable.Empty<GoalKra>(), string.Empty, new List<QuarterMaster>(),
                         DateTime.MinValue, DateTime.MinValue);
@@ -242,7 +242,7 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
                 .Include(u => u.Company)
                 .FirstOrDefaultAsync(u => u.UserId == managerId && u.IsActive == true, ct);
 
-            if (manager == null || manager.CompanyId == null)
+            if (manager == null || manager.CompanyId == Guid.Empty)
                 return (Enumerable.Empty<QuarterlyGoal>(), Enumerable.Empty<User>(), Enumerable.Empty<GoalKra>(), string.Empty, Guid.Empty);
 
             var companyId = manager.CompanyId;
@@ -364,7 +364,7 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
                 .Include(u => u.Company)               
                 .FirstOrDefaultAsync(u => u.UserId == managerId, cancellationToken);
 
-            if (manager == null || manager.CompanyId == null)
+            if (manager == null || manager.CompanyId == Guid.Empty)
             {
                 return (Enumerable.Empty<QuarterlyGoal>(),
                         Enumerable.Empty<QuarterlyReview>(),
@@ -603,7 +603,7 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
                 .Include(u => u.Company)
                 .FirstOrDefaultAsync(u => u.UserId == managerId && u.IsActive == true, ct);
 
-            if (manager == null || manager.CompanyId == null)
+            if (manager == null || manager.CompanyId == Guid.Empty)
                 return (Enumerable.Empty<QuarterlyReview>(),
                         Enumerable.Empty<User>(),
                         Enumerable.Empty<GoalKrareview>(),
