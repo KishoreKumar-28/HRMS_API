@@ -63,5 +63,7 @@ namespace HRMS_Application.Interfaces
         /// <param name="query">The query parameters for retrieving work-from-home history.</param>
         /// <returns>A paged result of work-from-home transactions.</returns>
         Task<PagedResult<WfhTransactionDto>> GetWfhHistory(WfhHistoryQuery query);
+
+        Task<WfhTransactionDto> GetWfhTransactionByIdAsync(long id);
     }
 }

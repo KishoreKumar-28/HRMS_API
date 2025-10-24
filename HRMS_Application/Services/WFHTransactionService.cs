@@ -28,6 +28,11 @@ namespace HRMS_Application.Services
             throw new NotImplementedException();
         }
 
+        public Task<WfhTransactionDto> GetWfhTransactionByIdAsync(long id)
+        {
+            throw new NotImplementedException();
+        }
+
         public Task<bool> RejectWfh(long wfhTransactionId, int rejectedBy)
         {
             throw new NotImplementedException();

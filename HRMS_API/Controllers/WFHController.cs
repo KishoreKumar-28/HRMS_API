@@ -1,7 +1,9 @@
 ﻿using HRMS_Application.Interfaces;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Models.DTOs.WFH;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Pagination;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -98,14 +100,12 @@ namespace HRMS_API.Controllers
 
             var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(userId, ct);
 
-            if (!reportingTeamUserIds.Contains(new int())
+            if (!reportingTeamUserIds.Contains(0))
             {
                 return Forbid();
             }
 
-            var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(userId, ct);
-
-            if (!reportingTeamUserIds.Contains(leaveTransactionDto.EmpId))
+            if (!reportingTeamUserIds.Contains(0))
             {
                 return NotFound(new { message = "work-from-home transaction not found." });
             }
@@ -147,7 +147,7 @@ namespace HRMS_API.Controllers
                 return Forbid();
             }
 
-            var leaveTransactionDto = await _leaveTransactionService.GetLeaveTransactionByIdAsync(id);
+            var leaveTransactionDto = await _wfhTransactionService.GetWfhTransactionByIdAsync(id);
 
             if (leaveTransactionDto == null)
             {
@@ -161,7 +161,7 @@ namespace HRMS_API.Controllers
                 return Forbid();
             }
 
-            var result = await _wfhTransactionService.RejectLeave(id, userId);
+            var result = await _wfhTransactionService.RejectWfh(id, userId);
             return result
                 ? Ok(new { message = "Leave request rejected successfully" })
                 : BadRequest(new { message = "Failed to reject leave request" });
@@ -198,7 +198,7 @@ namespace HRMS_API.Controllers
                 return Forbid();
             }
 
-            var result = await _wfhTransactionService.WithdrawLeave(id, userId);
+            var result = await _wfhTransactionService.WithdrawWfh(id, userId);
             return result
                 ? Ok(new { message = "Leave request withdrawn successfully" })
                 : BadRequest(new { message = "Failed to withdraw leave request" });
@@ -237,7 +237,7 @@ namespace HRMS_API.Controllers
                 return Forbid();
             }
 
-            var result = await _wfhTransactionService.RevokeLeave(id, userId);
+            var result = await _wfhTransactionService.RevokeWfh(id, userId);
             return result
                 ? Ok(new { message = "Leave request cancelled successfully" })
                 : BadRequest(new { message = "Failed to cancel leave request" });
@@ -256,10 +256,10 @@ namespace HRMS_API.Controllers
         /// <response code="401">If user is not authenticated</response>
         /// <response code="500">If there was an internal server error</response>
         [HttpGet("history")]
-        [ProducesResponseType(typeof(PagedResult<LeaveTransactionDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(PagedResult<WfhTransactionDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> GetLeaveHistory([FromQuery] LeaveHistoryQuery query, CancellationToken ct)
+        public async Task<IActionResult> GetLeaveHistory([FromQuery] WfhHistoryQuery query, CancellationToken ct)
         {
             var userId = _user.UserIdInt();
 
@@ -272,7 +272,7 @@ namespace HRMS_API.Controllers
                 return Forbid();
             }
 
-            var leaveHistory = await _wfhTransactionService.GetLeaveHistory(query);
+            var leaveHistory = await _wfhTransactionService.GetWfhHistory(query);
 
             return Ok(leaveHistory);
         }
