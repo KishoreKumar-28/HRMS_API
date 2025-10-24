@@ -137,6 +137,8 @@ public partial class User
 
     public virtual ICollection<City> CityEditedByNavigations { get; set; } = new List<City>();
 
+    public virtual ICollection<CompOffMaster> CompOffMasters { get; set; } = new List<CompOffMaster>();
+
     public virtual Company Company { get; set; } = null!;
 
     public virtual ICollection<Company> CompanyCreatedByNavigations { get; set; } = new List<Company>();
@@ -465,14 +467,6 @@ public partial class User
 
     public virtual ICollection<RegularizationTypeMaster> RegularizationTypeMasterEditedByNavigations { get; set; } = new List<RegularizationTypeMaster>();
 
-    public virtual ICollection<ReimbursementApproval> ReimbursementApprovalApprovedByNavigations { get; set; } = new List<ReimbursementApproval>();
-
-    public virtual ICollection<ReimbursementApproval> ReimbursementApprovalEmployees { get; set; } = new List<ReimbursementApproval>();
-
-    public virtual ICollection<ReimbursementMaster> ReimbursementMasters { get; set; } = new List<ReimbursementMaster>();
-
-    public virtual ICollection<Reimbursement> Reimbursements { get; set; } = new List<Reimbursement>();
-
     public virtual ICollection<RelocationAllowance> RelocationAllowanceCreatedByNavigations { get; set; } = new List<RelocationAllowance>();
 
     public virtual ICollection<RelocationAllowance> RelocationAllowanceEditedByNavigations { get; set; } = new List<RelocationAllowance>();
@@ -524,6 +518,10 @@ public partial class User
     public virtual ICollection<Team> TeamCreatedByNavigations { get; set; } = new List<Team>();
 
     public virtual ICollection<Team> TeamEditedByNavigations { get; set; } = new List<Team>();
+
+    public virtual ICollection<Wfhtransaction> WfhtransactionEmps { get; set; } = new List<Wfhtransaction>();
+
+    public virtual ICollection<Wfhtransaction> WfhtransactionStatusChangedByNavigations { get; set; } = new List<Wfhtransaction>();
 
     public virtual ICollection<WorkforceSignOffComment> WorkforceSignOffComments { get; set; } = new List<WorkforceSignOffComment>();
 }
