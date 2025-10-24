@@ -301,7 +301,6 @@ namespace HRMS_API.Controllers
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        []
         public async Task<IActionResult> GetWfhTransactionById(long id, CancellationToken ct)
         {
             var userId = _user.UserIdInt();
