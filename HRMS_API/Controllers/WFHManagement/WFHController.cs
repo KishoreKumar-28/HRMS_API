@@ -124,18 +124,18 @@ namespace HRMS_API.Controllers.WFHManagement
         }
 
         /// <summary>
-        /// Rejects a leave request by a manager.
+        /// Rejects a work-from-home request by a manager.
         /// </summary>
         /// <remarks>
-        /// Requires permission: <c>LeaveManagement.LeaveActionApprover</c>
+        /// Requires permission: <c>WfhManagement.WfhActionApprover</c>
         /// </remarks>
-        /// <param name="id">Leave Transaction ID to reject.</param>
+        /// <param name="id">Work-from-home Transaction ID to reject.</param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>HTTP 200 on successful rejection, HTTP 400 if rejection fails.</returns>
-        /// <response code="200">If leave was successfully rejected</response>
-        /// <response code="400">If the leave rejection fails</response>
+        /// <response code="200">If work-from-home was successfully rejected</response>
+        /// <response code="400">If the work-from-home rejection fails</response>
         /// <response code="401">If user is not authenticated</response>
-        /// <response code="404">If leave transaction with the specified ID is not found</response>
+        /// <response code="404">If work-from-home transaction with the specified ID is not found</response>
         /// <response code="500">If there was an internal server error</response>
         [HttpPost("{id}/reject")]
         [ProducesResponseType(StatusCodes.Status200OK)]
@@ -147,7 +147,7 @@ namespace HRMS_API.Controllers.WFHManagement
         {
             int userId = _user.UserIdInt();
 
-            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveActionApprover, ct);
+            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.WfhManagement.WfhActionApprover, ct);
 
             if (!canPerformAction)
             {
@@ -158,7 +158,7 @@ namespace HRMS_API.Controllers.WFHManagement
 
             if (leaveTransactionDto == null)
             {
-                return NotFound(new { message = "leave transaction not found." });
+                return NotFound(new { message = "work-from-home transaction not found." });
             }
 
             var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(userId, ct);
@@ -170,15 +170,15 @@ namespace HRMS_API.Controllers.WFHManagement
 
             var result = await _wfhTransactionService.RejectWfh(id, userId);
             return result
-                ? Ok(new { message = "Leave request rejected successfully" })
-                : BadRequest(new { message = "Failed to reject leave request" });
+                ? Ok(new { message = "Work-from-home request rejected successfully" })
+                : BadRequest(new { message = "Failed to reject work-from-home request" });
         }
 
         /// <summary>
         /// Withdraws a pending work-from-home request.
         /// </summary>
         /// <remarks>
-        /// Requires permission: <c>LeaveManagement.LeaveActionSelf</c>
+        /// Requires permission: <c>WfhManagement.WfhActionSelf</c>
         /// </remarks>
         /// <param name="id">Work-from-home Transaction ID to withdraw.</param>
         /// <param name="ct">Cancellation token.</param>
@@ -198,7 +198,7 @@ namespace HRMS_API.Controllers.WFHManagement
         {
             int userId = _user.UserIdInt();
 
-            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveActionSelf, ct);
+            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.WfhManagement.WfhActionSelf, ct);
 
             if (!canPerformAction)
             {
@@ -207,23 +207,23 @@ namespace HRMS_API.Controllers.WFHManagement
 
             var result = await _wfhTransactionService.WithdrawWfh(id, userId);
             return result
-                ? Ok(new { message = "Leave request withdrawn successfully" })
-                : BadRequest(new { message = "Failed to withdraw leave request" });
+                ? Ok(new { message = "Work-from-home request withdrawn successfully" })
+                : BadRequest(new { message = "Failed to withdraw work-from-home request" });
         }
 
         /// <summary>
-        /// Revoke an approved leave.
+        /// Revoke an approved work-from-home request.
         /// </summary>
         /// <remarks>
-        /// Requires permission: <c>LeaveManagement.LeaveActionSelf</c> or <c>LeaveManagement.LeaveActionApprover</c>
+        /// Requires permission: <c>WfhManagement.WfhActionSelf</c> or <c>WfhManagement.WfhActionApprover</c>
         /// </remarks>
-        /// <param name="id">Leave Transaction ID to revoke.</param>
+        /// <param name="id">Work-from-home Transaction ID to revoke.</param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>HTTP 200 on successful revocation, HTTP 400 if revocation fails.</returns>
-        /// <response code="200">If leave was successfully revoked</response>
-        /// <response code="400">If the leave revocation fails</response>
+        /// <response code="200">If work-from-home was successfully revoked</response>
+        /// <response code="400">If the work-from-home revocation fails</response>
         /// <response code="401">If user is not authenticated</response>
-        /// <response code="404">If leave transaction with the specified ID is not found</response>
+        /// <response code="404">If work-from-home transaction with the specified ID is not found</response>
         /// <response code="500">If there was an internal server error</response>
         [HttpPost("{id}/revoke")]
         [ProducesResponseType(StatusCodes.Status200OK)]
@@ -235,9 +235,8 @@ namespace HRMS_API.Controllers.WFHManagement
         {
             int userId = _user.UserIdInt();
 
-            var canPerformActionSelf = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveActionSelf, ct);
-            var canPerformActionApprover = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveActionApprover, ct);
-
+            var canPerformActionSelf = await _user.HasPermissionAsync(userId, _permissions.WfhManagement.WfhActionSelf, ct);
+            var canPerformActionApprover = await _user.HasPermissionAsync(userId, _permissions.WfhManagement.WfhActionApprover, ct);
 
             if (!canPerformActionSelf && !canPerformActionApprover)
             {
@@ -246,20 +245,20 @@ namespace HRMS_API.Controllers.WFHManagement
 
             var result = await _wfhTransactionService.RevokeWfh(id, userId);
             return result
-                ? Ok(new { message = "Leave request cancelled successfully" })
-                : BadRequest(new { message = "Failed to cancel leave request" });
+                ? Ok(new { message = "Work-from-home request cancelled successfully" })
+                : BadRequest(new { message = "Failed to cancel work-from-home request" });
         }
 
         /// <summary>
-        /// Gets leave history based on provided filters.
+        /// Gets work-from-home history based on provided filters.
         /// </summary>
         /// <remarks>
-        /// Requires permission: <c>LeaveManagement.ViewLeaveSelf</c>, <c>LeaveManagement.ViewLeaveTeam</c>, or <c>LeaveManagement.ViewLeaveCompany</c>
+        /// Requires permission: <c>WfhManagement.WfhViewSelf</c>, <c>WfhManagement.WfhViewTeam</c>, or <c>WfhManagement.WfhViewCompany</c>
         /// </remarks>
-        /// <param name="query">Query parameters for filtering leave history.</param>
+        /// <param name="query">Query parameters for filtering work-from-home history.</param>
         /// <param name="ct">Cancellation token.</param>
-        /// <returns>HTTP 200 with paged list of leave transactions.</returns>
-        /// <response code="200">Returns the leave history based on the query filters</response>
+        /// <returns>HTTP 200 with paged list of work-from-home transactions.</returns>
+        /// <response code="200">Returns the work-from-home history based on the query filters</response>
         /// <response code="401">If user is not authenticated</response>
         /// <response code="500">If there was an internal server error</response>
         [HttpGet("history")]
@@ -270,9 +269,9 @@ namespace HRMS_API.Controllers.WFHManagement
         {
             var userId = _user.UserIdInt();
 
-            var canViewSelf = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveViewSelf, ct);
-            var canViewTeam = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveViewTeam, ct);
-            var canViewCompany = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveViewCompany, ct);
+            var canViewSelf = await _user.HasPermissionAsync(userId, _permissions.WfhManagement.WfhViewSelf, ct);
+            var canViewTeam = await _user.HasPermissionAsync(userId, _permissions.WfhManagement.WfhViewTeam, ct);
+            var canViewCompany = await _user.HasPermissionAsync(userId, _permissions.WfhManagement.WfhViewCompany, ct);
 
             if (!canViewSelf && !canViewTeam && !canViewCompany)
             {
