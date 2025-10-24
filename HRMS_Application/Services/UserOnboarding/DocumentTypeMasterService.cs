@@ -249,5 +249,56 @@ namespace HRMS_Application.Services.Masters
                 ReasonId = entity.ReasonId
             };
         }
+
+
+        public async Task<IEnumerable<DocumentTypeMasterLoadDto>> GetDocumentTypeMasterListAsync(
+    string? searchText,
+    bool? isActive,
+    string? sortOrder = "asc",
+    CancellationToken ct = default)
+        {
+            // 1️⃣ Base query with filters
+            var query = _documentTypeMasterRepo.GetDocumentTypeMastersQueryable(searchText, isActive, sortOrder, ct);
+
+            // 2️⃣ Retrieve all items
+            var items = await query.ToListAsync(ct);
+
+            // 3️⃣ Collect ReasonIds for audit logs
+            var reasonIds = items
+                .Where(p => p.ReasonId.HasValue)
+                .Select(p => p.ReasonId!.Value)
+                .Distinct()
+                .ToList();
+
+            // 4️⃣ Load audit logs if any
+            var reasons = reasonIds.Any()
+                ? await _auditRepository.GetAuditLogs(reasonIds, ct)
+                : new List<AuditLog>();
+
+            var reasonDict = reasons
+                .DistinctBy(r => r.AuditId)
+                .ToDictionary(r => r.AuditId, r => r.AuditInfo);
+
+            // 5️⃣ Project results into DTOs
+            var result = items.Select(p => new DocumentTypeMasterLoadDto
+            {
+                DocumentTypeMasterId = p.DocumentTypeMasterId,
+                DocumentTypeMasterName = p.DocumentTypeMasterName,
+                IsActive = p.IsActive,
+                CreatedAt = p.CreatedAt,
+                EditedAt = p.EditedAt,
+                CreatedBy = p.CreatedBy,
+                CreatedByName = p.CreatedByNavigation?.UserName ?? string.Empty,
+                EditedBy = p.EditedBy,
+                EditedByName = p.EditedByNavigation?.UserName ?? string.Empty,
+                ReasonId = p.ReasonId,
+                Reason = p.ReasonId.HasValue && reasonDict.TryGetValue(p.ReasonId.Value, out var reasonName)
+                    ? reasonName ?? string.Empty
+                    : string.Empty
+            });
+
+            return result;
+        }
+
     }
 }

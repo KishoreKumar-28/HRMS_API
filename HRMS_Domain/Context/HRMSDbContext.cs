@@ -13,6 +13,7 @@ public partial class HRMSDbContext : DbContext
     {
     }
 
+  
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
@@ -3699,6 +3700,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.UserName).HasColumnType("character varying");
         });
 
+       
         modelBuilder.Entity<WorkforceSignOffComment>(entity =>
         {
             entity.HasKey(e => e.SignOffId).HasName("WorkforceSignOffComment_pkey");
@@ -3725,7 +3727,7 @@ public partial class HRMSDbContext : DbContext
         });
         modelBuilder.HasSequence("Reason_ReasonId_seq");
         modelBuilder.HasSequence("reimbursement_approval_id_seq");
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
+       
 
         OnModelCreatingPartial(modelBuilder);
     }

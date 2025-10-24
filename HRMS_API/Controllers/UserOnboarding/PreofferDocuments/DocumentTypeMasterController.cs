@@ -108,7 +108,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
         /// <param name="reason">The reason for deleting the document type master.</param>
         /// <param name="ct">A cancellation token to cancel the operation.</param>
         /// <returns>
-        /// Returns 200 OK if deletion succeeds, 401 Unauthorized if user information is invalid,
+        /// Returns 200 OK if deletion exceeds 401 Unauthorized if user information is invalid,
         /// or 500 Internal Server Error if deletion fails. Throws ForbiddenException if the user is not a Super Admin.
         /// </returns>
         [HttpDelete("delete/{id}")]
@@ -126,7 +126,21 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
                 : StatusCode(StatusCodes.Status500InternalServerError, "Failed to delete document type master.");
         }
 
-        [HttpGet("get-document-type-list")]
+        /// <summary>
+        /// Retrieves a paged list of Document Type Master entries.
+        /// </summary>
+        /// <param name="ct">Cancellation token to cancel the operation.</param>
+        /// <param name="searchText">Optional search text to filter document types.</param>
+        /// <param name="isActive">Optional flag to filter by active status. Defaults to true.</param>
+        /// <param name="pageNo">Optional page number (1-based). Defaults to 1.</param>
+        /// <param name="pageSize">Optional page size. Defaults to 10.</param>
+        /// <param name="sortOrder">Optional sort order ("asc" or "desc"). Defaults to "asc".</param>
+        /// <returns>
+        /// Returns 200 OK with the paged result when items are found,
+        /// 401 Unauthorized when user information in token is invalid,
+        /// or 404 NotFound when no document type masters are found.
+        /// </returns>
+        [HttpGet("get-document-type-list-pagination")]
         public async Task<IActionResult> GetListAsync(
             CancellationToken ct,
             string? searchText = null,
@@ -144,6 +158,29 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
 
             return Ok(result);
         }
+        /// <summary>
+        /// Retrieves a list of document type master entries optionally filtered by search text and active flag.
+        /// </summary>
+        /// <param name="ct">Cancellation token to cancel the operation.</param>
+        /// <param name="searchText">Optional search text to filter document types.</param>
+        /// <param name="isActive">Optional flag to filter by active status. Defaults to true.</param>
+        /// <param name="sortOrder">Optional sort order ("asc" or "desc"). Defaults to "asc".</param>
+        /// <returns>ActionResult containing the list of document type masters or Unauthorized if token is invalid.</returns>
 
+        [HttpGet("get-document-type-list")]
+        public async Task<IActionResult> GetDocumentTypeMasterAsync(
+            CancellationToken ct,
+            string? searchText = null,
+            bool? isActive = true,
+            string? sortOrder = "asc")
+        {
+            var userId = _user.UserIdInt();
+            if (userId <= 0) return Unauthorized("Invalid user information in token.");
+
+            // All roles can view
+            var result = await _documentTypeMasterServices.GetDocumentTypeMasterListAsync(searchText, isActive, sortOrder, ct);
+          
+            return Ok(result);
+        }
     }
 }
