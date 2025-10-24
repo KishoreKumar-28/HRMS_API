@@ -26,29 +26,87 @@ namespace HRMS_Application.Services.TalentAcquisition
             _currentUser = currentUser;
         }
 
-        public async Task<PagedResult<InterviewDto>> GetInterviewListAsync(
-             int? interviewId, int? candidateScreeningId, bool? isActive,
-             int pageNo, int pageSize, CancellationToken ct = default)
+        public async Task<PagedResult<CandidateScreeningDto>> GetCandidatesWithInterviewsAsync(
+      int? candidateScreeningId,
+      bool? isActive,
+      int? interviewStatusId,
+      string? searchText,
+      int pageNo,
+      int pageSize,
+      Guid companyId,
+      short? branchId,
+      CancellationToken ct = default)
         {
-            var (items, totalCount) = await _repo.GetInterviewListAsync(interviewId, candidateScreeningId, isActive, pageNo, pageSize, ct);
+            var (items, totalCount) = await _repo.GetCandidatesWithInterviewsAsync(
+                candidateScreeningId,
+                isActive,
+                interviewStatusId,
+                searchText,
+                companyId,
+                branchId,
+                pageNo,
+                pageSize,
+                ct);
 
-            var result = items.Select(i => new InterviewDto
+            var result = items.Select(c => new CandidateScreeningDto
             {
-                InterviewId = i.InterviewId,
-                CandidateScreeningId = i.CandidateScreeningId,
-                InterviewType = i.InterviewType,
-                ScheduledDate = i.ScheduledDate,
-                InterviewRound = i.InterviewRound,
-                PrimaryInterviewer = i.PrimaryInterviewer,
-                SecondaryInterviewer = i.SecondaryInterviewer,
-                IsMailToCandidate = i.IsMailToCandidate,
-                MeetingLink = i.MeetingLink,
-                IsActive = i.IsActive,
-                CreatedAt = i.CreatedAt,
-                UpdatedAt = i.UpdatedAt
+                CandidateId = c.CandidateId,
+                Mrfid = c.Mrfid,
+                DepartmentId = c.DepartmentId,
+                JobTitle = c.JobTitle,
+                CandidateName = c.CandidateName,
+                Gender = c.Gender,
+                ResumeName = c.ResumeName,
+                ResumeUrl = c.ResumeUrl,
+                Dob = c.Dob,
+                EmailId = c.EmailId,
+                ContactNumber = c.ContactNumber,
+                HighestQualification = c.HighestQualification,
+                Specialization = c.Specialization,
+                Institution = c.Institution,
+                StartDate = c.StartDate,
+                EndDate = c.EndDate,
+                EducationStartDate = c.EducationStartDate,
+                EducationEndDate = c.EducationEndDate,
+                Percentage = c.Percentage,
+                CurrentCtc = c.CurrentCtc,
+                ExpectedCtc = c.ExpectedCtc,
+                CompanyName = c.CompanyName,
+                NoticePeriod = c.NoticePeriod,
+                Location = c.Location,
+                Hrremark = c.Hrremark,
+                EmployeeSource = c.EmployeeSource,
+                ReferralEmployeeId = c.ReferralEmployeeId,
+                StatusId = c.StatusId,
+                IsActive = c.IsActive,
+                IsAddCandidate = c.IsAddCandidate,
+                CreatedAt = c.CreatedAt,
+                CreatedBy = c.CreatedBy,
+                EditedAt = c.EditedAt,
+                EditedBy = c.EditedBy,
+                // Map interviews with optional filter by status
+                Interviews = c.Interviews
+                    .Where(i => i.IsActive && (!interviewStatusId.HasValue || i.StatusId == interviewStatusId.Value))
+                    .Select(i => new InterviewDto
+                    {
+                        InterviewId = i.InterviewId,
+                        CandidateScreeningId = i.CandidateScreeningId,
+                        InterviewType = i.InterviewType,
+                        ScheduledDate = i.ScheduledDate,
+                        InterviewRound = i.InterviewRound,
+                        PrimaryInterviewer = i.PrimaryInterviewer,
+                        SecondaryInterviewer = i.SecondaryInterviewer,
+                        IsMailToCandidate = i.IsMailToCandidate,
+                        MeetingLink = i.MeetingLink,
+                        IsActive = i.IsActive,
+                        StatusId = i.StatusId,
+                        CreatedAt = i.CreatedAt,
+                        UpdatedAt = i.UpdatedAt
+                    })
+                    .ToList()
             });
 
-            return new PagedResult<InterviewDto>
+            return new PagedResult<CandidateScreeningDto>
             {
                 Items = result,
                 TotalCount = totalCount,
@@ -56,6 +114,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 PageSize = pageSize
             };
         }
+
 
         public async Task<bool> CreateInterviewAsync(
        InterviewCreateDto dto,
@@ -203,7 +262,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 entity.InterviewId.ToString(),
                 oldSnapshot,
                 newSnapshot,
-                "Updated interview",
+              dto.ReasonToEdit ?? "Updated the candidate details",
                 loggedInUserId,
                 ct);
 
@@ -213,41 +272,67 @@ namespace HRMS_Application.Services.TalentAcquisition
             AppLogger.Info($"[Service] Interview updated successfully. InterviewId={entity.InterviewId}");
             return true;
         }
-        public async Task<bool> DeleteInterviewAsync(int interviewId, int loggedInUserId, CancellationToken ct = default)
+        public async Task<bool> DeleteInterviewAsync(
+    int interviewId,
+    int loggedInUserId,
+    string? reasonToDelete, // pass reason from header
+    CancellationToken ct = default)
         {
+            // Fetch the entity
             var entity = await _repo.GetByIdAsync(interviewId, ct);
             if (entity == null) return false;
 
-            var oldSnapshot = JsonSerializer.Serialize(entity);
+            // Setup JsonSerializer options to ignore circular references
+            var jsonOptions = new JsonSerializerOptions
+            {
+                ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles,
+                WriteIndented = true
+            };
 
+            // Create old snapshot for audit
+            var oldSnapshot = JsonSerializer.Serialize(entity, jsonOptions);
+
+            // Soft delete
             entity.IsActive = false;
             entity.EditedBy = loggedInUserId;
             entity.UpdatedAt = DateTime.UtcNow;
 
             await _repo.UpdateAsync(entity, ct);
 
-            var newSnapshot = JsonSerializer.Serialize(entity);
+            // Create new snapshot for audit
+            var newSnapshot = JsonSerializer.Serialize(entity, jsonOptions);
 
+            // Add audit log
             var auditId = await _auditRepo.AddAsync(
                 nameof(Interview),
                 entity.InterviewId.ToString(),
                 oldSnapshot,
                 newSnapshot,
-                "Soft deleted interview",
+                reasonToDelete ?? "Interview soft deleted",
                 loggedInUserId,
                 ct);
 
+            // Save the audit reference
             entity.ReasonId = auditId;
             await _repo.UpdateAsync(entity, ct);
 
             AppLogger.Info($"[Service] Interview soft deleted successfully. InterviewId={entity.InterviewId}");
             return true;
         }
-        public async Task<List<CandidateWithInterviewsDto>> GetCandidateInterviewsWithFeedbackAsync(
-         int loggedInUserId, int? candidateId = null, bool? isActive = true, CancellationToken ct = default)
+
+
+        public async Task<PagedResult<CandidateWithInterviewsDto>> GetCandidateInterviewsWithFeedbackAsync(
+     int loggedInUserId,
+     int? candidateId = null,
+     int? interviewId = null,
+     bool? isActive = true,
+     string? searchText = null,
+     int pageNo = 1,
+     int pageSize = 10,
+     CancellationToken ct = default)
         {
             var interviews = await _repo.GetInterviewsByInterviewerAsync(
-                loggedInUserId, candidateId, isActive, ct);
+                loggedInUserId, candidateId, interviewId, isActive, searchText, ct);
 
             var grouped = interviews
                 .GroupBy(i => i.CandidateScreeningId)
@@ -297,11 +382,22 @@ namespace HRMS_Application.Services.TalentAcquisition
                             UpdatedAt = i.UpdatedAt
                         }).ToList()
                     };
-                })
+                });
+
+            var totalCount = grouped.Count();
+            var items = grouped
+                .Skip((pageNo - 1) * pageSize)
+                .Take(pageSize)
                 .ToList();
 
-            return grouped;
+            return new PagedResult<CandidateWithInterviewsDto>
+            {
+                Items = items,
+                TotalCount = totalCount
+            };
         }
+
+
 
         public async Task<bool> UpdateInterviewFeedbackAsync(
      UpdateInterviewFeedbackDto dto,

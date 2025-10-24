@@ -1,12 +1,6 @@
 ﻿using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Domain.Models.DTOs.Masters;
 using HRMS_Infrastructure.Interfaces.UserManagement;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using static HRMS_Application.Services.UserManagement.ProfileCompletionService;
-
 namespace HRMS_Application.Services.UserManagement
 {
 

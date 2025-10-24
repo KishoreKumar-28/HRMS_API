@@ -887,10 +887,10 @@ namespace HRMS_Application.Services.UserManagement
             var medicalList = await _medicalDataRepo.GetByUserIdAsync(userId, ct);
             var passportList = await _passportDataRepo.GetByUserIdAsync(userId, ct);
             var user = await _userManagement.GetByIdAsync(userId, ct);
-            var maritalStatuses = await _maritalData.GetListAsync(userId,null,true, ct);
-            maritalStatuses= maritalStatuses.OrderByDescending(m => m.EditedAt ?? m.CreatedAt).ToList();
-            maritalStatuses=maritalStatuses.Where(m => m.IsActive == true).ToList();
+            var maritalStatuses = _maritalData.GetMaritalDataQueryable(null, userId,null,true);
+           
             var userMarital=maritalStatuses.FirstOrDefault();
+            //var maritals = _maritalData.GetMaritalDataQueryable(null, userId, userMarital.MaritalInfoId, true);
             if (user == null)
                 return null;
 
@@ -936,7 +936,7 @@ namespace HRMS_Application.Services.UserManagement
                         ReasonName = "",
                         IsActive = p.IsActive,
                         Gender=user.Gender,
-                        MaritalStatus= userMarital != null ? userMarital.MaritalStatus?.MaritalStatusName:"",
+                        MaritalStatus= userMarital != null ? userMarital.MaritalStatus?.MaritalStatusName??"":"",
                         WeddingDate=userMarital!=null ? userMarital.WeddingDate : null
                     }).ToList() ?? new(),
 

@@ -106,10 +106,29 @@ namespace HRMS_Application.Services.TalentAcquisition
 
         public async Task<bool> UpdateAllocationAsync(HrallocationInDto dto, int loggedInUserId, CancellationToken ct = default)
         {
-            if (!dto.AllocationId.HasValue) throw new ArgumentException("AllocationId is required for update.");
+            if (!dto.AllocationId.HasValue)
+                throw new ArgumentException("AllocationId is required for update.");
 
             var entity = await _repo.GetByIdAsync(dto.AllocationId.Value, ct);
-            if (entity == null) throw new KeyNotFoundException($"AllocationId {dto.AllocationId.Value} not found.");
+            if (entity == null)
+                throw new KeyNotFoundException($"AllocationId {dto.AllocationId.Value} not found.");
+
+          
+            if (entity.AllocatedTo > 0)
+            {
+                bool hasCandidates = await _repo.ExistsByMrfAndCreatedByAsync(
+                    dto.Mrfid,
+                    entity.AllocatedTo,
+                    ct);
+
+                if (hasCandidates)
+                {
+                    throw new InvalidOperationException(
+                        $"This allocation cannot be reassigned. " +
+                        $"Candidates already exist created by user ID {entity.AllocatedTo} for this MRF.");
+                }
+            }
+
 
             var oldSnapshot = JsonSerializer.Serialize(entity);
 
@@ -128,20 +147,39 @@ namespace HRMS_Application.Services.TalentAcquisition
                 entity.AllocationId.ToString(),
                 oldSnapshot,
                 newSnapshot,
-                reasonText:dto.ReasonToEdit ?? "loggedInUserId",
+                reasonText: dto.ReasonToEdit ?? loggedInUserId.ToString(),
                 loggedInUserId,
                 ct);
 
             return true;
         }
 
+
         public async Task<bool> DeleteAllocationAsync(int allocationId, int loggedInUserId, CancellationToken ct = default)
         {
             var entity = await _repo.GetByIdAsync(allocationId, ct);
-            if (entity == null) throw new KeyNotFoundException($"AllocationId {allocationId} not found.");
+            if (entity == null)
+                throw new KeyNotFoundException($"AllocationId {allocationId} not found.");
+
+           
+            if (entity.AllocatedTo > 0)
+            {
+                bool hasCandidates = await _repo.ExistsByMrfAndCreatedByAsync(
+                    entity.Mrfid,
+                    entity.AllocatedTo,
+                    ct);
+
+                if (hasCandidates)
+                {
+                    throw new InvalidOperationException(
+                        $"This allocation cannot be deleted because candidates were created by user ID {entity.AllocatedTo} for this MRF."
+                    );
+                }
+            }
 
             var oldSnapshot = JsonSerializer.Serialize(entity);
 
+            // ✅ Soft delete
             entity.IsActive = false;
             entity.EditedBy = loggedInUserId;
             entity.EditedAt = DateTime.UtcNow;
@@ -149,6 +187,7 @@ namespace HRMS_Application.Services.TalentAcquisition
             await _repo.UpdateAsync(entity, ct);
 
             var newSnapshot = JsonSerializer.Serialize(entity);
+
             await _auditRepository.AddAsync(
                 nameof(Hrallocation),
                 entity.AllocationId.ToString(),
@@ -160,6 +199,7 @@ namespace HRMS_Application.Services.TalentAcquisition
 
             return true;
         }
+
         public async Task<PagedResult<AllocationWithMrfDto>> GetAllocationsForUserAsync(
      int loggedUserId,
      int? allocationId,
@@ -179,8 +219,11 @@ namespace HRMS_Application.Services.TalentAcquisition
 
             var result = items.Select(a =>
             {
-                var addedCandidates = a.Mrf.CandidateScreenings
-                    .Count(c => c.IsActive && c.IsAddCandidate == true);
+               var addedCandidates = a.Mrf.CandidateScreenings?
+              .Count(c => c.IsActive
+                 && c.IsAddCandidate == true
+                 && c.StatusId != 5) 
+                 ?? 0;
 
                 var remaining = a.Mrf.NoOfPositions - addedCandidates;
 
