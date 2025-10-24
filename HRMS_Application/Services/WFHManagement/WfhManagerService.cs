@@ -6,6 +6,7 @@ using HRMS_Domain.Utilities.Pagination;
 
 namespace HRMS_Application.Services.WFHManagement
 {
+    /// <inheritdoc />
     public class WfhManagerService : IWfhManagerService
     {
         public WfhManagerService()
