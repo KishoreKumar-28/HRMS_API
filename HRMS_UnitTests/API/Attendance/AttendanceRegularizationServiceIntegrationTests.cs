@@ -1,4 +1,5 @@
 ﻿using FluentAssertions;
+using HRMS_Application.Interfaces.Notifications;
 using HRMS_Application.Services.Attendance;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Constants;
@@ -20,6 +21,7 @@ namespace HRMS_UnitTests.API.Attendance
         private static readonly object _fileLock = new();
         private readonly HRMSDbContext _dbContext;
         private readonly AttendanceRegularizationService _svc;
+        private readonly INotificationService _notification;
 
         private static readonly string SolutionRoot =
             Directory.GetParent(AppContext.BaseDirectory)!.Parent!.Parent!.Parent!.FullName;
@@ -61,7 +63,7 @@ namespace HRMS_UnitTests.API.Attendance
                 }
             });
 
-            _svc = new AttendanceRegularizationService(repo, audit, permissions);
+            _svc = new AttendanceRegularizationService(repo, audit, permissions, _notification);
         }
 
         private Task LogResult(string testName, bool passed, object inputData, int httpStatusCode, string? errorMessage = null)

@@ -23,8 +23,6 @@ public partial class Notification
 
     public DateTime CreatedAt { get; set; }
 
-    public string? ActionUrlBackup { get; set; }
-
     public string? Action { get; set; }
 
     public string? EntityId { get; set; }
