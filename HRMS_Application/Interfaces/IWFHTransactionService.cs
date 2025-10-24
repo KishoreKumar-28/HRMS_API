@@ -28,34 +28,34 @@ namespace HRMS_Application.Interfaces
         /// <summary>
         /// Approves a work-from-home application.
         /// </summary>
-        /// <param name="LeaveTransactionId">The ID of the work-from-home transaction.</param>
+        /// <param name="wfhTransactionId">The ID of the work-from-home transaction.</param>
         /// <param name="approvedBy">The ID of the user who approved the work-from-home.</param>
         /// <returns>True if the work-from-home application was approved; otherwise, false.</returns>
-        Task<bool> ApproveWfh(long LeaveTransactionId, int approvedBy);
+        Task<bool> ApproveWfh(long wfhTransactionId, int approvedBy);
 
         /// <summary>
         /// Rejects a work-from-home application.
         /// </summary>
-        /// <param name="LeaveTransactionId">The ID of the work-from-home transaction.</param>
+        /// <param name="wfhTransactionId">The ID of the work-from-home transaction.</param>
         /// <param name="rejectedBy">The ID of the user who rejected the work-from-home application.</param>
         /// <returns>True if the work-from-home application was rejected; otherwise, false.</returns>
-        Task<bool> RejectWfh(long LeaveTransactionId, int rejectedBy);
+        Task<bool> RejectWfh(long wfhTransactionId, int rejectedBy);
 
         /// <summary>
         /// Revokes an approved work-from-home application.
         /// </summary>
-        /// <param name="LeaveTransactionId">The ID of the work-from-home transaction.</param>
+        /// <param name="wfhTransactionId">The ID of the work-from-home transaction.</param>
         /// <param name="cancelledBy">The ID of the user who cancelled the work-from-home application.</param>
         /// <returns>True if the work-from-home application was revoked; otherwise, false.</returns>
-        Task<bool> RevokeWfh(long LeaveTransactionId, int cancelledBy);
+        Task<bool> RevokeWfh(long wfhTransactionId, int cancelledBy);
 
         /// <summary>
         /// Withdraws a pending work-from-home application.
         /// </summary>
-        /// <param name="LeaveTransactionId">The ID of the work-from-home transaction.</param>
+        /// <param name="wfhTransactionId">The ID of the work-from-home transaction.</param>
         /// <param name="withdrawnBy">The ID of the user who withdrew the work-from-home application.</param>
         /// <returns>True if the work-from-home application was withdrawn; otherwise, false.</returns>
-        Task<bool> WithdrawWfh(long LeaveTransactionId, int withdrawnBy);
+        Task<bool> WithdrawWfh(long wfhTransactionId, int withdrawnBy);
 
         /// <summary>
         /// Gets the work-from-home history for an employee.
