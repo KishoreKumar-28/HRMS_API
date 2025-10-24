@@ -25,8 +25,15 @@ namespace HRMS_API.Controllers
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _permissions;
 
+        // Write XML Comments for the constructor
+        /// <summary>
+        /// Initializes a new instance of the <see cref="WFHController"/> class.
+        /// </summary>
+        /// <param name="wfhTransactionService">The service used to manage work-from-home transactions.</param>
+        /// <param name="user">Provides information about the current user.</param>
+        /// <param name="permissions">The permission settings used to determine access control for the controller's operations.</param>
         public WFHController(IWFHTransactionService wfhTransactionService, CurrentUserAccessor user, PermissionSettings permissions)
-        {       
+        {
             _wfhTransactionService = wfhTransactionService;
             _user = user;
             _permissions = permissions;
@@ -277,5 +284,58 @@ namespace HRMS_API.Controllers
             return Ok(leaveHistory);
         }
 
+        /// <summary>
+        /// Retrieves a Work From Home (WFH) transaction by its unique identifier.
+        /// </summary>
+        /// <remarks>The user's permissions are checked to determine whether they can view the requested
+        /// WFH transaction. Permissions are evaluated at the self, team, or company level. If the user lacks the
+        /// required permissions, the request is denied with a <see cref="ForbidResult"/>.</remarks>
+        /// <param name="id">The unique identifier of the WFH transaction to retrieve.</param>
+        /// <param name="ct">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+        /// <returns>An <see cref="IActionResult"/> containing the WFH transaction details if found and accessible to the user;
+        /// otherwise, a <see cref="NotFoundResult"/> if the transaction does not exist, or a <see cref="ForbidResult"/>
+        /// if the user does not have the necessary permissions to view the transaction.</returns>
+        [HttpGet("{id}")]
+        [ProducesResponseType(typeof(WfhTransactionDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        []
+        public async Task<IActionResult> GetWfhTransactionById(long id, CancellationToken ct)
+        {
+            var userId = _user.UserIdInt();
+            var wfhTransactionDto = await _wfhTransactionService.GetWfhTransactionByIdAsync(id);
+            if (wfhTransactionDto == null)
+            {
+                return NotFound(new { message = "WFH transaction not found." });
+            }
+            var canViewSelf = await _user.HasPermissionAsync(userId, _permissions.WfhManagement.WfhViewSelf, ct);
+            var canViewTeam = await _user.HasPermissionAsync(userId, _permissions.WfhManagement.WfhViewTeam, ct);
+            var canViewCompany = await _user.HasPermissionAsync(userId, _permissions.WfhManagement.WfhViewCompany, ct);
+            if (!canViewCompany)
+            {
+                if (canViewTeam)
+                {
+                    var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(userId, ct);
+                    if (!reportingTeamUserIds.Contains(wfhTransactionDto.EmpId))
+                    {
+                        return Forbid();
+                    }
+                }
+                else if (canViewSelf)
+                {
+                    if (wfhTransactionDto.EmpId != userId)
+                    {
+                        return Forbid();
+                    }
+                }
+                else
+                {
+                    return Forbid();
+                }
+            }
+            return Ok(wfhTransactionDto);
+        }
     }
 }
