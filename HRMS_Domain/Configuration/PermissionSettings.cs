@@ -24,8 +24,6 @@ namespace HRMS_Domain.Configuration
         public PermissionsManagement PermissionsManagement { get; set; } = new();
         public OnboardingPermissions Onboarding { get; set; } = new();
 
-        public OnboardingPermissions Onboarding { get; set; } = new();
-
         public WfhPermissions WfhManagement { get; set; } = new();
     }
 
