@@ -17,12 +17,12 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
         }
 
         public async Task<(IEnumerable<CandidateScreening> Candidates, int TotalCount)> GetCandidateListAsync(
-      int? candidateId = null,
-      int? mrfId = null,
-      bool isActive = true, // default only active
-      int pageNo = 1,
-      int pageSize = 10,
-      CancellationToken ct = default)
+     int? candidateId = null,
+     int? mrfId = null,
+     bool isActive = true, // default only active
+     int pageNo = 1,
+     int pageSize = 10,
+     CancellationToken ct = default)
         {
             var query = _dbContext.CandidateScreenings
                 .Include(c => c.CreatedByNavigation)
@@ -32,6 +32,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                 .Include(c => c.ApprovedByNavigation)
                 .Include(c => c.Interviews)
                     .ThenInclude(i => i.Status)
+                .Include(c => c.Department) // ✅ Include Department
                 .AsQueryable();
 
             // Only active records
@@ -124,8 +125,10 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                 .Include(c => c.CreatedByNavigation)
                 .Include(c => c.EditedByNavigation)
                 .Include(c => c.Mrf)
+                  .Include(c => c.Department)
                 .Include(c => c.Status)
                 .Include(c => c.Interviews)
+
                     .ThenInclude(i => i.Status)
                 .Include(c => c.Interviews)
                     .ThenInclude(i => i.CreatedByNavigation)

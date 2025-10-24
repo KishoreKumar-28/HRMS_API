@@ -6,7 +6,33 @@ using System.Threading.Tasks;
 
 namespace HRMS_Domain.Models.DTOs.TalentAcquisition
 {
-   
+    public class CandidateWithInterviewsDto
+    {
+        public int CandidateId { get; set; }
+        public string CandidateName { get; set; }
+        public int MrfId { get; set; }
+        public string Gender { get; set; }
+        public DateTime? Dob { get; set; }
+        public string EmailId { get; set; }
+        public string ContactNumber { get; set; }
+        public string HighestQualification { get; set; }
+        public string Specialization { get; set; }
+        public string Location { get; set; }
+        public string HrRemark { get; set; }
+        public string EmployeeSource { get; set; }
+        public int? ReferralEmployeeId { get; set; }
+        public int? StatusId { get; set; }
+        public string Status { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public int CreatedBy { get; set; }
+        public string CreatedByName { get; set; }
+        public DateTime? EditedAt { get; set; }
+        public int? EditedBy { get; set; }
+        public string EditedByName { get; set; }
+        public bool IsActive { get; set; }
+
+        public List<InterviewDto> Interviews { get; set; } = new();
+    }
     public class InterviewDto
     {
         public int InterviewId { get; set; }
@@ -15,7 +41,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string Feedback { get; set; } = null!;
         public string Status { get; set; } = null!;
         public DateTime ScheduledDate { get; set; }
-        public int InterviewRound { get; set; }
+        public string InterviewRound { get; set; }
         public int PrimaryInterviewer { get; set; }
         public int? SecondaryInterviewer { get; set; }
         public bool IsMailToCandidate { get; set; }
@@ -34,13 +60,14 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public CandidateScreeningDto? Candidate { get; set; }
     }
 
-  
+    
+
     public class InterviewCreateDto
     {
         public int CandidateScreeningId { get; set; }
         public string InterviewType { get; set; } = null!;
         public DateTime ScheduledDate { get; set; }
-        public int InterviewRound { get; set; }
+        public string InterviewRound { get; set; }
         public int PrimaryInterviewer { get; set; }
         public int? SecondaryInterviewer { get; set; }
         public bool IsMailToCandidate { get; set; }
@@ -52,10 +79,11 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
   
     public class InterviewUpdateDto
     {
+        public int InterviewId { get; set; }
         public int CandidateScreeningId { get; set; }
         public string InterviewType { get; set; } = null!;
         public DateTime ScheduledDate { get; set; }
-        public int InterviewRound { get; set; }
+        public string InterviewRound { get; set; }
         public int PrimaryInterviewer { get; set; }
         public int? SecondaryInterviewer { get; set; }
         public bool IsMailToCandidate { get; set; }
