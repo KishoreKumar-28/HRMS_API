@@ -1,9 +1,9 @@
-﻿using HRMS_Domain.Models.DTOs.WFH;
+﻿using HRMS_Domain.Models.DTOs.WFHManagement;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Models.Result;
 using HRMS_Domain.Utilities.Pagination;
 
-namespace HRMS_Application.Interfaces
+namespace HRMS_Application.Interfaces.WFHManagement
 {
     public interface IWFHTransactionService
     {
@@ -64,6 +64,13 @@ namespace HRMS_Application.Interfaces
         /// <returns>A paged result of work-from-home transactions.</returns>
         Task<PagedResult<WfhTransactionDto>> GetWfhHistory(WfhHistoryQuery query);
 
+        /// <summary>
+        /// Retrieves a work-from-home transaction by its unique identifier.
+        /// </summary>
+        /// <param name="id">The unique identifier of the work-from-home transaction to retrieve.</param>
+        /// <returns>A task that represents the asynchronous operation. The task result contains a  <see
+        /// cref="WfhTransactionDto"/> object representing the work-from-home transaction,  or <see langword="null"/> if
+        /// no transaction with the specified identifier exists.</returns>
         Task<WfhTransactionDto> GetWfhTransactionByIdAsync(long id);
     }
 }

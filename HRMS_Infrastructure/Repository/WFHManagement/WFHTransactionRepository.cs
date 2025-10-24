@@ -1,8 +1,8 @@
 ﻿using HRMS_Domain.Context;
-using HRMS_Domain.Models.DTOs.WFH;
-using HRMS_Infrastructure.Interfaces;
+using HRMS_Domain.Models.DTOs.WFHManagement;
+using HRMS_Infrastructure.Interfaces.WFHManagement;
 
-namespace HRMS_Infrastructure.Repository
+namespace HRMS_Infrastructure.Repository.WFHManagement
 {
     public class WFHTransactionRepository : IWFHTransactionRepository
     {
@@ -13,17 +13,17 @@ namespace HRMS_Infrastructure.Repository
             _context = context;
         }
 
-        public async Task<WfhTransactionDto> CreateLeaveTransactionAsync(WfhTransactionDto wfhTransactionDto)
+        public async Task<WfhTransactionDto> CreateWfhTransactionAsync(WfhTransactionDto wfhTransactionDto)
         {
             throw new NotImplementedException();
         }
 
-        public async Task<bool> DeleteLeaveTransactionAsync(long wfhTransactionId, int deletedBy)
+        public async Task<bool> DeleteWfhTransactionAsync(long wfhTransactionId, int deletedBy)
         {
             throw new NotImplementedException();
         }
 
-        public async Task<WfhTransactionDto> GetLeaveTransactionByIdAsync(long id)
+        public async Task<WfhTransactionDto> GetWfhTransactionByIdAsync(long id)
         {
             throw new NotImplementedException();
         }
@@ -33,7 +33,7 @@ namespace HRMS_Infrastructure.Repository
             throw new NotImplementedException();
         }
 
-        public async Task<WfhTransactionDto> UpdateLeaveTransactionAsync(WfhTransactionDto wfhTransactionDto)
+        public async Task<WfhTransactionDto> UpdateWfhTransactionAsync(WfhTransactionDto wfhTransactionDto)
         {
             throw new NotImplementedException();
         }

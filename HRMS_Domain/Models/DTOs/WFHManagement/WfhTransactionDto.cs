@@ -1,4 +1,4 @@
-﻿namespace HRMS_Domain.Models.DTOs.WFH
+﻿namespace HRMS_Domain.Models.DTOs.WFHManagement
 {
     public class WfhTransactionDto
     {

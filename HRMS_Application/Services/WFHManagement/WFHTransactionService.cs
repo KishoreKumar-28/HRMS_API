@@ -1,15 +1,15 @@
-﻿using HRMS_Application.Interfaces;
-using HRMS_Application.Interfaces.FileUploadService;
+﻿using HRMS_Application.Interfaces.FileUploadService;
 using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Application.Interfaces.WFHManagement;
 using HRMS_Domain.Context;
-using HRMS_Domain.Models.DTOs.WFH;
+using HRMS_Domain.Models.DTOs.WFHManagement;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Models.Result;
 using HRMS_Domain.Utilities.Pagination;
-using HRMS_Infrastructure.Interfaces;
+using HRMS_Infrastructure.Interfaces.WFHManagement;
 using Microsoft.Extensions.Configuration;
 
-namespace HRMS_Application.Services
+namespace HRMS_Application.Services.WFHManagement
 {
     public class WFHTransactionService : IWFHTransactionService
     {

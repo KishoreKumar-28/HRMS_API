@@ -1,6 +1,6 @@
-﻿using HRMS_Application.Interfaces;
+﻿using HRMS_Application.Interfaces.WFHManagement;
 using HRMS_Domain.Configuration;
-using HRMS_Domain.Models.DTOs.WFH;
+using HRMS_Domain.Models.DTOs.WFHManagement;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Pagination;
@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 
-namespace HRMS_API.Controllers
+namespace HRMS_API.Controllers.WFHManagement
 {
     /// <summary>
     /// Provides API endpoints for managing work-from-home requests and related operations.
