@@ -28,23 +28,10 @@ namespace HRMS_Domain.Models.Request
         public DateOnly FromDate { get; set; }
 
         /// <summary>
-        /// Gets or sets the day part for the start date (1: Full day, 2: First half, 3: Second half) for WFH.
-        /// </summary>
-        [Required(ErrorMessage = "From Leave Day Part is required.")]
-        [Range(1, 3, ErrorMessage = "From Leave Day Part must be a valid value.")]
-        public int FromLeaveDayPart { get; set; }
-
-        /// <summary>
         /// Gets or sets the end date of the WFH period.
         /// </summary>
         [Required(ErrorMessage = "To Date is required.")]
         public DateOnly ToDate { get; set; }
-
-        /// <summary>
-        /// Gets or sets the day part for the end date (1: Full day, 2: First half, 3: Second half) for WFH. Optional.
-        /// </summary>
-        [Range(1, 3, ErrorMessage = "To Leave Day Part must be a valid value.")]
-        public int? ToLeaveDayPart { get; set; }
 
         /// <summary>
         /// Gets or sets the total number of WFH days requested.
@@ -70,7 +57,7 @@ namespace HRMS_Domain.Models.Request
         /// <summary>
         /// Gets or sets a value indicating whether the WFH is for medical reasons.
         /// </summary>
-        [Required(ErrorMessage = "Is Medical Leave flag is required.")]
+        [Required(ErrorMessage = "Is Medical Reason flag is required.")]
         public bool IsMedical { get; set; }
 
         /// <summary>
