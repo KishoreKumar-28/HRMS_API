@@ -39,7 +39,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     CompanyId = leavePolicyDto.CompanyId,
                     BranchId = leavePolicyDto.BranchId,
                     Gender = leavePolicyDto.Gender,
-                    MaritalStatuses = maritalStatuses,
+                    MaritalStatuses = (ICollection<MaritalStatusMaster>)maritalStatuses,
                     IsMonthlyCredit = leavePolicyDto.IsMonthlyCredit,
                     MonthlyCredit = leavePolicyDto.MonthlyCredit,
                     CarryForwardType = leavePolicyDto.CarryForwardType,
@@ -156,7 +156,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                            CompanyId = lt.CompanyId,
                            BranchId = lt.BranchId,
                            Gender = lt.Gender,
-                           MaritalStatusIds = lt.MaritalStatuses.Select(ms => ms.MaritalInfoId).ToList(),
+                           MaritalStatusIds = lt.MaritalStatuses.Select(ms => ms.MaritalStatusId).ToList(),
                            IsMonthlyCredit = lt.IsMonthlyCredit,
                            MonthlyCredit = lt.MonthlyCredit,
                            CarryForwardType = lt.CarryForwardType,
@@ -197,7 +197,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                             CompanyId = lt.CompanyId,
                             BranchId = lt.BranchId,
                             Gender = lt.Gender,
-                            MaritalStatusIds = lt.MaritalStatuses.Select(ms => ms.MaritalInfoId).ToList(),
+                            MaritalStatusIds = lt.MaritalStatuses.Select(ms => ms.MaritalStatusId).ToList(),
                             IsMonthlyCredit = lt.IsMonthlyCredit,
                             MonthlyCredit = lt.MonthlyCredit,
                             CarryForwardType = lt.CarryForwardType,
@@ -234,7 +234,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                                        CompanyId = lt.CompanyId,
                                        BranchId = lt.BranchId,
                                        Gender = lt.Gender,
-                                       MaritalStatusIds = lt.MaritalStatuses.Select(ms => ms.MaritalInfoId).ToList(),
+                                       MaritalStatusIds = lt.MaritalStatuses.Select(ms => ms.MaritalStatusId).ToList(),
                                        IsMonthlyCredit = lt.IsMonthlyCredit,
                                        MonthlyCredit = lt.MonthlyCredit,
                                        CarryForwardType = lt.CarryForwardType,
@@ -304,7 +304,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                         .ToListAsync();
                     foreach (var mi in maritalInfos)
                     {
-                        existingLeavePolicy.MaritalStatuses.Add(mi);
+                        //existingLeavePolicy.MaritalStatuses.Add(mi);
                     }
                 }
 

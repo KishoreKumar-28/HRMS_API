@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.Master;
 using HRMS_Application.Models.DTOs.Master;
+using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Mvc;
 using System.Threading;
 using System.Threading.Tasks;
@@ -14,14 +15,15 @@ namespace HRMS_API.Controllers.Master
     public class IdCardTypeController : ControllerBase
     {
         private readonly IIdCardTypeService _service;
-
+        private readonly CurrentUserAccessor _user;
         /// <summary>
         /// Initializes a new instance of the <see cref="IdCardTypeController"/> class.
         /// </summary>
         /// <param name="service">Service for IdCardType operations.</param>
-        public IdCardTypeController(IIdCardTypeService service)
+        public IdCardTypeController(IIdCardTypeService service, CurrentUserAccessor user)
         {
             _service = service;
+            _user = user;
         }
 
         /// <summary>
@@ -58,7 +60,7 @@ namespace HRMS_API.Controllers.Master
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] IdCardTypeRequestDto request, CancellationToken cancellationToken)
         {
-            int userId = 1; // Example; replace with actual logged-in user ID
+            int userId = _user.UserIdInt();
             var id = await _service.CreateAsync(request, userId, cancellationToken);
             return Ok(new { Message = "IdCardType created successfully", Id = id });
         }
@@ -73,7 +75,7 @@ namespace HRMS_API.Controllers.Master
         [HttpPut("{id:int}")]
         public async Task<IActionResult> Update(int id, [FromBody] IdCardTypeRequestDto request, CancellationToken cancellationToken)
         {
-            int userId = 1; // Example; replace with actual logged-in user ID
+            int userId = _user.UserIdInt();
             await _service.UpdateAsync(id, request, userId, cancellationToken);
             return Ok(new { Message = "IdCardType updated successfully" });
         }

@@ -8,10 +8,10 @@ namespace HRMS_Infrastructure.Interfaces.Master
 {
     public interface IIdCardTypeRepository
     {
-        Task<IEnumerable<IdCardType>> GetAllAsync(CancellationToken cancellationToken = default);
-        Task<IdCardType?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
-        Task<int> CreateAsync(IdCardType entity, CancellationToken cancellationToken = default);
-        Task UpdateAsync(IdCardType entity, CancellationToken cancellationToken = default);
+        Task<IEnumerable<IdCardTypeMaster>> GetAllAsync(CancellationToken cancellationToken = default);
+        Task<IdCardTypeMaster?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
+        Task<int> CreateAsync(IdCardTypeMaster entity, CancellationToken cancellationToken = default);
+        Task UpdateAsync(IdCardTypeMaster entity, CancellationToken cancellationToken = default);
         Task DeleteAsync(int id, CancellationToken cancellationToken = default);
     }
 }

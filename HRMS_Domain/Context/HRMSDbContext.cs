@@ -1,10 +1,8 @@
-﻿using HRMS_Domain.Models.DTOs.UserManagement;
+﻿using System;
+using System.Collections.Generic;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System;
-using System.Collections.Generic;
-using System.Collections.Generic;
 
 namespace HRMS_Domain.Context;
 
@@ -127,11 +125,13 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<Hrallocation> Hrallocations { get; set; }
 
-    public virtual DbSet<IdCardType> IdCardTypes { get; set; }
+    public virtual DbSet<IdCardTypeMaster> IdCardTypeMasters { get; set; }
 
     public virtual DbSet<IdentificationDetail> IdentificationDetails { get; set; }
 
     public virtual DbSet<Interview> Interviews { get; set; }
+
+    public virtual DbSet<Interviewmode> Interviewmodes { get; set; }
 
     public virtual DbSet<Language> Languages { get; set; }
 
@@ -226,19 +226,18 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<UserDevice> UserDevices { get; set; }
 
     public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
 
     public virtual DbSet<Wfhtransaction> Wfhtransactions { get; set; }
 
     public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
+
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
-
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         modelBuilder.Entity<AchievementType>(entity =>
         {
@@ -259,7 +258,7 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_role_editedby");
         });
-
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder.Entity<ApproveCheckList>(entity =>
         {
             entity.HasKey(e => e.ApproveCheckListId).HasName("ApproveCheckList_pkey");
@@ -2004,26 +2003,23 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_mrf");
         });
 
-        modelBuilder.Entity<IdCardType>(entity =>
+        modelBuilder.Entity<IdCardTypeMaster>(entity =>
         {
             entity.HasKey(e => e.IdCardId).HasName("IdCardType_pkey");
 
-            entity.ToTable("IdCardType");
+            entity.ToTable("IdCardTypeMaster");
 
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.IdCardId).HasDefaultValueSql("nextval('\"IdCardType_IdCardId_seq\"'::regclass)");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IdCardTypeName).HasMaxLength(100);
-            entity.Property(e => e.UpdatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
 
-            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.IdCardTypeCreatedByNavigations)
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.IdCardTypeMasterCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_idcardtype_createdby");
 
-            entity.HasOne(d => d.UpdatedByNavigation).WithMany(p => p.IdCardTypeUpdatedByNavigations)
+            entity.HasOne(d => d.UpdatedByNavigation).WithMany(p => p.IdCardTypeMasterUpdatedByNavigations)
                 .HasForeignKey(d => d.UpdatedBy)
                 .HasConstraintName("fk_idcardtype_updatedby");
         });
@@ -2121,6 +2117,28 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.StatusId)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_interview_status");
+        });
+
+        modelBuilder.Entity<Interviewmode>(entity =>
+        {
+            entity.HasKey(e => e.Interviewmodeid).HasName("interviewmode_pkey");
+
+            entity.ToTable("interviewmode");
+
+            entity.Property(e => e.Interviewmodeid).HasColumnName("interviewmodeid");
+            entity.Property(e => e.Createdat)
+                .HasDefaultValueSql("now()")
+                .HasColumnName("createdat");
+            entity.Property(e => e.Createdby).HasColumnName("createdby");
+            entity.Property(e => e.Editedat).HasColumnName("editedat");
+            entity.Property(e => e.Editedby).HasColumnName("editedby");
+            entity.Property(e => e.Interviewmodename)
+                .HasMaxLength(100)
+                .HasColumnName("interviewmodename");
+            entity.Property(e => e.Isactive)
+                .HasDefaultValue(true)
+                .HasColumnName("isactive");
+            entity.Property(e => e.Reasonid).HasColumnName("reasonid");
         });
 
         modelBuilder.Entity<Language>(entity =>
@@ -2377,12 +2395,13 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasKey(e => e.MaritalInfoId).HasName("MaritalData_pkey");
 
+            entity.HasIndex(e => e.MaritalStatusId, "fki_fk_marital_marital_status");
+
             entity.HasIndex(e => e.UserId, "idx_marital_user");
 
             entity.Property(e => e.MaritalInfoId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.MaritalStatus).HasMaxLength(50);
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.MaritalDatumCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
@@ -2393,6 +2412,11 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.EditedBy)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_marital_editedby");
+
+            entity.HasOne(d => d.MaritalStatus).WithMany(p => p.MaritalData)
+                .HasForeignKey(d => d.MaritalStatusId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_marital_maritalstatus");
 
             entity.HasOne(d => d.User).WithMany(p => p.MaritalDatumUsers)
                 .HasForeignKey(d => d.UserId)
@@ -2706,8 +2730,9 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasIndex(e => new { e.UserId, e.CompanyId, e.BranchId }, "ix_notifications_user_company_branch");
 
-            entity.Property(e => e.ActionUrl).HasMaxLength(300);
+            entity.Property(e => e.Action).HasMaxLength(100);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.EntityId).HasMaxLength(100);
             entity.Property(e => e.IsRead).HasDefaultValue(false);
             entity.Property(e => e.Title).HasMaxLength(200);
 

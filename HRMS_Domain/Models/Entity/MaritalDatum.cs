@@ -9,8 +9,6 @@ public partial class MaritalDatum
 
     public int UserId { get; set; }
 
-    public string? MaritalStatus { get; set; }
-
     public DateTime? WeddingDate { get; set; }
 
     public int? CreatedBy { get; set; }
@@ -25,9 +23,13 @@ public partial class MaritalDatum
 
     public bool? IsActive { get; set; }
 
+    public int? MaritalStatusId { get; set; }
+
     public virtual User? CreatedByNavigation { get; set; }
 
     public virtual User? EditedByNavigation { get; set; }
+
+    public virtual MaritalStatusMaster? MaritalStatus { get; set; }
 
     public virtual User User { get; set; } = null!;
 }

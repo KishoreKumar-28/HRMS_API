@@ -18,37 +18,37 @@ namespace HRMS_Infrastructure.Repositories.Master
             _context = context;
         }
 
-        public async Task<IEnumerable<IdCardType>> GetAllAsync(CancellationToken cancellationToken = default)
+        public async Task<IEnumerable<IdCardTypeMaster>> GetAllAsync(CancellationToken cancellationToken = default)
         {
-            return await _context.IdCardTypes
+            return await _context.IdCardTypeMasters
                 .OrderByDescending(x => x.CreatedAt)
                 .ToListAsync(cancellationToken);
         }
 
-        public async Task<IdCardType?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+        public async Task<IdCardTypeMaster?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
         {
-            return await _context.IdCardTypes.FirstOrDefaultAsync(x => x.IdCardId == id, cancellationToken);
+            return await _context.IdCardTypeMasters.FirstOrDefaultAsync(x => x.IdCardId == id, cancellationToken);
         }
 
-        public async Task<int> CreateAsync(IdCardType entity, CancellationToken cancellationToken = default)
+        public async Task<int> CreateAsync(IdCardTypeMaster entity, CancellationToken cancellationToken = default)
         {
-            await _context.IdCardTypes.AddAsync(entity, cancellationToken);
+            await _context.IdCardTypeMasters.AddAsync(entity, cancellationToken);
             await _context.SaveChangesAsync(cancellationToken);
             return entity.IdCardId;
         }
 
-        public async Task UpdateAsync(IdCardType entity, CancellationToken cancellationToken = default)
+        public async Task UpdateAsync(IdCardTypeMaster entity, CancellationToken cancellationToken = default)
         {
-            _context.IdCardTypes.Update(entity);
+            _context.IdCardTypeMasters.Update(entity);
             await _context.SaveChangesAsync(cancellationToken);
         }
 
         public async Task DeleteAsync(int id, CancellationToken cancellationToken = default)
         {
-            var existing = await _context.IdCardTypes.FirstOrDefaultAsync(x => x.IdCardId == id, cancellationToken);
+            var existing = await _context.IdCardTypeMasters.FirstOrDefaultAsync(x => x.IdCardId == id, cancellationToken);
             if (existing != null)
             {
-                _context.IdCardTypes.Remove(existing);
+                _context.IdCardTypeMasters.Remove(existing);
                 await _context.SaveChangesAsync(cancellationToken);
             }
         }

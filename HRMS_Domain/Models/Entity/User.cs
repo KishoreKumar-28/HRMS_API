@@ -297,9 +297,9 @@ public partial class User
 
     public virtual ICollection<Hrallocation> HrallocationEditedByNavigations { get; set; } = new List<Hrallocation>();
 
-    public virtual ICollection<IdCardType> IdCardTypeCreatedByNavigations { get; set; } = new List<IdCardType>();
+    public virtual ICollection<IdCardTypeMaster> IdCardTypeMasterCreatedByNavigations { get; set; } = new List<IdCardTypeMaster>();
 
-    public virtual ICollection<IdCardType> IdCardTypeUpdatedByNavigations { get; set; } = new List<IdCardType>();
+    public virtual ICollection<IdCardTypeMaster> IdCardTypeMasterUpdatedByNavigations { get; set; } = new List<IdCardTypeMaster>();
 
     public virtual ICollection<IdentificationDetail> IdentificationDetailCreatedByNavigations { get; set; } = new List<IdentificationDetail>();
 
