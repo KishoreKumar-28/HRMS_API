@@ -568,6 +568,7 @@ namespace HRMS_Application.Services.UserManagement
 
         public async Task<PagedResult<UserDto>> GetUserListPagedAsync(Guid? CompanyId, 
     string? searchText,
+    int? UserId=null,
     int? pageNo = null,
     int? pageSize = null,
     bool? isActive = null,
@@ -575,7 +576,7 @@ namespace HRMS_Application.Services.UserManagement
         {
             var userslist = _userManagement.GetUserListQueryable(companyId: CompanyId, searchText,
         branchId: null,
-        userId: null,
+        userId: UserId,
         userName: null,
         departmentId: null,
         teamId: null,
