@@ -8,9 +8,12 @@ using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
+using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Audit;
+using HRMS_Infrastructure.Interfaces.Masters;
 using HRMS_Infrastructure.Interfaces.TalentAcquisition;
 using HRMS_Infrastructure.Interfaces.UserManagement;
+using HRMS_Infrastructure.Repository.Masters;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.Design;
 using System.Text.Json;
@@ -25,12 +28,14 @@ namespace HRMS_Application.Services.TalentAcquisition
         private readonly CurrentUserAccessor _currentUser;
         private readonly IUserManagementService _userManagementService;
         private readonly IEmailSender _emailSender;
+        private readonly IEmployeePrefix _employeePrefixRepo;
 
-        public CandidateScreeningService(ICandidateScreeningRepo candidateRepo, IAuditRepository auditRepo, CurrentUserAccessor currentUser, IUserManagementService userManagementService, IEmailSender emailSender)
+        public CandidateScreeningService(ICandidateScreeningRepo candidateRepo, IAuditRepository auditRepo, CurrentUserAccessor currentUser, IUserManagementService userManagementService, IEmailSender emailSender,IEmployeePrefix employeePrefix)
         {
             _candidateRepo = candidateRepo;
             _auditRepo = auditRepo;
             _currentUser = currentUser;
+             _employeePrefixRepo = employeePrefix;
             _userManagementService = userManagementService;
             _emailSender = emailSender;
         }
@@ -153,6 +158,7 @@ namespace HRMS_Application.Services.TalentAcquisition
         public async Task<CandidateScreeningDto?> GetByIdAsync(int candidateId, CancellationToken ct = default)
         {
             var entity = await _candidateRepo.GetByIdAsync(candidateId, ct);
+
             if (entity == null) return null;
 
             return new CandidateScreeningDto
@@ -199,19 +205,31 @@ namespace HRMS_Application.Services.TalentAcquisition
 
         public async Task<bool> CreateCandidateAsync(CandidateScreeningInDto dto, int loggedInUserId, CancellationToken ct = default)
         {
-            if (dto == null) throw new ArgumentNullException(nameof(dto));
+            if (dto == null)
+                throw new ArgumentNullException(nameof(dto));
+
+           
+            var maxPositions = await _candidateRepo.GetNoOfPositionsAsync(dto.Mrfid, ct);
+
+            if (!maxPositions.HasValue)
+                throw new Exception("Invalid MRF ID");
+
+            var currentCount = await _candidateRepo.GetActiveCandidateCountByMrfIdAsync(dto.Mrfid, ct);
+
+            if (currentCount >= maxPositions.Value)
+                throw new Exception($"Cannot add candidate. MRF has only {maxPositions.Value} positions.");
+
+           
             var entity = new CandidateScreening
             {
                 Mrfid = dto.Mrfid,
-              
                 ResumeName = dto.ResumeName,
                 ResumeUrl = dto.ResumeUrl,
-                
                 CandidateName = dto.CandidateName,
                 Gender = dto.Gender,
                 Dob = dto.Dob,
                 EmailId = dto.EmailId,
-                DepartmentId=dto.DepartmentId,
+                DepartmentId = dto.DepartmentId,
                 ContactNumber = dto.ContactNumber,
                 EducationStartDate = dto.EducationStartDate?.ToUniversalTime(),
                 EducationEndDate = dto.EducationEndDate?.ToUniversalTime(),
@@ -223,35 +241,52 @@ namespace HRMS_Application.Services.TalentAcquisition
                 EndDate = dto.EndDate.ToUniversalTime(),
                 CurrentCtc = dto.CurrentCtc,
                 ExpectedCtc = dto.ExpectedCtc,
-                CompanyName=dto.CompanyName,
-                NoticePeriod=dto.NoticePeriod,
-                Experience =dto.Experience,
+                CompanyName = dto.CompanyName,
+                NoticePeriod = dto.NoticePeriod,
+                Experience = dto.Experience,
                 JobTitle = dto.JobTitle,
                 Location = dto.Location,
-                CompanyId=_currentUser.CompanyId(),
+                CompanyId = _currentUser.CompanyId(),
                 BranchId = (short?)_currentUser.BranchId(),
-
                 Hrremark = dto.Hrremark,
                 EmployeeSource = dto.EmployeeSource,
                 ReferralEmployeeId = dto.ReferralEmployeeId,
                 CreatedAt = DateTime.UtcNow,
                 CreatedBy = loggedInUserId,
                 IsActive = true,
-                IsAddCandidate=true,
+                IsAddCandidate = true
             };
+
             await _candidateRepo.SaveAsync(entity, ct);
-            var auditId = await _auditRepo.AddAsync(
+
+           
+            var auditData = new
+            {
+                entity.CandidateId,
+                entity.Mrfid,
+                entity.CandidateName,
+                entity.EmailId,
+                entity.ContactNumber,
+                entity.HighestQualification,
+                entity.Experience,
+                entity.IsActive,
+                entity.IsAddCandidate,
+                entity.CreatedAt,
+                entity.CreatedBy
+            };
+
+            await _auditRepo.AddAsync(
                 nameof(CandidateScreening),
                 entity.CandidateId.ToString(),
                 null,
-                JsonSerializer.Serialize(entity, new JsonSerializerOptions { ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles }),
+                JsonSerializer.Serialize(auditData),
                 "Created candidate screening record",
                 loggedInUserId,
                 ct
             );
+
             return true;
         }
-
 
         public async Task<bool> UpdateCandidateAsync(CandidateScreeningInDto dto, int loggedInUserId, CancellationToken ct = default)
         {
@@ -312,7 +347,7 @@ namespace HRMS_Application.Services.TalentAcquisition
             entity.Hrremark = dto.Hrremark;
             entity.EmployeeSource = dto.EmployeeSource;
             entity.ReferralEmployeeId = dto.ReferralEmployeeId;
-            entity.EditedAt = DateTime.UtcNow.ToUniversalTime();  // Always UTC for PostgreSQL
+            entity.EditedAt = DateTime.UtcNow.ToUniversalTime();  
             entity.EditedBy = loggedInUserId;
             entity.IsActive = true;
             entity.IsAddCandidate = true;
@@ -443,6 +478,9 @@ namespace HRMS_Application.Services.TalentAcquisition
                 CandidateName = c.CandidateName,
                 EmailId = c.EmailId,
                 Dob = c.Dob,
+                Gender=c.Gender,
+                JobTitle=c.JobTitle,
+                Specialization=c.Specialization,
                 ResumeName=c.ResumeName,
                 ResumeUrl=c.ResumeUrl,
                 ContactNumber = c.ContactNumber,
@@ -514,14 +552,45 @@ namespace HRMS_Application.Services.TalentAcquisition
 
             if (candidate == null)
                 return false;
+
+            // Update candidate status
             candidate.StatusId = request.StatusId;
-            candidate.ApprovedBy = loggedInUserId; 
+            candidate.ApprovedBy = loggedInUserId;
             candidate.EditedAt = DateTime.UtcNow;
+            candidate.EditedBy = loggedInUserId;
 
             await _candidateRepo.SaveAsync(ct);
 
+            // Flatten audit data to avoid cycles
+            var auditData = new
+            {
+                candidate.CandidateId,
+                candidate.Mrfid,
+                candidate.StatusId,
+                candidate.ApprovedBy,
+                candidate.EditedAt,
+                candidate.EditedBy
+            };
+
+            // Use ReasonToApprove from DTO if provided
+            string reason = string.IsNullOrWhiteSpace(request.Reason)
+                            ? "Approve or Reject the candidate details"
+                            : request.Reason;
+
+            await _auditRepo.AddAsync(
+                nameof(CandidateScreening),
+                candidate.CandidateId.ToString(),
+                null,
+                JsonSerializer.Serialize(auditData),
+                reason,
+                loggedInUserId,
+                ct
+            );
+
             return true;
         }
+
+
 
         public async Task<ApprovalResponse> ApproveWholeCandidateAsync(
     int loggedInUserId,
@@ -551,46 +620,61 @@ namespace HRMS_Application.Services.TalentAcquisition
             if (request.IsSelelected == true)
             {
                 var companyId = _currentUser.CompanyId();
+                var empTypeId = 7; 
 
-                // Generate default password
+               
+                var existPrefix = await _employeePrefixRepo.GetPrefixesAsync(companyId, empTypeId, true, "asc", ct);
+                if (!existPrefix.Any())
+                    throw new ArgumentException($"No active prefix configured for Company & Employee type");
+
+                var prefix = existPrefix.First();
+                int nextNumber = prefix.Sequence + 1;
+                string employeeCode = $"{prefix.Prefix}{nextNumber:D3}";
+                var normalizedEmployeeCode = Guard.Normalize(employeeCode);  
+                await _employeePrefixRepo.UpdateSequenceAsync(companyId, empTypeId, nextNumber, loggedInUserId, ct);  
                 plainPassword = "Welcome@123";
                 var hashedPassword = BCrypt.Net.BCrypt.HashPassword(plainPassword);
 
+               
                 userToCreate = new User
                 {
+                    EmployeeCode = normalizedEmployeeCode?.ToUpperInvariant()
+                                ?? throw new ArgumentException("Employee code cannot be null or empty.", nameof(normalizedEmployeeCode)),
                     UserName = candidate.CandidateName,
                     Email = candidate.EmailId,
                     DepartmentId = candidate.DepartmentId,
                     Password = hashedPassword,
-                    EmpTypeId = 7,
+                    EmpTypeId = empTypeId,
                     CompanyId = companyId,
                     IsConfirmed = false,
                     IsProbation = true,
                     JoiningDate = DateOnly.FromDateTime(DateTime.UtcNow),
                     CreatedBy = loggedInUserId,
                     CreatedAt = DateTime.UtcNow,
-                    IsActive = true
+                    IsActive = true,
+                    Gender = candidate.Gender ?? "N/A",
+                    FirstLogin = true
                 };
             }
 
             var result = await _candidateRepo.ApproveWholeCandidateAsync(candidate, userToCreate, ct);
 
-            
+           
             if (request.IsSelelected == true && userToCreate != null && !string.IsNullOrWhiteSpace(candidate.EmailId))
             {
                 string subject = "Offer Letter - HRMS System";
                 string bodyHtml = $@"
-              <p>Dear {candidate.CandidateName},</p>
-            <p>Congratulations! We are pleased to inform you that you have been selected.</p>
-            <p>Your HRMS login details are:</p>
-            <ul>
-                <li><b>Username:</b> {userToCreate.Email}</li>
-                <li><b>Password:</b> {plainPassword}</li>
-            </ul>
-            <p>Please change your password after logging in for the first time.</p>
-            <br/>
-            <p>Best Regards,</p>
-            <p>HR Team</p>";
+                <p>Dear {candidate.CandidateName},</p>
+                <p>Congratulations! We are pleased to inform you that you have been selected.</p>
+                <p>Your HRMS login details are:</p>
+                <ul>
+                    <li><b>Username:</b> {userToCreate.UserName}</li>
+                    <li><b>Password:</b> {plainPassword}</li>
+                </ul>
+                <p>Please change your password after logging in for the first time.</p>
+                <br/>
+                <p>Best Regards,</p>
+                <p>HR Team</p>";
 
                 await _emailSender.SendEmailAsync(candidate.EmailId, subject, bodyHtml, ct);
             }
@@ -601,9 +685,6 @@ namespace HRMS_Application.Services.TalentAcquisition
                 Message = request.IsSelelected ? "Candidate approved successfully" : "Candidate rejected successfully"
             };
         }
-
-
-
 
     }
 

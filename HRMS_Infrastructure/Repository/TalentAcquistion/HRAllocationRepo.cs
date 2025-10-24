@@ -120,7 +120,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
                     .ThenInclude(m => m.RequestedByNavigation)
                 .Include(a => a.Mrf.CreatedByNavigation)
                 .Include(a => a.Mrf.EditedByNavigation)
-                .Include(a => a.Mrf.CandidateScreenings) // 🔹 Include candidates to count
+                .Include(a => a.Mrf.CandidateScreenings) 
                 .Where(a => a.AllocatedTo == loggedUserId && a.IsActive)
                 .AsQueryable();
 
@@ -150,6 +150,16 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
             return (items, totalCount);
         }
 
+        public async Task<bool> ExistsByMrfAndCreatedByAsync(
+            int mrfId,
+            int createdBy,
+            CancellationToken ct = default)
+        {
+            return await _dbContext.CandidateScreenings
+                .AnyAsync(c => c.Mrfid == mrfId &&
+                               c.CreatedBy == createdBy &&
+                               c.IsActive, ct);
+        }
 
 
     }
