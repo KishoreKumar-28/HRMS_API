@@ -40,6 +40,9 @@ namespace HRMS_API.Controllers.UserManagement
         /// </summary>
         /// <param name="drivingDataService">Service for driving data operations.</param>
         /// <param name="user">Accessor for current user information.</param>
+        /// <param name="options">Permission configuration settings.</param>
+        /// <param name="permissionValidator">Validator used to check special user permissions (e.g. super admin).</param>
+        /// <param name="userManagementService">Service for user management operations (used.</param>
         public DrivingDataController(IDrivingDataService drivingDataService, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator permissionValidator, IUserManagementService userManagementService)
         {
             _drivingDataService = drivingDataService;
@@ -69,11 +72,11 @@ namespace HRMS_API.Controllers.UserManagement
             if (dto == null)
                 return BadRequest("Invalid driving data.");
             var loggedCompanyId = _user.CompanyId();
-
+            if (dto.UserId==null || dto.UserId <= 0 )
+                return BadRequest("Invalid user ID in driving data.");
             if (await _permissionValidator.IsSuperAdmin(userId, ct))
             {
-                if (dto.UserId <= 0)
-                    return BadRequest("Invalid user ID in driving data.");
+               
                 if (dto.UserId != userId)
                     throw new InvalidOperationException("You do not have permission to create driving data of users.");
 
@@ -131,11 +134,11 @@ namespace HRMS_API.Controllers.UserManagement
             if (dto == null)
                 return BadRequest("Request payload is missing.");
             var loggedCompanyId = _user.CompanyId();
-
+            if (dto.UserId==null || dto.UserId <= 0)
+                return BadRequest("Invalid user ID in driving data.");
             if (await _permissionValidator.IsSuperAdmin(userId, ct))
             {
-                if (dto.UserId <= 0)
-                    return BadRequest("Invalid user ID in driving data.");
+        
                 if (dto.UserId != userId)
                     throw new InvalidOperationException("Super admin no need to update user driving data.");
                 return await UpdateDrivingData(dto, userId, ct);
@@ -217,7 +220,8 @@ namespace HRMS_API.Controllers.UserManagement
             {
                 var targetData = await _drivingDataService.GetDrivingDataListAsync(userId, null, dlId, true, null);
                 var targetDto = targetData?.Items?.FirstOrDefault();
-
+                if (targetDto == null)
+                    return NotFound($"Driving data {dlId} not found.");
                 if (targetDto.UserId <= 0)
                     return BadRequest("Invalid user ID in driving data.");
                 if (targetDto.UserId != userId)
@@ -230,7 +234,8 @@ namespace HRMS_API.Controllers.UserManagement
             {
                 var targetData = await _drivingDataService.GetDrivingDataListAsync(userId, null, dlId, true, null);
                 var targetDto = targetData?.Items?.FirstOrDefault();
-
+                if (targetDto == null)
+                    return NotFound($"Driving data {dlId} not found.");
                 var targetUser = await _userManagementService.GetUserByIdAsync(targetDto.UserId, ct);
                 if (targetUser == null)
                     return NotFound($"User not found.");

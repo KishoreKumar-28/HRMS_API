@@ -12,14 +12,15 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public int? CandidateId { get; set; }  
         public int Mrfid { get; set; }
         public string Experience { get; set; }  = null!;
+        public string JobTitle { get; set; } = null!;
         public string CompanyName { get; set; } = null!;
         public string NoticePeriod { get; set; } = null!;
         public short DepartmentId { get; set; }
-        public string UploadResume { get; set; } = null!;
+      
         public string ResumeName { get; set; } = null!;
         public string ResumeUrl { get; set; } = null!;
-
-        public string TempWorkforceId { get; set; } = null!;
+        public string ReasonToEdit { get; set; } = null!;
+      
         public string CandidateName { get; set; } = null!;
         public string Gender { get; set; } = null!;
         public DateTime Dob { get; set; }
@@ -36,7 +37,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string CurrentCtc { get; set; }
         public string ExpectedCtc { get; set; }
         public string Location { get; set; } = null!;
-        public string Availability { get; set; } = null!;
+      
         public string Hrremark { get; set; } = null!;
         public string EmployeeSource { get; set; } = null!;
         public int? ReferralEmployeeId { get; set; }
@@ -48,8 +49,9 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public int CandidateId { get; set; }
         public int Mrfid { get; set; }
         public string Experience { get; set; }
-        public string UploadResume { get; set; } = null!;
-        public string TempWorkforceId { get; set; } = null!;
+       
+        public string JobTitle { get; set; } = null!;
+      
         public string CandidateName { get; set; } = null!;
         public string Gender { get; set; } = null!;
         public string ResumeName { get; set; } = null!;
@@ -70,7 +72,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string CompanyName  { get; set; } = null!;
         public string NoticePeriod { get; set; } = null!;
         public string Location { get; set; } = null!;
-        public string Availability { get; set; } = null!;
+       
         public string Hrremark { get; set; } = null!;
         public string EmployeeSource { get; set; } = null!;
         public int? ReferralEmployeeId { get; set; }
@@ -94,10 +96,10 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public int CandidateId { get; set; }
         public int Mrfid { get; set; }
         public string Experience { get; set; } = null!;
-        public string UploadResume { get; set; } = null!;
+      
         public string ResumeName { get; set; } = null!;
         public string ResumeUrl { get; set; } = null!;
-        public string TempWorkforceId { get; set; } = null!;
+    
         public string CandidateName { get; set; } = null!;
         public string Gender { get; set; } = null!;
         public DateTime Dob { get; set; }
@@ -117,7 +119,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string NoticePeriod { get; set; } = null!;
 
         public string Location { get; set; } = null!;
-        public string Availability { get; set; } = null!;
+       
         public string Hrremark { get; set; } = null!;
         public string EmployeeSource { get; set; } = null!;
         public int? ReferralEmployeeId { get; set; }

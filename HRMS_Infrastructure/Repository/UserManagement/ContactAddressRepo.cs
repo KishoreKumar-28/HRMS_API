@@ -52,9 +52,11 @@ public class ContactAddressRepo : IContactAddress
             query = query.Where(ca => ca.IsActive == isActive.Value);
 
         if (!string.IsNullOrWhiteSpace(searchText))
+        {
             query = query.Where(ca =>
-                ca.Address.ToLower().Contains(searchText.ToLower()) ||
-                (ca.City != null && ca.City.CityName.ToLower().Contains(searchText.ToLower())));
+                (!string.IsNullOrEmpty(ca.Address) && ca.Address.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+                (ca.City != null && !string.IsNullOrEmpty(ca.City.CityName) && ca.City.CityName.Contains(searchText, StringComparison.OrdinalIgnoreCase)));
+        }
 
         var totalCount = await query.CountAsync(ct);
 

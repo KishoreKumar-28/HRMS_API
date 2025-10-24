@@ -273,8 +273,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                     CandidateId = i.CandidateScreening.CandidateId,
                     Mrfid = i.CandidateScreening.Mrfid,
                     Experience = i.CandidateScreening.Experience,
-                    UploadResume = i.CandidateScreening.UploadResume,
-                    TempWorkforceId = i.CandidateScreening.TempWorkforceId,
+                   
+                  
                     CandidateName = i.CandidateScreening.CandidateName,
                     Gender = i.CandidateScreening.Gender,
                     Dob = i.CandidateScreening.Dob,
@@ -288,7 +288,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                     CurrentCtc = i.CandidateScreening.CurrentCtc,
                     ExpectedCtc = i.CandidateScreening.ExpectedCtc,
                     Location = i.CandidateScreening.Location,
-                    Availability = i.CandidateScreening.Availability,
+                  
                     Hrremark = i.CandidateScreening.Hrremark,
                     EmployeeSource = i.CandidateScreening.EmployeeSource,
                     ReferralEmployeeId = i.CandidateScreening.ReferralEmployeeId,

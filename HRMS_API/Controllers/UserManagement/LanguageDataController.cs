@@ -35,11 +35,14 @@ namespace HRMS_API.Controllers.UserManagement
         private readonly IUserPermissionValidator _permissionValidator;
         private readonly IUserManagementService _userManagementService;
         /// <summary>
-        /// Initializes a new instance of the LanguageDataController.
+        /// Initializes a new instance of the <see cref="LanguageDataController"/>.
         /// </summary>
         /// <param name="languageDataService">Service for language data operations.</param>
         /// <param name="user">Accessor for current user information.</param>
-        public LanguageDataController(ILanguageDataService languageDataService, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator permissionValidator,IUserManagementService userManagementService)
+        /// <param name="options">Strongly-typed permission settings from configuration.</param>
+        /// <param name="permissionValidator">Service to validate user permission roles such as super admin.</param>
+        /// <param name="userManagementService">Service for user management operations (e.g., retrieving users).</param>
+        public LanguageDataController(ILanguageDataService languageDataService, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator permissionValidator, IUserManagementService userManagementService)
         {
             _languageDataService = languageDataService;
             _user = user;
