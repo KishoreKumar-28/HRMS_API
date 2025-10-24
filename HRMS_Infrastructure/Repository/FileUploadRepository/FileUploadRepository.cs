@@ -12,11 +12,14 @@ namespace HRMS_Infrastructure.Repository.FileUploadRepository
     public class FileUploadRepository : IFileUploadRepository
     {
         private readonly string _connectionString;
+        private readonly string _localRootPath;
 
         public FileUploadRepository(IConfiguration configuration)
         {
             _connectionString = configuration["AzureBlob:ConnectionString"]
                                 ?? throw new ArgumentNullException("AzureBlob:ConnectionString not found");
+            _localRootPath = configuration["LocalStoragePath"]
+                ?? Path.Combine(Directory.GetCurrentDirectory(), "Uploads");
         }
 
         /// <summary>
@@ -194,5 +197,93 @@ namespace HRMS_Infrastructure.Repository.FileUploadRepository
         }
 
         #endregion
+
+        public async Task<string> UploadBase64FileAsync(
+            string base64File,
+            string fileName,
+            string companyName,
+            string branchName,
+            string empCode,
+            string folderName)
+        {
+            if (string.IsNullOrWhiteSpace(base64File))
+                throw new ArgumentException("File content is empty.");
+
+            if (string.IsNullOrWhiteSpace(companyName))
+                throw new ArgumentException("CompanyName is required.");
+
+            if (string.IsNullOrWhiteSpace(branchName))
+                throw new ArgumentException("BranchName is required.");
+
+            if (string.IsNullOrWhiteSpace(empCode))
+                throw new ArgumentException("EmpCode is required.");
+
+            // Extract MIME type
+            var match = Regex.Match(base64File, @"^data:(?<mime>.+?);base64,");
+            string? mimeType = match.Success ? match.Groups["mime"].Value : null;
+            var cleanedBase64 = Regex.Replace(base64File, @"^data:.*;base64,", string.Empty);
+
+            byte[] fileBytes;
+            try
+            {
+                fileBytes = Convert.FromBase64String(cleanedBase64);
+            }
+            catch (FormatException ex)
+            {
+                throw new ArgumentException("Invalid Base64 string.", ex);
+            }
+
+            mimeType ??= GetMimeTypeFromBytes(fileBytes);
+
+            // Allow only valid MIME types
+            var allowedMimeTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                "image/png",
+                "image/jpeg",
+                "image/gif",
+                "application/pdf",
+                "application/msword",
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            };
+
+            if (!allowedMimeTypes.Contains(mimeType))
+                throw new InvalidOperationException("Invalid file format. Only image (PNG, JPG, GIF), PDF, DOC, or DOCX files are allowed.");
+
+            // Determine file extension
+            if (!Path.HasExtension(fileName))
+            {
+                fileName += mimeType switch
+                {
+                    "image/png" => ".png",
+                    "image/jpeg" => ".jpg",
+                    "image/gif" => ".gif",
+                    "application/pdf" => ".pdf",
+                    "application/msword" => ".doc",
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document" => ".docx",
+                    _ => throw new InvalidOperationException("Invalid file format. Only image (PNG, JPG, GIF), PDF, DOC, or DOCX files are allowed.")
+                };
+            }
+
+            // Build folder structure
+            string companyFolder = Path.Combine(_localRootPath, companyName);
+            string branchFolder = Path.Combine(companyFolder, branchName);
+            string empFolder = Path.Combine(branchFolder, empCode);
+            string categoryFolder = Path.Combine(empFolder, folderName);
+
+            Directory.CreateDirectory(categoryFolder);
+
+            // Final file path
+            string filePath = Path.Combine(categoryFolder, fileName);
+
+            // Save file
+            await File.WriteAllBytesAsync(filePath, fileBytes);
+
+            // Return relative path
+            string relativePath = Path.GetRelativePath(_localRootPath, filePath).Replace("\\", "/");
+            return relativePath;
+        }
+
+
+
     }
 }

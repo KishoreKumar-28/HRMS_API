@@ -1,5 +1,8 @@
 ﻿using HRMS_Application.Interfaces.FileUploadService;
 using HRMS_Domain.Models.DTOs.FileUpload;
+using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.JWT;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -10,10 +13,11 @@ namespace HRMS_API.Controllers.FileUploadController
     public class FileUploadController : ControllerBase
     {
         private readonly IFileUploadService _service;
-
-        public FileUploadController(IFileUploadService service)
+        private readonly CurrentUserAccessor _user;
+        public FileUploadController(IFileUploadService service, CurrentUserAccessor currentUser)
         {
             _service = service;
+            _user = currentUser;
         }
 
         [HttpPost]
@@ -71,5 +75,29 @@ namespace HRMS_API.Controllers.FileUploadController
             return Ok(containers);
         }
         #endregion
+
+        [HttpPost("fileupload")]
+        [Authorize]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<string> UploadBase64FileAsync([FromBody] Uploads uploads)
+        {
+            string? companyName = _user.CompanyName;
+            if (string.IsNullOrWhiteSpace(companyName))
+                return "companyName not found in token.";
+
+            string? branchName = _user.BranchName;
+            if (string.IsNullOrWhiteSpace(branchName))
+                return "branchName not found in token.";
+
+            string? empCode = _user.EmpCode;
+            if (string.IsNullOrWhiteSpace(empCode))
+                return "EmpCode not found in token.";
+
+            return await _service.UploadBase64FileAsync(uploads.Base64File, uploads.FileName, companyName.ToString(), branchName.ToString(), empCode, uploads.FolderName);
+
+        }
     }
 }
