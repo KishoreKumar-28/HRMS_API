@@ -108,6 +108,10 @@ namespace HRMS_Application.Services.WFHManagement
             if (employee == null || !(employee.IsActive ?? false))
                 return LeaveValidationResult.Invalid("Employee is invalid or inactive.");
 
+            // Work From Home only for Full-Time employees
+            if (employee.EmpTypeName != null && !employee.EmpTypeName.Equals("Full Time", StringComparison.OrdinalIgnoreCase))
+                return LeaveValidationResult.Invalid("WFH is only applicable for Full-Time employees.");
+
             // Calculate expected days (inclusive)
             decimal expectedDays = (decimal)((endDate.ToDateTime(TimeOnly.MinValue) - startDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1);
 
