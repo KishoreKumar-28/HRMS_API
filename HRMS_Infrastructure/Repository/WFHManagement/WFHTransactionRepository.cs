@@ -1,8 +1,11 @@
 ﻿using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.WFHManagement;
+using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.WFHManagement;
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace HRMS_Infrastructure.Repository.WFHManagement
 {
@@ -17,12 +20,109 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
 
         public async Task<WfhTransactionDto> CreateWfhTransactionAsync(WfhTransactionDto wfhTransactionDto)
         {
-            throw new NotImplementedException();
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                var wfhTransaction = new Wfhtransaction
+                {
+                    EmpId = wfhTransactionDto.EmpId,
+                    FromDate = wfhTransactionDto.FromDate,
+                    ToDate = wfhTransactionDto.ToDate,
+                    NumberOfDays = wfhTransactionDto.NumberOfDays,
+                    Wfhreason = wfhTransactionDto.Wfhreason,
+                    Remarks = wfhTransactionDto.Remarks,
+                    Status = wfhTransactionDto.Status,
+                    StatusChangedBy = wfhTransactionDto.StatusChangedBy,
+                    IsMedical = wfhTransactionDto.IsMedical,
+                    WfhreasonDocument = wfhTransactionDto.WfhreasonDocument,
+                    EmergencyContact = wfhTransactionDto.EmergencyContact,
+                    IsActive = wfhTransactionDto.IsActive,
+                    CreatedBy = wfhTransactionDto.CreatedBy,
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                _context.Wfhtransactions.Add(wfhTransaction);
+                await _context.SaveChangesAsync();
+
+                var auditLog = new AuditLog
+                {
+                    TableName = _context.Model.FindEntityType(typeof(Wfhtransaction))?.GetTableName(),
+                    RecordId = wfhTransaction.WfhtransactionId.ToString(),
+                    OldValue = null,
+                    NewValue = JsonSerializer.Serialize(wfhTransactionDto),
+                    AuditInfo = $"Created WFH Transaction",
+                    EditBy = wfhTransactionDto.CreatedBy,
+                    EditedAt = DateTime.UtcNow
+                };
+
+                _context.AuditLogs.Add(auditLog);
+                await _context.SaveChangesAsync();
+
+                wfhTransaction.AuditId = auditLog.AuditId;
+                _context.Wfhtransactions.Update(wfhTransaction);
+                await _context.SaveChangesAsync();
+
+                await transaction.CommitAsync();
+
+                var createdEntity = await GetWfhTransactionByIdAsync(wfhTransaction.WfhtransactionId);
+
+                return createdEntity;
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                // TODO: log error
+                throw;
+            }
         }
 
         public async Task<bool> DeleteWfhTransactionAsync(long wfhTransactionId, int deletedBy)
         {
-            throw new NotImplementedException();
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+
+            try
+            {
+                var wfhTransaction = await _context.Wfhtransactions.FindAsync(wfhTransactionId);
+                if (wfhTransaction == null)
+                    return false;
+
+                var oldValue = JsonSerializer.Serialize(wfhTransaction);
+                
+                // Soft delete
+                wfhTransaction.IsActive = false;
+                wfhTransaction.UpdatedAt = DateTime.UtcNow;
+                wfhTransaction.EditedBy = deletedBy;
+
+                var newValue = JsonSerializer.Serialize(wfhTransaction);
+
+                var auditLog = new AuditLog
+                {
+                    TableName = _context.Model.FindEntityType(typeof(Wfhtransaction))?.GetTableName(),
+                    RecordId = wfhTransaction.WfhtransactionId.ToString(),
+                    OldValue = oldValue,
+                    NewValue = newValue,
+                    AuditInfo = $"Deleted WFH Transaction: {wfhTransaction.WfhtransactionId}",
+                    EditBy = deletedBy,
+                    EditedAt = DateTime.UtcNow
+                };
+
+                _context.AuditLogs.Add(auditLog);
+                await _context.SaveChangesAsync();
+
+                wfhTransaction.AuditId = auditLog.AuditId;
+                _context.Wfhtransactions.Update(wfhTransaction);
+                await _context.SaveChangesAsync();
+
+                await transaction.CommitAsync();
+
+                return true;
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                // TODO: log error
+                throw;
+            }
         }
 
         public async Task<WfhTransactionDto> GetWfhTransactionByIdAsync(long id)
@@ -91,7 +191,69 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
 
         public async Task<WfhTransactionDto> UpdateWfhTransactionAsync(WfhTransactionDto wfhTransactionDto)
         {
-            throw new NotImplementedException();
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+
+            try
+            {
+                var wfhTransaction = await _context.Wfhtransactions.FindAsync(wfhTransactionDto.WfhtransactionId);
+                if (wfhTransaction == null)
+                    return new();
+
+                var options = new JsonSerializerOptions
+                {
+                    ReferenceHandler = ReferenceHandler.Preserve
+                };
+                var oldValue = JsonSerializer.Serialize(wfhTransaction, options);
+                var newValue = JsonSerializer.Serialize(wfhTransactionDto, options);
+
+                var auditLog = new AuditLog
+                {
+                    TableName = _context.Model.FindEntityType(typeof(Wfhtransaction))?.GetTableName(),
+                    RecordId = wfhTransaction.WfhtransactionId.ToString(),
+                    AuditInfo = $"Updated WFH Transaction",
+                    OldValue = oldValue,
+                    NewValue = newValue,
+                    EditBy = wfhTransactionDto.EditedBy,
+                    EditedAt = DateTime.UtcNow
+                };
+
+                // Apply updates
+                wfhTransaction.Wfhreason = wfhTransactionDto.Wfhreason;
+                wfhTransaction.FromDate = wfhTransactionDto.FromDate;
+                wfhTransaction.ToDate = wfhTransactionDto.ToDate;
+                wfhTransaction.NumberOfDays = wfhTransactionDto.NumberOfDays;
+                wfhTransaction.Wfhreason = wfhTransactionDto.Wfhreason;
+                wfhTransaction.Remarks = wfhTransactionDto.Remarks;
+                wfhTransaction.Status = wfhTransactionDto.Status;
+                wfhTransaction.StatusChangedBy = wfhTransactionDto.StatusChangedBy;
+                wfhTransaction.IsMedical = wfhTransactionDto.IsMedical;
+                wfhTransaction.WfhreasonDocument = wfhTransactionDto.WfhreasonDocument;
+                wfhTransaction.EmergencyContact = wfhTransactionDto.EmergencyContact;
+
+                wfhTransaction.IsActive = wfhTransactionDto.IsActive;
+                wfhTransaction.EditedBy = wfhTransactionDto.EditedBy;
+                wfhTransaction.UpdatedAt = DateTime.UtcNow;
+
+                _context.Wfhtransactions.Update(wfhTransaction);
+                _context.AuditLogs.Add(auditLog);
+                await _context.SaveChangesAsync();
+
+                wfhTransaction.AuditId = auditLog.AuditId;
+                _context.Wfhtransactions.Update(wfhTransaction);
+                await _context.SaveChangesAsync();
+
+                await transaction.CommitAsync();
+
+                var updatedEntity = await GetWfhTransactionByIdAsync(wfhTransaction.WfhtransactionId);
+
+                return updatedEntity;
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                // TODO: log error
+                throw;
+            }
         }
     }
 }
