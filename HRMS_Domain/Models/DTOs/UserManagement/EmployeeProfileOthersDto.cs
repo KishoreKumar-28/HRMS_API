@@ -1,5 +1,6 @@
 ﻿using HRMS_Domain.Models.DTOs.EmployeeBank;
 using HRMS_Domain.Models.DTOs.EmployeeReference;
+using HRMS_Domain.Models.DTOs.IdentificationDetail;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -12,5 +13,6 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
     {
         public List<EmployeeReferenceGetDto> References { get; set; } = new();
         public List<EmployeeBankInfoGetDto> BankInfos { get; set; } = new();
+        public List<IdentificationDetailGetDto> Identifications { get; set; } = new(); // ✅ NEW
     }
 }

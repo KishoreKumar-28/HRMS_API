@@ -131,6 +131,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<Interview> Interviews { get; set; }
 
+    public virtual DbSet<Interviewmode> Interviewmodes { get; set; }
+
     public virtual DbSet<Language> Languages { get; set; }
 
     public virtual DbSet<LanguageDatum> LanguageData { get; set; }
@@ -224,15 +226,15 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<UserDevice> UserDevices { get; set; }
 
     public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
 
     public virtual DbSet<WfhtransactionDto> Wfhtransactions { get; set; }
 
-    public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
 
+
+    public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -256,7 +258,7 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_role_editedby");
         });
-
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder.Entity<ApproveCheckList>(entity =>
         {
             entity.HasKey(e => e.ApproveCheckListId).HasName("ApproveCheckList_pkey");
@@ -2116,6 +2118,28 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_interview_status");
         });
 
+        modelBuilder.Entity<Interviewmode>(entity =>
+        {
+            entity.HasKey(e => e.Interviewmodeid).HasName("interviewmode_pkey");
+
+            entity.ToTable("interviewmode");
+
+            entity.Property(e => e.Interviewmodeid).HasColumnName("interviewmodeid");
+            entity.Property(e => e.Createdat)
+                .HasDefaultValueSql("now()")
+                .HasColumnName("createdat");
+            entity.Property(e => e.Createdby).HasColumnName("createdby");
+            entity.Property(e => e.Editedat).HasColumnName("editedat");
+            entity.Property(e => e.Editedby).HasColumnName("editedby");
+            entity.Property(e => e.Interviewmodename)
+                .HasMaxLength(100)
+                .HasColumnName("interviewmodename");
+            entity.Property(e => e.Isactive)
+                .HasDefaultValue(true)
+                .HasColumnName("isactive");
+            entity.Property(e => e.Reasonid).HasColumnName("reasonid");
+        });
+
         modelBuilder.Entity<Language>(entity =>
         {
             entity.HasKey(e => e.LanguageId).HasName("Language_pkey");
@@ -2705,8 +2729,9 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasIndex(e => new { e.UserId, e.CompanyId, e.BranchId }, "ix_notifications_user_company_branch");
 
-            entity.Property(e => e.ActionUrl).HasMaxLength(300);
+            entity.Property(e => e.Action).HasMaxLength(100);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.EntityId).HasMaxLength(100);
             entity.Property(e => e.IsRead).HasDefaultValue(false);
             entity.Property(e => e.Title).HasMaxLength(200);
 
