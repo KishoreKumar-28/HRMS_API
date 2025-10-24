@@ -34,7 +34,7 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
                     Status = wfhTransactionDto.Status,
                     StatusChangedBy = wfhTransactionDto.StatusChangedBy,
                     IsMedical = wfhTransactionDto.IsMedical,
-                    WfhreasonDocument = wfhTransactionDto.WfhreasonDocument,
+                    WfhreasonDocument = wfhTransactionDto.WfhReasonDocument,
                     EmergencyContact = wfhTransactionDto.EmergencyContact,
                     IsActive = wfhTransactionDto.IsActive,
                     CreatedBy = wfhTransactionDto.CreatedBy,
@@ -87,7 +87,7 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
                     return false;
 
                 var oldValue = JsonSerializer.Serialize(wfhTransaction);
-                
+
                 // Soft delete
                 wfhTransaction.IsActive = false;
                 wfhTransaction.UpdatedAt = DateTime.UtcNow;
@@ -227,7 +227,7 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
                 wfhTransaction.Status = wfhTransactionDto.Status;
                 wfhTransaction.StatusChangedBy = wfhTransactionDto.StatusChangedBy;
                 wfhTransaction.IsMedical = wfhTransactionDto.IsMedical;
-                wfhTransaction.WfhreasonDocument = wfhTransactionDto.WfhreasonDocument;
+                wfhTransaction.WfhreasonDocument = wfhTransactionDto.WfhReasonDocument;
                 wfhTransaction.EmergencyContact = wfhTransactionDto.EmergencyContact;
 
                 wfhTransaction.IsActive = wfhTransactionDto.IsActive;
