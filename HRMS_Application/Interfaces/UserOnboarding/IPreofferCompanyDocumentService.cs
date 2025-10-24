@@ -1,0 +1,14 @@
+﻿using HRMS_Domain.Models.DTOs.UserOnboarding;
+using HRMS_Domain.Models.Entity;
+
+namespace HRMS_Application.Interfaces.UserOnboarding
+{
+    public interface IPreofferCompanyDocumentService
+    {
+        Task<bool> CreatePreofferCompanyDocumentAsync(PreofferCompanyDocumentCreateDto dto, CancellationToken ct);
+        Task<bool> DeactivatePreofferCompanyDocumentAsync(long id, string reason, CancellationToken ct);
+        Task<IEnumerable<PreofferCompanyDocument>> GetPreofferCompanyDocumentsByCompanyIdAsync(Guid companyId, CancellationToken ct);
+        Task<IEnumerable<PreofferCompanyDocumentListDto>> GetPreofferCompanyDocumentsWithMasterAsync(Guid companyId, CancellationToken ct);
+        Task<bool> UpdatePreofferCompanyDocumentAsync(PreofferCompanyDocumentUpdateDto dto, CancellationToken ct);
+    }
+}

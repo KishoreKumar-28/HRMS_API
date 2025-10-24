@@ -12,7 +12,7 @@ public partial class HRMSDbContext : DbContext
     {
     }
 
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
+  
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
@@ -3663,8 +3663,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.UserName).HasColumnType("character varying");
         });
 
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
-
+       
         modelBuilder.Entity<WorkforceSignOffComment>(entity =>
         {
             entity.HasKey(e => e.SignOffId).HasName("WorkforceSignOffComment_pkey");

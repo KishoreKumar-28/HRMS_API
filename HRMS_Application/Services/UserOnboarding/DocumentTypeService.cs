@@ -114,6 +114,59 @@ namespace HRMS_Application.Services.Masters
             };
         }
 
+        public async Task<IEnumerable<DocumentTypeLoadDto>> GetDocumentTypeListAsync(
+    string? searchText,
+    int? documentTypeMasterId,
+    bool? isActive,
+    string? sortOrder = "asc",
+    CancellationToken ct = default)
+        {
+            // 1️⃣ Build base query with filters
+            var query = _documentTypeRepo.GetDocumentTypesQueryable(searchText, documentTypeMasterId, isActive, sortOrder, ct);
+
+            // 2️⃣ Fetch all matching records (no pagination)
+            var items = await query.ToListAsync(ct);
+
+            // 3️⃣ Collect ReasonIds for audit logs
+            var reasonIds = items
+                .Where(p => p.ReasonId.HasValue)
+                .Select(p => p.ReasonId!.Value)
+                .Distinct()
+                .ToList();
+
+            // 4️⃣ Load audit logs
+            var reasons = reasonIds.Any()
+                ? await _auditRepository.GetAuditLogs(reasonIds, ct)
+                : new List<AuditLog>();
+
+            var reasonDict = reasons
+                .DistinctBy(r => r.AuditId)
+                .ToDictionary(r => r.AuditId, r => r.AuditInfo);
+
+            // 5️⃣ Project to DTOs
+            var result = items.Select(p => new DocumentTypeLoadDto
+            {
+                DocumentTypeId = p.DocumentTypeId,
+                DocumentTypeName = p.DocumentTypeName,
+                DocumentTypeMasterId = p.DocumentTypeMasterId,
+                DocumentTypeMasterName = p.DocumentTypeMaster?.DocumentTypeMasterName ?? string.Empty,
+                IsActive = p.IsActive,
+                CreatedAt = p.CreatedAt,
+                EditedAt = p.EditedAt,
+                CreatedBy = p.CreatedBy,
+                CreatedByName = p.CreatedByNavigation?.UserName ?? string.Empty,
+                EditedBy = p.EditedBy,
+                EditedByName = p.EditedByNavigation?.UserName ?? string.Empty,
+                ReasonId = p.ReasonId,
+                Reason = p.ReasonId.HasValue && reasonDict.TryGetValue(p.ReasonId.Value, out var reasonName)
+                    ? reasonName ?? string.Empty
+                    : string.Empty
+            });
+
+            return result;
+        }
+
+
         // ===================================================
         // CREATE
         // ===================================================
