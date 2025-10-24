@@ -53,5 +53,5 @@ public partial class LeavePolicy
 
     public virtual LeaveType LeaveType { get; set; } = null!;
 
-    public virtual ICollection<MaritalDatum> MaritalStatuses { get; set; } = new List<MaritalDatum>();
+    public virtual ICollection<MaritalStatusMaster> MaritalStatuses { get; set; } = new List<MaritalStatusMaster>();
 }

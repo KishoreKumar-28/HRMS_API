@@ -1,5 +1,6 @@
 ﻿using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
+using HRMS_Domain.Models.DTOs.Masters;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
 using Microsoft.EntityFrameworkCore;
@@ -23,11 +24,11 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
-                var maritalStatuses = new List<MaritalDatum>();
+                var maritalStatuses = new List<MaritalStatusMaster>();
                 if (leavePolicyDto.MaritalStatusIds != null && leavePolicyDto.MaritalStatusIds.Count > 0)
                 {
-                    maritalStatuses = await _context.MaritalData
-                        .Where(ms => leavePolicyDto.MaritalStatusIds.Contains(ms.MaritalInfoId))
+                    maritalStatuses = await _context.MaritalStatusMasters
+                        .Where(ms => leavePolicyDto.MaritalStatusIds.Contains(ms.MaritalStatusId))
                         .ToListAsync();
                 }
 
@@ -156,7 +157,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                            CompanyId = lt.CompanyId,
                            BranchId = lt.BranchId,
                            Gender = lt.Gender,
-                           MaritalStatusIds = lt.MaritalStatuses.Select(ms => ms.MaritalInfoId).ToList(),
+                           MaritalStatusIds = lt.MaritalStatuses.Select(ms => ms.MaritalStatusId).ToList(),
                            IsMonthlyCredit = lt.IsMonthlyCredit,
                            MonthlyCredit = lt.MonthlyCredit,
                            CarryForwardType = lt.CarryForwardType,
@@ -197,7 +198,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                             CompanyId = lt.CompanyId,
                             BranchId = lt.BranchId,
                             Gender = lt.Gender,
-                            MaritalStatusIds = lt.MaritalStatuses.Select(ms => ms.MaritalInfoId).ToList(),
+                            MaritalStatusIds = lt.MaritalStatuses.Select(ms => ms.MaritalStatusId).ToList(),
                             IsMonthlyCredit = lt.IsMonthlyCredit,
                             MonthlyCredit = lt.MonthlyCredit,
                             CarryForwardType = lt.CarryForwardType,
@@ -234,7 +235,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                                        CompanyId = lt.CompanyId,
                                        BranchId = lt.BranchId,
                                        Gender = lt.Gender,
-                                       MaritalStatusIds = lt.MaritalStatuses.Select(ms => ms.MaritalInfoId).ToList(),
+                                       MaritalStatusIds = lt.MaritalStatuses.Select(ms => ms.MaritalStatusId).ToList(),
                                        IsMonthlyCredit = lt.IsMonthlyCredit,
                                        MonthlyCredit = lt.MonthlyCredit,
                                        CarryForwardType = lt.CarryForwardType,
@@ -299,8 +300,8 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 existingLeavePolicy.MaritalStatuses.Clear();
                 if (leavePolicyDto.MaritalStatusIds != null && leavePolicyDto.MaritalStatusIds.Count > 0)
                 {
-                    var maritalInfos = await _context.MaritalData
-                        .Where(md => leavePolicyDto.MaritalStatusIds.Contains(md.MaritalInfoId))
+                    var maritalInfos = await _context.MaritalStatusMasters
+                        .Where(md => leavePolicyDto.MaritalStatusIds.Contains(md.MaritalStatusId))
                         .ToListAsync();
                     foreach (var mi in maritalInfos)
                     {
