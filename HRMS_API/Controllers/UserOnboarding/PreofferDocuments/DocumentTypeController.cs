@@ -165,7 +165,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
         /// Retrieves a paginated list of document types.
         /// Visible to all roles for dropdown binding and onboarding use.
         /// </summary>
-        [HttpGet("get-document-type-list")]
+        [HttpGet("get-document-type-list-pagination")]
         public async Task<IActionResult> GetListAsync(
             CancellationToken ct,
             string? searchText = null,
@@ -189,8 +189,30 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             return Ok(result);
         }
 
+
+        [HttpGet("get-document-type-list")]
+        public async Task<IActionResult> GetDocTypeListAsync(
+            CancellationToken ct,
+            string? searchText = null,
+            int? documentTypeMasterId = null,
+            bool? isActive = true,
+            int? pageNo = 1,
+            int? pageSize = 10,
+            string? sortOrder = "asc")
+        {
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+                return Unauthorized("Invalid user information in token.");
+
+            // All roles can view
+            var result = await _documentTypeServices.GetDocumentTypeListAsync(
+                searchText, documentTypeMasterId, isActive,sortOrder, ct);
+
+            return Ok(result);
+        }
+
         #endregion
 
-      
+
     }
 }
