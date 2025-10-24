@@ -227,7 +227,7 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
 
-    public virtual DbSet<Wfhtransaction> Wfhtransactions { get; set; }
+    public virtual DbSet<WfhtransactionDto> Wfhtransactions { get; set; }
 
 
 
@@ -3653,7 +3653,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.UserName).HasColumnType("character varying");
         });
 
-        modelBuilder.Entity<Wfhtransaction>(entity =>
+        modelBuilder.Entity<WfhtransactionDto>(entity =>
         {
             entity.HasKey(e => e.WfhtransactionId).HasName("WFHTransactions_pkey");
 
