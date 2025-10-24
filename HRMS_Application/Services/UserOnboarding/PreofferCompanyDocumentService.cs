@@ -43,9 +43,7 @@ namespace HRMS_Application.Services.UserOnboarding
             if (dto.DocumentTypeId <= 0)
                 throw new ArgumentException("DocumentTypeId is required.");
 
-            dto.CreatedBy = _currentUser.UserIdInt();
-            if (dto.CreatedBy <= 0)
-                throw new ArgumentException("Invalid CreatedBy user.");
+           
 
             // Duplicate check (Company + DocumentType)
             bool exists = await _repo.ExistsAsync(dto.CompanyId, dto.DocumentTypeId, ct);
@@ -61,7 +59,7 @@ namespace HRMS_Application.Services.UserOnboarding
             {
                 CompanyId = dto.CompanyId,
                 DocumentTypeId = dto.DocumentTypeId,
-                CreatedBy = dto.CreatedBy,
+                CreatedBy = _currentUser.UserIdInt(),
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true
             };
@@ -75,7 +73,7 @@ namespace HRMS_Application.Services.UserOnboarding
                 null,
                 JsonSerializer.Serialize(ToAuditObject(entity)),
                 "Created new Preoffer Company Document",
-                dto.CreatedBy,
+                _currentUser.UserIdInt(),
                 ct);
 
             entity.ReasonId = auditId;
@@ -121,10 +119,7 @@ namespace HRMS_Application.Services.UserOnboarding
             if (dto.DocumentTypeId <= 0)
                 throw new ArgumentException("DocumentTypeId is required.", nameof(dto.DocumentTypeId));
 
-            // 2) Who is editing?
-            dto.EditedBy = _currentUser.UserIdInt();
-            if (dto.EditedBy <= 0)
-                throw new ArgumentException("Invalid EditedBy user.");
+           
 
             // 3) Load existing row
             var entity = await _repo.GetPreofferCompanyDocumentByIdAsync(dto.PreofferCompanyDocId, ct)
@@ -148,10 +143,8 @@ namespace HRMS_Application.Services.UserOnboarding
 
             // 7) Apply updates
             entity.DocumentTypeId = dto.DocumentTypeId;
-            if (dto.IsActive.HasValue)
-                entity.IsActive = dto.IsActive.Value;
-
-            entity.EditedBy = dto.EditedBy;
+            entity.IsActive = true; // Reactivate if it was inactive
+            entity.EditedBy = _currentUser.UserIdInt();
             entity.EditedAt = DateTime.UtcNow;
 
             // 8) Persist
@@ -164,7 +157,7 @@ namespace HRMS_Application.Services.UserOnboarding
                 oldSnapshot,
                 JsonSerializer.Serialize(ToAuditObject(entity)),
                 string.IsNullOrWhiteSpace(dto.ReasonToEdit) ? "Updated Preoffer Company Document" : dto.ReasonToEdit!,
-                dto.EditedBy,
+                _currentUser.UserIdInt(),
                 ct);
 
             // 10) Back-link audit
