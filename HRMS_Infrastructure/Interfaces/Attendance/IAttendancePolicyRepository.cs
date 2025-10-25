@@ -12,9 +12,9 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
         Task<IReadOnlyList<AttendancePolicy>> ListAsync(Guid companyId, short branchId, bool? isActive, string? q, CancellationToken ct = default);
         Task<AttendancePolicy?> GetAsync(int id, CancellationToken ct = default);
         Task<bool> ExistsByNameAsync(Guid companyId, short branchId, string name, int? excludeId = null, CancellationToken ct = default);
-        Task<AttendancePolicy> CreateAsync(AttendancePolicy entity, string reason, int userId, CancellationToken ct = default);
-        Task<AttendancePolicy> UpdateAsync(AttendancePolicy oldEntity, AttendancePolicy newEntity, string reason, int userId, CancellationToken ct = default);
-        Task ActivateAsync(AttendancePolicy oldEntity, AttendancePolicy newEntity, string reason, int userId, CancellationToken ct = default);
-        Task DeleteAsync(AttendancePolicy oldEntity, AttendancePolicy newEntity, string reason, int userId, CancellationToken ct = default);
+        Task<AttendancePolicy> CreateAsync(AttendancePolicy entity, int userId, CancellationToken ct = default);
+        Task<AttendancePolicy> UpdateAsync(AttendancePolicy oldEntity, AttendancePolicy newEntity, int userId, CancellationToken ct = default);
+        Task ActivateAsync(AttendancePolicy oldEntity, AttendancePolicy newEntity, int userId, CancellationToken ct = default);
+        Task DeleteAsync(AttendancePolicy oldEntity, AttendancePolicy newEntity, int userId, CancellationToken ct = default);
     }
 }
