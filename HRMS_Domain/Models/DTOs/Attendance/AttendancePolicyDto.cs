@@ -64,7 +64,10 @@ namespace HRMS_Domain.Models.DTOs.Attendance
     public sealed record EmployeeAttendancePolicyDto(
        int MappingId,
        int UserId,
+       string EmployeeCode,
+       string EmployeeName,
        int PolicyId,
+       string PolicyName,
        DateOnly EffectiveFrom,
        DateOnly? EffectiveTo,
        bool IsActive,
@@ -75,7 +78,7 @@ namespace HRMS_Domain.Models.DTOs.Attendance
    );
     public sealed class EmployeeAttendancePolicyCreateDto
     {
-        public int UserId { get; set; }
+        public List<int> UserIds { get; set; } = new();
         public int PolicyId { get; set; }
         public DateOnly EffectiveFrom { get; set; }
         public DateOnly? EffectiveTo { get; set; }
