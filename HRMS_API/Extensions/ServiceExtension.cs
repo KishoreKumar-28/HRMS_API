@@ -25,7 +25,7 @@ using HRMS_Application.Interfaces.UserManagement.EmployeeBankInfoService;
 using HRMS_Application.Interfaces.UserManagement.EmployeeReferenceService;
 using HRMS_Application.Interfaces.UserManagement.IdentificationDetail;
 using HRMS_Application.Interfaces.UserOnboarding;
-using HRMS_Application.Services;
+using HRMS_Application.Interfaces.WFHManagement;
 using HRMS_Application.Services.Approvals;
 using HRMS_Application.Services.AssignShiftUser;
 using HRMS_Application.Services.Attendance;
@@ -55,6 +55,7 @@ using HRMS_Application.Services.UserManagement.EmployeeBankInfoService;
 using HRMS_Application.Services.UserManagement.EmployeeReferenceService;
 using HRMS_Application.Services.UserManagement.Identification;
 using HRMS_Application.Services.UserOnboarding;
+using HRMS_Application.Services.WFHManagement;
 using HRMS_Domain.Models.DTOs.Email;
 using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.JWT;
@@ -87,6 +88,7 @@ using HRMS_Infrastructure.Interfaces.UserManagement.EmployeeReferenceRepository;
 using HRMS_Infrastructure.Interfaces.UserManagement.EmploymentAchievementRepository;
 using HRMS_Infrastructure.Interfaces.UserManagement.IdentificationDetail;
 using HRMS_Infrastructure.Interfaces.UserOnboarding;
+using HRMS_Infrastructure.Interfaces.WFHManagement;
 using HRMS_Infrastructure.Repositories;
 using HRMS_Infrastructure.Repositories.Reimbursement;
 using HRMS_Infrastructure.Repository.Approvals;
@@ -118,6 +120,7 @@ using HRMS_Infrastructure.Repository.UserManagement.EmployeeBankInfoRepository;
 using HRMS_Infrastructure.Repository.UserManagement.EmployeeReferenceRepository;
 using HRMS_Infrastructure.Repository.UserManagement.IdentificationRepository;
 using HRMS_Infrastructure.Repository.UserOnboarding;
+using HRMS_Infrastructure.Repository.WFHManagement;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
 
@@ -312,6 +315,9 @@ namespace HRMS_API.Extensions
 
             services.AddScoped<IPreofferCompanyDocumentService, PreofferCompanyDocumentService>();
             services.AddScoped<IPreofferCompanyDocument, PreofferCompanyDocumentRepository>();
+
+            services.AddScoped<IWFHTransactionRepository, WFHTransactionRepository>();
+            services.AddScoped<IWFHTransactionService, WFHTransactionService>();
 
             return services;
         }
