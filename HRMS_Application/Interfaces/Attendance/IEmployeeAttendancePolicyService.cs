@@ -22,7 +22,6 @@ namespace HRMS_Application.Interfaces.Attendance
         Task<IReadOnlyList<EmployeeAttendancePolicyDto>> CreateAsync(
             EmployeeAttendancePolicyCreateDto dto,
             int createdBy,
-            string reasonText,
             Guid companyId,
             short branchId,
             CancellationToken ct = default);
@@ -31,11 +30,10 @@ namespace HRMS_Application.Interfaces.Attendance
             int id,
             EmployeeAttendancePolicyUpdateDto dto,
             int editedBy,
-            string reasonText,
             CancellationToken ct = default);
 
-        Task DeleteAsync(int id, int editedBy, string reasonText, CancellationToken ct = default);
+        Task DeleteAsync(int id, int editedBy, CancellationToken ct = default);
 
-        Task ActivateAsync(int id, bool active, int editedBy, string reasonText, CancellationToken ct = default);
+        Task ActivateAsync(int id, bool active, int editedBy, CancellationToken ct = default);
     }
 }

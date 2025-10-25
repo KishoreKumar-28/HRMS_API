@@ -50,43 +50,38 @@ namespace HRMS_Application.Services.Attendance
         public async Task<IReadOnlyList<EmployeeAttendancePolicyDto>> CreateAsync(
             EmployeeAttendancePolicyCreateDto dto,
             int createdBy,
-            string reasonText,
             Guid companyId,
             short branchId,
             CancellationToken ct = default)
         {
             Guard.NotNull(dto, nameof(dto));
             Guard.Positive(dto.PolicyId, nameof(dto.PolicyId));
-            Guard.Reason(reasonText);
 
-            var entities = await _repo.CreateBulkAsync(dto, createdBy, reasonText, companyId, branchId, ct);
+            var entities = await _repo.CreateBulkAsync(dto, createdBy, companyId, branchId, ct);
             return entities.Select(Map).ToList();
         }
 
         public async Task<EmployeeAttendancePolicyDto> UpdateAsync(
-            int id, EmployeeAttendancePolicyUpdateDto dto, int editedBy, string reasonText, CancellationToken ct = default)
+            int id, EmployeeAttendancePolicyUpdateDto dto, int editedBy, CancellationToken ct = default)
         {
             Guard.Positive(id, nameof(id));
-            Guard.Reason(reasonText);
 
-            var updated = await _repo.UpdateAsync(id, dto, editedBy, reasonText, ct);
+            var updated = await _repo.UpdateAsync(id, dto, editedBy, ct);
             return Map(updated);
         }
 
-        public async Task DeleteAsync(int id, int editedBy, string reasonText, CancellationToken ct = default)
+        public async Task DeleteAsync(int id, int editedBy, CancellationToken ct = default)
         {
             Guard.Positive(id, nameof(id));
-            Guard.Reason(reasonText);
 
-            await _repo.DeleteAsync(id, editedBy, reasonText, ct);
+            await _repo.DeleteAsync(id, editedBy, ct);
         }
 
-        public async Task ActivateAsync(int id, bool active, int editedBy, string reasonText, CancellationToken ct = default)
+        public async Task ActivateAsync(int id, bool active, int editedBy, CancellationToken ct = default)
         {
             Guard.Positive(id, nameof(id));
-            Guard.Reason(reasonText);
 
-            await _repo.ActivateAsync(id, active, editedBy, reasonText, ct);
+            await _repo.ActivateAsync(id, active, editedBy, ct);
         }
 
         private static EmployeeAttendancePolicyDto Map(EmployeeAttendancePolicy e) =>

@@ -102,7 +102,6 @@ namespace HRMS_Infrastructure.Repository.Attendance
         public async Task<IReadOnlyList<EmployeeAttendancePolicy>> CreateBulkAsync(
             EmployeeAttendancePolicyCreateDto dto,
             int createdBy,
-            string reason,
             Guid companyId,
             short branchId,
             CancellationToken ct = default)
@@ -142,7 +141,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
             foreach (var e in entities)
             {
                 await _audit.AddAsync("EmployeeAttendancePolicies", e.MappingId.ToString(),
-                    null, e, $"[CREATE] {reason}", createdBy, ct);
+                    null, e, "[CREATE] Assign Employee attendance policy", createdBy, ct);
             }
 
             await tx.CommitAsync(ct);
@@ -150,7 +149,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
         }
 
         public async Task<EmployeeAttendancePolicy> UpdateAsync(
-            int id, EmployeeAttendancePolicyUpdateDto dto, int editedBy, string reason, CancellationToken ct = default)
+            int id, EmployeeAttendancePolicyUpdateDto dto, int editedBy, CancellationToken ct = default)
         {
             var entity = await _db.EmployeeAttendancePolicies.FirstOrDefaultAsync(x => x.MappingId == id, ct)
                          ?? throw new InvalidOperationException("EmployeePolicy not found.");
@@ -169,13 +168,13 @@ namespace HRMS_Infrastructure.Repository.Attendance
             await _db.SaveChangesAsync(ct);
 
             await _audit.AddAsync("EmployeeAttendancePolicies", entity.MappingId.ToString(),
-                old, entity, $"[UPDATE] {reason}", editedBy, ct);
+                old, entity, "[UPDATE] Employee attendance policy", editedBy, ct);
 
             await tx.CommitAsync(ct);
             return entity;
         }
 
-        public async Task DeleteAsync(int id, int editedBy, string reason, CancellationToken ct = default)
+        public async Task DeleteAsync(int id, int editedBy, CancellationToken ct = default)
         {
             var entity = await _db.EmployeeAttendancePolicies.FirstOrDefaultAsync(x => x.MappingId == id, ct)
                          ?? throw new InvalidOperationException("EmployeePolicy not found.");
@@ -192,12 +191,12 @@ namespace HRMS_Infrastructure.Repository.Attendance
             await _db.SaveChangesAsync(ct);
 
             await _audit.AddAsync("EmployeeAttendancePolicies", entity.MappingId.ToString(),
-                old, new { entity.MappingId, entity.IsActive }, $"[DELETE] {reason}", editedBy, ct);
+                old, new { entity.MappingId, entity.IsActive }, "[DELETE] Employee attendance policy", editedBy, ct);
 
             await tx.CommitAsync(ct);
         }
 
-        public async Task ActivateAsync(int id, bool active, int editedBy, string reason, CancellationToken ct = default)
+        public async Task ActivateAsync(int id, bool active, int editedBy, CancellationToken ct = default)
         {
             var entity = await _db.EmployeeAttendancePolicies.FirstOrDefaultAsync(x => x.MappingId == id, ct)
                          ?? throw new InvalidOperationException("EmployeePolicy not found.");
@@ -213,7 +212,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
             await _db.SaveChangesAsync(ct);
 
             await _audit.AddAsync("EmployeeAttendancePolicies", entity.MappingId.ToString(),
-                old, new { entity.MappingId, entity.IsActive }, $"[ACTIVATE] {reason}", editedBy, ct);
+                old, new { entity.MappingId, entity.IsActive }, "[ACTIVATE] Employee attendance policy" , editedBy, ct);
 
             await tx.CommitAsync(ct);
         }
