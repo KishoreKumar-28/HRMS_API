@@ -24,6 +24,8 @@ namespace HRMS_Application.Services.Attendance
         {
             Guard.Positive(userId, nameof(userId));
             Guard.NotNull(filter, nameof(filter));
+            Guard.Positive(filter.Page, nameof(filter.Page));
+            Guard.Positive(filter.PageSize, nameof(filter.PageSize));
 
             var result = await _repo.GetMyCompOffsPagedAsync(userId, filter, ct);
             AppLogger.Info($"[CompOff] Paginated list for user | User={userId} | Page={filter.Page}");
@@ -34,6 +36,9 @@ namespace HRMS_Application.Services.Attendance
         {
             Guard.Positive(reviewerId, nameof(reviewerId));
             Guard.NotNull(filter, nameof(filter));
+            Guard.Positive(filter.Page, nameof(filter.Page));
+            Guard.Positive(filter.PageSize, nameof(filter.PageSize));
+
 
             var result = await _repo.GetPendingForReviewerPagedAsync(reviewerId, filter, ct);
             AppLogger.Info($"[CompOff] Paginated pending list for reviewer | Reviewer={reviewerId} | Page={filter.Page}");

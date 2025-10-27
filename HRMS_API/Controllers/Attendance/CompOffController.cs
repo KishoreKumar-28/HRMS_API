@@ -30,7 +30,16 @@ namespace HRMS_API.Controllers.Attendance
             _me = me;
         }
 
-        [HttpGet("my")]
+        /// <summary>  
+        /// Retrieves a paginated list of the current user's Comp-Off requests.  
+        /// </summary>  
+        /// <param name="search">Optional search term to filter the results.</param>  
+        /// <param name="status">Optional status to filter the results.</param>  
+        /// <param name="page">The page number to retrieve. Defaults to 1.</param>  
+        /// <param name="pageSize">The number of items per page. Defaults to 10.</param>  
+        /// <param name="ct">Cancellation token to cancel the operation.</param>  
+        /// <returns>A paginated list of the current user's Comp-Off requests.</returns>  
+        [HttpGet("my")]
         public async Task<IActionResult> GetMyCompOffs(
                    [FromQuery] string? search,
                    [FromQuery] string? status,
@@ -52,6 +61,15 @@ namespace HRMS_API.Controllers.Attendance
             return Ok(result);
         }
 
+        /// <summary>  
+        /// Retrieves a paginated list of Comp-Off requests pending for approval.  
+        /// </summary>  
+        /// <param name="search">Optional search term to filter the results.</param>  
+        /// <param name="status">Optional status to filter the results.</param>  
+        /// <param name="page">The page number to retrieve. Defaults to 1.</param>  
+        /// <param name="pageSize">The number of items per page. Defaults to 10.</param>  
+        /// <param name="ct">Cancellation token to cancel the operation.</param>  
+        /// <returns>A paginated list of pending Comp-Off requests.</returns>  
         [HttpGet("pending")]
         public async Task<IActionResult> GetPendingForApproval(
             [FromQuery] string? search,
