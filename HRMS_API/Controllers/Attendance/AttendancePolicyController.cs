@@ -97,7 +97,6 @@ namespace HRMS_API.Controllers.Attendance
         /// Requires <c>attendance.masters.manage</c> permission.
         /// </summary>
         /// <param name="dto">DTO containing new policy details.</param>
-        /// <param name="reason">Reason for creation (used in audit log).</param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>
         /// The created <see cref="AttendancePolicyDto"/> wrapped in <see cref="CreatedAtActionResult"/>.
@@ -109,14 +108,13 @@ namespace HRMS_API.Controllers.Attendance
         [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
         public async Task<ActionResult<AttendancePolicyDto>> Create(
             [FromBody] AttendancePolicyCreateDto dto,
-            [FromQuery] string reason,
             CancellationToken ct)
         {
             var userId = _me.UserIdInt();
             if (!await _me.HasPermissionAsync(userId, _permissions.Attendance.ManagePolicies, ct))
                 throw new SecurityException("You do not have permission to create attendance policies.");
 
-            var created = await _service.CreateAsync(dto, userId, _me.CompanyId(), (short)_me.BranchId(), reason, ct);
+            var created = await _service.CreateAsync(dto, userId, _me.CompanyId(), (short)_me.BranchId(), ct);
             return CreatedAtAction(nameof(GetOrList), new { id = created.PolicyId }, created);
         }
 
@@ -135,8 +133,7 @@ namespace HRMS_API.Controllers.Attendance
         [HttpPut("{id:int}")]
         [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
         public async Task<ActionResult<AttendancePolicyDto>> Update(
-            int id, [FromBody] AttendancePolicyUpdateDto dto,
-            [FromQuery] string reason, CancellationToken ct)
+            int id, [FromBody] AttendancePolicyUpdateDto dto, CancellationToken ct)
         {
             var userId = _me.UserIdInt();
             if (!await _me.HasPermissionAsync(userId, _permissions.Attendance.ManagePolicies, ct))
@@ -144,7 +141,7 @@ namespace HRMS_API.Controllers.Attendance
 
             if (id <= 0) return BadRequest("Id must be greater than zero.");
 
-            var updated = await _service.UpdateAsync(id, dto, userId, reason, ct);
+            var updated = await _service.UpdateAsync(id, dto, userId, ct);
             return Ok(updated);
         }
 
@@ -164,7 +161,6 @@ namespace HRMS_API.Controllers.Attendance
         [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         public async Task<IActionResult> Activate(
             int id, [FromQuery] bool active,
-            [FromHeader(Name = "X-Reason")] string? reason,
             CancellationToken ct)
         {
             var userId = _me.UserIdInt();
@@ -172,11 +168,10 @@ namespace HRMS_API.Controllers.Attendance
                 throw new SecurityException("You do not have permission to activate/deactivate attendance policies.");
 
             if (id <= 0) return BadRequest("Id must be greater than zero.");
-            var r = string.IsNullOrWhiteSpace(reason) ? "activation" : reason.Trim();
 
             AppLogger.Info($"[Controller] Activating AttendancePolicy {id}, Active={active}, User={userId}");
 
-            await _service.ActivateAsync(id, active, userId, r, ct);
+            await _service.ActivateAsync(id, active, userId, ct);
             return NoContent();
         }
 
@@ -194,7 +189,7 @@ namespace HRMS_API.Controllers.Attendance
         [HttpDelete("{id:int}")]
         [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         public async Task<IActionResult> Delete(
-            int id, [FromQuery] string reason, CancellationToken ct)
+            int id, CancellationToken ct)
         {
             var userId = _me.UserIdInt();
             if (!await _me.HasPermissionAsync(userId, _permissions.Attendance.ManagePolicies, ct))
@@ -202,7 +197,7 @@ namespace HRMS_API.Controllers.Attendance
 
             if (id <= 0) return BadRequest("Id must be greater than zero.");
 
-            await _service.DeleteAsync(id, userId, reason, ct);
+            await _service.DeleteAsync(id, userId, ct);
             return NoContent();
         }
     }

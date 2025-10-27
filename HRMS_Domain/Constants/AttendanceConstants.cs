@@ -27,5 +27,6 @@ namespace HRMS_Domain.Constants
         public const string Pending = "PENDING";
         public const string Approved = "APPROVED";
         public const string Rejected = "REJECTED";
+        public const string Expired = "EXPIRED";
     }
 }

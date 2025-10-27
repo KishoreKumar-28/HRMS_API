@@ -462,29 +462,21 @@ namespace HRMS_Application.Services.MRF
 
 
         public async Task<PagedResult<MrfMasterDto>> GetAllMrfsWithHrvpAndCeoStatusAsync(
-    Guid companyId,
-    short? branchId,
-    int? mrfId,
-    int? statusId,
-    string? searchText,
-    int pageNo,
-    int pageSize,
-    CancellationToken ct = default)
+       Guid companyId,
+       short? branchId,
+       int? mrfId,
+       int? statusId,
+       string? searchText,
+       int pageNo,
+       int pageSize,
+       CancellationToken ct = default)
         {
             var mrfs = await _repo.GetApprovedMrfByHrvpAndCeoAsync(
-                companyId,
-                branchId,
-                mrfId,
-                statusId,
-                searchText,
-                pageNo,
-                pageSize,
-                ct
-            );
+                companyId, branchId, mrfId, statusId, searchText, pageNo, pageSize, ct);
 
             var dtoList = mrfs.Items.Select(mrf =>
             {
-                // ✅ Latest HR Manager status
+                
                 var latestHrManagerStatus = mrf.MrfstatusHistories
                     .Where(h => h.IsActive &&
                                 h.ApprovedByNavigation?.Role?.RoleName == "HR Manager")
@@ -492,9 +484,11 @@ namespace HRMS_Application.Services.MRF
                     .FirstOrDefault();
 
                 var currentStatusId = latestHrManagerStatus?.StatusId ?? 3;
-                var currentStatusName = latestHrManagerStatus?.Status?.StatusAction ?? "Pending";
+                var currentStatusName = latestHrManagerStatus?.Status != null
+                    ? latestHrManagerStatus.Status.StatusAction
+                    : "Pending";
 
-                // ✅ Allocation (latest active)
+                
                 var allocation = mrf.Hrallocations?
                     .Where(a => a.IsActive)
                     .OrderByDescending(a => a.AllocationId)
@@ -515,17 +509,10 @@ namespace HRMS_Application.Services.MRF
                     })
                     .FirstOrDefault();
 
-
                 var addedCandidates = mrf.CandidateScreenings?
-                 .Count(c => c.IsActive
-                             && c.IsAddCandidate == true
-                             && c.StatusId != 5) 
-                 ?? 0;
-
+                    .Count(c => c.IsActive && c.IsAddCandidate==true && c.StatusId != 5) ?? 0;
 
                 var remainingPositions = mrf.NoOfPositions - addedCandidates;
-
-
 
                 return new MrfMasterDto
                 {
@@ -543,11 +530,8 @@ namespace HRMS_Application.Services.MRF
                     RequestedByName = mrf.RequestedByNavigation?.UserName,
                     CreatedByName = mrf.CreatedByNavigation?.UserName,
                     EditedByName = mrf.EditedByNavigation?.UserName,
-
-                    // ✅ Newly added fields
                     AddedCandidates = addedCandidates,
                     RemainingPositions = remainingPositions,
-
                     CurrentStatus = currentStatusId,
                     CurrentStatusName = currentStatusName,
                     Allocation = allocation
@@ -562,6 +546,8 @@ namespace HRMS_Application.Services.MRF
                 Items = dtoList
             };
         }
+
+
 
 
 

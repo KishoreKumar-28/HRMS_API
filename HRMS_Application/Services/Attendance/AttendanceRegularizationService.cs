@@ -1,4 +1,6 @@
-﻿using HRMS_Application.Interfaces.Attendance;
+﻿using FirebaseAdmin.Messaging;
+using HRMS_Application.Interfaces.Attendance;
+using HRMS_Application.Interfaces.Notifications;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
@@ -24,12 +26,14 @@ namespace HRMS_Application.Services.Attendance
         private readonly IAttendanceRegularizationRepository _repo;
         private readonly IAuditRepository _audit;
         private readonly PermissionSettings _permissions;
+        private readonly INotificationService _notification;
 
-        public AttendanceRegularizationService(IAttendanceRegularizationRepository repo, IAuditRepository audit, IOptions<PermissionSettings> permissions)
+        public AttendanceRegularizationService(IAttendanceRegularizationRepository repo, IAuditRepository audit, IOptions<PermissionSettings> permissions, INotificationService notification)
         {
             _repo = repo;
             _audit = audit;
             _permissions = permissions.Value;
+            _notification = notification;
         }
 
         public async Task<PagedResult<RegularizationListItemDto>> ListAsync(
@@ -186,7 +190,18 @@ namespace HRMS_Application.Services.Attendance
 
             await _audit.AddAsync("AttendanceRegularization", entity.RegularizationId.ToString(), null,
                 MapToAuditDto(entity), "[APPLY] Attendance Regularization", createdBy, ct);
+            if (reviewerId.HasValue)
+            {
+                await _notification.SendNotificationAsync(
+                        reviewerId.Value,
+                        "Regularization Request Pending Review",
+                        $"A regularization request has been submitted by User ID {createdBy} for {dto.AttendanceDate:dd-MMM-yyyy}.",
+                        NotificationActions.REGULARIZATION_REVIEW,
+                        entity.RegularizationId.ToString(),
+                        ct);
 
+                AppLogger.Info($"Notification sent to manager {reviewerId.Value} for regularization {entity.RegularizationId}");
+            }
             return Map(entity);
         }
 
@@ -219,6 +234,21 @@ namespace HRMS_Application.Services.Attendance
 
             await _audit.AddAsync("AttendanceRegularization", entity.RegularizationId.ToString(), null,
                 MapToAuditDto(entity), "[REVIEW] Attendance Regularization", reviewerUserId, ct);
+
+            var title = dto.Approve ? "Regularization Approved" : "Regularization Rejected";
+            var message = dto.Approve
+                ? $"Your regularization for {entity.AttendanceDate:dd-MMM-yyyy} has been approved."
+                : $"Your regularization for {entity.AttendanceDate:dd-MMM-yyyy} has been rejected.";
+
+            await _notification.SendNotificationAsync(
+                entity.UserId,
+                title,
+                message,
+                NotificationActions.REGULARIZATION_VIEW,
+                entity.RegularizationId.ToString(),
+                ct);
+
+            AppLogger.Info($"Notification sent to user {entity.UserId} for regularization {entity.RegularizationId}");
 
             return Map(entity);
         }

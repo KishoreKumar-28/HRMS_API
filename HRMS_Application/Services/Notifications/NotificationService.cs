@@ -68,12 +68,15 @@ namespace HRMS_Application.Services.Notifications
             int userId,
             string title,
             string message,
-            string? actionUrl,
+            string action,
+            string entityId,
             CancellationToken ct)
         {
             Guard.Positive(userId, nameof(userId));
             Guard.NotNull(title, nameof(title));
             Guard.NotNull(message, nameof(message));
+            Guard.NotNull(action, nameof(action));
+            Guard.NotNull(entityId, nameof(entityId));
 
             var entity = new HRMS_Domain.Models.Entity.Notification
             {
@@ -82,7 +85,8 @@ namespace HRMS_Application.Services.Notifications
                 BranchId = (short)_me.BranchId(),
                 Title = title.Trim(),
                 Message = message.Trim(),
-                ActionUrl = actionUrl,
+                Action = action.Trim(),
+                EntityId = entityId.Trim(),
                 IsRead = false,
                 CreatedAt = DateTime.UtcNow
             };
@@ -109,7 +113,8 @@ namespace HRMS_Application.Services.Notifications
                 Data = new Dictionary<string, string>
                 {
                     ["notificationId"] = saved.NotificationId.ToString(),
-                    ["actionUrl"] = actionUrl ?? string.Empty,
+                    ["action"] = action,
+                    ["entityId"] = entityId,
                     ["timestamp"] = DateTime.UtcNow.ToString("o")
                 }
             };

@@ -370,7 +370,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 .ToListAsync(ct);
         }
 
-        public async Task<(List<EmployeeReference> References, List<EmployeeBankInfo> BankInfos)> GetEmployeeProfileByUserAsync(int userId, CancellationToken ct = default)
+        public async Task<(List<EmployeeReference> References, List<EmployeeBankInfo> BankInfos, List<IdentificationDetail> Identifications)> GetEmployeeProfileByUserAsync(int userId, CancellationToken ct = default)
         {
             var references = await _hRMSDbContext.EmployeeReferences
             .AsNoTracking()
@@ -391,7 +391,15 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             .OrderByDescending(b => b.CreatedAt)
             .ToListAsync(ct);
 
-            return (references, bankInfos);
+            var identifications = await _hRMSDbContext.IdentificationDetails
+         .AsNoTracking()
+         .Include(i => i.CreatedByNavigation)
+         .Include(i => i.EditedByNavigation)
+         .Where(i => i.IsActive == true && i.UserId == userId)
+         .OrderByDescending(i => i.CreatedAt)
+         .ToListAsync(ct);
+
+            return (references, bankInfos, identifications);
 
         }
         public async Task<(IEnumerable<EmployeeQualification>, IEnumerable<EmployeeOtherCourse>, IEnumerable<CertificationCourse>)>

@@ -40,15 +40,25 @@ namespace HRMS_API.Controllers.Notifications
         }
 
         /// <summary>  
-        /// Sends a notification to a user.  
+        /// Sends a notification to a user with action and entity ID for cross-platform compatibility.
         /// </summary>  
         /// <param name="dto">The notification details.</param>  
         /// <param name="ct">The cancellation token.</param>  
         /// <returns>An action result containing the notification ID.</returns>  
+        /// <example>
+        /// Example request body:
+        /// {
+        ///   "userId": 123,
+        ///   "title": "Leave Application Approved",
+        ///   "message": "Your leave application has been approved",
+        ///   "action": "VIEW_LEAVE_DETAILS",
+        ///   "entityId": "456"
+        /// }
+        /// </example>
         [HttpPost("send")]
         public async Task<IActionResult> Send([FromBody] SendNotificationDto dto, CancellationToken ct)
         {
-            var id = await _svc.SendNotificationAsync(dto.UserId, dto.Title, dto.Message, dto.ActionUrl, ct);
+            var id = await _svc.SendNotificationAsync(dto.UserId, dto.Title, dto.Message, dto.Action, dto.EntityId, ct);
             return Ok(new { NotificationId = id });
         }
 

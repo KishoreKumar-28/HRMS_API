@@ -10,6 +10,7 @@ using HRMS_Application.Interfaces.HierarchyChart;
 using HRMS_Application.Interfaces.HolidayService;
 using HRMS_Application.Interfaces.ICompanyService;
 using HRMS_Application.Interfaces.LeaveManagement;
+using HRMS_Application.Interfaces.Master;
 using HRMS_Application.Interfaces.Masters;
 using HRMS_Application.Interfaces.Notifications;
 using HRMS_Application.Interfaces.QuarterlyGoalsReviews;
@@ -25,7 +26,7 @@ using HRMS_Application.Interfaces.UserManagement.EmployeeBankInfoService;
 using HRMS_Application.Interfaces.UserManagement.EmployeeReferenceService;
 using HRMS_Application.Interfaces.UserManagement.IdentificationDetail;
 using HRMS_Application.Interfaces.UserOnboarding;
-using HRMS_Application.Services;
+using HRMS_Application.Interfaces.WFHManagement;
 using HRMS_Application.Services.Approvals;
 using HRMS_Application.Services.AssignShiftUser;
 using HRMS_Application.Services.Attendance;
@@ -38,6 +39,7 @@ using HRMS_Application.Services.FileUploadService;
 using HRMS_Application.Services.HierarchyChart;
 using HRMS_Application.Services.HolidayService;
 using HRMS_Application.Services.LeaveManagement;
+using HRMS_Application.Services.Master;
 using HRMS_Application.Services.Masters;
 using HRMS_Application.Services.MRF;
 using HRMS_Application.Services.Notifications;
@@ -55,6 +57,7 @@ using HRMS_Application.Services.UserManagement.EmployeeBankInfoService;
 using HRMS_Application.Services.UserManagement.EmployeeReferenceService;
 using HRMS_Application.Services.UserManagement.Identification;
 using HRMS_Application.Services.UserOnboarding;
+using HRMS_Application.Services.WFHManagement;
 using HRMS_Domain.Models.DTOs.Email;
 using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.JWT;
@@ -72,6 +75,7 @@ using HRMS_Infrastructure.Interfaces.HierarchyChart;
 using HRMS_Infrastructure.Interfaces.HolidayRepository;
 using HRMS_Infrastructure.Interfaces.ICompanyrepository;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
+using HRMS_Infrastructure.Interfaces.Master;
 using HRMS_Infrastructure.Interfaces.Masters;
 using HRMS_Infrastructure.Interfaces.Notifications;
 using HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository;
@@ -87,7 +91,9 @@ using HRMS_Infrastructure.Interfaces.UserManagement.EmployeeReferenceRepository;
 using HRMS_Infrastructure.Interfaces.UserManagement.EmploymentAchievementRepository;
 using HRMS_Infrastructure.Interfaces.UserManagement.IdentificationDetail;
 using HRMS_Infrastructure.Interfaces.UserOnboarding;
+using HRMS_Infrastructure.Interfaces.WFHManagement;
 using HRMS_Infrastructure.Repositories;
+using HRMS_Infrastructure.Repositories.Master;
 using HRMS_Infrastructure.Repositories.Reimbursement;
 using HRMS_Infrastructure.Repository.Approvals;
 using HRMS_Infrastructure.Repository.AssignShiftRepository;
@@ -118,6 +124,7 @@ using HRMS_Infrastructure.Repository.UserManagement.EmployeeBankInfoRepository;
 using HRMS_Infrastructure.Repository.UserManagement.EmployeeReferenceRepository;
 using HRMS_Infrastructure.Repository.UserManagement.IdentificationRepository;
 using HRMS_Infrastructure.Repository.UserOnboarding;
+using HRMS_Infrastructure.Repository.WFHManagement;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
 
@@ -224,6 +231,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IShiftAllowanceService, ShiftAllowanceService>();
             services.AddScoped<ICertificateReimbursementRepository, CertificateReimbursementRepository>();
             services.AddScoped<ICertificateReimbursementService, CertificateReimbursementService>();
+            services.AddScoped<IIdCardTypeService, IdCardTypeService>();
+            services.AddScoped<IIdCardTypeRepository, IdCardTypeRepository>();
 
 
 
@@ -299,6 +308,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<INotificationRepository, NotificationRepository>();
             services.AddScoped<IUserDeviceRepository, UserDeviceRepository>();
             services.AddScoped<INotificationService, NotificationService>();
+            services.AddScoped<ICompOffRepository, CompOffRepository>();
+            services.AddScoped<ICompOffService, CompOffService>();
 
             services.AddScoped<IDocumentTypeMasterServices, DocumentTypeMasterServices>();
             services.AddScoped<IDocumentTypeMaster, DocumentTypeMasterRepo>();
@@ -310,6 +321,9 @@ namespace HRMS_API.Extensions
 
             services.AddScoped<IPreofferCompanyDocumentService, PreofferCompanyDocumentService>();
             services.AddScoped<IPreofferCompanyDocument, PreofferCompanyDocumentRepository>();
+
+            services.AddScoped<IWFHTransactionRepository, WFHTransactionRepository>();
+            services.AddScoped<IWFHTransactionService, WFHTransactionService>();
 
             return services;
         }
