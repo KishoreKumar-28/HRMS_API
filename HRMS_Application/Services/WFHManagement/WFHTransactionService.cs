@@ -11,17 +11,17 @@ using Microsoft.Extensions.Configuration;
 namespace HRMS_Application.Services.WFHManagement
 {
     /// <inheritdoc />
-    public class WFHTransactionService : IWFHTransactionService
+    public class WfhTransactionService : IWfhTransactionService
     {
-        private readonly IWFHTransactionRepository _repository;
+        private readonly IWfhTransactionRepository _repository;
         private readonly HRMSDbContext _context;
         private readonly IUserManagementService _userManagementService;
         private readonly IFileUploadService _fileUploadService;
         private readonly string _wfhDocumentBasePath;
         private readonly string _wfhDocumentContainerName;
 
-        public WFHTransactionService(
-            IWFHTransactionRepository repository,
+        public WfhTransactionService(
+            IWfhTransactionRepository repository,
             IUserManagementService userManagementService,
             HRMSDbContext context,
             IFileUploadService fileUploadService,

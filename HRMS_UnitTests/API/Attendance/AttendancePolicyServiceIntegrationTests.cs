@@ -127,7 +127,7 @@ namespace HRMS_UnitTests.API.Attendance
                 IsActive = true
             };
 
-            var updated = await _policyService.UpdateAsync(created.PolicyId, updateDto, userId,  default);
+            var updated = await _policyService.UpdateAsync(created.PolicyId, updateDto, userId, default);
             updated.Should().NotBeNull();
             updated.PolicyName.Should().Be(updateDto.PolicyName);
             await LogResult("UPDATE", true, updated);
@@ -154,7 +154,7 @@ namespace HRMS_UnitTests.API.Attendance
             await LogResult("LIST", true, new { Count = allPolicies.Count, ContainsCreated = true });
 
             // ---------- STEP 5: DELETE ----------
-            await _policyService.DeleteAsync(created.PolicyId, userId, default);
+            await _policyService.DeleteAsync(created.PolicyId, default);
 
             using (var verifyCtx = CreateNewContext())
             {

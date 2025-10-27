@@ -16,11 +16,22 @@ namespace HRMS_Application.Services.Attendance
             _repo = repo;
         }
 
-        public async Task<IReadOnlyList<AttendancePolicyDto>> ListAsync(Guid companyId, short branchId, bool? isActive, string? q, CancellationToken ct = default)
+        public async Task<PagedResult<AttendancePolicyDto>> ListPagedAsync(
+            Guid companyId, short branchId, bool? isActive, string? q,
+            int page, int pageSize, CancellationToken ct = default)
         {
-            AppLogger.Info($"AttendancePolicyService.ListAsync | Company={companyId}, Branch={branchId}, Active={isActive}, Query={q}");
-            var list = await _repo.ListAsync(companyId, branchId, isActive, q, ct);
-            return list.Select(Map).ToList();
+            Guard.Positive(page, nameof(page));
+            Guard.Positive(pageSize, nameof(pageSize));
+            AppLogger.Info($"AttendancePolicyService.ListPagedAsync | Company={companyId}, Branch={branchId}, Active={isActive}, Query={q}, Page={page}");
+
+            var result = await _repo.ListPagedAsync(companyId, branchId, isActive, q, page, pageSize, ct);
+
+            return new PagedResult<AttendancePolicyDto>(
+               result.Page,
+               result.PageSize,
+               result.TotalCount,
+               result.Items.Select(Map).ToList()
+            );
         }
 
         public async Task<AttendancePolicyDto?> GetAsync(int id, CancellationToken ct = default)

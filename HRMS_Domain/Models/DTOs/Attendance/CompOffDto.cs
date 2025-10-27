@@ -30,6 +30,7 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         string EmployeeCode,
         string EmployeeName,
         DateOnly WorkDate,
+        string Shift,
         decimal WorkedHours,
         decimal RequiredHours,
         int StatusId,
@@ -40,4 +41,11 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         DateOnly? ExpiryDate,
         bool IsActive
     );
+    public sealed class CompOffFilterDto
+    {
+        public string? Search { get; set; }       
+        public string? Status { get; set; }       
+        public int Page { get; set; } = 1;
+        public int PageSize { get; set; } = 10;
+    }
 }

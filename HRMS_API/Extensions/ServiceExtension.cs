@@ -322,8 +322,10 @@ namespace HRMS_API.Extensions
             services.AddScoped<IPreofferCompanyDocumentService, PreofferCompanyDocumentService>();
             services.AddScoped<IPreofferCompanyDocument, PreofferCompanyDocumentRepository>();
 
-            services.AddScoped<IWFHTransactionRepository, WFHTransactionRepository>();
-            services.AddScoped<IWFHTransactionService, WFHTransactionService>();
+            services.AddScoped<IWfhTransactionRepository, WfhTransactionRepository>();
+            services.AddScoped<IWfhTransactionService, WfhTransactionService>();
+
+            services.AddScoped<IWfhManagerService, WfhManagerService>();
 
             return services;
         }

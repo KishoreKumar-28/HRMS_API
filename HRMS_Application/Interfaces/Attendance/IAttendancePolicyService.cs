@@ -9,7 +9,7 @@ namespace HRMS_Application.Interfaces.Attendance
 {
     public interface IAttendancePolicyService
     {
-        Task<IReadOnlyList<AttendancePolicyDto>> ListAsync(Guid companyId, short branchId, bool? isActive, string? q, CancellationToken ct = default);
+        Task<PagedResult<AttendancePolicyDto>> ListPagedAsync(Guid companyId, short branchId, bool? isActive, string? q, int page, int pageSize, CancellationToken ct);
         Task<AttendancePolicyDto?> GetAsync(int id, CancellationToken ct = default);
         Task<AttendancePolicyDto> CreateAsync(AttendancePolicyCreateDto dto, int createdBy, Guid companyId, short branchId, CancellationToken ct = default);
         Task<AttendancePolicyDto> UpdateAsync(int id, AttendancePolicyUpdateDto dto, int editedBy, CancellationToken ct = default);
