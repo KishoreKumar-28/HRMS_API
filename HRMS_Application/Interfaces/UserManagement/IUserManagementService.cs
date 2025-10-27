@@ -21,6 +21,7 @@ namespace HRMS_Application.Interfaces.UserManagement
     int? pageNo = null,
     int? pageSize = null,
    bool? IsActive = null,
+   short? branchId = null,
     CancellationToken ct = default);
         Task<IEnumerable<UserDto>> GetReportListAsync(
     Guid companyId,

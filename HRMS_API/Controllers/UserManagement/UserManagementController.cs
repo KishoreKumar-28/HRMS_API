@@ -253,6 +253,7 @@ namespace HRMS_API.Controllers.UserManagement
         /// <param name="pageNo">Page number for pagination (default is first page).</param>
         /// <param name="pageSize">Number of records per page.</param>
         /// <param name="isActive">Optional filter to include only active or inactive users.</param>
+        /// <param name="branchId"></param>
         /// <returns>Returns a paginated list of users matching the filter criteria.</returns>
         [HttpGet("paged")]
         public async Task<IActionResult> GetUserListPaged(
@@ -261,27 +262,29 @@ namespace HRMS_API.Controllers.UserManagement
      string? searchText = null,
      int? userId=null,
      int? pageNo = null,
-     int? pageSize = null,bool? isActive=null)
+     int? pageSize = null,bool? isActive=null, short? branchId = null)
         {
             var loggedUserId = _user.UserIdInt();
             var loggedCompanyId = _user.CompanyId();
+            var loggedBranchId = _user.BranchId();
 
             if (loggedUserId <= 0)
                 return Unauthorized("Invalid user information in token.");
             if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct))
             {
-                var result = await _userManagementService.GetUserListPagedAsync(companyId, searchText,userId, pageNo, pageSize, isActive, ct);
+                var result = await _userManagementService.GetUserListPagedAsync(companyId, searchText,userId, pageNo, pageSize, isActive, branchId, ct);
                 return Ok(result);
             }
             else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ManageHr, ct))
             {
 
                 companyId ??= loggedCompanyId;
+                _ = branchId ?? loggedBranchId;
 
                 if (companyId != loggedCompanyId)
                     throw new ForbiddenException("You can only view users within your own company.");
 
-                var result = await _userManagementService.GetUserListPagedAsync(companyId, searchText, userId, pageNo, pageSize, isActive, ct);
+                var result = await _userManagementService.GetUserListPagedAsync(companyId, searchText, userId, pageNo, pageSize, isActive, branchId, ct);
                 return Ok(result);
             }
           
