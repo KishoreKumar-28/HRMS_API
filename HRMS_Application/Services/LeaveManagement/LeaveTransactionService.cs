@@ -93,12 +93,13 @@ namespace HRMS_Application.Services.LeaveManagement
                 query = query.OrderByDescending(t => t.CreatedAt);
             }
 
-            // Search EmployeeName, LeaveReason, LeaveDetail
+            // Search EmployeeName, EmployeeCode , LeaveReason, LeaveDetail
             if (!string.IsNullOrWhiteSpace(leaveHistoryQuery.SearchTerm))
             {
                 var searchTerm = leaveHistoryQuery.SearchTerm.Trim();
                 query = query.Where(t =>
                     (!string.IsNullOrEmpty(t.EmployeeName) && t.EmployeeName.Contains(searchTerm, StringComparison.CurrentCultureIgnoreCase)) ||
+                    (!string.IsNullOrEmpty(t.EmpCode) && t.EmpCode.Contains(searchTerm, StringComparison.CurrentCultureIgnoreCase)) ||
                     (!string.IsNullOrEmpty(t.LeaveReason) && t.LeaveReason.Contains(searchTerm, StringComparison.CurrentCultureIgnoreCase)) ||
                     (!string.IsNullOrEmpty(t.Remarks) && t.Remarks.Contains(searchTerm, StringComparison.CurrentCultureIgnoreCase))
                 );
