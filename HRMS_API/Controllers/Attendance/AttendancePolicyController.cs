@@ -57,7 +57,9 @@ namespace HRMS_API.Controllers.Attendance
         /// </summary>
         /// <param name="id">Optional ID of the policy. If null, lists all company/branch policies.</param>
         /// <param name="isActive">Optional filter to include only active/inactive policies.</param>
-        /// <param name="q">Optional query string to filter by policy name.</param>
+        /// <param name="search">Optional query string to filter by policy name.</param>
+        /// <param name="page"></param>
+        /// <param name="pageSize"></param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>
         /// A single <see cref="AttendancePolicyDto"/> if <paramref name="id"/> is provided,  
@@ -69,13 +71,18 @@ namespace HRMS_API.Controllers.Attendance
         [HttpGet]
         [EnableRateLimiting(PolicyNames.SlidingPerIp)]
         public async Task<IActionResult> GetOrList(
-            int? id, [FromQuery] bool? isActive, [FromQuery] string? q, CancellationToken ct)
+            int? id,
+            [FromQuery] bool? isActive,
+            [FromQuery] string? search,
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 10,
+            CancellationToken ct = default)
         {
             var userId = _me.UserIdInt();
             if (!await _me.HasPermissionAsync(userId, _permissions.Attendance.ViewPolicies, ct))
                 throw new SecurityException("You do not have permission to view attendance policies.");
 
-            AppLogger.Info($"[Controller] AttendancePolicy GetOrList | Id={id}, Active={isActive}, Query={q}");
+            AppLogger.Info($"[Controller] AttendancePolicy GetOrList | Id={id}, Active={isActive}, Query={search}, Page={page}");
 
             if (id.HasValue && id.Value > 0)
             {
@@ -88,9 +95,12 @@ namespace HRMS_API.Controllers.Attendance
                 return Ok(dto);
             }
 
-            var list = await _service.ListAsync(_me.CompanyId(), (short)_me.BranchId(), isActive, q, ct);
-            return Ok(list);
+            var result = await _service.ListPagedAsync(
+                _me.CompanyId(), (short)_me.BranchId(), isActive, search, page, pageSize, ct);
+
+            return Ok(result);
         }
+
 
         /// <summary>
         /// Creates a new <b>Attendance Policy</b> for the current user's company and branch.
@@ -124,7 +134,6 @@ namespace HRMS_API.Controllers.Attendance
         /// </summary>
         /// <param name="id">Policy ID (must be > 0).</param>
         /// <param name="dto">DTO containing updated policy details.</param>
-        /// <param name="reason">Reason for update (audit logging).</param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>The updated <see cref="AttendancePolicyDto"/>.</returns>
         /// <response code="200">Policy updated successfully.</response>
@@ -151,7 +160,6 @@ namespace HRMS_API.Controllers.Attendance
         /// </summary>
         /// <param name="id">Policy ID (must be > 0).</param>
         /// <param name="active">True = activate, False = deactivate.</param>
-        /// <param name="reason">Reason for activation/deactivation (from X-Reason header).</param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>No content on success.</returns>
         /// <response code="204">Policy successfully activated/deactivated.</response>
@@ -180,7 +188,6 @@ namespace HRMS_API.Controllers.Attendance
         /// Requires <c>attendance.masters.manage</c> permission.
         /// </summary>
         /// <param name="id">Policy ID (must be > 0).</param>
-        /// <param name="reason">Reason for deletion (audit logging).</param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>No content on success.</returns>
         /// <response code="204">Policy successfully deleted.</response>

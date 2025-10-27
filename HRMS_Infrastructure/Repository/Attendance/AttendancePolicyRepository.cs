@@ -1,4 +1,5 @@
 ﻿using HRMS_Domain.Context;
+using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.Attendance;
 using HRMS_Infrastructure.Interfaces.Audit;
@@ -17,21 +18,32 @@ namespace HRMS_Infrastructure.Repository.Attendance
             _audit = audit;
         }
 
-        public async Task<IReadOnlyList<AttendancePolicy>> ListAsync(Guid companyId, short branchId, bool? isActive, string? q, CancellationToken ct = default)
+        public async Task<PagedResult<AttendancePolicy>> ListPagedAsync(
+            Guid companyId, short branchId, bool? isActive, string? q,
+            int page, int pageSize, CancellationToken ct = default)
         {
-            var qry = _db.AttendancePolicies.AsNoTracking()
-                        .Where(x => x.CompanyId == companyId && x.BranchId == branchId);
+            var query = _db.AttendancePolicies
+                .AsNoTracking()
+                .Where(x => x.CompanyId == companyId && x.BranchId == branchId);
 
             if (isActive is not null)
-                qry = qry.Where(x => x.IsActive == isActive);
+                query = query.Where(x => x.IsActive == isActive);
 
             if (!string.IsNullOrWhiteSpace(q))
             {
                 var term = q.Trim();
-                qry = qry.Where(x => EF.Functions.ILike(x.PolicyName, $"%{term}%"));
+                query = query.Where(x => EF.Functions.ILike(x.PolicyName, $"%{term}%"));
             }
 
-            return await qry.OrderBy(x => x.PolicyName).ToListAsync(ct);
+            var totalCount = await query.CountAsync(ct);
+
+            var items = await query
+                .OrderBy(x => x.PolicyName)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(ct);
+
+            return new PagedResult<AttendancePolicy>(page, pageSize, totalCount, items);
         }
 
         public Task<AttendancePolicy?> GetAsync(int id, CancellationToken ct = default)
