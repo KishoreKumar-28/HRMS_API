@@ -232,7 +232,6 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<WfhtransactionDto> Wfhtransactions { get; set; }
 
     public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
 
     public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
 
