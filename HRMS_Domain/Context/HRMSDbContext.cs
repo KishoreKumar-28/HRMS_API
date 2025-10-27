@@ -12,7 +12,7 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
-
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
@@ -42,6 +42,8 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<BranchAddress> BranchAddresses { get; set; }
 
     public virtual DbSet<CandidateScreening> CandidateScreenings { get; set; }
+
+    public virtual DbSet<CategoryMaster> CategoryMasters { get; set; }
 
     public virtual DbSet<CertificateReimbursement> CertificateReimbursements { get; set; }
 
@@ -125,7 +127,7 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<Hrallocation> Hrallocations { get; set; }
 
-    public virtual DbSet<IdCardType> IdCardTypes { get; set; }
+    public virtual DbSet<IdCardTypeMaster> IdCardTypeMasters { get; set; }
 
     public virtual DbSet<IdentificationDetail> IdentificationDetails { get; set; }
 
@@ -226,11 +228,8 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<UserDevice> UserDevices { get; set; }
 
     public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
 
     public virtual DbSet<Wfhtransaction> Wfhtransactions { get; set; }
-
-
 
     public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
 
@@ -738,6 +737,25 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_candidate_status");
         });
 
+        modelBuilder.Entity<CategoryMaster>(entity =>
+        {
+            entity.HasKey(e => e.CategoryId).HasName("CategoryMaster_pkey");
+
+            entity.ToTable("CategoryMaster");
+
+            entity.Property(e => e.CategoryName).HasMaxLength(100);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.CategoryMasterCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .HasConstraintName("fk_created_by");
+
+            entity.HasOne(d => d.UpdatedByNavigation).WithMany(p => p.CategoryMasterUpdatedByNavigations)
+                .HasForeignKey(d => d.UpdatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_updated_by");
+        });
+
         modelBuilder.Entity<CertificateReimbursement>(entity =>
         {
             entity.HasKey(e => e.CertificateReimbursementId).HasName("CertificateReimbursement_pkey");
@@ -881,11 +899,7 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasIndex(e => e.WorkDate, "idx_compoff_workdate");
 
-            entity.Property(e => e.ApprovedAt).HasColumnType("timestamp without time zone");
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
-            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.RequiredHours).HasPrecision(5, 2);
             entity.Property(e => e.WorkedHours).HasPrecision(5, 2);
@@ -1503,6 +1517,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.Institute).HasMaxLength(100);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.IsOtherCourse).HasDefaultValue(true);
             entity.Property(e => e.Qualification).HasMaxLength(100);
             entity.Property(e => e.StatusId).HasDefaultValue(3);
 
@@ -2004,22 +2019,23 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_mrf");
         });
 
-        modelBuilder.Entity<IdCardType>(entity =>
+        modelBuilder.Entity<IdCardTypeMaster>(entity =>
         {
             entity.HasKey(e => e.IdCardId).HasName("IdCardType_pkey");
 
-            entity.ToTable("IdCardType");
+            entity.ToTable("IdCardTypeMaster");
 
+            entity.Property(e => e.IdCardId).HasDefaultValueSql("nextval('\"IdCardType_IdCardId_seq\"'::regclass)");
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IdCardTypeName).HasMaxLength(100);
             entity.Property(e => e.UpdatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
 
-            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.IdCardTypeCreatedByNavigations)
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.IdCardTypeMasterCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_idcardtype_createdby");
 
-            entity.HasOne(d => d.UpdatedByNavigation).WithMany(p => p.IdCardTypeUpdatedByNavigations)
+            entity.HasOne(d => d.UpdatedByNavigation).WithMany(p => p.IdCardTypeMasterUpdatedByNavigations)
                 .HasForeignKey(d => d.UpdatedBy)
                 .HasConstraintName("fk_idcardtype_updatedby");
         });

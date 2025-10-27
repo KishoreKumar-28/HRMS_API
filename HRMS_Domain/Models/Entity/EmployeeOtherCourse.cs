@@ -33,7 +33,7 @@ public partial class EmployeeOtherCourse
 
     public long? ReasonId { get; set; }
 
-    public int StatusId { get; set; }
+    public int? StatusId { get; set; }
 
     public virtual User CreatedByNavigation { get; set; } = null!;
 

@@ -115,6 +115,10 @@ public partial class User
 
     public virtual ICollection<CandidateScreening> CandidateScreeningReferralEmployees { get; set; } = new List<CandidateScreening>();
 
+    public virtual ICollection<CategoryMaster> CategoryMasterCreatedByNavigations { get; set; } = new List<CategoryMaster>();
+
+    public virtual ICollection<CategoryMaster> CategoryMasterUpdatedByNavigations { get; set; } = new List<CategoryMaster>();
+
     public virtual ICollection<CertificateReimbursement> CertificateReimbursementCreatedByNavigations { get; set; } = new List<CertificateReimbursement>();
 
     public virtual ICollection<CertificateReimbursement> CertificateReimbursementEditedByNavigations { get; set; } = new List<CertificateReimbursement>();
@@ -297,9 +301,9 @@ public partial class User
 
     public virtual ICollection<Hrallocation> HrallocationEditedByNavigations { get; set; } = new List<Hrallocation>();
 
-    public virtual ICollection<IdCardType> IdCardTypeCreatedByNavigations { get; set; } = new List<IdCardType>();
+    public virtual ICollection<IdCardTypeMaster> IdCardTypeMasterCreatedByNavigations { get; set; } = new List<IdCardTypeMaster>();
 
-    public virtual ICollection<IdCardType> IdCardTypeUpdatedByNavigations { get; set; } = new List<IdCardType>();
+    public virtual ICollection<IdCardTypeMaster> IdCardTypeMasterUpdatedByNavigations { get; set; } = new List<IdCardTypeMaster>();
 
     public virtual ICollection<IdentificationDetail> IdentificationDetailCreatedByNavigations { get; set; } = new List<IdentificationDetail>();
 

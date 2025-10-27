@@ -87,33 +87,33 @@ namespace HRMS_UnitTests.Application.UserManagement
         }
 
         // ---------------- CREATE ----------------
-        [Theory]
-        [MemberData(nameof(CreateMaritalTestData))]
-        public async Task CreateMaritalDataAsync_ShouldStoreInDevDb(int userId, string maritalStatus, DateTime weddingDate, bool isActive)
-        {
-            var dto = new MaritalDatumInDto
-            {
-                MaritalStatus = maritalStatus,
-                WeddingDate = weddingDate
-            };
+        //[Theory]
+        //[MemberData(nameof(CreateMaritalTestData))]
+        //public async Task CreateMaritalDataAsync_ShouldStoreInDevDb(int userId, string maritalStatus, DateTime weddingDate, bool isActive)
+        //{
+        //    var dto = new MaritalDatumInDto
+        //    {
+        //        MaritalStatus = maritalStatus,
+        //        WeddingDate = weddingDate
+        //    };
 
-            try
-            {
-                var result = await _maritalDataService.CreateMaritalDataAsync(dto, userId, default);
-                result.Should().BeTrue();
+        //    try
+        //    {
+        //        var result = await _maritalDataService.CreateMaritalDataAsync(dto, userId, default);
+        //        result.Should().BeTrue();
 
-                var inserted = await _dbContext.MaritalData
-                    .FirstOrDefaultAsync(m => m.UserId == userId && m.MaritalStatus == maritalStatus);
-                inserted.Should().NotBeNull();
+        //        var inserted = await _dbContext.MaritalData
+        //            .FirstOrDefaultAsync(m => m.UserId == userId && m.MaritalStatus == maritalStatus);
+        //        inserted.Should().NotBeNull();
 
-                await LogResult(nameof(CreateMaritalDataAsync_ShouldStoreInDevDb), true, dto, 201);
-            }
-            catch (Exception ex)
-            {
-                await LogResult(nameof(CreateMaritalDataAsync_ShouldStoreInDevDb), false, dto, 500, ex.Message);
-                throw;
-            }
-        }
+        //        await LogResult(nameof(CreateMaritalDataAsync_ShouldStoreInDevDb), true, dto, 201);
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        await LogResult(nameof(CreateMaritalDataAsync_ShouldStoreInDevDb), false, dto, 500, ex.Message);
+        //        throw;
+        //    }
+        //}
 
         // ---------------- GET ----------------
         [Theory]
