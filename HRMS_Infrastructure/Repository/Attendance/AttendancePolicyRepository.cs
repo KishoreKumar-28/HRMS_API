@@ -1,4 +1,5 @@
 ﻿using HRMS_Domain.Context;
+using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.Attendance;
 using HRMS_Infrastructure.Interfaces.Audit;
@@ -17,21 +18,32 @@ namespace HRMS_Infrastructure.Repository.Attendance
             _audit = audit;
         }
 
-        public async Task<IReadOnlyList<AttendancePolicy>> ListAsync(Guid companyId, short branchId, bool? isActive, string? q, CancellationToken ct = default)
+        public async Task<PagedResult<AttendancePolicy>> ListPagedAsync(
+            Guid companyId, short branchId, bool? isActive, string? q,
+            int page, int pageSize, CancellationToken ct = default)
         {
-            var qry = _db.AttendancePolicies.AsNoTracking()
-                        .Where(x => x.CompanyId == companyId && x.BranchId == branchId);
+            var query = _db.AttendancePolicies
+                .AsNoTracking()
+                .Where(x => x.CompanyId == companyId && x.BranchId == branchId);
 
             if (isActive is not null)
-                qry = qry.Where(x => x.IsActive == isActive);
+                query = query.Where(x => x.IsActive == isActive);
 
             if (!string.IsNullOrWhiteSpace(q))
             {
                 var term = q.Trim();
-                qry = qry.Where(x => EF.Functions.ILike(x.PolicyName, $"%{term}%"));
+                query = query.Where(x => EF.Functions.ILike(x.PolicyName, $"%{term}%"));
             }
 
-            return await qry.OrderBy(x => x.PolicyName).ToListAsync(ct);
+            var totalCount = await query.CountAsync(ct);
+
+            var items = await query
+                .OrderBy(x => x.PolicyName)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(ct);
+
+            return new PagedResult<AttendancePolicy>(page, pageSize, totalCount, items);
         }
 
         public Task<AttendancePolicy?> GetAsync(int id, CancellationToken ct = default)
@@ -52,7 +64,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
                     ct);
         }
 
-        public async Task<AttendancePolicy> CreateAsync(AttendancePolicy entity, string reason, int userId, CancellationToken ct = default)
+        public async Task<AttendancePolicy> CreateAsync(AttendancePolicy entity, int userId, CancellationToken ct = default)
         {
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
 
@@ -60,7 +72,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
             await _db.SaveChangesAsync(ct);
 
             await _audit.AddAsync("AttendancePolicies", entity.PolicyId.ToString(),
-                null, entity, $"[CREATE] {reason.Trim()}", userId, ct);
+                null, entity, "[CREATE] Attendance policy", userId, ct);
 
             await tx.CommitAsync(ct);
             return entity;
@@ -69,7 +81,6 @@ namespace HRMS_Infrastructure.Repository.Attendance
         public async Task<AttendancePolicy> UpdateAsync(
             AttendancePolicy oldEntity,
             AttendancePolicy newEntity,
-            string reason,
             int userId,
             CancellationToken ct = default)
         {
@@ -84,7 +95,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
             await _db.SaveChangesAsync(ct);
 
             await _audit.AddAsync("AttendancePolicies", newEntity.PolicyId.ToString(),
-                oldEntity, newEntity, $"[UPDATE] {reason.Trim()}", userId, ct);
+                oldEntity, newEntity, "[UPDATE] Attendance policy", userId, ct);
 
             await tx.CommitAsync(ct);
             return newEntity;
@@ -93,7 +104,6 @@ namespace HRMS_Infrastructure.Repository.Attendance
         public async Task ActivateAsync(
             AttendancePolicy oldEntity,
             AttendancePolicy newEntity,
-            string reason,
             int userId,
             CancellationToken ct = default)
         {
@@ -109,7 +119,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             await _audit.AddAsync("AttendancePolicies", newEntity.PolicyId.ToString(),
                 oldEntity, new { newEntity.PolicyId, newEntity.IsActive },
-                $"[ACTIVATE] {reason.Trim()}", userId, ct);
+                "[ACTIVATE] Attendance policy", userId, ct);
 
             await tx.CommitAsync(ct);
         }
@@ -117,7 +127,6 @@ namespace HRMS_Infrastructure.Repository.Attendance
         public async Task DeleteAsync(
             AttendancePolicy oldEntity,
             AttendancePolicy newEntity,
-            string reason,
             int userId,
             CancellationToken ct = default)
         {
@@ -133,7 +142,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             await _audit.AddAsync("AttendancePolicies", newEntity.PolicyId.ToString(),
                 oldEntity, new { newEntity.PolicyId, newEntity.IsActive },
-                $"[DELETE] {reason.Trim()}", userId, ct);
+                "[DELETE] Attendance policy", userId, ct);
 
             await tx.CommitAsync(ct);
         }

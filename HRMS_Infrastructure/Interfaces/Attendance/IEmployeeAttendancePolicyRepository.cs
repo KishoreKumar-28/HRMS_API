@@ -1,4 +1,5 @@
-﻿using HRMS_Domain.Models.Entity;
+﻿using HRMS_Domain.Models.DTOs.Attendance;
+using HRMS_Domain.Models.Entity;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,19 +10,30 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
 {
     public interface IEmployeeAttendancePolicyRepository
     {
-        Task<IReadOnlyList<EmployeeAttendancePolicy>> ListAsync(
-            int userId, bool? isActive, CancellationToken ct = default);
+        Task<PagedResult<EmployeeAttendancePolicy>> ListAsync(
+            int? userId,
+            Guid companyId,
+            short branchId,
+            bool? isActive,
+            string? search,
+            int pageNumber,
+            int pageSize,
+            CancellationToken ct = default);
 
-        Task<EmployeeAttendancePolicy?> GetAsync(
-            int id, CancellationToken ct = default);
+        Task<EmployeeAttendancePolicy?> GetAsync(int id, CancellationToken ct = default);
 
-        Task<EmployeeAttendancePolicy> CreateAsync(
-            EmployeeAttendancePolicy entity, CancellationToken ct = default);
+        Task<IReadOnlyList<EmployeeAttendancePolicy>> CreateBulkAsync(
+            EmployeeAttendancePolicyCreateDto dto,
+            int createdBy,
+            Guid companyId,
+            short branchId,
+            CancellationToken ct = default);
 
         Task<EmployeeAttendancePolicy> UpdateAsync(
-            EmployeeAttendancePolicy entity, CancellationToken ct = default);
+            int id, EmployeeAttendancePolicyUpdateDto dto, int editedBy, CancellationToken ct = default);
 
-        Task DeleteAsync(
-            EmployeeAttendancePolicy entity, CancellationToken ct = default);
+        Task DeleteAsync(int id, int editedBy, CancellationToken ct = default);
+
+        Task ActivateAsync(int id, bool active, int editedBy, CancellationToken ct = default);
     }
 }

@@ -47,7 +47,8 @@ namespace HRMS_Application.Services.UserManagement
         private readonly IEmployeePrefix _employeePrefixRepo;
         private readonly PasswordResetOptions _resetOpt;
         private readonly IEmailSender _emailSender;
-        public UserManagementService(IUserManagement userManagement, IAuditRepository auditRepository, CurrentUserAccessor currentUser, IPersonalData personalDataRepo, IDrivingData drivingDataRepo, IMedicalData medicalDataRepo, IPassportData passportDataRepo, IPreviousEmployment experienceRepo,IEmployeePrefix employeePrefix, IOptions<PasswordResetOptions> resetOpt,IEmailSender emailSender)
+        private readonly IMaritalData _maritalData;
+        public UserManagementService(IUserManagement userManagement, IAuditRepository auditRepository, CurrentUserAccessor currentUser, IPersonalData personalDataRepo, IDrivingData drivingDataRepo, IMedicalData medicalDataRepo, IPassportData passportDataRepo, IPreviousEmployment experienceRepo,IEmployeePrefix employeePrefix, IOptions<PasswordResetOptions> resetOpt,IEmailSender emailSender,IMaritalData maritalData)
         {
             _userManagement = userManagement;
             _auditRepository = auditRepository;
@@ -61,6 +62,8 @@ namespace HRMS_Application.Services.UserManagement
             _employeePrefixRepo = employeePrefix;
             _resetOpt = resetOpt.Value;
             _emailSender = emailSender;
+
+            _maritalData = maritalData;
         }
 
         #region Helpers
@@ -573,10 +576,11 @@ namespace HRMS_Application.Services.UserManagement
     int? pageNo = null,
     int? pageSize = null,
     bool? isActive = null,
+    short? branchId = null,
     CancellationToken ct = default)
         {
             var userslist = _userManagement.GetUserListQueryable(companyId: CompanyId, searchText,
-        branchId: null,
+        branchId: branchId,
         userId: UserId,
         userName: null,
         departmentId: null,
@@ -885,7 +889,10 @@ namespace HRMS_Application.Services.UserManagement
             var medicalList = await _medicalDataRepo.GetByUserIdAsync(userId, ct);
             var passportList = await _passportDataRepo.GetByUserIdAsync(userId, ct);
             var user = await _userManagement.GetByIdAsync(userId, ct);
-
+            var maritalStatuses = _maritalData.GetMaritalDataQueryable(null, userId,null,true);
+           
+            var userMarital=maritalStatuses.FirstOrDefault();
+            //var maritals = _maritalData.GetMaritalDataQueryable(null, userId, userMarital.MaritalInfoId, true);
             if (user == null)
                 return null;
 
@@ -929,7 +936,10 @@ namespace HRMS_Application.Services.UserManagement
                         EditedAt = p.EditedAt,
                         ReasonId = p.ReasonId,
                         ReasonName = "",
-                        IsActive = p.IsActive
+                        IsActive = p.IsActive,
+                        Gender=user.Gender,
+                        MaritalStatus= userMarital != null ? userMarital.MaritalStatus?.MaritalStatusName??"":"",
+                        WeddingDate=userMarital!=null ? userMarital.WeddingDate : null
                     }).ToList() ?? new(),
 
                 DrivingData = drivingList?

@@ -1,0 +1,366 @@
+﻿using HRMS_Application.Interfaces.WFHManagement;
+using HRMS_Domain.Configuration;
+using HRMS_Domain.Models.DTOs.WFHManagement;
+using HRMS_Domain.Models.Request;
+using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Pagination;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+
+namespace HRMS_API.Controllers.WFHManagement
+{
+    /// <summary>
+    /// Provides API endpoints for managing work-from-home requests and related operations.
+    /// </summary>
+    /// <remarks>This controller is secured with authorization and produces responses in JSON format.  All
+    /// routes are prefixed with "api/WFH".</remarks>
+    [Authorize]
+    [Route("api/[controller]")]
+    [ApiController]
+    [Produces("application/json")]
+    public class WFHController : ControllerBase
+    {
+        private readonly IWfhTransactionService _wfhTransactionService;
+        private readonly IWfhManagerService _wfhManagerService;
+        private readonly CurrentUserAccessor _user;
+        private readonly PermissionSettings _permissions;
+
+        /// <summary>
+        /// Initializes a new instance of the <see cref="WFHController"/> class.
+        /// </summary>
+        /// <param name="wfhTransactionService">The service used to manage work-from-home transactions.</param>
+        /// <param name="wfhManagerService">The service used to manage work-from-home operations.</param>
+        /// <param name="user">Provides information about the current user.</param>
+        /// <param name="permissions">The permission settings used to determine access control for the controller's operations.</param>
+        public WFHController(IWfhTransactionService wfhTransactionService, IWfhManagerService wfhManagerService, CurrentUserAccessor user, IOptions<PermissionSettings> permissions)
+        {
+            _wfhTransactionService = wfhTransactionService ?? throw new ArgumentNullException(nameof(_wfhTransactionService));
+            _wfhManagerService = wfhManagerService ?? throw new ArgumentNullException(nameof(_wfhManagerService));
+            _user = user ?? throw new ArgumentNullException(nameof(_user));
+            _permissions = permissions?.Value ?? throw new ArgumentNullException(nameof(_permissions));
+        }
+
+
+        /// <summary>
+        /// Applies for a work-from-home request.
+        /// </summary>
+        /// <remarks>
+        /// Requires permission: <c>WfhManagement.WfhActionSelf</c>
+        /// </remarks>
+        /// <param name="applyWfhRequest">The work-from-home application details.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>HTTP 200 on successful application, HTTP 400 if application fails.</returns>
+        /// <response code="200">If work-from-home was successfully applied</response>
+        /// <response code="400">If the request is null or invalid, or if work-from-home cannot be applied</response>
+        /// <response code="401">If user is not authenticated</response>
+        /// <response code="500">If there was an internal server error</response>
+        [HttpPost("apply")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> ApplyWfh([FromBody] ApplyWfhRequest applyWfhRequest, CancellationToken ct)
+        {
+            var userId = _user.UserIdInt();
+
+            var canApply = await _user.HasPermissionAsync(userId, _permissions.WFHManagement.WfhActionSelf, ct);
+
+            if (!canApply && applyWfhRequest.EmpId != userId)
+                return Forbid();
+
+            if (applyWfhRequest == null)
+            {
+                return BadRequest(new { message = "ApplyWfhRequest cannot be null." });
+            }
+
+            var result = await _wfhManagerService.ApplyWfh(applyWfhRequest, userId);
+
+            return result.CanApply
+                ? Ok(new { message = "Wfh applied successfully" })
+                : BadRequest(new { message = $"Cannot apply Wfh. {result.FailureReason}" });
+        }
+
+        /// <summary>
+        /// Approves a work-from-home application by a manager.
+        /// </summary>
+        /// <remarks>
+        /// Requires permission: <c>WfhManagement.WfhActionApprover</c>
+        /// </remarks>
+        /// <param name="id">Work-from-home Transaction ID to approve.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>HTTP 200 on successful approval, HTTP 400 if approval fails.</returns>
+        /// <response code="200">If work-from-home application was successfully approved</response>
+        /// <response code="400">If the work-from-home approval fails</response>
+        /// <response code="401">If user is not authenticated</response>
+        /// <response code="404">If work-from-home transaction with the specified ID is not found</response>
+        /// <response code="500">If there was an internal server error</response>
+        [HttpPost("{id}/approve")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> ApproveWfh(long id, CancellationToken ct)
+        {
+            int userId = _user.UserIdInt();
+
+            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.WFHManagement.WfhActionApprover, ct);
+
+            if (!canPerformAction)
+            {
+                return Forbid();
+            }
+
+            var wfhTransactionDto = await _wfhManagerService.GetWfhTransactionByIdAsync(id);
+
+            if (wfhTransactionDto == null)
+            {
+                return NotFound(new { message = "Work from home transaction not found." });
+            }
+
+            var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(userId, ct);
+
+            if (!reportingTeamUserIds.Contains(wfhTransactionDto.EmpId))
+            {
+                return Forbid();
+            }
+
+            var result = await _wfhManagerService.ApproveWfh(id, userId);
+            return result
+                ? Ok(new { message = "Work from home request approved successfully" })
+                : BadRequest(new { message = "Failed to approve Work from home request" });
+        }
+
+        /// <summary>
+        /// Rejects a work-from-home request by a manager.
+        /// </summary>
+        /// <remarks>
+        /// Requires permission: <c>WfhManagement.WfhActionApprover</c>
+        /// </remarks>
+        /// <param name="id">Work-from-home Transaction ID to reject.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>HTTP 200 on successful rejection, HTTP 400 if rejection fails.</returns>
+        /// <response code="200">If work-from-home was successfully rejected</response>
+        /// <response code="400">If the work-from-home rejection fails</response>
+        /// <response code="401">If user is not authenticated</response>
+        /// <response code="404">If work-from-home transaction with the specified ID is not found</response>
+        /// <response code="500">If there was an internal server error</response>
+        [HttpPost("{id}/reject")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> RejectWfh(long id, CancellationToken ct)
+        {
+            int userId = _user.UserIdInt();
+
+            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.WFHManagement.WfhActionApprover, ct);
+
+            if (!canPerformAction)
+            {
+                return Forbid();
+            }
+
+            var wfhTransactionDto = await _wfhManagerService.GetWfhTransactionByIdAsync(id);
+
+            if (wfhTransactionDto == null)
+            {
+                return NotFound(new { message = "Work from home transaction not found." });
+            }
+
+            var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(userId, ct);
+
+            if (!reportingTeamUserIds.Contains(wfhTransactionDto.EmpId))
+            {
+                return Forbid();
+            }
+
+            var result = await _wfhManagerService.RejectWfh(id, userId);
+            return result
+                ? Ok(new { message = "Work from home request rejected successfully" })
+                : BadRequest(new { message = "Failed to reject Work from home request" });
+        }
+
+        /// <summary>
+        /// Withdraws a pending work-from-home request.
+        /// </summary>
+        /// <remarks>
+        /// Requires permission: <c>WfhManagement.WfhActionSelf</c>
+        /// </remarks>
+        /// <param name="id">Work-from-home Transaction ID to withdraw.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>HTTP 200 on successful withdrawal, HTTP 400 if withdrawal fails.</returns>
+        /// <response code="200">If work-from-home was successfully withdrawn</response>
+        /// <response code="400">If the work-from-home withdrawal fails</response>
+        /// <response code="401">If user is not authenticated</response>
+        /// <response code="404">If work-from-home transaction with the specified ID is not found</response>
+        /// <response code="500">If there was an internal server error</response>
+        [HttpPost("{id}/withdraw")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> WithdrawWfh(long id, CancellationToken ct)
+        {
+            int userId = _user.UserIdInt();
+
+            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.WFHManagement.WfhActionSelf, ct);
+
+            if (!canPerformAction)
+            {
+                return Forbid();
+            }
+
+            var wfhTransactionDto = await _wfhManagerService.GetWfhTransactionByIdAsync(id);
+
+            if (wfhTransactionDto == null)
+            {
+                return NotFound(new { message = "Work from home transaction not found." });
+            }
+
+
+            var result = await _wfhManagerService.WithdrawWfh(id, userId);
+            return result
+                ? Ok(new { message = "Work from home request withdrawn successfully" })
+                : BadRequest(new { message = "Failed to withdraw Work from home request" });
+        }
+
+        /// <summary>
+        /// Revoke an approved work-from-home request.
+        /// </summary>
+        /// <remarks>
+        /// Requires permission: <c>WfhManagement.WfhActionSelf</c> or <c>WfhManagement.WfhActionApprover</c>
+        /// </remarks>
+        /// <param name="id">Work-from-home Transaction ID to revoke.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>HTTP 200 on successful revocation, HTTP 400 if revocation fails.</returns>
+        /// <response code="200">If work-from-home was successfully revoked</response>
+        /// <response code="400">If the work-from-home revocation fails</response>
+        /// <response code="401">If user is not authenticated</response>
+        /// <response code="404">If work-from-home transaction with the specified ID is not found</response>
+        /// <response code="500">If there was an internal server error</response>
+        [HttpPost("{id}/revoke")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> RevokeWfh(long id, CancellationToken ct)
+        {
+            int userId = _user.UserIdInt();
+
+            var canPerformActionSelf = await _user.HasPermissionAsync(userId, _permissions.WFHManagement.WfhActionSelf, ct);
+            var canPerformActionApprover = await _user.HasPermissionAsync(userId, _permissions.WFHManagement.WfhActionApprover, ct);
+
+            if (!canPerformActionSelf && !canPerformActionApprover)
+            {
+                return Forbid();
+            }
+
+            var wfhTransactionDto = await _wfhManagerService.GetWfhTransactionByIdAsync(id);
+
+            if (wfhTransactionDto == null)
+            {
+                return NotFound(new { message = "Work from home transaction not found." });
+            }
+
+
+            var result = await _wfhManagerService.RevokeWfh(id, userId);
+            return result
+                ? Ok(new { message = "Work from home request cancelled successfully" })
+                : BadRequest(new { message = "Failed to cancel Work from home request" });
+        }
+
+        /// <summary>
+        /// Gets work-from-home history based on provided filters.
+        /// </summary>
+        /// <remarks>
+        /// Requires permission: <c>WfhManagement.WfhViewSelf</c>, <c>WfhManagement.WfhViewTeam</c>, or <c>WfhManagement.WfhViewCompany</c>
+        /// </remarks>
+        /// <param name="query">Query parameters for filtering work-from-home history.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>HTTP 200 with paged list of work-from-home transactions.</returns>
+        /// <response code="200">Returns the work-from-home history based on the query filters</response>
+        /// <response code="401">If user is not authenticated</response>
+        /// <response code="500">If there was an internal server error</response>
+        [HttpPost("history")]
+        [ProducesResponseType(typeof(PagedResult<WfhTransactionDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> GetWfhHistory([FromBody] WfhHistoryQuery query, CancellationToken ct)
+        {
+            var userId = _user.UserIdInt();
+
+            var canViewSelf = await _user.HasPermissionAsync(userId, _permissions.WFHManagement.WfhViewSelf, ct);
+            var canViewTeam = await _user.HasPermissionAsync(userId, _permissions.WFHManagement.WfhViewTeam, ct);
+            var canViewCompany = await _user.HasPermissionAsync(userId, _permissions.WFHManagement.WfhViewCompany, ct);
+
+            if (!canViewSelf && !canViewTeam && !canViewCompany)
+            {
+                return Forbid();
+            }
+
+            var wfhHistory = await _wfhManagerService.GetWfhHistory(query);
+
+            return Ok(wfhHistory);
+        }
+
+        /// <summary>
+        /// Retrieves a Work From Home (WFH) transaction by its unique identifier.
+        /// </summary>
+        /// <remarks>The user's permissions are checked to determine whether they can view the requested
+        /// WFH transaction. Permissions are evaluated at the self, team, or company level. If the user lacks the
+        /// required permissions, the request is denied.</remarks>
+        /// <param name="id">The unique identifier of the WFH transaction to retrieve.</param>
+        /// <param name="ct">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+        /// <returns>An <see cref="IActionResult"/> containing the WFH transaction details if found and accessible to the user;
+        /// otherwise, a <see cref="NotFoundResult"/> if the transaction does not exist.
+        /// if the user does not have the necessary permissions to view the transaction.</returns>
+        [HttpGet("{id}")]
+        [ProducesResponseType(typeof(WfhTransactionDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> GetWfhTransactionById(long id, CancellationToken ct)
+        {
+            var userId = _user.UserIdInt();
+
+            var wfhTransactionDto = await _wfhManagerService.GetWfhTransactionByIdAsync(id);
+
+            if (wfhTransactionDto == null)
+            {
+                return NotFound(new { message = "WFH transaction not found." });
+            }
+            var canViewSelf = await _user.HasPermissionAsync(userId, _permissions.WFHManagement.WfhViewSelf, ct);
+            var canViewTeam = await _user.HasPermissionAsync(userId, _permissions.WFHManagement.WfhViewTeam, ct);
+            var canViewCompany = await _user.HasPermissionAsync(userId, _permissions.WFHManagement.WfhViewCompany, ct);
+            if (!canViewCompany)
+            {
+                if (canViewTeam)
+                {
+                    var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(userId, ct);
+                    if (!reportingTeamUserIds.Contains(wfhTransactionDto.EmpId))
+                    {
+                        return Forbid();
+                    }
+                }
+                else if (canViewSelf)
+                {
+                    if (wfhTransactionDto.EmpId != userId)
+                    {
+                        return Forbid();
+                    }
+                }
+                else
+                {
+                    return Forbid();
+                }
+            }
+            return Ok(wfhTransactionDto);
+        }
+    }
+}
