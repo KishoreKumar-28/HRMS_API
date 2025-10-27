@@ -115,6 +115,10 @@ public partial class User
 
     public virtual ICollection<CandidateScreening> CandidateScreeningReferralEmployees { get; set; } = new List<CandidateScreening>();
 
+    public virtual ICollection<CategoryMaster> CategoryMasterCreatedByNavigations { get; set; } = new List<CategoryMaster>();
+
+    public virtual ICollection<CategoryMaster> CategoryMasterUpdatedByNavigations { get; set; } = new List<CategoryMaster>();
+
     public virtual ICollection<CertificateReimbursement> CertificateReimbursementCreatedByNavigations { get; set; } = new List<CertificateReimbursement>();
 
     public virtual ICollection<CertificateReimbursement> CertificateReimbursementEditedByNavigations { get; set; } = new List<CertificateReimbursement>();

@@ -1,8 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using HRMS_Domain.Models.DTOs.UserManagement;
+﻿using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
 
 namespace HRMS_Domain.Context;
 
@@ -42,6 +42,8 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<BranchAddress> BranchAddresses { get; set; }
 
     public virtual DbSet<CandidateScreening> CandidateScreenings { get; set; }
+
+    public virtual DbSet<CategoryMaster> CategoryMasters { get; set; }
 
     public virtual DbSet<CertificateReimbursement> CertificateReimbursements { get; set; }
 
@@ -259,6 +261,7 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_role_editedby");
         });
         modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
+
         modelBuilder.Entity<ApproveCheckList>(entity =>
         {
             entity.HasKey(e => e.ApproveCheckListId).HasName("ApproveCheckList_pkey");
@@ -735,6 +738,25 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.Status).WithMany(p => p.CandidateScreenings)
                 .HasForeignKey(d => d.StatusId)
                 .HasConstraintName("fk_candidate_status");
+        });
+
+        modelBuilder.Entity<CategoryMaster>(entity =>
+        {
+            entity.HasKey(e => e.CategoryId).HasName("CategoryMaster_pkey");
+
+            entity.ToTable("CategoryMaster");
+
+            entity.Property(e => e.CategoryName).HasMaxLength(100);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.CategoryMasterCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .HasConstraintName("fk_created_by");
+
+            entity.HasOne(d => d.UpdatedByNavigation).WithMany(p => p.CategoryMasterUpdatedByNavigations)
+                .HasForeignKey(d => d.UpdatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_updated_by");
         });
 
         modelBuilder.Entity<CertificateReimbursement>(entity =>
