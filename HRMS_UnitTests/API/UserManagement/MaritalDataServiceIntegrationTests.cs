@@ -102,9 +102,9 @@
 //                var result = await _maritalDataService.CreateMaritalDataAsync(dto, userId, default);
 //                result.Should().BeTrue();
 
-//                var inserted = await _dbContext.MaritalData
-//                    .FirstOrDefaultAsync(m => m.UserId == userId && m.MaritalStatus == maritalStatus);
-//                inserted.Should().NotBeNull();
+               /* var inserted = await _dbContext.MaritalData
+                    .FirstOrDefaultAsync(m => m.UserId == userId && m.MaritalStatus == maritalStatus);
+                inserted.Should().NotBeNull();*/
 
 //                await LogResult(nameof(CreateMaritalDataAsync_ShouldStoreInDevDb), true, dto, 201);
 //            }

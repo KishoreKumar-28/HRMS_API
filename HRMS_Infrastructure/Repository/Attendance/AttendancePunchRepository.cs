@@ -135,5 +135,50 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .AsNoTracking()
                 .FirstOrDefaultAsync(x => x.LocationId == locationId && x.IsActive, ct);
         }
+        public async Task<bool> IsHolidayAsync(int userId, DateOnly date, CancellationToken ct)
+        {
+            var companyId = await _db.Users.Where(u => u.UserId == userId)
+                .Select(u => u.CompanyId)
+                .FirstOrDefaultAsync(ct);
+
+            return await _db.Holidays
+                .AnyAsync(h => h.CompanyId == companyId && h.Date == date && h.IsActive == true, ct);
+        }
+
+        public async Task<bool> IsWeeklyOffAsync(int userId, DateOnly date, CancellationToken ct)
+        {
+            var shift = await _db.AssignShifts
+                .Include(a => a.Shift)
+                .Where(a => a.UserId == userId && a.IsActive && a.Shift.ShiftCode == "WO" && a.ShiftDate == date)
+                .Select(a => a.Shift)
+                .FirstOrDefaultAsync(ct);
+
+            if (shift == null) return false;
+            else return true;
+
+
+        }
+        public async Task<decimal?> GetRequiredHoursFromPolicyAsync(int userId, CancellationToken ct)
+        {
+            var policy = await _db.EmployeeAttendancePolicies
+                .Include(e => e.Policy)
+                .Where(e => e.UserId == userId && e.IsActive && e.Policy.IsActive)
+                .Select(e => e.Policy.MinWorkingHours)
+                .FirstOrDefaultAsync(ct);
+
+            return policy > 0 ? policy : null;
+        }
+        public async Task<Shift?> GetShiftForDateAsync(int userId, DateOnly date, CancellationToken ct)
+        {
+            var assign = await _db.AssignShifts
+                .Include(a => a.Shift)
+                .Where(a => a.UserId == userId && a.IsActive
+                            && (a.ShiftDate == date))
+                .OrderByDescending(a => a.ShiftDate)
+                .FirstOrDefaultAsync(ct);
+
+            return assign?.Shift;
+        }
+
     }
 }

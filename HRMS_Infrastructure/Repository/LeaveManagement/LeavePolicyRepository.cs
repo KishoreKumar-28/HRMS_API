@@ -40,7 +40,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     CompanyId = leavePolicyDto.CompanyId,
                     BranchId = leavePolicyDto.BranchId,
                     Gender = leavePolicyDto.Gender,
-                    MaritalStatuses = (ICollection<MaritalStatusMaster>)maritalStatuses,
+                    //MaritalStatuses = maritalStatuses,
                     IsMonthlyCredit = leavePolicyDto.IsMonthlyCredit,
                     MonthlyCredit = leavePolicyDto.MonthlyCredit,
                     CarryForwardType = leavePolicyDto.CarryForwardType,
@@ -303,10 +303,10 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     var maritalInfos = await _context.MaritalStatusMasters
                         .Where(md => leavePolicyDto.MaritalStatusIds.Contains(md.MaritalStatusId))
                         .ToListAsync();
-                    foreach (var mi in maritalInfos)
+/*                    foreach (var mi in maritalInfos)
                     {
-                        //existingLeavePolicy.MaritalStatuses.Add(mi);
-                    }
+                        existingLeavePolicy.MaritalStatuses.Add(mi);
+                    }*/
                 }
 
                 existingLeavePolicy.IsMonthlyCredit = leavePolicyDto.IsMonthlyCredit;

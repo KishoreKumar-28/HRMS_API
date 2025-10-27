@@ -229,9 +229,10 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
 
-    public virtual DbSet<Wfhtransaction> Wfhtransactions { get; set; }
+    public virtual DbSet<WfhtransactionDto> Wfhtransactions { get; set; }
 
     public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
 
     public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
 
@@ -261,7 +262,6 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_role_editedby");
         });
         modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
-
         modelBuilder.Entity<ApproveCheckList>(entity =>
         {
             entity.HasKey(e => e.ApproveCheckListId).HasName("ApproveCheckList_pkey");
@@ -902,11 +902,7 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasIndex(e => e.WorkDate, "idx_compoff_workdate");
 
-            entity.Property(e => e.ApprovedAt).HasColumnType("timestamp without time zone");
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone");
-            entity.Property(e => e.EditedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.RequiredHours).HasPrecision(5, 2);
             entity.Property(e => e.WorkedHours).HasPrecision(5, 2);
@@ -3676,7 +3672,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.UserName).HasColumnType("character varying");
         });
 
-        modelBuilder.Entity<Wfhtransaction>(entity =>
+        modelBuilder.Entity<WfhtransactionDto>(entity =>
         {
             entity.HasKey(e => e.WfhtransactionId).HasName("WFHTransactions_pkey");
 

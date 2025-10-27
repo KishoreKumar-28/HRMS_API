@@ -24,6 +24,7 @@ namespace HRMS_Domain.Configuration
         public PermissionsManagement PermissionsManagement { get; set; } = new();
         public OnboardingPermissions Onboarding { get; set; } = new();
 
+        public WFHPermissions WFHManagement { get; set; } = new();
     }
 
     public class AttendancePermissions
@@ -147,6 +148,43 @@ namespace HRMS_Domain.Configuration
         public string DocumentsManage { get; set; } = string.Empty;
         public string DocumentsView { get; set; } = string.Empty;
 
+    }
+
+
+    /// <summary>
+    /// Represents permissions related to work-from-home (WFH) management.
+    /// </summary>
+    public class WFHPermissions
+    {
+        /// <summary>
+        /// Permission to manage WFH applications for all users.
+        /// </summary>
+        public string ManageWfhApplication { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Permission for approvers to take action on WFH requests submitted by others.
+        /// </summary>
+        public string WfhActionApprover { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Permission for users to take action on their own WFH requests.
+        /// </summary>
+        public string WfhActionSelf { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Permission to view own WFH records.
+        /// </summary>
+        public string WfhViewSelf { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Permission to view WFH records of the user's team.
+        /// </summary>
+        public string WfhViewTeam { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Permission to view WFH records of the entire company.
+        /// </summary>
+        public string WfhViewCompany { get; set; } = string.Empty;
     }
 }
 

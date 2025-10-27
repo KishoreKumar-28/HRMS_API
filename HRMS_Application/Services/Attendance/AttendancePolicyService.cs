@@ -30,11 +30,10 @@ namespace HRMS_Application.Services.Attendance
             return entity is null ? null : Map(entity);
         }
 
-        public async Task<AttendancePolicyDto> CreateAsync(AttendancePolicyCreateDto dto, int createdBy, Guid companyId, short branchId, string reasonText, CancellationToken ct = default)
+        public async Task<AttendancePolicyDto> CreateAsync(AttendancePolicyCreateDto dto, int createdBy, Guid companyId, short branchId, CancellationToken ct = default)
         {
             Guard.NotNull(dto, nameof(dto));
             Guard.Positive(createdBy, nameof(createdBy));
-            Guard.Reason(reasonText);
             Guard.Name(dto.PolicyName, 100, nameof(dto.PolicyName));
 
             var name = dto.PolicyName.Trim();
@@ -69,15 +68,14 @@ namespace HRMS_Application.Services.Attendance
                 CreatedAt = DateTime.UtcNow
             };
 
-            entity = await _repo.CreateAsync(entity, reasonText, createdBy, ct);
+            entity = await _repo.CreateAsync(entity, createdBy, ct);
             return Map(entity);
         }
 
-        public async Task<AttendancePolicyDto> UpdateAsync(int id, AttendancePolicyUpdateDto dto, int editedBy, string reasonText, CancellationToken ct = default)
+        public async Task<AttendancePolicyDto> UpdateAsync(int id, AttendancePolicyUpdateDto dto, int editedBy, CancellationToken ct = default)
         {
             Guard.Positive(id, nameof(id));
             Guard.NotNull(dto, nameof(dto));
-            Guard.Reason(reasonText);
             Guard.Name(dto.PolicyName, 100, nameof(dto.PolicyName));
 
             var name = dto.PolicyName.Trim();
@@ -105,15 +103,14 @@ namespace HRMS_Application.Services.Attendance
             entity.EditedBy = editedBy;
             entity.EditedAt = DateTime.UtcNow;
 
-            entity = await _repo.UpdateAsync(old, entity, reasonText, editedBy, ct);
+            entity = await _repo.UpdateAsync(old, entity, editedBy, ct);
             return Map(entity);
         }
 
-        public async Task ActivateAsync(int id, bool active, int editedBy, string reasonText, CancellationToken ct = default)
+        public async Task ActivateAsync(int id, bool active, int editedBy, CancellationToken ct = default)
         {
             Guard.Positive(id, nameof(id));
             Guard.Positive(editedBy, nameof(editedBy));
-            Guard.Reason(reasonText);
 
             var entity = await _repo.GetAsync(id, ct) ?? throw new InvalidOperationException("Policy not found.");
             var old = new AttendancePolicy { PolicyId = entity.PolicyId, IsActive = entity.IsActive };
@@ -122,13 +119,12 @@ namespace HRMS_Application.Services.Attendance
             entity.EditedBy = editedBy;
             entity.EditedAt = DateTime.UtcNow;
 
-            await _repo.ActivateAsync(old, entity, reasonText, editedBy, ct);
+            await _repo.ActivateAsync(old, entity, editedBy, ct);
         }
 
-        public async Task DeleteAsync(int id, int editedBy, string reasonText, CancellationToken ct = default)
+        public async Task DeleteAsync(int id, int editedBy, CancellationToken ct = default)
         {
             Guard.Positive(id, nameof(id));
-            Guard.Reason(reasonText);
 
             var entity = await _repo.GetAsync(id, ct) ?? throw new InvalidOperationException("Policy not found.");
             if (!entity.IsActive) return;
@@ -139,7 +135,7 @@ namespace HRMS_Application.Services.Attendance
             entity.EditedBy = editedBy;
             entity.EditedAt = DateTime.UtcNow;
 
-            await _repo.DeleteAsync(old, entity, reasonText, editedBy, ct);
+            await _repo.DeleteAsync(old, entity, editedBy, ct);
         }
 
         private static AttendancePolicyDto Map(AttendancePolicy e) =>
