@@ -34,7 +34,6 @@ namespace HRMS_Application.Services.WFHManagement
             _userManagementService = userManagementService ?? throw new ArgumentNullException(nameof(userManagementService));
             _wfhTransactionService = wfhTransactionService ?? throw new ArgumentNullException(nameof(wfhTransactionService));
             _assignShiftService = assignShiftService ?? throw new ArgumentNullException(nameof(assignShiftService));
-        _holiday_service_check: _ = holidayService; // keep parameter to preserve DI; assignment below
             _holidayService = holidayService ?? throw new ArgumentNullException(nameof(holidayService));
             _user = user ?? throw new ArgumentNullException(nameof(user));
             _permissions = permissions?.Value ?? throw new ArgumentNullException(nameof(permissions));
@@ -58,7 +57,7 @@ namespace HRMS_Application.Services.WFHManagement
                 return LeaveValidationResult.Invalid("WFH supporting document is required for medical WFH.");
 
             string uploadedDocumentUrl = string.Empty;
-            if (!string.IsNullOrWhiteSpace(applyWfhRequest.WfhreasonDocument))
+            if (applyWfhRequest.IsMedical && !string.IsNullOrWhiteSpace(applyWfhRequest.WfhreasonDocument))
             {
                 // Upload and get URL (service may validate size/type)
                 // Ensure emp id is passed as long if service expects long
@@ -128,6 +127,9 @@ namespace HRMS_Application.Services.WFHManagement
             // Calculate expected days (inclusive)
             decimal expectedDays = (decimal)((endDate.ToDateTime(TimeOnly.MinValue) - startDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1);
 
+            if (numberOfDays != expectedDays)
+                return LeaveValidationResult.Invalid("Number of days is incorrect.");
+
             // Overlap check with existing WFH transactions (Pending or Approved)
             var existingTxns = await _wfhTransactionService.GetWFHTransactionsByEmployeeIdAsync(empId);
             bool hasOverlap = (existingTxns ?? Enumerable.Empty<WfhTransactionDto>()).Any(w =>
@@ -138,8 +140,6 @@ namespace HRMS_Application.Services.WFHManagement
             if (hasOverlap)
                 return LeaveValidationResult.Invalid("WFH dates overlap with existing WFH requests.");
 
-            if (numberOfDays != expectedDays)
-                return LeaveValidationResult.Invalid("Number of days is incorrect.");
 
             return LeaveValidationResult.Valid();
         }

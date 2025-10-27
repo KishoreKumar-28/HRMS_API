@@ -74,6 +74,7 @@ namespace HRMS_Domain.Models.Request
         /// </list>
         /// </para>
         /// </summary>
+        [RequiredIf(nameof(IsMedical), true, ErrorMessage = "WFH supporting document is required for medical WFH.")]
         public string? WfhreasonDocument { get; set; }
 
         /// <summary>
