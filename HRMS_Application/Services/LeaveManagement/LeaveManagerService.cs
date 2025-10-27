@@ -8,6 +8,7 @@ using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Models.DTOs.Response;
 using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Models.Result;
 using HRMS_Domain.Utilities.JWT;
@@ -1042,7 +1043,34 @@ namespace HRMS_Application.Services.LeaveManagement
 
         public async Task<LeaveEntitlementDto> ValidateAndCreditCompOff(int empId, DateOnly workDate, decimal workedHours, decimal requiredHours, int createdBy, CancellationToken ct)
         {
+            /*
+             var entity = new CompOffMaster
+            {
+                UserId = userId,
+                CompanyId = _me.CompanyId(),
+                BranchId = (short)_me.BranchId(),
+                WorkDate = workDate,
+                WorkedHours = workedHours,
+                RequiredHours = requiredHours,
+                StatusId = pendingStatusId,
+                CreatedBy = _me.UserIdInt(),
+                CreatedAt = DateTime.UtcNow,
+                IsActive = true
+            }; 
+            
+             */
             await Task.CompletedTask;
+
+
+            // Check if this user has comp off leave policy
+            IEnumerable<UserDto>? employeeList = await _userManagementService.GetUserListAsync(userId: empId);
+            UserDto? employee = employeeList.FirstOrDefault() ?? new();
+
+            IEnumerable<LeavePolicyDto>? leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(companyId: employee.CompanyId, branchId: employee.BranchId, empTypeId: employee.EmpTypeId ?? 0);
+            LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveTypeName == "Compensatory Off") ?? new();
+            if (leavePolicy == null)
+
+                return new();
 
             return new();
             /*
