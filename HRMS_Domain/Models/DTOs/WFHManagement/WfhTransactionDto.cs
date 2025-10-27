@@ -27,6 +27,11 @@ namespace HRMS_Domain.Models.DTOs.WFHManagement
         public string? EmployeeName { get; set; } = null;
 
         /// <summary>
+        /// Gets or sets the unique code assigned to the employee.
+        /// </summary>
+        public string? EmployeeCode { get; set; } = null;
+
+        /// <summary>
         /// Gets or sets the start date of the WFH period.
         /// </summary>
         [Required(ErrorMessage = "From Date is required.")]
