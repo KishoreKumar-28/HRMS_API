@@ -523,9 +523,9 @@ public partial class User
 
     public virtual ICollection<Team> TeamEditedByNavigations { get; set; } = new List<Team>();
 
-    public virtual ICollection<WfhtransactionDto> WfhtransactionEmps { get; set; } = new List<WfhtransactionDto>();
+    public virtual ICollection<Wfhtransaction> WfhtransactionEmps { get; set; } = new List<Wfhtransaction>();
 
-    public virtual ICollection<WfhtransactionDto> WfhtransactionStatusChangedByNavigations { get; set; } = new List<WfhtransactionDto>();
+    public virtual ICollection<Wfhtransaction> WfhtransactionStatusChangedByNavigations { get; set; } = new List<Wfhtransaction>();
 
     public virtual ICollection<WorkforceSignOffComment> WorkforceSignOffComments { get; set; } = new List<WorkforceSignOffComment>();
 }

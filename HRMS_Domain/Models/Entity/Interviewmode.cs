@@ -3,21 +3,23 @@ using System.Collections.Generic;
 
 namespace HRMS_Domain.Models.Entity;
 
-public partial class Interviewmode
+public partial class InterviewMode
 {
-    public int Interviewmodeid { get; set; }
+    public short InterviewModeId { get; set; }
 
-    public string Interviewmodename { get; set; } = null!;
+    public string InterviewModeName { get; set; } = null!;
 
-    public int Createdby { get; set; }
+    public int CreatedBy { get; set; }
 
-    public int? Editedby { get; set; }
+    public int? EditedBy { get; set; }
 
-    public DateTime Createdat { get; set; }
+    public DateTime CreatedAt { get; set; }
 
-    public DateTime? Editedat { get; set; }
+    public DateTime? EditedAt { get; set; }
 
     public bool Isactive { get; set; }
 
-    public int? Reasonid { get; set; }
+    public int? ReasonId { get; set; }
+
+    public virtual ICollection<Interview> Interviews { get; set; } = new List<Interview>();
 }

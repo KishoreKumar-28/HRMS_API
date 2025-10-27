@@ -1,4 +1,5 @@
-﻿using HRMS_Domain.Context;
+﻿using HRMS_Domain.Constants;
+using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.Attendance;
@@ -178,6 +179,123 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .FirstOrDefaultAsync(ct);
 
             return assign?.Shift;
+        }
+        public async Task<PolicyConfigDto?> GetPolicyConfigForUserAsync(int userId, CancellationToken ct)
+        {
+            return await _db.EmployeeAttendancePolicies
+                .Include(e => e.Policy)
+                .Where(e => e.UserId == userId && e.IsActive && e.Policy.IsActive)
+                .Select(e => new PolicyConfigDto(
+                    e.Policy.MinWorkingHours,
+                    e.Policy.MaxLateAllowedMinutes,
+                    e.Policy.EarlyGoingAllowedMinutes,
+                    e.Policy.GracePeriodMinutes,
+                    e.Policy.EnforceLateCheckinStrictly,
+                    e.Policy.EnforceEarlyCheckoutStrictly))
+                .FirstOrDefaultAsync(ct);
+        }
+        public async Task<string?> GetHalfDayLeaveTypeAsync(int userId, DateOnly date, CancellationToken ct)
+        {
+            var leave = await _db.LeaveTransactions
+                .AsNoTracking()
+                .Where(l =>
+                    l.EmpId == userId &&
+                    l.IsActive &&
+                    l.LeaveStatus == LeaveStatusConstants.Approved &&
+                    date >= l.FromDate && date <= l.ToDate)
+                .Select(l => new
+                {
+                    l.FromDate,
+                    l.ToDate,
+                    l.FromLeaveDayPart,
+                    l.ToLeaveDayPart
+                })
+                .FirstOrDefaultAsync(ct);
+
+            if (leave == null)
+                return null;
+
+            bool isSingleDay = leave.FromDate == leave.ToDate;
+
+            if (isSingleDay)
+            {
+                return leave.FromLeaveDayPart switch
+                {
+                    LeaveDayPartConstants.FirstHalf => AttendanceConstants.FirstHalf,
+                    LeaveDayPartConstants.SecondHalf => AttendanceConstants.SecondHalf,
+                    _ => AttendanceConstants.Leave
+                };
+            }
+            if (date == leave.FromDate)
+            {
+                return leave.FromLeaveDayPart switch
+                {
+                    LeaveDayPartConstants.FirstHalf => AttendanceConstants.FirstHalf,
+                    LeaveDayPartConstants.SecondHalf => AttendanceConstants.SecondHalf,
+                    _ => AttendanceConstants.Leave
+                };
+            }
+            else if (date == leave.ToDate)
+            {
+                return leave.ToLeaveDayPart switch
+                {
+                    LeaveDayPartConstants.FirstHalf => AttendanceConstants.FirstHalf,
+                    LeaveDayPartConstants.SecondHalf => AttendanceConstants.SecondHalf,
+                    _ => AttendanceConstants.Leave
+                };
+            }
+
+            return AttendanceConstants.Leave;
+        }
+        public async Task<PolicyConfigDto?> GetPolicyConfigForUserOnDateAsync(int userId, DateOnly date, CancellationToken ct)
+        {
+            // policy that is active for the employee on 'date' AND the policy definition that is valid on 'date'
+            return await _db.EmployeeAttendancePolicies
+                .AsNoTracking()
+                .Include(e => e.Policy)
+                .Where(e =>
+                    e.UserId == userId &&
+                    e.IsActive &&
+                    e.Policy.IsActive &&
+                    // employee–policy assignment range
+                    e.EffectiveFrom <= date &&
+                    (e.EffectiveTo == null || e.EffectiveTo >= date) &&
+                    // policy definition’s own validity window
+                    e.Policy.EffectiveFrom <= date &&
+                    (e.Policy.EffectiveTo == null || e.Policy.EffectiveTo >= date)
+                )
+                // if, by any chance, multiple overlap, prefer the latest AssignedFrom
+                .OrderByDescending(e => e.EffectiveFrom)
+                .Select(e => new PolicyConfigDto(
+                    e.Policy.MinWorkingHours,
+                    e.Policy.MaxLateAllowedMinutes,
+                    e.Policy.EarlyGoingAllowedMinutes,
+                    e.Policy.GracePeriodMinutes,
+                    e.Policy.EnforceLateCheckinStrictly,
+                    e.Policy.EnforceEarlyCheckoutStrictly
+                ))
+                .FirstOrDefaultAsync(ct);
+        }
+
+        public async Task<decimal?> GetRequiredHoursFromPolicyOnDateAsync(int userId, DateOnly date, CancellationToken ct)
+        {
+            var min = await _db.EmployeeAttendancePolicies
+                .AsNoTracking()
+                .Include(e => e.Policy)
+                .Where(e =>
+                    e.UserId == userId &&
+                    e.IsActive &&
+                    e.Policy.IsActive &&
+                    e.EffectiveFrom <= date &&
+                    (e.EffectiveTo == null || e.EffectiveTo >= date) &&
+                    e.Policy.EffectiveFrom <= date &&
+                    (e.Policy.EffectiveTo == null || e.Policy.EffectiveTo >= date)
+                )
+                .OrderByDescending(e => e.EffectiveFrom)
+                .Select(e => e.Policy.MinWorkingHours)
+                .FirstOrDefaultAsync(ct);
+
+            return min > 0 ? min : null;
         }
 
     }

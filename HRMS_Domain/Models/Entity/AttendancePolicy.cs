@@ -59,6 +59,10 @@ public partial class AttendancePolicy
 
     public long? ReasonId { get; set; }
 
+    public bool EnforceLateCheckinStrictly { get; set; }
+
+    public bool EnforceEarlyCheckoutStrictly { get; set; }
+
     public virtual Branch? Branch { get; set; }
 
     public virtual Company Company { get; set; } = null!;
