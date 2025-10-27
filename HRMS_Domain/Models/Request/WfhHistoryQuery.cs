@@ -28,7 +28,7 @@ namespace HRMS_Domain.Models.Request
         /// <summary>
         /// Gets or sets the page number for pagination.
         /// </summary>
-        [Range(1, int.MaxValue, ErrorMessage = "PageNumber must be greater than 0.")]
+        [Range(1, 1000, ErrorMessage = "PageNumber must be greater than 0.")]
         public int PageNumber { get; set; } = 1;
 
         /// <summary>
