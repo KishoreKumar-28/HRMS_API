@@ -2,7 +2,7 @@
 
 namespace HRMS_Infrastructure.Interfaces.WFHManagement
 {
-    public interface IWFHTransactionRepository
+    public interface IWfhTransactionRepository
     {
         /// <summary>
         /// Queries all WFH (Work From Home) transactions.

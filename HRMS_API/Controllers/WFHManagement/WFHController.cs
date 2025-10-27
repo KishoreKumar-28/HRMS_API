@@ -6,7 +6,7 @@ using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Pagination;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-
+using Microsoft.Extensions.Options;
 
 namespace HRMS_API.Controllers.WFHManagement
 {
@@ -21,7 +21,7 @@ namespace HRMS_API.Controllers.WFHManagement
     [Produces("application/json")]
     public class WFHController : ControllerBase
     {
-        private readonly IWFHTransactionService _wfhTransactionService;
+        private readonly IWfhTransactionService _wfhTransactionService;
         private readonly IWfhManagerService _wfhManagerService;
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _permissions;
@@ -30,13 +30,15 @@ namespace HRMS_API.Controllers.WFHManagement
         /// Initializes a new instance of the <see cref="WFHController"/> class.
         /// </summary>
         /// <param name="wfhTransactionService">The service used to manage work-from-home transactions.</param>
+        /// <param name="wfhManagerService">The service used to manage work-from-home operations.</param>
         /// <param name="user">Provides information about the current user.</param>
         /// <param name="permissions">The permission settings used to determine access control for the controller's operations.</param>
-        public WFHController(IWFHTransactionService wfhTransactionService, CurrentUserAccessor user, PermissionSettings permissions)
+        public WFHController(IWfhTransactionService wfhTransactionService, IWfhManagerService wfhManagerService, CurrentUserAccessor user, IOptions<PermissionSettings> permissions)
         {
-            _wfhTransactionService = wfhTransactionService;
-            _user = user;
-            _permissions = permissions;
+            _wfhTransactionService = wfhTransactionService ?? throw new ArgumentNullException(nameof(_wfhTransactionService));
+            _wfhManagerService = wfhManagerService ?? throw new ArgumentNullException(nameof(_wfhManagerService));
+            _user = user ?? throw new ArgumentNullException(nameof(_user));
+            _permissions = permissions?.Value ?? throw new ArgumentNullException(nameof(_permissions));
         }
 
 

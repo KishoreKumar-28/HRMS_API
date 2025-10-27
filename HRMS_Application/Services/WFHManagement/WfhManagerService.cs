@@ -17,7 +17,7 @@ namespace HRMS_Application.Services.WFHManagement
     public class WfhManagerService : IWfhManagerService
     {
         private readonly IUserManagementService _userManagementService;
-        private readonly IWFHTransactionService _wfhTransactionService;
+        private readonly IWfhTransactionService _wfhTransactionService;
         private readonly IAssignShiftService _assignShiftService;
         private readonly IHolidayService _holidayService;
         private readonly CurrentUserAccessor _user;
@@ -25,7 +25,7 @@ namespace HRMS_Application.Services.WFHManagement
 
         public WfhManagerService(
             IUserManagementService userManagementService,
-            IWFHTransactionService wfhTransactionService,
+            IWfhTransactionService wfhTransactionService,
             IAssignShiftService assignShiftService,
             IHolidayService holidayService,
             CurrentUserAccessor user,
