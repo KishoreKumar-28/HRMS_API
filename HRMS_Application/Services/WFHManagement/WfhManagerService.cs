@@ -17,7 +17,7 @@ namespace HRMS_Application.Services.WFHManagement
     public class WfhManagerService : IWfhManagerService
     {
         private readonly IUserManagementService _userManagementService;
-        private readonly IWFHTransactionService _wfhTransactionService;
+        private readonly IWfhTransactionService _wfhTransactionService;
         private readonly IAssignShiftService _assignShiftService;
         private readonly IHolidayService _holidayService;
         private readonly CurrentUserAccessor _user;
@@ -25,7 +25,7 @@ namespace HRMS_Application.Services.WFHManagement
 
         public WfhManagerService(
             IUserManagementService userManagementService,
-            IWFHTransactionService wfhTransactionService,
+            IWfhTransactionService wfhTransactionService,
             IAssignShiftService assignShiftService,
             IHolidayService holidayService,
             CurrentUserAccessor user,
@@ -34,7 +34,6 @@ namespace HRMS_Application.Services.WFHManagement
             _userManagementService = userManagementService ?? throw new ArgumentNullException(nameof(userManagementService));
             _wfhTransactionService = wfhTransactionService ?? throw new ArgumentNullException(nameof(wfhTransactionService));
             _assignShiftService = assignShiftService ?? throw new ArgumentNullException(nameof(assignShiftService));
-        _holiday_service_check: _ = holidayService; // keep parameter to preserve DI; assignment below
             _holidayService = holidayService ?? throw new ArgumentNullException(nameof(holidayService));
             _user = user ?? throw new ArgumentNullException(nameof(user));
             _permissions = permissions?.Value ?? throw new ArgumentNullException(nameof(permissions));
@@ -55,10 +54,10 @@ namespace HRMS_Application.Services.WFHManagement
 
             // Validate medical document requirement
             if (applyWfhRequest.IsMedical && string.IsNullOrWhiteSpace(applyWfhRequest.WfhreasonDocument))
-                return LeaveValidationResult.Invalid("WFH supporting document is required for medical WFH.");
+                return LeaveValidationResult.Invalid("Work from home supporting document is required for medical request.");
 
             string uploadedDocumentUrl = string.Empty;
-            if (!string.IsNullOrWhiteSpace(applyWfhRequest.WfhreasonDocument))
+            if (applyWfhRequest.IsMedical && !string.IsNullOrWhiteSpace(applyWfhRequest.WfhreasonDocument))
             {
                 // Upload and get URL (service may validate size/type)
                 // Ensure emp id is passed as long if service expects long
@@ -110,7 +109,7 @@ namespace HRMS_Application.Services.WFHManagement
         {
             // Basic validations
             if (startDate > endDate)
-                return LeaveValidationResult.Invalid("Invalid WFH date range.");
+                return LeaveValidationResult.Invalid("Invalid date range.");
 
             // Employee existence & active check
             var users = await _userManagementService.GetUserListAsync(userId: empId);
@@ -118,15 +117,18 @@ namespace HRMS_Application.Services.WFHManagement
             if (employee == null || !(employee.IsActive ?? false))
                 return LeaveValidationResult.Invalid("Employee is invalid or inactive.");
 
-            // Work From Home only for Full-Time employees
+            // Work from home only for Full-Time employees
             if (!string.IsNullOrWhiteSpace(employee.EmpTypeName) &&
                 !employee.EmpTypeName.Equals("Full Time", StringComparison.OrdinalIgnoreCase))
             {
-                return LeaveValidationResult.Invalid("WFH is only applicable for Full-Time employees.");
+                return LeaveValidationResult.Invalid("Work from home is only applicable for Full-Time employees.");
             }
 
             // Calculate expected days (inclusive)
             decimal expectedDays = (decimal)((endDate.ToDateTime(TimeOnly.MinValue) - startDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1);
+
+            if (numberOfDays != expectedDays)
+                return LeaveValidationResult.Invalid("Number of days is incorrect.");
 
             // Overlap check with existing WFH transactions (Pending or Approved)
             var existingTxns = await _wfhTransactionService.GetWFHTransactionsByEmployeeIdAsync(empId);
@@ -136,10 +138,8 @@ namespace HRMS_Application.Services.WFHManagement
             );
 
             if (hasOverlap)
-                return LeaveValidationResult.Invalid("WFH dates overlap with existing WFH requests.");
+                return LeaveValidationResult.Invalid("The dates overlap with existing work from home requests.");
 
-            if (numberOfDays != expectedDays)
-                return LeaveValidationResult.Invalid("Number of days is incorrect.");
 
             return LeaveValidationResult.Valid();
         }

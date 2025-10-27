@@ -166,7 +166,16 @@ namespace HRMS_API.Controllers.UserManagement
             var loggedCompanyId = _user.CompanyId();
             if (await _permissionValidator.IsSuperAdmin(userId, ct))
             {
-                if (dto.UserId != userId)
+                var targetData = await _maritalDataService.GetMaritalDataListAsync(null, dto.MaritalInfoId, true, ct);
+                var targetDto = targetData?.FirstOrDefault();
+
+                if (targetDto == null)
+                    return NotFound($"Marital data {dto.MaritalInfoId} not found.");
+
+                if (targetDto.UserId <= 0)
+                    return BadRequest("Invalid user ID in marital data.");
+
+                if (dto.UserId != userId || targetDto.UserId!=userId)
                     throw new ForbiddenException("Super admin cannot update marital data of other users.");
 
                 return await UpdateMaritalData(dto, userId, ct);
@@ -196,7 +205,16 @@ namespace HRMS_API.Controllers.UserManagement
             }
             else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
             {
-                if (dto.UserId != userId)
+                var targetData = await _maritalDataService.GetMaritalDataListAsync(null, dto.MaritalInfoId, true, ct);
+                var targetDto = targetData?.FirstOrDefault();
+
+                if (targetDto == null)
+                    return NotFound($"Marital data {dto.MaritalInfoId} not found.");
+
+                if (targetDto.UserId <= 0)
+                    return BadRequest("Invalid user ID in marital data.");
+
+                if (dto.UserId != userId || targetDto.UserId != userId)
                     return Forbid("You can only update your own marital data.");
                 return await UpdateMaritalData(dto, userId, ct);
             }

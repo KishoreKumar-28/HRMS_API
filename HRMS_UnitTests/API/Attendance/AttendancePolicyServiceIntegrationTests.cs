@@ -149,9 +149,9 @@ namespace HRMS_UnitTests.API.Attendance
             await LogResult("GET", true, fetched);
 
             // ---------- STEP 4: LIST ----------
-            var allPolicies = await _policyService.ListAsync(companyId, branchId, true, null, default);
-            allPolicies.Should().Contain(x => x.PolicyId == created.PolicyId);
-            await LogResult("LIST", true, new { Count = allPolicies.Count, ContainsCreated = true });
+            var allPolicies = await _policyService.ListPagedAsync(companyId, branchId, true, null, 1, 100, default);
+            allPolicies.Items.Should().Contain(x => x.PolicyId == created.PolicyId);
+            await LogResult("LIST", true, new { Count = allPolicies.TotalCount, ContainsCreated = true });
 
             // ---------- STEP 5: DELETE ----------
             await _policyService.DeleteAsync(created.PolicyId, default);

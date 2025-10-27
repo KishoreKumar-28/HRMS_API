@@ -1,11 +1,10 @@
 ﻿using HRMS_Domain.Models.DTOs.WFHManagement;
 using HRMS_Domain.Models.Request;
-using HRMS_Domain.Models.Result;
 using HRMS_Domain.Utilities.Pagination;
 
 namespace HRMS_Application.Interfaces.WFHManagement
 {
-    public interface IWFHTransactionService
+    public interface IWfhTransactionService
     {
         /// <summary>
         /// Retrieves paged WFH transactions based on the provided query.

@@ -1,4 +1,5 @@
 ﻿using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Pagination;
 
 namespace HRMS_Application.Interfaces.UserManagement
@@ -31,5 +32,6 @@ namespace HRMS_Application.Interfaces.UserManagement
             int addressId,
             int loggedInUserId,
             CancellationToken ct = default);
+        Task<ContactAddress> GetContactAddressByIdAsync(int addressId, CancellationToken ct);
     }
 }

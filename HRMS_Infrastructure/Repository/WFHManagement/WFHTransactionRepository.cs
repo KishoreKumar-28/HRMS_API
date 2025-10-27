@@ -9,11 +9,11 @@ using System.Text.Json.Serialization;
 
 namespace HRMS_Infrastructure.Repository.WFHManagement
 {
-    public class WFHTransactionRepository : IWFHTransactionRepository
+    public class WfhTransactionRepository : IWfhTransactionRepository
     {
         private readonly HRMSDbContext _context;
 
-        public WFHTransactionRepository(HRMSDbContext context)
+        public WfhTransactionRepository(HRMSDbContext context)
         {
             _context = context;
         }
