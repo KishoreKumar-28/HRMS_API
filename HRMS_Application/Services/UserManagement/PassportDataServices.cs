@@ -9,6 +9,7 @@ using HRMS_Infrastructure.Interfaces.UserManagement;
 using HRMS_Infrastructure.Repository.UserManagement;
 using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json;
+using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 
 namespace HRMS_Application.Services.UserManagement
@@ -106,23 +107,111 @@ namespace HRMS_Application.Services.UserManagement
 
             if (dto.CreatedBy == null || dto.CreatedBy <= 0)
                 throw new ArgumentException("CreatedBy is required.");
-            dto.HasPassport ??= false;
-            if ((bool)!dto.HasPassport)
-            {
-                return true;
-            }
-            if(dto.HasPassport==true &&string.IsNullOrWhiteSpace(dto.PassportNumber))
+            if (dto.HasPassport == true && string.IsNullOrWhiteSpace(dto.PassportNumber))
             {
                 throw new ArgumentException("PassportNumber is required when HasPassport is true.");
             }
-            if(dto.HasPassport == true && !string.IsNullOrWhiteSpace(dto.PassportNumber))
+
+            if (dto.HasPassport == true && !string.IsNullOrWhiteSpace(dto.PassportNumber))
             {
                 if (await _passportDataRepo.ExistsAsync(dto.PassportNumber, dto.UserId, ct))
                 {
                     throw new InvalidOperationException("Passport data already exists for the user.");
                 }
             }
-            
+
+            dto.HasPassport ??= false;
+            if (dto.HasPassport == false)
+            {
+                dto.Ecnrstatus = null;
+                dto.IssuedOn = null;
+                dto.PlaceOfIssue = null;
+                dto.ValidityExpired = null;
+                dto.PassportNumber = null;  
+                dto.Name = null;
+                dto.HasPassport = false;
+                var passportData = await _passportDataRepo.GetByUserIdAsync((int)dto.UserId, ct);
+
+                if (passportData != null && passportData.Any(d => d.IsActive == true && d.HasPassport == false))
+                {
+                    throw new ValidationException("Passport data already exists for this user.");
+                }
+                else if (passportData != null && passportData.Any(d => d.IsActive == true && d.HasPassport == true))
+                {
+                    var activePassportDataList = passportData
+                        .Where(d => d.IsActive == true && d.HasPassport == true)
+                        .ToList();
+
+                    foreach (var activepassportData in activePassportDataList)
+                    {
+                        var oldSnapshot = System.Text.Json.JsonSerializer.Serialize(ToAuditObject(activepassportData));
+
+                        activepassportData.IsActive = false;
+                        activepassportData.EditedBy = dto.CreatedBy;
+                        activepassportData.EditedAt = DateTime.UtcNow;
+
+                        DetachNavigationProperties(activepassportData);
+                        await _passportDataRepo.UpdateAsync(activepassportData, ct);
+
+                        var newSnapshot = System.Text.Json.JsonSerializer.Serialize(ToAuditObject(activepassportData));
+
+                        var auditLogId = await _auditRepository.AddAsync(
+                            nameof(PassportDatum),
+                            activepassportData.PassportId.ToString(),
+                            oldSnapshot,
+                            newSnapshot,
+                            $"Membership license disabled by {dto.CreatedBy}",
+                            (int)dto.CreatedBy,
+                            ct
+                        );
+
+                        activepassportData.ReasonId = auditLogId;
+                        DetachNavigationProperties(activepassportData);
+                        await _passportDataRepo.UpdateAsync(activepassportData, ct);
+                    }
+                }
+            }
+            else if (dto.HasPassport == true)
+            {
+                var passportData = await _passportDataRepo.GetByUserIdAsync((int)dto.UserId, ct);
+
+                if (passportData != null && passportData.Any(d => d.IsActive == true && d.HasPassport == false))
+                {
+                    var activePassportDataList = passportData
+                        .Where(d => d.IsActive == true && d.HasPassport == false)
+                        .ToList();
+
+                    foreach (var activePassportData in activePassportDataList)
+                    {
+                        var oldSnapshot = System.Text.Json.JsonSerializer.Serialize(ToAuditObject(activePassportData));
+
+                        activePassportData.IsActive = false;
+                        activePassportData.EditedBy = dto.CreatedBy;
+                        activePassportData.EditedAt = DateTime.UtcNow;
+
+                        DetachNavigationProperties(activePassportData);
+                        await _passportDataRepo.UpdateAsync(activePassportData, ct);
+
+                        var newSnapshot = System.Text.Json.JsonSerializer.Serialize(ToAuditObject(activePassportData));
+
+                        var auditLogId = await _auditRepository.AddAsync(
+                            nameof(PassportDatum),
+                            activePassportData.PassportId.ToString(),
+                            oldSnapshot,
+                            newSnapshot,
+                            $"New membership license added by {dto.CreatedBy}",
+                             (int)dto.CreatedBy,
+                            ct
+                        );
+
+                        activePassportData.ReasonId = auditLogId;
+                        DetachNavigationProperties(activePassportData);
+                        await _passportDataRepo.UpdateAsync(activePassportData, ct);
+                    }
+                }
+            }
+
+
             var entity = new PassportDatum
             {
                 UserId = dto.UserId,
@@ -154,7 +243,12 @@ namespace HRMS_Application.Services.UserManagement
 
             return true;
         }
-
+        private static void DetachNavigationProperties(PassportDatum entity)
+        {
+            //entity.User = new User();
+            entity.CreatedByNavigation = null;
+            entity.EditedByNavigation = null;
+        }
         public async Task<bool> UpdatePassportDataAsync(PassportDatumInDto dto, CancellationToken ct)
         {
             ValidatePassportInputDto(dto);
@@ -172,49 +266,69 @@ namespace HRMS_Application.Services.UserManagement
             dto.HasPassport ??= false;
             if (dto.HasPassport.HasValue && dto.HasPassport.Value == false)
             {
-                var userPassports = await _passportDataRepo.GetByUserIdAsync(dto.UserId, ct);
-                if (userPassports == null || !userPassports.Any())
-                    return true; // nothing to deactivate
+                var passportData = await _passportDataRepo.GetByUserIdAsync((int)dto.UserId, ct);
 
-                foreach (var passport in userPassports)
+                if (passportData != null && passportData.Any(d => d.IsActive == true && d.HasPassport == false))
                 {
-                    var oldSnapshotObj = passport; 
-
-                    passport.IsActive = false;
-                    passport.EditedBy = dto.EditedBy.Value;
-                    passport.EditedAt = DateTime.UtcNow;
-
-                    //// Update + audit in one go
-                    //await _passportDataRepo.UpdateAsync(passport, ct);
-
-                    var auditIdVal = await _auditRepository.AddAsync(
-                        nameof(PassportDatum),
-                        passport.PassportId.ToString(),
-                        System.Text.Json.JsonSerializer.Serialize(ToAuditObject(oldSnapshotObj)),
-                        System.Text.Json.JsonSerializer.Serialize(ToAuditObject(passport)),
-                        dto.ReasonToEdit ?? "Deactivated passport (HasPassport = false)",
-                        dto.EditedBy.Value,
-                        ct);
-
-                    passport.ReasonId = auditIdVal;
-                   
+                    throw new ValidationException("Passport data already exists for this user.");
                 }
+                else if (passportData != null && passportData.Any(d => d.IsActive == true && d.HasPassport == true))
+                {
+                    var userPassports = passportData
+                        .Where(d => d.IsActive == true && d.HasPassport == true)
+                        .ToList();
 
-                await _passportDataRepo.SaveChangesAsync(ct);
-                return true;
+                    foreach (var passport in userPassports)
+                    {
+                        var oldSnapshotObj = passport;
+
+                        passport.IsActive = false;
+                        passport.EditedBy = dto.EditedBy.Value;
+                        passport.EditedAt = DateTime.UtcNow;
+
+
+                        var auditIdVal = await _auditRepository.AddAsync(
+                            nameof(PassportDatum),
+                            passport.PassportId.ToString(),
+                            System.Text.Json.JsonSerializer.Serialize(ToAuditObject(oldSnapshotObj)),
+                            System.Text.Json.JsonSerializer.Serialize(ToAuditObject(passport)),
+                            dto.ReasonToEdit ?? "Deactivated passport (HasPassport = false)",
+                            dto.EditedBy.Value,
+                            ct);
+
+                        passport.ReasonId = auditIdVal;
+
+                    }
+
+                    await _passportDataRepo.SaveChangesAsync(ct);
+
+                }
+            }
+            if (dto.HasPassport == false)
+            {
+                dto.Ecnrstatus = null;
+                dto.IssuedOn = null;
+                dto.PlaceOfIssue = null;
+                dto.ValidityExpired = null;
+                dto.PassportNumber = null;
+                dto.Name = null;
+                dto.HasPassport = false;
             }
 
 
-            var oldSnapshot = entity;
-
-            if(entity.PassportNumber != dto.PassportNumber && !string.IsNullOrWhiteSpace(dto.PassportNumber))
+            if (dto.HasPassport == true && string.IsNullOrWhiteSpace(dto.PassportNumber))
             {
-                if (await _passportDataRepo.ExistsAsync(dto.PassportNumber, entity.UserId, ct))
+                throw new ArgumentException("PassportNumber is required when HasPassport is true.");
+            }
+
+            if (dto.HasPassport == true && !string.IsNullOrWhiteSpace(dto.PassportNumber))
+            {
+                if (await _passportDataRepo.ExistsAsync(dto.PassportNumber, dto.UserId, ct))
                 {
                     throw new InvalidOperationException("Passport data already exists for the user.");
                 }
             }
-  
+            var oldSnapshot = entity;
             entity.HasPassport = dto.HasPassport;
             entity.PassportNumber = dto.PassportNumber;
             entity.Name = dto.Name;
@@ -229,7 +343,7 @@ namespace HRMS_Application.Services.UserManagement
    
             entity.EditedBy = dto.EditedBy;
             entity.EditedAt = DateTime.UtcNow;
-
+            entity.IsActive = true;
             await _passportDataRepo.UpdateAsync(entity, ct);
 
             var auditId = await _auditRepository.AddAsync(

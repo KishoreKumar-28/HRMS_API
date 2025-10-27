@@ -134,14 +134,19 @@ namespace HRMS_API.Controllers.UserManagement
 
             if (await _permissionValidator.IsSuperAdmin(userId, ct))
             {
-                
-                if (dto.UserId != userId)
+                var targetData = await _passportDataService.GetPassportDataListAsync(null, dto.PassportId, true, ct);
+                var targetDto = targetData?.FirstOrDefault();
+
+                if (targetDto == null)
+                    return NotFound($"Passport data {dto.PassportId} not active records found.");
+
+                if (dto.UserId != userId || targetDto.UserId != userId)
                     throw new ForbiddenException("Super admin no need to update user passport data.");
                 return await UpdatePassportDataAsync(dto, ct);
             }
             else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
             {
-                var targetData = await _passportDataService.GetPassportDataListAsync(null,dto.PassportId, true, ct);
+                var targetData = await _passportDataService.GetPassportDataListAsync(null,dto.PassportId, null, ct);
                 var targetDto = targetData?.FirstOrDefault();
 
                 if (targetDto == null)
@@ -164,8 +169,15 @@ namespace HRMS_API.Controllers.UserManagement
                 //var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
                 //if (targetUser == null)
                 //    return NotFound($"User {dto.UserId} not found.");
-               // if (targetUser.UserId != userId)
-                    if (dto.UserId != userId)
+                // if (targetUser.UserId != userId)
+
+                var targetData = await _passportDataService.GetPassportDataListAsync(null, dto.PassportId, true, ct);
+                var targetDto = targetData?.FirstOrDefault();
+
+                if (targetDto == null)
+                    return NotFound($"Passport data {dto.PassportId} not active records found.");
+
+                if (dto.UserId != userId || targetDto.UserId!= userId)
                         throw new ForbiddenException("You can only update your own passport data.");
 
                 return await UpdatePassportDataAsync(dto, ct);
