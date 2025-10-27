@@ -125,7 +125,15 @@ namespace HRMS_API.Controllers.UserManagement
 
             if (await _permissionValidator.IsSuperAdmin(userId, ct))
             {
-                if (dto.UserId != userId)
+                var targetData = await _medicalDataService.GetMedicalDataListPagedAsync(null, null, dto.MedicalId, null, null, null, ct);
+                var targetDto = targetData?.Items?.FirstOrDefault();
+
+                if (targetDto == null)
+                    return NotFound($"Medical data {dto.MedicalId} not found.");
+                if (targetDto == null)
+                    return NotFound($"Medical data {dto.MedicalId} not found.");
+
+                if (dto.UserId != userId || targetDto.UserId != userId)
                     throw new ForbiddenException("Super admin cannot update medical data of other users.");
 
                 return await UpdateMedicalData(dto, userId, ct);
@@ -154,7 +162,15 @@ namespace HRMS_API.Controllers.UserManagement
             }
             else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
             {
-                if (dto.UserId != userId)
+                var targetData = await _medicalDataService.GetMedicalDataListPagedAsync(null, null, dto.MedicalId, null, null, null, ct);
+                var targetDto = targetData?.Items?.FirstOrDefault();
+
+                if (targetDto == null)
+                    return NotFound($"Medical data {dto.MedicalId} not found.");
+                if (targetDto == null)
+                    return NotFound($"Medical data {dto.MedicalId} not found.");
+
+                if (dto.UserId != userId || targetDto.UserId != userId)
                     throw new ForbiddenException("You can only update your own medical data.");
 
                 return await UpdateMedicalData(dto, userId, ct);

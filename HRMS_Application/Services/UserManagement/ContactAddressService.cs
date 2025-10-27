@@ -295,5 +295,17 @@ public class ContactAddressService : IContactAddressService
         AppLogger.Info($"[Service] ContactAddress soft deleted successfully. AddressId={addressId}");
         return true;
     }
+    public async Task<ContactAddress> GetContactAddressByIdAsync(int addressId, CancellationToken ct)
+    {
+        if (addressId <= 0)
+            throw new ArgumentException("Invalid AddressId.", nameof(addressId));
+
+        var entity = await _contactAddressRepo.GetByIdAsync(addressId, ct);
+
+        if (entity == null)
+            throw new KeyNotFoundException($"Contact Address with ID {addressId} not found.");
+
+        return entity;
+    }
 
 }

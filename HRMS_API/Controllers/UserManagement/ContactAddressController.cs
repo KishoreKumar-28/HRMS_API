@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.Auth;
 using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Application.Services.UserManagement;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Models.DTOs.UserManagement;
@@ -28,17 +29,19 @@ namespace HRMS_API.Controllers.UserManagement
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _options;
         private readonly IUserPermissionValidator _permissionValidator;
+        private readonly IUserManagementService _userManagementService;
         /// <summary>
         /// Initializes a new instance of the ContactAddressController.
         /// </summary>
         /// <param name="contactAddressService">Service for contact address operations.</param>
         /// <param name="user">Accessor for current user information.</param>
-        public ContactAddressController(IContactAddressService contactAddressService, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator permissionValidator)
+        public ContactAddressController(IContactAddressService contactAddressService, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator permissionValidator, IUserManagementService userManagementService)
         {
             _contactAddressService = contactAddressService;
             _user = user;
             _options = options.Value;
             _permissionValidator = permissionValidator;
+            _userManagementService = userManagementService;
         }
         /// <summary>
         /// Gets a paged list of contact addresses with optional filters (addressId, isActive).
@@ -168,11 +171,11 @@ namespace HRMS_API.Controllers.UserManagement
             var userId = _user.UserIdInt();
             if (userId <= 0)
                 return Unauthorized("Invalid or missing User ID in token.");
-
+            var loggedCompanyId = _user.CompanyId();
             try
             {
                 // SuperAdmin check — can only create their own record
-                if (await _permissionValidator.IsSuperAdmin((int)dto.UserId))
+                if (await _permissionValidator.IsSuperAdmin(userId))
                 {
                     if (dto.UserId != userId)
                         return StatusCode(StatusCodes.Status403Forbidden, new { Message = "You do not have permission" });
@@ -196,6 +199,12 @@ namespace HRMS_API.Controllers.UserManagement
                 // HRs can create contact address for any employee
                 else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
                 {
+                    var targetUser = await _userManagementService.GetUserByIdAsync((int)dto.UserId, ct);
+                    if (targetUser == null)
+                        return NotFound($"User {dto.UserId} not found.");
+
+                    if (targetUser.CompanyId != loggedCompanyId)
+                        throw new InvalidOperationException("You can only create contact address data of users for your own company.");
                     await _contactAddressService.CreateContactAddressAsync(dto, userId, ct);
                 }
                 else
@@ -236,13 +245,20 @@ namespace HRMS_API.Controllers.UserManagement
 
             if (dto.UserId <= 0)
                 return BadRequest("UserId in payload must be a valid positive integer.");
-
+            var loggedCompanyId = _user.CompanyId();
             try
             {
                 // SuperAdmin check — can only update their own contact address
-                if (await _permissionValidator.IsSuperAdmin((int)dto.UserId))
+                if (await _permissionValidator.IsSuperAdmin(userId))
                 {
-                    if (dto.UserId != userId)
+                    var targetData = await _contactAddressService.GetContactAddressByIdAsync(dto.AddressId, ct);
+                    if (targetData == null)
+                    {
+                        AppLogger.Warn($"[Controller] Contact address not found for update. AddressId={dto.AddressId}, UserId={dto.UserId}");
+                        return NotFound("Contact address not found.");
+                    }
+                  
+                    if (dto.UserId != userId || targetData.UserId!=userId)
                     {
                         AppLogger.Warn($"[Controller] SuperAdmin unauthorized update attempt. TokenUser={userId}, PayloadUser={dto.UserId}");
                         return StatusCode(StatusCodes.Status403Forbidden, new { Message = "You do not have permission" });
@@ -250,12 +266,28 @@ namespace HRMS_API.Controllers.UserManagement
 
                     await _contactAddressService.UpdateContactAddressAsync(dto, userId, ct);
                     AppLogger.Info($"[Controller] Contact address updated successfully by SuperAdmin. AddressId={dto.AddressId}, UserId={userId}");
-                    return StatusCode(StatusCodes.Status201Created);
+                    return Ok("Contact address updated successfully.");
                 }
 
                 // HR permission — can update any employee contact address
                 if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
                 {
+                    var targetData = await _contactAddressService.GetContactAddressByIdAsync(dto.AddressId, ct);
+                    if (targetData == null)
+                    {
+                        AppLogger.Warn($"[Controller] Contact address not found for update. AddressId={dto.AddressId}, UserId={dto.UserId}");
+                        return NotFound("Contact address not found.");
+                    }
+                    var targetUser = await _userManagementService.GetUserByIdAsync(targetData.UserId, ct);
+                    if (targetUser == null)
+                        return NotFound($"User {dto.UserId} not found.");
+
+                    if (targetData == null || targetData.UserId != dto.UserId)
+                        throw new InvalidOperationException("Contact address does not belong to the specified user.");
+
+                    if (targetUser.CompanyId != loggedCompanyId)
+                        throw new InvalidOperationException("You can only update contact address data of users for your own company.");
+
                     await _contactAddressService.UpdateContactAddressAsync(dto, userId, ct);
                     AppLogger.Info($"[Controller] Contact address updated successfully by HR. AddressId={dto.AddressId}, UserId={userId}");
                     return Ok("Contact address updated successfully.");
@@ -264,7 +296,14 @@ namespace HRMS_API.Controllers.UserManagement
                 // Regular user — can update only their own contact address
                 if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
                 {
-                    if (dto.UserId != userId)
+                    var targetData = await _contactAddressService.GetContactAddressByIdAsync(dto.AddressId, ct);
+                    if (targetData == null)
+                    {
+                        AppLogger.Warn($"[Controller] Contact address not found for update. AddressId={dto.AddressId}, UserId={dto.UserId}");
+                        return NotFound("Contact address not found.");
+                    }
+
+                    if (dto.UserId != userId || targetData.UserId != userId)
                     {
                         AppLogger.Warn($"[Controller] Unauthorized update attempt. TokenUser={userId}, PayloadUser={dto.UserId}");
                         return Forbid("You are not allowed to update another user's contact address.");
