@@ -104,7 +104,7 @@ namespace HRMS_UnitTests.API.Attendance
                 EffectiveFrom = DateOnly.FromDateTime(DateTime.Today)
             };
 
-            var created = await _policyService.CreateAsync(createDto, userId, companyId, branchId, "integration create test", default);
+            var created = await _policyService.CreateAsync(createDto, userId, companyId, branchId, default);
             created.Should().NotBeNull();
             await LogResult("CREATE", true, created);
 
@@ -127,7 +127,7 @@ namespace HRMS_UnitTests.API.Attendance
                 IsActive = true
             };
 
-            var updated = await _policyService.UpdateAsync(created.PolicyId, updateDto, userId, "integration update test", default);
+            var updated = await _policyService.UpdateAsync(created.PolicyId, updateDto, userId, default);
             updated.Should().NotBeNull();
             updated.PolicyName.Should().Be(updateDto.PolicyName);
             await LogResult("UPDATE", true, updated);
@@ -154,7 +154,7 @@ namespace HRMS_UnitTests.API.Attendance
             await LogResult("LIST", true, new { Count = allPolicies.Count, ContainsCreated = true });
 
             // ---------- STEP 5: DELETE ----------
-            await _policyService.DeleteAsync(created.PolicyId, userId, "integration delete test", default);
+            await _policyService.DeleteAsync(created.PolicyId, default);
 
             using (var verifyCtx = CreateNewContext())
             {
@@ -167,7 +167,7 @@ namespace HRMS_UnitTests.API.Attendance
             }
 
             // ---------- STEP 6: ACTIVATE ----------
-            await _policyService.ActivateAsync(created.PolicyId, true, userId, "integration activate test", default);
+            await _policyService.ActivateAsync(created.PolicyId, true, userId, default);
 
             using (var verifyCtx = CreateNewContext())
             {
@@ -180,7 +180,7 @@ namespace HRMS_UnitTests.API.Attendance
             }
 
             // ---------- CLEANUP ----------
-            await _policyService.ActivateAsync(created.PolicyId, false, userId, "integration cleanup deactivate", default);
+            await _policyService.ActivateAsync(created.PolicyId, false, userId, default);
 
             using (var verifyCtx = CreateNewContext())
             {
