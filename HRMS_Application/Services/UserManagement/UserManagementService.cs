@@ -576,10 +576,11 @@ namespace HRMS_Application.Services.UserManagement
     int? pageNo = null,
     int? pageSize = null,
     bool? isActive = null,
+    short? branchId = null,
     CancellationToken ct = default)
         {
             var userslist = _userManagement.GetUserListQueryable(companyId: CompanyId, searchText,
-        branchId: null,
+        branchId: branchId,
         userId: UserId,
         userName: null,
         departmentId: null,

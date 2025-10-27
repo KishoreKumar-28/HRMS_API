@@ -96,6 +96,8 @@ namespace HRMS_Application.Services.Attendance
 
             if (dto.Approve)
                 await _repo.ApproveAsync(dto.CompOffId, dto.Remarks ?? "[APPROVE] Comp-Off credit approved", reviewerId, ct);
+            // TODO: Send notification to user on approval
+            // TODO: Credit Comp-Off balance to user account
             else
                 await _repo.RejectAsync(dto.CompOffId, dto.Remarks ?? "[REJECT] Comp-Off credit rejected", reviewerId, ct);
 
