@@ -140,7 +140,13 @@ namespace HRMS_API.Controllers.UserManagement
             {
                 if (dto.UserId <= 0)
                     return BadRequest("Invalid user ID in language data.");
-                if (dto.UserId != userId)
+                var targetData = await _languageDataService.GetLanguageDataListPagedAsync(null, null, dto.LanguageDataId, null, null, null, ct);
+                var targetDto = targetData?.Items.FirstOrDefault();
+
+                if (targetDto == null)
+                    return NotFound($"language data {dto.LanguageDataId} not found.");
+
+                if (dto.UserId != userId || targetDto.UserId != userId)
                     throw new ForbiddenException("You do not have permission to update other user language data of users.");
                 return await UpdateLanguageData(dto, userId, ct);
             }
@@ -167,10 +173,13 @@ namespace HRMS_API.Controllers.UserManagement
             }
             else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
             {
-                var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
-                if (targetUser == null)
-                    return NotFound($"User {dto.UserId} not found.");
-                if (targetUser.UserId != userId)
+                var targetData = await _languageDataService.GetLanguageDataListPagedAsync(null, null, dto.LanguageDataId, null, null, null, ct);
+                var targetDto = targetData?.Items.FirstOrDefault();
+
+                if (targetDto == null)
+                    return NotFound($"language data {dto.LanguageDataId} not found.");
+
+                if (dto.UserId != userId || targetDto.UserId!= userId)
                     throw new ForbiddenException("You can only update of your own language profile.");
 
                 return await UpdateLanguageData(dto, userId, ct);
