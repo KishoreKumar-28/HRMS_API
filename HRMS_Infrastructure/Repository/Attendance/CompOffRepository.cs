@@ -33,14 +33,12 @@ namespace HRMS_Infrastructure.Repository.Attendance
             await tx.CommitAsync(ct);
             return entity;
         }
-        #endregion
-
-        #region Get Comp-Off by User with Employee Info
         public async Task<List<CompOffDetailsDto>> GetByUserAsync(int userId, CancellationToken ct = default)
         {
             return await _db.CompOffMasters
                 .AsNoTracking()
                 .Include(c => c.User)
+                .ThenInclude(c => c.Shift)
                 .Include(c => c.Status)
                 .Where(c => c.UserId == userId && c.IsActive)
                 .OrderByDescending(c => c.WorkDate)
@@ -50,6 +48,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
                     c.User.EmployeeCode ?? "N/A",
                     c.User.UserName,
                     c.WorkDate,
+                    c.User.Shift != null ? c.User.Shift.ShiftName : "N/A", 
                     c.WorkedHours,
                     c.RequiredHours,
                     c.Status.StatusId,
@@ -64,28 +63,50 @@ namespace HRMS_Infrastructure.Repository.Attendance
         }
         #endregion
 
-        #region Get Pending For Reviewer
-        public async Task<List<CompOffDetailsDto>> GetPendingForReviewerAsync(int reviewerId, CancellationToken ct = default)
+        public async Task<PagedResult<CompOffDetailsDto>> GetMyCompOffsPagedAsync(int userId, CompOffFilterDto filter, CancellationToken ct = default)
         {
-            var teamUsers = await _db.Users
-                .Where(u => u.ReportingTo == reviewerId)
-                .Select(u => u.UserId)
-                .ToListAsync(ct);
-
-            var pendingId = await GetStatusIdByCodeAsync(AttendanceConstants.Pending, ct);
-
-            return await _db.CompOffMasters
+            var query = _db.CompOffMasters
                 .AsNoTracking()
                 .Include(c => c.User)
+                .ThenInclude(u => u.Shift)
                 .Include(c => c.Status)
-                .Where(c => teamUsers.Contains(c.UserId) && c.StatusId == pendingId && c.IsActive)
-                .OrderBy(c => c.WorkDate)
+                .Where(c => c.UserId == userId && c.IsActive);
+
+            // 🔹 Optional Status Filter
+            if (!string.IsNullOrWhiteSpace(filter.Status))
+            {
+                var statusCode = filter.Status.Trim().ToLower();
+                var statusId = await _db.AttendanceStatusMasters
+                    .Where(s => s.StatusCode.ToLower() == statusCode)
+                    .Select(s => s.StatusId)
+                    .FirstOrDefaultAsync(ct);
+
+                if (statusId > 0)
+                    query = query.Where(c => c.StatusId == statusId);
+            }
+
+            // 🔹 Optional Search Filter (EmployeeCode or Name)
+            if (!string.IsNullOrWhiteSpace(filter.Search))
+            {
+                var keyword = filter.Search.Trim().ToLower();
+                query = query.Where(c =>
+                    c.User.EmployeeCode.ToLower().Contains(keyword) ||
+                    c.User.UserName.ToLower().Contains(keyword));
+            }
+
+            var totalCount = await query.CountAsync(ct);
+
+            var data = await query
+                .OrderByDescending(c => c.WorkDate)
+                .Skip((filter.Page - 1) * filter.PageSize)
+                .Take(filter.PageSize)
                 .Select(c => new CompOffDetailsDto(
                     c.CompOffId,
                     c.UserId,
                     c.User.EmployeeCode ?? "N/A",
                     c.User.UserName,
                     c.WorkDate,
+                    c.User.Shift != null ? c.User.Shift.ShiftName : "N/A",
                     c.WorkedHours,
                     c.RequiredHours,
                     c.Status.StatusId,
@@ -97,8 +118,85 @@ namespace HRMS_Infrastructure.Repository.Attendance
                     c.IsActive
                 ))
                 .ToListAsync(ct);
+
+            return new PagedResult<CompOffDetailsDto>
+            (
+                filter.Page,
+                filter.PageSize,
+                totalCount,
+                data
+            );
         }
-        #endregion
+        public async Task<PagedResult<CompOffDetailsDto>> GetPendingForReviewerPagedAsync(int reviewerId, CompOffFilterDto filter, CancellationToken ct = default)
+        {
+            var teamUserIds = await _db.Users
+                .Where(u => u.ReportingTo == reviewerId)
+                .Select(u => u.UserId)
+                .ToListAsync(ct);
+
+            var query = _db.CompOffMasters
+                .AsNoTracking()
+                .Include(c => c.User)
+                .ThenInclude(u => u.Shift)
+                .Include(c => c.Status)
+                .Where(c => teamUserIds.Contains(c.UserId) && c.IsActive);
+
+            // 🔹 Optional Status Filter
+            if (!string.IsNullOrWhiteSpace(filter.Status))
+            {
+                var statusCode = filter.Status.Trim().ToLower();
+                var statusId = await _db.AttendanceStatusMasters
+                    .Where(s => s.StatusCode.ToLower() == statusCode)
+                    .Select(s => s.StatusId)
+                    .FirstOrDefaultAsync(ct);
+
+                if (statusId > 0)
+                    query = query.Where(c => c.StatusId == statusId);
+            }
+
+            // 🔹 Optional Search Filter
+            if (!string.IsNullOrWhiteSpace(filter.Search))
+            {
+                var keyword = filter.Search.Trim().ToLower();
+                query = query.Where(c =>
+                    c.User.EmployeeCode.ToLower().Contains(keyword) ||
+                    c.User.UserName.ToLower().Contains(keyword));
+            }
+
+            var totalCount = await query.CountAsync(ct);
+
+            var data = await query
+                .OrderByDescending(c => c.WorkDate)
+                .Skip((filter.Page - 1) * filter.PageSize)
+                .Take(filter.PageSize)
+                .Select(c => new CompOffDetailsDto(
+                    c.CompOffId,
+                    c.UserId,
+                    c.User.EmployeeCode ?? "N/A",
+                    c.User.UserName,
+                    c.WorkDate,
+                    c.User.Shift != null ? c.User.Shift.ShiftName : "N/A",
+                    c.WorkedHours,
+                    c.RequiredHours,
+                    c.Status.StatusId,
+                    c.Status.StatusName,
+                    c.Remarks,
+                    c.ApprovedBy,
+                    c.ApprovedAt,
+                    c.ExpiryDate,
+                    c.IsActive
+                ))
+                .ToListAsync(ct);
+
+            return new PagedResult<CompOffDetailsDto>
+            (
+                filter.Page,
+                filter.PageSize,
+                totalCount,
+                data
+                
+            );
+        }
 
         #region Approve / Reject
         public async Task ApproveAsync(long id, string reason, int approvedBy, CancellationToken ct = default)
@@ -167,6 +265,8 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .FirstOrDefaultAsync(c => c.UserId == userId && c.WorkDate == workDate && c.IsActive, ct);
         }
         #endregion
+        #region Get CompOff List (Search + Filter + Pagination)
+        #endregion
 
         #region Utility
         public async Task<int> GetStatusIdByCodeAsync(string statusCode, CancellationToken ct = default)
@@ -177,5 +277,13 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .FirstOrDefaultAsync(ct);
         }
         #endregion
+        public async Task<CompOffMaster?> GetByIdWithUserAsync(long id, CancellationToken ct = default)
+        {
+            return await _db.CompOffMasters
+                .AsNoTracking()
+                .Include(c => c.User)
+                .FirstOrDefaultAsync(c => c.CompOffId == id && c.IsActive, ct);
+        }
+
     }
 }
