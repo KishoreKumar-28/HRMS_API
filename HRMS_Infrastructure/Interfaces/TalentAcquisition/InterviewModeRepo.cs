@@ -9,23 +9,23 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
 {
     public interface InterviewModeRepo
     {
-        Task<IEnumerable<Interviewmode>> GetInterviewModesAsync(
+        Task<IEnumerable<InterviewMode>> GetInterviewModesAsync(
             int? id,
             string? name,
             bool? isActive,
             string? sortOrder = "asc",
             CancellationToken ct = default);
 
-        Task<Interviewmode?> GetInterviewModeByIdAsync(
+        Task<InterviewMode?> GetInterviewModeByIdAsync(
             int id,
             CancellationToken ct = default);
 
-        Task<Interviewmode> AddInterviewModeAsync(
-            Interviewmode entity,
+        Task<InterviewMode> AddInterviewModeAsync(
+            InterviewMode entity,
             CancellationToken ct = default);
 
         Task UpdateInterviewModeAsync(
-            Interviewmode entity,
+            InterviewMode entity,
             CancellationToken ct = default);
 
         //Task<bool> IsInterviewModeUsedAsync(
