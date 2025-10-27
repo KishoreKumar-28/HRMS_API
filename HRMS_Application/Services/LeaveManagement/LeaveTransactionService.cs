@@ -75,6 +75,12 @@ namespace HRMS_Application.Services.LeaveManagement
             if (leaveHistoryQuery.Status.HasValue)
                 query = query.Where(t => t.LeaveStatus == leaveHistoryQuery.Status.Value);
 
+            // Filter by date range
+            if (leaveHistoryQuery.FromDate.HasValue)
+                query = query.Where(t => t.FromDate >= leaveHistoryQuery.FromDate.Value);
+            if (leaveHistoryQuery.ToDate.HasValue)
+                query = query.Where(t => t.ToDate <= leaveHistoryQuery.ToDate.Value);
+
             // Sorting
             if (!string.IsNullOrWhiteSpace(leaveHistoryQuery.SortBy))
             {
