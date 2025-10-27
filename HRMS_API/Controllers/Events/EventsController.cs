@@ -10,6 +10,9 @@ using System.Security;
 
 namespace HRMS_API.Controllers
 {
+    /// <summary>
+    /// Handles operations related to events, including creating, updating, retrieving, and deleting events.
+    /// </summary>
     [ApiController]
     [Route("api/[controller]")]
     public class EventsController : ControllerBase
@@ -26,6 +29,12 @@ namespace HRMS_API.Controllers
             _permissions = permissionSettings.Value;
         }
 
+        /// <summary>
+        /// Creates a new event.
+        /// </summary>
+        /// <param name="dto">The event data transfer object (DTO) containing the event details.</param>
+        /// <param name="cancellationToken">Cancellation token to manage request cancellation.</param>
+        /// <returns>Returns a status code indicating the result of the event creation.</returns>
         [HttpPost("create")]
         public async Task<IActionResult> CreateEvent([FromBody] EventDto dto, CancellationToken cancellationToken = default)
         {
@@ -48,7 +57,13 @@ namespace HRMS_API.Controllers
             });
         }
 
-
+        /// <summary>
+        /// Updates an existing event.
+        /// </summary>
+        /// <param name="id">The ID of the event to update.</param>
+        /// <param name="dto">The event data transfer object (DTO) containing the updated event details.</param>
+        /// <param name="cancellationToken">Cancellation token to manage request cancellation.</param>
+        /// <returns>Returns a status code indicating the result of the event update.</returns>
         [HttpPut("update/{id}")]
         public async Task<IActionResult> UpdateEvent(int id, [FromBody] EventDto dto, CancellationToken cancellationToken = default)
         {
@@ -66,6 +81,12 @@ namespace HRMS_API.Controllers
             return Ok("Event updated successfully");
         }
 
+        /// <summary>
+        /// Retrieves an event by its ID.
+        /// </summary>
+        /// <param name="id">The ID of the event to retrieve.</param>
+        /// <param name="cancellationToken">Cancellation token to manage request cancellation.</param>
+        /// <returns>Returns the event details or a 404 if the event is not found.</returns>
         [HttpGet("get/{id}")]
         public async Task<IActionResult> GetEventById(int id, CancellationToken cancellationToken = default)
         {
@@ -80,19 +101,29 @@ namespace HRMS_API.Controllers
             return Ok(ev);
         }
 
+        /// <summary>
+        /// Retrieves a list of all events, with optional filters for activity status and title.
+        /// </summary>
+        /// <param name="isActive">Optional filter to include only active events.</param>
+        /// <param name="title">Optional filter to search for events by title.</param>
+        /// <param name="cancellationToken">Cancellation token to manage request cancellation.</param>
+        /// <returns>Returns a list of events that match the given criteria.</returns>
         [HttpGet("get-all")]
         [Authorize]
         public async Task<IActionResult> GetAllEvents([FromQuery] bool? isActive, [FromQuery] string? title, CancellationToken cancellationToken = default)
         {
             var userId = _user.UserIdInt();
 
-            //if (!await _user.HasPermissionAsync(userId, _permissions.UserManagement.ManageUsers, cancellationToken))
-            //    throw new SecurityException("You do not have permission to view events.");
-
             var events = await _service.GetAllEvents(isActive, title, cancellationToken);
             return Ok(events);
         }
 
+        /// <summary>
+        /// Deletes an event by its ID.
+        /// </summary>
+        /// <param name="id">The ID of the event to delete.</param>
+        /// <param name="cancellationToken">Cancellation token to manage request cancellation.</param>
+        /// <returns>Returns a status code indicating the result of the event deletion.</returns>
         [HttpDelete("delete/{id}")]
         public async Task<IActionResult> DeleteEvent(int id, CancellationToken cancellationToken = default)
         {
@@ -105,10 +136,11 @@ namespace HRMS_API.Controllers
             return Ok("Event deleted successfully");
         }
 
-
         /// <summary>
-        /// Get list of a WhatsNew event by Company and Branch from the token 
+        /// Retrieves a list of 'What's New' events for a specific company and branch, based on the token information.
         /// </summary>
+        /// <param name="ct">Cancellation token to manage request cancellation.</param>
+        /// <returns>Returns a list of 'What's New' events.</returns>
         [HttpGet]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -135,7 +167,6 @@ namespace HRMS_API.Controllers
 
             var userId = _user.UserIdInt();
 
-
             var result = await _service.GetWhatsNewAsync(companyId, branchId, userId, ct);
 
             if (result == null || !result.Any())
@@ -147,14 +178,17 @@ namespace HRMS_API.Controllers
             return Ok(result);
         }
 
-
         /// <summary>
-        /// Get detail of a specific WhatsNew event by UserId and Section
+        /// Retrieves the details of a specific 'What's New' event for a user and section.
         /// </summary>
+        /// <param name="companyId">The company ID associated with the event.</param>
+        /// <param name="userId">The user ID requesting the event details.</param>
+        /// <param name="section">The section of the event details to retrieve.</param>
+        /// <param name="ct">Cancellation token to manage request cancellation.</param>
+        /// <returns>Returns the details of the specified 'What's New' event.</returns>
         [HttpGet("{companyId:guid}/{userId:int}/{section}")]
         public async Task<ActionResult<WhatsNewDto>> GetWhatsNewDetail(Guid companyId, int userId, string section, CancellationToken ct)
         {
-
             var TokenCompanyId = _user.CompanyId();
 
             if (companyId == Guid.Empty || companyId != TokenCompanyId)
@@ -166,7 +200,7 @@ namespace HRMS_API.Controllers
             var TokenUserId = _user.UserIdInt();
             if (userId <= 0 || userId != TokenUserId)
             {
-                AppLogger.Warn($"[Controller] Unauthorized DeleteEvent attempt for Event={userId}");
+                AppLogger.Warn($"[Controller] Unauthorized GetWhatsNewDetail attempt for User={userId}");
                 return Unauthorized("Invalid user information in token");
             }
 
@@ -179,10 +213,11 @@ namespace HRMS_API.Controllers
         }
 
         /// <summary>
-        /// Get detailed leave report (Casual, Sick, Comp Off) for a user
+        /// Retrieves a detailed leave report (Casual, Sick, Comp Off) for a user.
         /// </summary>
-        /// <param name="userId">The UserId of the employee</param>
-        /// <param name="ct">Cancellation token</param>
+        /// <param name="userId">The user ID to retrieve the leave report for.</param>
+        /// <param name="ct">Cancellation token to manage request cancellation.</param>
+        /// <returns>Returns the leave report for the specified user.</returns>
         [HttpGet("{userId:int}")]
         public async Task<IActionResult> GetEventsWhatsNewLeaveReport(int userId, CancellationToken ct)
         {

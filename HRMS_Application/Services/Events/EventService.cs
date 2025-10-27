@@ -48,15 +48,12 @@ namespace HRMS_Application.Services.Events
             }
             else
             {
-                // HR Manager: take their company from token
                 var userCompany = _currentUser.CompanyId();
-
                 companyIds.Add(userCompany);
 
-                // Branch override: if they passed a BranchId, validate it
-                if (dto.BranchId.HasValue)
+                if (dto.BranchIds != null && dto.BranchIds.Any())
                 {
-                    branchIds.Add(dto.BranchId.Value);
+                    branchIds.AddRange(dto.BranchIds);
                 }
                 else
                 {
@@ -70,7 +67,6 @@ namespace HRMS_Application.Services.Events
             {
                 foreach (var brId in branchIds)
                 {
-                    // Optional: you may validate branch belongs to company — using branch repo
                     var entity = new Event
                     {
                         CompanyId = compId,
@@ -86,6 +82,7 @@ namespace HRMS_Application.Services.Events
 
                     await _repo.AddEvent(entity, cancellationToken);
 
+                    // Audit log for the created event
                     await _auditRepo.AddAsync(new EventAuditLog
                     {
                         EntityType = "Event",
@@ -105,7 +102,6 @@ namespace HRMS_Application.Services.Events
 
             return createdEventIds;
         }
-
 
         public async Task UpdateEvent(int eventId, EventDto dto, int userId, CancellationToken cancellationToken = default)
         {
@@ -127,6 +123,7 @@ namespace HRMS_Application.Services.Events
 
             await _repo.UpdateEvent(existing, cancellationToken);
 
+            // Audit log for the updated event
             await _auditRepo.AddAsync(new EventAuditLog
             {
                 EntityType = "Event",
@@ -159,6 +156,7 @@ namespace HRMS_Application.Services.Events
 
             await _repo.UpdateEvent(existing, cancellationToken);
 
+            // Audit log for the deleted event
             await _auditRepo.AddAsync(new EventAuditLog
             {
                 EntityType = "Event",
@@ -186,38 +184,42 @@ namespace HRMS_Application.Services.Events
 
             return new EventDto
             {
+                EventId = entity.EventId,
                 Title = entity.Title,
                 Description = entity.Description,
                 MediaUrl = entity.MediaUrl,
                 IsActive = entity.IsActive ?? true,
-                CompanyId = entity.CompanyId,
-                BranchId = (short)entity.BranchId!
+                CreatedAt = (DateTime)entity.CreatedAt,
+                CompanyIds = new List<Guid> { entity.CompanyId },
+                BranchIds = new List<short> { (short)entity.BranchId! }
+
             };
         }
 
         public async Task<IEnumerable<EventDto>> GetAllEvents(bool? isActive, string? title, CancellationToken cancellationToken = default)
         {
-            var currentCompanyId = (Guid)_currentUser.CompanyId();
+            var currentCompanyId = _currentUser.CompanyId();
 
             var entities = await _repo.GetAllEvents(currentCompanyId, isActive, title, cancellationToken);
 
             AppLogger.Info($"[Service] Events retrieved for Company={currentCompanyId} (Count={entities.Count()})");
 
             return entities
-                .OrderByDescending(entity=>entity.CreatedAt)
+                .OrderByDescending(entity => entity.CreatedAt)
                 .Select(entity => new EventDto
-            {
-               EventId = entity.EventId,
-                Title = entity.Title,
-                Description = entity.Description,
-                MediaUrl = entity.MediaUrl,
-                IsActive = entity.IsActive ?? true,
-                CreatedAt = (DateTime)entity.CreatedAt,
-                CompanyId = entity.CompanyId,
-                    BranchId = (short)entity.BranchId!
+                {
+                    EventId = entity.EventId,
+                    Title = entity.Title,
+                    Description = entity.Description,
+                    MediaUrl = entity.MediaUrl,
+                    IsActive = entity.IsActive ?? true,
+                    CreatedAt = (DateTime)entity.CreatedAt,
+                    CompanyIds = new List<Guid> { entity.CompanyId },
+                    BranchIds = new List<short> { (short)entity.BranchId! }
 
                 });
         }
+
 
         public async Task<List<WhatsNewDto>> GetWhatsNewAsync(Guid companyId, short branchId, int loggedInUserId,  CancellationToken ct = default)
         {
