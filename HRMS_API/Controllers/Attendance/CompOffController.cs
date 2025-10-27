@@ -39,7 +39,8 @@ namespace HRMS_API.Controllers.Attendance
         /// <param name="pageSize">The number of items per page. Defaults to 10.</param>  
         /// <param name="ct">Cancellation token to cancel the operation.</param>  
         /// <returns>A paginated list of the current user's Comp-Off requests.</returns>  
-        [HttpGet("my")]
+        [HttpGet("my")]
+
         public async Task<IActionResult> GetMyCompOffs(
                    [FromQuery] string? search,
                    [FromQuery] string? status,

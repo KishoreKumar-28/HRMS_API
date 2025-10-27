@@ -119,7 +119,12 @@ namespace HRMS_API.Controllers.UserManagement
 
             if (await _permissionValidator.IsSuperAdmin(userId, ct))
             {
-                if (dto.UserId != userId)
+                var targetData = await _membershipService.GetMembershipDataListPagedAsync(null, null, dto.MembershipId, null, null, null, ct);
+                var targetDto = targetData?.Items?.FirstOrDefault();
+
+                if (targetDto == null)
+                    return NotFound($"Membership data {dto.MembershipId} not found.");
+                if (dto.UserId != userId || targetDto.UserId != userId)
                     throw new ForbiddenException("Super admin cannot update membership data of other users.");
 
                 return await UpdateMembershipInternalAsync(dto, userId, ct);
@@ -149,7 +154,12 @@ namespace HRMS_API.Controllers.UserManagement
             }
             else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
             {
-                if (dto.UserId != userId)
+                var targetData = await _membershipService.GetMembershipDataListPagedAsync(null, null, dto.MembershipId, null, null, null, ct);
+                var targetDto = targetData?.Items?.FirstOrDefault();
+
+                if (targetDto == null)
+                    return NotFound($"Membership data {dto.MembershipId} not found.");
+                if (dto.UserId != userId || targetDto.UserId!= userId)
                     throw new ForbiddenException("You can only update your own membership data.");
 
                 return await UpdateMembershipInternalAsync(dto, userId, ct);
