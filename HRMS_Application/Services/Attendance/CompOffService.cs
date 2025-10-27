@@ -1,4 +1,5 @@
 ﻿using HRMS_Application.Interfaces.Attendance;
+using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
@@ -13,11 +14,13 @@ namespace HRMS_Application.Services.Attendance
     {
         private readonly ICompOffRepository _repo;
         private readonly CurrentUserAccessor _me;
+        private readonly ILeaveManagerService _leaveManagerService;
 
-        public CompOffService(ICompOffRepository repo, CurrentUserAccessor me)
+        public CompOffService(ICompOffRepository repo, CurrentUserAccessor me, ILeaveManagerService leaveManagerService)
         {
             _repo = repo;
             _me = me;
+            _leaveManagerService = leaveManagerService;
         }
 
         public async Task<PagedResult<CompOffDetailsDto>> GetMyCompOffsAsync(int userId, CompOffFilterDto filter, CancellationToken ct)
@@ -97,7 +100,10 @@ namespace HRMS_Application.Services.Attendance
             if (dto.Approve)
                 await _repo.ApproveAsync(dto.CompOffId, dto.Remarks ?? "[APPROVE] Comp-Off credit approved", reviewerId, ct);
             // TODO: Send notification to user on approval
+
             // TODO: Credit Comp-Off balance to user account
+            await _leaveManagerService.ValidateAndCreditCompOff(compOff.UserId, compOff.WorkDate, compOff.WorkedHours, compOff.RequiredHours, reviewerId, ct);
+            
             else
                 await _repo.RejectAsync(dto.CompOffId, dto.Remarks ?? "[REJECT] Comp-Off credit rejected", reviewerId, ct);
 

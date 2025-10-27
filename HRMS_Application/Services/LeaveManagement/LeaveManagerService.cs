@@ -1039,6 +1039,37 @@ namespace HRMS_Application.Services.LeaveManagement
 
             return false;
         }
+
+        public async Task<LeaveEntitlementDto> ValidateAndCreditCompOff(int empId, DateOnly workDate, decimal workedHours, decimal requiredHours, int createdBy, CancellationToken ct)
+        {
+            await Task.CompletedTask;
+
+            return new();
+            /*
+            var newEntitlement = new LeaveEntitlementDto
+            {
+                EmpId = empId.UserId,
+                EmpTypeId = employee.EmpTypeId ?? 0,
+                LeaveTypeId = policy.LeaveTypeId,
+                Year = (short)year,
+                TotalAllocated = policy.YearlyLeaveLimit,
+                MonthAllocation = policy.MonthlyCredit,
+                LastCreditedMonth = month,
+                TotalUsed = 0.0m,
+                Balance = policy.YearlyLeaveLimit + (policy.MonthlyCredit ?? 0.0m) - 0.0m,
+                IsExpired = false,
+                ExpiresOn = null,
+                IsCarryForwardExpired = null,
+                CarryForward = null,
+                CarryForwardExpiry = null,
+                CreatedBy = 1,
+                CreatedAt = DateTime.UtcNow,
+                IsActive = true
+            };
+
+            await _leaveEntitlementService.CreateLeaveEntitlementAsync(newEntitlement);
+            */
+        }
     }
 }
 

@@ -124,5 +124,7 @@ namespace HRMS_Application.Interfaces.LeaveManagement
         /// <param name="toDate">The end date of the leave period.</param>
         /// <returns>A task that represents the asynchronous operation. The task result contains true if the leave is a sandwich leave; otherwise, false.</returns>
         Task<bool> IsSandwichLeave(int employeeId, int leaveTypeId, DateOnly fromDate, DateOnly toDate);
+
+        Task<LeaveEntitlementDto> ValidateAndCreditCompOff(int empId, DateOnly workDate, decimal workedHours, decimal requiredHours, int createdBy, CancellationToken cancellationToken);
     }
 }
