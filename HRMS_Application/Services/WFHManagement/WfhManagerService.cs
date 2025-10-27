@@ -54,7 +54,7 @@ namespace HRMS_Application.Services.WFHManagement
 
             // Validate medical document requirement
             if (applyWfhRequest.IsMedical && string.IsNullOrWhiteSpace(applyWfhRequest.WfhreasonDocument))
-                return LeaveValidationResult.Invalid("WFH supporting document is required for medical WFH.");
+                return LeaveValidationResult.Invalid("Work from home supporting document is required for medical request.");
 
             string uploadedDocumentUrl = string.Empty;
             if (applyWfhRequest.IsMedical && !string.IsNullOrWhiteSpace(applyWfhRequest.WfhreasonDocument))
@@ -109,7 +109,7 @@ namespace HRMS_Application.Services.WFHManagement
         {
             // Basic validations
             if (startDate > endDate)
-                return LeaveValidationResult.Invalid("Invalid WFH date range.");
+                return LeaveValidationResult.Invalid("Invalid date range.");
 
             // Employee existence & active check
             var users = await _userManagementService.GetUserListAsync(userId: empId);
@@ -117,11 +117,11 @@ namespace HRMS_Application.Services.WFHManagement
             if (employee == null || !(employee.IsActive ?? false))
                 return LeaveValidationResult.Invalid("Employee is invalid or inactive.");
 
-            // Work From Home only for Full-Time employees
+            // Work from home only for Full-Time employees
             if (!string.IsNullOrWhiteSpace(employee.EmpTypeName) &&
                 !employee.EmpTypeName.Equals("Full Time", StringComparison.OrdinalIgnoreCase))
             {
-                return LeaveValidationResult.Invalid("WFH is only applicable for Full-Time employees.");
+                return LeaveValidationResult.Invalid("Work from home is only applicable for Full-Time employees.");
             }
 
             // Calculate expected days (inclusive)
@@ -138,7 +138,7 @@ namespace HRMS_Application.Services.WFHManagement
             );
 
             if (hasOverlap)
-                return LeaveValidationResult.Invalid("WFH dates overlap with existing WFH requests.");
+                return LeaveValidationResult.Invalid("The dates overlap with existing work from home requests.");
 
 
             return LeaveValidationResult.Valid();

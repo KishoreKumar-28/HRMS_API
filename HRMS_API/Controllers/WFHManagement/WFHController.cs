@@ -105,24 +105,31 @@ namespace HRMS_API.Controllers.WFHManagement
         {
             int userId = _user.UserIdInt();
 
-            var wfhTransactionDto = await _wfhManagerService.GetWfhHistory(new WfhHistoryQuery());
+            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.WFHManagement.WfhActionApprover, ct);
 
-            var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(userId, ct);
-
-            if (!reportingTeamUserIds.Contains(0))
+            if (!canPerformAction)
             {
                 return Forbid();
             }
 
-            if (!reportingTeamUserIds.Contains(0))
+            var wfhTransactionDto = await _wfhManagerService.GetWfhTransactionByIdAsync(id);
+
+            if (wfhTransactionDto == null)
             {
-                return NotFound(new { message = "work-from-home transaction not found." });
+                return NotFound(new { message = "Work from home transaction not found." });
+            }
+
+            var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(userId, ct);
+
+            if (!reportingTeamUserIds.Contains(wfhTransactionDto.EmpId))
+            {
+                return Forbid();
             }
 
             var result = await _wfhManagerService.ApproveWfh(id, userId);
             return result
-                ? Ok(new { message = "Work-from-home request approved successfully" })
-                : BadRequest(new { message = "Failed to approve work-from-home request" });
+                ? Ok(new { message = "Work from home request approved successfully" })
+                : BadRequest(new { message = "Failed to approve Work from home request" });
         }
 
         /// <summary>
@@ -160,7 +167,7 @@ namespace HRMS_API.Controllers.WFHManagement
 
             if (wfhTransactionDto == null)
             {
-                return NotFound(new { message = "work-from-home transaction not found." });
+                return NotFound(new { message = "Work from home transaction not found." });
             }
 
             var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(userId, ct);
@@ -172,8 +179,8 @@ namespace HRMS_API.Controllers.WFHManagement
 
             var result = await _wfhManagerService.RejectWfh(id, userId);
             return result
-                ? Ok(new { message = "Work-from-home request rejected successfully" })
-                : BadRequest(new { message = "Failed to reject work-from-home request" });
+                ? Ok(new { message = "Work from home request rejected successfully" })
+                : BadRequest(new { message = "Failed to reject Work from home request" });
         }
 
         /// <summary>
@@ -207,10 +214,18 @@ namespace HRMS_API.Controllers.WFHManagement
                 return Forbid();
             }
 
+            var wfhTransactionDto = await _wfhManagerService.GetWfhTransactionByIdAsync(id);
+
+            if (wfhTransactionDto == null)
+            {
+                return NotFound(new { message = "Work from home transaction not found." });
+            }
+
+
             var result = await _wfhManagerService.WithdrawWfh(id, userId);
             return result
-                ? Ok(new { message = "Work-from-home request withdrawn successfully" })
-                : BadRequest(new { message = "Failed to withdraw work-from-home request" });
+                ? Ok(new { message = "Work from home request withdrawn successfully" })
+                : BadRequest(new { message = "Failed to withdraw Work from home request" });
         }
 
         /// <summary>
@@ -245,10 +260,18 @@ namespace HRMS_API.Controllers.WFHManagement
                 return Forbid();
             }
 
+            var wfhTransactionDto = await _wfhManagerService.GetWfhTransactionByIdAsync(id);
+
+            if (wfhTransactionDto == null)
+            {
+                return NotFound(new { message = "Work from home transaction not found." });
+            }
+
+
             var result = await _wfhManagerService.RevokeWfh(id, userId);
             return result
-                ? Ok(new { message = "Work-from-home request cancelled successfully" })
-                : BadRequest(new { message = "Failed to cancel work-from-home request" });
+                ? Ok(new { message = "Work from home request cancelled successfully" })
+                : BadRequest(new { message = "Failed to cancel Work from home request" });
         }
 
         /// <summary>
