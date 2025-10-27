@@ -9,17 +9,17 @@ public partial class CertificationCourse
 
     public bool IsCertification { get; set; }
 
-    public string CertificationCourseName { get; set; } = null!;
+    public string? CertificationCourseName { get; set; }
 
     public string? Institute { get; set; }
 
-    public string InstituteName { get; set; } = null!;
+    public string? InstituteName { get; set; }
 
     public string? ValidUpto { get; set; }
 
-    public string YearOfPassing { get; set; } = null!;
+    public string? YearOfPassing { get; set; }
 
-    public string CourseAppraisal { get; set; } = null!;
+    public string? CourseAppraisal { get; set; }
 
     public bool Status { get; set; }
 

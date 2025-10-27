@@ -216,7 +216,7 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
                 AchievementId = a.AchievementId,
                 AchievementApplicable = a.AchievementApplicable,
                 Achievement = a.Achievement,
-                AchievementTypeId = a.AchievementTypeId,
+                AchievementTypeId = (int)a.AchievementTypeId,
                 AchievementTypeName = a.AchievementType?.TypeName,
                 Notes = a.Notes,
                 CreatedAt = a.CreatedAt,

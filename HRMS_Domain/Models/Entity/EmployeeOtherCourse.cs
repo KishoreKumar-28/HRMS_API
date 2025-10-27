@@ -39,7 +39,7 @@ public partial class EmployeeOtherCourse
 
     public virtual User? EditedByNavigation { get; set; }
 
-    public virtual Status StatusNavigation { get; set; } = null!;
+    public virtual Status? StatusNavigation { get; set; }
 
     public virtual User? User { get; set; }
 }

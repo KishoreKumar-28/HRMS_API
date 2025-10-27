@@ -1,8 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using HRMS_Domain.Models.DTOs.UserManagement;
+﻿using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
 
 namespace HRMS_Domain.Context;
 
@@ -133,7 +133,7 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<Interview> Interviews { get; set; }
 
-    public virtual DbSet<Interviewmode> Interviewmodes { get; set; }
+    public virtual DbSet<InterviewMode> InterviewModes { get; set; }
 
     public virtual DbSet<Language> Languages { get; set; }
 
@@ -238,7 +238,7 @@ public partial class HRMSDbContext : DbContext
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
-
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder.Entity<AchievementType>(entity =>
         {
             entity.HasKey(e => e.AchievementTypeId).HasName("AchievementTypes_pkey");
@@ -258,7 +258,7 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_role_editedby");
         });
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
+
         modelBuilder.Entity<ApproveCheckList>(entity =>
         {
             entity.HasKey(e => e.ApproveCheckListId).HasName("ApproveCheckList_pkey");
@@ -1360,7 +1360,6 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasOne(d => d.AchievementType).WithMany(p => p.EmployeeAchievements)
                 .HasForeignKey(d => d.AchievementTypeId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_employeeachievements_achievementtype");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.EmployeeAchievementCreatedByNavigations)
@@ -1517,7 +1516,6 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.Institute).HasMaxLength(100);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.IsOtherCourse).HasDefaultValue(true);
             entity.Property(e => e.Qualification).HasMaxLength(100);
             entity.Property(e => e.StatusId).HasDefaultValue(3);
 
@@ -1672,16 +1670,6 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.EventType).HasMaxLength(100);
             entity.Property(e => e.Title).HasMaxLength(200);
-
-            entity.HasOne(d => d.Branch).WithMany(p => p.Events)
-                .HasForeignKey(d => d.BranchId)
-                .OnDelete(DeleteBehavior.Cascade)
-                .HasConstraintName("fk_events_branchid");
-
-            entity.HasOne(d => d.Company).WithMany(p => p.Events)
-                .HasForeignKey(d => d.CompanyId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_reimbursement_company");
 
             entity.HasOne(d => d.User).WithMany(p => p.Events)
                 .HasForeignKey(d => d.UserId)
@@ -2086,11 +2074,8 @@ public partial class HRMSDbContext : DbContext
             entity.ToTable("Interview");
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
-            entity.Property(e => e.InterviewRound).HasColumnType("character varying");
-            entity.Property(e => e.InterviewType).HasMaxLength(100);
+            entity.Property(e => e.InterviewRound).HasMaxLength(100);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.IsMailToCandidate).HasDefaultValue(false);
-            entity.Property(e => e.MeetingLink).HasMaxLength(500);
 
             entity.HasOne(d => d.Branch).WithMany(p => p.Interviews)
                 .HasForeignKey(d => d.BranchId)
@@ -2119,6 +2104,10 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_feedbackby_user");
 
+            entity.HasOne(d => d.InterviewMode).WithMany(p => p.Interviews)
+                .HasForeignKey(d => d.InterviewModeId)
+                .HasConstraintName("fk_interview_interviewmode");
+
             entity.HasOne(d => d.PrimaryInterviewerNavigation).WithMany(p => p.InterviewPrimaryInterviewerNavigations)
                 .HasForeignKey(d => d.PrimaryInterviewer)
                 .OnDelete(DeleteBehavior.Restrict)
@@ -2135,26 +2124,16 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_interview_status");
         });
 
-        modelBuilder.Entity<Interviewmode>(entity =>
+        modelBuilder.Entity<InterviewMode>(entity =>
         {
-            entity.HasKey(e => e.Interviewmodeid).HasName("interviewmode_pkey");
+            entity.HasKey(e => e.InterviewModeId).HasName("interviewmode_pkey");
 
-            entity.ToTable("interviewmode");
+            entity.ToTable("InterviewMode");
 
-            entity.Property(e => e.Interviewmodeid).HasColumnName("interviewmodeid");
-            entity.Property(e => e.Createdat)
-                .HasDefaultValueSql("now()")
-                .HasColumnName("createdat");
-            entity.Property(e => e.Createdby).HasColumnName("createdby");
-            entity.Property(e => e.Editedat).HasColumnName("editedat");
-            entity.Property(e => e.Editedby).HasColumnName("editedby");
-            entity.Property(e => e.Interviewmodename)
-                .HasMaxLength(100)
-                .HasColumnName("interviewmodename");
-            entity.Property(e => e.Isactive)
-                .HasDefaultValue(true)
-                .HasColumnName("isactive");
-            entity.Property(e => e.Reasonid).HasColumnName("reasonid");
+            entity.Property(e => e.InterviewModeId).HasDefaultValueSql("nextval('interviewmode_interviewmodeid_seq'::regclass)");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.InterviewModeName).HasMaxLength(100);
+            entity.Property(e => e.Isactive).HasDefaultValue(true);
         });
 
         modelBuilder.Entity<Language>(entity =>

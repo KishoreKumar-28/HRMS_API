@@ -91,12 +91,12 @@ namespace HRMS_Application.Services.TalentAcquisition
                     {
                         InterviewId = i.InterviewId,
                         CandidateScreeningId = i.CandidateScreeningId,
-                        InterviewType = i.InterviewType,
+                        InterviewModeId  = i.InterviewModeId,
                         ScheduledDate = i.ScheduledDate,
                         InterviewRound = i.InterviewRound,
                         PrimaryInterviewer = i.PrimaryInterviewer,
                         SecondaryInterviewer = i.SecondaryInterviewer,
-                        IsMailToCandidate = i.IsMailToCandidate,
+                     
                         MeetingLink = i.MeetingLink,
                         IsActive = i.IsActive,
                         StatusId = i.StatusId,
@@ -124,12 +124,12 @@ namespace HRMS_Application.Services.TalentAcquisition
             var entity = new Interview
             {
                 CandidateScreeningId = dto.CandidateScreeningId,
-                InterviewType = dto.InterviewType,
+                InterviewModeId = dto.InterviewModeId,
                 ScheduledDate = dto.ScheduledDate,
                 InterviewRound = dto.InterviewRound,
                 PrimaryInterviewer = dto.PrimaryInterviewer,
                 SecondaryInterviewer = dto.SecondaryInterviewer,
-                IsMailToCandidate = dto.IsMailToCandidate,
+                
                 MeetingLink = dto.MeetingLink,
                 CompanyId=_currentUser.CompanyId(),
                 BranchId = (short?)_currentUser.BranchId(),
@@ -143,12 +143,12 @@ namespace HRMS_Application.Services.TalentAcquisition
             {
                 entity.InterviewId,
                 entity.CandidateScreeningId,
-                entity.InterviewType,
+                entity.InterviewModeId,
                 entity.ScheduledDate,
                 entity.InterviewRound,
                 entity.PrimaryInterviewer,
                 entity.SecondaryInterviewer,
-                entity.IsMailToCandidate,
+               
                 entity.MeetingLink,
                 entity.CreatedBy,
                 entity.CreatedAt,
@@ -175,7 +175,7 @@ namespace HRMS_Application.Services.TalentAcquisition
             <p>Hello {interviewerInfo.UserName},</p>
             <p>An interview has been scheduled for candidate <b>{candidateInfo.CandidateName}</b>.</p>
             <p><b>Round:</b> {dto.InterviewRound}</p>
-            <p><b>Type:</b> {dto.InterviewType}</p>
+            <p><b>Type:</b> {dto.InterviewModeId}</p>
             <p><b>Date:</b> {dto.ScheduledDate:dd-MMM-yyyy HH:mm}</p>
             <p><b>Meeting Link:</b> {dto.MeetingLink}</p>
             <p>Regards,<br/>HRMS System</p>";
@@ -189,7 +189,7 @@ namespace HRMS_Application.Services.TalentAcquisition
             <p>Hello {candidateInfo.CandidateName},</p>
             <p>Congratulations! You have been shortlisted for the next interview round.</p>
             <p><b>Round:</b> {dto.InterviewRound}</p>
-            <p><b>Type:</b> {dto.InterviewType}</p>
+            <p><b>Type:</b> {dto.InterviewModeId}</p>
             <p><b>Date:</b> {dto.ScheduledDate:dd-MMM-yyyy HH:mm}</p>
             <p><b>Meeting Link:</b> {dto.MeetingLink}</p>
             <p>Best of luck!<br/>HRMS Recruitment Team</p>";
@@ -211,12 +211,12 @@ namespace HRMS_Application.Services.TalentAcquisition
             {
                 entity.InterviewId,
                 entity.CandidateScreeningId,
-                entity.InterviewType,
+                entity.InterviewModeId,
                 entity.ScheduledDate,
                 entity.InterviewRound,
                 entity.PrimaryInterviewer,
                 entity.SecondaryInterviewer,
-                entity.IsMailToCandidate,
+               
                 entity.MeetingLink,
                 entity.IsActive,
                 entity.CreatedBy,
@@ -226,12 +226,12 @@ namespace HRMS_Application.Services.TalentAcquisition
             });
 
             entity.CandidateScreeningId = dto.CandidateScreeningId;
-            entity.InterviewType = dto.InterviewType;
+            entity.InterviewModeId = dto.InterviewModeId;
             entity.ScheduledDate = dto.ScheduledDate;
             entity.InterviewRound = dto.InterviewRound;
             entity.PrimaryInterviewer = dto.PrimaryInterviewer;
             entity.SecondaryInterviewer = dto.SecondaryInterviewer;
-            entity.IsMailToCandidate = dto.IsMailToCandidate;
+           
             entity.MeetingLink = dto.MeetingLink;
             entity.EditedBy = loggedInUserId;
             entity.UpdatedAt = DateTime.UtcNow;
@@ -243,12 +243,12 @@ namespace HRMS_Application.Services.TalentAcquisition
             {
                 entity.InterviewId,
                 entity.CandidateScreeningId,
-                entity.InterviewType,
+                entity.InterviewModeId,
                 entity.ScheduledDate,
                 entity.InterviewRound,
                 entity.PrimaryInterviewer,
                 entity.SecondaryInterviewer,
-                entity.IsMailToCandidate,
+               
                 entity.MeetingLink,
                 entity.IsActive,
                 entity.CreatedBy,
@@ -367,7 +367,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                         {
                             InterviewId = i.InterviewId,
                             CandidateScreeningId = i.CandidateScreeningId,
-                            InterviewType = i.InterviewType,
+                            InterviewModeId = i.InterviewModeId,
                             ScheduledDate = i.ScheduledDate,
                             InterviewRound = i.InterviewRound,
                             Feedback = i.Feedback,
@@ -375,7 +375,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                             Status = i.Status?.StatusAction,
                             PrimaryInterviewer = i.PrimaryInterviewer,
                             SecondaryInterviewer = i.SecondaryInterviewer,
-                            IsMailToCandidate = i.IsMailToCandidate,
+                            
                             MeetingLink = i.MeetingLink,
                             IsActive = i.IsActive,
                             CreatedAt = i.CreatedAt,
