@@ -60,9 +60,8 @@ namespace HRMS_Application.Services.WFHManagement
             if (wfhHistoryQuery.EmpId.HasValue)
                 query = query.Where(x => x.EmpId == wfhHistoryQuery.EmpId.Value);
 
-            if (wfhHistoryQuery.Status !=0)
-                query = query.Where(x => x.Status == wfhHistoryQuery.Status);
-
+            if (wfhHistoryQuery.Status.HasValue)
+                query = query.Where(x => x.Status == wfhHistoryQuery.Status.Value);
 
             var totalCount = query.Count();
             var items = query
