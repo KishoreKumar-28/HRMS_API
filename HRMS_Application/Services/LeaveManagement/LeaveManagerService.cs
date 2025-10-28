@@ -303,7 +303,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 return LeaveValidationResult.Invalid("Invalid leave type.");
 
             // Check if employee type has associated leave policies
-            if (leavePolicies == null || !leavePolicies.Any() || leavePolicy.YearlyLeaveLimit <= 0)
+            if (leavePolicies == null || !leavePolicies.Any())
                 return LeaveValidationResult.Invalid("Leave type not applicable for this employee.");
 
             // Check if the leave entitlement is expiredOn or not active
