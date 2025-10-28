@@ -475,7 +475,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
         {
             return await _hRMSDbContext.Roles
                 .AsNoTracking()
-                .Where(r => r.CompanyId == companyId && r.IsActive == true && r.RoleName=="Super Admin")
+                .Where(r => r.CompanyId == companyId && r.IsActive == true && r.IsSuperAdmin==true)
                 .ToListAsync(ct);
         }
         public async Task<List<Role>> GetRolesAsync(Guid companyId, CancellationToken ct = default)
@@ -485,6 +485,34 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 .Where(r => r.CompanyId == companyId && r.IsActive == true)
                 .ToListAsync(ct);
         }
+
+        public async Task<bool> HasMdAndCeoRolesAsync(Guid companyId, int roleId, CancellationToken ct = default)
+        {
+            if (companyId == Guid.Empty)
+                throw new ArgumentException("Invalid CompanyId.", nameof(companyId));
+
+            if (roleId <= 0)
+                throw new ArgumentException("Invalid RoleId.", nameof(roleId));
+
+            // Normalize target role names
+            var targetRoles = new[] { "MD", "CEO" };
+
+            // Fetch active roles of this company
+            var roles = await _hRMSDbContext.Roles
+                .AsNoTracking()
+                .Where(r => r.CompanyId == companyId && r.IsActive==true)
+                .Select(r => new { r.RoleId, RoleName = r.RoleName.ToUpper() })
+                .ToListAsync(ct);
+
+           
+            // Check whether the provided RoleId corresponds to either MD or CEO
+            bool isTargetRole = roles.Any(r => r.RoleId == roleId && targetRoles.Contains(r.RoleName));
+
+            // Return true only if both exist AND given RoleId belongs to one of them
+            return  isTargetRole;
+        }
+
+
 
     }
 }
