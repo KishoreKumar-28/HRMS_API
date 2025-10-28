@@ -1,17 +1,14 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Net;
-using System.Threading;
-using System.Threading.Tasks;
-using HRMS_Application.Interfaces.Attendance;
+﻿using HRMS_Application.Interfaces.Attendance;
+using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Attendance;
+using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Attendance;
 using Microsoft.Extensions.Options;
+using System.Net;
 
 namespace HRMS_Application.Services.Attendance
 {
@@ -21,17 +18,19 @@ namespace HRMS_Application.Services.Attendance
         private readonly IAttendanceLocationRepository _locationRepository;
         private readonly AttendanceRulesOptions _rules;
         private readonly ICompOffService _compOffService;
+        private readonly ILeavePolicyService _leavePolicyService;
 
         public AttendancePunchService(
             IAttendancePunchRepository repo,
             IOptions<AttendanceRulesOptions> rules,
             IAttendanceLocationRepository locationRepository,
-            ICompOffService compOffService)
+            ICompOffService compOffService, ILeavePolicyService leavePolicyService )
         {
             _repo = repo;
             _rules = rules.Value;
             _locationRepository = locationRepository;
             _compOffService = compOffService;
+            _leavePolicyService = leavePolicyService;
         }
 
         public Task<PunchResultDto> CheckInAsync(int uid, PunchRequestDto dto, CancellationToken ct)
@@ -70,7 +69,7 @@ namespace HRMS_Application.Services.Attendance
         }
         public async Task<bool> RecalculateAttendanceAsync(int userId, DateOnly fromDate, DateOnly toDate, CancellationToken ct)
         {
-           Guard.Positive(userId, nameof(userId));
+            Guard.Positive(userId, nameof(userId));
 
             if (fromDate > toDate)
                 throw new ArgumentException("FromDate cannot be later than ToDate.");
@@ -194,7 +193,10 @@ namespace HRMS_Application.Services.Attendance
                 var isHoliday = await _repo.IsHolidayAsync(userId, d, ct);
                 var isWeeklyOff = await _repo.IsWeeklyOffAsync(userId, d, ct);
 
-                if ((isHoliday || isWeeklyOff) && workingHours >= (policyConfig?.MinWorkingHours ?? _rules.DefaultRequiredHours))
+                IEnumerable<LeavePolicyDto>? leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(companyId: _me.CompanyId, branchId: employee.BranchId, empTypeId: employee.EmpTypeId ?? 0);
+                LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveTypeName == "Compensatory Off") ?? new();
+
+                if ((isHoliday || isWeeklyOff) && workingHours >= (policyConfig?.MinWorkingHours ?? _rules.DefaultRequiredHours) && leavePolicy.LeavePolicyId != 0)
                 {
                     await _compOffService.CreateAsync(userId, d, workingHours,
                         (policyConfig?.MinWorkingHours ?? _rules.DefaultRequiredHours), ct);
@@ -374,14 +376,17 @@ namespace HRMS_Application.Services.Attendance
                     decimal shiftRequired = shift.MinHours > 0 ? shift.MinHours : 0m;
                     decimal requiredHours = Math.Max(policyHours, shiftRequired);
 
-                    if (daily.WorkingHours.Value >= requiredHours)
+                    IEnumerable<LeavePolicyDto>? leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(companyId: employee.CompanyId, branchId: employee.BranchId, empTypeId: employee.EmpTypeId ?? 0);
+                    LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveTypeName == "Compensatory Off") ?? new();
+
+                    if (daily.WorkingHours.Value >= requiredHours && leavePolicy.LeavePolicyId != 0)
                     {
                         await _compOffService.CreateAsync(uid, today, daily.WorkingHours.Value, requiredHours, ct);
                         AppLogger.Info($"[CompOff] Auto-created pending Comp-Off | User={uid} | Date={today} | Worked={daily.WorkingHours} hrs");
                     }
                     else
                     {
-                        AppLogger.Info($"[CompOff] Not eligible | Worked={daily.WorkingHours} hrs < {requiredHours} hrs");
+                        AppLogger.Info($"[CompOff] Not eligible or policy not defined for this employee | Worked={daily.WorkingHours} hrs < {requiredHours} hrs");
                     }
                 }
             }
