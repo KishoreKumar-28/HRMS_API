@@ -838,7 +838,6 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.Institute).HasMaxLength(50);
             entity.Property(e => e.InstituteName).HasMaxLength(200);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.Status).HasDefaultValue(true);
             entity.Property(e => e.ValidUpto).HasMaxLength(10);
             entity.Property(e => e.YearOfPassing).HasMaxLength(10);
 
@@ -852,7 +851,7 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_cfc_editedby");
 
-            entity.HasOne(d => d.StatusNavigation).WithMany(p => p.CertificationCourses)
+            entity.HasOne(d => d.Status).WithMany(p => p.CertificationCourses)
                 .HasForeignKey(d => d.StatusId)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_cfc_status");
@@ -1357,7 +1356,6 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.AchievementId).UseIdentityAlwaysColumn();
             entity.Property(e => e.Achievement).HasMaxLength(100);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.IsAchievement).HasDefaultValue(true);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.Notes).HasMaxLength(500);
 

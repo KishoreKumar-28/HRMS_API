@@ -421,7 +421,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
             var certificationCourses = await _hRMSDbContext.CertificationCourses
                 .Where(c => c.UserId == userId)
-                .Include(c => c.StatusNavigation)
+                .Include(c => c.Status)
                 .Include(c => c.CreatedByNavigation)
                 .Include(c => c.EditedByNavigation)
                 .Include(c => c.User)

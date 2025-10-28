@@ -27,10 +27,16 @@ namespace HRMS_Infrastructure.Repository.UserManagement.CertificationCourseRepos
         {
             await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
 
+           
             var status = await _context.Statuses.FirstOrDefaultAsync(x => x.StatusAction == "Pending", cancellationToken);
             if (status == null)
             {
                 throw new Exception("Active status not found in the database.");
+            }
+
+            if (course.IsCertification == false)
+            {
+                course.StatusId = null;
             }
 
             course.StatusId = status.StatusId;
@@ -51,6 +57,11 @@ namespace HRMS_Infrastructure.Repository.UserManagement.CertificationCourseRepos
 
             if (status == null)
                 throw new InvalidOperationException("Pending status not found in the database.");
+
+            if (course.IsCertification == false)
+            {
+                course.StatusId = null;
+            }
 
             course.StatusId = status.StatusId;
 
@@ -155,7 +166,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement.CertificationCourseRepos
                 .Include(c => c.CreatedByNavigation)
                 .Include(c => c.EditedByNavigation)
                 .Include(c => c.User)
-                .Include(c => c.StatusNavigation)
+                .Include(c => c.Status)
                 .Where(c => c.IsActive == true);
 
             // if HR passes a targetUserId → filter by it
