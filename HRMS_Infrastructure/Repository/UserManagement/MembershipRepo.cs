@@ -21,7 +21,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             int? userId = null, int? membershipId = null, bool? isActive = null, CancellationToken ct = default)
         {
             var query = _hRMSDbContext.Memberships.AsQueryable();
-
+          
             if (userId.HasValue) query = query.Where(m => m.UserId == userId);
             if (membershipId.HasValue) query = query.Where(m => m.MembershipId == membershipId);
             if (isActive.HasValue) query = query.Where(m => m.IsActive == isActive);
@@ -56,6 +56,9 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 .Include(m => m.EditedByNavigation)    // edited by
                 .Include(m => m.StatusNavigation)      // status details
                 .AsQueryable();
+           
+            query = _hRMSDbContext.Memberships
+        .Where(m => m.IsMember == true);
 
             if (userId.HasValue)
                 query = query.Where(m => m.UserId == userId.Value);
@@ -101,7 +104,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 .Include(l => l.User)
                 .Include(l => l.CreatedByNavigation)
                 .Include(l => l.EditedByNavigation)
-                .Include(l => l.Status)              
+                .Include(l => l.StatusNavigation)              
                 .AsQueryable();
 
             return query;
