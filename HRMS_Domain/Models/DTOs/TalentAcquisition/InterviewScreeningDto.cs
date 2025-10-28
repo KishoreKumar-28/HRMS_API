@@ -37,7 +37,8 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
     {
         public int InterviewId { get; set; }
         public int CandidateScreeningId { get; set; }
-        public short InterviewModeId { get; set; } 
+        public short InterviewModeId { get; set; }
+        public string InterviewModeName { get; set; } = null!;
         public string Feedback { get; set; } = null!;
         public string Status { get; set; } = null!;
         public DateTime ScheduledDate { get; set; }
