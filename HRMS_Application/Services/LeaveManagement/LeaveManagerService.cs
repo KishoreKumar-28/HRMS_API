@@ -266,6 +266,15 @@ namespace HRMS_Application.Services.LeaveManagement
 
         public async Task<LeaveValidationResult> CanApplyLeave(int empId, DateOnly startDate, int fromLeaveDayPart, DateOnly endDate, int leaveTypeId, decimal numberOfDays, int? toLeaveDayPart)
         {
+            var loggedInUserId = _user.UserIdInt();
+
+            var canPerformActionSelf = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveActionSelf, new CancellationToken());
+
+            if (!canPerformActionSelf)
+            {
+                return LeaveValidationResult.Invalid("You do not have permission to apply for leave.");
+            }
+
             DateTime startDateTime = startDate.ToDateTime(TimeOnly.MinValue);
             DateTime endDateTime = endDate.ToDateTime(TimeOnly.MinValue);
             var leaveDaysResponse = await CalculateLeaveDays(empId, leaveTypeId, startDate, fromLeaveDayPart, endDate, toLeaveDayPart);
@@ -480,9 +489,26 @@ namespace HRMS_Application.Services.LeaveManagement
 
         public async Task<bool> RejectLeave(long leaveTransactionId, int rejectedBy)
         {
+            var loggedInUserId = _user.UserIdInt();
+
             var leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(leaveTransactionId);
             if (leaveTransaction == null)
                 return false;
+
+            // Check Permission
+            var canApprove = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveActionApprover);
+            if (!canApprove)
+            {
+                return false;
+            }
+
+            // Check is Reporting Manager
+            var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(loggedInUserId, new());
+
+            if (!reportingTeamUserIds.Contains(leaveTransaction.EmpId))
+            {
+                return false;
+            }
 
             if (leaveTransaction.LeaveStatus == LeaveStatusConstants.Pending)
             {
@@ -501,10 +527,21 @@ namespace HRMS_Application.Services.LeaveManagement
 
         public async Task<bool> RevokeLeave(long LeaveTransactionId, int cancelledBy)
         {
+            var loggedInUserId = _user.UserIdInt();
+
             // 1. Validate the leave application exists and is pending approval.
             LeaveTransactionDto? leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(LeaveTransactionId);
             if (leaveTransaction == null)
                 return false;
+
+            // Check Permission
+            var canPerformActionSelf = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveActionSelf, new CancellationToken());
+            var canPerformActionApprover = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveActionApprover, new CancellationToken());
+
+            if (!canPerformActionSelf && !canPerformActionApprover)
+            {
+                return false;
+            }
 
             // 2. If the leave is approved, Revokes the leave transaction.
             if (leaveTransaction.LeaveStatus == LeaveStatusConstants.Approved)
@@ -535,10 +572,20 @@ namespace HRMS_Application.Services.LeaveManagement
 
         public async Task<bool> WithdrawLeave(long LeaveTransactionId, int withdrawnBy)
         {
+            var loggedInUserId = _user.UserIdInt();
+
             // 1. Validate the leave application exists and is pending approval.
             LeaveTransactionDto? leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(LeaveTransactionId);
             if (leaveTransaction == null)
                 return false;
+
+            // Check Permission
+            var canPerformActionSelf = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveActionSelf, new CancellationToken());
+
+            if (!canPerformActionSelf)
+            {
+                return false;
+            }
 
             // 2. If the leave is not approved, withraw the leave transaction.
             if (leaveTransaction.LeaveStatus == LeaveStatusConstants.Pending)
