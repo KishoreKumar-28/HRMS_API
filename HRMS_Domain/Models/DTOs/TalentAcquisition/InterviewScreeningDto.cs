@@ -37,14 +37,15 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
     {
         public int InterviewId { get; set; }
         public int CandidateScreeningId { get; set; }
-        public string InterviewType { get; set; } = null!;
+        public short InterviewModeId { get; set; } 
         public string Feedback { get; set; } = null!;
         public string Status { get; set; } = null!;
         public DateTime ScheduledDate { get; set; }
+        public string Time { get; set; }
         public string InterviewRound { get; set; }
         public int PrimaryInterviewer { get; set; }
         public int? SecondaryInterviewer { get; set; }
-        public bool IsMailToCandidate { get; set; }
+      
 
         public int? StatusId { get; set; }
         public string? MeetingLink { get; set; }
@@ -65,12 +66,13 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
     public class InterviewCreateDto
     {
         public int CandidateScreeningId { get; set; }
-        public string InterviewType { get; set; } = null!;
+        public short InterviewModeId { get; set; }
         public DateTime ScheduledDate { get; set; }
         public string InterviewRound { get; set; }
+        public string Time { get; set; }
         public int PrimaryInterviewer { get; set; }
         public int? SecondaryInterviewer { get; set; }
-        public bool IsMailToCandidate { get; set; }
+      
       
         public string? MeetingLink { get; set; }
         
@@ -81,13 +83,13 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
     {
         public int InterviewId { get; set; }
         public int CandidateScreeningId { get; set; }
-        public string InterviewType { get; set; } = null!;
+        public short InterviewModeId { get; set; } 
         public DateTime ScheduledDate { get; set; }
         public string ReasonToEdit { get; set; } = null!;
         public string InterviewRound { get; set; }
         public int PrimaryInterviewer { get; set; }
         public int? SecondaryInterviewer { get; set; }
-        public bool IsMailToCandidate { get; set; }
+        public string Time { get; set; }
         public string? MeetingLink { get; set; }
      
          
