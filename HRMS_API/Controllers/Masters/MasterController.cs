@@ -141,51 +141,39 @@ namespace HRMS_API.Controllers.Masters
                             User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
 
             var isSuperAdminUser = string.Equals(roleClaim, "Super Admin", StringComparison.OrdinalIgnoreCase);
-
             Guid resolvedCompanyId;
 
             if (isSuperAdminUser)
             {
-                // SuperAdmin must provide companyId
+                
                 if (!request.CompanyId.HasValue || request.CompanyId.Value == Guid.Empty)
                     return BadRequest("SuperAdmin must specify a valid companyId.");
 
-                // SuperAdmin must explicitly send IsSuperAdmin field
-                if (!request.IsSuperAdmin.HasValue)
-                    return BadRequest("SuperAdmin must specify IsSuperAdmin field (true/false).");
-
                 resolvedCompanyId = request.CompanyId.Value;
-
-                await _masterService.AddRoleAsync(
-                    request.RoleName.Trim(),
-                    userId,
-                    resolvedCompanyId,
-                    request.IsSuperAdmin.Value,
-                    ct
-                );
             }
             else
             {
-                // Non-SuperAdmin must NOT send companyId or IsSuperAdmin
-                if (request.CompanyId.HasValue || request.IsSuperAdmin.HasValue)
-                    return Forbid("You are not allowed to specify companyId or IsSuperAdmin.");
+                
+                if (request.CompanyId.HasValue)
+                    return Forbid("You are not allowed to specify companyId.");
 
                 var companyIdClaim = User.FindFirst("companyid")?.Value;
                 if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out resolvedCompanyId))
                     return Unauthorized("Invalid or missing Company ID in token.");
-
-                await _masterService.AddRoleAsync(
-                    request.RoleName.Trim(),
-                    userId,
-                    resolvedCompanyId,
-                    false, // Force false for normal users
-                    ct
-                );
             }
+
+            await _masterService.AddRoleAsync(
+                request.RoleName.Trim(),
+                userId,
+                resolvedCompanyId,
+                false, // Force false for all roles
+                ct
+            );
 
             AppLogger.Info($"Role '{request.RoleName}' added successfully by UserId={userId} for CompanyId={resolvedCompanyId}.");
             return StatusCode(StatusCodes.Status201Created);
         }
+
 
 
 
@@ -210,7 +198,6 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            // Determine SuperAdmin status
             var roleClaim = User.FindFirst("role")?.Value ??
                             User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
             bool isSuperAdmin = string.Equals(roleClaim, "Super Admin", StringComparison.OrdinalIgnoreCase);
@@ -219,26 +206,14 @@ namespace HRMS_API.Controllers.Masters
 
             if (!isSuperAdmin)
             {
-                // Permission validation for normal users
                 if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
                     throw new SecurityException("You do not have permission.");
 
-                // Company from token
                 var companyIdClaim = User.FindFirst("companyid")?.Value;
                 if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid parsedCompanyId))
                     return Unauthorized("Invalid or missing Company ID in token.");
 
                 companyId = parsedCompanyId;
-
-                // Non-superadmins must NOT provide IsSuperAdmin field
-                if (dto.IsSuperAdmin.HasValue)
-                    return Forbid("You are not allowed to update IsSuperAdmin field.");
-            }
-            else
-            {
-                // SuperAdmin must provide IsSuperAdmin explicitly
-                if (!dto.IsSuperAdmin.HasValue)
-                    return BadRequest("SuperAdmin must specify IsSuperAdmin field (true/false).");
             }
 
             var result = await _masterService.UpdateRoleAsync(
@@ -247,7 +222,6 @@ namespace HRMS_API.Controllers.Masters
                 userId,
                 companyId,
                 isSuperAdmin,
-                dto.IsSuperAdmin, // pass new field
                 ct
             );
 
@@ -330,7 +304,7 @@ namespace HRMS_API.Controllers.Masters
          [FromQuery] int? pageNo,
          [FromQuery] int? pageSize,
          [FromQuery] string? sortOrder,  
-     CancellationToken ct)
+        CancellationToken ct)
         {
             AppLogger.Info($"Fetching Countries. Id={id}, Name={name}, PageNo={pageNo}, PageSize={pageSize}, SortOrder={sortOrder}");
 

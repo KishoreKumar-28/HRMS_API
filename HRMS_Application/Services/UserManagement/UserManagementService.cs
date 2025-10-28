@@ -576,10 +576,11 @@ namespace HRMS_Application.Services.UserManagement
     int? pageNo = null,
     int? pageSize = null,
     bool? isActive = null,
+    short? branchId = null,
     CancellationToken ct = default)
         {
             var userslist = _userManagement.GetUserListQueryable(companyId: CompanyId, searchText,
-        branchId: null,
+        branchId: branchId,
         userId: UserId,
         userName: null,
         departmentId: null,
@@ -1250,7 +1251,7 @@ namespace HRMS_Application.Services.UserManagement
                     YearOfPassing = c.YearOfPassing,
                     CourseAppraisal = c.CourseAppraisal,
                     StatusId = c.StatusId,
-                    StatusName = c.StatusNavigation?.StatusAction ?? "N/A",
+                    StatusName = c.Status?.StatusAction ?? "N/A",
                     CreatedAt = c.CreatedAt,
                     EditedAt = c.EditedAt,
                     IsActive = c.IsActive,

@@ -3,12 +3,12 @@ using HRMS_Application.Interfaces.HolidayService;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Interfaces.WFHManagement;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.WFHManagement;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Models.Result;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Pagination;
-using HRMS_Domain.Constants;
 using Microsoft.Extensions.Options;
 
 namespace HRMS_Application.Services.WFHManagement
@@ -17,7 +17,7 @@ namespace HRMS_Application.Services.WFHManagement
     public class WfhManagerService : IWfhManagerService
     {
         private readonly IUserManagementService _userManagementService;
-        private readonly IWFHTransactionService _wfhTransactionService;
+        private readonly IWfhTransactionService _wfhTransactionService;
         private readonly IAssignShiftService _assignShiftService;
         private readonly IHolidayService _holidayService;
         private readonly CurrentUserAccessor _user;
@@ -25,7 +25,7 @@ namespace HRMS_Application.Services.WFHManagement
 
         public WfhManagerService(
             IUserManagementService userManagementService,
-            IWFHTransactionService wfhTransactionService,
+            IWfhTransactionService wfhTransactionService,
             IAssignShiftService assignShiftService,
             IHolidayService holidayService,
             CurrentUserAccessor user,
@@ -34,7 +34,6 @@ namespace HRMS_Application.Services.WFHManagement
             _userManagementService = userManagementService ?? throw new ArgumentNullException(nameof(userManagementService));
             _wfhTransactionService = wfhTransactionService ?? throw new ArgumentNullException(nameof(wfhTransactionService));
             _assignShiftService = assignShiftService ?? throw new ArgumentNullException(nameof(assignShiftService));
-        _holiday_service_check: _ = holidayService; // keep parameter to preserve DI; assignment below
             _holidayService = holidayService ?? throw new ArgumentNullException(nameof(holidayService));
             _user = user ?? throw new ArgumentNullException(nameof(user));
             _permissions = permissions?.Value ?? throw new ArgumentNullException(nameof(permissions));
@@ -55,10 +54,10 @@ namespace HRMS_Application.Services.WFHManagement
 
             // Validate medical document requirement
             if (applyWfhRequest.IsMedical && string.IsNullOrWhiteSpace(applyWfhRequest.WfhreasonDocument))
-                return LeaveValidationResult.Invalid("WFH supporting document is required for medical WFH.");
+                return LeaveValidationResult.Invalid("Work from home supporting document is required for medical request.");
 
             string uploadedDocumentUrl = string.Empty;
-            if (!string.IsNullOrWhiteSpace(applyWfhRequest.WfhreasonDocument))
+            if (applyWfhRequest.IsMedical && !string.IsNullOrWhiteSpace(applyWfhRequest.WfhreasonDocument))
             {
                 // Upload and get URL (service may validate size/type)
                 // Ensure emp id is passed as long if service expects long
@@ -110,7 +109,7 @@ namespace HRMS_Application.Services.WFHManagement
         {
             // Basic validations
             if (startDate > endDate)
-                return LeaveValidationResult.Invalid("Invalid WFH date range.");
+                return LeaveValidationResult.Invalid("Invalid date range.");
 
             // Employee existence & active check
             var users = await _userManagementService.GetUserListAsync(userId: empId);
@@ -118,15 +117,18 @@ namespace HRMS_Application.Services.WFHManagement
             if (employee == null || !(employee.IsActive ?? false))
                 return LeaveValidationResult.Invalid("Employee is invalid or inactive.");
 
-            // Work From Home only for Full-Time employees
+            // Work from home only for Full-Time employees
             if (!string.IsNullOrWhiteSpace(employee.EmpTypeName) &&
                 !employee.EmpTypeName.Equals("Full Time", StringComparison.OrdinalIgnoreCase))
             {
-                return LeaveValidationResult.Invalid("WFH is only applicable for Full-Time employees.");
+                return LeaveValidationResult.Invalid("Work from home is only applicable for Full-Time employees.");
             }
 
             // Calculate expected days (inclusive)
             decimal expectedDays = (decimal)((endDate.ToDateTime(TimeOnly.MinValue) - startDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1);
+
+            if (numberOfDays != expectedDays)
+                return LeaveValidationResult.Invalid("Number of days is incorrect.");
 
             // Overlap check with existing WFH transactions (Pending or Approved)
             var existingTxns = await _wfhTransactionService.GetWFHTransactionsByEmployeeIdAsync(empId);
@@ -136,18 +138,66 @@ namespace HRMS_Application.Services.WFHManagement
             );
 
             if (hasOverlap)
-                return LeaveValidationResult.Invalid("WFH dates overlap with existing WFH requests.");
+                return LeaveValidationResult.Invalid("The dates overlap with existing work from home requests.");
 
-            if (numberOfDays != expectedDays)
-                return LeaveValidationResult.Invalid("Number of days is incorrect.");
 
             return LeaveValidationResult.Valid();
         }
 
         public async Task<PagedResult<WfhTransactionDto>> GetWfhHistory(WfhHistoryQuery query)
         {
-            if (query == null) throw new ArgumentNullException(nameof(query));
-            return await _wfhTransactionService.GetWFHTransactionsAsync(query);
+            ArgumentNullException.ThrowIfNull(query, nameof(query));
+
+            // Get Current Logged in User ID
+            int loggedInUserId = _user.UserIdInt();
+            Guid loggedInUserCompanyId = _user.CompanyId();
+
+            bool canViewSelf = await _user.HasPermissionAsync(loggedInUserId, _permissions.WFHManagement.WfhViewSelf);
+            bool canViewTeam = await _user.HasPermissionAsync(loggedInUserId, _permissions.WFHManagement.WfhViewTeam);
+            bool canViewCompany = await _user.HasPermissionAsync(loggedInUserId, _permissions.WFHManagement.WfhViewCompany);
+
+            // If WfhViewSelf is true, set EmpId to the current user's ID
+            if (canViewSelf && !canViewTeam)
+            {
+                query.EmpId = loggedInUserId;
+                query.ReportingManagerId = null;
+            }
+
+            // If WfhViewTeam is true, fetch work from home records for all team members under the current user's supervision
+            else if (canViewTeam)
+            {
+                // Get all team member user IDs reporting to current user
+                var teamUserIds = await _user.GetReportingTeamUserIdsAsync(loggedInUserId, CancellationToken.None);
+                // If no team members, fallback to self
+                if (teamUserIds == null || teamUserIds.Count == 0)
+                {
+                    query.EmpId = loggedInUserId;
+                    query.ReportingManagerId = null;
+                }
+                else
+                {
+                    // If EmpId is not set, show all team members
+                    query.EmpId = null;
+                    query.ReportingManagerId = loggedInUserId;
+                }
+            }
+
+            else if (canViewCompany)
+            {
+                // Company-wide access, no need to filter by EmpId or ReportingManagerId
+                query.EmpId = null;
+                query.ReportingManagerId = null;
+                query.CompanyId = loggedInUserCompanyId;
+            }
+            else
+            {
+                // No permissions to view work from home records
+                return new PagedResult<WfhTransactionDto>();
+            }
+
+            var wfhHistory = await _wfhTransactionService.GetWFHTransactionsAsync(query);
+
+            return wfhHistory ?? new PagedResult<WfhTransactionDto>();
         }
 
         public async Task<WfhTransactionDto> GetWfhTransactionByIdAsync(long id)

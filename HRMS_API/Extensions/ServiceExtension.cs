@@ -258,6 +258,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IPermissionRepository, PermissionRepository>();
             services.AddScoped<IInterviewService, InterviewService>();
             services.AddScoped<IInterviewRepository, InterviewRepository>();
+            services.AddScoped<InterviewModeData, InterviewModeService>();
+            services.AddScoped<InterviewModeRepo, InterviewModeRepository>();
             services.AddScoped<IQuarterMasterRepository, QuarterMasterRepository>();
             services.AddScoped<IQuarterMasterService, QuarterMasterService>();
             services.AddScoped<IQuarterlyGoalsReviewsRepository, QuarterlyGoalsReviewsRepository>();
@@ -322,8 +324,10 @@ namespace HRMS_API.Extensions
             services.AddScoped<IPreofferCompanyDocumentService, PreofferCompanyDocumentService>();
             services.AddScoped<IPreofferCompanyDocument, PreofferCompanyDocumentRepository>();
 
-            services.AddScoped<IWFHTransactionRepository, WFHTransactionRepository>();
-            services.AddScoped<IWFHTransactionService, WFHTransactionService>();
+            services.AddScoped<IWfhTransactionRepository, WfhTransactionRepository>();
+            services.AddScoped<IWfhTransactionService, WfhTransactionService>();
+
+            services.AddScoped<IWfhManagerService, WfhManagerService>();
 
             return services;
         }

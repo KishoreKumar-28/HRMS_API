@@ -1,5 +1,7 @@
 ﻿using HRMS_Domain.Context;
+using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.Attendance;
 using HRMS_Infrastructure.Interfaces.Audit;
 using Microsoft.EntityFrameworkCore;
@@ -17,25 +19,69 @@ namespace HRMS_Infrastructure.Repository.Attendance
             _audit = audit;
         }
 
-        public async Task<IReadOnlyList<AttendancePolicy>> ListAsync(Guid companyId, short branchId, bool? isActive, string? q, CancellationToken ct = default)
+        public async Task<PagedResult<AttendancePolicy>> ListPagedAsync(
+            Guid companyId, short branchId, bool? isActive, string? q,
+            int page, int pageSize, CancellationToken ct = default)
         {
-            var qry = _db.AttendancePolicies.AsNoTracking()
-                        .Where(x => x.CompanyId == companyId && x.BranchId == branchId);
+            var query = _db.AttendancePolicies
+                .Where(x => x.CompanyId == companyId && x.BranchId == branchId);
+
+            // --- Automatically deactivate expired policies ---
+            var expiredPolicies = await query
+                    .Where(x => x.IsActive && x.EffectiveTo.HasValue && x.EffectiveTo.Value < DateOnly.FromDateTime(DateTime.UtcNow))
+                    .ToListAsync(ct);
+
+            if (expiredPolicies.Any())
+            {
+                foreach (var p in expiredPolicies)
+                {
+                    AppLogger.Info($"[AUTO-DEACTIVATE] AttendancePolicy ID={p.PolicyId} expired on {p.EffectiveTo:yyyy-MM-dd}. Marking inactive.");
+
+                    p.IsActive = false;
+                    p.EditedAt = DateTime.UtcNow;
+
+                    _db.Entry(p).State = EntityState.Modified;
+                }
+
+                await _db.SaveChangesAsync(ct);
+            }
 
             if (isActive is not null)
-                qry = qry.Where(x => x.IsActive == isActive);
+                query = query.Where(x => x.IsActive == isActive);
 
             if (!string.IsNullOrWhiteSpace(q))
             {
                 var term = q.Trim();
-                qry = qry.Where(x => EF.Functions.ILike(x.PolicyName, $"%{term}%"));
+                query = query.Where(x => EF.Functions.ILike(x.PolicyName, $"%{term}%"));
             }
 
-            return await qry.OrderBy(x => x.PolicyName).ToListAsync(ct);
-        }
+            var totalCount = await query.CountAsync(ct);
+            var items = await query
+                .OrderBy(x => x.PolicyName)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .AsNoTracking()
+                .ToListAsync(ct);
 
-        public Task<AttendancePolicy?> GetAsync(int id, CancellationToken ct = default)
-            => _db.AttendancePolicies.AsNoTracking().FirstOrDefaultAsync(x => x.PolicyId == id, ct);
+            return new PagedResult<AttendancePolicy>(page, pageSize, totalCount, items);
+        }
+        public async Task<AttendancePolicy?> GetAsync(int id, CancellationToken ct = default)
+        {
+            var entity = await _db.AttendancePolicies.FirstOrDefaultAsync(x => x.PolicyId == id, ct);
+
+            if (entity is null)
+                return null;
+
+            if (entity.IsActive && entity.EffectiveTo.HasValue && entity.EffectiveTo.Value < DateOnly.FromDateTime(DateTime.UtcNow))
+            {
+                entity.IsActive = false;
+                _db.AttendancePolicies.Update(entity);
+                await _db.SaveChangesAsync(ct);
+                AppLogger.Info($"[AUTO-DEACTIVATE] AttendancePolicy ID={entity.PolicyId} expired on {entity.EffectiveTo:yyyy-MM-dd}. Marking inactive.");
+            }
+
+            return entity;
+        }
 
         public async Task<bool> ExistsByNameAsync(Guid companyId, short branchId, string name, int? excludeId = null, CancellationToken ct = default)
         {

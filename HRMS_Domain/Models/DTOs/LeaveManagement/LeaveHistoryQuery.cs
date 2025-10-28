@@ -28,12 +28,14 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         /// <summary>
         /// Gets or sets the page number for pagination.
         /// </summary>
+        [Required(ErrorMessage = "Page Number is required.")]
         [Range(1, int.MaxValue, ErrorMessage = "PageNumber must be greater than 0.")]
         public int PageNumber { get; set; } = 1;
 
         /// <summary>
         /// Gets or sets the page size for pagination.
         /// </summary>
+        [Required(ErrorMessage = "Page Size is required.")]
         [Range(1, 100, ErrorMessage = "PageSize must be between 1 and 100.")]
         public int PageSize { get; set; } = 12;
 
@@ -64,5 +66,15 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         /// Gets or sets the branch ID to filter leave history.
         /// </summary>
         public Guid? BranchId { get; set; } = null;
+
+        /// <summary>
+        /// Gets or sets the start date for the range filter.
+        /// </summary>
+        public DateOnly? FromDate { get; set; } = null;
+
+        /// <summary>
+        /// Gets or sets the end date of the range, or null if no end date is specified.
+        /// </summary>
+        public DateOnly? ToDate { get; set; } = null;
     }
 }

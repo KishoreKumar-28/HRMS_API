@@ -108,7 +108,7 @@ namespace HRMS_Application.Services.UserManagement
                 UserId = dto.UserId,
                 MemberName = dto.MemberName,
                 Relationship = dto.Relationship,
-                DateOfBirth = dto.DateOfBirth,
+                DateOfBirth = DateTime.SpecifyKind((DateTime)dto.DateOfBirth, DateTimeKind.Utc),
                 Occupation = dto.Occupation,
                 IncomePerAnnum = dto.IncomePerAnnum,
                 NomineeForPf = dto.NomineeForPf,
@@ -118,7 +118,7 @@ namespace HRMS_Application.Services.UserManagement
                 StatusId = status.StatusId,
                 IsActive = true,
                 CreatedBy = loggedInUserId,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
             };
 
             await _repo.AddAsync(entity, ct);

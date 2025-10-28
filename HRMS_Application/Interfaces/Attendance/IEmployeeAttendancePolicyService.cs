@@ -30,10 +30,23 @@ namespace HRMS_Application.Interfaces.Attendance
             int id,
             EmployeeAttendancePolicyUpdateDto dto,
             int editedBy,
+            Guid companyId,
+            short branchId,
             CancellationToken ct = default);
 
-        Task DeleteAsync(int id, int editedBy, CancellationToken ct = default);
+        Task DeleteAsync(
+            int id,
+            int editedBy,
+            Guid companyId,
+            short branchId,
+            CancellationToken ct = default);
 
-        Task ActivateAsync(int id, bool active, int editedBy, CancellationToken ct = default);
+        Task ActivateAsync(
+            int id,
+            bool active,
+            int editedBy,
+            Guid companyId,
+            short branchId,
+            CancellationToken ct = default);
     }
 }

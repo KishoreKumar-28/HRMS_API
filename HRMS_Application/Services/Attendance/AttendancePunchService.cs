@@ -1,16 +1,16 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Net;
-using System.Threading;
-using System.Threading.Tasks;
-using HRMS_Application.Interfaces.Attendance;
+﻿using HRMS_Application.Interfaces.Attendance;
+using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Attendance;
+using HRMS_Domain.Models.DTOs.LeaveManagement;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Logging;
+using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Attendance;
+using HRMS_Infrastructure.Interfaces.UserManagement;
 using Microsoft.Extensions.Options;
+using System.Net;
 
 namespace HRMS_Application.Services.Attendance
 {
@@ -20,17 +20,23 @@ namespace HRMS_Application.Services.Attendance
         private readonly IAttendanceLocationRepository _locationRepository;
         private readonly AttendanceRulesOptions _rules;
         private readonly ICompOffService _compOffService;
+        private readonly ILeavePolicyService _leavePolicyService;
+        private readonly IUserManagement _userManagementService;
 
         public AttendancePunchService(
             IAttendancePunchRepository repo,
             IOptions<AttendanceRulesOptions> rules,
             IAttendanceLocationRepository locationRepository,
-            ICompOffService compOffService)
+            ICompOffService compOffService, ILeavePolicyService leavePolicyService,
+            IUserManagement userManagement)
         {
             _repo = repo;
             _rules = rules.Value;
             _locationRepository = locationRepository;
             _compOffService = compOffService;
+            _leavePolicyService = leavePolicyService;
+            _userManagementService = userManagement;
+
         }
 
         public Task<PunchResultDto> CheckInAsync(int uid, PunchRequestDto dto, CancellationToken ct)
@@ -67,6 +73,153 @@ namespace HRMS_Application.Services.Attendance
                 p.PunchType!.PunchTypeCode, p.PunchMode!.PunchModeCode
             )).ToList();
         }
+        public async Task<bool> RecalculateAttendanceAsync(int userId, DateOnly fromDate, DateOnly toDate, CancellationToken ct)
+        {
+            Guard.Positive(userId, nameof(userId));
+
+            if (fromDate > toDate)
+                throw new ArgumentException("FromDate cannot be later than ToDate.");
+
+            AppLogger.Info($"[Recalc] Starting attendance recalculation | User={userId} | Range={fromDate}→{toDate}");
+
+
+            for (var d = fromDate; d <= toDate; d = d.AddDays(1))
+            {
+                var punches = await _repo.ListDayPunchesAsync(userId, d, ct);
+                var shift = await _repo.GetAssignedShiftAsync(userId, d, ct);
+                var policyConfig = await _repo.GetPolicyConfigForUserOnDateAsync(userId, d, ct);
+
+                // If no punches exist → Absent
+                if (punches == null || punches.Count == 0)
+                {
+                    var absent = await _repo.GetDailyAsync(userId, d, ct) ?? new DailyAttendance
+                    {
+                        UserId = userId,
+                        AttendanceDate = d,
+                        CreatedBy = userId,
+                        IsActive = true
+                    };
+
+                    var attStatusId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.Absent, ct);
+                    absent.AttendanceStatusId = attStatusId;
+                    absent.TotalHours = 0;
+                    absent.WorkingHours = 0;
+                    absent.BreakHours = 0;
+
+                    await _repo.UpsertDailyAsync(absent, ct);
+                    AppLogger.Info($"[Recalc] Absent | User={userId} | Date={d}");
+                    continue;
+                }
+
+                // --- Identify Check-In & Check-Out ---
+                DateTime? checkIn = punches
+                    .Where(p => p.PunchType!.PunchTypeCode == AttendanceConstants.PTCheckIn)
+                    .OrderBy(p => p.PunchDateTime)
+                    .Select(p => (DateTime?)ToUtc(p.PunchDateTime))
+                    .FirstOrDefault();
+
+                DateTime? checkOut = punches
+                    .Where(p => p.PunchType!.PunchTypeCode == AttendanceConstants.PTCheckOut)
+                    .OrderByDescending(p => p.PunchDateTime)
+                    .Select(p => (DateTime?)ToUtc(p.PunchDateTime))
+                    .FirstOrDefault();
+
+                if (!checkIn.HasValue || !checkOut.HasValue)
+                {
+                    AppLogger.Warn($"[Recalc] Incomplete punches | User={userId} | Date={d}");
+                    continue;
+                }
+
+                // --- Calculate breaks ---
+                var breakPairs = new List<(DateTime start, DateTime end)>();
+                DateTime? openBreak = null;
+                foreach (var p in punches.OrderBy(p => p.PunchDateTime))
+                {
+                    var code = p.PunchType!.PunchTypeCode;
+                    if (code == AttendanceConstants.PTBreakOut && openBreak is null)
+                        openBreak = ToUtc(p.PunchDateTime);
+                    else if (code == AttendanceConstants.PTBreakIn && openBreak is not null)
+                    {
+                        breakPairs.Add((openBreak.Value, ToUtc(p.PunchDateTime)));
+                        openBreak = null;
+                    }
+                }
+
+                var breakMinutes = (decimal)breakPairs.Sum(b => (b.end - b.start).TotalMinutes);
+                var totalMinutes = (decimal)(checkOut.Value - checkIn.Value).TotalMinutes;
+                var workMinutes = totalMinutes - breakMinutes;
+
+                // Convert to HH.mm format
+                var workingHours = ConvertMinutesToHHmm(workMinutes);
+                var totalHours = ConvertMinutesToHHmm(totalMinutes);
+
+                // --- Determine Attendance Status ---
+                string statusCode;
+                if (shift == null)
+                {
+                    statusCode = AttendanceConstants.Absent;
+                }
+                else
+                {
+                    var requiredHours = shift != null && shift.RequiredHours > 0
+                        ? shift.RequiredHours
+                        : (await _repo.GetRequiredHoursFromPolicyOnDateAsync(userId, d, ct)) ?? _rules.DefaultRequiredHours;
+
+                    var graceHrs = (policyConfig?.GracePeriodMinutes ?? _rules.GraceMinutes) / 60m;
+                    var effectiveRequired = requiredHours - graceHrs;
+
+                    statusCode =
+                        workingHours >= effectiveRequired ? AttendanceConstants.Present :
+                        workingHours >= (effectiveRequired / 2) ? AttendanceConstants.HalfDay :
+                        AttendanceConstants.Absent;
+
+                }
+
+                var statusId = await _repo.GetStatusIdByCodeAsync(statusCode, ct);
+
+                // --- Upsert Daily Attendance ---
+                var dailyRec = await _repo.GetDailyAsync(userId, d, ct) ?? new DailyAttendance
+                {
+                    UserId = userId,
+                    AttendanceDate = d,
+                    CreatedBy = userId,
+                    IsActive = true
+                };
+
+                dailyRec.CheckInTime = checkIn;
+                dailyRec.CheckOutTime = checkOut;
+                dailyRec.TotalHours = totalHours;
+                dailyRec.WorkingHours = workingHours;
+                dailyRec.BreakHours = ConvertMinutesToHHmm(breakMinutes);
+                dailyRec.AttendanceStatusId = statusId;
+
+                await _repo.UpsertDailyAsync(dailyRec, ct);
+
+                // --- Auto CompOff (Holiday / WeekOff) ---
+                var isHoliday = await _repo.IsHolidayAsync(userId, d, ct);
+                var isWeeklyOff = await _repo.IsWeeklyOffAsync(userId, d, ct);
+
+                // Fetch employee details using UserId from compOff
+                IEnumerable<UserDto>? employeeList = (IEnumerable<UserDto>?)await _userManagementService.GetUserListAsync(userId: userId);
+                UserDto? employee = employeeList.FirstOrDefault() ?? throw new Exception("Employee not found.");
+
+                IEnumerable<LeavePolicyDto>? leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(companyId: employee.CompanyId, branchId: employee.BranchId, empTypeId: employee.EmpTypeId ?? 0);
+                LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveTypeName == "Compensatory Off") ?? new();
+
+                if ((isHoliday || isWeeklyOff) && workingHours >= (policyConfig?.MinWorkingHours ?? _rules.DefaultRequiredHours) && leavePolicy.LeavePolicyId != 0)
+                {
+                    await _compOffService.CreateAsync(userId, d, workingHours,
+                        (policyConfig?.MinWorkingHours ?? _rules.DefaultRequiredHours), ct);
+
+                    AppLogger.Info($"[Recalc] Auto Comp-Off created | User={userId} | Date={d} | Work={workingHours}");
+                }
+
+                AppLogger.Info($"[Recalc] Updated | User={userId} | Date={d} | WorkHr={workingHours} | Status={statusCode}");
+            }
+
+            AppLogger.Info($"[Recalc] Completed attendance recalculation | User={userId}");
+            return true;
+        }
 
         // ---- helpers ----
         private async Task<PunchResultDto> PunchAndProcessAsync(int uid, string punchTypeCode, PunchRequestDto dto, CancellationToken ct)
@@ -86,11 +239,76 @@ namespace HRMS_Application.Services.Attendance
             var nowUtc = DateTime.UtcNow;
             var today = DateOnly.FromDateTime(nowUtc);
 
+            // --- Flow validation (sequence rules) ---
             await ValidateFlowAsync(uid, punchTypeCode, today, ct);
 
+            // --- Get user policy + shift configuration ---
+            var shift = await _repo.GetShiftForDateAsync(uid, today, ct);
+            var policyConfig = await _repo.GetPolicyConfigForUserOnDateAsync(uid, today, ct);
+            var leaveType = await _repo.GetHalfDayLeaveTypeAsync(uid, today, ct);
+
+            // --- Policy + Shift strictness validation ---
+            if (shift is not null && policyConfig is not null)
+            {
+                var now = DateTime.UtcNow;
+                var currentTimeDec = now.Hour + (now.Minute / 60m);
+
+                // --- Late Check-In ---
+                if (punchTypeCode == AttendanceConstants.PTCheckIn)
+                {
+                    var allowedLatest = shift.StartTime + (policyConfig.MaxLateAllowedMinutes / 60m);
+
+                    if (currentTimeDec > allowedLatest)
+                    {
+                        if (policyConfig.EnforceLateCheckinStrictly)
+                        {
+                            if (!string.Equals(leaveType, AttendanceConstants.FirstHalf, StringComparison.OrdinalIgnoreCase))
+                            {
+                                AppLogger.Warn($"[Strict] Late check-in blocked | User={uid} | Current={currentTimeDec:F2} > Allowed={allowedLatest:F2}");
+                                throw new InvalidOperationException("Late check-in beyond allowed window. Apply first-half leave or permission.");
+                            }
+                            else
+                            {
+                                AppLogger.Info($"User={uid} has FirstHalf leave. Late check-in allowed.");
+                            }
+                        }
+                        else
+                        {
+                            AppLogger.Warn($"[Non-Strict] Late check-in recorded | User={uid} | Current={currentTimeDec:F2} > Allowed={allowedLatest:F2}");
+                        }
+                    }
+                }
+
+                // --- Early Check-Out ---
+                if (punchTypeCode == AttendanceConstants.PTCheckOut)
+                {
+                    var allowedEarliest = shift.EndTime - (policyConfig.EarlyGoingAllowedMinutes / 60m);
+
+                    if (currentTimeDec < allowedEarliest)
+                    {
+                        if (policyConfig.EnforceEarlyCheckoutStrictly)
+                        {
+                            if (!string.Equals(leaveType, AttendanceConstants.SecondHalf, StringComparison.OrdinalIgnoreCase))
+                            {
+                                AppLogger.Warn($"[Strict] Early checkout blocked | User={uid} | Current={currentTimeDec:F2} < Allowed={allowedEarliest:F2}");
+                                throw new InvalidOperationException("Early checkout before allowed window. Apply second-half leave or permission.");
+                            }
+                            else
+                            {
+                                AppLogger.Info($"User={uid} has SecondHalf leave. Early checkout allowed.");
+                            }
+                        }
+                        else
+                        {
+                            AppLogger.Warn($"[Non-Strict] Early checkout recorded | User={uid} | Current={currentTimeDec:F2} < Allowed={allowedEarliest:F2}");
+                        }
+                    }
+                }
+            }
+
+            // --- Resolve location and save punch ---
             var typeId = await _repo.GetPunchTypeIdByCodeAsync(punchTypeCode, ct);
             var modeId = await _repo.GetPunchModeIdByCodeAsync(AttendanceConstants.ModeWeb, ct);
-
             var resolvedLocId = await ResolveAndValidateLocationAsync(dto.LocationId, dto.Latitude, dto.Longitude, ct);
 
             var entity = new AttendancePunch
@@ -111,26 +329,26 @@ namespace HRMS_Application.Services.Attendance
 
             entity = await _repo.InsertPunchAsync(entity, ct);
 
+            // --- Recompute daily totals ---
             var summary = await RecomputeDailyAsync(uid, today, ct);
+
+            // --- CompOff logic after checkout ---
             if (punchTypeCode == AttendanceConstants.PTCheckOut)
             {
                 var daily = await _repo.GetDailyAsync(uid, today, ct);
-
                 var isHoliday = await _repo.IsHolidayAsync(uid, today, ct);
                 var isWeeklyOff = await _repo.IsWeeklyOffAsync(uid, today, ct);
 
                 if ((isHoliday || isWeeklyOff) && daily?.WorkingHours is not null)
                 {
-                    var policyHours = await _repo.GetRequiredHoursFromPolicyAsync(uid, ct);
-                    var shift = await _repo.GetShiftForDateAsync(uid, today, ct);
-
+                    var policyHours = policyConfig?.MinWorkingHours ?? _rules.DefaultRequiredHours;
                     if (shift == null)
                     {
                         AppLogger.Info($"[CompOff] Skipped — No shift assigned for User={uid} on {today}");
                         return new PunchResultDto(
                             new PunchOutDto(entity.PunchId, entity.UserId, ToUtc(entity.PunchDateTime),
                                 punchTypeCode, AttendanceConstants.ModeWeb),
-                            await RecomputeDailyAsync(uid, today, ct));
+                            summary);
                     }
 
                     if (daily.CheckInTime == null || daily.CheckOutTime == null)
@@ -139,61 +357,53 @@ namespace HRMS_Application.Services.Attendance
                         return new PunchResultDto(
                             new PunchOutDto(entity.PunchId, entity.UserId, ToUtc(entity.PunchDateTime),
                                 punchTypeCode, AttendanceConstants.ModeWeb),
-                            await RecomputeDailyAsync(uid, today, ct));
+                            summary);
                     }
 
-                    // Convert actual check-in/out times to decimal for comparison (HH.mm)
                     decimal checkInDec = daily.CheckInTime.Value.Hour + daily.CheckInTime.Value.Minute / 60m;
                     decimal checkOutDec = daily.CheckOutTime.Value.Hour + daily.CheckOutTime.Value.Minute / 60m;
-
-                    // Define grace in hours
+                    decimal shiftStart = shift.StartTime;
+                    decimal shiftEnd = shift.EndTime;
                     decimal graceHours = Math.Round((decimal)_rules.GraceMinutes / 60m, 2);
 
-                    // Shift decimal range
-                    decimal shiftStart = shift.StartTime; // e.g. 9.5 for 9:30
-                    decimal shiftEnd = shift.EndTime;     // e.g. 18.0 for 6 PM
-
                     if (shift.CrossMidnight || shiftEnd <= shiftStart)
-                        shiftEnd += 24; // handle overnight shifts (e.g., 22:00–06:00)
-
-                    // Adjust check-out if crosses midnight
+                        shiftEnd += 24;
                     if (checkOutDec < checkInDec)
                         checkOutDec += 24;
 
-                    // Compare within grace window
-                    bool withinShift =
-                        (checkInDec >= (shiftStart - graceHours)) &&
-                        (checkOutDec <= (shiftEnd + graceHours));
+                    bool withinShift = (checkInDec >= (shiftStart - graceHours)) &&
+                                       (checkOutDec <= (shiftEnd + graceHours));
 
                     if (!withinShift)
                     {
-                        AppLogger.Warn($"[CompOff] Skipped — CheckIn/Out outside shift range | User={uid} | " +
-                                       $"Shift={shiftStart:F2}-{shiftEnd:F2} | Actual={checkInDec:F2}-{checkOutDec:F2} | " +
-                                       $"Grace={_rules.GraceMinutes} mins");
+                        AppLogger.Warn($"[CompOff] Skipped — Out of shift range | User={uid}");
                         return new PunchResultDto(
                             new PunchOutDto(entity.PunchId, entity.UserId, ToUtc(entity.PunchDateTime),
                                 punchTypeCode, AttendanceConstants.ModeWeb),
-                            await RecomputeDailyAsync(uid, today, ct));
+                            summary);
                     }
 
-                    decimal shiftRequiredHours = shift.MinHours > 0 ? shift.MinHours : 0m;
-                    decimal policyRequiredHours = policyHours ?? (_rules.DefaultRequiredHours > 0 ? _rules.DefaultRequiredHours : 4m);
-                    decimal minRequiredHours = Math.Max(policyRequiredHours, shiftRequiredHours);
+                    decimal shiftRequired = shift.MinHours > 0 ? shift.MinHours : 0m;
+                    decimal requiredHours = Math.Max(policyHours, shiftRequired);
 
-                    AppLogger.Info($"[CompOff] Validation | User={uid} | PolicyReq={policyRequiredHours} | ShiftReq={shiftRequiredHours} | FinalReq={minRequiredHours}");
+                    // Fetch employee details using UserId from compOff
+                    IEnumerable<UserDto>? employeeList = (IEnumerable<UserDto>?)await _userManagementService.GetUserListAsync(userId: entity.UserId);
+                    UserDto? employee = employeeList.FirstOrDefault() ?? throw new Exception("Employee not found.");
 
-                    if (daily.WorkingHours.Value >= minRequiredHours)
+                    IEnumerable<LeavePolicyDto>? leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(companyId: employee.CompanyId, branchId: employee.BranchId, empTypeId: employee.EmpTypeId ?? 0);
+                    LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveTypeName == "Compensatory Off") ?? new();
+
+                    if (daily.WorkingHours.Value >= requiredHours && leavePolicy.LeavePolicyId != 0)
                     {
-                        await _compOffService.CreateAsync(uid, today, daily.WorkingHours.Value, minRequiredHours, ct);
+                        await _compOffService.CreateAsync(uid, today, daily.WorkingHours.Value, requiredHours, ct);
                         AppLogger.Info($"[CompOff] Auto-created pending Comp-Off | User={uid} | Date={today} | Worked={daily.WorkingHours} hrs");
                     }
                     else
                     {
-                        AppLogger.Info($"[CompOff] Not eligible (worked {daily.WorkingHours} hrs < {minRequiredHours}) | User={uid} | Date={today}");
+                        AppLogger.Info($"[CompOff] Not eligible or policy not defined for this employee | Worked={daily.WorkingHours} hrs < {requiredHours} hrs");
                     }
                 }
             }
-
 
             AppLogger.Info($"PunchAndProcessAsync completed | User={uid} PunchId={entity.PunchId}");
 
@@ -266,36 +476,53 @@ namespace HRMS_Application.Services.Attendance
 
             var punches = await _repo.ListDayPunchesAsync(uid, date, ct);
 
-            DateTime? checkIn = punches.Where(p => p.PunchType!.PunchTypeCode == AttendanceConstants.PTCheckIn)
-                                       .OrderBy(p => p.PunchDateTime)
-                                       .Select(p => (DateTime?)ToUtc(p.PunchDateTime))
-                                       .FirstOrDefault();
+            // --- Identify first check-in and last check-out ---
+            DateTime? checkIn = punches
+                .Where(p => p.PunchType!.PunchTypeCode == AttendanceConstants.PTCheckIn)
+                .OrderBy(p => p.PunchDateTime)
+                .Select(p => (DateTime?)ToUtc(p.PunchDateTime))
+                .FirstOrDefault();
 
-            DateTime? checkOut = punches.Where(p => p.PunchType!.PunchTypeCode == AttendanceConstants.PTCheckOut)
-                                        .OrderByDescending(p => p.PunchDateTime)
-                                        .Select(p => (DateTime?)ToUtc(p.PunchDateTime))
-                                        .FirstOrDefault();
+            DateTime? checkOut = punches
+                .Where(p => p.PunchType!.PunchTypeCode == AttendanceConstants.PTCheckOut)
+                .OrderByDescending(p => p.PunchDateTime)
+                .Select(p => (DateTime?)ToUtc(p.PunchDateTime))
+                .FirstOrDefault();
 
+            // --- Calculate total break minutes ---
             var breakPairs = new List<(DateTime start, DateTime end)>();
-            DateTime? open = null;
+            DateTime? openBreak = null;
             foreach (var p in punches.OrderBy(p => p.PunchDateTime))
             {
                 var code = p.PunchType!.PunchTypeCode;
-                if (code == AttendanceConstants.PTBreakOut && open is null) open = ToUtc(p.PunchDateTime);
-                else if (code == AttendanceConstants.PTBreakIn && open is not null)
+                if (code == AttendanceConstants.PTBreakOut && openBreak is null)
+                    openBreak = ToUtc(p.PunchDateTime);
+                else if (code == AttendanceConstants.PTBreakIn && openBreak is not null)
                 {
-                    breakPairs.Add((open.Value, ToUtc(p.PunchDateTime)));
-                    open = null;
+                    breakPairs.Add((openBreak.Value, ToUtc(p.PunchDateTime)));
+                    openBreak = null;
                 }
             }
-            var breakHours = Math.Round((decimal)breakPairs.Sum(b => (b.end - b.start).TotalMinutes) / 60m, 2);
+
+            var breakMinutes = (decimal)breakPairs.Sum(b => (b.end - b.start).TotalMinutes);
 
             decimal? totalHours = null;
             decimal? workingHours = null;
-            if (checkIn.HasValue && checkOut.HasValue && checkOut > checkIn)
+
+            if (checkIn.HasValue && checkOut.HasValue)
             {
-                totalHours = Math.Round((decimal)(checkOut.Value - checkIn.Value).TotalHours, 2);
-                workingHours = Math.Round(totalHours.Value - breakHours, 2);
+                // Handle cross-midnight
+                var end = checkOut.Value;
+                if (end < checkIn.Value)
+                    end = end.AddDays(1);
+
+                var totalMinutes = (decimal)(end - checkIn.Value).TotalMinutes;
+                var workMinutes = totalMinutes - breakMinutes;
+
+                totalHours = ConvertMinutesToHHmm(totalMinutes);
+                workingHours = ConvertMinutesToHHmm(workMinutes);
+
+                AppLogger.Info($"[DailyHours] User={uid} | IN={checkIn} | OUT={checkOut} | TotalMin={totalMinutes} | BreakMin={breakMinutes} | Work(HH.mm)={workingHours}");
             }
 
             var statusCode = await DetermineStatusCodeAsync(uid, date, checkIn, checkOut, workingHours, ct);
@@ -313,7 +540,7 @@ namespace HRMS_Application.Services.Attendance
             daily.CheckOutTime = checkOut.HasValue ? ToUtc(checkOut.Value) : null;
             daily.TotalHours = totalHours;
             daily.WorkingHours = workingHours;
-            daily.BreakHours = breakHours;
+            daily.BreakHours = ConvertMinutesToHHmm(breakMinutes);
             daily.AttendanceStatusId = statusId;
             daily.IsActive = true;
 
@@ -399,23 +626,25 @@ namespace HRMS_Application.Services.Attendance
 
             var shift = await _repo.GetAssignedShiftAsync(uid, date, ct);
 
+            // Pull policy that’s valid on this date
+            var policyMin = await _repo.GetRequiredHoursFromPolicyOnDateAsync(uid, date, ct);
             var required = (shift is not null && shift.RequiredHours > 0m)
                 ? shift.RequiredHours
-                : _rules.DefaultRequiredHours;
+                : (policyMin ?? _rules.DefaultRequiredHours);
 
             if (workingHours >= required)
                 return AttendanceConstants.Present;
 
-            var grace = TimeSpan.FromMinutes(_rules.GraceMinutes);
-            DateTime mid;
+            // Half-day logic (still grace aware)
+            var policyCfg = await _repo.GetPolicyConfigForUserOnDateAsync(uid, date, ct);
+            var grace = TimeSpan.FromMinutes(policyCfg?.GracePeriodMinutes ?? _rules.GraceMinutes);
 
+            DateTime mid;
             if (shift is not null)
             {
                 var start = ToUtc(Combine(date, shift.StartTime));
                 var end = ToUtc(Combine(date, shift.EndTime));
-
-                if (shift.CrossMidnight || end <= start)
-                    end = end.AddDays(1);
+                if (shift.CrossMidnight || end <= start) end = end.AddDays(1);
 
                 var dur = end - start;
                 mid = start + TimeSpan.FromTicks(dur.Ticks / 2);
@@ -428,11 +657,8 @@ namespace HRMS_Application.Services.Attendance
 
             if (workingHours >= Math.Max(1m, _rules.MinHalfDayHours))
             {
-                if (checkOut.Value <= mid + grace)
-                    return AttendanceConstants.FirstHalf;
-
-                if (checkIn.Value >= mid - grace)
-                    return AttendanceConstants.SecondHalf;
+                if (checkOut.Value <= mid + grace) return AttendanceConstants.FirstHalf;
+                if (checkIn.Value >= mid - grace) return AttendanceConstants.SecondHalf;
             }
 
             return AttendanceConstants.Absent;
@@ -446,5 +672,21 @@ namespace HRMS_Application.Services.Attendance
             if (dt.Kind == DateTimeKind.Unspecified) return DateTime.SpecifyKind(dt, DateTimeKind.Utc);
             return dt.ToUniversalTime();
         }
+        /// <summary>
+        /// Converts total minutes to HH.mm clock-style decimal (e.g., 7h30m → 7.30).
+        /// </summary>
+        private static decimal ConvertMinutesToHHmm(decimal totalMinutes)
+        {
+            if (totalMinutes <= 0)
+                return 0m;
+
+            int hours = (int)(totalMinutes / 60);
+            int minutes = (int)(totalMinutes % 60);
+
+            // Convert minutes into 2-digit clock-style fraction (e.g. 30 -> .30)
+            decimal formatted = hours + (minutes / 100m);
+            return Math.Round(formatted, 2, MidpointRounding.AwayFromZero);
+        }
+
     }
 }

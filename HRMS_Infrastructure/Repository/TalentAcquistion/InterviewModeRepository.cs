@@ -19,20 +19,20 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
             _context = context;
         }
 
-        public async Task<IEnumerable<Interviewmode>> GetInterviewModesAsync(
+        public async Task<IEnumerable<InterviewMode>> GetInterviewModesAsync(
             int? id,
             string? name,
             bool? isActive,
             string? sortOrder = "asc",
             CancellationToken ct = default)
         {
-            var query = _context.Interviewmodes.AsQueryable();
+            var query = _context.InterviewModes.AsQueryable();
 
             if (id.HasValue)
-                query = query.Where(i => i.Interviewmodeid == id.Value);
+                query = query.Where(i => i.InterviewModeId == id.Value);
 
             if (!string.IsNullOrWhiteSpace(name))
-                query = query.Where(i => i.Interviewmodename.Contains(name));
+                query = query.Where(i => i.InterviewModeName.Contains(name));
 
             if (isActive.HasValue)
                 query = query.Where(i => i.Isactive == isActive.Value);
@@ -40,27 +40,27 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                 query = query.Where(i => i.Isactive == true); // Default active only
 
             query = sortOrder?.ToLower() == "desc"
-                ? query.OrderByDescending(i => i.Interviewmodename)
-                : query.OrderBy(i => i.Interviewmodename);
+                ? query.OrderByDescending(i => i.InterviewModeName)
+                : query.OrderBy(i => i.InterviewModeName);
 
             return await query.ToListAsync(ct);
         }
 
-        public async Task<Interviewmode?> GetInterviewModeByIdAsync(int id, CancellationToken ct)
+        public async Task<InterviewMode?> GetInterviewModeByIdAsync(int id, CancellationToken ct)
         {
-            return await _context.Interviewmodes.FindAsync(new object[] { id }, ct);
+            return await _context.InterviewModes.FindAsync(new object[] { id }, ct);
         }
 
-        public async Task<Interviewmode> AddInterviewModeAsync(Interviewmode entity, CancellationToken ct)
+        public async Task<InterviewMode> AddInterviewModeAsync(InterviewMode entity, CancellationToken ct)
         {
-            await _context.Interviewmodes.AddAsync(entity, ct);
+            await _context.InterviewModes.AddAsync(entity, ct);
             await _context.SaveChangesAsync(ct);
             return entity;
         }
 
-        public async Task UpdateInterviewModeAsync(Interviewmode entity, CancellationToken ct)
+        public async Task UpdateInterviewModeAsync(InterviewMode entity, CancellationToken ct)
         {
-            _context.Interviewmodes.Update(entity);
+            _context.InterviewModes.Update(entity);
             await _context.SaveChangesAsync(ct);
         }
 

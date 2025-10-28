@@ -138,8 +138,14 @@ namespace HRMS_API.Controllers.UserManagement
                 return BadRequest("Invalid user ID in driving data.");
             if (await _permissionValidator.IsSuperAdmin(userId, ct))
             {
-        
-                if (dto.UserId != userId)
+
+                var targetData = await _drivingDataService.GetDrivingDataListAsync(userId, null, dto.Dlid, true, null);
+                var targetDto = targetData?.Items?.FirstOrDefault();
+
+                if (targetDto == null)
+                    return NotFound($"driving data {dto.Dlid} not found.");
+
+                if (dto.UserId != userId || targetDto.UserId != userId)
                     throw new InvalidOperationException("Super admin no need to update user driving data.");
                 return await UpdateDrivingData(dto, userId, ct);
             }
@@ -165,10 +171,13 @@ namespace HRMS_API.Controllers.UserManagement
             }
             else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
             {
-                var targetUser = await _userManagementService.GetUserByIdAsync((int)dto.UserId, ct);
-                if (targetUser == null)
-                    return NotFound($"User {dto.UserId} not found.");
-                if (targetUser.UserId != userId)
+                var targetData = await _drivingDataService.GetDrivingDataListAsync(userId, null, dto.Dlid, true, null);
+                var targetDto = targetData?.Items?.FirstOrDefault();
+
+                if (targetDto == null)
+                    return NotFound($"driving data {dto.Dlid} not found.");
+
+                if (dto.UserId != userId || targetDto.UserId != userId)
                     throw new InvalidOperationException("You can only update of your own driving.");
 
                 return await UpdateDrivingData(dto, userId, ct);

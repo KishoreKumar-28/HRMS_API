@@ -104,9 +104,9 @@
 //                EffectiveFrom = DateOnly.FromDateTime(DateTime.Today)
 //            };
 
-//            var created = await _policyService.CreateAsync(createDto, userId, companyId, branchId, "integration create test", default);
-//            created.Should().NotBeNull();
-//            await LogResult("CREATE", true, created);
+            var created = await _policyService.CreateAsync(createDto, userId, companyId, branchId, default);
+            created.Should().NotBeNull();
+            await LogResult("CREATE", true, created);
 
 //            using (var verifyCtx = CreateNewContext())
 //            {
@@ -127,10 +127,10 @@
 //                IsActive = true
 //            };
 
-//            var updated = await _policyService.UpdateAsync(created.PolicyId, updateDto, userId, "integration update test", default);
-//            updated.Should().NotBeNull();
-//            updated.PolicyName.Should().Be(updateDto.PolicyName);
-//            await LogResult("UPDATE", true, updated);
+            var updated = await _policyService.UpdateAsync(created.PolicyId, updateDto, userId, default);
+            updated.Should().NotBeNull();
+            updated.PolicyName.Should().Be(updateDto.PolicyName);
+            await LogResult("UPDATE", true, updated);
 
 //            using (var verifyCtx = CreateNewContext())
 //            {
@@ -148,13 +148,13 @@
 //            fetched.PolicyName.Should().Be(updateDto.PolicyName);
 //            await LogResult("GET", true, fetched);
 
-//            // ---------- STEP 4: LIST ----------
-//            var allPolicies = await _policyService.ListAsync(companyId, branchId, true, null, default);
-//            allPolicies.Should().Contain(x => x.PolicyId == created.PolicyId);
-//            await LogResult("LIST", true, new { Count = allPolicies.Count, ContainsCreated = true });
+            // ---------- STEP 4: LIST ----------
+            var allPolicies = await _policyService.ListPagedAsync(companyId, branchId, true, null, 1, 100, default);
+            allPolicies.Items.Should().Contain(x => x.PolicyId == created.PolicyId);
+            await LogResult("LIST", true, new { Count = allPolicies.TotalCount, ContainsCreated = true });
 
-//            // ---------- STEP 5: DELETE ----------
-//            await _policyService.DeleteAsync(created.PolicyId, userId, "integration delete test", default);
+            // ---------- STEP 5: DELETE ----------
+            await _policyService.DeleteAsync(created.PolicyId, default);
 
 //            using (var verifyCtx = CreateNewContext())
 //            {
@@ -166,8 +166,8 @@
 //                await LogResult("DELETE", true, new { deleted.PolicyId, deleted.IsActive });
 //            }
 
-//            // ---------- STEP 6: ACTIVATE ----------
-//            await _policyService.ActivateAsync(created.PolicyId, true, userId, "integration activate test", default);
+            // ---------- STEP 6: ACTIVATE ----------
+            await _policyService.ActivateAsync(created.PolicyId, true, userId, default);
 
 //            using (var verifyCtx = CreateNewContext())
 //            {
@@ -179,8 +179,8 @@
 //                await LogResult("ACTIVATE", true, new { reactivated.PolicyId, reactivated.IsActive });
 //            }
 
-//            // ---------- CLEANUP ----------
-//            await _policyService.ActivateAsync(created.PolicyId, false, userId, "integration cleanup deactivate", default);
+            // ---------- CLEANUP ----------
+            await _policyService.ActivateAsync(created.PolicyId, false, userId, default);
 
 //            using (var verifyCtx = CreateNewContext())
 //            {
