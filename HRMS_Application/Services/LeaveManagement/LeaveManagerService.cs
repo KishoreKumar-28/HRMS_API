@@ -9,6 +9,7 @@ using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Models.DTOs.Response;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Request;
+using HRMS_Domain.Models.Response;
 using HRMS_Domain.Models.Result;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
@@ -1040,34 +1041,54 @@ namespace HRMS_Application.Services.LeaveManagement
             return false;
         }
 
-        public async Task<bool> BulkLeaveAction(List<long> LeaveTransactionIds, int status, int approvedBy)
+        public async Task<BulkLeaveActionResponse> BulkLeaveAction(List<long> LeaveTransactionIds, int status, int approvedBy)
         {
             if (status != LeaveStatusConstants.Approved && status != LeaveStatusConstants.Rejected)
             {
-                throw new ArgumentException("Invalid status for bulk leave action.");
+                throw new ArgumentException("Invalid status for bulk leave action. Approve or Reject bulk action is only allowed.");
             }
 
-            try
+            var response = new BulkLeaveActionResponse();
+
+            foreach (var leaveTransactionId in LeaveTransactionIds)
             {
-                foreach (var leaveTransactionId in LeaveTransactionIds)
+                try
                 {
+                    bool result;
                     if (status == LeaveStatusConstants.Approved)
                     {
-
-                       await ApproveLeave(leaveTransactionId, approvedBy);
+                        result = await ApproveLeave(leaveTransactionId, approvedBy);
                     }
                     else if (status == LeaveStatusConstants.Rejected)
                     {
-                       await RejectLeave(leaveTransactionId, approvedBy);
+                        result = await RejectLeave(leaveTransactionId, approvedBy);
+                    }
+                    else
+                    {
+                        result = false;
+                    }
+
+                    if (result)
+                    {
+                        response.ProcessedIds.Add(leaveTransactionId);
+                    }
+                    else
+                    {
+                        response.FailedIds.Add(leaveTransactionId);
                     }
                 }
-                return true;
+                catch (Exception ex)
+                {
+                    AppLogger.Error($"Error processing leave transaction {leaveTransactionId}: {ex.Message}", ex);
+                    response.FailedIds.Add(leaveTransactionId);
+                }
             }
-            catch (Exception ex)
-            {
-                AppLogger.Error($"Error in BulkLeaveAction: {ex.Message}", ex);
-                return false;
-            }
+
+            response.Success = response.ProcessedIds.Count >= 1;
+            response.Message = $"All {response.ProcessedIds.Count} leave transactions processed successfully." +
+                              $"{response.ProcessedIds.Count} processed, {response.FailedIds.Count} failed out of {LeaveTransactionIds.Count}.";
+
+            return response;
         }
     }
 }

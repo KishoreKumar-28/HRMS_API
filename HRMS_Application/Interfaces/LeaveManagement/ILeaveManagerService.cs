@@ -1,6 +1,7 @@
 ﻿using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Models.DTOs.Response;
 using HRMS_Domain.Models.Request;
+using HRMS_Domain.Models.Response;
 using HRMS_Domain.Models.Result;
 using HRMS_Domain.Utilities.Pagination;
 
@@ -131,7 +132,7 @@ namespace HRMS_Application.Interfaces.LeaveManagement
         /// <param name="LeaveTransactionIds">The IDs of the leave transactions.</param>
         /// <param name="status">The status to apply to the leave transactions (e.g., approved, rejected).</param>
         /// <param name="actionedBy">The ID of the user who actioned the leaves.</param>
-        /// <returns>True if the action was successful; otherwise, false.</returns>
-        Task<bool> BulkLeaveAction(List<long> LeaveTransactionIds, int status, int actionedBy);
+        /// <returns>A <see cref="BulkLeaveActionResponse"/> containing the result of the bulk action, including processed and failed IDs.</returns>
+        Task<BulkLeaveActionResponse> BulkLeaveAction(List<long> LeaveTransactionIds, int status, int actionedBy);
     }
 }
