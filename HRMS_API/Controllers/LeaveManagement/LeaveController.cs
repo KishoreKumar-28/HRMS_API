@@ -375,7 +375,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         }
 
         /// <summary>
-        /// Performs bulk actions on leave requests (e.g., approve or reject multiple leaves).
+        /// Performs bulk actions on leave requests approve or reject (only) multiple leaves.
         /// </summary>
         /// <remarks>
         /// Requires permission: <c>LeaveManagement.LeaveActionApprover</c>
@@ -399,20 +399,6 @@ namespace HRMS_API.Controllers.LeaveManagement
             var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveActionApprover, ct);
 
             if (!canPerformAction)
-            {
-                return Forbid();
-            }
-
-            var leaveTransactionDto = await _leaveTransactionService.GetLeaveTransactionByIdAsync(id);
-
-            if (leaveTransactionDto == null)
-            {
-                return NotFound(new { message = "leave transaction not found." });
-            }
-
-            var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(userId, ct);
-
-            if (!reportingTeamUserIds.Contains(leaveTransactionDto.EmpId))
             {
                 return Forbid();
             }

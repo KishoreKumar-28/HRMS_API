@@ -431,7 +431,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 return false;
 
             // Check Permission
-            var canApprove = await _user.HasPermissionAsync(approvedBy, _permissions.LeaveManagement.LeaveActionApprover);
+            var canApprove = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveActionApprover);
             if (!canApprove)
             {
                 return false;
@@ -463,9 +463,9 @@ namespace HRMS_Application.Services.LeaveManagement
 
                     // 3. Update the leave transaction record to mark it as approved.
                     leaveTransaction.LeaveStatus = LeaveStatusConstants.Approved;
-                    leaveTransaction.StatusChangedBy = approvedBy;
+                    leaveTransaction.StatusChangedBy = loggedInUserId;
                     leaveTransaction.UpdatedAt = DateTime.UtcNow;
-                    leaveTransaction.EditedBy = approvedBy;
+                    leaveTransaction.EditedBy = loggedInUserId;
                     await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
                     // Notify employee's manager

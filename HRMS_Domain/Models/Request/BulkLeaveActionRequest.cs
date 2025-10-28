@@ -20,12 +20,5 @@ namespace HRMS_Domain.Models.Request
         [Required]
         [Range(1, 5, ErrorMessage = "Status must be a positive integer.")]
         public int Status { get; set; }
-
-        /// <summary>
-        /// Gets or sets the ID of the user performing the action.
-        /// </summary>
-        [Required]
-        [Range(1, int.MaxValue, ErrorMessage = "ActionBy must be a positive integer.")]
-        public int ActionBy { get; set; }
     }
 }
