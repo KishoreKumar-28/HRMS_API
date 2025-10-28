@@ -23,9 +23,11 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
     CancellationToken ct = default)
         {
             var query = _dbContext.CandidateScreenings
+                .Include(c => c.Status)                     
                 .Include(c => c.Interviews)
-                    .ThenInclude(i => i.Status) // Include Interview status
-                .Include(c => c.Status) // Include CandidateScreening status
+                    .ThenInclude(i => i.Status)             
+                .Include(c => c.Interviews)
+                    .ThenInclude(i => i.InterviewMode)     
                 .AsQueryable();
 
             // Filter by company & branch
@@ -40,16 +42,15 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
             if (!string.IsNullOrWhiteSpace(searchText))
             {
                 searchText = searchText.ToLower();
-                query = query.Where(c => c.CandidateName.ToLower().Contains(searchText) ||
-                                         c.EmailId.ToLower().Contains(searchText) ||
-                                         c.JobTitle.ToLower().Contains(searchText));
+                query = query.Where(c =>
+                    c.CandidateName.ToLower().Contains(searchText) ||
+                    c.EmailId.ToLower().Contains(searchText) ||
+                    c.JobTitle.ToLower().Contains(searchText));
             }
 
-            // Filter by interview status if provided
+            // Optional filter by Interview Status
             if (interviewStatusId.HasValue)
-            {
                 query = query.Where(c => c.Interviews.Any(i => i.StatusId == interviewStatusId.Value));
-            }
 
             var totalCount = await query.CountAsync(ct);
 
@@ -97,13 +98,19 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
      int? candidateId = null,
      int? interviewId = null,
      bool? isActive = true,
+     int? statusId = null, // ✅ Added
      string? searchText = null,
      CancellationToken ct = default)
         {
             var query = _dbContext.Interviews
                 .Include(i => i.Status)
+                .Include(i => i.InterviewMode)
                 .Include(i => i.CandidateScreening)
                     .ThenInclude(cs => cs.Status)
+                .Include(i => i.CandidateScreening)
+                    .ThenInclude(cs => cs.CreatedByNavigation)
+                .Include(i => i.CandidateScreening)
+                    .ThenInclude(cs => cs.EditedByNavigation)
                 .Where(i => i.PrimaryInterviewer == loggedInUserId
                          || i.SecondaryInterviewer == loggedInUserId);
 
@@ -115,6 +122,9 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
 
             if (interviewId.HasValue)
                 query = query.Where(i => i.InterviewId == interviewId.Value);
+
+            if (statusId.HasValue) // ✅ Filter by Interview.StatusId
+                query = query.Where(i => i.StatusId == statusId.Value);
 
             if (!string.IsNullOrEmpty(searchText))
             {
@@ -129,6 +139,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
                 .OrderByDescending(i => i.ScheduledDate)
                 .ToListAsync(ct);
         }
+
 
 
         public async Task<bool> UpdateFeedbackAndStatusAsync(
