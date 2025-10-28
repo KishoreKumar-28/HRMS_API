@@ -99,15 +99,15 @@ namespace HRMS_Application.Services.Attendance
 
             if (dto.Approve)
             {
-                await _repo.ApproveAsync(dto.CompOffId, dto.Remarks ?? "[APPROVE] Comp-Off credit approved", reviewerId, ct);
-                // TODO: Send notification to user on approval
-
                 // Credit Comp-Off balance to user account
                 var leaveEntitlement = await _leaveManagerService.ValidateAndCreditCompOff(compOff, ct);
 
                 if (leaveEntitlement.LeaveEntitlementId != 0)
                 {
                     AppLogger.Info($"[CompOff] Compensatory Leave Entitled | CompOffId = {dto.CompOffId} | Approved = {dto.Approve} | Reviewer = {reviewerId}");
+                   
+                    await _repo.ApproveAsync(dto.CompOffId, dto.Remarks ?? "[APPROVE] Comp-Off credit approved", reviewerId, ct);
+                    // TODO: Send notification to user on approval
                 }
             }
             else

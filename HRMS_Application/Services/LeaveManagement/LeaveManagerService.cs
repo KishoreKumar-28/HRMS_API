@@ -1056,7 +1056,7 @@ namespace HRMS_Application.Services.LeaveManagement
             IEnumerable<LeavePolicyDto>? leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(companyId: employee.CompanyId, branchId: employee.BranchId, empTypeId: employee.EmpTypeId ?? 0);
             LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveTypeName == "Compensatory Off");
             if (leavePolicy == null)
-                return new LeaveEntitlementDto();
+                throw new ArgumentException("Compensatory Off leave policy not defined for the employee.");
 
             // Fetch the full comp off entity
             var compOffEntity = await _compOffRepository.GetByIdWithUserAsync(compOff.CompOffId, ct) ?? throw new InvalidOperationException("Comp-Off record not found.");
