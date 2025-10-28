@@ -7,6 +7,7 @@ using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
 
 namespace HRMS_Application.Services.UserManagement
 {
@@ -101,6 +102,10 @@ namespace HRMS_Application.Services.UserManagement
 
             if (dto.CreatedBy == null || dto.CreatedBy <= 0)
                 throw new ArgumentException("CreatedBy is required.");
+            if(dto.Dob==null)
+                throw new ValidationException("Date of Birth is required.");
+            if (dto.Dob.HasValue && !IsValidAge((DateTime)dto.Dob))
+                throw new ValidationException("Employee must be at least 18 years old.");
 
             var entity = new PersonalDatum
             {
@@ -139,7 +144,17 @@ namespace HRMS_Application.Services.UserManagement
 
             return true;
         }
+        public static bool IsValidAge(DateTime dob)
+        {
+            var today = DateTime.Today;
+            var age = today.Year - dob.Year;
 
+            // Adjust if birthday hasn't occurred yet this year
+            if (dob.Date > today.AddYears(-age))
+                age--;
+
+            return age >= 18;
+        }
         public async Task<bool> UpdatePersonalDataAsync(PersonalDatumInDto dto, CancellationToken ct)
         {
             ValidatePersonalInputDto(dto);
@@ -150,6 +165,10 @@ namespace HRMS_Application.Services.UserManagement
             dto.EditedBy = _currentUser.UserIdInt();
             if (dto.EditedBy is null or <= 0)
                 throw new ArgumentException("EditedBy is required.", nameof(dto.EditedBy));
+            if (dto.Dob == null)
+                throw new ValidationException("Date of Birth is required.");
+            if (dto.Dob.HasValue && !IsValidAge((DateTime)dto.Dob))
+                throw new ValidationException("Employee must be at least 18 years old.");
 
             var entity = await _personalDataRepo.GetByIdAsync(dto.PersonalId, ct);
             if (entity == null)
