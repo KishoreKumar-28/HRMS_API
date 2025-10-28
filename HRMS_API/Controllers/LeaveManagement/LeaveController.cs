@@ -403,7 +403,21 @@ namespace HRMS_API.Controllers.LeaveManagement
                 return Forbid();
             }
 
-            if (request == null || request.LeaveTransactionIds == null || !request.LeaveTransactionIds.Any())
+            var leaveTransactionDto = await _leaveTransactionService.GetLeaveTransactionByIdAsync(id);
+
+            if (leaveTransactionDto == null)
+            {
+                return NotFound(new { message = "leave transaction not found." });
+            }
+
+            var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(userId, ct);
+
+            if (!reportingTeamUserIds.Contains(leaveTransactionDto.EmpId))
+            {
+                return Forbid();
+            }
+
+            if (request == null || request.LeaveTransactionIds == null || request.LeaveTransactionIds.Count == 0)
             {
                 return BadRequest(new { message = "BulkLeaveActionRequest cannot be null and must contain at least one leave transaction ID." });
             }
@@ -453,7 +467,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <response code="500">If there was an internal server error</response>
         [HttpGet("leavedaypart")]
         [ProducesResponseType(typeof(object[]), StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)}
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public IActionResult GetLeaveDayParts()
         {

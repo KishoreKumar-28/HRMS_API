@@ -8,6 +8,7 @@ using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Models.DTOs.Response;
 using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Models.Response;
 using HRMS_Domain.Models.Result;
@@ -422,10 +423,27 @@ namespace HRMS_Application.Services.LeaveManagement
 
         public async Task<bool> ApproveLeave(long LeaveTransactionId, int approvedBy)
         {
+            var loggedInUserId = _user.UserIdInt();
+
             // 1. Validate the leave application exists and is pending approval.
             LeaveTransactionDto? leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(LeaveTransactionId);
             if (leaveTransaction == null)
                 return false;
+
+            // Check Permission
+            var canApprove = await _user.HasPermissionAsync(approvedBy, _permissions.LeaveManagement.LeaveActionApprover);
+            if (!canApprove)
+            {
+                return false;
+            }
+
+            // Check is Reporting Manager
+            var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(loggedInUserId, new());
+
+            if (!reportingTeamUserIds.Contains(leaveTransaction.EmpId))
+            {
+                return false;
+            }
 
             if (leaveTransaction.LeaveStatus == LeaveStatusConstants.Pending)
             {
