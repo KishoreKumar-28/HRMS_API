@@ -43,7 +43,7 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         /// </summary>
         [Display(Name = "Yearly Leave Limit")]
         [Required(ErrorMessage = "{0} field is required.")]
-        [Range(1.0, 365, ErrorMessage = "{0} must be between {1} and {2} days.")]
+        [Range(0.0, 365, ErrorMessage = "{0} must be between {1} and {2} days.")]
         public decimal YearlyLeaveLimit { get; set; }
 
         /// <summary>
