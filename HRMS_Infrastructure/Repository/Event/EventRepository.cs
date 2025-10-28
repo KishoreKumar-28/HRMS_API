@@ -40,14 +40,20 @@ namespace HRMS_Infrastructure.Repository.Event
         }
 
         public async Task<IEnumerable<HRMS_Domain.Models.Entity.Event>> GetAllEvents(
-     Guid? companyIdToFetch, bool? isActive, string? title, CancellationToken cancellationToken = default)
+       Guid? companyIdToFetch, bool? isActive, string? title, short? branchIdToFetch, int? createdByUserId, CancellationToken cancellationToken = default)
         {
             var query = _context.Events.AsQueryable();
 
-            // If companyIdToFetch is not null, filter by CompanyId (== comparison)
+            // If companyIdToFetch is provided, filter by CompanyId
             if (companyIdToFetch.HasValue)
             {
                 query = query.Where(e => e.CompanyId.Contains(companyIdToFetch.Value));
+            }
+
+            // If branchIdToFetch is provided, filter by BranchId
+            if (branchIdToFetch.HasValue)
+            {
+                query = query.Where(e => e.BranchId.Contains(branchIdToFetch.Value));
             }
 
             // Apply isActive filter if provided
@@ -59,7 +65,13 @@ namespace HRMS_Infrastructure.Repository.Event
             // Apply title filter if provided
             if (!string.IsNullOrWhiteSpace(title))
             {
-                query = query.Where(e => e.Title != null && e.Title.Contains(title));
+                query = query.Where(e => e.Title.Contains(title)); // Title is typically a string, 'Contains' is fine here
+            }
+
+            // If the user is HR, filter events by createdByUserId to ensure HR sees only their created events
+            if (createdByUserId.HasValue)
+            {
+                query = query.Where(e => e.CreatedBy == createdByUserId.Value);
             }
 
             return await query.ToListAsync(cancellationToken);

@@ -206,22 +206,38 @@ namespace HRMS_Application.Services.Events
                 BranchIds = entity.BranchId
             };
         }
-
         public async Task<IEnumerable<EventDto>> GetAllEvents(bool? isActive, int userId, string? title, CancellationToken cancellationToken = default)
         {
-            // Get the company ID for the current user
             var currentCompanyId = _currentUser.CompanyId();
+            var currentUserBranchId = _currentUser.BranchId(); // Assuming you have a method to get the user's branch ID
 
-            // Check if the user is a Super Admin
             bool isSuperAdmin = await _permissionValidator.IsSuperAdmin(userId, cancellationToken);
+            bool isHR = await _currentUser.HasPermissionAsync(userId, _permissions.UserManagement.ManageHr, cancellationToken); // HR permission check
 
-            // If Super Admin, pass Guid.Empty to fetch all events; otherwise, pass the currentCompanyId
-            Guid? companyIdToFetch = isSuperAdmin ? (Guid?)null : currentCompanyId;
+            // Determine the company and branch filters
+            Guid? companyIdToFetch = null;
+            short? branchIdToFetch = null;
+            int? createdByUserId = null;
 
-            // Fetch events from the repository based on the companyIdToFetch
-            var events = await _repo.GetAllEvents(companyIdToFetch, isActive, title, cancellationToken);
+            if (isSuperAdmin)
+            {
+                companyIdToFetch = null; // Super Admin can see all companies
+            }
+            else if (isHR)
+            {
+                companyIdToFetch = currentCompanyId;  // HR can see their company
+                branchIdToFetch = (short?)currentUserBranchId; // HR can see their branch
+                createdByUserId = userId;  // HR can see events they created
+            }
+            else
+            {
+                companyIdToFetch = currentCompanyId;  // Normal user can see their company
+                branchIdToFetch = (short?)currentUserBranchId;  // Normal user can see their branch
+            }
 
-            // Map the fetched events to EventDto
+            // Fetch the events based on the user role filters
+            var events = await _repo.GetAllEvents(companyIdToFetch, isActive, title, branchIdToFetch, createdByUserId, cancellationToken);
+
             return events
                 .OrderByDescending(entity => entity.CreatedAt)
                 .Select(entity => new EventDto
@@ -230,8 +246,8 @@ namespace HRMS_Application.Services.Events
                     Title = entity.Title,
                     Description = entity.Description,
                     MediaUrl = entity.MediaUrl,
-                    IsActive = entity.IsActive ?? true,  // Default to true if null
-                    CreatedAt = entity.CreatedAt ?? DateTime.MinValue,  // Handle nullable DateTime
+                    IsActive = entity.IsActive ?? true,
+                    CreatedAt = entity.CreatedAt ?? DateTime.MinValue,
                     CompanyIds = entity.CompanyId,
                     BranchIds = entity.BranchId
                 }).ToList();
