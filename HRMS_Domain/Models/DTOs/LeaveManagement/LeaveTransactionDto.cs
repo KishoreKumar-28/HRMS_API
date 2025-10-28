@@ -25,6 +25,11 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         public string? EmployeeName { get; set; } = null;
 
         /// <summary>
+        /// Gets or sets the employee code associated with the current entity.
+        /// </summary>
+        public string? EmpCode { get; set; } = null;
+
+        /// <summary>
         /// Gets or sets the leave type ID.
         /// </summary>
         [Required(ErrorMessage = "Leave Type Id is required.")]

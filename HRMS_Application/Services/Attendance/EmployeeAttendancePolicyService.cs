@@ -1,5 +1,4 @@
 ﻿using HRMS_Application.Interfaces.Attendance;
-using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Logging;
@@ -13,17 +12,16 @@ namespace HRMS_Application.Services.Attendance
     {
         private readonly IEmployeeAttendancePolicyRepository _repo;
         private readonly IAuditRepository _audit;
-        private readonly HRMSDbContext _db;
 
         public EmployeeAttendancePolicyService(
             IEmployeeAttendancePolicyRepository repo,
-            IAuditRepository audit,
-            HRMSDbContext db)
+            IAuditRepository audit)
         {
             _repo = repo;
             _audit = audit;
-            _db = db;
         }
+
+        #region LIST
 
         public async Task<PagedResult<EmployeeAttendancePolicyDto>> ListAsync(
             int? userId,
@@ -37,7 +35,10 @@ namespace HRMS_Application.Services.Attendance
         {
             Guard.Positive(pageNumber, nameof(pageNumber));
             Guard.Positive(pageSize, nameof(pageSize));
-            var result = await _repo.ListAsync(userId, companyId, branchId, isActive, search, pageNumber, pageSize, ct);
+
+            var result = await _repo.ListAsync(
+                userId, companyId, branchId, isActive, search, pageNumber, pageSize, ct);
+
             var dtoList = result.Items.Select(Map).ToList();
 
             return new PagedResult<EmployeeAttendancePolicyDto>(
@@ -46,6 +47,10 @@ namespace HRMS_Application.Services.Attendance
                 result.TotalCount,
                 dtoList);
         }
+
+        #endregion
+
+        #region CREATE
 
         public async Task<IReadOnlyList<EmployeeAttendancePolicyDto>> CreateAsync(
             EmployeeAttendancePolicyCreateDto dto,
@@ -61,28 +66,58 @@ namespace HRMS_Application.Services.Attendance
             return entities.Select(Map).ToList();
         }
 
+        #endregion
+
+        #region UPDATE
+
         public async Task<EmployeeAttendancePolicyDto> UpdateAsync(
-            int id, EmployeeAttendancePolicyUpdateDto dto, int editedBy, CancellationToken ct = default)
+            int id,
+            EmployeeAttendancePolicyUpdateDto dto,
+            int editedBy,
+            Guid companyId,
+            short branchId,
+            CancellationToken ct = default)
         {
             Guard.Positive(id, nameof(id));
 
-            var updated = await _repo.UpdateAsync(id, dto, editedBy, ct);
+            var updated = await _repo.UpdateAsync(id, dto, editedBy, companyId, branchId, ct);
             return Map(updated);
         }
 
-        public async Task DeleteAsync(int id, int editedBy, CancellationToken ct = default)
+        #endregion
+
+        #region DELETE
+
+        public async Task DeleteAsync(
+            int id,
+            int editedBy,
+            Guid companyId,
+            short branchId,
+            CancellationToken ct = default)
         {
             Guard.Positive(id, nameof(id));
-
-            await _repo.DeleteAsync(id, editedBy, ct);
+            await _repo.DeleteAsync(id, editedBy, companyId, branchId, ct);
         }
 
-        public async Task ActivateAsync(int id, bool active, int editedBy, CancellationToken ct = default)
+        #endregion
+
+        #region ACTIVATE
+
+        public async Task ActivateAsync(
+            int id,
+            bool active,
+            int editedBy,
+            Guid companyId,
+            short branchId,
+            CancellationToken ct = default)
         {
             Guard.Positive(id, nameof(id));
-
-            await _repo.ActivateAsync(id, active, editedBy, ct);
+            await _repo.ActivateAsync(id, active, editedBy, companyId, branchId, ct);
         }
+
+        #endregion
+
+        #region PRIVATE MAPPER
 
         private static EmployeeAttendancePolicyDto Map(EmployeeAttendancePolicy e) =>
             new EmployeeAttendancePolicyDto(
@@ -101,5 +136,6 @@ namespace HRMS_Application.Services.Attendance
                 e.EditedAt
             );
 
+        #endregion
     }
 }

@@ -23,7 +23,7 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
-                var wfhTransaction = new WfhtransactionDto
+                var wfhTransaction = new Wfhtransaction
                 {
                     EmpId = wfhTransactionDto.EmpId,
                     FromDate = wfhTransactionDto.FromDate,
@@ -46,7 +46,7 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
 
                 var auditLog = new AuditLog
                 {
-                    TableName = _context.Model.FindEntityType(typeof(WfhtransactionDto))?.GetTableName(),
+                    TableName = _context.Model.FindEntityType(typeof(Wfhtransaction))?.GetTableName(),
                     RecordId = wfhTransaction.WfhtransactionId.ToString(),
                     OldValue = null,
                     NewValue = JsonSerializer.Serialize(wfhTransactionDto),
@@ -97,7 +97,7 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
 
                 var auditLog = new AuditLog
                 {
-                    TableName = _context.Model.FindEntityType(typeof(WfhtransactionDto))?.GetTableName(),
+                    TableName = _context.Model.FindEntityType(typeof(Wfhtransaction))?.GetTableName(),
                     RecordId = wfhTransaction.WfhtransactionId.ToString(),
                     OldValue = oldValue,
                     NewValue = newValue,
@@ -136,6 +136,7 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
                      WfhtransactionId = t.WfhtransactionId,
                      EmpId = t.EmpId,
                      EmployeeName = t.Emp.UserName,
+                     EmployeeCode = t.Emp.EmployeeCode,
                      FromDate = t.FromDate,
                      ToDate = t.ToDate,
                      NumberOfDays = t.NumberOfDays,
@@ -168,6 +169,7 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
                          WfhtransactionId = t.WfhtransactionId,
                          EmpId = t.EmpId,
                          EmployeeName = t.Emp.UserName,
+                         EmployeeCode = t.Emp.EmployeeCode,
                          FromDate = t.FromDate,
                          ToDate = t.ToDate,
                          NumberOfDays = t.NumberOfDays,
@@ -208,7 +210,7 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
 
                 var auditLog = new AuditLog
                 {
-                    TableName = _context.Model.FindEntityType(typeof(WfhtransactionDto))?.GetTableName(),
+                    TableName = _context.Model.FindEntityType(typeof(Wfhtransaction))?.GetTableName(),
                     RecordId = wfhTransaction.WfhtransactionId.ToString(),
                     AuditInfo = $"Updated WFH Transaction",
                     OldValue = oldValue,

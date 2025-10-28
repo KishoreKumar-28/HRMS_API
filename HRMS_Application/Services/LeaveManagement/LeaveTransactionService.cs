@@ -75,6 +75,12 @@ namespace HRMS_Application.Services.LeaveManagement
             if (leaveHistoryQuery.Status.HasValue)
                 query = query.Where(t => t.LeaveStatus == leaveHistoryQuery.Status.Value);
 
+            // Filter by date range
+            if (leaveHistoryQuery.FromDate.HasValue)
+                query = query.Where(t => t.FromDate >= leaveHistoryQuery.FromDate.Value);
+            if (leaveHistoryQuery.ToDate.HasValue)
+                query = query.Where(t => t.ToDate <= leaveHistoryQuery.ToDate.Value);
+
             // Sorting
             if (!string.IsNullOrWhiteSpace(leaveHistoryQuery.SortBy))
             {
@@ -87,12 +93,13 @@ namespace HRMS_Application.Services.LeaveManagement
                 query = query.OrderByDescending(t => t.CreatedAt);
             }
 
-            // Search EmployeeName, LeaveReason, LeaveDetail
+            // Search EmployeeName, EmployeeCode , LeaveReason, LeaveDetail
             if (!string.IsNullOrWhiteSpace(leaveHistoryQuery.SearchTerm))
             {
                 var searchTerm = leaveHistoryQuery.SearchTerm.Trim();
                 query = query.Where(t =>
                     (!string.IsNullOrEmpty(t.EmployeeName) && t.EmployeeName.Contains(searchTerm, StringComparison.CurrentCultureIgnoreCase)) ||
+                    (!string.IsNullOrEmpty(t.EmpCode) && t.EmpCode.Contains(searchTerm, StringComparison.CurrentCultureIgnoreCase)) ||
                     (!string.IsNullOrEmpty(t.LeaveReason) && t.LeaveReason.Contains(searchTerm, StringComparison.CurrentCultureIgnoreCase)) ||
                     (!string.IsNullOrEmpty(t.Remarks) && t.Remarks.Contains(searchTerm, StringComparison.CurrentCultureIgnoreCase))
                 );
