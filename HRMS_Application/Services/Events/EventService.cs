@@ -33,7 +33,6 @@ namespace HRMS_Application.Services.Events
             _permissions = permissionSettings.Value;
         }
 
-        // Create Event
         public async Task<List<int>> CreateEvent(EventDto dto, int userId, CancellationToken cancellationToken = default)
         {
             Guard.NotNull(dto, nameof(dto));
@@ -114,7 +113,6 @@ namespace HRMS_Application.Services.Events
 
 
 
-        // Update Event
         public async Task UpdateEvent(int eventId, EventDto dto, int userId, CancellationToken cancellationToken = default)
         {
             var existing = await _repo.GetEventById(eventId, cancellationToken);
@@ -149,7 +147,6 @@ namespace HRMS_Application.Services.Events
             AppLogger.Info($"[Service] Event {eventId} updated by User={userId}");
         }
 
-        // Delete Event
         public async Task DeleteEvent(int eventId, int userId, CancellationToken cancellationToken = default)
         {
             var existing = await _repo.GetEventById(eventId, cancellationToken);
@@ -182,7 +179,6 @@ namespace HRMS_Application.Services.Events
             AppLogger.Info($"[Service] Event {eventId} deleted by User={userId}");
         }
 
-        // Get Event By Id
         public async Task<EventDto?> GetEventById(int eventId, CancellationToken cancellationToken = default)
         {
             var entity = await _repo.GetEventById(eventId, cancellationToken);
@@ -209,33 +205,31 @@ namespace HRMS_Application.Services.Events
         public async Task<IEnumerable<EventDto>> GetAllEvents(bool? isActive, int userId, string? title, CancellationToken cancellationToken = default)
         {
             var currentCompanyId = _currentUser.CompanyId();
-            var currentUserBranchId = _currentUser.BranchId(); // Assuming you have a method to get the user's branch ID
+            var currentUserBranchId = _currentUser.BranchId(); 
 
             bool isSuperAdmin = await _permissionValidator.IsSuperAdmin(userId, cancellationToken);
             bool isHR = await _currentUser.HasPermissionAsync(userId, _permissions.UserManagement.ManageHr, cancellationToken); // HR permission check
 
-            // Determine the company and branch filters
             Guid? companyIdToFetch = null;
             short? branchIdToFetch = null;
             int? createdByUserId = null;
 
             if (isSuperAdmin)
             {
-                companyIdToFetch = null; // Super Admin can see all companies
+                companyIdToFetch = null; 
             }
             else if (isHR)
             {
-                companyIdToFetch = currentCompanyId;  // HR can see their company
-                branchIdToFetch = (short?)currentUserBranchId; // HR can see their branch
-                createdByUserId = userId;  // HR can see events they created
+                companyIdToFetch = currentCompanyId; 
+                branchIdToFetch = (short?)currentUserBranchId; 
+                createdByUserId = userId; 
             }
             else
             {
-                companyIdToFetch = currentCompanyId;  // Normal user can see their company
-                branchIdToFetch = (short?)currentUserBranchId;  // Normal user can see their branch
+                companyIdToFetch = currentCompanyId;  
+                branchIdToFetch = (short?)currentUserBranchId;  
             }
 
-            // Fetch the events based on the user role filters
             var events = await _repo.GetAllEvents(companyIdToFetch, isActive, title, branchIdToFetch, createdByUserId, cancellationToken);
 
             return events

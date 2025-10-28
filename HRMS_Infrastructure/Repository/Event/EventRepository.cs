@@ -44,31 +44,26 @@ namespace HRMS_Infrastructure.Repository.Event
         {
             var query = _context.Events.AsQueryable();
 
-            // If companyIdToFetch is provided, filter by CompanyId
             if (companyIdToFetch.HasValue)
             {
                 query = query.Where(e => e.CompanyId.Contains(companyIdToFetch.Value));
             }
 
-            // If branchIdToFetch is provided, filter by BranchId
             if (branchIdToFetch.HasValue)
             {
                 query = query.Where(e => e.BranchId.Contains(branchIdToFetch.Value));
             }
 
-            // Apply isActive filter if provided
             if (isActive.HasValue)
             {
                 query = query.Where(e => (e.IsActive ?? true) == isActive.Value);
             }
 
-            // Apply title filter if provided
             if (!string.IsNullOrWhiteSpace(title))
             {
-                query = query.Where(e => e.Title.Contains(title)); // Title is typically a string, 'Contains' is fine here
+                query = query.Where(e => e.Title.Contains(title)); 
             }
 
-            // If the user is HR, filter events by createdByUserId to ensure HR sees only their created events
             if (createdByUserId.HasValue)
             {
                 query = query.Where(e => e.CreatedBy == createdByUserId.Value);
