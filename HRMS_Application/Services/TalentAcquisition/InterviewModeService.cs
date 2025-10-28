@@ -43,14 +43,14 @@ namespace HRMS_Application.Services.TalentAcquisition
 
             var data = modes.Select(i => new InterviewModeDto
             {
-                InterviewModeId = i.Interviewmodeid,
-                InterviewModeName = i.Interviewmodename,
+                InterviewModeId = i.InterviewModeId,
+                InterviewModeName = i.InterviewModeName,
                 IsActive = i.Isactive,
-                CreatedBy = i.Createdby,
-                CreatedAt = i.Createdat,
-                EditedBy = i.Editedby,
-                EditedAt = i.Editedat,
-                ReasonId = i.Reasonid
+                CreatedBy = i.CreatedBy,
+                CreatedAt = i.CreatedAt,
+                EditedBy = i.EditedBy,
+                EditedAt = i.EditedAt,
+                ReasonId = i.ReasonId
             }).ToList();
 
             if (pageNo.HasValue && pageSize.HasValue)
@@ -83,26 +83,26 @@ namespace HRMS_Application.Services.TalentAcquisition
             if (existing.Any())
                 throw new InvalidOperationException($"Interview mode '{name}' already exists.");
 
-            var entity = new Interviewmode
+            var entity = new InterviewMode
             {
-                Interviewmodename = name.Trim(),
-                Createdby = createdByUserId,
-                Createdat = DateTime.UtcNow,
+                InterviewModeName = name.Trim(),
+                CreatedBy = createdByUserId,
+                CreatedAt = DateTime.UtcNow,
                 Isactive = true
             };
 
             await _interviewModeRepo.AddInterviewModeAsync(entity, ct);
 
             // Audit Handled if exists
-            await _auditRepo.AddAsync(nameof(Interviewmode),
-                entity.Interviewmodeid.ToString(),
+            await _auditRepo.AddAsync(nameof(InterviewMode),
+                entity.InterviewModeId.ToString(),
                 null,
                 name,
                 "Created Interview Mode",
                 createdByUserId,
                 ct);
 
-            return entity.Interviewmodeid;
+            return entity.InterviewModeId;
         }
 
         public async Task<bool> UpdateInterviewModeAsync(
@@ -117,13 +117,13 @@ namespace HRMS_Application.Services.TalentAcquisition
             if (entity == null)
                 return false;
 
-            entity.Interviewmodename = name.Trim();
-            entity.Editedby = editedByUserId;
-            entity.Editedat = DateTime.UtcNow;
+            entity.InterviewModeName = name.Trim();
+            entity.EditedBy = editedByUserId;
+            entity.EditedAt = DateTime.UtcNow;
 
             await _interviewModeRepo.UpdateInterviewModeAsync(entity, ct);
 
-            await _auditRepo.AddAsync(nameof(Interviewmode),
+            await _auditRepo.AddAsync(nameof(InterviewMode),
                 id.ToString(),
                 null,
                 name,
@@ -148,12 +148,12 @@ namespace HRMS_Application.Services.TalentAcquisition
             //    throw new InvalidOperationException("Interview Mode is already used in Interview table.");
 
             entity.Isactive = false;
-            entity.Editedby = editedByUserId;
-            entity.Editedat = DateTime.UtcNow;
+            entity.EditedBy = editedByUserId;
+            entity.EditedAt = DateTime.UtcNow;
 
             await _interviewModeRepo.UpdateInterviewModeAsync(entity, ct);
 
-            await _auditRepo.AddAsync(nameof(Interviewmode),
+            await _auditRepo.AddAsync(nameof(InterviewMode),
                 id.ToString(),
                 null,
                 null,

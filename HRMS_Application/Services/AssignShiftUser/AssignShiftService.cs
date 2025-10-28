@@ -1,10 +1,12 @@
 ﻿using HRMS_Application.Interfaces.AssignShiftUser;
+using HRMS_Application.Interfaces.Attendance;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.AssignShift;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Infrastructure.Interfaces.AssignShiftUser;
+using HRMS_Infrastructure.Interfaces.Attendance;
 using Microsoft.EntityFrameworkCore;
 using OfficeOpenXml;
 using System.Text.Json;
@@ -17,13 +19,15 @@ namespace HRMS_Application.Services.AssignShiftUser
         private readonly HRMSDbContext _context;
         private readonly IEmailSender _emailSender;
         private readonly CurrentUserAccessor _userAccessor;
+        private readonly IAttendancePunchService _attendancePunchService;
 
-        public AssignShiftService(IAssignShiftRepo repository, IEmailSender emailSender, HRMSDbContext context, CurrentUserAccessor userAccessor)
+        public AssignShiftService(IAssignShiftRepo repository, IEmailSender emailSender, HRMSDbContext context, CurrentUserAccessor userAccessor, IAttendancePunchService punchService)
         {
             _repo = repository ?? throw new ArgumentNullException(nameof(repository));
             _context = context ?? throw new ArgumentNullException(nameof(context));
             _userAccessor = userAccessor ?? throw new ArgumentNullException(nameof(userAccessor));
             _emailSender = emailSender ?? throw new ArgumentNullException(nameof(emailSender));
+            _attendancePunchService = punchService ?? throw new ArgumentNullException(nameof(punchService));
 
         }
 
@@ -118,8 +122,8 @@ namespace HRMS_Application.Services.AssignShiftUser
 
                     await _emailSender.SendEmailAsync(user.Email, "New Shift Assignments", emailBody, cancellationToken);
                 }
+                await _attendancePunchService.RecalculateAttendanceAsync(userId, dto.FromDate, dto.ToDate, cancellationToken);
             }
-
             return result;
         }
 
@@ -227,6 +231,8 @@ namespace HRMS_Application.Services.AssignShiftUser
 
                 shift.ReasonId = audit.AuditId;
                 await _repo.UpdateAssignShift(shift, cancellationToken);
+                await _attendancePunchService.RecalculateAttendanceAsync(shift.UserId, dto.FromDate, dto.ToDate, cancellationToken);
+
             }
         }
         #endregion

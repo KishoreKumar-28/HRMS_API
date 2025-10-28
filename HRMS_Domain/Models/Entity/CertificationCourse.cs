@@ -9,19 +9,17 @@ public partial class CertificationCourse
 
     public bool IsCertification { get; set; }
 
-    public string CertificationCourseName { get; set; } = null!;
+    public string? CertificationCourseName { get; set; }
 
     public string? Institute { get; set; }
 
-    public string InstituteName { get; set; } = null!;
+    public string? InstituteName { get; set; }
 
     public string? ValidUpto { get; set; }
 
-    public string YearOfPassing { get; set; } = null!;
+    public string? YearOfPassing { get; set; }
 
-    public string CourseAppraisal { get; set; } = null!;
-
-    public bool Status { get; set; }
+    public string? CourseAppraisal { get; set; }
 
     public DateTime CreatedAt { get; set; }
 
@@ -43,7 +41,7 @@ public partial class CertificationCourse
 
     public virtual User? EditedByNavigation { get; set; }
 
-    public virtual Status? StatusNavigation { get; set; }
+    public virtual Status? Status { get; set; }
 
     public virtual User User { get; set; } = null!;
 }

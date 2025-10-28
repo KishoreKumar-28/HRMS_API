@@ -3,12 +3,12 @@ using HRMS_Application.Interfaces.HolidayService;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Interfaces.WFHManagement;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.WFHManagement;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Models.Result;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Pagination;
-using HRMS_Domain.Constants;
 using Microsoft.Extensions.Options;
 
 namespace HRMS_Application.Services.WFHManagement
@@ -146,8 +146,58 @@ namespace HRMS_Application.Services.WFHManagement
 
         public async Task<PagedResult<WfhTransactionDto>> GetWfhHistory(WfhHistoryQuery query)
         {
-            if (query == null) throw new ArgumentNullException(nameof(query));
-            return await _wfhTransactionService.GetWFHTransactionsAsync(query);
+            ArgumentNullException.ThrowIfNull(query, nameof(query));
+
+            // Get Current Logged in User ID
+            int loggedInUserId = _user.UserIdInt();
+            Guid loggedInUserCompanyId = _user.CompanyId();
+
+            bool canViewSelf = await _user.HasPermissionAsync(loggedInUserId, _permissions.WFHManagement.WfhViewSelf);
+            bool canViewTeam = await _user.HasPermissionAsync(loggedInUserId, _permissions.WFHManagement.WfhViewTeam);
+            bool canViewCompany = await _user.HasPermissionAsync(loggedInUserId, _permissions.WFHManagement.WfhViewCompany);
+
+            // If WfhViewSelf is true, set EmpId to the current user's ID
+            if (canViewSelf && !canViewTeam)
+            {
+                query.EmpId = loggedInUserId;
+                query.ReportingManagerId = null;
+            }
+
+            // If WfhViewTeam is true, fetch work from home records for all team members under the current user's supervision
+            else if (canViewTeam)
+            {
+                // Get all team member user IDs reporting to current user
+                var teamUserIds = await _user.GetReportingTeamUserIdsAsync(loggedInUserId, CancellationToken.None);
+                // If no team members, fallback to self
+                if (teamUserIds == null || teamUserIds.Count == 0)
+                {
+                    query.EmpId = loggedInUserId;
+                    query.ReportingManagerId = null;
+                }
+                else
+                {
+                    // If EmpId is not set, show all team members
+                    query.EmpId = null;
+                    query.ReportingManagerId = loggedInUserId;
+                }
+            }
+
+            else if (canViewCompany)
+            {
+                // Company-wide access, no need to filter by EmpId or ReportingManagerId
+                query.EmpId = null;
+                query.ReportingManagerId = null;
+                query.CompanyId = loggedInUserCompanyId;
+            }
+            else
+            {
+                // No permissions to view work from home records
+                return new PagedResult<WfhTransactionDto>();
+            }
+
+            var wfhHistory = await _wfhTransactionService.GetWFHTransactionsAsync(query);
+
+            return wfhHistory ?? new PagedResult<WfhTransactionDto>();
         }
 
         public async Task<WfhTransactionDto> GetWfhTransactionByIdAsync(long id)

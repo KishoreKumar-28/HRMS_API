@@ -11,7 +11,7 @@ namespace HRMS_Domain.Models.DTOs.EmployeeAchievement
         public int AchievementId { get; set; }
         public bool AchievementApplicable { get; set; }
         public string Achievement { get; set; } = null!;
-        public int AchievementTypeId { get; set; }
+        public int? AchievementTypeId { get; set; }
         public string AchievementTypeName { get; set; }
         public string? Notes { get; set; }
         public DateTime? CreatedAt { get; set; }

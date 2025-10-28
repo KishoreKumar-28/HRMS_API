@@ -1,15 +1,11 @@
 ﻿using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.Attendance;
 using HRMS_Infrastructure.Interfaces.Audit;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Security;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace HRMS_Infrastructure.Repository.Attendance
 {
@@ -24,6 +20,8 @@ namespace HRMS_Infrastructure.Repository.Attendance
             _audit = audit;
         }
 
+        #region LIST
+
         public async Task<PagedResult<EmployeeAttendancePolicy>> ListAsync(
             int? userId,
             Guid companyId,
@@ -34,7 +32,6 @@ namespace HRMS_Infrastructure.Repository.Attendance
             int pageSize,
             CancellationToken ct = default)
         {
-            // Base query
             var query = _db.EmployeeAttendancePolicies
                 .Include(x => x.User)
                 .Include(x => x.Policy)
@@ -51,7 +48,8 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 var term = search.Trim().ToLower();
                 query = query.Where(x =>
                     (x.User.EmployeeCode != null && x.User.EmployeeCode.ToLower().Contains(term)) ||
-                    (x.User.UserName != null && x.User.UserName.ToLower().Contains(term)));
+                    (x.User.UserName != null && x.User.UserName.ToLower().Contains(term)) ||
+                    (x.Policy.PolicyName != null && x.Policy.PolicyName.ToLower().Contains(term)));
             }
 
             var totalCount = await query.CountAsync(ct);
@@ -86,19 +84,13 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .ToListAsync(ct);
 
             return new PagedResult<EmployeeAttendancePolicy>(
-                Page: pageNumber,
-                PageSize: pageSize,
-                TotalCount: totalCount,
-                Items: items);
+                pageNumber, pageSize, totalCount, items);
         }
 
+        #endregion
 
-        public async Task<EmployeeAttendancePolicy?> GetAsync(int id, CancellationToken ct = default)
-        {
-            return await _db.EmployeeAttendancePolicies
-                .AsNoTracking()
-                .FirstOrDefaultAsync(x => x.MappingId == id, ct);
-        }
+        #region CREATE
+
         public async Task<IReadOnlyList<EmployeeAttendancePolicy>> CreateBulkAsync(
             EmployeeAttendancePolicyCreateDto dto,
             int createdBy,
@@ -106,10 +98,21 @@ namespace HRMS_Infrastructure.Repository.Attendance
             short branchId,
             CancellationToken ct = default)
         {
+            //  Basic validation
             if (dto.EffectiveFrom > dto.EffectiveTo)
                 throw new ArgumentException("Effective From date cannot be greater than Effective To date.");
 
-            // Validate employees
+            //  Validate policy existence and date alignment
+            var policy = await _db.AttendancePolicies
+                .AsNoTracking()
+                .FirstOrDefaultAsync(p => p.PolicyId == dto.PolicyId && p.CompanyId == companyId && p.BranchId == branchId, ct)
+                ?? throw new InvalidOperationException("Specified attendance policy does not exist.");
+
+            if (dto.EffectiveFrom < policy.EffectiveFrom || dto.EffectiveTo > policy.EffectiveTo)
+                throw new InvalidOperationException(
+                    $"Policy effective range ({policy.EffectiveFrom:yyyy-MM-dd} to {policy.EffectiveTo:yyyy-MM-dd}) does not align with assigned range ({dto.EffectiveFrom:yyyy-MM-dd} to {dto.EffectiveTo:yyyy-MM-dd}).");
+
+            //  Validate users belong to company and branch
             var invalidUsers = await _db.Users
                 .AsNoTracking()
                 .Where(u => dto.UserIds.Contains(u.UserId) &&
@@ -120,7 +123,28 @@ namespace HRMS_Infrastructure.Repository.Attendance
             if (invalidUsers.Any())
             {
                 var ids = string.Join(", ", invalidUsers);
-                throw new SecurityException($"Employees {ids} do not belong to your company/branch.");
+                throw new SecurityException($"Employees [{ids}] do not belong to your company or branch.");
+            }
+
+            //  Check for existing overlapping active policy mappings
+            var overlappingUsers = await _db.EmployeeAttendancePolicies
+                .AsNoTracking()
+                .Where(e =>
+                    dto.UserIds.Contains(e.UserId) &&
+                    e.IsActive &&
+                    (
+                        (dto.EffectiveFrom >= e.EffectiveFrom && dto.EffectiveFrom <= e.EffectiveTo) ||  // overlap start
+                        (dto.EffectiveTo >= e.EffectiveFrom && dto.EffectiveTo <= e.EffectiveTo) ||      // overlap end
+                        (dto.EffectiveFrom <= e.EffectiveFrom && dto.EffectiveTo >= e.EffectiveTo)       // covers full range
+                    ))
+                .Select(e => e.UserId)
+                .Distinct()
+                .ToListAsync(ct);
+
+            if (overlappingUsers.Any())
+            {
+                var ids = string.Join(", ", overlappingUsers);
+                throw new InvalidOperationException($"Employee(s) [{ids}] already have an active attendance policy in the specified date range.");
             }
 
             var entities = dto.UserIds.Select(uid => new EmployeeAttendancePolicy
@@ -140,6 +164,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             foreach (var e in entities)
             {
+                AppLogger.Info($"[CREATE] Employee={e.UserId} assigned Policy={e.PolicyId} (From {e.EffectiveFrom:yyyy-MM-dd} To {e.EffectiveTo:yyyy-MM-dd})");
                 await _audit.AddAsync("EmployeeAttendancePolicies", e.MappingId.ToString(),
                     null, e, "[CREATE] Assign Employee attendance policy", createdBy, ct);
             }
@@ -147,12 +172,29 @@ namespace HRMS_Infrastructure.Repository.Attendance
             await tx.CommitAsync(ct);
             return entities;
         }
+        #endregion
+
+        #region UPDATE
 
         public async Task<EmployeeAttendancePolicy> UpdateAsync(
-            int id, EmployeeAttendancePolicyUpdateDto dto, int editedBy, CancellationToken ct = default)
+            int id,
+            EmployeeAttendancePolicyUpdateDto dto,
+            int editedBy,
+            Guid companyId,
+            short branchId,
+            CancellationToken ct = default)
         {
-            var entity = await _db.EmployeeAttendancePolicies.FirstOrDefaultAsync(x => x.MappingId == id, ct)
-                         ?? throw new InvalidOperationException("EmployeePolicy not found.");
+            var entity = await _db.EmployeeAttendancePolicies
+                .Include(x => x.User)
+                .FirstOrDefaultAsync(x => x.MappingId == id, ct)
+                ?? throw new InvalidOperationException("Employee policy mapping not found.");
+
+            if (entity.User == null ||
+                entity.User.CompanyId != companyId ||
+                entity.User.BranchId != branchId)
+            {
+                throw new SecurityException("You cannot update a policy of another company or branch.");
+            }
 
             var old = new { entity.PolicyId, entity.EffectiveFrom, entity.EffectiveTo, entity.IsActive };
 
@@ -174,10 +216,24 @@ namespace HRMS_Infrastructure.Repository.Attendance
             return entity;
         }
 
-        public async Task DeleteAsync(int id, int editedBy, CancellationToken ct = default)
+        #endregion
+
+        #region DELETE
+
+        public async Task DeleteAsync(
+            int id,
+            int editedBy,
+            Guid companyId,
+            short branchId,
+            CancellationToken ct = default)
         {
-            var entity = await _db.EmployeeAttendancePolicies.FirstOrDefaultAsync(x => x.MappingId == id, ct)
-                         ?? throw new InvalidOperationException("EmployeePolicy not found.");
+            var entity = await _db.EmployeeAttendancePolicies
+                .Include(x => x.User)
+                .FirstOrDefaultAsync(x => x.MappingId == id, ct)
+                ?? throw new InvalidOperationException("EmployeePolicy not found.");
+
+            if (entity.User.CompanyId != companyId || entity.User.BranchId != branchId)
+                throw new SecurityException("You cannot delete a policy from another company or branch.");
 
             if (!entity.IsActive) return;
 
@@ -191,15 +247,31 @@ namespace HRMS_Infrastructure.Repository.Attendance
             await _db.SaveChangesAsync(ct);
 
             await _audit.AddAsync("EmployeeAttendancePolicies", entity.MappingId.ToString(),
-                old, new { entity.MappingId, entity.IsActive }, "[DELETE] Employee attendance policy", editedBy, ct);
+                old, new { entity.MappingId, entity.IsActive },
+                "[DELETE] Employee attendance policy", editedBy, ct);
 
             await tx.CommitAsync(ct);
         }
 
-        public async Task ActivateAsync(int id, bool active, int editedBy, CancellationToken ct = default)
+        #endregion
+
+        #region ACTIVATE
+
+        public async Task ActivateAsync(
+            int id,
+            bool active,
+            int editedBy,
+            Guid companyId,
+            short branchId,
+            CancellationToken ct = default)
         {
-            var entity = await _db.EmployeeAttendancePolicies.FirstOrDefaultAsync(x => x.MappingId == id, ct)
-                         ?? throw new InvalidOperationException("EmployeePolicy not found.");
+            var entity = await _db.EmployeeAttendancePolicies
+                .Include(x => x.User)
+                .FirstOrDefaultAsync(x => x.MappingId == id, ct)
+                ?? throw new InvalidOperationException("EmployeePolicy not found.");
+
+            if (entity.User.CompanyId != companyId || entity.User.BranchId != branchId)
+                throw new SecurityException("You cannot activate/deactivate policies from another company or branch.");
 
             var old = new { entity.MappingId, entity.IsActive };
 
@@ -212,9 +284,12 @@ namespace HRMS_Infrastructure.Repository.Attendance
             await _db.SaveChangesAsync(ct);
 
             await _audit.AddAsync("EmployeeAttendancePolicies", entity.MappingId.ToString(),
-                old, new { entity.MappingId, entity.IsActive }, "[ACTIVATE] Employee attendance policy" , editedBy, ct);
+                old, new { entity.MappingId, entity.IsActive },
+                "[ACTIVATE] Employee attendance policy", editedBy, ct);
 
             await tx.CommitAsync(ct);
         }
+
+        #endregion
     }
 }

@@ -32,6 +32,28 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
             if (!dto.AchievementApplicable)
             {
                 await _repository.SoftDeleteUserCourses(dto.UserId, cancellationToken);
+                var placeholderAchievement = new EmployeeAchievement
+                {
+                    AchievementApplicable = false,
+                    Achievement = null,
+                    AchievementTypeId = null,
+                    Notes = null,
+                    CreatedBy = userId,
+                    CreatedAt = DateTime.UtcNow,
+                    UserId = dto.UserId,
+                    IsActive = true
+                };
+
+                var newValue = JsonSerializer.Serialize(placeholderAchievement);
+                var auditId = await _audit.AddAsync(
+                    TableConstants.EmployeeAchievement,
+                    placeholderAchievement.AchievementId.ToString(),
+                    null,
+                    newValue,
+                    "Employee achievement marked as not applicable",
+                    userId);
+
+                await _repository.AddEmployeeAchievement(placeholderAchievement, userId, cancellationToken);
                 return;
             }
 
@@ -70,6 +92,28 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
             if (!dto.AchievementApplicable)
             {
                 await _repository.SoftDeleteUserCourses(dto.UserId, cancellationToken);
+                var placeholderAchievement = new EmployeeAchievement
+                {
+                    AchievementApplicable = false,
+                    Achievement = null,
+                    AchievementTypeId = null,
+                    Notes = null,
+                    CreatedBy = userId,
+                    CreatedAt = DateTime.UtcNow,
+                    UserId = dto.UserId,
+                    IsActive = true
+                };
+
+                var newValue = JsonSerializer.Serialize(placeholderAchievement);
+                var auditId = await _audit.AddAsync(
+                    TableConstants.EmployeeAchievement,
+                    placeholderAchievement.AchievementId.ToString(),
+                    null,
+                    newValue,
+                    "Employee achievement marked as not applicable",
+                    userId);
+
+                await _repository.AddEmployeeAchievement(placeholderAchievement, userId, cancellationToken);
                 return;
             }
 
@@ -211,17 +255,20 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
             var (achievements, totalCount) = await _repository.GetEmployeeAchievementsAsync(
                 userId, achievementId, targetUserId, searchText, pageNo, pageSize, companyId, branchId, cancellationToken);
 
-            var result = achievements.Select(a => new EmployeeArchievementGetDto
+            var filteredCourses = achievements
+                .Where(a => a.AchievementApplicable == true && !string.IsNullOrWhiteSpace(a.Achievement))
+                .ToList();
+
+            var result = filteredCourses.Select(a => new EmployeeArchievementGetDto
             {
                 AchievementId = a.AchievementId,
                 AchievementApplicable = a.AchievementApplicable,
                 Achievement = a.Achievement,
-                AchievementTypeId = a.AchievementTypeId,
+                AchievementTypeId = (int)a.AchievementTypeId,
                 AchievementTypeName = a.AchievementType?.TypeName,
                 Notes = a.Notes,
                 CreatedAt = a.CreatedAt,
-                EditedAt = a.EditedAt,
-                IsAchievement = a.IsAchievement,
+                EditedAt = a.EditedAt,                
                 IsActive = a.IsActive,
                 StatusId = a.StatusId,
                 StatusName = a.Status?.StatusAction,

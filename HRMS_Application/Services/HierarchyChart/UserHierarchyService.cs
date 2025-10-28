@@ -211,9 +211,9 @@ namespace HRMS_Application.Services.HierarchyChart
                 ProfileImage = user.ProfileImage
             };
         }
-        public async Task<List<UserCardDto>> GetAllUsersAsync(int? departmentId = null, CancellationToken ct = default)
+        public async Task<List<UserCardDto>> GetAllUsersAsync(Guid? companyId = null, int? branchId = null, int? departmentId = null, CancellationToken ct = default)
         {
-            return await _userHierarchyRepo.GetAllUsersAsync(departmentId, ct);
+            return await _userHierarchyRepo.GetAllUsersAsync(companyId,branchId,departmentId, ct);
         }
     }
 }

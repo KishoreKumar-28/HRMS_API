@@ -73,8 +73,8 @@ namespace HRMS_Application.Services.Events
                     // Optional: you may validate branch belongs to company — using branch repo
                     var entity = new Event
                     {
-                        CompanyId = compId,
-                        BranchId = brId,
+                        /*CompanyId = compId,
+                        BranchId = brId,*/
                         UserId = userId,
                         Title = dto.Title,
                         Description = dto.Description,
@@ -114,8 +114,8 @@ namespace HRMS_Application.Services.Events
                 throw new KeyNotFoundException("Event not found");
 
             var currentCompanyId = _currentUser.CompanyId();
-            if (existing.CompanyId != currentCompanyId)
-                throw new UnauthorizedAccessException("You cannot update events outside your company");
+           /* if (existing.CompanyId != currentCompanyId)
+                throw new UnauthorizedAccessException("You cannot update events outside your company");*/
 
             var oldData = JsonSerializer.Serialize(existing, JsonOpts);
 
@@ -134,8 +134,8 @@ namespace HRMS_Application.Services.Events
                 Action = "UPDATE",
                 Changes = JsonSerializer.Serialize(new { Old = oldData, New = dto }, JsonOpts),
                 UserId = userId,
-                CompanyId = existing.CompanyId,
-                BranchId = (short)existing.BranchId!
+               /* CompanyId = existing.CompanyId,
+                BranchId = (short)existing.BranchId!*/
             }, cancellationToken);
 
             AppLogger.Info($"[Service] Event {eventId} updated by User={userId}");
@@ -148,8 +148,8 @@ namespace HRMS_Application.Services.Events
                 throw new KeyNotFoundException("Event not found");
 
             var currentCompanyId = _currentUser.CompanyId();
-            if (existing.CompanyId != currentCompanyId)
-                throw new UnauthorizedAccessException("You cannot delete events outside your company");
+           /* if (existing.CompanyId != currentCompanyId)
+                throw new UnauthorizedAccessException("You cannot delete events outside your company");*/
 
             var oldData = JsonSerializer.Serialize(existing, JsonOpts);
 
@@ -166,8 +166,8 @@ namespace HRMS_Application.Services.Events
                 Action = "DELETE",
                 Changes = JsonSerializer.Serialize(new { Old = oldData }, JsonOpts),
                 UserId = userId,
-                CompanyId = existing.CompanyId,
-                BranchId = (short)existing.BranchId!
+                /*CompanyId = existing.CompanyId,
+                BranchId = (short)existing.BranchId!*/
             }, cancellationToken);
 
             AppLogger.Info($"[Service] Event {eventId} deleted by User={userId}");
@@ -179,8 +179,8 @@ namespace HRMS_Application.Services.Events
             if (entity == null) return null;
 
             var currentCompanyId = _currentUser.CompanyId();
-            if (entity.CompanyId != currentCompanyId)
-                throw new UnauthorizedAccessException("You cannot access events outside your company");
+           /* if (entity.CompanyId != currentCompanyId)
+                throw new UnauthorizedAccessException("You cannot access events outside your company");*/
 
             AppLogger.Info($"[Service] Event {eventId} retrieved");
 
@@ -190,8 +190,8 @@ namespace HRMS_Application.Services.Events
                 Description = entity.Description,
                 MediaUrl = entity.MediaUrl,
                 IsActive = entity.IsActive ?? true,
-                CompanyId = entity.CompanyId,
-                BranchId = (short)entity.BranchId!
+               /* CompanyId = entity.CompanyId,
+                BranchId = (short)entity.BranchId!*/
             };
         }
 
@@ -213,8 +213,8 @@ namespace HRMS_Application.Services.Events
                 MediaUrl = entity.MediaUrl,
                 IsActive = entity.IsActive ?? true,
                 CreatedAt = (DateTime)entity.CreatedAt,
-                CompanyId = entity.CompanyId,
-                    BranchId = (short)entity.BranchId!
+                /*CompanyId = entity.CompanyId,
+                    BranchId = (short)entity.BranchId!*/
 
                 });
         }

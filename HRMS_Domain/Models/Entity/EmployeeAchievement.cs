@@ -11,9 +11,9 @@ public partial class EmployeeAchievement
 
     public bool AchievementApplicable { get; set; }
 
-    public string Achievement { get; set; } = null!;
+    public string? Achievement { get; set; }
 
-    public int AchievementTypeId { get; set; }
+    public int? AchievementTypeId { get; set; }
 
     public string? Notes { get; set; }
 
@@ -27,13 +27,11 @@ public partial class EmployeeAchievement
 
     public DateTime? EditedAt { get; set; }
 
-    public bool? IsAchievement { get; set; }
-
     public long? ReasonId { get; set; }
 
     public bool? IsActive { get; set; }
 
-    public virtual AchievementType AchievementType { get; set; } = null!;
+    public virtual AchievementType? AchievementType { get; set; }
 
     public virtual User CreatedByNavigation { get; set; } = null!;
 

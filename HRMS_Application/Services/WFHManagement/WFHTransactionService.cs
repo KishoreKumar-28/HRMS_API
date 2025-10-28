@@ -2,10 +2,12 @@
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Interfaces.WFHManagement;
 using HRMS_Domain.Context;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.DTOs.WFHManagement;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.WFHManagement;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 
 namespace HRMS_Application.Services.WFHManagement
@@ -57,18 +59,74 @@ namespace HRMS_Application.Services.WFHManagement
         {
             var query = await _repository.QueryWfhTransactions();
 
-            if (wfhHistoryQuery.EmpId.HasValue)
-                query = query.Where(x => x.EmpId == wfhHistoryQuery.EmpId.Value);
+            if (wfhHistoryQuery.CompanyId.HasValue)
+            {
+                // Get empIds for the company
+                var empList = await _userManagementService.GetUserListAsync(wfhHistoryQuery.CompanyId.Value);
 
-            if (wfhHistoryQuery.Status !=0)
-                query = query.Where(x => x.Status == wfhHistoryQuery.Status);
+                query = query.Where(t => empList.Select(e => e.UserId).Contains(t.EmpId));
+            }
 
+            // Filter by employee
+            if (wfhHistoryQuery.EmpId.HasValue && wfhHistoryQuery.EmpId.Value > 0)
+                query = query.Where(t => t.EmpId == wfhHistoryQuery.EmpId.Value);
 
-            var totalCount = query.Count();
-            var items = query
-                .Skip((wfhHistoryQuery.PageNumber - 1) * wfhHistoryQuery.PageSize)
-                .Take(wfhHistoryQuery.PageSize)
-                .ToList();
+            // Filter by reporting manager
+            if (wfhHistoryQuery.ReportingManagerId.HasValue)
+            {
+                var employeeList = await _userManagementService.GetUserListAsync(
+                                       reportingToId: wfhHistoryQuery.ReportingManagerId.Value
+                                   ) ?? [];
+
+                var employeeIdList = employeeList.Select(e => e.UserId).ToList();
+
+                if (employeeIdList.Count > 0)
+                    query = query.Where(t => employeeIdList.Contains(t.EmpId));
+            }
+
+            // Filter by status
+            if (wfhHistoryQuery.Status.HasValue)
+                query = query.Where(t => t.Status == wfhHistoryQuery.Status.Value);
+
+            // Filter by date range
+            if (wfhHistoryQuery.FromDate.HasValue)
+                query = query.Where(t => t.FromDate >= wfhHistoryQuery.FromDate.Value);
+            if (wfhHistoryQuery.ToDate.HasValue)
+                query = query.Where(t => t.ToDate <= wfhHistoryQuery.ToDate.Value);
+
+            // Sorting
+            if (!string.IsNullOrWhiteSpace(wfhHistoryQuery.SortBy))
+            {
+                query = wfhHistoryQuery.SortOrder?.ToLower() == "desc"
+                    ? query.OrderByDescending(e => EF.Property<object>(e, wfhHistoryQuery.SortBy))
+                    : query.OrderBy(e => EF.Property<object>(e, wfhHistoryQuery.SortBy));
+            }
+            else
+            {
+                query = query.OrderByDescending(t => t.CreatedAt);
+            }
+
+            // Search EmployeeName, EmployeeCode
+            if (!string.IsNullOrWhiteSpace(wfhHistoryQuery.SearchTerm))
+            {
+                var searchTerm = wfhHistoryQuery.SearchTerm.Trim();
+                query = query.Where(t =>
+                    (!string.IsNullOrEmpty(t.EmployeeName) && t.EmployeeName.Contains(searchTerm, StringComparison.CurrentCultureIgnoreCase)) ||
+                    (!string.IsNullOrEmpty(t.EmployeeCode) && t.EmployeeCode.Contains(searchTerm, StringComparison.CurrentCultureIgnoreCase))
+                );
+            }
+
+            // Count before paging
+            var totalCount = await query.CountAsync();
+
+            if (wfhHistoryQuery.PageSize > 0)
+            {
+                query = query
+                    .Skip((wfhHistoryQuery.PageNumber - 1) * wfhHistoryQuery.PageSize)
+                    .Take(wfhHistoryQuery.PageSize);
+            }
+
+            var items = await query.ToListAsync();
 
             return new PagedResult<WfhTransactionDto>
             {
