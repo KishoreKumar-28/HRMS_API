@@ -1,5 +1,6 @@
 ﻿using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Models.DTOs.Response;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Models.Result;
 using HRMS_Domain.Utilities.Pagination;
@@ -124,5 +125,15 @@ namespace HRMS_Application.Interfaces.LeaveManagement
         /// <param name="toDate">The end date of the leave period.</param>
         /// <returns>A task that represents the asynchronous operation. The task result contains true if the leave is a sandwich leave; otherwise, false.</returns>
         Task<bool> IsSandwichLeave(int employeeId, int leaveTypeId, DateOnly fromDate, DateOnly toDate);
+
+        /// <summary>
+        /// Validates the specified Comp Off request and credits the corresponding leave entitlement if the request is
+        /// eligible.
+        /// </summary>
+        /// <param name="compOff">The Comp Off request to validate and credit. Must contain valid details for processing.</param>
+        /// <param name="cancellationToken">A token to monitor for cancellation requests. Pass this token to cancel the operation if needed.</param>
+        /// <returns>A task that represents the asynchronous operation. The task result contains a LeaveEntitlementDto reflecting
+        /// the updated leave entitlement after crediting the Comp Off.</returns>
+        Task<LeaveEntitlementDto> ValidateAndCreditCompOff(CompOffMaster compOff, CancellationToken cancellationToken);
     }
 }
