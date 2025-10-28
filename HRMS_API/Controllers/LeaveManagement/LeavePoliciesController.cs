@@ -31,6 +31,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// </summary>
         /// <param name="service">Service for leave policy business logic.</param>
         /// <param name="user">Current user accessor for user information.</param>
+        /// <param name="permissions">Permissions settings for authorization.</param>
         public LeavePoliciesController(ILeavePolicyService service, CurrentUserAccessor user, IOptions<PermissionSettings> permissions)
         {
             _service = service ?? throw new ArgumentNullException(nameof(service));
