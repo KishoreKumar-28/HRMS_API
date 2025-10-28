@@ -134,7 +134,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                     StatusId = i.StatusId,
                     PrimaryInterviewer = i.PrimaryInterviewer,
                     SecondaryInterviewer = i.SecondaryInterviewer,
-                   
+                    Time = i.Time,
                     MeetingLink = i.MeetingLink,
                     IsActive = i.IsActive,
                     CreatedBy = i.CreatedBy,
@@ -522,6 +522,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                     StatusId = i.StatusId,
                     PrimaryInterviewer = i.PrimaryInterviewer,
                     SecondaryInterviewer = i.SecondaryInterviewer,
+                    Time = i.Time,
                     MeetingLink = i.MeetingLink,
                     IsActive = i.IsActive,
                     CreatedBy = i.CreatedBy,

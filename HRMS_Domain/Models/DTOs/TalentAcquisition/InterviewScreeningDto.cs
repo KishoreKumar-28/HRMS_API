@@ -41,6 +41,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string Feedback { get; set; } = null!;
         public string Status { get; set; } = null!;
         public DateTime ScheduledDate { get; set; }
+        public string Time { get; set; }
         public string InterviewRound { get; set; }
         public int PrimaryInterviewer { get; set; }
         public int? SecondaryInterviewer { get; set; }
@@ -68,6 +69,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public short InterviewModeId { get; set; }
         public DateTime ScheduledDate { get; set; }
         public string InterviewRound { get; set; }
+        public string Time { get; set; }
         public int PrimaryInterviewer { get; set; }
         public int? SecondaryInterviewer { get; set; }
       
@@ -87,7 +89,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string InterviewRound { get; set; }
         public int PrimaryInterviewer { get; set; }
         public int? SecondaryInterviewer { get; set; }
-       
+        public string Time { get; set; }
         public string? MeetingLink { get; set; }
      
          

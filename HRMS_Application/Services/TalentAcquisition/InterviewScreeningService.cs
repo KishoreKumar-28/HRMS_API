@@ -26,7 +26,7 @@ namespace HRMS_Application.Services.TalentAcquisition
             _currentUser = currentUser;
         }
 
-        public async Task<PagedResult<CandidateScreeningDto>> GetCandidatesWithInterviewsAsync(
+      public async Task<PagedResult<CandidateScreeningDto>> GetCandidatesWithInterviewsAsync(
       int? candidateScreeningId,
       bool? isActive,
       int? interviewStatusId,
@@ -96,7 +96,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                         InterviewRound = i.InterviewRound,
                         PrimaryInterviewer = i.PrimaryInterviewer,
                         SecondaryInterviewer = i.SecondaryInterviewer,
-                     
+                        Time = i.Time,
                         MeetingLink = i.MeetingLink,
                         IsActive = i.IsActive,
                         StatusId = i.StatusId,
@@ -129,7 +129,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 InterviewRound = dto.InterviewRound,
                 PrimaryInterviewer = dto.PrimaryInterviewer,
                 SecondaryInterviewer = dto.SecondaryInterviewer,
-                
+                Time=dto.Time,
                 MeetingLink = dto.MeetingLink,
                 CompanyId=_currentUser.CompanyId(),
                 BranchId = (short?)_currentUser.BranchId(),
@@ -148,7 +148,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 entity.InterviewRound,
                 entity.PrimaryInterviewer,
                 entity.SecondaryInterviewer,
-               
+               entity.Time,
                 entity.MeetingLink,
                 entity.CreatedBy,
                 entity.CreatedAt,
@@ -216,7 +216,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 entity.InterviewRound,
                 entity.PrimaryInterviewer,
                 entity.SecondaryInterviewer,
-               
+               entity.Time,
                 entity.MeetingLink,
                 entity.IsActive,
                 entity.CreatedBy,
@@ -231,7 +231,7 @@ namespace HRMS_Application.Services.TalentAcquisition
             entity.InterviewRound = dto.InterviewRound;
             entity.PrimaryInterviewer = dto.PrimaryInterviewer;
             entity.SecondaryInterviewer = dto.SecondaryInterviewer;
-           
+            entity.Time = dto.Time;
             entity.MeetingLink = dto.MeetingLink;
             entity.EditedBy = loggedInUserId;
             entity.UpdatedAt = DateTime.UtcNow;
@@ -370,7 +370,9 @@ namespace HRMS_Application.Services.TalentAcquisition
                             InterviewModeId = i.InterviewModeId,
                             ScheduledDate = i.ScheduledDate,
                             InterviewRound = i.InterviewRound,
+                            Time=i.Time,
                             Feedback = i.Feedback,
+
                             StatusId = i.StatusId,
                             Status = i.Status?.StatusAction,
                             PrimaryInterviewer = i.PrimaryInterviewer,
