@@ -124,5 +124,14 @@ namespace HRMS_Application.Interfaces.LeaveManagement
         /// <param name="toDate">The end date of the leave period.</param>
         /// <returns>A task that represents the asynchronous operation. The task result contains true if the leave is a sandwich leave; otherwise, false.</returns>
         Task<bool> IsSandwichLeave(int employeeId, int leaveTypeId, DateOnly fromDate, DateOnly toDate);
+
+        /// <summary>
+        /// Performs bulk actions on leave transactions based on the specified status.
+        /// </summary>
+        /// <param name="LeaveTransactionIds">The IDs of the leave transactions.</param>
+        /// <param name="status">The status to apply to the leave transactions (e.g., approved, rejected).</param>
+        /// <param name="actionedBy">The ID of the user who actioned the leaves.</param>
+        /// <returns>True if the action was successful; otherwise, false.</returns>
+        Task<bool> BulkLeaveAction(List<long> LeaveTransactionIds, int status, int actionedBy);
     }
 }

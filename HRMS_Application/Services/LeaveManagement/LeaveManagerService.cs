@@ -1039,6 +1039,36 @@ namespace HRMS_Application.Services.LeaveManagement
 
             return false;
         }
+
+        public async Task<bool> BulkLeaveAction(List<long> LeaveTransactionIds, int status, int approvedBy)
+        {
+            if (status != LeaveStatusConstants.Approved && status != LeaveStatusConstants.Rejected)
+            {
+                throw new ArgumentException("Invalid status for bulk leave action.");
+            }
+
+            try
+            {
+                foreach (var leaveTransactionId in LeaveTransactionIds)
+                {
+                    if (status == LeaveStatusConstants.Approved)
+                    {
+
+                       await ApproveLeave(leaveTransactionId, approvedBy);
+                    }
+                    else if (status == LeaveStatusConstants.Rejected)
+                    {
+                       await RejectLeave(leaveTransactionId, approvedBy);
+                    }
+                }
+                return true;
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Error in BulkLeaveAction: {ex.Message}", ex);
+                return false;
+            }
+        }
     }
 }
 
