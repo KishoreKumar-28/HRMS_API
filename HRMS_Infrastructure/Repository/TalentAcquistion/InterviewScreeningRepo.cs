@@ -12,18 +12,20 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
         public InterviewRepository(HRMSDbContext dbContext) => _dbContext = dbContext;
 
         public async Task<(IEnumerable<CandidateScreening>, int)> GetCandidatesWithInterviewsAsync(
-     int? candidateScreeningId,
-     bool? isActive,
-     int? interviewStatusId, // renamed for clarity
-     string? searchText,
-     Guid companyId,
-     short? branchId,
-     int pageNo,
-     int pageSize,
-     CancellationToken ct = default)
+    int? candidateScreeningId,
+    bool? isActive,
+    int? interviewStatusId,
+    string? searchText,
+    Guid companyId,
+    short? branchId,
+    int pageNo,
+    int pageSize,
+    CancellationToken ct = default)
         {
             var query = _dbContext.CandidateScreenings
                 .Include(c => c.Interviews)
+                    .ThenInclude(i => i.Status) // Include Interview status
+                .Include(c => c.Status) // Include CandidateScreening status
                 .AsQueryable();
 
             // Filter by company & branch

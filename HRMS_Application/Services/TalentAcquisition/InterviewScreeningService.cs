@@ -26,7 +26,7 @@ namespace HRMS_Application.Services.TalentAcquisition
             _currentUser = currentUser;
         }
 
-      public async Task<PagedResult<CandidateScreeningDto>> GetCandidatesWithInterviewsAsync(
+        public async Task<PagedResult<CandidateScreeningDto>> GetCandidatesWithInterviewsAsync(
       int? candidateScreeningId,
       bool? isActive,
       int? interviewStatusId,
@@ -78,20 +78,23 @@ namespace HRMS_Application.Services.TalentAcquisition
                 EmployeeSource = c.EmployeeSource,
                 ReferralEmployeeId = c.ReferralEmployeeId,
                 StatusId = c.StatusId,
+                Status = c.Status?.StatusAction ?? string.Empty,
                 IsActive = c.IsActive,
                 IsAddCandidate = c.IsAddCandidate,
                 CreatedAt = c.CreatedAt,
                 CreatedBy = c.CreatedBy,
                 EditedAt = c.EditedAt,
                 EditedBy = c.EditedBy,
-                // Map interviews with optional filter by status
+
+                // Map Interviews
                 Interviews = c.Interviews
                     .Where(i => i.IsActive && (!interviewStatusId.HasValue || i.StatusId == interviewStatusId.Value))
                     .Select(i => new InterviewDto
                     {
                         InterviewId = i.InterviewId,
                         CandidateScreeningId = i.CandidateScreeningId,
-                        InterviewModeId  = i.InterviewModeId,
+                        InterviewModeId = i.InterviewModeId,
+                        InterviewModeName = i.InterviewMode?.InterviewModeName,
                         ScheduledDate = i.ScheduledDate,
                         InterviewRound = i.InterviewRound,
                         PrimaryInterviewer = i.PrimaryInterviewer,
@@ -100,6 +103,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                         MeetingLink = i.MeetingLink,
                         IsActive = i.IsActive,
                         StatusId = i.StatusId,
+                        Status = c.Status?.StatusAction ?? string.Empty,
                         CreatedAt = i.CreatedAt,
                         UpdatedAt = i.UpdatedAt
                     })
