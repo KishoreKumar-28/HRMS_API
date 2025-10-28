@@ -3,10 +3,12 @@ using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Attendance;
+using HRMS_Infrastructure.Interfaces.UserManagement;
 using Microsoft.Extensions.Options;
 using System.Net;
 
@@ -19,18 +21,22 @@ namespace HRMS_Application.Services.Attendance
         private readonly AttendanceRulesOptions _rules;
         private readonly ICompOffService _compOffService;
         private readonly ILeavePolicyService _leavePolicyService;
+        private readonly IUserManagement _userManagementService;
 
         public AttendancePunchService(
             IAttendancePunchRepository repo,
             IOptions<AttendanceRulesOptions> rules,
             IAttendanceLocationRepository locationRepository,
-            ICompOffService compOffService, ILeavePolicyService leavePolicyService )
+            ICompOffService compOffService, ILeavePolicyService leavePolicyService,
+            IUserManagement userManagement)
         {
             _repo = repo;
             _rules = rules.Value;
             _locationRepository = locationRepository;
             _compOffService = compOffService;
             _leavePolicyService = leavePolicyService;
+            _userManagementService = userManagement;
+
         }
 
         public Task<PunchResultDto> CheckInAsync(int uid, PunchRequestDto dto, CancellationToken ct)
@@ -193,7 +199,11 @@ namespace HRMS_Application.Services.Attendance
                 var isHoliday = await _repo.IsHolidayAsync(userId, d, ct);
                 var isWeeklyOff = await _repo.IsWeeklyOffAsync(userId, d, ct);
 
-                IEnumerable<LeavePolicyDto>? leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(companyId: _me.CompanyId, branchId: employee.BranchId, empTypeId: employee.EmpTypeId ?? 0);
+                // Fetch employee details using UserId from compOff
+                IEnumerable<UserDto>? employeeList = (IEnumerable<UserDto>?)await _userManagementService.GetUserListAsync(userId: userId);
+                UserDto? employee = employeeList.FirstOrDefault() ?? throw new Exception("Employee not found.");
+
+                IEnumerable<LeavePolicyDto>? leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(companyId: employee.CompanyId, branchId: employee.BranchId, empTypeId: employee.EmpTypeId ?? 0);
                 LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveTypeName == "Compensatory Off") ?? new();
 
                 if ((isHoliday || isWeeklyOff) && workingHours >= (policyConfig?.MinWorkingHours ?? _rules.DefaultRequiredHours) && leavePolicy.LeavePolicyId != 0)
@@ -375,6 +385,10 @@ namespace HRMS_Application.Services.Attendance
 
                     decimal shiftRequired = shift.MinHours > 0 ? shift.MinHours : 0m;
                     decimal requiredHours = Math.Max(policyHours, shiftRequired);
+
+                    // Fetch employee details using UserId from compOff
+                    IEnumerable<UserDto>? employeeList = (IEnumerable<UserDto>?)await _userManagementService.GetUserListAsync(userId: entity.UserId);
+                    UserDto? employee = employeeList.FirstOrDefault() ?? throw new Exception("Employee not found.");
 
                     IEnumerable<LeavePolicyDto>? leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(companyId: employee.CompanyId, branchId: employee.BranchId, empTypeId: employee.EmpTypeId ?? 0);
                     LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveTypeName == "Compensatory Off") ?? new();
