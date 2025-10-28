@@ -24,6 +24,8 @@ namespace HRMS_Domain.Models.DTOs.Attendance
          decimal WeekendOvertimeMultiplier,
          decimal HolidayOvertimeMultiplier,
          decimal HalfDayThresholdHours,
+         bool EnforceLateCheckinStrictly,
+         bool EnforceEarlyCheckoutStrictly,
          bool IsActive,
          DateOnly EffectiveFrom,
          DateOnly? EffectiveTo,
@@ -52,6 +54,8 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         public decimal HalfDayThresholdHours { get; set; } = 4.00m;
         public DateOnly EffectiveFrom { get; set; }
         public DateOnly? EffectiveTo { get; set; }
+        public bool EnforceLateCheckinStrictly { get; set; }
+        public bool EnforceEarlyCheckoutStrictly { get; set; }
     }
     public sealed class AttendancePolicyUpdateDto
     {
@@ -90,4 +94,13 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         public DateOnly? EffectiveTo { get; set; }
         public bool IsActive { get; set; }
     }
+    public record PolicyConfigDto(
+    decimal MinWorkingHours,
+    int MaxLateAllowedMinutes,
+    int EarlyGoingAllowedMinutes,
+    int GracePeriodMinutes,
+    bool EnforceLateCheckinStrictly,
+    bool EnforceEarlyCheckoutStrictly
+);
+
 }

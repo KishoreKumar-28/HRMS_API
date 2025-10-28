@@ -140,48 +140,47 @@ namespace HRMS_API.Controllers.UserManagement
         [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> CreateEmployeeFamilyAsync([FromBody] EmployeeFamilyInDto dto, CancellationToken ct)
         {
             if (dto == null)
                 return BadRequest("Invalid input.");
 
-            var userId = _user.UserIdInt();
-            if (userId <= 0)
+            var loggedInUserId = _user.UserIdInt();
+            if (loggedInUserId <= 0)
                 return Unauthorized("Invalid or missing User ID in token.");
 
             try
             {
-                if (await _permissionValidator.IsSuperAdmin(dto.UserId))
+                
+                if (await _permissionValidator.IsSuperAdmin(loggedInUserId))
                 {
-                    if (dto.UserId != userId)
-                    {
-                        return StatusCode(StatusCodes.Status403Forbidden, new { Message = "You do not have permission" });
-                    }
-                    await _employeeFamilyService.CreateEmployeeFamilyAsync(dto, userId);
+                    await _employeeFamilyService.CreateEmployeeFamilyAsync(dto, loggedInUserId, ct);
                     return StatusCode(StatusCodes.Status201Created);
                 }
-                if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
+
+              
+                if (await _user.HasPermissionAsync(loggedInUserId, _options.UserManagement.ManageHr))
                 {
-                    if (dto.UserId == userId)
-                    {
-                        await _employeeFamilyService.CreateEmployeeFamilyAsync(dto, userId, ct);
-                    }
-                }
-                else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
-                {
-                    await _employeeFamilyService.CreateEmployeeFamilyAsync(dto, userId, ct);
-                }
-                else
-                {
-                    return Forbid();
+                    await _employeeFamilyService.CreateEmployeeFamilyAsync(dto, loggedInUserId, ct);
+                    return StatusCode(StatusCodes.Status201Created);
                 }
 
-                return StatusCode(StatusCodes.Status201Created);
+                if (await _user.HasPermissionAsync(loggedInUserId, _options.UserManagement.ViewOwn) &&
+                    dto.UserId == loggedInUserId)
+                {
+                    await _employeeFamilyService.CreateEmployeeFamilyAsync(dto, loggedInUserId, ct);
+                    return StatusCode(StatusCodes.Status201Created);
+                }
+
+                
+                return Forbid();
             }
             catch (Exception ex)
             {
-                return StatusCode(500, $"Internal server error: {ex.Message}");
+                return StatusCode(StatusCodes.Status500InternalServerError,
+                    $"Internal server error: {ex.Message}");
             }
         }
 

@@ -73,7 +73,15 @@ namespace HRMS_API.Controllers.Attendance
             if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.EmployeePolicyView, ct))
                 throw new SecurityException("You do not have permission to view employee attendance policies.");
 
-            var result = await _service.ListAsync(userId, _me.CompanyId(), (short)_me.BranchId(), isActive, search, pageNumber, pageSize, ct);
+            var result = await _service.ListAsync(
+                userId,
+                _me.CompanyId(),
+                (short)_me.BranchId(),
+                isActive,
+                search,
+                pageNumber,
+                pageSize,
+                ct);
             return Ok(result);
         }
 
@@ -82,7 +90,6 @@ namespace HRMS_API.Controllers.Attendance
         /// Creates new employee attendance policy mappings.
         /// </summary>
         /// <param name="dto">The DTO containing details of the policies to be created.</param>
-        /// <param name="reason">The reason for creating the policies (used for audit logging).</param>
         /// <param name="ct">Cancellation token to cancel the operation if needed.</param>
         /// <returns>A list of created employee attendance policy mappings.</returns>
         /// <response code="201">Policies created successfully.</response>
@@ -96,7 +103,12 @@ namespace HRMS_API.Controllers.Attendance
             if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.EmployeePolicyManage, ct))
                 throw new SecurityException("You do not have permission to assign employee attendance policies.");
 
-            var created = await _service.CreateAsync(dto, uid, _me.CompanyId(), (short)_me.BranchId(), ct);
+            var created = await _service.CreateAsync(
+                dto,
+                _me.UserIdInt(),
+                _me.CompanyId(),
+                (short)_me.BranchId(),
+                ct);
             return Created(nameof(Create), created);
         }
 
@@ -121,7 +133,13 @@ namespace HRMS_API.Controllers.Attendance
 
             if (id <= 0) return BadRequest("Id must be greater than zero.");
 
-            var updated = await _service.UpdateAsync(id, dto, uid, ct);
+            var updated = await _service.UpdateAsync(
+                id,
+                dto,
+                _me.UserIdInt(),
+                _me.CompanyId(),
+                (short)_me.BranchId(),
+                ct);
             return Ok(updated);
         }
 
@@ -148,7 +166,13 @@ namespace HRMS_API.Controllers.Attendance
 
             AppLogger.Info($"[Controller] Activating EmployeePolicy {id}, Active={active}, User={uid}");
 
-            await _service.ActivateAsync(id, active, uid, ct);
+            await _service.ActivateAsync(
+                id,
+                active,
+                _me.UserIdInt(),
+                _me.CompanyId(),
+                (short)_me.BranchId(),
+                ct);
             return NoContent();
         }
 
@@ -171,7 +195,12 @@ namespace HRMS_API.Controllers.Attendance
 
             if (id <= 0) return BadRequest("Id must be greater than zero.");
 
-            await _service.DeleteAsync(id, uid, ct);
+            await _service.DeleteAsync(
+                id,
+                _me.UserIdInt(),
+                _me.CompanyId(),
+                (short)_me.BranchId(),
+                ct);
             return NoContent();
         }
     }

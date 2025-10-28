@@ -902,7 +902,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int? YearOfPassing { get; set; }
         public string? CourseAppraisal { get; set; }
        
-        public bool? IsOtherCourse { get; set; }
+        public bool IsEmployeeOtherCourse { get; set; }
     }
 
     public class EmployeeOtherCourseUpdateDto
@@ -914,7 +914,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int? YearOfPassing { get; set; }
         public string? CourseAppraisal { get; set; }
         public bool? Status { get; set; }
-        public bool? IsOtherCourse { get; set; }
+        public bool  IsEmployeeOtherCourse { get; set; } 
         public string ReasonToEdit { get; set; } = string.Empty;
 
 

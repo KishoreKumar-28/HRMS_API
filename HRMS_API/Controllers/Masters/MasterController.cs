@@ -330,7 +330,7 @@ namespace HRMS_API.Controllers.Masters
          [FromQuery] int? pageNo,
          [FromQuery] int? pageSize,
          [FromQuery] string? sortOrder,  
-     CancellationToken ct)
+        CancellationToken ct)
         {
             AppLogger.Info($"Fetching Countries. Id={id}, Name={name}, PageNo={pageNo}, PageSize={pageSize}, SortOrder={sortOrder}");
 
