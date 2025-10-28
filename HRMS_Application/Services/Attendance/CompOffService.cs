@@ -98,15 +98,22 @@ namespace HRMS_Application.Services.Attendance
                 throw new InvalidOperationException("Only pending and active Comp-Off requests can be reviewed.");
 
             if (dto.Approve)
+            {
                 await _repo.ApproveAsync(dto.CompOffId, dto.Remarks ?? "[APPROVE] Comp-Off credit approved", reviewerId, ct);
-            // TODO: Send notification to user on approval
+                // TODO: Send notification to user on approval
 
-            // TODO: Credit Comp-Off balance to user account
-            await _leaveManagerService.ValidateAndCreditCompOff(compOff.UserId, compOff.WorkDate, compOff.WorkedHours, compOff.RequiredHours, reviewerId, ct);
-            
+                // Credit Comp-Off balance to user account
+                var leaveEntitlement = await _leaveManagerService.ValidateAndCreditCompOff(compOff, ct);
+
+                if (leaveEntitlement.LeaveEntitlementId != 0)
+                {
+                    AppLogger.Info($"[CompOff] Compensatory Leave Entitled | CompOffId = {dto.CompOffId} | Approved = {dto.Approve} | Reviewer = {reviewerId}");
+                }
+            }
             else
+            {
                 await _repo.RejectAsync(dto.CompOffId, dto.Remarks ?? "[REJECT] Comp-Off credit rejected", reviewerId, ct);
-
+            }
 
             AppLogger.Info($"[CompOff] Review processed | CompOffId={dto.CompOffId} | Approved={dto.Approve} | Reviewer={reviewerId}");
         }

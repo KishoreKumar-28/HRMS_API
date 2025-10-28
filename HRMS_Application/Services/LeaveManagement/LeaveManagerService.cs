@@ -14,6 +14,7 @@ using HRMS_Domain.Models.Result;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
+using HRMS_Infrastructure.Interfaces.Attendance;
 using Microsoft.Extensions.Options;
 
 namespace HRMS_Application.Services.LeaveManagement
@@ -34,9 +35,10 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _permissions;
         private readonly IMaritalStatusMasterService _maritalStatusService;
+        private readonly ICompOffRepository _compOffRepository;
 
         public LeaveManagerService(IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService, ILeaveTransactionService leaveTransactionService, ILeaveEmailService leaveEmailService, IMaritalDataService maritalDataService,
-            ILeaveTypeService leaveTypeService, IAssignShiftService assignShiftService, IHolidayService holidayService, IMasterService masterService, CurrentUserAccessor user, IOptions<PermissionSettings> permissions, IMaritalStatusMasterService maritalStatusMasterService)
+            ILeaveTypeService leaveTypeService, IAssignShiftService assignShiftService, IHolidayService holidayService, IMasterService masterService, CurrentUserAccessor user, IOptions<PermissionSettings> permissions, IMaritalStatusMasterService maritalStatusMasterService, ICompOffRepository compOffRepository)
         {
             _userManagementService = userManagementService;
             _leavePolicyService = leavePolicyService;
@@ -51,6 +53,7 @@ namespace HRMS_Application.Services.LeaveManagement
             _user = user ?? throw new ArgumentNullException(nameof(user));
             _permissions = permissions?.Value ?? throw new ArgumentNullException(nameof(permissions));
             _maritalStatusService = maritalStatusMasterService;
+            _compOffRepository = compOffRepository;
         }
 
         public async Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest, int createdBy)
@@ -1041,63 +1044,71 @@ namespace HRMS_Application.Services.LeaveManagement
             return false;
         }
 
-        public async Task<LeaveEntitlementDto> ValidateAndCreditCompOff(int empId, DateOnly workDate, decimal workedHours, decimal requiredHours, int createdBy, CancellationToken ct)
+        public async Task<LeaveEntitlementDto> ValidateAndCreditCompOff(CompOffMaster compOff, CancellationToken ct)
         {
-            /*
-             var entity = new CompOffMaster
-            {
-                UserId = userId,
-                CompanyId = _me.CompanyId(),
-                BranchId = (short)_me.BranchId(),
-                WorkDate = workDate,
-                WorkedHours = workedHours,
-                RequiredHours = requiredHours,
-                StatusId = pendingStatusId,
-                CreatedBy = _me.UserIdInt(),
-                CreatedAt = DateTime.UtcNow,
-                IsActive = true
-            }; 
-            
-             */
-            await Task.CompletedTask;
+            ArgumentNullException.ThrowIfNull(compOff);
 
+            // Fetch employee details using UserId from compOff
+            IEnumerable<UserDto>? employeeList = await _userManagementService.GetUserListAsync(userId: compOff.UserId);
+            UserDto? employee = employeeList.FirstOrDefault() ?? throw new Exception("Employee not found.");
 
-            // Check if this user has comp off leave policy
-            IEnumerable<UserDto>? employeeList = await _userManagementService.GetUserListAsync(userId: empId);
-            UserDto? employee = employeeList.FirstOrDefault() ?? new();
-
+            // Check if employee has comp off leave policy
             IEnumerable<LeavePolicyDto>? leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(companyId: employee.CompanyId, branchId: employee.BranchId, empTypeId: employee.EmpTypeId ?? 0);
-            LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveTypeName == "Compensatory Off") ?? new();
+            LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveTypeName == "Compensatory Off");
             if (leavePolicy == null)
+                return new LeaveEntitlementDto();
 
-                return new();
+            // Fetch the full comp off entity
+            var compOffEntity = await _compOffRepository.GetByIdWithUserAsync(compOff.CompOffId, ct) ?? throw new InvalidOperationException("Comp-Off record not found.");
 
-            return new();
-            /*
-            var newEntitlement = new LeaveEntitlementDto
+            // Validate if comp off is approved
+            var approvedStatusId = await _compOffRepository.GetStatusIdByCodeAsync("Approved", ct);
+            if (compOffEntity.StatusId != approvedStatusId)
+                return new LeaveEntitlementDto();
+
+            // Get current year's entitlement for comp off
+            var currentEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(
+                empId: employee.UserId,
+                leaveTypeId: leavePolicy.LeaveTypeId,
+                year: (short)DateTime.UtcNow.Year);
+
+            var currentEntitlement = currentEntitlements.FirstOrDefault();
+
+            if (currentEntitlement != null)
             {
-                EmpId = empId.UserId,
-                EmpTypeId = employee.EmpTypeId ?? 0,
-                LeaveTypeId = policy.LeaveTypeId,
-                Year = (short)year,
-                TotalAllocated = policy.YearlyLeaveLimit,
-                MonthAllocation = policy.MonthlyCredit,
-                LastCreditedMonth = month,
-                TotalUsed = 0.0m,
-                Balance = policy.YearlyLeaveLimit + (policy.MonthlyCredit ?? 0.0m) - 0.0m,
-                IsExpired = false,
-                ExpiresOn = null,
-                IsCarryForwardExpired = null,
-                CarryForward = null,
-                CarryForwardExpiry = null,
-                CreatedBy = 1,
-                CreatedAt = DateTime.UtcNow,
-                IsActive = true
-            };
+                // Update existing entitlement
+                currentEntitlement.TotalAllocated += 1;
+                currentEntitlement.Balance = await _leaveEntitlementService.GetLeaveBalance(currentEntitlement);
+                currentEntitlement.EditedBy = 1; // System user ID
+                currentEntitlement.UpdatedAt = DateTime.UtcNow;
+                await _leaveEntitlementService.UpdateLeaveEntitlementAsync(currentEntitlement);
+                return currentEntitlement;
+            }
+            else
+            {
+                // Create new entitlement for comp off
+                var newEntitlement = new LeaveEntitlementDto
+                {
+                    EmpId = employee.UserId,
+                    EmpTypeId = employee.EmpTypeId ?? 0,
+                    LeaveTypeId = leavePolicy.LeaveTypeId,
+                    Year = (short)DateTime.UtcNow.Year,
+                    TotalAllocated = 1,
+                    TotalUsed = 0.0m,
+                    Balance = 1.0m,
+                    IsExpired = false,
+                    ExpiresOn = null,
+                    IsCarryForwardExpired = null,
+                    CarryForward = null,
+                    CarryForwardExpiry = null,
+                    CreatedBy = 1, // System user ID
+                    CreatedAt = DateTime.UtcNow,
+                    IsActive = true
+                };
 
-            await _leaveEntitlementService.CreateLeaveEntitlementAsync(newEntitlement);
-            */
+                await _leaveEntitlementService.CreateLeaveEntitlementAsync(newEntitlement);
+                return newEntitlement;
+            }
         }
     }
 }
-
