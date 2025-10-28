@@ -45,8 +45,6 @@ public partial class Branch
 
     public virtual ICollection<EventFeedback> EventFeedbacks { get; set; } = new List<EventFeedback>();
 
-    public virtual ICollection<Event> Events { get; set; } = new List<Event>();
-
     public virtual ICollection<Holiday> Holidays { get; set; } = new List<Holiday>();
 
     public virtual ICollection<Hrallocation> Hrallocations { get; set; } = new List<Hrallocation>();

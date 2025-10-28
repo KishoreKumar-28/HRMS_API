@@ -23,7 +23,7 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
-                var wfhTransaction = new WfhtransactionDto
+                var wfhTransaction = new Wfhtransaction
                 {
                     EmpId = wfhTransactionDto.EmpId,
                     FromDate = wfhTransactionDto.FromDate,
@@ -46,7 +46,7 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
 
                 var auditLog = new AuditLog
                 {
-                    TableName = _context.Model.FindEntityType(typeof(WfhtransactionDto))?.GetTableName(),
+                    TableName = _context.Model.FindEntityType(typeof(WfhTransactionDto))?.GetTableName(),
                     RecordId = wfhTransaction.WfhtransactionId.ToString(),
                     OldValue = null,
                     NewValue = JsonSerializer.Serialize(wfhTransactionDto),
@@ -97,7 +97,7 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
 
                 var auditLog = new AuditLog
                 {
-                    TableName = _context.Model.FindEntityType(typeof(WfhtransactionDto))?.GetTableName(),
+                    TableName = _context.Model.FindEntityType(typeof(WfhTransactionDto))?.GetTableName(),
                     RecordId = wfhTransaction.WfhtransactionId.ToString(),
                     OldValue = oldValue,
                     NewValue = newValue,
@@ -208,7 +208,7 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
 
                 var auditLog = new AuditLog
                 {
-                    TableName = _context.Model.FindEntityType(typeof(WfhtransactionDto))?.GetTableName(),
+                    TableName = _context.Model.FindEntityType(typeof(WfhTransactionDto))?.GetTableName(),
                     RecordId = wfhTransaction.WfhtransactionId.ToString(),
                     AuditInfo = $"Updated WFH Transaction",
                     OldValue = oldValue,

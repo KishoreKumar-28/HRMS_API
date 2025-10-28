@@ -1,6 +1,7 @@
 ﻿using HRMS_Application.Interfaces.Event;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.Events;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using Microsoft.AspNetCore.Authorization;
@@ -112,11 +113,15 @@ namespace HRMS_API.Controllers
         [Authorize]
         public async Task<IActionResult> GetAllEvents([FromQuery] bool? isActive, [FromQuery] string? title, CancellationToken cancellationToken = default)
         {
+            // Assuming the current user's ID is fetched from the authenticated context
             var userId = _user.UserIdInt();
 
-            var events = await _service.GetAllEvents(isActive, title, cancellationToken);
+            // Fetch events based on user ID, active status, and title.
+            var events = await _service.GetAllEvents(isActive, userId, title, cancellationToken);
+
             return Ok(events);
         }
+
 
         /// <summary>
         /// Deletes an event by its ID.

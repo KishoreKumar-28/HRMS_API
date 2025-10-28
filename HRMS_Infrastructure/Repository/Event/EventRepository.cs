@@ -39,20 +39,32 @@ namespace HRMS_Infrastructure.Repository.Event
                 .FirstOrDefaultAsync(e => e.EventId == eventId, cancellationToken);
         }
 
-        public async Task<IEnumerable<HRMS_Domain.Models.Entity.Event>> GetAllEvents(Guid companyId, bool? isActive, string? title, CancellationToken cancellationToken = default)
+        public async Task<IEnumerable<HRMS_Domain.Models.Entity.Event>> GetAllEvents(
+     Guid? companyIdToFetch, bool? isActive, string? title, CancellationToken cancellationToken = default)
         {
             var query = _context.Events.AsQueryable();
 
-            query = query.Where(e => e.CompanyId == companyId);
+            // If companyIdToFetch is not null, filter by CompanyId (== comparison)
+            if (companyIdToFetch.HasValue)
+            {
+                query = query.Where(e => e.CompanyId.Contains(companyIdToFetch.Value));
+            }
 
+            // Apply isActive filter if provided
             if (isActive.HasValue)
+            {
                 query = query.Where(e => (e.IsActive ?? true) == isActive.Value);
+            }
 
+            // Apply title filter if provided
             if (!string.IsNullOrWhiteSpace(title))
+            {
                 query = query.Where(e => e.Title != null && e.Title.Contains(title));
+            }
 
             return await query.ToListAsync(cancellationToken);
         }
+
 
 
 
@@ -110,5 +122,6 @@ namespace HRMS_Infrastructure.Repository.Event
 
             return await query.AsNoTracking().ToListAsync(ct);
         }
+
     }
 }

@@ -229,7 +229,7 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
 
-    public virtual DbSet<WfhtransactionDto> Wfhtransactions { get; set; }
+    public virtual DbSet<Wfhtransaction> Wfhtransactions { get; set; }
 
     public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
 
@@ -260,7 +260,9 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_role_editedby");
         });
+
         modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
+
         modelBuilder.Entity<ApproveCheckList>(entity =>
         {
             entity.HasKey(e => e.ApproveCheckListId).HasName("ApproveCheckList_pkey");
@@ -1673,16 +1675,6 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.EventType).HasMaxLength(100);
             entity.Property(e => e.Title).HasMaxLength(200);
-
-            entity.HasOne(d => d.Branch).WithMany(p => p.Events)
-                .HasForeignKey(d => d.BranchId)
-                .OnDelete(DeleteBehavior.Cascade)
-                .HasConstraintName("fk_events_branchid");
-
-            entity.HasOne(d => d.Company).WithMany(p => p.Events)
-                .HasForeignKey(d => d.CompanyId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_reimbursement_company");
 
             entity.HasOne(d => d.User).WithMany(p => p.Events)
                 .HasForeignKey(d => d.UserId)
@@ -3671,7 +3663,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.UserName).HasColumnType("character varying");
         });
 
-        modelBuilder.Entity<WfhtransactionDto>(entity =>
+        modelBuilder.Entity<Wfhtransaction>(entity =>
         {
             entity.HasKey(e => e.WfhtransactionId).HasName("WFHTransactions_pkey");
 

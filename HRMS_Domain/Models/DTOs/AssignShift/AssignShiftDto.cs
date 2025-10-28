@@ -97,3 +97,24 @@ public class ShiftAssignmentResultDto
     public int SkippedCount { get; set; }
     public List<string> SkippedDetails { get; set; } = new();
 }
+// Supporting DTOs
+public class UserBasicInfoDto
+{
+    public int UserId { get; set; }
+    public string UserName { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public string EmployeeCode { get; set; } = string.Empty;
+}
+
+public class UserCompanyBranchDto
+{
+    public int UserId { get; set; }
+    public Guid CompanyId { get; set; }
+    public short? BranchId { get; set; }
+}
+
+public class ExistingShiftDto
+{
+    public int UserId { get; set; }
+    public DateOnly ShiftDate { get; set; }
+}
