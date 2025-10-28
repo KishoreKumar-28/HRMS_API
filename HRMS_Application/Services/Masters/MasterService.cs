@@ -120,7 +120,7 @@ namespace HRMS_Application.Services.Masters
                 RoleName = roleName,
                 CompanyId = companyId,
                 IsActive = true,
-                IsSuperAdmin = isSuperAdmin,
+               IsSuperAdmin = false,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow
             };
@@ -144,14 +144,14 @@ namespace HRMS_Application.Services.Masters
 
 
 
+
         public async Task<bool> UpdateRoleAsync(
-     short id,
-     string roleName,
-     int userId,
-     Guid? companyId,
-     bool isSuperAdminUser,
-     bool? isSuperAdminField,  // may be null for normal users
-     CancellationToken ct = default)
+    short id,
+    string roleName,
+    int userId,
+    Guid? companyId,
+    bool isSuperAdminUser,
+    CancellationToken ct = default)
         {
             Guard.Positive(id, nameof(id));
             Guard.NotNull(roleName, nameof(roleName));
@@ -159,11 +159,8 @@ namespace HRMS_Application.Services.Masters
             roleName = roleName.Trim();
             AppLogger.Info($"[Service] Updating Role Id={id}, NewName='{roleName}', CompanyId={companyId}, UserId={userId}, SuperAdmin={isSuperAdminUser}");
 
-            
-
             // Fetch role
             var role = await _masterRepository.GetRoleByIdAsync(id, ct);
-
             if (role == null)
                 throw new KeyNotFoundException($"Role with Id {id} not found.");
 
@@ -198,11 +195,8 @@ namespace HRMS_Application.Services.Masters
                 role.EditedAt
             };
 
-            // Update role name and optionally IsSuperAdmin (only for SuperAdmin users)
+            
             role.RoleName = roleName;
-            if (isSuperAdminUser && isSuperAdminField.HasValue)
-                role.IsSuperAdmin = isSuperAdminField.Value;
-
             role.EditedBy = userId;
             role.EditedAt = DateTime.UtcNow;
 
