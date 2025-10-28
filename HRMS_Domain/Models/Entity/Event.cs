@@ -7,7 +7,7 @@ public partial class Event
 {
     public int EventId { get; set; }
 
-    public short? BranchId { get; set; }
+    public List<short>? BranchId { get; set; }
 
     public int? UserId { get; set; }
 
@@ -29,11 +29,7 @@ public partial class Event
 
     public string? MediaUrl { get; set; }
 
-    public Guid CompanyId { get; set; }
-
-    public virtual Branch? Branch { get; set; }
-
-    public virtual Company Company { get; set; } = null!;
+    public List<Guid> CompanyId { get; set; } = null!;
 
     public virtual ICollection<EventFeedback> EventFeedbacks { get; set; } = new List<EventFeedback>();
 

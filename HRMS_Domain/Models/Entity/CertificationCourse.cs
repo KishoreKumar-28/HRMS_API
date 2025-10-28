@@ -21,8 +21,6 @@ public partial class CertificationCourse
 
     public string? CourseAppraisal { get; set; }
 
-    public bool Status { get; set; }
-
     public DateTime CreatedAt { get; set; }
 
     public DateTime? EditedAt { get; set; }
@@ -43,7 +41,7 @@ public partial class CertificationCourse
 
     public virtual User? EditedByNavigation { get; set; }
 
-    public virtual Status? StatusNavigation { get; set; }
+    public virtual Status? Status { get; set; }
 
     public virtual User User { get; set; } = null!;
 }
