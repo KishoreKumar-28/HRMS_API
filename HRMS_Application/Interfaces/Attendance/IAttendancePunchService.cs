@@ -15,5 +15,6 @@ namespace HRMS_Application.Interfaces.Attendance
         Task<PunchResultDto> CheckOutAsync(int currentUserId, PunchRequestDto dto, CancellationToken ct = default);
 
         Task<IReadOnlyList<PunchOutDto>> GetMyDayTimelineAsync(int currentUserId, DateOnly attendanceDate, CancellationToken ct = default);
+        Task<bool> RecalculateAttendanceAsync(int userId, DateOnly fromDate, DateOnly toDate, CancellationToken ct);
     }
 }

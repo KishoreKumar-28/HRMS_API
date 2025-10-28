@@ -9,17 +9,13 @@ public partial class Interview
 
     public int CandidateScreeningId { get; set; }
 
-    public string InterviewType { get; set; } = null!;
+    public string InterviewRound { get; set; } = null!;
 
     public DateTime ScheduledDate { get; set; }
-
-    public string InterviewRound { get; set; } = null!;
 
     public int PrimaryInterviewer { get; set; }
 
     public int? SecondaryInterviewer { get; set; }
-
-    public bool IsMailToCandidate { get; set; }
 
     public string? Feedback { get; set; }
 
@@ -45,6 +41,10 @@ public partial class Interview
 
     public short? BranchId { get; set; }
 
+    public short? InterviewModeId { get; set; }
+
+    public string? Time { get; set; }
+
     public virtual Branch? Branch { get; set; }
 
     public virtual CandidateScreening CandidateScreening { get; set; } = null!;
@@ -56,6 +56,8 @@ public partial class Interview
     public virtual User? EditedByNavigation { get; set; }
 
     public virtual User? FeedbackByNavigation { get; set; }
+
+    public virtual InterviewMode? InterviewMode { get; set; }
 
     public virtual User PrimaryInterviewerNavigation { get; set; } = null!;
 

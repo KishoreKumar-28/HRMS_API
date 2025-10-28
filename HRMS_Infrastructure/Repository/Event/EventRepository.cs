@@ -43,7 +43,7 @@ namespace HRMS_Infrastructure.Repository.Event
         {
             var query = _context.Events.AsQueryable();
 
-            query = query.Where(e => e.CompanyId == companyId);
+           // query = query.Where(e => e.CompanyId == companyId);
 
             if (isActive.HasValue)
                 query = query.Where(e => (e.IsActive ?? true) == isActive.Value);
