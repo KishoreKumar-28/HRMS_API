@@ -64,5 +64,15 @@ namespace HRMS_Domain.Models.Request
         /// Gets or sets the branch ID to filter work-from-home history.
         /// </summary>
         public Guid? BranchId { get; set; } = null;
+
+        /// <summary>
+        /// Gets or sets the start date for the range filter.
+        /// </summary>
+        public DateOnly? FromDate { get; set; } = null;
+
+        /// <summary>
+        /// Gets or sets the end date of the range, or null if no end date is specified.
+        /// </summary>
+        public DateOnly? ToDate { get; set; } = null;
     }
 }
