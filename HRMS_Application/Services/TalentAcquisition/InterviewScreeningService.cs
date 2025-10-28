@@ -26,7 +26,7 @@ namespace HRMS_Application.Services.TalentAcquisition
             _currentUser = currentUser;
         }
 
-      public async Task<PagedResult<CandidateScreeningDto>> GetCandidatesWithInterviewsAsync(
+        public async Task<PagedResult<CandidateScreeningDto>> GetCandidatesWithInterviewsAsync(
       int? candidateScreeningId,
       bool? isActive,
       int? interviewStatusId,
@@ -78,20 +78,23 @@ namespace HRMS_Application.Services.TalentAcquisition
                 EmployeeSource = c.EmployeeSource,
                 ReferralEmployeeId = c.ReferralEmployeeId,
                 StatusId = c.StatusId,
+                Status = c.Status?.StatusAction ?? string.Empty,
                 IsActive = c.IsActive,
                 IsAddCandidate = c.IsAddCandidate,
                 CreatedAt = c.CreatedAt,
                 CreatedBy = c.CreatedBy,
                 EditedAt = c.EditedAt,
                 EditedBy = c.EditedBy,
-                // Map interviews with optional filter by status
+
+                // Map Interviews
                 Interviews = c.Interviews
                     .Where(i => i.IsActive && (!interviewStatusId.HasValue || i.StatusId == interviewStatusId.Value))
                     .Select(i => new InterviewDto
                     {
                         InterviewId = i.InterviewId,
                         CandidateScreeningId = i.CandidateScreeningId,
-                        InterviewModeId  = i.InterviewModeId,
+                        InterviewModeId = i.InterviewModeId,
+                        InterviewModeName = i.InterviewMode?.InterviewModeName,
                         ScheduledDate = i.ScheduledDate,
                         InterviewRound = i.InterviewRound,
                         PrimaryInterviewer = i.PrimaryInterviewer,
@@ -100,6 +103,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                         MeetingLink = i.MeetingLink,
                         IsActive = i.IsActive,
                         StatusId = i.StatusId,
+                        Status = i.Status?.StatusAction,
                         CreatedAt = i.CreatedAt,
                         UpdatedAt = i.UpdatedAt
                     })
@@ -273,10 +277,10 @@ namespace HRMS_Application.Services.TalentAcquisition
             return true;
         }
         public async Task<bool> DeleteInterviewAsync(
-    int interviewId,
-    int loggedInUserId,
-    string? reasonToDelete, // pass reason from header
-    CancellationToken ct = default)
+        int interviewId,
+        int loggedInUserId,
+        string? reasonToDelete, // pass reason from header
+        CancellationToken ct = default)
         {
             // Fetch the entity
             var entity = await _repo.GetByIdAsync(interviewId, ct);
@@ -322,17 +326,18 @@ namespace HRMS_Application.Services.TalentAcquisition
 
 
         public async Task<PagedResult<CandidateWithInterviewsDto>> GetCandidateInterviewsWithFeedbackAsync(
-     int loggedInUserId,
-     int? candidateId = null,
-     int? interviewId = null,
-     bool? isActive = true,
-     string? searchText = null,
-     int pageNo = 1,
-     int pageSize = 10,
-     CancellationToken ct = default)
+    int loggedInUserId,
+    int? candidateId = null,
+    int? interviewId = null,
+    bool? isActive = true,
+    int? statusId = null,
+    string? searchText = null,
+    int pageNo = 1,
+    int pageSize = 10,
+    CancellationToken ct = default)
         {
             var interviews = await _repo.GetInterviewsByInterviewerAsync(
-                loggedInUserId, candidateId, interviewId, isActive, searchText, ct);
+                loggedInUserId, candidateId, interviewId, isActive, statusId, searchText, ct); 
 
             var grouped = interviews
                 .GroupBy(i => i.CandidateScreeningId)
@@ -368,16 +373,15 @@ namespace HRMS_Application.Services.TalentAcquisition
                             InterviewId = i.InterviewId,
                             CandidateScreeningId = i.CandidateScreeningId,
                             InterviewModeId = i.InterviewModeId,
+                            InterviewModeName = i.InterviewMode?.InterviewModeName,
                             ScheduledDate = i.ScheduledDate,
                             InterviewRound = i.InterviewRound,
-                            Time=i.Time,
+                            Time = i.Time,
                             Feedback = i.Feedback,
-
                             StatusId = i.StatusId,
                             Status = i.Status?.StatusAction,
                             PrimaryInterviewer = i.PrimaryInterviewer,
                             SecondaryInterviewer = i.SecondaryInterviewer,
-                            
                             MeetingLink = i.MeetingLink,
                             IsActive = i.IsActive,
                             CreatedAt = i.CreatedAt,
@@ -398,6 +402,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 TotalCount = totalCount
             };
         }
+
 
 
 

@@ -20,7 +20,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
         public async Task<(IEnumerable<CandidateScreening> Candidates, int TotalCount)> GetCandidateListAsync(
      int? candidateId = null,
      int? mrfId = null,
-     bool isActive = true, // default only active
+     bool isActive = true,
      int pageNo = 1,
      int pageSize = 10,
      CancellationToken ct = default)
@@ -33,10 +33,11 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                 .Include(c => c.ApprovedByNavigation)
                 .Include(c => c.Interviews)
                     .ThenInclude(i => i.Status)
-                .Include(c => c.Department) 
+                .Include(c => c.Interviews)
+                    .ThenInclude(i => i.InterviewMode) 
+                .Include(c => c.Department)
                 .AsQueryable();
 
-            // Only active records
             query = query.Where(c => c.IsActive == isActive);
 
             if (candidateId.HasValue)
@@ -55,6 +56,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
 
             return (data, totalCount);
         }
+
 
 
 
@@ -126,19 +128,20 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                 .Include(c => c.CreatedByNavigation)
                 .Include(c => c.EditedByNavigation)
                 .Include(c => c.Mrf)
-                  .Include(c => c.Department)
+                .Include(c => c.Department)
                 .Include(c => c.Status)
                 .Include(c => c.Interviews)
-
                     .ThenInclude(i => i.Status)
                 .Include(c => c.Interviews)
                     .ThenInclude(i => i.CreatedByNavigation)
                 .Include(c => c.Interviews)
                     .ThenInclude(i => i.EditedByNavigation)
+                .Include(c => c.Interviews)
+                    .ThenInclude(i => i.InterviewMode) // ✅ Added: Include Interview Mode details
                 .Where(c => c.CompanyId == companyId && c.BranchId == branchId);
 
-            // Always filter by IsActive = true unless explicitly overridden
-            query = query.Where(c => c.IsActive == true);
+            if (isActive.HasValue)
+                query = query.Where(c => c.IsActive == isActive.Value);
 
             if (candidateId.HasValue)
                 query = query.Where(c => c.CandidateId == candidateId.Value);

@@ -113,6 +113,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 Hrremark = c.Hrremark,
                DepartmentId=c.DepartmentId,
                 DepartmentName = c.Department.DepartmentName,
+                StatusId=c.StatusId,
                 Status = c.Status?.StatusAction ?? string.Empty,
                 EmployeeSource = c.EmployeeSource,
                 IsActive = c.IsActive,
@@ -509,12 +510,14 @@ namespace HRMS_Application.Services.TalentAcquisition
                 EditedAt = c.EditedAt,
                 EditedBy = c.EditedBy,
                 EditedByName = c.EditedByNavigation?.UserName,
+                StatusId=c.StatusId,
                 status = c.Status?.StatusAction ?? string.Empty,
                 Interviews = c.Interviews?.Select(i => new InterviewDto
                 {
                     InterviewId = i.InterviewId,
                     CandidateScreeningId = i.CandidateScreeningId,
                     InterviewModeId = i.InterviewModeId,
+                    InterviewModeName = i.InterviewMode?.InterviewModeName,
                     ScheduledDate = i.ScheduledDate,
                     InterviewRound = i.InterviewRound,
                     Feedback = i.Feedback ?? string.Empty,

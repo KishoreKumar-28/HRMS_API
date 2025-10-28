@@ -23,7 +23,7 @@ namespace HRMS_Domain.Models.DTOs.Masters
     {
         public string RoleName { get; set; } = string.Empty;
         public Guid? CompanyId { get; set; }
-        public bool? IsSuperAdmin { get; set; }
+        
         // Only SuperAdmin can set this
     }
 
@@ -31,7 +31,7 @@ namespace HRMS_Domain.Models.DTOs.Masters
     {
         public short RoleId { get; set; }
         public string RoleName { get; set; } = string.Empty;
-        public bool? IsSuperAdmin { get; set; } // only SuperAdmin can modify
+       
     }
 
 }
