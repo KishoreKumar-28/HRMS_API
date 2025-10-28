@@ -37,6 +37,41 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
             if (!dto.IsCertification)
             {
                 await _repo.SoftDeleteUserCourses(dto.UserId, cancellationToken);
+                var emptyCourse = new HRMS_Domain.Models.Entity.CertificationCourse
+                {
+                    IsCertification = dto.IsCertification,
+                    CertificationCourseName = null,
+                    InstituteName = null,
+                    ValidUpto = null,
+                    YearOfPassing = null,
+                    CourseAppraisal = null,
+                    Status = false,
+                    CreatedBy = userId,
+                    UserId = dto.UserId,
+                    CreatedAt = DateTime.UtcNow,
+                    IsActive = true
+                };
+
+                var newVal = JsonSerializer.Serialize(new
+                {
+                    emptyCourse.CourseId,
+                    emptyCourse.StatusId,
+                    emptyCourse.EditedBy,
+                    emptyCourse.EditedAt
+                });
+
+                var audit = await _audit.AddAsync(
+                    TableConstants.CertificationCourse,
+                    emptyCourse.CourseId.ToString(),
+                    null,
+                    newVal,
+                    "No Certification declared by user",
+                    userId
+                );
+
+                emptyCourse.ReasonId = audit;
+
+                await _repo.AddCertificationCourse(emptyCourse, userId, cancellationToken);
                 return;
             }
             
@@ -92,6 +127,41 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
             if (!dto.IsCertification)
             {
                 await _repo.SoftDeleteUserCourses(dto.UserId, cancellationToken);
+                var emptyCourse = new HRMS_Domain.Models.Entity.CertificationCourse
+                {
+                    IsCertification = dto.IsCertification,
+                    CertificationCourseName = null,
+                    InstituteName = null,
+                    ValidUpto = null,
+                    YearOfPassing = null,
+                    CourseAppraisal = null,
+                    Status = false,
+                    CreatedBy = userId,
+                    UserId = dto.UserId,
+                    CreatedAt = DateTime.UtcNow,
+                    IsActive = true
+                };
+
+                var newVal = JsonSerializer.Serialize(new
+                {
+                    emptyCourse.CourseId,
+                    emptyCourse.StatusId,
+                    emptyCourse.EditedBy,
+                    emptyCourse.EditedAt
+                });
+
+                var audit = await _audit.AddAsync(
+                    TableConstants.CertificationCourse,
+                    emptyCourse.CourseId.ToString(),
+                    null,
+                    newVal,
+                    "No Certification declared by user",
+                    userId
+                );
+
+                emptyCourse.ReasonId = audit;
+
+                await _repo.AddCertificationCourse(emptyCourse, userId, cancellationToken);
                 return;
             }
 
@@ -267,7 +337,15 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
             var (courses, totalCount) = await _repo.GetCertificationCoursesAsync(
                 userId, courseId, targetUserId, searchText, pageNo, pageSize, companyId, branchId, cancellationToken);
 
-            var result = courses.Select(c => new CertificationCourseGetDto
+            var filteredCourses = courses
+                .Where(c =>
+                c.IsCertification == true &&
+                (!string.IsNullOrWhiteSpace(c.CertificationCourseName) ||
+                !string.IsNullOrWhiteSpace(c.InstituteName) ||
+                !string.IsNullOrWhiteSpace(c.CourseAppraisal)))
+                .ToList();
+
+            var result = filteredCourses.Select(c => new CertificationCourseGetDto
             {
                 CourseId = c.CourseId,
                 CertificationCourseName = c.CertificationCourseName,

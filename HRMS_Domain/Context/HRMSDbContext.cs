@@ -1362,7 +1362,6 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasOne(d => d.AchievementType).WithMany(p => p.EmployeeAchievements)
                 .HasForeignKey(d => d.AchievementTypeId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_employeeachievements_achievementtype");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.EmployeeAchievementCreatedByNavigations)
