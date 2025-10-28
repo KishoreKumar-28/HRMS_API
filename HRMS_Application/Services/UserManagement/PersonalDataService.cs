@@ -150,7 +150,7 @@ namespace HRMS_Application.Services.UserManagement
             var age = today.Year - dob.Year;
 
             // Adjust if birthday hasn't occurred yet this year
-            if (dob.Date > today.AddYears(-age))
+            if (today.Month < dob.Month || (today.Month == dob.Month && today.Day < dob.Day))
                 age--;
 
             return age >= 18;
