@@ -1251,7 +1251,7 @@ namespace HRMS_Application.Services.UserManagement
                     YearOfPassing = c.YearOfPassing,
                     CourseAppraisal = c.CourseAppraisal,
                     StatusId = c.StatusId,
-                    StatusName = c.StatusNavigation?.StatusAction ?? "N/A",
+                    StatusName = c.Status?.StatusAction ?? "N/A",
                     CreatedAt = c.CreatedAt,
                     EditedAt = c.EditedAt,
                     IsActive = c.IsActive,
