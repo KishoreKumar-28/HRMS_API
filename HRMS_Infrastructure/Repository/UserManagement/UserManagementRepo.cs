@@ -1,4 +1,5 @@
-﻿using HRMS_Domain.Context;
+﻿using HRMS_Domain.Constants;
+using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Pagination;
@@ -495,7 +496,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 throw new ArgumentException("Invalid RoleId.", nameof(roleId));
 
             // Normalize target role names
-            var targetRoles = new[] { "MD", "CEO" };
+            var targetRoles = new[] { ManagementRoleConstants.MDRole, ManagementRoleConstants.CEORole };
 
             // Fetch active roles of this company
             var roles = await _hRMSDbContext.Roles

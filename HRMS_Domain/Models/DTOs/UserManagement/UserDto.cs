@@ -685,14 +685,6 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public string? Notes { get; set; }
 
-        public int StatusId { get; set; }        
-      
-        public int? CreatedBy { get; set; }
-
-        public int? EditedBy { get; set; }
-
-        public long? ReasonId { get; set; }
-
         public int? UserId { get; set; }
 
         public bool? IsActive { get; set; }
