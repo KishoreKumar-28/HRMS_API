@@ -14,6 +14,7 @@ namespace HRMS_Domain.Constants
         public const string CasualLeave = "CASUAL_LEAVE";
         public const string FirstHalf = "FIRST_HALF";
         public const string SecondHalf = "SECOND_HALF";
+        public const string HalfDay = "HALF_DAY";
         public const string Holiday = "HOLIDAY";
         public const string WeekOff = "WEEK_OFF";
         public const string Today = "TODAY";

@@ -1,4 +1,5 @@
-﻿using HRMS_Domain.Context;
+﻿using Google.Apis.Auth.OAuth2;
+using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.HierarchyChart;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
@@ -92,15 +93,23 @@ namespace HRMS_Infrastructure.Repository.HierarchyChart
                 .ToListAsync(ct);
         }
 
-        public async Task<List<UserCardDto>> GetAllUsersAsync(int? departmentId = null, CancellationToken ct = default)
+        public async Task<List<UserCardDto>> GetAllUsersAsync(Guid? companyId = null,int? branchId=null, int? departmentId = null, CancellationToken ct = default)
         {
             var query = _hRMSDbContext.Users
+                .Include(u => u.Company)
+                .Include(u => u.Branch)
                 .Include(u => u.Department)
                 .Include(u => u.Team)
                 .Include(u => u.Designation)
                 .Include(u => u.ContactAddressUsers).ThenInclude(ca => ca.Country)
                 .AsQueryable();
+          
+            query = query.Where(u => u.IsActive == true);
 
+            if (companyId.HasValue)
+                query = query.Where(u => u.CompanyId == companyId.Value);
+            if(branchId.HasValue)
+                query = query.Where(u => u.BranchId == branchId.Value);
             if (departmentId.HasValue)
                 query = query.Where(u => u.DepartmentId == departmentId.Value);
 

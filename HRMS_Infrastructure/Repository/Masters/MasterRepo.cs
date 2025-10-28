@@ -634,10 +634,10 @@ namespace HRMS_Infrastructure.Repository.Masters
         }
 
         public async Task<IEnumerable<MenuTransaction>> GetMenuTransactionsAsync(
-      long? id = null,
-      short? roleId = null,
-      Guid companyId = default,
-      CancellationToken ct = default)
+     long? id = null,
+     short? roleId = null,
+     Guid companyId = default,
+     CancellationToken ct = default)
         {
             var query = _context.MenuTransactions
                 .AsQueryable()
@@ -649,21 +649,18 @@ namespace HRMS_Infrastructure.Repository.Masters
             if (roleId.HasValue)
                 query = query.Where(mt => mt.RoleId == roleId.Value);
 
-           
             if (companyId != Guid.Empty)
             {
-                query = query.Join(
-                    _context.Roles.Where(r => r.IsActive && r.CompanyId == companyId),
-                    mt => mt.RoleId,
-                    r => r.RoleId,
-                    (mt, r) => mt
-                );
+                // Instead of Join, filter using Role navigation or subquery for clarity
+                query = query.Where(mt =>
+                    _context.Roles.Any(r => r.RoleId == mt.RoleId && r.IsActive && r.CompanyId == companyId));
             }
 
             query = query.OrderBy(mt => mt.MenuTransactionId);
 
             return await query.ToListAsync(ct);
         }
+
 
 
 

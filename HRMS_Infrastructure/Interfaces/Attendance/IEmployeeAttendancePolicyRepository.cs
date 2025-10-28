@@ -20,8 +20,6 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
             int pageSize,
             CancellationToken ct = default);
 
-        Task<EmployeeAttendancePolicy?> GetAsync(int id, CancellationToken ct = default);
-
         Task<IReadOnlyList<EmployeeAttendancePolicy>> CreateBulkAsync(
             EmployeeAttendancePolicyCreateDto dto,
             int createdBy,
@@ -30,10 +28,26 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
             CancellationToken ct = default);
 
         Task<EmployeeAttendancePolicy> UpdateAsync(
-            int id, EmployeeAttendancePolicyUpdateDto dto, int editedBy, CancellationToken ct = default);
+            int id,
+            EmployeeAttendancePolicyUpdateDto dto,
+            int editedBy,
+            Guid companyId,
+            short branchId,
+            CancellationToken ct = default);
 
-        Task DeleteAsync(int id, int editedBy, CancellationToken ct = default);
+        Task DeleteAsync(
+            int id,
+            int editedBy,
+            Guid companyId,
+            short branchId,
+            CancellationToken ct = default);
 
-        Task ActivateAsync(int id, bool active, int editedBy, CancellationToken ct = default);
+        Task ActivateAsync(
+            int id,
+            bool active,
+            int editedBy,
+            Guid companyId,
+            short branchId,
+            CancellationToken ct = default);
     }
 }
