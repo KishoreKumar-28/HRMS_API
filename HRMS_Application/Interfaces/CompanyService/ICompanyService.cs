@@ -1,4 +1,5 @@
-﻿using HRMS_Domain.Models.DTOs.Company;
+﻿using HRMS_Domain.Models.DTOs.Companies;
+using HRMS_Domain.Models.DTOs.Company;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Pagination;
 using System;
@@ -16,5 +17,7 @@ namespace HRMS_Application.Interfaces.ICompanyService
         Task AddCompany(string companyName, int userId);
         Task UpdateCompany(Guid companyId, string companyName, int userId);
         Task DeleteCompany(Guid companyId, int userId);
+
+        Task<IEnumerable<CompanyBranchGetDto>> GetCompaniesByIdsAsync(IEnumerable<Guid> companyIds, CancellationToken cancellationToken = default);
     }
 }

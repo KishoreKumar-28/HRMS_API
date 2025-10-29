@@ -1,4 +1,5 @@
-﻿using HRMS_Domain.Context;
+﻿using HRMS_Domain.Configuration;
+using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.JWT;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -13,6 +14,7 @@ namespace HRMS_Domain.Utilities.JWT
     {
         private readonly IHttpContextAccessor _http;
         private readonly HRMSDbContext _db;
+        private readonly PermissionSettings _options;
         public CurrentUserAccessor(IHttpContextAccessor http, HRMSDbContext db)
         {
             _http = http;
@@ -122,5 +124,30 @@ namespace HRMS_Domain.Utilities.JWT
         public string? BranchName => User?.FindFirst(JwtClaims.BranchName)?.Value;
         public IPAddress? IpAddress => _http.HttpContext?.Connection?.RemoteIpAddress;
         public string UserAgent => _http.HttpContext?.Request?.Headers["User-Agent"].ToString() ?? "unknown";
+
+        public async Task<List<int>> GetHrUserIdsAsync(Guid companyId, CancellationToken ct = default)
+        {
+            // Get all active users of the company
+            var users = await _db.Users
+                .Where(u => u.CompanyId == companyId && u.IsActive == true)
+                .Select(u => u.UserId)
+                .ToListAsync(ct);
+
+            var hrUserIds = new List<int>();
+
+            foreach (var userId in users)
+            {
+                // Check permission dynamically — no hardcoded role names
+                var hasPermission = await HasPermissionAsync(userId, _options.UserManagement.ManageHr);
+
+                if (hasPermission)
+                    hrUserIds.Add(userId);
+            }
+
+            return hrUserIds;
+        }
+
+
+
     }
 }
