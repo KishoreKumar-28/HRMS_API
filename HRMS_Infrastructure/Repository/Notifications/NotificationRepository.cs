@@ -1,6 +1,8 @@
 ﻿using HRMS_Domain.Context;
+using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.Notifications;
 using Microsoft.EntityFrameworkCore;
@@ -44,12 +46,14 @@ namespace HRMS_Infrastructure.Repository.Notifications
         }
         #endregion
 
-        #region Get Notifications
-        public async Task<List<Notification>> GetUserNotificationsAsync(
+        #region Get Notifications (Paged)
+        public async Task<PagedResult<Notification>> GetUserNotificationsPagedAsync(
             int userId,
             Guid companyId,
             short branchId,
             bool? isRead,
+            int page,
+            int pageSize,
             CancellationToken ct = default)
         {
             var query = _db.Notifications
@@ -60,7 +64,14 @@ namespace HRMS_Infrastructure.Repository.Notifications
             if (isRead.HasValue)
                 query = query.Where(n => n.IsRead == isRead.Value).OrderByDescending(n => n.CreatedAt);
 
-            return await query.ToListAsync(ct);
+            var totalCount = await query.CountAsync(ct);
+
+            var items = await query
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(ct);
+
+            return new PagedResult<Notification>(page, pageSize, totalCount, items);
         }
         #endregion
 
@@ -93,5 +104,41 @@ namespace HRMS_Infrastructure.Repository.Notifications
             await tx.CommitAsync(ct);
         }
         #endregion
+        #region Mark All As Read
+        public async Task MarkAllAsReadAsync(int userId, string reason, int editedBy, CancellationToken ct = default)
+        {
+            using var tx = await _db.Database.BeginTransactionAsync(ct);
+
+            var unreadNotifications = await _db.Notifications
+                .Where(n => n.UserId == userId && !n.IsRead)
+                .ToListAsync(ct);
+
+            if (unreadNotifications.Count == 0)
+            {
+                AppLogger.Info($"No unread notifications found for user {userId}");
+                return;
+            }
+
+            foreach (var entity in unreadNotifications)
+            {
+                entity.IsRead = true;
+                //entity.EditedAt = DateTime.UtcNow;
+            }
+
+            await _db.SaveChangesAsync(ct);
+
+            await _auditRepo.AddAsync(
+                "Notification",
+                $"User_{userId}_BulkRead",
+                null,
+                new { Count = unreadNotifications.Count },
+                reason,
+                editedBy,
+                ct);
+
+            await tx.CommitAsync(ct);
+        }
+        #endregion
+
     }
 }
