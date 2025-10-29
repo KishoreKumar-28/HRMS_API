@@ -4,6 +4,7 @@ using HRMS_Domain.Models.DTOs.Masters;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.Masters;
@@ -46,7 +47,7 @@ namespace HRMS_Application.Services.Masters
 
             var entity = new EmployeePrefixMaster
             {
-                Prefix = dto.Prefix,
+                Prefix = dto.Prefix.Trim().ToUpper(),
                 CompanyId = dto.CompanyId,
                 EmpTypeId = dto.EmpTypeId,
                 Sequence = 0,
@@ -106,7 +107,7 @@ namespace HRMS_Application.Services.Masters
                 ReasonId = entity.ReasonId
             };
 
-            entity.Prefix = dto.Prefix;
+            entity.Prefix = dto.Prefix.Trim().ToUpper();
             entity.IsActive = dto.IsActive ?? entity.IsActive;
             entity.EditedBy = logUserId;
             entity.EditedAt = DateTime.UtcNow;
@@ -137,9 +138,15 @@ namespace HRMS_Application.Services.Masters
             if (prefixId <= 0) throw new ArgumentException("PrefixId is required.");
 
             int logUserId = _currentUser.UserIdInt();
-
+           
             var entity = await _prefixRepo.GetPrefixByIdAsync(prefixId, ct);
             if (entity == null) throw new KeyNotFoundException($"PrefixId {prefixId} not found.");
+
+            if (await _prefixRepo.IsEmployeePrefixInUseAsync(entity.Prefix, ct))
+            {
+                AppLogger.Warn($"[Service] Prefix Id={prefixId} cannot be deleted because it is referenced in EmployeePrefix.");
+                throw new InvalidOperationException($"Cannot delete employee type that is currently in use.");
+            }
 
             var oldSnapshot = new EmployeePrefixMaster
             {

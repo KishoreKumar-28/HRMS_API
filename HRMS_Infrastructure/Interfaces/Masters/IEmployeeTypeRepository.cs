@@ -53,5 +53,6 @@ namespace HRMS_Infrastructure.Interfaces.Masters
         /// <exception cref="ArgumentException">Thrown when employeeTypeId is invalid.</exception>
         /// <exception cref="InvalidOperationException">Thrown when deletion fails.</exception>
         Task<bool> DeleteEmployeeTypeAsync(int employeeTypeId, int deletedBy);
+        Task<bool> IsEmployeeTypeInUseAsync(int employeeTypeId, CancellationToken ct = default);
     }
 }

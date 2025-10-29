@@ -109,7 +109,7 @@ namespace HRMS_API.Controllers.UserManagement
         }
         private async Task<IActionResult> CreateDrivingData(DrivingDatumInDto dto, int loggedInUserId, CancellationToken ct)
         {
-            dto.CreatedBy= loggedInUserId;
+            
             var result = await _drivingDataService.CreateDrivingDataAsync(dto, loggedInUserId, ct);
             return result ? Ok("Driving data created successfully.") : StatusCode(500, "Driving data creation failed.");
         }
@@ -188,7 +188,7 @@ namespace HRMS_API.Controllers.UserManagement
 
         private async Task<IActionResult> UpdateDrivingData(DrivingDatumInDto dto, int loggedInUserId, CancellationToken ct = default)
         {
-            dto.EditedBy = loggedInUserId;
+           
             var result = await _drivingDataService.UpdateDrivingDataAsync(dto, loggedInUserId, ct);
             return result ? Ok("Driving data updated successfully.") : StatusCode(500, "Driving data update failed.");
         }
