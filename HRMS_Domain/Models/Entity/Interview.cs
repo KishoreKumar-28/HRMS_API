@@ -11,7 +11,7 @@ public partial class Interview
 
     public string InterviewRound { get; set; } = null!;
 
-    public DateTime ScheduledDate { get; set; }
+    public DateOnly ScheduledDate { get; set; }
 
     public int PrimaryInterviewer { get; set; }
 
@@ -43,7 +43,9 @@ public partial class Interview
 
     public short InterviewModeId { get; set; }
 
-    public string? Time { get; set; }
+    public string? FromTime { get; set; }
+
+    public string? ToTime { get; set; }
 
     public virtual Branch? Branch { get; set; }
 

@@ -16,6 +16,23 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string EmailId { get; set; }
         public string ContactNumber { get; set; }
         public string HighestQualification { get; set; }
+        public string Institution { get; set; }
+        public DateTime StartDate { get; set; }
+        public DateTime EndDate { get; set; }
+        public string CurrentCtc { get; set; } = null!;
+        public string ExpectedCtc { get; set; } = null!;
+        public string? NoticePeriod { get; set; }
+        public decimal? Percentage { get; set; }
+        public DateTime? EducationStartDate { get; set; }
+
+        public DateTime? EducationEndDate { get; set; }
+
+        public string? ResumeName { get; set; }
+
+        public string? ResumeUrl { get; set; }
+
+        public string? JobTitle { get; set; }
+
         public string Specialization { get; set; }
         public string Location { get; set; }
         public string HrRemark { get; set; }
@@ -41,8 +58,9 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string InterviewModeName { get; set; } = null!;
         public string Feedback { get; set; } = null!;
         public string Status { get; set; } = null!;
-        public DateTime ScheduledDate { get; set; }
-        public string Time { get; set; }
+        public DateOnly ScheduledDate { get; set; }
+        public string FromTime { get; set; }
+        public string ToTime { get; set; }
         public string InterviewRound { get; set; }
         public int PrimaryInterviewer { get; set; }
         public int? SecondaryInterviewer { get; set; }
@@ -68,13 +86,12 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
     {
         public int CandidateScreeningId { get; set; }
         public short InterviewModeId { get; set; }
-        public DateTime ScheduledDate { get; set; }
+        public DateOnly ScheduledDate { get; set; }
         public string InterviewRound { get; set; }
-        public string Time { get; set; }
+        public string FromTime { get; set; }
+        public string ToTime { get; set; }
         public int PrimaryInterviewer { get; set; }
         public int? SecondaryInterviewer { get; set; }
-      
-      
         public string? MeetingLink { get; set; }
         
     }
@@ -85,12 +102,15 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public int InterviewId { get; set; }
         public int CandidateScreeningId { get; set; }
         public short InterviewModeId { get; set; } 
-        public DateTime ScheduledDate { get; set; }
+        public DateOnly ScheduledDate { get; set; }
         public string ReasonToEdit { get; set; } = null!;
         public string InterviewRound { get; set; }
         public int PrimaryInterviewer { get; set; }
         public int? SecondaryInterviewer { get; set; }
-        public string Time { get; set; }
+        public string FromTime { get; set; }
+
+        public string ToTime { get; set; }
+
         public string? MeetingLink { get; set; }
      
          

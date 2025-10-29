@@ -99,7 +99,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                         InterviewRound = i.InterviewRound,
                         PrimaryInterviewer = i.PrimaryInterviewer,
                         SecondaryInterviewer = i.SecondaryInterviewer,
-                        Time = i.Time,
+                        FromTime = i.FromTime,
+                        ToTime=i.ToTime,
                         MeetingLink = i.MeetingLink,
                         IsActive = i.IsActive,
                         StatusId = i.StatusId,
@@ -133,7 +134,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                 InterviewRound = dto.InterviewRound,
                 PrimaryInterviewer = dto.PrimaryInterviewer,
                 SecondaryInterviewer = dto.SecondaryInterviewer,
-                Time=dto.Time,
+                FromTime = dto.FromTime,
+                ToTime = dto.ToTime,
                 MeetingLink = dto.MeetingLink,
                 CompanyId=_currentUser.CompanyId(),
                 BranchId = (short?)_currentUser.BranchId(),
@@ -152,7 +154,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                 entity.InterviewRound,
                 entity.PrimaryInterviewer,
                 entity.SecondaryInterviewer,
-               entity.Time,
+               entity.FromTime,
+                entity.ToTime,
                 entity.MeetingLink,
                 entity.CreatedBy,
                 entity.CreatedAt,
@@ -180,7 +183,7 @@ namespace HRMS_Application.Services.TalentAcquisition
             <p>An interview has been scheduled for candidate <b>{candidateInfo.CandidateName}</b>.</p>
             <p><b>Round:</b> {dto.InterviewRound}</p>
             <p><b>Type:</b> {dto.InterviewModeId}</p>
-            <p><b>Date:</b> {dto.ScheduledDate:dd-MMM-yyyy HH:mm}</p>
+            <p><b>Date:</b> {dto.ScheduledDate:dd-MMM-yyyy}</p>
             <p><b>Meeting Link:</b> {dto.MeetingLink}</p>
             <p>Regards,<br/>HRMS System</p>";
 
@@ -194,7 +197,7 @@ namespace HRMS_Application.Services.TalentAcquisition
             <p>Congratulations! You have been shortlisted for the next interview round.</p>
             <p><b>Round:</b> {dto.InterviewRound}</p>
             <p><b>Type:</b> {dto.InterviewModeId}</p>
-            <p><b>Date:</b> {dto.ScheduledDate:dd-MMM-yyyy HH:mm}</p>
+            <p><b>Date:</b> {dto.ScheduledDate:dd-MMM-yyyy}</p>
             <p><b>Meeting Link:</b> {dto.MeetingLink}</p>
             <p>Best of luck!<br/>HRMS Recruitment Team</p>";
 
@@ -220,7 +223,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                 entity.InterviewRound,
                 entity.PrimaryInterviewer,
                 entity.SecondaryInterviewer,
-               entity.Time,
+               entity.FromTime,
+                entity.ToTime,
                 entity.MeetingLink,
                 entity.IsActive,
                 entity.CreatedBy,
@@ -231,11 +235,12 @@ namespace HRMS_Application.Services.TalentAcquisition
 
             entity.CandidateScreeningId = dto.CandidateScreeningId;
             entity.InterviewModeId = dto.InterviewModeId;
-            entity.ScheduledDate = dto.ScheduledDate.ToUniversalTime();
+            entity.ScheduledDate = dto.ScheduledDate;
             entity.InterviewRound = dto.InterviewRound;
             entity.PrimaryInterviewer = dto.PrimaryInterviewer;
             entity.SecondaryInterviewer = dto.SecondaryInterviewer;
-            entity.Time = dto.Time;
+            entity.FromTime = dto.FromTime;
+            entity.ToTime = dto.ToTime;
             entity.MeetingLink = dto.MeetingLink;
             entity.EditedBy = loggedInUserId;
             entity.UpdatedAt = DateTime.UtcNow.ToUniversalTime();
@@ -352,6 +357,18 @@ namespace HRMS_Application.Services.TalentAcquisition
                         Dob = candidate.Dob,
                         EmailId = candidate.EmailId,
                         ContactNumber = candidate.ContactNumber,
+                        Institution=candidate.Institution,
+                        StartDate=candidate.StartDate,
+                        EndDate=candidate.EndDate,
+                        CurrentCtc=candidate.CurrentCtc,
+                        ExpectedCtc=candidate.CurrentCtc,
+                        NoticePeriod=candidate.NoticePeriod,
+                        JobTitle=candidate.JobTitle,
+                        Percentage=candidate.Percentage,
+                        EducationStartDate=candidate.EducationStartDate,
+                        EducationEndDate=candidate.EducationEndDate,
+                        ResumeName=candidate.ResumeName,
+                        ResumeUrl=candidate.ResumeUrl,
                         HighestQualification = candidate.HighestQualification,
                         Specialization = candidate.Specialization,
                         Location = candidate.Location,
@@ -375,7 +392,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                             InterviewModeName = i.InterviewMode?.InterviewModeName,
                             ScheduledDate = i.ScheduledDate,
                             InterviewRound = i.InterviewRound,
-                            Time = i.Time,
+                            FromTime = i.FromTime,
+                            ToTime = i.ToTime,
                             Feedback = i.Feedback,
                             StatusId = i.StatusId,
                             Status = i.Status?.StatusAction,
