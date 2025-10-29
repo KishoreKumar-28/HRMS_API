@@ -571,16 +571,16 @@ namespace HRMS_Application.Services.LeaveManagement
                 var managerDetails = (await _userManagementService.GetUserListAsync(userId: employeeDetails.ReportingTo ?? 0)).FirstOrDefault();
                 if (managerDetails == null) return false;
 
-                // Notify the employee's reporting manager on the leave application.
+                // Notify the employee on the leave application.
                 await _notification.SendNotificationAsync(
-                                managerDetails.UserId,
-                                "Leave Request Pending Review",
-                                $"A leave request has been submitted by User ID {employeeDetails.UserName} for {leaveTransaction.FromDate} {leaveTransaction.ToDate}.",
+                                employeeDetails.UserId,
+                                "Leave Request Rejected",
+                                $"Your leave request has been rejected for the period {leaveTransaction.FromDate} to {leaveTransaction.ToDate}.",
                                 NotificationActions.LEAVE_APPLICATION_VIEW,
                                 leaveTransaction.LeaveTransactionId.ToString(),
                                 new CancellationToken());
 
-                AppLogger.Info($"Notification sent to manager {managerDetails.UserId} for leave request {leaveTransaction.LeaveTransactionId}");
+                AppLogger.Info($"Notification sent to employee {employeeDetails.UserId} for leave request {leaveTransaction.LeaveTransactionId}");
                 await _leaveEmailService.SendLeaveResponse(leaveTransaction);
 
                 return true;
