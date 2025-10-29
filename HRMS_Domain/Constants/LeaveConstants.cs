@@ -62,5 +62,10 @@
                 _ => "Unknown"
             };
         }
+
+        /// <summary>
+        /// Represents the leave type code for loss of pay (LOP) leave.
+        /// </summary>
+        public const string LeaveTypeCodeLossOfPay = "LOP";
     }
 }
