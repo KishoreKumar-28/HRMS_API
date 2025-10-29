@@ -505,6 +505,12 @@ public partial class User
 
     public virtual ICollection<ShiftAllowance> ShiftAllowanceUsers { get; set; } = new List<ShiftAllowance>();
 
+    public virtual ICollection<ShiftChangeRequest> ShiftChangeRequestCreatedByNavigations { get; set; } = new List<ShiftChangeRequest>();
+
+    public virtual ICollection<ShiftChangeRequest> ShiftChangeRequestUpdatedByNavigations { get; set; } = new List<ShiftChangeRequest>();
+
+    public virtual ICollection<ShiftChangeRequest> ShiftChangeRequestUsers { get; set; } = new List<ShiftChangeRequest>();
+
     public virtual ICollection<Shift> ShiftCreatedByNavigations { get; set; } = new List<Shift>();
 
     public virtual ICollection<Shift> ShiftEditedByNavigations { get; set; } = new List<Shift>();
