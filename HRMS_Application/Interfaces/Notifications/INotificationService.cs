@@ -25,6 +25,15 @@ namespace HRMS_Application.Interfaces.Notifications
         /// <returns>The notification ID</returns>
         Task<int> SendNotificationAsync(int userId, string title, string message, string action, string entityId, CancellationToken ct);
 
+        Task<List<int>> SendNotificationsAsync(
+            List<int> userIds,
+            string title,
+            string message,
+            string action,
+            string entityId,
+            CancellationToken ct);
+        
+
         Task<PagedResult<HRMS_Domain.Models.Entity.Notification>> GetUserNotificationsAsync(
                     bool? isRead,
                     int page,

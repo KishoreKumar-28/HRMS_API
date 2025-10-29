@@ -64,10 +64,7 @@ namespace HRMS_Infrastructure.Repository.Event
                 query = query.Where(e => e.Title.Contains(title)); 
             }
 
-            if (createdByUserId.HasValue)
-            {
-                query = query.Where(e => e.CreatedBy == createdByUserId.Value);
-            }
+
 
             return await query.ToListAsync(cancellationToken);
         }

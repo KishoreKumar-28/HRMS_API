@@ -1,7 +1,11 @@
-﻿using HRMS_Application.Interfaces.Event;
+﻿using FirebaseAdmin.Messaging;
+using HRMS_Application.Interfaces.Event;
+using HRMS_Application.Interfaces.Notifications;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Events;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Email;
+using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.Event;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using System;
@@ -18,13 +22,17 @@ namespace HRMS_Application.Services.Events
         private readonly IEventTemplateRepository _templateRepo;        
         private readonly IEmailSender _emailSender;
         private readonly IUserManagement _userRepo;
+        private readonly IAuditRepository _audit;
+        private readonly INotificationService _notification;
 
-        public EventGreetingService(IEventGreetingRepository greetingRepo, IEventTemplateRepository templateRepo, IEmailSender emailSender, IUserManagement userManagement)
+        public EventGreetingService(IEventGreetingRepository greetingRepo, IEventTemplateRepository templateRepo, IEmailSender emailSender, IUserManagement userManagement, IAuditRepository audit, INotificationService notificationService)
         {
             _greetingRepo = greetingRepo;
             _templateRepo = templateRepo;
             _emailSender = emailSender;
             _userRepo = userManagement;
+            _audit = audit;
+            _notification = notificationService;
         }
 
 
@@ -110,6 +118,25 @@ namespace HRMS_Application.Services.Events
             };
 
             await _greetingRepo.AddAsync(entity, ct);
+
+            await _audit.AddAsync(
+                "EventGreeting",
+                entity.GreetingId.ToString(),
+                null,
+                new { entity.TemplateId, entity.RecipientUserId, entity.GreetingMessage },
+                "[SEND] Event Greeting",
+                senderUserId,
+                ct
+                );
+
+            await _notification.SendNotificationAsync(
+                recipient.UserId,
+                $"{heading} 🎉",
+                $"You have received a {masterName?.ToLower() ?? "special"} greeting from {sender.UserName}.",
+                NotificationActions.HOME_WHATS_NEW,
+                entity.GreetingId.ToString(),
+                ct
+    );
 
             return entity.GreetingId;
         }

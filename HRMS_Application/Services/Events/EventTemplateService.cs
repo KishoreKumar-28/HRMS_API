@@ -124,5 +124,6 @@ namespace HRMS_Application.Services.Events
 
             await _repository.DeleteAsync(entity, ct);
         }
+
     }
 }
