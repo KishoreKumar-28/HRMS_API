@@ -670,8 +670,8 @@ namespace HRMS_Application.Services.Attendance
                 if (shift == null)
                     continue;
 
-                var shiftStart = TimeOnly.FromTimeSpan(TimeSpan.FromHours(Convert.ToDouble(shift.StartTime)));
-                var shiftEnd = TimeOnly.FromTimeSpan(TimeSpan.FromHours(Convert.ToDouble(shift.EndTime)));
+                var shiftStart = SafeTimeFromHours(Convert.ToDouble(shift.StartTime));
+                var shiftEnd = SafeTimeFromHours(Convert.ToDouble(shift.EndTime));
 
                 var graceIn = Convert.ToInt32(shift.GraceInMinutes);
                 var graceOut = Convert.ToInt32(shift.GraceOutMinutes);
@@ -1052,5 +1052,12 @@ namespace HRMS_Application.Services.Attendance
         }
 
         #endregion
+        private static TimeOnly SafeTimeFromHours(double hour)
+        {
+            if (hour < 0) hour = 0;
+            if (hour >= 24) hour = 23.9999;
+            return TimeOnly.FromTimeSpan(TimeSpan.FromHours(hour));
+        }
+
     }
 }
