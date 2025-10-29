@@ -2,6 +2,7 @@
 using HRMS_Application.Interfaces.HolidayService;
 using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Application.Interfaces.Masters;
+using HRMS_Application.Interfaces.Notifications;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Constants;
@@ -17,6 +18,7 @@ using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Attendance;
 using Microsoft.Extensions.Options;
+using static iTextSharp.text.pdf.events.IndexEvents;
 
 namespace HRMS_Application.Services.LeaveManagement
 {
@@ -37,9 +39,12 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly PermissionSettings _permissions;
         private readonly IMaritalStatusMasterService _maritalStatusService;
         private readonly ICompOffRepository _compOffRepository;
-
-        public LeaveManagerService(IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService, ILeaveTransactionService leaveTransactionService, ILeaveEmailService leaveEmailService, IMaritalDataService maritalDataService,
-            ILeaveTypeService leaveTypeService, IAssignShiftService assignShiftService, IHolidayService holidayService, IMasterService masterService, CurrentUserAccessor user, IOptions<PermissionSettings> permissions, IMaritalStatusMasterService maritalStatusMasterService, ICompOffRepository compOffRepository)
+        private readonly INotificationService _notification;
+        public LeaveManagerService(IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService,
+            ILeaveTransactionService leaveTransactionService, ILeaveEmailService leaveEmailService, IMaritalDataService maritalDataService,
+            ILeaveTypeService leaveTypeService, IAssignShiftService assignShiftService, IHolidayService holidayService,
+            IMasterService masterService, CurrentUserAccessor user, IOptions<PermissionSettings> permissions,
+            IMaritalStatusMasterService maritalStatusMasterService, ICompOffRepository compOffRepository, INotificationService notification)
         {
             _userManagementService = userManagementService;
             _leavePolicyService = leavePolicyService;
@@ -55,6 +60,7 @@ namespace HRMS_Application.Services.LeaveManagement
             _permissions = permissions?.Value ?? throw new ArgumentNullException(nameof(permissions));
             _maritalStatusService = maritalStatusMasterService;
             _compOffRepository = compOffRepository;
+            _notification = notification;
         }
 
         public async Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest, int createdBy)
@@ -261,8 +267,27 @@ namespace HRMS_Application.Services.LeaveManagement
             // 4. Return success or failure status.
             var result = LeaveValidationResult.Valid();
 
+            // Notify Reporting Manager
+            // Get employee details
+            var employeeDetails = (await _userManagementService.GetUserListAsync(userId: leaveTransaction.EmpId)).FirstOrDefault();
+            if (employeeDetails == null) return LeaveValidationResult.Invalid("Employee not found.");
+
+            // Get manager details
+            var managerDetails = (await _userManagementService.GetUserListAsync(userId: employeeDetails.ReportingTo ?? 0)).FirstOrDefault();
+            if (managerDetails == null) return LeaveValidationResult.Invalid("Manager not found.");
+
             // Notify the employee's reporting manager on the leave application.
-            await _leaveEmailService.SendLeaveResponse(leaveTransaction);
+            await _notification.SendNotificationAsync(
+                            managerDetails.UserId,
+                            "Leave Request Pending Review",
+                            $"A leave request has been submitted by User ID {employeeDetails.UserName} for {leaveTransaction.FromDate} {leaveTransaction.ToDate}.",
+                            NotificationActions.LEAVE_APPLICATION_VIEW,
+                            leaveTransaction.LeaveTransactionId.ToString(),
+                            new CancellationToken());
+
+            AppLogger.Info($"Notification sent to manager {managerDetails.UserId} for leave request {leaveTransaction.LeaveTransactionId}");
+
+            await _leaveEmailService.SendForApproval(leaveTransaction);
 
             return result;
         }
@@ -480,7 +505,25 @@ namespace HRMS_Application.Services.LeaveManagement
                     leaveTransaction.EditedBy = loggedInUserId;
                     await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
-                    // Notify employee's manager
+                    // Notify Employee Manager
+                    // Get employee details
+                    var employeeDetails = (await _userManagementService.GetUserListAsync(userId: leaveTransaction.EmpId)).FirstOrDefault();
+                    if (employeeDetails == null) return false;
+
+                    // Get manager details
+                    var managerDetails = (await _userManagementService.GetUserListAsync(userId: employeeDetails.ReportingTo ?? 0)).FirstOrDefault();
+                    if (managerDetails == null) return  false;
+
+                    // Notify the employee on the leave application.
+                    await _notification.SendNotificationAsync(
+                                    employeeDetails.UserId,
+                                    "Leave Request Approved",
+                                    $"A leave request has been approved for User ID {employeeDetails.UserName} from {leaveTransaction.FromDate} to {leaveTransaction.ToDate}.",
+                                    NotificationActions.LEAVE_APPLICATION_VIEW,
+                                    leaveTransaction.LeaveTransactionId.ToString(),
+                                    new CancellationToken());
+
+                    AppLogger.Info($"Notification sent to employee {employeeDetails.UserId} for leave request {leaveTransaction.LeaveTransactionId}");
                     await _leaveEmailService.SendLeaveResponse(leaveTransaction);
 
                     return true;
@@ -520,6 +563,24 @@ namespace HRMS_Application.Services.LeaveManagement
                 await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
                 // Notify
+                // Get employee details
+                var employeeDetails = (await _userManagementService.GetUserListAsync(userId: leaveTransaction.EmpId)).FirstOrDefault();
+                if (employeeDetails == null) return false;
+
+                // Get manager details
+                var managerDetails = (await _userManagementService.GetUserListAsync(userId: employeeDetails.ReportingTo ?? 0)).FirstOrDefault();
+                if (managerDetails == null) return false;
+
+                // Notify the employee on the leave application.
+                await _notification.SendNotificationAsync(
+                                employeeDetails.UserId,
+                                "Leave Request Rejected",
+                                $"Your leave request has been rejected for the period {leaveTransaction.FromDate} to {leaveTransaction.ToDate}.",
+                                NotificationActions.LEAVE_APPLICATION_VIEW,
+                                leaveTransaction.LeaveTransactionId.ToString(),
+                                new CancellationToken());
+
+                AppLogger.Info($"Notification sent to employee {employeeDetails.UserId} for leave request {leaveTransaction.LeaveTransactionId}");
                 await _leaveEmailService.SendLeaveResponse(leaveTransaction);
 
                 return true;
@@ -1119,7 +1180,7 @@ namespace HRMS_Application.Services.LeaveManagement
 
             // Check if employee has comp off leave policy
             IEnumerable<LeavePolicyDto>? leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(companyId: employee.CompanyId, branchId: employee.BranchId, empTypeId: employee.EmpTypeId ?? 0);
-            LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveTypeName == "Compensatory Off");
+            LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveShortCode == LeaveConstants.LeaveTypeCodeCompOff);
             if (leavePolicy == null)
                 throw new ArgumentException("Compensatory Off leave policy not defined for the employee.");
 

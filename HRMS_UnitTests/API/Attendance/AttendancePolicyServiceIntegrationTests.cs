@@ -148,13 +148,13 @@ namespace HRMS_UnitTests.API.Attendance
             fetched.PolicyName.Should().Be(updateDto.PolicyName);
             await LogResult("GET", true, fetched);
 
-            // ---------- STEP 4: LIST ----------
-            var allPolicies = await _policyService.ListPagedAsync(companyId, branchId, true, null, 1, 100, default);
+ //           ----------STEP 4: LIST----------
+var allPolicies = await _policyService.ListPagedAsync(companyId, branchId, true, null, 1, 100, default);
             allPolicies.Items.Should().Contain(x => x.PolicyId == created.PolicyId);
             await LogResult("LIST", true, new { Count = allPolicies.TotalCount, ContainsCreated = true });
 
-            // ---------- STEP 5: DELETE ----------
-            await _policyService.DeleteAsync(created.PolicyId, default);
+ //           ----------STEP 5: DELETE----------
+await _policyService.DeleteAsync(created.PolicyId, default);
 
             using (var verifyCtx = CreateNewContext())
             {
@@ -166,8 +166,8 @@ namespace HRMS_UnitTests.API.Attendance
                 await LogResult("DELETE", true, new { deleted.PolicyId, deleted.IsActive });
             }
 
-            // ---------- STEP 6: ACTIVATE ----------
-            await _policyService.ActivateAsync(created.PolicyId, true, userId, default);
+//            ----------STEP 6: ACTIVATE----------
+await _policyService.ActivateAsync(created.PolicyId, true, userId, default);
 
             using (var verifyCtx = CreateNewContext())
             {
@@ -179,8 +179,8 @@ namespace HRMS_UnitTests.API.Attendance
                 await LogResult("ACTIVATE", true, new { reactivated.PolicyId, reactivated.IsActive });
             }
 
-            // ---------- CLEANUP ----------
-            await _policyService.ActivateAsync(created.PolicyId, false, userId, default);
+//            ----------CLEANUP----------
+await _policyService.ActivateAsync(created.PolicyId, false, userId, default);
 
             using (var verifyCtx = CreateNewContext())
             {

@@ -1,8 +1,11 @@
 ﻿using FluentAssertions;
 using HRMS_Application.Interfaces.Attendance;
+using HRMS_Application.Interfaces.LeaveManagement;
+using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Services.Attendance;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Attendance;
+using HRMS_Infrastructure.Interfaces.UserManagement;
 using HRMS_Infrastructure.Repository.Attendance;
 using HRMS_Infrastructure.Repository.Audit;
 using HRMS_UnitTests.TestHelpers;
@@ -18,6 +21,8 @@ namespace HRMS_UnitTests.API.Attendance
         private static readonly object _fileLock = new();
         private readonly AttendancePunchService _svc;
         private readonly CompOffService compOffService;
+        private readonly ILeavePolicyService leavePolicyService;
+        private readonly IUserManagement userManagementService;
 
         private static readonly string SolutionRoot =
             Directory.GetParent(AppContext.BaseDirectory)!.Parent!.Parent!.Parent!.FullName;
@@ -45,7 +50,7 @@ namespace HRMS_UnitTests.API.Attendance
 
             var options = new OptionsWrapper<AttendanceRulesOptions>(rules);
 
-            _svc = new AttendancePunchService(repo, options, locrepo, compOffService);
+            _svc = new AttendancePunchService(repo, options, locrepo, compOffService, leavePolicyService, userManagementService);
         }
         private Task Log(string step, bool passed, object? data = null, string? message = null)
         {

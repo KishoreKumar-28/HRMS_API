@@ -126,9 +126,12 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> AddRole([FromBody] CreateRoleRequestDto request, CancellationToken ct)
+        public async Task<IActionResult> AddRole(
+       [FromQuery] string roleName,
+       [FromQuery] Guid? companyId,
+       CancellationToken ct)
         {
-            if (string.IsNullOrWhiteSpace(request.RoleName))
+            if (string.IsNullOrWhiteSpace(roleName))
                 return BadRequest("RoleName should not be null or empty.");
 
             if (!int.TryParse(_user.UserId, out int userId))
@@ -145,16 +148,14 @@ namespace HRMS_API.Controllers.Masters
 
             if (isSuperAdminUser)
             {
-                
-                if (!request.CompanyId.HasValue || request.CompanyId.Value == Guid.Empty)
+                if (!companyId.HasValue || companyId.Value == Guid.Empty)
                     return BadRequest("SuperAdmin must specify a valid companyId.");
 
-                resolvedCompanyId = request.CompanyId.Value;
+                resolvedCompanyId = companyId.Value;
             }
             else
             {
-                
-                if (request.CompanyId.HasValue)
+                if (companyId.HasValue)
                     return Forbid("You are not allowed to specify companyId.");
 
                 var companyIdClaim = User.FindFirst("companyid")?.Value;
@@ -163,16 +164,17 @@ namespace HRMS_API.Controllers.Masters
             }
 
             await _masterService.AddRoleAsync(
-                request.RoleName.Trim(),
+                roleName.Trim(),
                 userId,
                 resolvedCompanyId,
-                false, // Force false for all roles
+                false, // Always false
                 ct
             );
 
-            AppLogger.Info($"Role '{request.RoleName}' added successfully by UserId={userId} for CompanyId={resolvedCompanyId}.");
+            AppLogger.Info($"Role '{roleName}' added successfully by UserId={userId} for CompanyId={resolvedCompanyId}.");
             return StatusCode(StatusCodes.Status201Created);
         }
+
 
 
 
@@ -190,9 +192,15 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> UpdateRole([FromBody] UpdateRoleRequestDto dto, CancellationToken ct)
+        public async Task<IActionResult> UpdateRole(
+     [FromQuery] short roleId,
+     [FromQuery] string roleName,
+     CancellationToken ct)
         {
-            if (dto == null || string.IsNullOrWhiteSpace(dto.RoleName))
+            if (roleId <= 0)
+                return BadRequest("Invalid RoleId.");
+
+            if (string.IsNullOrWhiteSpace(roleName))
                 return BadRequest("RoleName should not be null or empty.");
 
             if (!int.TryParse(_user.UserId, out int userId))
@@ -200,8 +208,8 @@ namespace HRMS_API.Controllers.Masters
 
             var roleClaim = User.FindFirst("role")?.Value ??
                             User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
-            bool isSuperAdmin = string.Equals(roleClaim, "Super Admin", StringComparison.OrdinalIgnoreCase);
 
+            bool isSuperAdmin = string.Equals(roleClaim, "Super Admin", StringComparison.OrdinalIgnoreCase);
             Guid? companyId = null;
 
             if (!isSuperAdmin)
@@ -217,8 +225,8 @@ namespace HRMS_API.Controllers.Masters
             }
 
             var result = await _masterService.UpdateRoleAsync(
-                dto.RoleId,
-                dto.RoleName,
+                roleId,
+                roleName.Trim(),
                 userId,
                 companyId,
                 isSuperAdmin,
@@ -226,11 +234,12 @@ namespace HRMS_API.Controllers.Masters
             );
 
             if (!result)
-                return NotFound($"Role with Id={dto.RoleId} not found.");
+                return NotFound($"Role with Id={roleId} not found.");
 
-            AppLogger.Info($"Role Id={dto.RoleId} updated successfully by UserId={userId} (SuperAdmin={isSuperAdmin}).");
+            AppLogger.Info($"Role Id={roleId} updated successfully by UserId={userId} (SuperAdmin={isSuperAdmin}).");
             return Ok("Role updated successfully.");
         }
+
 
 
         /// <summary>

@@ -65,14 +65,20 @@ namespace HRMS_API.Controllers.Notifications
         /// <summary>  
         /// Retrieves notifications for the current user.  
         /// </summary>  
-        /// <param name="isRead">Filter for read/unread notifications.</param>  
+        /// <param name="isRead">Filter for read/unread notifications.</param>
+        /// <param name="page"></param>
+        /// <param name="pageSize"></param>  
         /// <param name="ct">The cancellation token.</param>  
         /// <returns>A list of notifications.</returns>  
         [HttpGet]
-        public async Task<IActionResult> Get([FromQuery] bool? isRead, CancellationToken ct)
+        public async Task<IActionResult> Get(
+            [FromQuery] bool? isRead,
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 10,
+            CancellationToken ct = default)
         {
-            var list = await _svc.GetUserNotificationsAsync(isRead, ct);
-            return Ok(list);
+            var result = await _svc.GetUserNotificationsAsync(isRead, page, pageSize, ct);
+            return Ok(result);
         }
 
         /// <summary>  
@@ -87,5 +93,18 @@ namespace HRMS_API.Controllers.Notifications
             await _svc.MarkAsReadAsync(id, ct);
             return NoContent();
         }
+
+        /// <summary>  
+        /// Marks all notifications as read.  
+        /// </summary>  
+        /// <param name="ct">The cancellation token.</param>  
+        /// <returns>An action result indicating the outcome of the operation.</returns>  
+        [HttpPost("read-all")]
+        public async Task<IActionResult> MarkAllAsRead(CancellationToken ct)
+        {
+            await _svc.MarkAllAsReadAsync(ct);
+            return NoContent();
+        }
+
     }
 }
