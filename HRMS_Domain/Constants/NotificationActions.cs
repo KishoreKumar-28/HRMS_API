@@ -15,10 +15,17 @@ namespace HRMS_Domain.Constants
         // Attendance Regularization
         public const string REGULARIZATION_REVIEW = "REGULARIZATION_REVIEW";
         public const string REGULARIZATION_VIEW = "REGULARIZATION_VIEW";
+        public const string HOME_WHATS_NEW = "HOME_WHATS_NEW";
+        public const string WORKFORCE_PENDING_APPROVALS = "WORKFORCE_PENDING_APPROVALS";
+        public const string MY_PROFILE_VIEW = "MY_PROFILE_VIEW";
 
         // Compensatory off
         public const string COMPOFF_REVIEW = "COMPOFF_REVIEW";
         public const string COMPOFF_VIEW = "COMPOFF_VIEW";
 
+
+        // Leave
+        public const string APPROVE_LEAVE = "APPROVE_LEAVE";
+        public const string LEAVE_APPLICATION_VIEW = "LEAVE_APPLICATION_VIEW";
     }
 }

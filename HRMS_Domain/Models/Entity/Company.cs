@@ -9,7 +9,7 @@ public partial class Company
 
     public string Name { get; set; } = null!;
 
-    public bool? IsActive { get; set; }
+    public bool IsActive { get; set; }
 
     public int? CreatedBy { get; set; }
 
@@ -78,6 +78,8 @@ public partial class Company
     public virtual ICollection<Role> Roles { get; set; } = new List<Role>();
 
     public virtual ICollection<ShiftAllowance> ShiftAllowances { get; set; } = new List<ShiftAllowance>();
+
+    public virtual ICollection<ShiftChangeRequest> ShiftChangeRequests { get; set; } = new List<ShiftChangeRequest>();
 
     public virtual ICollection<Shift> Shifts { get; set; } = new List<Shift>();
 

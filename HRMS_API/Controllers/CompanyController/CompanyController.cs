@@ -64,6 +64,33 @@ namespace HRMS_API.Controllers.CompanyController
         }
 
         /// <summary>
+        /// Retrieves details of multiple companies along with their associated branches.
+        /// </summary>
+        /// <param name="companyIds">A list of company IDs for which company and branch details are to be retrieved.</param>
+        /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>
+        /// <returns>
+        /// Returns a list of companies including their branch details.
+        /// </returns>
+        /// <response code="200">Returns the list of companies with their branches.</response>
+        /// <response code="400">If the company ID list is null or empty.</response>
+        /// <response code="404">If no companies are found for the given IDs.</response>
+        /// <response code="500">If an internal server error occurs.</response>
+        [HttpPost("companies/with-branches")]
+        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> GetCompaniesWithBranchesAsync([FromBody] List<Guid> companyIds, CancellationToken cancellationToken)
+        {
+            if (companyIds == null || !companyIds.Any())
+                return BadRequest("At least one company ID is required.");
+
+            var result = await _service.GetCompaniesByIdsAsync(companyIds, cancellationToken);
+            return Ok(result);
+        }
+
+        /// <summary>
         /// Adds a new company.
         /// </summary>
         /// <param name="companyName">Name of the company to add.</param>

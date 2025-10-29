@@ -77,6 +77,15 @@ namespace HRMS_Infrastructure.Repository.UserManagement.CertificationCourseRepos
             return await _context.CertificationCourses.Where(c => c.CourseId == courseId && c.IsActive == true).FirstOrDefaultAsync();
         }
 
+        public async Task<Guid> GetCompanyIdByUserIdAsync(int userId, CancellationToken ct = default)
+        {
+            return await _context.Users
+                .Where(u => u.UserId == userId)
+                .Select(u => u.CompanyId)
+                .FirstOrDefaultAsync(ct);
+        }
+
+
         public async Task<Status?> GetStatusById(int statusId, CancellationToken cancellationToken)
         {
             return await _context.Statuses.FirstOrDefaultAsync(s => s.StatusId == statusId, cancellationToken);

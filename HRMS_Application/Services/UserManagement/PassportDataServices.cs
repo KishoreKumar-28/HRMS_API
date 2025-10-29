@@ -103,10 +103,10 @@ namespace HRMS_Application.Services.UserManagement
         public async Task<bool> CreatePassportDataAsync(PassportDatumInDto dto, CancellationToken ct)
         {
             ValidatePassportInputDto(dto);
-            dto.CreatedBy = _currentUser.UserIdInt();
+            var loggedUserId= _currentUser.UserIdInt();
 
-            if (dto.CreatedBy == null || dto.CreatedBy <= 0)
-                throw new ArgumentException("CreatedBy is required.");
+            if (loggedUserId <= 0)
+                throw new ArgumentException("Invalid user information in token.");
             if (dto.HasPassport == true && string.IsNullOrWhiteSpace(dto.PassportNumber))
             {
                 throw new ArgumentException("PassportNumber is required when HasPassport is true.");
@@ -147,7 +147,7 @@ namespace HRMS_Application.Services.UserManagement
                         var oldSnapshot = System.Text.Json.JsonSerializer.Serialize(ToAuditObject(activepassportData));
 
                         activepassportData.IsActive = false;
-                        activepassportData.EditedBy = dto.CreatedBy;
+                        activepassportData.EditedBy = loggedUserId;
                         activepassportData.EditedAt = DateTime.UtcNow;
 
                         DetachNavigationProperties(activepassportData);
@@ -160,8 +160,8 @@ namespace HRMS_Application.Services.UserManagement
                             activepassportData.PassportId.ToString(),
                             oldSnapshot,
                             newSnapshot,
-                            $"Membership license disabled by {dto.CreatedBy}",
-                            (int)dto.CreatedBy,
+                            $"Membership license disabled by {loggedUserId}",
+                            loggedUserId,
                             ct
                         );
 
@@ -186,7 +186,7 @@ namespace HRMS_Application.Services.UserManagement
                         var oldSnapshot = System.Text.Json.JsonSerializer.Serialize(ToAuditObject(activePassportData));
 
                         activePassportData.IsActive = false;
-                        activePassportData.EditedBy = dto.CreatedBy;
+                        activePassportData.EditedBy = loggedUserId;
                         activePassportData.EditedAt = DateTime.UtcNow;
 
                         DetachNavigationProperties(activePassportData);
@@ -199,8 +199,8 @@ namespace HRMS_Application.Services.UserManagement
                             activePassportData.PassportId.ToString(),
                             oldSnapshot,
                             newSnapshot,
-                            $"New membership license added by {dto.CreatedBy}",
-                             (int)dto.CreatedBy,
+                            $"New membership license added by {loggedUserId}",
+                                loggedUserId,
                             ct
                         );
 
@@ -223,7 +223,7 @@ namespace HRMS_Application.Services.UserManagement
                 ValidityExpired = dto.ValidityExpired.HasValue ? DateTime.SpecifyKind(dto.ValidityExpired.Value, DateTimeKind.Utc) : null,
                 Ecnrstatus = dto.Ecnrstatus,
                 CreatedAt = DateTime.UtcNow,
-                CreatedBy = dto.CreatedBy.Value,
+                CreatedBy =loggedUserId,
                 IsActive = true
             };
 
@@ -234,8 +234,8 @@ namespace HRMS_Application.Services.UserManagement
                 passportId.ToString(),
                 null,
                 System.Text.Json.JsonSerializer.Serialize(ToAuditObject(entity)),
-                "Created new passport data",
-                dto.CreatedBy.Value,
+                dto.ReasonToEdit??"Created new passport data",
+                    loggedUserId,
                 ct);
 
             entity.ReasonId = auditId;
@@ -256,9 +256,10 @@ namespace HRMS_Application.Services.UserManagement
             if (dto.PassportId <= 0)
                 throw new ArgumentException("PassportId is required.", nameof(dto.PassportId));
 
-            dto.EditedBy = _currentUser.UserIdInt();
-            if (dto.EditedBy is null or <= 0)
-                throw new ArgumentException("EditedBy is required.", nameof(dto.EditedBy));
+            var loggedUserId = _currentUser.UserIdInt();
+
+            if (loggedUserId <= 0)
+                throw new ArgumentException("Invalid user information in token.");
 
             var entity = await _passportDataRepo.GetByIdAsync(dto.PassportId, ct);
             if (entity == null)
@@ -283,7 +284,7 @@ namespace HRMS_Application.Services.UserManagement
                         var oldSnapshotObj = passport;
 
                         passport.IsActive = false;
-                        passport.EditedBy = dto.EditedBy.Value;
+                        passport.EditedBy = loggedUserId;
                         passport.EditedAt = DateTime.UtcNow;
 
 
@@ -293,7 +294,7 @@ namespace HRMS_Application.Services.UserManagement
                             System.Text.Json.JsonSerializer.Serialize(ToAuditObject(oldSnapshotObj)),
                             System.Text.Json.JsonSerializer.Serialize(ToAuditObject(passport)),
                             dto.ReasonToEdit ?? "Deactivated passport (HasPassport = false)",
-                            dto.EditedBy.Value,
+                            loggedUserId,
                             ct);
 
                         passport.ReasonId = auditIdVal;
@@ -341,7 +342,7 @@ namespace HRMS_Application.Services.UserManagement
      : null;
             entity.Ecnrstatus = dto.Ecnrstatus;
    
-            entity.EditedBy = dto.EditedBy;
+            entity.EditedBy = loggedUserId;
             entity.EditedAt = DateTime.UtcNow;
             entity.IsActive = true;
             await _passportDataRepo.UpdateAsync(entity, ct);
@@ -352,7 +353,7 @@ namespace HRMS_Application.Services.UserManagement
                  System.Text.Json.JsonSerializer.Serialize(ToAuditObject(oldSnapshot)),
                  System.Text.Json.JsonSerializer.Serialize(ToAuditObject(entity)),
                 dto.ReasonToEdit ?? "Updated passport data",
-                dto.EditedBy.Value,
+                loggedUserId,
                 ct);
 
             entity.ReasonId = auditId;
@@ -393,12 +394,12 @@ namespace HRMS_Application.Services.UserManagement
 
             return true;
         }
-        public PassportDatumInDto ToAuditObject(PassportDatum entity)
+        public PassportDataDto ToAuditObject(PassportDatum entity)
         {
             if (entity == null)
                 throw new ArgumentNullException(nameof(entity));
 
-            return new PassportDatumInDto
+            return new PassportDataDto
             {
                 PassportId = entity.PassportId,
                 UserId = entity.UserId,
@@ -412,7 +413,9 @@ namespace HRMS_Application.Services.UserManagement
                 IsActive = entity.IsActive,
                 CreatedBy = entity.CreatedBy,
                 EditedBy = entity.EditedBy,
-                ReasonToEdit = entity.ReasonId.HasValue ? $"Audit Reason ID: {entity.ReasonId}" : string.Empty
+                CreatedAt = entity.CreatedAt ?? throw new InvalidOperationException("CreatedAt cannot be null."),
+                EditedAt = entity.EditedAt,
+                ReasonName = entity.ReasonId.HasValue ? $"Audit Reason ID: {entity.ReasonId}" : string.Empty
             };
         }
 

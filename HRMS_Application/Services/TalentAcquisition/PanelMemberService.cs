@@ -1,0 +1,114 @@
+﻿using HRMS_Application.Interfaces.TalentAcquisition;
+using HRMS_Domain.Models.Entity;
+using HRMS_Infrastructure.Interfaces.TalentAcquisition;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace HRMS_Application.Services.TalentAcquisition
+{
+    public class PanelMemberService : IPanelMembersService
+    {
+        private readonly IPanelMemberRepo _repository;
+
+        public PanelMemberService(IPanelMemberRepo repository)
+        {
+            _repository = repository;
+        }
+
+        public async Task<IEnumerable<object>> GetPanelMembersAsync(
+    bool includeInactive,
+    bool isPrimary,
+    bool isSecondary,
+    CancellationToken ct = default)
+        {
+            var members = await _repository.GetPanelMembersAsync(includeInactive, ct);
+
+            var result = members.Select(m => new
+            {
+                m.Id,
+                PrimaryMembers = isPrimary || (!isPrimary && !isSecondary) ? m.PrimaryMembers : null,
+                SecondaryMembers = isSecondary || (!isPrimary && !isSecondary) ? m.SecondaryMembers : null,
+                m.IsActive,
+                m.CreatedBy,
+                m.CreatedAt,
+                m.EditedBy,
+                m.EditedAt
+            });
+
+            return result;
+        }
+
+
+
+        public async Task AddPanelMemberAsync(List<short> primaryMembers, List<short> secondaryMembers, int userId, CancellationToken ct = default)
+        {
+            // Deactivate old active record if it exists
+            var existing = await _repository.GetActivePanelMemberAsync(ct);
+            if (existing != null)
+            {
+                existing.IsActive = false;
+                existing.EditedBy = userId;
+                existing.EditedAt = DateTime.UtcNow;
+                await _repository.UpdateAsync(existing, ct);
+            }
+
+            // Create new record
+            var newPanel = new PanelMember
+            {
+                PrimaryMembers = primaryMembers?.ToList() ?? new List<short>(),
+                SecondaryMembers = secondaryMembers?.ToList() ?? new List<short>(),
+                IsActive = true,
+                CreatedBy = userId,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            await _repository.AddAsync(newPanel, ct);
+        }
+
+        public async Task<bool> UpdatePanelMemberAsync(int id, List<short> primaryMembers, List<short> secondaryMembers, int userId, CancellationToken ct = default)
+        {
+            var existing = await _repository.GetByIdAsync(id, ct);
+            if (existing == null)
+                return false;
+
+            // Deactivate old record
+            existing.IsActive = false;
+            existing.EditedBy = userId;
+            existing.EditedAt = DateTime.UtcNow;
+            await _repository.UpdateAsync(existing, ct);
+
+            // Add new (updated) record
+            var newPanel = new PanelMember
+            {
+                PrimaryMembers = primaryMembers?.ToList() ?? new List<short>(),
+                SecondaryMembers = secondaryMembers?.ToList() ?? new List<short>(),
+                IsActive = true,
+                CreatedBy = userId,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            await _repository.AddAsync(newPanel, ct);
+            return true;
+        }
+
+        public async Task<bool> DeletePanelMemberAsync(int id, int userId, CancellationToken ct = default)
+        {
+            var existing = await _repository.GetByIdAsync(id, ct);
+            if (existing == null)
+                return false;
+
+            existing.IsActive = false;
+            existing.EditedBy = userId;
+            existing.EditedAt = DateTime.UtcNow;
+            await _repository.UpdateAsync(existing, ct);
+            return true;
+        }
+        public async Task<IEnumerable<object>> GetUsersByRoleIdsAsync(List<short?> roleIds, CancellationToken ct = default)
+        {
+            return await _repository.GetUsersByRoleIdsAsync(roleIds, ct);
+        }
+    }
+}

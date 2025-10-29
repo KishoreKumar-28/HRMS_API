@@ -140,6 +140,43 @@ namespace HRMS_Application.Services.Notifications
 
             return saved.NotificationId;
         }
+
+
+        #endregion
+
+        #region Send Bulk Notification to users
+        public async Task<List<int>> SendNotificationsAsync(
+            List<int> userIds,
+            string title,
+            string message,
+            string action,
+            string entityId,
+            CancellationToken ct)
+        {
+            Guard.NotNull(userIds, nameof(userIds));            
+            Guard.NotNull(title, nameof(title));
+            Guard.NotNull(message, nameof(message));
+            Guard.NotNull(action, nameof(action));
+            Guard.NotNull(entityId, nameof(entityId));
+
+            var notificationIds = new List<int>();
+
+            foreach (var userId in userIds)
+            {
+                try
+                {
+                    var id = await SendNotificationAsync(userId, title, message, action, entityId, ct);
+                    notificationIds.Add(id);
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Error($"Failed to send notification to User {userId}: {ex.Message}", ex);
+                }
+            }
+
+            return notificationIds;
+        }
+
         #endregion
 
         #region Get Notifications

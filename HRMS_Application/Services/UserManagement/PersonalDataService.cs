@@ -98,10 +98,10 @@ namespace HRMS_Application.Services.UserManagement
         public async Task<bool> CreatePersonalDataAsync(PersonalDatumInDto dto, CancellationToken ct)
         {
             ValidatePersonalInputDto(dto);
-            dto.CreatedBy = _currentUser.UserIdInt();
+            int loggedUserId = _currentUser.UserIdInt();
 
-            if (dto.CreatedBy == null || dto.CreatedBy <= 0)
-                throw new ArgumentException("CreatedBy is required.");
+            if (loggedUserId <= 0)
+                throw new ArgumentException("Invalid user information in token.");
             if(dto.Dob==null)
                 throw new ValidationException("Date of Birth is required.");
             if (dto.Dob.HasValue && !IsValidAge((DateTime)dto.Dob))
@@ -124,7 +124,7 @@ namespace HRMS_Application.Services.UserManagement
                 IsSpeciallyAbled = dto.IsSpeciallyAbled,
                 Religion = dto.Religion,
                 CreatedAt = DateTime.UtcNow,
-                CreatedBy = dto.CreatedBy.Value,
+                CreatedBy = loggedUserId,
                 IsActive = true
             };
 
@@ -136,7 +136,7 @@ namespace HRMS_Application.Services.UserManagement
                 null,
                 ToAuditObject(entity),
                 "Created new personal data",
-                dto.CreatedBy.Value,
+                loggedUserId,
                 ct);
 
             entity.ReasonId = auditId;
@@ -162,9 +162,10 @@ namespace HRMS_Application.Services.UserManagement
             if (dto.PersonalId <= 0)
                 throw new ArgumentException("PersonalId is required.", nameof(dto.PersonalId));
 
-            dto.EditedBy = _currentUser.UserIdInt();
-            if (dto.EditedBy is null or <= 0)
-                throw new ArgumentException("EditedBy is required.", nameof(dto.EditedBy));
+            int loggedUserId = _currentUser.UserIdInt();
+
+            if (loggedUserId <= 0)
+                throw new ArgumentException("Invalid user information in token.");
             if (dto.Dob == null)
                 throw new ValidationException("Date of Birth is required.");
             if (dto.Dob.HasValue && !IsValidAge((DateTime)dto.Dob))
@@ -189,7 +190,7 @@ namespace HRMS_Application.Services.UserManagement
             entity.HighQualification = dto.HighQualification;
             entity.IsSpeciallyAbled = dto.IsSpeciallyAbled;
             entity.Religion = dto.Religion;      
-            entity.EditedBy = dto.EditedBy;
+            entity.EditedBy = loggedUserId;
             entity.EditedAt = DateTime.UtcNow;
 
             await _personalDataRepo.UpdateAsync(entity, ct);
@@ -200,7 +201,7 @@ namespace HRMS_Application.Services.UserManagement
                 ToAuditObject(oldSnapshot),
                 ToAuditObject(entity),
                 dto.ReasonToEdit ?? "Updated personal data",
-                dto.EditedBy.Value,
+                loggedUserId,
                 ct);
 
             entity.ReasonId = auditId;
@@ -208,18 +209,18 @@ namespace HRMS_Application.Services.UserManagement
 
             return true;
         }
-        public PersonalDatumInDto ToAuditObject(PersonalDatum entity)
+        public PersonalDataDto ToAuditObject(PersonalDatum entity)
         {
             if (entity == null)
                 throw new ArgumentNullException(nameof(entity));
 
-            return new PersonalDatumInDto
+            return new PersonalDataDto
             {
                 PersonalId = entity.PersonalId,
                 UserId = entity.UserId,
                 Name = entity.Name,
                 ShortName = entity.ShortName,
-                Dob = entity.Dob.HasValue
+                DOB = entity.Dob.HasValue
                     ? DateTime.SpecifyKind(entity.Dob.Value, DateTimeKind.Utc) // Convert to UTC if not already
                     : null,
                 OfficialEmail = entity.OfficialEmail,
@@ -231,10 +232,12 @@ namespace HRMS_Application.Services.UserManagement
                 IsSpeciallyAbled = entity.IsSpeciallyAbled,
                 Religion = entity.Religion,
                 IsActive = entity.IsActive,
-                CreatedBy = entity.CreatedBy,
-                EditedBy = entity.EditedBy,
+                CreatedBy= entity.CreatedBy,
+                EditedBy= entity.EditedBy,
+                CreatedAt = entity.CreatedAt?? throw new InvalidOperationException("CreatedAt cannot be null."),
+                EditedAt = entity.EditedAt,
                 // Optionally, you can use `ReasonId` to form a more detailed reason text
-                ReasonToEdit = entity.ReasonId.HasValue
+                ReasonName = entity.ReasonId.HasValue
                     ? $"Audit Reason ID: {entity.ReasonId}"
                     : string.Empty
             };
