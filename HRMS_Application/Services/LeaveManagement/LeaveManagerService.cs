@@ -514,9 +514,9 @@ namespace HRMS_Application.Services.LeaveManagement
                     var managerDetails = (await _userManagementService.GetUserListAsync(userId: employeeDetails.ReportingTo ?? 0)).FirstOrDefault();
                     if (managerDetails == null) return  false;
 
-                    // Notify the employee's reporting manager on the leave application.
+                    // Notify the employee on the leave application.
                     await _notification.SendNotificationAsync(
-                                    managerDetails.UserId,
+                                    employeeDetails.UserId,
                                     "Leave Request Approved",
                                     $"A leave request has been approved for User ID {employeeDetails.UserName} from {leaveTransaction.FromDate} to {leaveTransaction.ToDate}.",
                                     NotificationActions.LEAVE_APPLICATION_VIEW,
