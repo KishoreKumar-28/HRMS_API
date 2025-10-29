@@ -2,6 +2,7 @@
 using HRMS_Application.Interfaces.HolidayService;
 using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Application.Interfaces.Masters;
+using HRMS_Application.Interfaces.Notifications;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Constants;
@@ -37,9 +38,12 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly PermissionSettings _permissions;
         private readonly IMaritalStatusMasterService _maritalStatusService;
         private readonly ICompOffRepository _compOffRepository;
-
-        public LeaveManagerService(IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService, ILeaveTransactionService leaveTransactionService, ILeaveEmailService leaveEmailService, IMaritalDataService maritalDataService,
-            ILeaveTypeService leaveTypeService, IAssignShiftService assignShiftService, IHolidayService holidayService, IMasterService masterService, CurrentUserAccessor user, IOptions<PermissionSettings> permissions, IMaritalStatusMasterService maritalStatusMasterService, ICompOffRepository compOffRepository)
+        private readonly INotificationService _notification;
+        public LeaveManagerService(IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService,
+            ILeaveTransactionService leaveTransactionService, ILeaveEmailService leaveEmailService, IMaritalDataService maritalDataService,
+            ILeaveTypeService leaveTypeService, IAssignShiftService assignShiftService, IHolidayService holidayService,
+            IMasterService masterService, CurrentUserAccessor user, IOptions<PermissionSettings> permissions,
+            IMaritalStatusMasterService maritalStatusMasterService, ICompOffRepository compOffRepository, INotificationService notification)
         {
             _userManagementService = userManagementService;
             _leavePolicyService = leavePolicyService;
@@ -55,6 +59,7 @@ namespace HRMS_Application.Services.LeaveManagement
             _permissions = permissions?.Value ?? throw new ArgumentNullException(nameof(permissions));
             _maritalStatusService = maritalStatusMasterService;
             _compOffRepository = compOffRepository;
+            _notification = notification;
         }
 
         public async Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest, int createdBy)
