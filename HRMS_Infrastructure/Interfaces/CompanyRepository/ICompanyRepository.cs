@@ -16,5 +16,6 @@ namespace HRMS_Infrastructure.Interfaces.ICompanyrepository
         Task<bool> CompanyExists(string companyName, CancellationToken cancellationToken = default);
         Task UpdateCompany(Company company, int userId);
         Task DeleteCompany(Company company, int userId);
+        Task<IEnumerable<Company>> GetCompaniesByIdsAsync(IEnumerable<Guid> companyIds, CancellationToken cancellationToken = default);
     }
 }
