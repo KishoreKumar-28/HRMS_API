@@ -81,18 +81,20 @@ namespace HRMS_Application.Services.UserManagement
 
             var mustBeGreaterThanZero = new List<string>();
             var mustBeNonEmptyGuid = new List<string>();
-
+            if (dto.CompanyId == Guid.Empty) mustBeNonEmptyGuid.Add(nameof(dto.CompanyId));
             // Numeric > 0 validations
             if (dto.RoleId <= 0) mustBeGreaterThanZero.Add(nameof(dto.RoleId));
+            
             if (dto.BranchId <= 0) mustBeGreaterThanZero.Add(nameof(dto.BranchId));
             if (dto.DepartmentId <= 0) mustBeGreaterThanZero.Add(nameof(dto.DepartmentId));
             if (dto.TeamId <= 0) mustBeGreaterThanZero.Add(nameof(dto.TeamId));
             if (dto.ShiftId <= 0) mustBeGreaterThanZero.Add(nameof(dto.ShiftId));
+
             if (dto.DesignationId <= 0) mustBeGreaterThanZero.Add(nameof(dto.DesignationId));
             if (dto.ReportingTo <= 0) mustBeGreaterThanZero.Add(nameof(dto.ReportingTo));
             if (dto.EmpTypeId <= 0) mustBeGreaterThanZero.Add(nameof(dto.EmpTypeId));
             // Guid non-empty validation
-            if (dto.CompanyId == Guid.Empty) mustBeNonEmptyGuid.Add(nameof(dto.CompanyId));
+            
 
             if (mustBeGreaterThanZero.Count > 0 || mustBeNonEmptyGuid.Count > 0)
             {
@@ -114,19 +116,22 @@ namespace HRMS_Application.Services.UserManagement
 
             var mustBeGreaterThanZero = new List<string>();
             var mustBeNonEmptyGuid = new List<string>();
+            // Guid non-empty validation
+            if (dto.CompanyId == Guid.Empty) mustBeNonEmptyGuid.Add(nameof(dto.CompanyId));
 
             // Numeric > 0 validations
             if (dto.RoleId <= 0) mustBeGreaterThanZero.Add(nameof(dto.RoleId));
+           
+            
             if (dto.BranchId <= 0) mustBeGreaterThanZero.Add(nameof(dto.BranchId));
             if (dto.DepartmentId <= 0) mustBeGreaterThanZero.Add(nameof(dto.DepartmentId));
             if (dto.TeamId <= 0) mustBeGreaterThanZero.Add(nameof(dto.TeamId));
             if (dto.ShiftId <= 0) mustBeGreaterThanZero.Add(nameof(dto.ShiftId));
-            if (dto.DesignationId <= 0) mustBeGreaterThanZero.Add(nameof(dto.DesignationId));
+      
+
             if (dto.ReportingTo <= 0) mustBeGreaterThanZero.Add(nameof(dto.ReportingTo));
             if (dto.EmpTypeId <= 0) mustBeGreaterThanZero.Add(nameof(dto.EmpTypeId));
-            // Guid non-empty validation
-            if (dto.CompanyId == Guid.Empty) mustBeNonEmptyGuid.Add(nameof(dto.CompanyId));
-
+          
             if (mustBeGreaterThanZero.Count > 0 || mustBeNonEmptyGuid.Count > 0)
             {
                 var messages = new List<string>();
@@ -369,9 +374,9 @@ namespace HRMS_Application.Services.UserManagement
         {
             // Validate the new user inputs
             ValidateUserInputDtoDetails(dto);
-            dto.CreatedBy = _currentUser.UserIdInt();
-            if (dto.CreatedBy == null || dto.CreatedBy <= 0)
-                throw new ArgumentException("CreatedBy is required", nameof(dto.CreatedBy));
+            int loogedUserId = _currentUser.UserIdInt();
+            if (loogedUserId <= 0)
+                throw new ArgumentException("Invalid user information in token.");
             
             var superAdminRoles = await _userManagement.GetSuperAdminRolesAsync(dto.CompanyId, ct);
             if (superAdminRoles != null && superAdminRoles.Any(r => r.RoleId == dto.RoleId))
@@ -429,7 +434,7 @@ namespace HRMS_Application.Services.UserManagement
             var user = new User
             {
                 CreatedAt = DateTime.UtcNow,
-                CreatedBy = dto.CreatedBy.Value,
+                CreatedBy = loogedUserId,
                 UserName = normalizedUserName!,
                 Email = normalizedEmail!,
                 Password = hashedPassword,
@@ -465,7 +470,7 @@ namespace HRMS_Application.Services.UserManagement
                   );
 
             await _emailSender.SendEmailAsync(user.PersonalEmail, "New user created", emailBody, ct);
-            var auditId = await _auditRepository.AddAsync(nameof(User), userId.ToString(), null, ToDto(user), "Created new user", dto.CreatedBy.Value, ct);
+            var auditId = await _auditRepository.AddAsync(nameof(User), userId.ToString(), null, ToDto(user), "Created new user", loogedUserId, ct);
             user.ReasonId = auditId;
             await _userManagement.UpdateAsync(user, ct);
             return userId;
@@ -473,11 +478,11 @@ namespace HRMS_Application.Services.UserManagement
      
         public async Task<bool> UpdateUserAsync(UserUpdateInDto dto, CancellationToken ct)
         {
+            int loogedUserId = _currentUser.UserIdInt();
+            if (loogedUserId <= 0)
+                throw new ArgumentException("Invalid user information in token.");
             ValidateUserInputDtoDetails(dto);
-          
-            dto.EditedBy = _currentUser.UserIdInt();
-            if (dto.EditedBy is null or <= 0)
-                throw new ArgumentException("EditedBy is required.", nameof(dto.EditedBy));
+
             var superAdminRoles = await _userManagement.GetSuperAdminRolesAsync(dto.CompanyId, ct);
             if (superAdminRoles != null && superAdminRoles.Any(r => r.RoleId == dto.RoleId))
                 throw new ForbiddenException("You are not allowed to update users with a Super Admin role.");
@@ -530,20 +535,19 @@ namespace HRMS_Application.Services.UserManagement
             user.IsActive = dto.IsActive;
             user.EmpTypeId = dto.EmpTypeId;
             user.EditedAt = DateTime.UtcNow;
-            user.EditedBy = dto.EditedBy;
+            user.EditedBy = loogedUserId;
             user.IsProbation = dto.IsProbation ?? user.IsProbation;
             user.ProbationMonths = dto.ProbationMonths;
             user.IsConfirmed = dto.IsConfirmed ?? user.IsConfirmed;
             user.ConfirmedDate = (dto.IsConfirmed == true && dto.ConfirmedDate.HasValue) ? dto.ConfirmedDate : null;
             user.Gender = !string.IsNullOrWhiteSpace(dto.Gender) ? dto.Gender : "N/A";
             user.PersonalEmail = dto.PersonalEmail;
-            user.EditedBy = dto.EditedBy;
-            user.EditedAt = DateTime.UtcNow;
+  
 
             await _userManagement.UpdateAsync(user, ct);
 
             var auditId = await _auditRepository.AddAsync(nameof(User), user.UserId.ToString(),
-            ToDto(oldUserSnapshot), ToDto(user), dto.ReasonToEdit ?? "Updated user", dto.EditedBy.Value, ct);
+            ToDto(oldUserSnapshot), ToDto(user), dto.ReasonToEdit ?? "Updated user", loogedUserId, ct);
             user.ReasonId = auditId;
             await _userManagement.UpdateAsync(user, ct);
             return true;

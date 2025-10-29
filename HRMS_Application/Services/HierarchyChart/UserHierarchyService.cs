@@ -5,6 +5,7 @@ using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.HierarchyChart;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -136,27 +137,99 @@ namespace HRMS_Application.Services.HierarchyChart
         }
 
 
+        //public async Task<ManagerTeamResponseDto?> GetManagerAndTeamsAsync(int userId, CancellationToken ct = default)
+        //{
+        //    var user = await _userHierarchyRepo.GetByIdAsync(userId, ct);
+        //    if (user == null) return null;
+
+        //    // If the user has a manager, build the tree starting from manager
+        //    if (user.ReportingTo.HasValue)
+        //    {
+        //        var manager = await _userHierarchyRepo.GetByIdAsync(user.ReportingTo.Value, ct);
+        //        if (manager != null)
+        //        {
+        //            return await BuildUserTreeAsync(manager, ct);
+        //        }
+        //    }
+
+        //    // If no manager → build from user
+        //    return await BuildUserTreeAsync(user, ct);
+        //}
+
+        //private async Task<ManagerTeamResponseDto> BuildUserTreeAsync(User user, CancellationToken ct)
+        //{
+        //    var dto = new ManagerTeamResponseDto
+        //    {
+        //        User = MapToDto(user),
+        //        Teams = new List<TeamWiseUserDto>()
+        //    };
+
+        //    var reports = await _userHierarchyRepo.GetDirectReportsAsync(user.UserId, ct);
+
+        //    if (reports.Any())
+        //    {
+        //        var teamList = new List<TeamWiseUserDto>();
+
+        //        foreach (var group in reports.GroupBy(r => new { r.TeamId, r.Team?.TeamName }))
+        //        {
+        //            var teamUsers = new List<ManagerTeamResponseDto>();
+
+
+        //            foreach (var report in group)
+        //            {
+        //                var childDto = await BuildUserTreeAsync(report, ct);
+        //                teamUsers.Add(childDto);
+        //            }
+
+        //            teamList.Add(new TeamWiseUserDto
+        //            {
+        //                TeamId = group.Key.TeamId ?? 0,
+        //                TeamName = group.Key.TeamName ?? "Unknown",
+        //                Users = teamUsers
+        //            });
+        //        }
+
+        //        dto.Teams = teamList;
+        //    }
+
+        //    return dto;
+        //}
+
+
         public async Task<ManagerTeamResponseDto?> GetManagerAndTeamsAsync(int userId, CancellationToken ct = default)
         {
             var user = await _userHierarchyRepo.GetByIdAsync(userId, ct);
             if (user == null) return null;
 
-            // If the user has a manager, build the tree starting from manager
-            if (user.ReportingTo.HasValue)
-            {
-                var manager = await _userHierarchyRepo.GetByIdAsync(user.ReportingTo.Value, ct);
-                if (manager != null)
-                {
-                    return await BuildUserTreeAsync(manager, ct);
-                }
-            }
-
-            // If no manager → build from user
-            return await BuildUserTreeAsync(user, ct);
+            var rootManager = await GetTopManagerAsync(user, ct, new HashSet<int>());
+            return await BuildUserTreeAsync(rootManager, ct, new HashSet<int>());
         }
 
-        private async Task<ManagerTeamResponseDto> BuildUserTreeAsync(User user, CancellationToken ct)
+        private async Task<User> GetTopManagerAsync(User user, CancellationToken ct, HashSet<int> visited)
         {
+            if (!visited.Add(user.UserId))
+                return user; // stop loop if already visited (circular reference)
+
+            if (!user.ReportingTo.HasValue) return user;
+
+            var manager = await _userHierarchyRepo.GetByIdAsync(user.ReportingTo.Value, ct);
+            if (manager == null) return user;
+
+            return await GetTopManagerAsync(manager, ct, visited);
+        }
+
+        private async Task<ManagerTeamResponseDto> BuildUserTreeAsync(User user, CancellationToken ct, HashSet<int> visited)
+        {
+            if (!visited.Add(user.UserId))
+            {
+                // Prevent infinite loop by returning basic node
+                return new ManagerTeamResponseDto
+                {
+                    User = MapToDto(user),
+                    Teams = new List<TeamWiseUserDto>() // no children
+                };
+            }
+
             var dto = new ManagerTeamResponseDto
             {
                 User = MapToDto(user),
@@ -165,7 +238,7 @@ namespace HRMS_Application.Services.HierarchyChart
 
             var reports = await _userHierarchyRepo.GetDirectReportsAsync(user.UserId, ct);
 
-            if (reports.Any())
+            if (reports != null && reports.Any())
             {
                 var teamList = new List<TeamWiseUserDto>();
 
@@ -173,17 +246,16 @@ namespace HRMS_Application.Services.HierarchyChart
                 {
                     var teamUsers = new List<ManagerTeamResponseDto>();
 
-                   
                     foreach (var report in group)
                     {
-                        var childDto = await BuildUserTreeAsync(report, ct);
+                        var childDto = await BuildUserTreeAsync(report, ct, visited);
                         teamUsers.Add(childDto);
                     }
 
                     teamList.Add(new TeamWiseUserDto
                     {
                         TeamId = group.Key.TeamId ?? 0,
-                        TeamName = group.Key.TeamName ?? "Unknown",
+                        TeamName = group.Key.TeamName ?? $"Team-{group.Key.TeamId ?? 0}",
                         Users = teamUsers
                     });
                 }
@@ -193,8 +265,6 @@ namespace HRMS_Application.Services.HierarchyChart
 
             return dto;
         }
-
-
         private static UserHierarchyDto MapToDto(User user)
         {
             return new UserHierarchyDto

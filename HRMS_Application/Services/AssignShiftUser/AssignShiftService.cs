@@ -9,6 +9,7 @@ using HRMS_Infrastructure.Interfaces.AssignShiftUser;
 using HRMS_Infrastructure.Interfaces.Attendance;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using OfficeOpenXml;
 using System.Text.Json;
 
@@ -19,14 +20,14 @@ namespace HRMS_Application.Services.AssignShiftUser
         private readonly IAssignShiftRepo _repo;
         private readonly IEmailSender _emailSender;
         private readonly CurrentUserAccessor _userAccessor;
-        private readonly IAttendancePunchService _attendancePunchService;
+        private readonly IServiceProvider _serviceProvider;
 
-        public AssignShiftService(IAssignShiftRepo repository, IEmailSender emailSender, HRMSDbContext context, CurrentUserAccessor userAccessor, IAttendancePunchService punchService)
+        public AssignShiftService(IAssignShiftRepo repository, IEmailSender emailSender, HRMSDbContext context, CurrentUserAccessor userAccessor, IServiceProvider serviceProvider)
         {
             _repo = repository ?? throw new ArgumentNullException(nameof(repository));
             _userAccessor = userAccessor ?? throw new ArgumentNullException(nameof(userAccessor));
             _emailSender = emailSender ?? throw new ArgumentNullException(nameof(emailSender));
-            _attendancePunchService = punchService ?? throw new ArgumentNullException(nameof(punchService));
+            _serviceProvider = serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
 
         }
 
@@ -125,7 +126,8 @@ namespace HRMS_Application.Services.AssignShiftUser
 
                     await _emailSender.SendEmailAsync(user.Email, "New Shift Assignments", emailBody, cancellationToken);
                 }
-                await _attendancePunchService.RecalculateAttendanceAsync(userId, dto.FromDate, dto.ToDate, cancellationToken);
+                var attendanceService = _serviceProvider.GetRequiredService<IAttendancePunchService>();
+                await attendanceService.RecalculateAttendanceAsync(userId, dto.FromDate, dto.ToDate, cancellationToken);
             }
             return result;
         }
