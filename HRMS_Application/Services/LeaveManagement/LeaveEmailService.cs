@@ -95,18 +95,13 @@ namespace HRMS_Application.Services.LeaveManagement
             var managerDetails = (await _userService.GetUserListAsync(userId: employeeDetails.ReportingTo ?? 0)).FirstOrDefault();
             if (managerDetails == null) return false;
 
-            // Get Manager Personal data details
-            var managerPersonalDetails = await _personalDataService.GetPersonalDataListAsync(employeeDetails.ReportingTo ?? 0);
-            if (managerPersonalDetails == null || !managerPersonalDetails.Any()) return false;
-            var managerData = managerPersonalDetails.FirstOrDefault() ?? new();
-
             // Get leave type details
             var leaveTypeDetails = await _leaveTypeService.GetLeaveTypeAsync(leaveTransactionDto.LeaveTypeId);
             if (leaveTypeDetails == null) return false;
 
             var subject = "Leave Approval Request";
             var toEmail = managerDetails.Email;
-            var managerName = $"{managerData.Name}";
+            var managerName = $"{managerDetails.UserName}";
             var employeeName = $"{empData.Name}";
             var leaveType = leaveTypeDetails.LeaveTypeName;
 

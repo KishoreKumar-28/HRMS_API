@@ -241,6 +241,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IMRFService, MRFService>();
             services.AddScoped<IHRAllocationService, HRAllocationService>();
             services.AddScoped<IHRAllocationRepo, HRAllocationRepo>();
+            services.AddScoped<IPanelMemberRepo, PanelMemberRepo>();
+            services.AddScoped<IPanelMembersService, PanelMemberService>();
             services.AddScoped<IAttendancePolicyService, AttendancePolicyService>();
             services.AddScoped<IAttendancePolicyRepository, AttendancePolicyRepository>();
             services.AddScoped<IEmployeeAttendancePolicyService, EmployeeAttendancePolicyService>();
@@ -278,8 +280,7 @@ namespace HRMS_API.Extensions
             services.AddScoped<IAttendanceRepository, AttendanceRepository>();
             services.AddScoped<IOffboardApprovalRepository, OffboardApprovalRepository>();
             services.AddScoped<IOffboardApprovalService, OffboardApprovalService>();
-            //services.AddScoped<IEmployeePreOfferDocumentData, IdentificationDetailsRepository>();
-            //services.AddScoped<IEmployeePreOfferDocumentService, EmployeePreOfferDocumentService>();
+            
             services.AddScoped<IdentificationRepo, IdentificationDetailRepo>();
             services.AddScoped<IdentificationDetailsService, IdentificationDetailService>();
             services.AddScoped<IProfileCompletionRepo, ProfileCompletionRepo>();
