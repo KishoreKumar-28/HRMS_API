@@ -204,7 +204,7 @@ namespace HRMS_Application.Services.Attendance
                 UserDto? employee = employeeList.FirstOrDefault() ?? throw new Exception("Employee not found.");
 
                 IEnumerable<LeavePolicyDto>? leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(companyId: employee.CompanyId, branchId: employee.BranchId, empTypeId: employee.EmpTypeId ?? 0);
-                LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveTypeName == "Compensatory Off") ?? new();
+                LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveShortCode == LeaveConstants.LeaveTypeCodeCompOff) ?? new();
 
                 if ((isHoliday || isWeeklyOff) && workingHours >= (policyConfig?.MinWorkingHours ?? _rules.DefaultRequiredHours) && leavePolicy.LeavePolicyId != 0)
                 {
@@ -391,7 +391,7 @@ namespace HRMS_Application.Services.Attendance
                     UserDto? employee = employeeList.FirstOrDefault() ?? throw new Exception("Employee not found.");
 
                     IEnumerable<LeavePolicyDto>? leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(companyId: employee.CompanyId, branchId: employee.BranchId, empTypeId: employee.EmpTypeId ?? 0);
-                    LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveTypeName == "Compensatory Off") ?? new();
+                    LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveShortCode == LeaveConstants.LeaveTypeCodeCompOff) ?? new();
 
                     if (daily.WorkingHours.Value >= requiredHours && leavePolicy.LeavePolicyId != 0)
                     {

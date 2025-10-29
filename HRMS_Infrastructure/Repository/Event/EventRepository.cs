@@ -39,20 +39,39 @@ namespace HRMS_Infrastructure.Repository.Event
                 .FirstOrDefaultAsync(e => e.EventId == eventId, cancellationToken);
         }
 
-        public async Task<IEnumerable<HRMS_Domain.Models.Entity.Event>> GetAllEvents(Guid companyId, bool? isActive, string? title, CancellationToken cancellationToken = default)
+        public async Task<IEnumerable<HRMS_Domain.Models.Entity.Event>> GetAllEvents(
+       Guid? companyIdToFetch, bool? isActive, string? title, short? branchIdToFetch, int? createdByUserId, CancellationToken cancellationToken = default)
         {
             var query = _context.Events.AsQueryable();
 
-           // query = query.Where(e => e.CompanyId == companyId);
+            if (companyIdToFetch.HasValue)
+            {
+                query = query.Where(e => e.CompanyId.Contains(companyIdToFetch.Value));
+            }
+
+            if (branchIdToFetch.HasValue)
+            {
+                query = query.Where(e => e.BranchId.Contains(branchIdToFetch.Value));
+            }
 
             if (isActive.HasValue)
+            {
                 query = query.Where(e => (e.IsActive ?? true) == isActive.Value);
+            }
 
             if (!string.IsNullOrWhiteSpace(title))
-                query = query.Where(e => e.Title != null && e.Title.Contains(title));
+            {
+                query = query.Where(e => e.Title.Contains(title)); 
+            }
+
+            if (createdByUserId.HasValue)
+            {
+                query = query.Where(e => e.CreatedBy == createdByUserId.Value);
+            }
 
             return await query.ToListAsync(cancellationToken);
         }
+
 
 
 
@@ -110,5 +129,6 @@ namespace HRMS_Infrastructure.Repository.Event
 
             return await query.AsNoTracking().ToListAsync(ct);
         }
+
     }
 }
