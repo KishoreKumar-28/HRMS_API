@@ -461,9 +461,65 @@ namespace HRMS_Application.Services.LeaveManagement
                 var entitlement = leaveEntitlements.FirstOrDefault(le => le.Year == DateTime.UtcNow.Year && le.LeaveTypeId == leaveTransaction.LeaveTypeId);
                 if (entitlement != null)
                 {
-                    // Ensure sufficient leave balance
+                    // Get Calculated Leave Days
+                    var leaveDaysResponse = await CalculateLeaveDays(leaveTransaction.EmpId, leaveTransaction.LeaveTypeId, leaveTransaction.FromDate, leaveTransaction.FromLeaveDayPart, leaveTransaction.ToDate, leaveTransaction.ToLeaveDayPart);
+                   
+                    // Check and Assign LOP leave when the leave balance is insufficient
                     if (entitlement.Balance < leaveTransaction.NumberOfDays)
+                    {
+                        // Split Leave from and to dates for LOP calculation
+                        var splitFromDate = leaveTransaction.FromDate;
+                        var splitFromLeaveDayPart = leaveTransaction.FromLeaveDayPart;
+                        var splitToDate = leaveTransaction.ToDate;
+                        var splitToLeaveDayPart = leaveTransaction.ToLeaveDayPart;
+                        decimal remainingDays = leaveDaysResponse.ExceedingDays;
+
+                        // TODO: Adjust split dates based on approved days
+                        // TODO: First batch of days should be considered as Casual Leave if balance is available and the rest of the days will be considered as LOP.
+                        // If there is 8 days and the leave balance is 4 days, then first 4 days should be Casual Leave and the remaining 4 days should be LOP.
+                        // This requires calculating the exact dates for the split based on the approved days.
+
+
+                        // Not enough leave balance, approve partial leave and create LOP for remaining days
+                        var approvedDays = entitlement.Balance;
+                        entitlement.TotalUsed += approvedDays;
+                        entitlement.Balance = await _leaveEntitlementService.GetLeaveBalance(entitlement);
+                        await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
+
+                        // Update the leave transaction record to mark it as approved for the approved days.
+                        leaveTransaction.LeaveStatus = LeaveStatusConstants.Approved;
+                        leaveTransaction.NumberOfDays = approvedDays;
+                        leaveTransaction.StatusChangedBy = loggedInUserId;
+                        leaveTransaction.UpdatedAt = DateTime.UtcNow;
+                        leaveTransaction.EditedBy = loggedInUserId;
+                        
+                        await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+
+                        // Create a Loss of Pay leave transaction for the remaining days if applicable.
+                        var lopTransaction = new LeaveTransactionDto
+                        {
+                            EmpId = leaveTransaction.EmpId,
+                            LeaveTypeId = lopLeaveTypeId,
+                            FromDate = leaveTransaction.FromDate,
+                            FromLeaveDayPart = leaveTransaction.FromLeaveDayPart,
+                            ToDate = leaveTransaction.ToDate,
+                            ToLeaveDayPart = leaveTransaction.ToLeaveDayPart,
+                            NumberOfDays = leaveDaysResponse.ExceedingDays,
+                            LeaveReason = leaveTransaction.LeaveReason,
+                            Remarks = leaveTransaction.Remarks,
+                            LeaveStatus = LeaveStatusConstants.Pending,
+                            EmergencyContact = leaveTransaction.EmergencyContact,
+                            CreatedBy = leaveTransaction.CreatedBy,
+                            CreatedAt = DateTime.UtcNow,
+                            IsActive = true,
+                            IsMedicalLeave = leaveTransaction.IsMedicalLeave,
+                            LeaveDocument = leaveTransaction.LeaveDocument
+                        };
+
+                        await _leaveTransactionService.CreateLeaveTransactionAsync(lopTransaction);
+
                         return false; // Not enough leave
+                    }
 
                     // Update used leave
                     entitlement.TotalUsed += leaveTransaction.NumberOfDays;
