@@ -1,8 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using HRMS_Domain.Models.DTOs.UserManagement;
+﻿using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
 
 namespace HRMS_Domain.Context;
 
@@ -175,6 +175,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<OffboardTask> OffboardTasks { get; set; }
 
+    public virtual DbSet<PanelMember> PanelMembers { get; set; }
+
     public virtual DbSet<PassportDatum> PassportData { get; set; }
 
     public virtual DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
@@ -233,15 +235,13 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
 
-    
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
+
         modelBuilder.Entity<AchievementType>(entity =>
         {
             entity.HasKey(e => e.AchievementTypeId).HasName("AchievementTypes_pkey");
@@ -2109,6 +2109,7 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasOne(d => d.InterviewMode).WithMany(p => p.Interviews)
                 .HasForeignKey(d => d.InterviewModeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_interview_interviewmode");
 
             entity.HasOne(d => d.PrimaryInterviewerNavigation).WithMany(p => p.InterviewPrimaryInterviewerNavigations)
@@ -2761,6 +2762,11 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.TaskType)
                 .HasMaxLength(200)
                 .HasColumnName("Task Type");
+        });
+
+        modelBuilder.Entity<PanelMember>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PanelMembers_pkey");
         });
 
         modelBuilder.Entity<PassportDatum>(entity =>

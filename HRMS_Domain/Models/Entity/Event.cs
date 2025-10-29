@@ -31,6 +31,10 @@ public partial class Event
 
     public List<Guid> CompanyId { get; set; } = null!;
 
+    public DateOnly? FromDate { get; set; }
+
+    public DateOnly? ToDate { get; set; }
+
     public virtual ICollection<EventFeedback> EventFeedbacks { get; set; } = new List<EventFeedback>();
 
     public virtual User? User { get; set; }
