@@ -1,8 +1,8 @@
-﻿using HRMS_Domain.Models.DTOs.UserManagement;
+﻿using System;
+using System.Collections.Generic;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
 
 namespace HRMS_Domain.Context;
 
@@ -12,7 +12,9 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
+
     public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
+
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
@@ -217,6 +219,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<ShiftAllowance> ShiftAllowances { get; set; }
 
+    public virtual DbSet<ShiftChangeRequest> ShiftChangeRequests { get; set; }
+
     public virtual DbSet<ShiftType> ShiftTypes { get; set; }
 
     public virtual DbSet<State> States { get; set; }
@@ -237,7 +241,6 @@ public partial class HRMSDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -261,8 +264,6 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_role_editedby");
         });
-
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         modelBuilder.Entity<ApproveCheckList>(entity =>
         {
@@ -1546,8 +1547,6 @@ public partial class HRMSDbContext : DbContext
             entity.ToTable("EmployeePrefixMaster");
 
             entity.HasIndex(e => e.Prefix, "EmployeePrefixMaster_Prefix_key").IsUnique();
-
-            entity.HasIndex(e => new { e.CompanyId, e.EmpTypeId }, "uq_employee_company_type").IsUnique();
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
@@ -3454,6 +3453,60 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_reimbursement_user");
         });
 
+        modelBuilder.Entity<ShiftChangeRequest>(entity =>
+        {
+            entity.HasKey(e => e.RequestId).HasName("ShiftChangeRequest_pkey");
+
+            entity.ToTable("ShiftChangeRequest");
+
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("now()")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.Status)
+                .HasMaxLength(20)
+                .HasDefaultValueSql("'Pending'::character varying");
+            entity.Property(e => e.UpdatedAt).HasColumnType("timestamp without time zone");
+
+            entity.HasOne(d => d.AssignShift).WithMany(p => p.ShiftChangeRequests)
+                .HasForeignKey(d => d.AssignShiftId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("ShiftChangeRequest_AssignShiftId_fkey");
+
+            entity.HasOne(d => d.Branch).WithMany(p => p.ShiftChangeRequests)
+                .HasForeignKey(d => d.BranchId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("ShiftChangeRequest_BranchId_fkey");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.ShiftChangeRequests)
+                .HasForeignKey(d => d.CompanyId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("ShiftChangeRequest_CompanyId_fkey");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.ShiftChangeRequestCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("ShiftChangeRequest_CreatedBy_fkey");
+
+            entity.HasOne(d => d.CurrentShift).WithMany(p => p.ShiftChangeRequestCurrentShifts)
+                .HasForeignKey(d => d.CurrentShiftId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("ShiftChangeRequest_CurrentShiftId_fkey");
+
+            entity.HasOne(d => d.RequestedShift).WithMany(p => p.ShiftChangeRequestRequestedShifts)
+                .HasForeignKey(d => d.RequestedShiftId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("ShiftChangeRequest_RequestedShiftId_fkey");
+
+            entity.HasOne(d => d.UpdatedByNavigation).WithMany(p => p.ShiftChangeRequestUpdatedByNavigations)
+                .HasForeignKey(d => d.UpdatedBy)
+                .HasConstraintName("ShiftChangeRequest_UpdatedBy_fkey");
+
+            entity.HasOne(d => d.User).WithMany(p => p.ShiftChangeRequestUsers)
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("ShiftChangeRequest_UserId_fkey");
+        });
+
         modelBuilder.Entity<ShiftType>(entity =>
         {
             entity.HasKey(e => e.ShiftTypeId).HasName("ShiftType_pkey");
@@ -3696,6 +3749,8 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_wfhtransactions_statuschangedby");
         });
+
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         modelBuilder.Entity<WorkforceSignOffComment>(entity =>
         {

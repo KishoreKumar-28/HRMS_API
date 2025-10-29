@@ -51,6 +51,10 @@ public partial class Shift
 
     public virtual User? EditedByNavigation { get; set; }
 
+    public virtual ICollection<ShiftChangeRequest> ShiftChangeRequestCurrentShifts { get; set; } = new List<ShiftChangeRequest>();
+
+    public virtual ICollection<ShiftChangeRequest> ShiftChangeRequestRequestedShifts { get; set; } = new List<ShiftChangeRequest>();
+
     public virtual ShiftType ShiftType { get; set; } = null!;
 
     public virtual ICollection<User> Users { get; set; } = new List<User>();

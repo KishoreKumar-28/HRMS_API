@@ -143,7 +143,7 @@ namespace HRMS_Application.Services.CompanyService
             {
                 CompanyId = c.CompanyId,
                 Name = c.Name,
-                IsActive = c.IsActive.Value,
+                IsActive = c.IsActive,
                 CreatedAt = c.CreatedAt,
                 EditedAt = c.EditedAt,
                 CreatedByName = c.CreatedByNavigation?.UserName ?? null,

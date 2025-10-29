@@ -238,25 +238,25 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
 
             await _repo.UpdateCertificationCourse(course, userId, cancellationToken);
 
-            var companyId = await _repo.GetCompanyIdByUserIdAsync(dto.UserId, cancellationToken);
-            var hrUserIds = await _user.GetHrUserIdsAsync(companyId, cancellationToken);
+            //var companyId = await _repo.GetCompanyIdByUserIdAsync(dto.UserId, cancellationToken);
+            //var hrUserIds = await _user.GetHrUserIdsAsync(companyId, cancellationToken);
 
-            if (hrUserIds != null && hrUserIds.Count > 0)
-            {
-                string title = "Certification Course Updated";
-                string message = $"Employee (ID: {dto.UserId}) has updated the certification course: {dto.CertificationCourseName}";
-                string action = NotificationActions.WORKFORCE_PENDING_APPROVALS;
-                string entityId = course.CourseId.ToString();
+            //if (hrUserIds != null && hrUserIds.Count > 0)
+            //{
+            //    string title = "Certification Course Updated";
+            //    string message = $"Employee (ID: {dto.UserId}) has updated the certification course: {dto.CertificationCourseName}";
+            //    string action = NotificationActions.WORKFORCE_PENDING_APPROVALS;
+            //    string entityId = course.CourseId.ToString();
 
-                await _notificationService.SendNotificationsAsync(
-                    hrUserIds,
-                    title,
-                    message,
-                    action,
-                    entityId,
-                    cancellationToken
-                );
-            }
+            //    await _notificationService.SendNotificationsAsync(
+            //        hrUserIds,
+            //        title,
+            //        message,
+            //        action,
+            //        entityId,
+            //        cancellationToken
+            //    );
+            //}
         }
     
         public async Task DeleteCertificationCourse(int courseId, int userId, string reasonText, CancellationToken cancellationToken = default)
@@ -357,45 +357,45 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
 
             await _repo.UpdateCertificationCourseStatus(courseId, statusId, userId, cancellationToken);
 
-            try
-            {
-                string title;
-                string message;
-                string action = NotificationActions.MY_PROFILE_VIEW;
-                string entityId = course.CourseId.ToString();
+            //try
+            //{
+            //    string title;
+            //    string message;
+            //    string action = NotificationActions.MY_PROFILE_VIEW;
+            //    string entityId = course.CourseId.ToString();
 
-                if (newStatus.StatusId == approvedStatus.StatusId)
-                {
-                    title = "Certification Course Approved";
-                    message = $"Your certification course '{course.CertificationCourseName}' has been approved by HR.";
-                }
-                else if (newStatus.StatusId == rejectedStatus.StatusId)
-                {
-                    title = "Certification Course Rejected";
-                    message = $"Your certification course '{course.CertificationCourseName}' has been rejected by HR.";
-                }
-                else
-                {
-                    title = "Certification Course Updated";
-                    message = $"The status of your certification course '{course.CertificationCourseName}' has been updated.";
-                }
+            //    if (newStatus.StatusId == approvedStatus.StatusId)
+            //    {
+            //        title = "Certification Course Approved";
+            //        message = $"Your certification course '{course.CertificationCourseName}' has been approved by HR.";
+            //    }
+            //    else if (newStatus.StatusId == rejectedStatus.StatusId)
+            //    {
+            //        title = "Certification Course Rejected";
+            //        message = $"Your certification course '{course.CertificationCourseName}' has been rejected by HR.";
+            //    }
+            //    else
+            //    {
+            //        title = "Certification Course Updated";
+            //        message = $"The status of your certification course '{course.CertificationCourseName}' has been updated.";
+            //    }
 
-                // Send notification only to the affected user (employee)
-                await _notificationService.SendNotificationAsync(
-                    course.UserId,  // Target user (employee)
-                    title,
-                    message,
-                    action,
-                    entityId,
-                    cancellationToken
-                );
+            //    // Send notification only to the affected user (employee)
+            //    await _notificationService.SendNotificationAsync(
+            //        course.UserId,  // Target user (employee)
+            //        title,
+            //        message,
+            //        action,
+            //        entityId,
+            //        cancellationToken
+            //    );
 
-                AppLogger.Info($"Notification sent to user {course.UserId} for course {course.CourseId} ({title})");
-            }
-            catch (Exception ex)
-            {
-                AppLogger.Error($"Failed to send certification course notification for CourseId {courseId}: {ex.Message}", ex);
-            }
+            //    AppLogger.Info($"Notification sent to user {course.UserId} for course {course.CourseId} ({title})");
+            //}
+            //catch (Exception ex)
+            //{
+            //    AppLogger.Error($"Failed to send certification course notification for CourseId {courseId}: {ex.Message}", ex);
+            //}
         }
 
         // HR and user use               

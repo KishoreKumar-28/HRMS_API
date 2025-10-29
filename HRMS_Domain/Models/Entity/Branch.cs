@@ -63,5 +63,7 @@ public partial class Branch
 
     public virtual ICollection<ShiftAllowance> ShiftAllowances { get; set; } = new List<ShiftAllowance>();
 
+    public virtual ICollection<ShiftChangeRequest> ShiftChangeRequests { get; set; } = new List<ShiftChangeRequest>();
+
     public virtual ICollection<User> Users { get; set; } = new List<User>();
 }
