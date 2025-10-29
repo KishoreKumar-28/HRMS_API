@@ -38,6 +38,12 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         /// </summary>
         public string? LeaveTypeName { get; set; } = null;
 
+
+        /// <summary>
+        /// Gets or sets the short code of the leave type.
+        /// </summary>
+        public string? LeaveShortCode { get; set; } = null;
+
         /// <summary>
         /// Maximum number of leave days allowed per year
         /// </summary>
