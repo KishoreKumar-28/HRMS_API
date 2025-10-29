@@ -75,7 +75,7 @@ namespace HRMS_API.Controllers.Masters
                 : StatusCode(StatusCodes.Status500InternalServerError, "Employee prefix data creation failed.");
         }
 
-        [HttpPost("update")]
+        [HttpPut("update")]
         public async Task<IActionResult> UpdateEmployeePrefix([FromBody] EmployeePrefixInDto dto, CancellationToken ct)
         {
 
@@ -110,7 +110,7 @@ namespace HRMS_API.Controllers.Masters
                 : StatusCode(StatusCodes.Status500InternalServerError, "Employee prefix data update failed.");
         }
 
-        [HttpPost("delete")]
+        [HttpDelete("delete")]
         public async Task<IActionResult> DeleteEmployeePrefix(int prefixId, string reasonText, CancellationToken ct)
         {
 

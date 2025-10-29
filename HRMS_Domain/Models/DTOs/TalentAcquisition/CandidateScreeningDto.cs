@@ -121,7 +121,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string ExpectedCtc { get; set; } = null!;
         public string CompanyName { get; set; } = null!;
         public string NoticePeriod { get; set; } = null!;
-
+        public int? StatusId { get; set; }
         public string Location { get; set; } = null!;
        
         public string Hrremark { get; set; } = null!;

@@ -1,7 +1,12 @@
-﻿using HRMS_Application.Interfaces.HierarchyChart;
+﻿using HRMS_Application.Interfaces.Auth;
+using HRMS_Application.Interfaces.HierarchyChart;
+using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.HierarchyChart;
+using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace HRMS_API.Controllers.HierarchyChart
 {
@@ -14,13 +19,26 @@ namespace HRMS_API.Controllers.HierarchyChart
     public class UserHierarchyController : ControllerBase
     {
         private readonly IUserHierarchyService _userHierarchyService;
+        private readonly CurrentUserAccessor _user;
+        private readonly PermissionSettings _options;
+        private readonly IUserPermissionValidator _permissionValidator;
+        private readonly IUserManagementService _userManagementService;
         /// <summary>
         /// Initializes a new instance of the <see cref="UserHierarchyController"/> class.
         /// </summary>
         /// <param name="userHierarchyService">The user hierarchy service used to fetch hierarchy data.</param>
-        public UserHierarchyController(IUserHierarchyService userHierarchyService)
+        /// <param name="user">Accessor for current user context and claims.</param>
+        /// <param name="options">Configured permission settings.</param>
+        /// <param name="permissionValidator">Validator used to check user permissions.</param>
+        /// <param name="userManagementService">Service for user management related operations.</param>
+
+        public UserHierarchyController(IUserHierarchyService userHierarchyService, CurrentUserAccessor user, IOptions<PermissionSettings> options, IUserPermissionValidator permissionValidator, IUserManagementService userManagementService)
         {
             _userHierarchyService = userHierarchyService;
+            _user = user;
+            _options = options.Value;
+            _permissionValidator = permissionValidator;
+            _userManagementService = userManagementService;
         }
 
         /// <summary>
@@ -93,11 +111,23 @@ namespace HRMS_API.Controllers.HierarchyChart
         /// <param name="ct">Cancellation token.</param>
         /// <returns>List of UserCardDto</returns>
         [HttpGet("all")]
-        public async Task<List<UserCardDto>> GetAllUsersAsync(
+        public async Task<IActionResult> GetAllUsersActionAsync(
             [FromQuery] int? departmentId = null,
             CancellationToken ct = default)
         {
-            return await _userHierarchyService.GetAllUsersAsync(departmentId, ct);
+            var userId = _user.UserIdInt();
+            if (userId <= 0) return Unauthorized("Invalid user information in token.");
+            var loggedCompanyId = _user.CompanyId();
+            var loggedBranchId=_user.BranchId();
+            return await GetAllUsersAsync(loggedCompanyId, loggedBranchId,departmentId, ct);
+        }
+
+        private async Task<IActionResult> GetAllUsersAsync(Guid? companyId=null,int? branchId=null,
+            int? departmentId = null,
+            CancellationToken ct = default)
+        {
+            var users= await _userHierarchyService.GetAllUsersAsync(companyId, branchId, departmentId, ct);
+            return Ok(users);
         }
     }
 }

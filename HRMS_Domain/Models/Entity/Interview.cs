@@ -41,7 +41,7 @@ public partial class Interview
 
     public short? BranchId { get; set; }
 
-    public short? InterviewModeId { get; set; }
+    public short InterviewModeId { get; set; }
 
     public string? Time { get; set; }
 

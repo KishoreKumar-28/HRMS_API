@@ -130,10 +130,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public string Email { get; set; }
         public string PersonalEmail { get; set; }
 
-        // public string Password { get; set; } 
-
-        // public string EmployeeCode { get; set; }
-
+       
         public Guid CompanyId { get; set; }
         public short RoleId { get; set; }
 
@@ -151,9 +148,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public bool IsActive { get; set; } = true;
 
-        public int? CreatedBy { get; set; }
 
-        public int? EditedBy { get; set; }
         public string? ReasonToEdit { get; set; }
         public bool? IsProbation { get; set; }=false;
 
@@ -180,10 +175,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public string Email { get; set; }
 
-        //public string? Password { get; set; }
-
-        //public string EmployeeCode { get; set; }
-
+        
         public Guid CompanyId { get; set; }
         public short RoleId { get; set; }
 
@@ -201,9 +193,6 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public bool IsActive { get; set; } = true;
 
-        public int? CreatedBy { get; set; }
-
-        public int? EditedBy { get; set; }
         public string? ReasonToEdit { get; set; }
         public bool? IsProbation { get; set; } = false;
 
@@ -696,14 +685,6 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public string? Notes { get; set; }
 
-        public int StatusId { get; set; }        
-      
-        public int? CreatedBy { get; set; }
-
-        public int? EditedBy { get; set; }
-
-        public long? ReasonId { get; set; }
-
         public int? UserId { get; set; }
 
         public bool? IsActive { get; set; }
@@ -902,7 +883,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int? YearOfPassing { get; set; }
         public string? CourseAppraisal { get; set; }
        
-        public bool? IsOtherCourse { get; set; }
+        public bool IsEmployeeOtherCourse { get; set; }
     }
 
     public class EmployeeOtherCourseUpdateDto
@@ -914,7 +895,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int? YearOfPassing { get; set; }
         public string? CourseAppraisal { get; set; }
         public bool? Status { get; set; }
-        public bool? IsOtherCourse { get; set; }
+        public bool  IsEmployeeOtherCourse { get; set; } 
         public string ReasonToEdit { get; set; } = string.Empty;
 
 

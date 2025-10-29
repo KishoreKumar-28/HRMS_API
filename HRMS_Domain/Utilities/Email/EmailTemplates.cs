@@ -556,6 +556,7 @@ namespace HRMS_Domain.Utilities.Email
 </body>
 </html>";
         }
+      
 
 
     }

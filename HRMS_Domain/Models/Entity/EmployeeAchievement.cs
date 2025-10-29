@@ -27,8 +27,6 @@ public partial class EmployeeAchievement
 
     public DateTime? EditedAt { get; set; }
 
-    public bool? IsAchievement { get; set; }
-
     public long? ReasonId { get; set; }
 
     public bool? IsActive { get; set; }

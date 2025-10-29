@@ -1,6 +1,8 @@
 ﻿using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Models.DTOs.Response;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Models.Request;
+using HRMS_Domain.Models.Response;
 using HRMS_Domain.Models.Result;
 using HRMS_Domain.Utilities.Pagination;
 
@@ -124,5 +126,24 @@ namespace HRMS_Application.Interfaces.LeaveManagement
         /// <param name="toDate">The end date of the leave period.</param>
         /// <returns>A task that represents the asynchronous operation. The task result contains true if the leave is a sandwich leave; otherwise, false.</returns>
         Task<bool> IsSandwichLeave(int employeeId, int leaveTypeId, DateOnly fromDate, DateOnly toDate);
+
+        /// <summary>
+        /// Validates the specified Comp Off request and credits the corresponding leave entitlement if the request is
+        /// eligible.
+        /// </summary>
+        /// <param name="compOff">The Comp Off request to validate and credit. Must contain valid details for processing.</param>
+        /// <param name="cancellationToken">A token to monitor for cancellation requests. Pass this token to cancel the operation if needed.</param>
+        /// <returns>A task that represents the asynchronous operation. The task result contains a LeaveEntitlementDto reflecting
+        /// the updated leave entitlement after crediting the Comp Off.</returns>
+        Task<LeaveEntitlementDto> ValidateAndCreditCompOff(CompOffMaster compOff, CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Performs bulk actions on leave transactions based on the specified status.
+        /// </summary>
+        /// <param name="LeaveTransactionIds">The IDs of the leave transactions.</param>
+        /// <param name="status">The status to apply to the leave transactions (e.g., approved, rejected).</param>
+        /// <param name="actionedBy">The ID of the user who actioned the leaves.</param>
+        /// <returns>A <see cref="BulkLeaveActionResponse"/> containing the result of the bulk action, including processed and failed IDs.</returns>
+        Task<BulkLeaveActionResponse> BulkLeaveAction(List<long> LeaveTransactionIds, int status, int actionedBy);
     }
 }
