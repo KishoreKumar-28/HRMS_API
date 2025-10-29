@@ -1,4 +1,5 @@
-﻿using HRMS_Domain.Models.Entity;
+﻿using HRMS_Domain.Models.DTOs.Attendance;
+using HRMS_Domain.Models.Entity;
 using iTextSharp.text;
 using System;
 using System.Collections.Generic;
@@ -31,9 +32,14 @@ namespace HRMS_Application.Interfaces.Notifications
             string action,
             string entityId,
             CancellationToken ct);
+        
 
-
-        Task<List<HRMS_Domain.Models.Entity.Notification>> GetUserNotificationsAsync(bool? isRead, CancellationToken ct);
+        Task<PagedResult<HRMS_Domain.Models.Entity.Notification>> GetUserNotificationsAsync(
+                    bool? isRead,
+                    int page,
+                    int pageSize,
+                    CancellationToken ct);
         Task MarkAsReadAsync(int id, CancellationToken ct);
+        Task MarkAllAsReadAsync(CancellationToken ct);
     }
 }

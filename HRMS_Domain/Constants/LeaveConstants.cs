@@ -62,5 +62,10 @@
                 _ => "Unknown"
             };
         }
+
+        /// <summary>
+        /// Represents the leave type code for compensatory off (Comp Off) leave.
+        /// </summary>
+        public const string LeaveTypeCodeCompOff = "COMP";
     }
 }

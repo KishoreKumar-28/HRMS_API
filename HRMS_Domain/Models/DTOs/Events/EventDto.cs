@@ -12,12 +12,7 @@ namespace HRMS_Domain.Models.DTOs.Events
         public string? MediaUrl { get; set; }
         public DateTime CreatedAt { get; set; }
 
-        // For HR or Super Admin override
-        public Guid? CompanyId { get; set; }
-        public short? BranchId { get; set; }
-
-        // For Super Admin bulk
-        public List<Guid>? CompanyIds { get; set; }
-        public List<short>? BranchIds { get; set; }
+        public List<Guid>? CompanyIds { get; set; }  
+        public List<short>? BranchIds { get; set; } 
     }
 }

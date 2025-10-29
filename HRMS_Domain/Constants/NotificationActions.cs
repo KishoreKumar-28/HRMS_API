@@ -19,5 +19,9 @@ namespace HRMS_Domain.Constants
         public const string WORKFORCE_PENDING_APPROVALS = "WORKFORCE_PENDING_APPROVALS";
         public const string MY_PROFILE_VIEW = "MY_PROFILE_VIEW";
 
+        // Compensatory off
+        public const string COMPOFF_REVIEW = "COMPOFF_REVIEW";
+        public const string COMPOFF_VIEW = "COMPOFF_VIEW";
+
     }
 }

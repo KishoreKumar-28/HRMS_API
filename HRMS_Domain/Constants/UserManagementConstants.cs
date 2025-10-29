@@ -10,4 +10,11 @@ namespace HRMS_Domain.Constants
     {
         public static readonly string[] UserCreateAllowedRoles = { "HR", "VP HR", "HR Manager", "Super Admin" };
     }
+    public static class ManagementRoleConstants
+    {
+        public const string MDRole = "Managing Director";
+        public const string DirectorRole = "Director";
+        public const string CEORole = "CEO";
+        
+    }
 }

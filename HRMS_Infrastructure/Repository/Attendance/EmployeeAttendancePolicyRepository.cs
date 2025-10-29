@@ -55,7 +55,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
             var totalCount = await query.CountAsync(ct);
 
             var items = await query
-                .OrderByDescending(x => x.EffectiveFrom)
+                .OrderBy(x => x.User.UserName)
                 .Skip((pageNumber - 1) * pageSize)
                 .Take(pageSize)
                 .Select(x => new EmployeeAttendancePolicy
