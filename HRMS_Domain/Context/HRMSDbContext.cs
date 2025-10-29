@@ -262,6 +262,8 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_role_editedby");
         });
 
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
+
         modelBuilder.Entity<ApproveCheckList>(entity =>
         {
             entity.HasKey(e => e.ApproveCheckListId).HasName("ApproveCheckList_pkey");

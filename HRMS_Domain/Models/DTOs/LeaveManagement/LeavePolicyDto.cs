@@ -38,12 +38,18 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         /// </summary>
         public string? LeaveTypeName { get; set; } = null;
 
+
+        /// <summary>
+        /// Gets or sets the short code of the leave type.
+        /// </summary>
+        public string? LeaveShortCode { get; set; } = null;
+
         /// <summary>
         /// Maximum number of leave days allowed per year
         /// </summary>
         [Display(Name = "Yearly Leave Limit")]
         [Required(ErrorMessage = "{0} field is required.")]
-        [Range(1.0, 365, ErrorMessage = "{0} must be between {1} and {2} days.")]
+        [Range(0.0, 365, ErrorMessage = "{0} must be between {1} and {2} days.")]
         public decimal YearlyLeaveLimit { get; set; }
 
         /// <summary>

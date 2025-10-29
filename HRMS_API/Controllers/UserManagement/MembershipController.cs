@@ -99,7 +99,7 @@ namespace HRMS_API.Controllers.UserManagement
 
         private async Task<IActionResult> CreateMembershipInternalAsync(MembershipInDto dto, int userId, CancellationToken ct)
         {
-            dto.CreatedBy = userId;
+           
             var result = await _membershipService.CreateMembershipAsync(dto, ct);
             return result ? Ok("Membership created successfully.") : StatusCode(500, "Membership creation failed.");
         }
@@ -170,7 +170,7 @@ namespace HRMS_API.Controllers.UserManagement
         }
         private async Task<IActionResult> UpdateMembershipInternalAsync(MembershipInDto dto, int userId, CancellationToken ct)
         {
-            dto.EditedBy = userId;
+          
             var result = await _membershipService.UpdateMembershipAsync(dto, ct);
             return result ? Ok("Membership updated successfully.") : StatusCode(500, "Membership update failed.");
         }
