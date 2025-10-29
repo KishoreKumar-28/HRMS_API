@@ -339,12 +339,12 @@ namespace HRMS_Application.Services.UserManagement
             AppLogger.Info($"[Service] DrivingData updated successfully. DlId={entity.Dlid}");
             return true;
         }
-        public static DrivingDatumInDto ToAuditObject(DrivingDatum entity)
+        public static DrivingDataDto ToAuditObject(DrivingDatum entity)
         {
             if (entity == null)
                 throw new ArgumentNullException(nameof(entity));
 
-            return new DrivingDatumInDto
+            return new DrivingDataDto
             {
                 Dlid = entity.Dlid,
                 UserId = entity.UserId,
@@ -358,9 +358,11 @@ namespace HRMS_Application.Services.UserManagement
                 PlaceOfIssue = entity.PlaceOfIssue,
                 ValidMonth = entity.ValidMonth,
                 ValidYear = entity.ValidYear,
-                CreatedBy = entity.CreatedBy,
-                EditedBy = entity.EditedBy,
-                ReasonToEdit = entity.ReasonId.HasValue
+                CreatedBy= entity.CreatedBy,
+                EditedBy= entity.EditedBy,
+                CreatedAt = entity.CreatedAt,
+                EditedAt= entity.EditedAt,
+                ReasonName = entity.ReasonId.HasValue
                     ? $"Audit Reason ID: {entity.ReasonId}"
                     : string.Empty
             };

@@ -245,5 +245,12 @@ namespace HRMS_Infrastructure.Repository.Masters
                 throw new InvalidOperationException($"Failed to update employee type: {ex.Message}", ex);
             }
         }
+
+        public async Task<bool> IsEmployeeTypeInUseAsync(int employeeTypeId, CancellationToken ct = default)
+        {
+            return await _context.EmployeePrefixMasters
+               .AnyAsync(a => a.EmpTypeId == employeeTypeId && a.IsActive == true, ct);
+          
+        }
     }
 }

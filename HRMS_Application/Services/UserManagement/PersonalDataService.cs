@@ -209,18 +209,18 @@ namespace HRMS_Application.Services.UserManagement
 
             return true;
         }
-        public PersonalDatumInDto ToAuditObject(PersonalDatum entity)
+        public PersonalDataDto ToAuditObject(PersonalDatum entity)
         {
             if (entity == null)
                 throw new ArgumentNullException(nameof(entity));
 
-            return new PersonalDatumInDto
+            return new PersonalDataDto
             {
                 PersonalId = entity.PersonalId,
                 UserId = entity.UserId,
                 Name = entity.Name,
                 ShortName = entity.ShortName,
-                Dob = entity.Dob.HasValue
+                DOB = entity.Dob.HasValue
                     ? DateTime.SpecifyKind(entity.Dob.Value, DateTimeKind.Utc) // Convert to UTC if not already
                     : null,
                 OfficialEmail = entity.OfficialEmail,
@@ -232,9 +232,12 @@ namespace HRMS_Application.Services.UserManagement
                 IsSpeciallyAbled = entity.IsSpeciallyAbled,
                 Religion = entity.Religion,
                 IsActive = entity.IsActive,
-                
+                CreatedBy= entity.CreatedBy,
+                EditedBy= entity.EditedBy,
+                CreatedAt = entity.CreatedAt?? throw new InvalidOperationException("CreatedAt cannot be null."),
+                EditedAt = entity.EditedAt,
                 // Optionally, you can use `ReasonId` to form a more detailed reason text
-                ReasonToEdit = entity.ReasonId.HasValue
+                ReasonName = entity.ReasonId.HasValue
                     ? $"Audit Reason ID: {entity.ReasonId}"
                     : string.Empty
             };
