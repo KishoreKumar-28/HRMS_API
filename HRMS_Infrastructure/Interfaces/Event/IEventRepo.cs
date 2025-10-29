@@ -14,7 +14,7 @@ namespace HRMS_Infrastructure.Interfaces.Event
         Task UpdateEvent(HRMS_Domain.Models.Entity.Event entity, CancellationToken cancellationToken = default);
         Task<HRMS_Domain.Models.Entity.Event?> GetEventById(int eventId, CancellationToken cancellationToken = default);
         Task<IEnumerable<HRMS_Domain.Models.Entity.Event>> GetAllEvents(
-            Guid companyId, bool? isActive, string? title, CancellationToken cancellationToken = default);
+             Guid? companyIdToFetch, bool? isActive, string? title, short? branchIdToFetch, int? createdByUserId, CancellationToken cancellationToken = default);
         Task DeleteEvent(int eventId, CancellationToken cancellationToken = default);
 
         //Events what's new 
