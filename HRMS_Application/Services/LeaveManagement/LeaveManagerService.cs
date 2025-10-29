@@ -430,6 +430,10 @@ namespace HRMS_Application.Services.LeaveManagement
         {
             var loggedInUserId = _user.UserIdInt();
 
+            // Get LOP Leave Type Id
+            var leaveTypes = await _leaveTypeService.GetAllLeaveTypesAsync();
+            var lopLeaveTypeId = leaveTypes.FirstOrDefault(lt => lt.ShortCode == LeaveConstants.LeaveTypeCodeLossOfPay)?.LeaveTypeId ?? 0;
+
             // 1. Validate the leave application exists and is pending approval.
             LeaveTransactionDto? leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(LeaveTransactionId);
             if (leaveTransaction == null)
