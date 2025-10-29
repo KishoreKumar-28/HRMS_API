@@ -479,11 +479,51 @@ namespace HRMS_Application.Services.LeaveManagement
                 await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
 
                 // Update the leave transaction record to mark it as approved for the approved days.
+                // Reduce from and to dates based on approved days
+                DateOnly newToDate = leaveTransaction.FromDate;
+                int newToLeaveDayPart = leaveTransaction.FromLeaveDayPart;
+                decimal daysCounted = 0.0m;
+                for (DateOnly date = leaveTransaction.FromDate; date <= leaveTransaction.ToDate; date = date.AddDays(1))
+                {
+                    if (daysCounted >= approvedDays)
+                        break;
+                    // Determine the leave day part for the current date
+                    int dayPart = LeaveDayPartConstants.FullDay;
+                    if (date == leaveTransaction.FromDate)
+                        dayPart = leaveTransaction.FromLeaveDayPart;
+                    else if (date == leaveTransaction.ToDate)
+                        dayPart = leaveTransaction.ToLeaveDayPart ?? LeaveDayPartConstants.FullDay;
+                    // Calculate the number of leave days for the current date
+                    decimal dailyLeaveDays = dayPart == LeaveDayPartConstants.FullDay ? 1.0m : 0.5m;
+                    if (daysCounted + dailyLeaveDays > approvedDays)
+                    {
+                        // If adding this day's leave exceeds approved days, adjust the day part
+                        if (approvedDays - daysCounted == 0.5m)
+                        {
+                            newToLeaveDayPart = LeaveDayPartConstants.FirstHalf;
+                        }
+                        else
+                        {
+                            newToLeaveDayPart = LeaveDayPartConstants.FullDay;
+                        }
+                        break;
+                    }
+                    else
+                    {
+                        newToDate = date;
+                        newToLeaveDayPart = dayPart;
+                        daysCounted += dailyLeaveDays;
+                    }
+                }
+
+                leaveTransaction.ToDate = newToDate;
+                leaveTransaction.ToLeaveDayPart = newToLeaveDayPart;
                 leaveTransaction.LeaveStatus = LeaveStatusConstants.Approved;
                 leaveTransaction.NumberOfDays = approvedDays;
                 leaveTransaction.StatusChangedBy = loggedInUserId;
                 leaveTransaction.UpdatedAt = DateTime.UtcNow;
                 leaveTransaction.EditedBy = loggedInUserId;
+                
                 await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
                 // Create a Loss of Pay leave transaction for the remaining days if applicable.
