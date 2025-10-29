@@ -1,6 +1,5 @@
 ﻿using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
-using HRMS_Domain.Models.DTOs.Masters;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
 using Microsoft.EntityFrameworkCore;
@@ -40,7 +39,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     CompanyId = leavePolicyDto.CompanyId,
                     BranchId = leavePolicyDto.BranchId,
                     Gender = leavePolicyDto.Gender,
-                    //MaritalStatuses = maritalStatuses,
+                    MaritalStatuses = maritalStatuses,
                     IsMonthlyCredit = leavePolicyDto.IsMonthlyCredit,
                     MonthlyCredit = leavePolicyDto.MonthlyCredit,
                     CarryForwardType = leavePolicyDto.CarryForwardType,
@@ -153,6 +152,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                            EmpTypeName = lt.EmpType.EmpTypeName,
                            LeaveTypeId = lt.LeaveTypeId,
                            LeaveTypeName = lt.LeaveType.LeaveTypeName,
+                           LeaveShortCode = lt.LeaveType.ShortCode,
                            YearlyLeaveLimit = lt.YearlyLeaveLimit,
                            CompanyId = lt.CompanyId,
                            BranchId = lt.BranchId,
@@ -194,6 +194,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                             EmpTypeName = lt.EmpType.EmpTypeName,
                             LeaveTypeId = lt.LeaveTypeId,
                             LeaveTypeName = lt.LeaveType.LeaveTypeName,
+                            LeaveShortCode = lt.LeaveType.ShortCode,
                             YearlyLeaveLimit = lt.YearlyLeaveLimit,
                             CompanyId = lt.CompanyId,
                             BranchId = lt.BranchId,
@@ -231,6 +232,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                                        EmpTypeName = lt.EmpType.EmpTypeName,
                                        LeaveTypeId = lt.LeaveTypeId,
                                        LeaveTypeName = lt.LeaveType.LeaveTypeName,
+                                       LeaveShortCode = lt.LeaveType.ShortCode,
                                        YearlyLeaveLimit = lt.YearlyLeaveLimit,
                                        CompanyId = lt.CompanyId,
                                        BranchId = lt.BranchId,
@@ -297,16 +299,35 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 existingLeavePolicy.Gender = leavePolicyDto.Gender;
 
                 // Update MaritalStatuses navigation property based on MaritalStatusIds
-                existingLeavePolicy.MaritalStatuses.Clear();
-                if (leavePolicyDto.MaritalStatusIds != null && leavePolicyDto.MaritalStatusIds.Count > 0)
+                // Instead to clear and re-add, we could also optimize by calculating differences
+                var existingMaritalStatusIds = existingLeavePolicy.MaritalStatuses.Select(ms => ms.MaritalStatusId).ToList();
+                var newMaritalStatusIds = leavePolicyDto.MaritalStatusIds ?? [];
+
+                // Find IDs to remove
+                var idsToRemove = existingMaritalStatusIds.Except(newMaritalStatusIds).ToList();
+                // Find IDs to add
+                var idsToAdd = newMaritalStatusIds.Except(existingMaritalStatusIds).ToList();
+
+                // Remove old marital statuses
+                foreach (var id in idsToRemove)
+                {
+                    var maritalStatus = existingLeavePolicy.MaritalStatuses.FirstOrDefault(ms => ms.MaritalStatusId == id);
+                    if (maritalStatus != null)
+                    {
+                        existingLeavePolicy.MaritalStatuses.Remove(maritalStatus);
+                    }
+                }
+
+                // Add new marital statuses
+                if (idsToAdd.Count > 0 && leavePolicyDto.MaritalStatusIds != null)
                 {
                     var maritalInfos = await _context.MaritalStatusMasters
                         .Where(md => leavePolicyDto.MaritalStatusIds.Contains(md.MaritalStatusId))
                         .ToListAsync();
-/*                    foreach (var mi in maritalInfos)
+                    foreach (var mi in maritalInfos)
                     {
                         existingLeavePolicy.MaritalStatuses.Add(mi);
-                    }*/
+                    }
                 }
 
                 existingLeavePolicy.IsMonthlyCredit = leavePolicyDto.IsMonthlyCredit;
