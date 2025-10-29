@@ -57,7 +57,7 @@ public partial class Interview
 
     public virtual User? FeedbackByNavigation { get; set; }
 
-    public virtual InterviewMode? InterviewMode { get; set; }
+    public virtual InterviewMode InterviewMode { get; set; } = null!;
 
     public virtual User PrimaryInterviewerNavigation { get; set; } = null!;
 

@@ -231,14 +231,14 @@ namespace HRMS_Application.Services.TalentAcquisition
 
             entity.CandidateScreeningId = dto.CandidateScreeningId;
             entity.InterviewModeId = dto.InterviewModeId;
-            entity.ScheduledDate = dto.ScheduledDate;
+            entity.ScheduledDate = dto.ScheduledDate.ToUniversalTime();
             entity.InterviewRound = dto.InterviewRound;
             entity.PrimaryInterviewer = dto.PrimaryInterviewer;
             entity.SecondaryInterviewer = dto.SecondaryInterviewer;
             entity.Time = dto.Time;
             entity.MeetingLink = dto.MeetingLink;
             entity.EditedBy = loggedInUserId;
-            entity.UpdatedAt = DateTime.UtcNow;
+            entity.UpdatedAt = DateTime.UtcNow.ToUniversalTime();
             entity.IsActive = true;
 
             await _repo.UpdateAsync(entity, ct);
@@ -251,8 +251,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 entity.ScheduledDate,
                 entity.InterviewRound,
                 entity.PrimaryInterviewer,
-                entity.SecondaryInterviewer,
-               
+                entity.SecondaryInterviewer,              
                 entity.MeetingLink,
                 entity.IsActive,
                 entity.CreatedBy,

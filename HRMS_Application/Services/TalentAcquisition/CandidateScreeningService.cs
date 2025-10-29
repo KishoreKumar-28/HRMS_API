@@ -41,31 +41,28 @@ namespace HRMS_Application.Services.TalentAcquisition
         }
 
         public async Task<PagedResult<CandidateScreeningDto>> GetCandidateListAsync(
-             int loggedInUserId,
-             int? candidateId = null,
-             int? mrfId = null,
-             bool? isActive = true, // default to only active records
-             string? searchText = null,
-             int pageNo = 1,
-             int pageSize = 10,
-             CancellationToken ct = default)
-                {
-                    AppLogger.Debug($"[Service] Fetching candidates. User={loggedInUserId}, Candidate={candidateId}, MRF={mrfId}, Search={searchText}");
+     int loggedInUserId,
+     int? candidateId = null,
+     int? mrfId = null,
+     bool? isActive = true,
+     string? searchText = null,
+     int pageNo = 1,
+     int pageSize = 10,
+     CancellationToken ct = default)
+        {
+            AppLogger.Debug($"[Service] Fetching candidates. User={loggedInUserId}, Candidate={candidateId}, MRF={mrfId}, Search={searchText}");
 
-                    var (data, totalCount) = await _candidateRepo.GetCandidateListAsync(
-                     candidateId: candidateId,
-                     mrfId: mrfId,
-                     isActive: true,   
-                     pageNo: pageNo,
-                     pageSize: pageSize,
-                     ct: ct
-               );
+            var (data, _) = await _candidateRepo.GetCandidateListAsync(
+                candidateId: candidateId,
+                mrfId: mrfId,
+                isActive: isActive ?? true,
+                pageNo: pageNo,
+                pageSize: pageSize,
+                ct: ct
+            );
 
-
-            // only active records
+          
             data = data.Where(c => c.IsActive).ToList();
-
-            // optionally filter by logged-in user
             data = data.Where(c => c.CreatedBy == loggedInUserId).ToList();
 
             if (!string.IsNullOrWhiteSpace(searchText))
@@ -79,25 +76,33 @@ namespace HRMS_Application.Services.TalentAcquisition
                     (c.Location ?? "").ToLower().Contains(lowerSearch) ||
                     (c.EmployeeSource ?? "").ToLower().Contains(lowerSearch)
                 ).ToList();
-
-                totalCount = data.Count();
             }
+
+           
+            int totalCount = data.Count();
+
+            
+            data = data
+                .OrderByDescending(c => c.CreatedAt)
+                .Skip((pageNo - 1) * pageSize)
+                .Take(pageSize)
+                .ToList();
 
             var result = data.Select(c => new CandidateScreeningDto
             {
                 CandidateId = c.CandidateId,
                 Mrfid = c.Mrfid,
                 CandidateName = c.CandidateName,
-                Gender=c.Gender,
+                Gender = c.Gender,
                 EmailId = c.EmailId,
                 StartDate = c.StartDate,
                 EndDate = c.EndDate,
                 ReferralEmployeeId = c.ReferralEmployeeId,
-                ContactNumber = c.ContactNumber,     
-                ResumeName=c.ResumeName,
-                ResumeUrl=c.ResumeUrl,
+                ContactNumber = c.ContactNumber,
+                ResumeName = c.ResumeName,
+                ResumeUrl = c.ResumeUrl,
                 Dob = c.Dob,
-                JobTitle=c.JobTitle,
+                JobTitle = c.JobTitle,
                 Experience = c.Experience,
                 CompanyName = c.CompanyName,
                 NoticePeriod = c.NoticePeriod,
@@ -105,19 +110,19 @@ namespace HRMS_Application.Services.TalentAcquisition
                 EducationEndDate = c.EducationEndDate,
                 Percentage = c.Percentage,
                 HighestQualification = c.HighestQualification,
-                Specialization=c.Specialization,
-                Institution=c.Institution,
+                Specialization = c.Specialization,
+                Institution = c.Institution,
                 CurrentCtc = c.CurrentCtc,
                 ExpectedCtc = c.ExpectedCtc,
                 Location = c.Location,
                 Hrremark = c.Hrremark,
-               DepartmentId=c.DepartmentId,
+                DepartmentId = c.DepartmentId,
                 DepartmentName = c.Department.DepartmentName,
-                StatusId=c.StatusId,
+                StatusId = c.StatusId,
                 Status = c.Status?.StatusAction ?? string.Empty,
                 EmployeeSource = c.EmployeeSource,
                 IsActive = c.IsActive,
-                IsAddCandidate=c.IsAddCandidate,
+                IsAddCandidate = c.IsAddCandidate,
                 CreatedBy = c.CreatedBy,
                 CreatedByName = c.CreatedByNavigation?.UserName,
                 EditedAt = c.EditedAt,
@@ -128,6 +133,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                     InterviewId = i.InterviewId,
                     CandidateScreeningId = i.CandidateScreeningId,
                     InterviewModeId = i.InterviewModeId,
+                    InterviewModeName = i.InterviewMode?.InterviewModeName,
                     ScheduledDate = i.ScheduledDate,
                     InterviewRound = i.InterviewRound,
                     Feedback = i.Feedback ?? string.Empty,
@@ -155,6 +161,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 PageSize = pageSize
             };
         }
+
 
         public async Task<CandidateScreeningDto?> GetByIdAsync(int candidateId, CancellationToken ct = default)
         {

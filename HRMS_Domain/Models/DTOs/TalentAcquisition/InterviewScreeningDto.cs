@@ -112,7 +112,11 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public bool IsActive { get; set; }
         public int? ReasonId { get; set; }
     }
-
+    public class PanelMemberDto
+    {
+        public List<short> PrimaryMembers { get; set; } = new();
+        public List<short> SecondaryMembers { get; set; } = new();
+    }
     public class InterviewDeleteDto
     {
         public int ReasonId { get; set; }
