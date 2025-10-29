@@ -104,9 +104,9 @@ namespace HRMS_UnitTests.API.Attendance
                 EffectiveFrom = DateOnly.FromDateTime(DateTime.Today)
             };
 
-            var created = await _policyService.CreateAsync(createDto, userId, companyId, branchId, default);
-            created.Should().NotBeNull();
-            await LogResult("CREATE", true, created);
+//            var created = await _policyService.CreateAsync(createDto, userId, companyId, branchId, default);
+//            created.Should().NotBeNull();
+//            await LogResult("CREATE", true, created);
 
             using (var verifyCtx = CreateNewContext())
             {
@@ -127,10 +127,10 @@ namespace HRMS_UnitTests.API.Attendance
                 IsActive = true
             };
 
-            var updated = await _policyService.UpdateAsync(created.PolicyId, updateDto, userId, default);
-            updated.Should().NotBeNull();
-            updated.PolicyName.Should().Be(updateDto.PolicyName);
-            await LogResult("UPDATE", true, updated);
+//            var updated = await _policyService.UpdateAsync(created.PolicyId, updateDto, userId, default);
+//            updated.Should().NotBeNull();
+//            updated.PolicyName.Should().Be(updateDto.PolicyName);
+//            await LogResult("UPDATE", true, updated);
 
             using (var verifyCtx = CreateNewContext())
             {

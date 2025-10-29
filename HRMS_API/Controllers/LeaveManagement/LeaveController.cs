@@ -4,7 +4,6 @@ using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Models.DTOs.Response;
 using HRMS_Domain.Models.Request;
-using HRMS_Domain.Models.Response;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Pagination;
 using Microsoft.AspNetCore.Authorization;

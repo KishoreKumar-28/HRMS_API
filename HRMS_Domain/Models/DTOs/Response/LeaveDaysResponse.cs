@@ -69,5 +69,15 @@
         /// Gets or sets a value indicating whether the leave is classified as a "sandwich leave."
         /// </summary>
         public bool IsSandwichLeave { get; set; }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the leave request exceeds the available leave balance.
+        /// </summary>
+        public bool IsExceedingBalance { get; set; }
+
+        /// <summary>
+        /// Gets or sets the number of leave days that exceed the available balance.
+        /// </summary>
+        public decimal ExceedingDays { get; set; }
     }
 }

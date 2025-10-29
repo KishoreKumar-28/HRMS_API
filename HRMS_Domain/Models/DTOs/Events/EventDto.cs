@@ -13,6 +13,10 @@ namespace HRMS_Domain.Models.DTOs.Events
         public DateTime CreatedAt { get; set; }
 
         public List<Guid>? CompanyIds { get; set; }  
-        public List<short>? BranchIds { get; set; } 
+        public List<short>? BranchIds { get; set; }
+
+        public DateOnly? FromDate { get; set; }
+
+        public DateOnly? ToDate { get; set; }
     }
 }
