@@ -23,7 +23,16 @@ namespace HRMS_Application.Interfaces.Notifications
         /// <param name="ct">Cancellation token</param>
         /// <returns>The notification ID</returns>
         Task<int> SendNotificationAsync(int userId, string title, string message, string action, string entityId, CancellationToken ct);
-        
+
+        Task<List<int>> SendNotificationsAsync(
+            List<int> userIds,
+            string title,
+            string message,
+            string action,
+            string entityId,
+            CancellationToken ct);
+
+
         Task<List<HRMS_Domain.Models.Entity.Notification>> GetUserNotificationsAsync(bool? isRead, CancellationToken ct);
         Task MarkAsReadAsync(int id, CancellationToken ct);
     }
