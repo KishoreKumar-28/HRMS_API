@@ -34,8 +34,12 @@ namespace HRMS_Application.Services.Masters
         public async Task<bool> CreatePrefixAsync(EmployeePrefixInDto dto, CancellationToken ct)
         {
             if (dto == null) throw new ArgumentNullException(nameof(dto));
-
-            var existPrefix = await _prefixRepo.GetPrefixesAsync(dto.CompanyId, dto.EmpTypeId);
+            if(string.IsNullOrWhiteSpace(dto.Prefix))
+                throw new ArgumentException("Prefix is required.", nameof(dto.Prefix));
+            var existPrefixVal = await _prefixRepo.ExistsPrefixAsync(dto.Prefix, ct);
+            if (existPrefixVal)
+                throw new ArgumentException($"Prefix '{dto.Prefix}' already exists.");
+            var existPrefix = await _prefixRepo.GetPrefixesAsync(dto.CompanyId, dto.EmpTypeId,true);
             if (existPrefix.Any())
                 throw new ArgumentException($"Prefix already exists for the given CompanyId and EmpTypeId.");
             int logUserId = _currentUser.UserIdInt();
@@ -59,7 +63,7 @@ namespace HRMS_Application.Services.Masters
                 created.ToString(),
                 null,
                 System.Text.Json.JsonSerializer.Serialize(entity),
-                "Created new employee prefix",
+                dto.ReasonToEdit??"Created new employee prefix",
                 logUserId,
                 ct
             );
@@ -78,7 +82,11 @@ namespace HRMS_Application.Services.Masters
             if (dto.PrefixId <= 0) throw new ArgumentException("PrefixId is required.");
 
             int logUserId = _currentUser.UserIdInt();
-
+            if (string.IsNullOrWhiteSpace(dto.Prefix))
+                throw new ArgumentException("Prefix is required.", nameof(dto.Prefix));
+            var existPrefixVal = await _prefixRepo.ExcludePrefixExistAsync(dto.Prefix,dto.PrefixId,ct);
+            if (existPrefixVal)
+                throw new ArgumentException($"Prefix '{dto.Prefix}' already exists.");
             // Get current entity
             var entity = await _prefixRepo.GetPrefixByIdAsync(dto.PrefixId, ct);
             if (entity == null) throw new KeyNotFoundException($"PrefixId {dto.PrefixId} not found.");
@@ -100,7 +108,7 @@ namespace HRMS_Application.Services.Masters
 
             entity.Prefix = dto.Prefix;
             entity.IsActive = dto.IsActive ?? entity.IsActive;
-         
+            entity.EditedBy = logUserId;
             entity.EditedAt = DateTime.UtcNow;
         
 
@@ -112,7 +120,7 @@ namespace HRMS_Application.Services.Masters
                 entity.PrefixId.ToString(),
                 System.Text.Json.JsonSerializer.Serialize(oldSnapshot),
                 System.Text.Json.JsonSerializer.Serialize(entity),
-                "Updated employee prefix",
+                dto.ReasonToEdit??"Updated employee prefix",
                 logUserId,
                 ct
             );
