@@ -945,6 +945,9 @@ namespace HRMS_Application.Services.LeaveManagement
                 throw new ArgumentException("For single day leave with FromLeaveDayPart as FirstHalf, ToLeaveDayPart must be FirstHalf or FullDay.");
 
             bool isSandwichLeave = false;
+            decimal leaveBalance = 0.0m;
+            bool isExceedingBalance = false;
+            decimal exceedingDays = 0.0m;
 
             // Get LeaveTypeName
             var leaveTypes = await _leaveTypeService.GetAllLeaveTypesAsync();
@@ -977,6 +980,18 @@ namespace HRMS_Application.Services.LeaveManagement
                                                  fromDate: fromDate.ToString("yyyy-MM-dd"),
                                                  toDate: toDate.ToString("yyyy-MM-dd")
                                              );
+
+            // Get Leave Entitlement for the Employee
+            var leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(
+                empId: employeeId,
+                leaveTypeId: leaveTypeId,
+                year: (short)fromDate.Year);
+            var leaveEntitlement = leaveEntitlements.FirstOrDefault();
+            
+            if (leaveEntitlement == null)
+            {
+                leaveBalance = 0.0m;
+            }
 
             // Countings
             var weekoffDaysCount = empShiftData?.Count(s => s.ShiftId == shiftWO.ShiftId) ?? 0;
@@ -1023,6 +1038,30 @@ namespace HRMS_Application.Services.LeaveManagement
                     totalLeaveDays = firstDay + lastDay;
             }
 
+            // Fetch the leave balance once (handle null entitlement as 0 balance)
+            if (leaveEntitlement != null)
+            {
+                leaveBalance = await _leaveEntitlementService.GetLeaveBalance(leaveEntitlement);
+            }
+
+            // Validate that totalLeaveDays is non-negative
+            if (totalLeaveDays < 0)
+            {
+                throw new InvalidOperationException("Calculated totalLeaveDays cannot be negative. Check input parameters or day part calculations.");
+            }
+
+            // Check if the requested leave days exceed the available balance
+            if (totalLeaveDays > leaveBalance)
+            {
+                isExceedingBalance = true;
+                exceedingDays = totalLeaveDays - leaveBalance;
+            }
+            else
+            {
+                isExceedingBalance = false;
+                exceedingDays = 0.0m;
+            }
+
             return new LeaveDaysResponse
             {
                 EmpId = employeeId,
@@ -1037,7 +1076,9 @@ namespace HRMS_Application.Services.LeaveManagement
                 ToLeaveDayPartName = LeaveDayPartConstants.ToDisplayText(toLeaveDayPart),
                 TotalCalendarDays = (decimal)((toDate.ToDateTime(TimeOnly.MinValue) - fromDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1),
                 TotalLeaveDays = totalLeaveDays,
-                IsSandwichLeave = isSandwichLeave
+                IsSandwichLeave = isSandwichLeave,
+                IsExceedingBalance = isExceedingBalance,
+                ExceedingDays = exceedingDays
 
             };
         }
