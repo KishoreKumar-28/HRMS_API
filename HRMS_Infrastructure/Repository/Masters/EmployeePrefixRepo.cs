@@ -100,6 +100,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 .ToListAsync(ct);
         }
 
+      
         // Get by ID
         public async Task<EmployeePrefixMaster?> GetPrefixByIdAsync(int prefixId, CancellationToken ct = default)
         {
@@ -158,8 +159,29 @@ namespace HRMS_Infrastructure.Repository.Masters
             await _context.SaveChangesAsync(ct);
         }
 
+        public async Task<bool> ExcludePrefixExistAsync(
+  string prefix,
+      int prefixId,
+  CancellationToken ct = default)
+        {
 
+            var query = _context.EmployeePrefixMasters.AsNoTracking()
+                .Where(u =>
+                    u.Prefix == prefix
+                    );
+            if (prefixId is int id)
+                query = query.Where(u => u.PrefixId != id);
+            return await query.AnyAsync(ct);
+        }
+        public async Task<bool> ExistsPrefixAsync(
+    string prefix,
+    CancellationToken ct = default)
+        {
 
+            return await _context.EmployeePrefixMasters.AnyAsync(u =>
+                    u.Prefix == prefix,
+                    ct);
+        }
 
     }
 }

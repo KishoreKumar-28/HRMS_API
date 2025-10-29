@@ -134,7 +134,7 @@ namespace HRMS_Application.Services.UserManagement
                         activeDrivingData.EditedBy = loggedInUserId;
                         activeDrivingData.EditedAt = DateTime.UtcNow;
 
-                        DetachNavigationProperties(activeDrivingData);
+                        //DetachNavigationProperties(activeDrivingData);
                         await _drivingDataRepo.UpdateAsync(activeDrivingData, ct);
 
                         var newSnapshot = JsonSerializer.Serialize(ToAuditObject(activeDrivingData));
@@ -150,7 +150,7 @@ namespace HRMS_Application.Services.UserManagement
                         );
 
                         activeDrivingData.ReasonId = auditLogId;
-                        DetachNavigationProperties(activeDrivingData);
+                        //DetachNavigationProperties(activeDrivingData);
                         await _drivingDataRepo.UpdateAsync(activeDrivingData, ct);
                     }
                 }
@@ -173,7 +173,7 @@ namespace HRMS_Application.Services.UserManagement
                         activeDrivingData.EditedBy = loggedInUserId;
                         activeDrivingData.EditedAt = DateTime.UtcNow;
 
-                        DetachNavigationProperties(activeDrivingData);
+                        //DetachNavigationProperties(activeDrivingData);
                         await _drivingDataRepo.UpdateAsync(activeDrivingData, ct);
 
                         var newSnapshot = JsonSerializer.Serialize(ToAuditObject(activeDrivingData));
@@ -189,7 +189,7 @@ namespace HRMS_Application.Services.UserManagement
                         );
 
                         activeDrivingData.ReasonId = auditLogId;
-                        DetachNavigationProperties(activeDrivingData);
+                        //DetachNavigationProperties(activeDrivingData);
                         await _drivingDataRepo.UpdateAsync(activeDrivingData, ct);
                     }
                 }
@@ -228,19 +228,19 @@ namespace HRMS_Application.Services.UserManagement
             );
 
             entity.ReasonId = auditId;
-            DetachNavigationProperties(entity);
+           // DetachNavigationProperties(entity);
             await _drivingDataRepo.UpdateAsync(entity, ct);
 
             AppLogger.Info($"[Service] DrivingData created successfully. DlId={entity.Dlid}");
             return true;
         }
 
-        private static void DetachNavigationProperties(DrivingDatum entity)
-        {
-            entity.User = null!;
-            entity.CreatedByNavigation = null;
-            entity.EditedByNavigation = null;
-        }
+        //private static void DetachNavigationProperties(DrivingDatum entity)
+        //{
+        //    entity.User = null!;
+        //    entity.CreatedByNavigation = null;
+        //    entity.EditedByNavigation = null;
+        //}
 
 
         public async Task<bool> UpdateDrivingDataAsync(DrivingDatumInDto dto, int loggedInUserId, CancellationToken ct = default)
