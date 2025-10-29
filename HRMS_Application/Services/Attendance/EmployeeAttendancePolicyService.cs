@@ -12,13 +12,16 @@ namespace HRMS_Application.Services.Attendance
     {
         private readonly IEmployeeAttendancePolicyRepository _repo;
         private readonly IAuditRepository _audit;
+        private readonly IAttendancePunchService _attendancePunchService;
 
         public EmployeeAttendancePolicyService(
             IEmployeeAttendancePolicyRepository repo,
-            IAuditRepository audit)
+            IAuditRepository audit,
+            IAttendancePunchService attendancePunchService)
         {
             _repo = repo;
             _audit = audit;
+            _attendancePunchService = attendancePunchService;
         }
 
         #region LIST
@@ -63,6 +66,22 @@ namespace HRMS_Application.Services.Attendance
             Guard.Positive(dto.PolicyId, nameof(dto.PolicyId));
 
             var entities = await _repo.CreateBulkAsync(dto, createdBy, companyId, branchId, ct);
+            foreach (var e in entities)
+            {
+                var today = DateOnly.FromDateTime(DateTime.UtcNow);
+                var from = e.EffectiveFrom;
+                var to = e.EffectiveTo.HasValue && e.EffectiveTo.Value < today ? e.EffectiveTo.Value : today;
+
+                if (from <= today)
+                {
+                    AppLogger.Info($"[RecalcTrigger] Policy created → Recalculating attendance | User={e.UserId} | Range={from}→{to}");
+                    await _attendancePunchService.RecalculateAttendanceAsync(e.UserId, from, to, ct);
+                }
+                else
+                {
+                    AppLogger.Info($"[RecalcTrigger] Policy effective date {from} is in the future; skipping recalculation for User={e.UserId}");
+                }
+            }
             return entities.Select(Map).ToList();
         }
 
@@ -81,6 +100,21 @@ namespace HRMS_Application.Services.Attendance
             Guard.Positive(id, nameof(id));
 
             var updated = await _repo.UpdateAsync(id, dto, editedBy, companyId, branchId, ct);
+
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var from = updated.EffectiveFrom;
+            var to = updated.EffectiveTo.HasValue && updated.EffectiveTo.Value < today ? updated.EffectiveTo.Value : today;
+
+            if (from <= today)
+            {
+                AppLogger.Info($"[RecalcTrigger] Policy updated → Recalculating attendance | User={updated.UserId} | Range={from}→{to}");
+                await _attendancePunchService.RecalculateAttendanceAsync(updated.UserId, from, to, ct);
+            }
+            else
+            {
+                AppLogger.Info($"[RecalcTrigger] Policy updated but effective date {from} is in the future; skipping recalculation for User={updated.UserId}");
+            }
+
             return Map(updated);
         }
 

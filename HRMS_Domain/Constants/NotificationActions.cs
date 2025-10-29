@@ -16,5 +16,9 @@ namespace HRMS_Domain.Constants
         public const string REGULARIZATION_REVIEW = "REGULARIZATION_REVIEW";
         public const string REGULARIZATION_VIEW = "REGULARIZATION_VIEW";
 
+        // Compensatory off
+        public const string COMPOFF_REVIEW = "COMPOFF_REVIEW";
+        public const string COMPOFF_VIEW = "COMPOFF_VIEW";
+
     }
 }
