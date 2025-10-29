@@ -211,7 +211,6 @@ namespace HRMS_Application.Services.LeaveManagement
 
             LeaveValidationResult canApply = await CanApplyLeave(applyLeaveRequest.EmpId, applyLeaveRequest.FromDate, applyLeaveRequest.FromLeaveDayPart, applyLeaveRequest.ToDate, applyLeaveRequest.LeaveTypeId, applyLeaveRequest.NumberOfDays, applyLeaveRequest.ToLeaveDayPart);
 
-
             // 2. Create a new leave transaction record.
             if (!canApply.CanApply)
                 return canApply;
@@ -318,11 +317,6 @@ namespace HRMS_Application.Services.LeaveManagement
             // Check if the leave entitlement is expiredOn or not active
             if (leaveEntitlementForType == null || (leaveEntitlementForType.ExpiresOn.HasValue && leaveEntitlementForType.ExpiresOn.Value < DateTime.UtcNow) || !leaveEntitlementForType.IsActive)
                 return LeaveValidationResult.Invalid("Leave entitlement is expired or inactive.");
-
-            // Verify the employee has sufficient leave balance for the requested leave type.
-            var availableBalance = await _leaveEntitlementService.GetLeaveBalance(leaveEntitlementForType);
-            if (availableBalance < requestedDays)
-                return LeaveValidationResult.Invalid("Insufficient leave balance.");
 
             #region LeaveDatesValidation
 
