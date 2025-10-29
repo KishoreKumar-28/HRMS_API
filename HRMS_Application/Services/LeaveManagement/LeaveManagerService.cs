@@ -267,16 +267,25 @@ namespace HRMS_Application.Services.LeaveManagement
             // 4. Return success or failure status.
             var result = LeaveValidationResult.Valid();
 
+            // Notify Reporting Manager
+            // Get employee details
+            var employeeDetails = (await _userManagementService.GetUserListAsync(userId: leaveTransaction.EmpId)).FirstOrDefault();
+            if (employeeDetails == null) return LeaveValidationResult.Invalid("Employee not found.");
+
+            // Get manager details
+            var managerDetails = (await _userManagementService.GetUserListAsync(userId: employeeDetails.ReportingTo ?? 0)).FirstOrDefault();
+            if (managerDetails == null) return LeaveValidationResult.Invalid("Manager not found.");
+
             // Notify the employee's reporting manager on the leave application.
             await _notification.SendNotificationAsync(
-                            reviewerId.Value,
+                            managerDetails.UserId,
                             "Leave Request Pending Review",
-                            $"A leave request has been submitted by User ID {createdBy} for {leaveTransaction.FromDate} {leaveTransaction.ToDate}.",
+                            $"A leave request has been submitted by User ID {employeeDetails.UserName} for {leaveTransaction.FromDate} {leaveTransaction.ToDate}.",
                             NotificationActions.LEAVE_APPLICATION_VIEW,
                             leaveTransaction.LeaveTransactionId.ToString(),
                             new CancellationToken());
 
-            AppLogger.Info($"Notification sent to manager {reviewerId.Value} for leave request {leaveTransaction.LeaveTransactionId}");
+            AppLogger.Info($"Notification sent to manager {managerDetails.UserId} for leave request {leaveTransaction.LeaveTransactionId}");
 
             await _leaveEmailService.SendForApproval(leaveTransaction);
 
