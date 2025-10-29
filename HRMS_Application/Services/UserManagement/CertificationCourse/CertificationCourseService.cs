@@ -1,8 +1,10 @@
-﻿using HRMS_Application.Interfaces.UserManagement.CertificationCourse;
+﻿using HRMS_Application.Interfaces.Notifications;
+using HRMS_Application.Interfaces.UserManagement.CertificationCourse;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.CertificationCourse;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement.CertificationCourse;
@@ -23,12 +25,14 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
         private readonly ICertificationCourseRepository _repo;
         private readonly IAuditRepository _audit;
         private readonly CurrentUserAccessor _user;
+        private readonly INotificationService _notificationService;
 
-        public CertificationCourseService(ICertificationCourseRepository repository, IAuditRepository audit, CurrentUserAccessor user)
+        public CertificationCourseService(ICertificationCourseRepository repository, IAuditRepository audit, CurrentUserAccessor currentUserAccessor, INotificationService notificationService)
         {
             _repo = repository;
             _audit = audit;
-            _user = user;
+            _user = currentUserAccessor;
+            _notificationService = notificationService;
         }
 
         public async Task AddCertificationCourse(CertificationCourseDto dto, int userId, CancellationToken cancellationToken = default)
@@ -118,6 +122,21 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
             course.ReasonId = auditId;
 
             await _repo.AddCertificationCourse(course, userId, cancellationToken);
+
+            var companyId = await _repo.GetCompanyIdByUserIdAsync(dto.UserId, cancellationToken);
+
+            var hrUserIds = await _user.GetHrUserIdsAsync(companyId, cancellationToken);
+
+            if (hrUserIds != null && hrUserIds.Count > 0)
+            {
+                string title = "New Certification Course Added";
+                string message = $"Employee (ID: {dto.UserId}) has added a new certification course: {dto.CertificationCourseName}";
+                string action = NotificationActions.WORKFORCE_PENDING_APPROVALS;
+                string entityId = course.CourseId.ToString();
+
+                await _notificationService.SendNotificationsAsync(hrUserIds, title, message, action, entityId, cancellationToken);
+            }
+
         }
 
         public async Task UpdateCertificationCourse(CertificationCourseDto dto, int userId, CancellationToken cancellationToken = default)
@@ -218,6 +237,26 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
             course.ReasonId = auditlog;
 
             await _repo.UpdateCertificationCourse(course, userId, cancellationToken);
+
+            var companyId = await _repo.GetCompanyIdByUserIdAsync(dto.UserId, cancellationToken);
+            var hrUserIds = await _user.GetHrUserIdsAsync(companyId, cancellationToken);
+
+            if (hrUserIds != null && hrUserIds.Count > 0)
+            {
+                string title = "Certification Course Updated";
+                string message = $"Employee (ID: {dto.UserId}) has updated the certification course: {dto.CertificationCourseName}";
+                string action = NotificationActions.WORKFORCE_PENDING_APPROVALS;
+                string entityId = course.CourseId.ToString();
+
+                await _notificationService.SendNotificationsAsync(
+                    hrUserIds,
+                    title,
+                    message,
+                    action,
+                    entityId,
+                    cancellationToken
+                );
+            }
         }
     
         public async Task DeleteCertificationCourse(int courseId, int userId, string reasonText, CancellationToken cancellationToken = default)
@@ -317,6 +356,46 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
             var auditLog = await _audit.AddAsync(TableConstants.CertificationCourse, course.CourseId.ToString(), oldValue, newValue, $"{newStatus.StatusAction} Certification Course", userId);
 
             await _repo.UpdateCertificationCourseStatus(courseId, statusId, userId, cancellationToken);
+
+            try
+            {
+                string title;
+                string message;
+                string action = NotificationActions.MY_PROFILE_VIEW;
+                string entityId = course.CourseId.ToString();
+
+                if (newStatus.StatusId == approvedStatus.StatusId)
+                {
+                    title = "Certification Course Approved";
+                    message = $"Your certification course '{course.CertificationCourseName}' has been approved by HR.";
+                }
+                else if (newStatus.StatusId == rejectedStatus.StatusId)
+                {
+                    title = "Certification Course Rejected";
+                    message = $"Your certification course '{course.CertificationCourseName}' has been rejected by HR.";
+                }
+                else
+                {
+                    title = "Certification Course Updated";
+                    message = $"The status of your certification course '{course.CertificationCourseName}' has been updated.";
+                }
+
+                // Send notification only to the affected user (employee)
+                await _notificationService.SendNotificationAsync(
+                    course.UserId,  // Target user (employee)
+                    title,
+                    message,
+                    action,
+                    entityId,
+                    cancellationToken
+                );
+
+                AppLogger.Info($"Notification sent to user {course.UserId} for course {course.CourseId} ({title})");
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Failed to send certification course notification for CourseId {courseId}: {ex.Message}", ex);
+            }
         }
 
         // HR and user use               

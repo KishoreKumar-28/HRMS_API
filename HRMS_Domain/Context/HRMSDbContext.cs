@@ -1551,7 +1551,7 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasIndex(e => e.Prefix, "EmployeePrefixMaster_Prefix_key").IsUnique();
 
-            entity.HasIndex(e => new { e.CompanyId, e.EmpTypeId }, "uq_employee_company_type").IsUnique();
+           
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);

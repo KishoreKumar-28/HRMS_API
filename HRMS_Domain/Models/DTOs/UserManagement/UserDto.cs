@@ -237,12 +237,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public bool? IsSpeciallyAbled { get; set; }
 
         public string? Religion { get; set; }
-
-        public int? CreatedBy { get; set; }
-
-        public int? EditedBy { get; set; }
-
-       
+     
         public string? ReasonToEdit { get; set; }
         public bool? IsActive { get; set; }
     }
