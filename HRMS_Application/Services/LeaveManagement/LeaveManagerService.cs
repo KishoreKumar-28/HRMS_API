@@ -1157,7 +1157,7 @@ namespace HRMS_Application.Services.LeaveManagement
 
             // Check if employee has comp off leave policy
             IEnumerable<LeavePolicyDto>? leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(companyId: employee.CompanyId, branchId: employee.BranchId, empTypeId: employee.EmpTypeId ?? 0);
-            LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveTypeName == "Compensatory Off");
+            LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveShortCode == LeaveConstants.LeaveTypeCodeCompOff);
             if (leavePolicy == null)
                 throw new ArgumentException("Compensatory Off leave policy not defined for the employee.");
 
