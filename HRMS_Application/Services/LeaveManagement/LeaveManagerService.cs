@@ -18,6 +18,7 @@ using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Attendance;
 using Microsoft.Extensions.Options;
+using static iTextSharp.text.pdf.events.IndexEvents;
 
 namespace HRMS_Application.Services.LeaveManagement
 {
@@ -267,7 +268,17 @@ namespace HRMS_Application.Services.LeaveManagement
             var result = LeaveValidationResult.Valid();
 
             // Notify the employee's reporting manager on the leave application.
-            await _leaveEmailService.SendLeaveResponse(leaveTransaction);
+            await _notification.SendNotificationAsync(
+                            reviewerId.Value,
+                            "Leave Request Pending Review",
+                            $"A leave request has been submitted by User ID {createdBy} for {leaveTransaction.FromDate} {leaveTransaction.ToDate}.",
+                            NotificationActions.LEAVE_APPLICATION_VIEW,
+                            leaveTransaction.LeaveTransactionId.ToString(),
+                            new CancellationToken());
+
+            AppLogger.Info($"Notification sent to manager {reviewerId.Value} for leave request {leaveTransaction.LeaveTransactionId}");
+
+            await _leaveEmailService.SendForApproval(leaveTransaction);
 
             return result;
         }
