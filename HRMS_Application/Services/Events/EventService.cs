@@ -63,8 +63,8 @@ namespace HRMS_Application.Services.Events
                 var userCompany = _currentUser.CompanyId();
                 var userBranch = (short)_currentUser.BranchId();
 
-                companyIds.Add(userCompany);  
-                branchIds.Add(userBranch);   
+                companyIds.Add(userCompany);
+                branchIds.Add(userBranch);
 
                 // HR Manager may optionally override the branch
                 if (dto.BranchIds != null && dto.BranchIds.Any())
@@ -73,26 +73,32 @@ namespace HRMS_Application.Services.Events
                 }
             }
 
+            // If ToDate is provided and is in the past, set IsActive to false
+            bool isActive = true;
+            if (dto.ToDate.HasValue && dto.ToDate.Value < DateOnly.FromDateTime(DateTime.UtcNow))
+            {
+                isActive = false;
+            }
+
             var createdEventIds = new List<int>();
 
-            // Create the event with the specified CompanyIds and BranchIds
             var entity = new Event
             {
-                CompanyId = companyIds,   // Set the list of CompanyIds
-                BranchId = branchIds,     // Set the list of BranchIds
+                CompanyId = companyIds,
+                BranchId = branchIds,
                 UserId = userId,
                 Title = dto.Title,
                 Description = dto.Description,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow,
-                IsActive = true,
-                MediaUrl = dto.MediaUrl
+                IsActive = isActive, 
+                MediaUrl = dto.MediaUrl,
+                FromDate = dto.FromDate,  
+                ToDate = dto.ToDate 
             };
 
-            // Add the event to the database
             await _repo.AddEvent(entity, cancellationToken);
 
-            // Create an audit log for the event creation
             await _auditRepo.AddAsync(new EventAuditLog
             {
                 EntityType = "Event",
@@ -119,15 +125,52 @@ namespace HRMS_Application.Services.Events
             if (existing == null)
                 throw new KeyNotFoundException("Event not found");
 
-            var currentCompanyId = _currentUser.CompanyId();
-            if (!existing.CompanyId.Contains(currentCompanyId))
-                throw new UnauthorizedAccessException("You cannot update events outside your company");
+            bool isSuperAdmin = await _permissionValidator.IsSuperAdmin(userId, cancellationToken);
+            bool isHR = await _currentUser.HasPermissionAsync(userId, _permissions.UserManagement.ManageHr, cancellationToken);
+
+            if (!isSuperAdmin && !isHR)
+            {
+                throw new UnauthorizedAccessException("Only Super Admin and HR Manager can update events.");
+            }
+
+            if (isSuperAdmin)
+            {
+                if (dto.CompanyIds == null || !dto.CompanyIds.Any())
+                    throw new ValidationException("CompanyIds are required for Super Admin to update the event.");
+
+                if (dto.BranchIds == null || !dto.BranchIds.Any())
+                    throw new ValidationException("BranchIds are required for Super Admin to update the event.");
+
+                existing.CompanyId = dto.CompanyIds;
+                existing.BranchId = dto.BranchIds;
+            }
+            else if (isHR)
+            {
+                var currentCompanyId = _currentUser.CompanyId();
+                var currentUserBranchId = (short)_currentUser.BranchId();
+
+                if (!existing.CompanyId.Contains(currentCompanyId))
+                    throw new UnauthorizedAccessException("You cannot update events outside your company");
+
+                if (!existing.BranchId.Contains(currentUserBranchId))
+                    throw new UnauthorizedAccessException("You cannot update events outside your branch");
+
+                existing.CompanyId = existing.CompanyId;  
+                existing.BranchId = existing.BranchId;   
+            }
+
+            bool isActive = true;
+            if (dto.ToDate.HasValue && dto.ToDate.Value < DateOnly.FromDateTime(DateTime.UtcNow))
+            {
+                isActive = false;
+            }
 
             var oldData = JsonSerializer.Serialize(existing, JsonOpts);
 
             existing.Title = dto.Title;
             existing.Description = dto.Description;
             existing.MediaUrl = dto.MediaUrl;
+            existing.IsActive = isActive; 
             existing.EditedBy = userId;
             existing.EditedAt = DateTime.UtcNow;
 
@@ -146,6 +189,7 @@ namespace HRMS_Application.Services.Events
 
             AppLogger.Info($"[Service] Event {eventId} updated by User={userId}");
         }
+
 
         public async Task DeleteEvent(int eventId, int userId, CancellationToken cancellationToken = default)
         {
@@ -217,12 +261,6 @@ namespace HRMS_Application.Services.Events
             if (isSuperAdmin)
             {
                 companyIdToFetch = null; 
-            }
-            else if (isHR)
-            {
-                companyIdToFetch = currentCompanyId; 
-                branchIdToFetch = (short?)currentUserBranchId; 
-                createdByUserId = userId; 
             }
             else
             {

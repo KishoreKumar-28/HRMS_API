@@ -86,7 +86,8 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 .Include(d => d.CreatedByNavigation)  // created by
                 .Include(d => d.EditedByNavigation)   // edited by
                 .AsQueryable();
-
+            query = _dbContext.DrivingData
+      .Where(m => m.HasLicense == true);
             if (userId.HasValue)
                 query = query.Where(d => d.UserId == userId.Value);
 
@@ -112,8 +113,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
         public async Task<IEnumerable<DrivingDatum>> GetByUserIdAsync(int userId, CancellationToken ct = default)
         {
-            return await _dbContext.DrivingData
-                
+            return await _dbContext.DrivingData              
                 .Where(p => p.UserId == userId && p.IsActive == true) 
                 .Include(p => p.CreatedByNavigation)
                 .Include(p => p.EditedByNavigation)
