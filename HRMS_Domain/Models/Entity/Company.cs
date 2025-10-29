@@ -9,7 +9,7 @@ public partial class Company
 
     public string Name { get; set; } = null!;
 
-    public bool? IsActive { get; set; }
+    public bool IsActive { get; set; }
 
     public int? CreatedBy { get; set; }
 

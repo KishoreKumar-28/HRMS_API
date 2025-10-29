@@ -25,7 +25,7 @@ public partial class CoreSkill
 
     public int UserId { get; set; }
 
-    public bool? IsActive { get; set; }
+    public bool IsActive { get; set; }
 
     public int StatusId { get; set; }
 
