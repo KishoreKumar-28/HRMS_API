@@ -28,15 +28,21 @@ namespace HRMS_Infrastructure.Repository.Notifications
         {
             using var tx = await _db.Database.BeginTransactionAsync(ct);
 
-            var existing = await _db.UserDevices
-                .FirstOrDefaultAsync(x =>
+            var existingDevices = await _db.UserDevices
+                .Where(x =>
                     x.UserId == entity.UserId &&
                     x.CompanyId == entity.CompanyId &&
                     x.BranchId == entity.BranchId &&
-                    x.DeviceTypeId == entity.DeviceTypeId, ct);
+                    x.DeviceTypeId == entity.DeviceTypeId)
+                .OrderByDescending(x => x.UpdatedAt)
+                .ToListAsync(ct);
 
-            if (existing is null)
+            var existingToken = existingDevices.FirstOrDefault(x => x.FcmToken == entity.FcmToken);
+
+            if (existingToken is null)
             {
+                entity.IsActive = true;
+                entity.UpdatedAt = DateTime.UtcNow;
                 _db.UserDevices.Add(entity);
                 await _db.SaveChangesAsync(ct);
 
@@ -45,25 +51,35 @@ namespace HRMS_Infrastructure.Repository.Notifications
                     entity.UserDeviceId.ToString(),
                     null,
                     entity,
-                    "Device registered for FCM",
+                    "New FCM token registered",
                     _me.UserIdInt(),
                     ct);
+
+                var extraDevices = existingDevices
+                    .OrderByDescending(x => x.UpdatedAt)
+                    .Skip(4) 
+                    .ToList();
+
+                if (extraDevices.Count > 0)
+                {
+                    _db.UserDevices.RemoveRange(extraDevices);
+                    await _db.SaveChangesAsync(ct);
+                }
             }
             else
             {
-                var old = new { existing.FcmToken, existing.UpdatedAt, existing.IsActive };
-                existing.FcmToken = entity.FcmToken;
-                existing.IsActive = true;
-                existing.UpdatedAt = DateTime.UtcNow;
+                var old = new { existingToken.FcmToken, existingToken.UpdatedAt, existingToken.IsActive };
+                existingToken.IsActive = true;
+                existingToken.UpdatedAt = DateTime.UtcNow;
 
                 await _db.SaveChangesAsync(ct);
 
                 await _auditRepo.AddAsync(
                     "UserDevice",
-                    existing.UserDeviceId.ToString(),
+                    existingToken.UserDeviceId.ToString(),
                     old,
-                    existing,
-                    "Device token updated for FCM",
+                    existingToken,
+                    "Existing FCM token refreshed",
                     _me.UserIdInt(),
                     ct);
             }
