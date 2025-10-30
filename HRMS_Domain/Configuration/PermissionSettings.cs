@@ -11,6 +11,7 @@ namespace HRMS_Domain.Configuration
     /// </summary>
     public class PermissionSettings
     {
+        public NotificationConfiguration NotificationConfiguration { get; set; }
         public AttendancePermissions Attendance { get; set; } = new();
         public UserManagementPermissions UserManagement { get; set; } = new();
         public GlobalMasterPermissions GlobalMasters { get; set; } = new();
@@ -185,6 +186,11 @@ namespace HRMS_Domain.Configuration
         /// Permission to view WFH records of the entire company.
         /// </summary>
         public string WfhViewCompany { get; set; } = string.Empty;
+    }
+
+    public class NotificationConfiguration
+    {
+        public string NotificationConfigurationManage { get; set; } = string.Empty;
     }
 }
 

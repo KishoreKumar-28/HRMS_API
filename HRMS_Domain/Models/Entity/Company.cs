@@ -67,6 +67,8 @@ public partial class Company
 
     public virtual ICollection<Mrfmaster> Mrfmasters { get; set; } = new List<Mrfmaster>();
 
+    public virtual ICollection<NotificationConfiguration> NotificationConfigurations { get; set; } = new List<NotificationConfiguration>();
+
     public virtual ICollection<PasswordResetToken> PasswordResetTokens { get; set; } = new List<PasswordResetToken>();
 
     public virtual ICollection<PreofferCompanyDocument> PreofferCompanyDocuments { get; set; } = new List<PreofferCompanyDocument>();
