@@ -212,6 +212,23 @@ namespace HRMS_Infrastructure.Repository.Attendance
                     r.AttendanceDate == attendanceDate &&
                     r.IsActive, ct);
         }
+        public async Task<AttendanceRegularization?> GetWithUserAndAttendanceAsync(long regularizationId, CancellationToken ct)
+        {
+            return await _db.AttendanceRegularizations
+                .Include(r => r.User).ThenInclude(u => u.Department)
+                .Include(r => r.User).ThenInclude(u => u.Designation)
+                .Include(r => r.Attendance).ThenInclude(a => a.AttendanceStatus)
+                .Include(r => r.Status)
+                .Include(r => r.RegularizationType)
+                .FirstOrDefaultAsync(r => r.RegularizationId == regularizationId && r.IsActive, ct);
+        }
 
+        public async Task<string> GetUserNameByIdAsync(int userId, CancellationToken ct)
+        {
+            return await _db.Users
+                .Where(u => u.UserId == userId)
+                .Select(u => u.UserName)
+                .FirstOrDefaultAsync(ct) ?? string.Empty;
+        }
     }
 }

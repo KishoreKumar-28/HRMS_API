@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Microsoft.EntityFrameworkCore.Scaffolding.Metadata;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -26,6 +27,7 @@ namespace HRMS_Domain.Configuration
         public OnboardingPermissions Onboarding { get; set; } = new();
 
         public WFHPermissions WFHManagement { get; set; } = new();
+        public EmailConfigurationPermission EmailConfiguration { get; set; } = new();
     }
 
     public class AttendancePermissions
@@ -186,6 +188,10 @@ namespace HRMS_Domain.Configuration
         /// Permission to view WFH records of the entire company.
         /// </summary>
         public string WfhViewCompany { get; set; } = string.Empty;
+    }
+    public class EmailConfigurationPermission
+    {
+        public string EmailConfigManage { get; set; } = string.Empty;
     }
 
     public class NotificationConfiguration

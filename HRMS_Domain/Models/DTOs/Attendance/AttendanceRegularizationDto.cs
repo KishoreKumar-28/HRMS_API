@@ -110,4 +110,25 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         int TotalCount,
         IReadOnlyList<T> Items
     );
+    public sealed class AttendanceRegularizationDetailDto
+    {
+        public long AttendanceId { get; set; }
+        public DateOnly AttendanceDate { get; set; }
+        public DateTime? CheckInTime { get; set; }
+        public DateTime? CheckOutTime { get; set; }
+        public string? AttendanceStatus { get; set; }
+
+        public long RegularizationId { get; set; }
+        public string? RegularizationType { get; set; }
+        public string? RegularizationStatus { get; set; }
+        public string? RegularizationRemarks { get; set; }
+        public string? ReviewerComments { get; set; }
+        public DateTime? ReviewedAt { get; set; }
+
+        public int? ApprovedById { get; set; }
+        public string? ApprovedByName { get; set; }
+
+        public string? EmployeeCode { get; set; }
+        public string? EmployeeName { get; set; }
+    }
 }
