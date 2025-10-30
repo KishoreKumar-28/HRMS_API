@@ -100,7 +100,8 @@ namespace HRMS_Infrastructure.Repository.Attendance
                     u.UserName,
                     u.EmployeeCode,
                     u.Department!.DepartmentName ?? string.Empty,
-                    u.Team!.TeamName ?? string.Empty
+                    u.Team!.TeamName ?? string.Empty,
+                    u.JoiningDate
                 ))
                 .FirstOrDefaultAsync(ct);
         }
@@ -145,7 +146,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
             qry = qry.OrderBy(u => u.EmployeeCode);
 
             return await qry
-                .Select(u => new UserBasicDto(u.UserId, u.UserName, u.EmployeeCode, u.Department!.DepartmentName ?? string.Empty, u.Team!.TeamName ?? string.Empty))
+                .Select(u => new UserBasicDto(u.UserId, u.UserName, u.EmployeeCode, u.Department!.DepartmentName ?? string.Empty, u.Team!.TeamName ?? string.Empty, u.JoiningDate))
                 .ToListAsync(ct);
         }
         public async Task<User?> GetUserJoiningDateAsync(int userId, CancellationToken ct)
