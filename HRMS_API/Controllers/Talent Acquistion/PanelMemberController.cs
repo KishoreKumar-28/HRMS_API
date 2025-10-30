@@ -2,6 +2,7 @@
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.TalentAcquisition;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -71,18 +72,66 @@ namespace HRMS_API.Controllers.Talent_Acquistion
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> AddPanelMember([FromBody] PanelMemberDto dto, CancellationToken ct)
         {
+            
             if (dto == null || (dto.PrimaryMembers == null && dto.SecondaryMembers == null))
                 return BadRequest("Invalid panel member data.");
 
+           
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
+           
             if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
                 throw new SecurityException("You do not have permission.");
 
-            await _panelService.AddPanelMemberAsync(dto.PrimaryMembers, dto.SecondaryMembers, userId, ct);
+            
+            var roleClaim = User.FindFirst("role")?.Value ??
+                            User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
+
+            var isSuperAdminUser = string.Equals(roleClaim, "Super Admin", StringComparison.OrdinalIgnoreCase);
+
+            Guid resolvedCompanyId;
+
+            if (isSuperAdminUser)
+            {
+                
+                if (dto.CompanyId == null || dto.CompanyId == Guid.Empty)
+                    return BadRequest("SuperAdmin must specify a valid companyId.");
+
+                resolvedCompanyId = dto.CompanyId.Value;
+            }
+            else
+            {
+                
+                var companyIdClaim = User.FindFirst("companyid")?.Value;
+                if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out resolvedCompanyId))
+                    return Unauthorized("Invalid or missing Company ID in token.");
+
+              
+                if (dto.CompanyId != null && dto.CompanyId != Guid.Empty && dto.CompanyId != resolvedCompanyId)
+                    return Forbid("You are not allowed to specify a different companyId.");
+
+                
+                if (dto.CompanyId == null || dto.CompanyId == Guid.Empty)
+                    dto.CompanyId = resolvedCompanyId;
+            }
+
+           
+            await _panelService.AddPanelMemberAsync(
+                dto.PrimaryMembers,
+                dto.SecondaryMembers,
+                userId,
+                dto.CompanyId.Value,
+                ct
+            );
+
+            AppLogger.Info($"Panel member added successfully by UserId={userId} for CompanyId={dto.CompanyId}.");
             return StatusCode(StatusCodes.Status201Created, "Panel member added successfully.");
         }
+
+
+
+
 
         /// <summary>
         /// Updates a panel member by Id. Deactivates the old record and creates a new active record.
@@ -145,28 +194,70 @@ namespace HRMS_API.Controllers.Talent_Acquistion
 
             return NoContent();
         }
-        [Authorize]
-        [HttpPost("get-users-by-role")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        public async Task<IActionResult> GetUsersByRoleIds([FromBody] List<short?> roleIds, CancellationToken ct)
-        {
-            if (roleIds == null || !roleIds.Any())
-                return BadRequest("Role Id list cannot be empty.");
 
+
+        [Authorize]
+        [HttpGet("users-by-role")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        public async Task<IActionResult> GetPanelUsersByRole(
+        [FromQuery] bool isPrimary = false,
+        [FromQuery] bool isSecondary = false,
+        [FromQuery] string? searchText = null,
+        [FromQuery] int? pageNo = null,
+        [FromQuery] int? pageSize = null,
+        [FromQuery] Guid? companyId = null, 
+        CancellationToken ct = default)
+        {
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            // Optional permission check
             if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
                 throw new SecurityException("You do not have permission.");
 
-            var result = await _panelService.GetUsersByRoleIdsAsync(roleIds, ct);
+            // Determine role from token
+            var roleClaim = User.FindFirst("role")?.Value ??
+                            User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
 
-            if (result == null || !result.Any())
-                return NotFound("No users found for the given role IDs.");
+            var isSuperAdminUser = string.Equals(roleClaim, "Super Admin", StringComparison.OrdinalIgnoreCase);
+            Guid resolvedCompanyId;
 
+           
+            if (isSuperAdminUser)
+            {
+                if (!companyId.HasValue || companyId.Value == Guid.Empty)
+                    return BadRequest("SuperAdmin must specify a valid companyId.");
+
+                resolvedCompanyId = companyId.Value;
+            }
+            else
+            {
+               
+                if (companyId.HasValue)
+                    return Forbid("You are not allowed to specify companyId manually.");
+
+                var companyIdClaim = User.FindFirst("companyid")?.Value;
+                if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out resolvedCompanyId))
+                    return Unauthorized("Invalid or missing Company ID in token.");
+            }
+
+            
+            var result = await _panelService.GetPanelUsersByRoleAsync(
+                isPrimary,
+                isSecondary,
+                resolvedCompanyId,
+                searchText,
+                pageNo,
+                pageSize,
+                ct
+            );
+
+            if (result == null || !result.Items.Any())
+                return NotFound("No users found for the given panel member roles.");
+
+            AppLogger.Info($"Fetched {result.TotalCount} panel users for CompanyId={resolvedCompanyId}");
             return Ok(result);
         }
 
