@@ -37,6 +37,8 @@ public partial class EmailConfiguration
 
     public DateTime? EditedAt { get; set; }
 
+    public string? FromName { get; set; }
+
     public virtual Branch? Branch { get; set; }
 
     public virtual Company Company { get; set; } = null!;

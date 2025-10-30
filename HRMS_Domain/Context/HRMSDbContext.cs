@@ -12,9 +12,7 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
-
     public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
-
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
@@ -1369,6 +1367,7 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.FromAddress).HasMaxLength(255);
+            entity.Property(e => e.FromName).HasMaxLength(150);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.ModuleName).HasMaxLength(150);
             entity.Property(e => e.SubModuleName).HasMaxLength(150);
@@ -2935,10 +2934,13 @@ public partial class HRMSDbContext : DbContext
             entity.HasIndex(e => e.UserId, "idx_personal_user");
 
             entity.Property(e => e.PersonalId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.AlternateContactNumber).HasMaxLength(20);
+            entity.Property(e => e.ContactNumber).HasMaxLength(20);
             entity.Property(e => e.CountryOfBirth).HasMaxLength(20);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.Dob).HasColumnName("DOB");
             entity.Property(e => e.DomicileState).HasMaxLength(50);
+            entity.Property(e => e.EmergencyContactName).HasMaxLength(100);
             entity.Property(e => e.HighQualification).HasMaxLength(150);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.Name).HasMaxLength(150);
@@ -3835,7 +3837,7 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_wfhtransactions_statuschangedby");
         });
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
+
         modelBuilder.Entity<WorkforceSignOffComment>(entity =>
         {
             entity.HasKey(e => e.SignOffId).HasName("WorkforceSignOffComment_pkey");

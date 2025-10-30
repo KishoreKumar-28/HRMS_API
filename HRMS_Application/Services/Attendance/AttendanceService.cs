@@ -89,7 +89,17 @@ namespace HRMS_Application.Services.Attendance
 
             foreach (var user in users)
             {
-                await BuildAttendanceForUserAsync(user.UserId, req, effectiveTo, ct, days);
+                var joinDate = user.JoiningDate!= null
+                    ? user.JoiningDate.Value
+                    : req.FromDate.Value;
+
+                var effectiveFrom = joinDate > req.FromDate.Value ? joinDate : req.FromDate.Value;
+
+                if (effectiveFrom > effectiveTo)
+                    continue;
+
+                var userSpecificReq = req with { FromDate = effectiveFrom };
+                await BuildAttendanceForUserAsync(user.UserId, userSpecificReq, effectiveTo, ct, days);
             }
 
             int page = req.Page <= 0 ? 1 : req.Page;

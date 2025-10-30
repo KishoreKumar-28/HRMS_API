@@ -30,6 +30,6 @@ namespace HRMS_Domain.Models.DTOs.Auth
 
     public record RolePermissionDto(int RolePermissionId, int RoleId, string RoleName, int PermissionId, string PermissionName, string PermissionDesc, bool IsActive);
     public record RolePermissionAssignDto(short RoleId, List<int> PermissionIds);
-    public sealed record UserBasicDto(int UserId, string? UserName, string? EmployeeCode, string? Department, string? Division);
+    public sealed record UserBasicDto(int UserId, string? UserName, string? EmployeeCode, string? Department, string? Division, DateOnly? JoiningDate);
 
 }
