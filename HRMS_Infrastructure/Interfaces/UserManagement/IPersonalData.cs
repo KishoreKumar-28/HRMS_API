@@ -31,5 +31,7 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
     bool? isActive);
 
         Task<IEnumerable<PersonalDatum>> GetByUserIdAsync(int userId, CancellationToken ct = default);
+        Task<bool> ExistsContactNumberAsync(string contactNumber, Guid companyId, CancellationToken ct = default);
+        Task<bool> ExcludeContactNumberAsync(string contactNumber, Guid companyId, int userId, CancellationToken ct = default);
     }
 }

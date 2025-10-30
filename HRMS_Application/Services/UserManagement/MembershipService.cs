@@ -90,7 +90,7 @@ namespace HRMS_Application.Services.UserManagement
 
                 if (userMembershipData != null && userMembershipData.Any(d => d.IsActive == true && d.IsMember == false))
                 {
-                    throw new ValidationException("Membership data already exists for this user.");
+                    return true;
                 }
                 else if (userMembershipData != null && userMembershipData.Any(d => d.IsActive == true && d.IsMember == true))
                 {
@@ -207,7 +207,7 @@ namespace HRMS_Application.Services.UserManagement
                 entity.MembershipId.ToString(),
                 null,
                 JsonSerializer.Serialize(ToAuditObject(entity)),
-                "Created new membership",
+                dto.ReasonToEdit??"Created new membership",
                 (int)loogedUserId,
                 ct);
 
@@ -249,32 +249,34 @@ namespace HRMS_Application.Services.UserManagement
             {
                 
                 var userMembership = await _membership.GetByUserIdAsync((int)dto.UserId, ct);
-
-                if (userMembership == null || !userMembership.Any())
-                    return true; // nothing to deactivate
-
-                foreach (var membership in userMembership)
+                if (userMembership != null && userMembership.Any(d => d.IsActive == true && d.IsMember == true))
                 {
-                    var oldSnapshotObj = membership; // keep before change
+                    var activeMembershipDataList = userMembership
+                      .Where(d => d.IsActive == true && d.IsMember == true)
+                      .ToList();
+                    foreach (var membership in activeMembershipDataList)
+                    {
+                        var oldSnapshotObj = ToAuditObject(membership); // keep before change
 
-                    membership.IsActive = false;
-                    membership.EditedBy = loggedUserId;
-                    membership.EditedAt = DateTime.UtcNow;
+                        membership.IsActive = false;
+                        membership.EditedBy = loggedUserId;
+                        membership.EditedAt = DateTime.UtcNow;
 
-                    //// Update + audit in one go
-                    //await _passportDataRepo.UpdateAsync(passport, ct);
+                        //// Update + audit in one go
+                        //await _passportDataRepo.UpdateAsync(passport, ct);
 
-                    var auditIdVal = await _audit.AddAsync(
-                        nameof(Membership),
-                        membership.MembershipId.ToString(),
-                        oldSnapshotObj,
-                        membership,
-                        dto.ReasonToEdit ?? "Deactivated membership (IsMember = false)",
-                        loggedUserId,
-                        ct);
+                        var auditIdVal = await _audit.AddAsync(
+                            nameof(Membership),
+                            membership.MembershipId.ToString(),
+                            oldSnapshotObj,
+                            ToAuditObject(membership),
+                            dto.ReasonToEdit ?? "Deactivated membership (IsMember = false)",
+                            loggedUserId,
+                            ct);
 
-                    membership.ReasonId = auditIdVal;
+                        membership.ReasonId = auditIdVal;
 
+                    }
                 }
 
                 await _membership.SaveChangesAsync(ct);
@@ -294,6 +296,7 @@ namespace HRMS_Application.Services.UserManagement
             }
             var pendingStatus = await _statusRepository.GetStatusByAction("Pending", ct);
             int StatusId = pendingStatus?.StatusId ?? throw new Exception("Pending status not found in the system.");
+            entity.IsMember = dto.IsMember;
             entity.Name = dto.Name;
             entity.MembershipNo = dto.MembershipNo;
             entity.Category = dto.Category;
@@ -314,7 +317,7 @@ namespace HRMS_Application.Services.UserManagement
                 entity.MembershipId.ToString(),
                 oldValue,
                 JsonSerializer.Serialize(ToAuditObject(entity)),
-                "Updated membership",
+                dto.ReasonToEdit??"Updated membership",
                 (int)loggedUserId,
                 ct);
 

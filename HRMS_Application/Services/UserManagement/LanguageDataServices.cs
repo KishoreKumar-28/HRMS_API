@@ -126,7 +126,7 @@ namespace HRMS_Application.Services.UserManagement
                 entity.LanguageDataId.ToString(),
                 null,
                 JsonSerializer.Serialize(dto),
-                "Created new Language Data",
+                dto.ReasonToEdit??"Created new Language Data",
                 loggedInUserId,
                 ct
             );

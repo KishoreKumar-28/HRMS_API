@@ -118,7 +118,7 @@ namespace HRMS_Application.Services.UserManagement
 
                 if (userDrivingData != null && userDrivingData.Any(d => d.IsActive==true && d.HasLicense == false))
                 {
-                    throw new ValidationException("Driving data already exists for this user.");
+                    return true;
                 }
                 else if (userDrivingData != null && userDrivingData.Any(d => d.IsActive == true && d.HasLicense == true))
                 {
@@ -222,7 +222,7 @@ namespace HRMS_Application.Services.UserManagement
                 entity.Dlid.ToString(),
                 null,
                 JsonSerializer.Serialize(ToAuditObject(entity)),
-                "Created new Driving Data",
+                dto.ReasonToEdit ?? "Created new Driving Data",
                 loggedInUserId,
                 ct
             );

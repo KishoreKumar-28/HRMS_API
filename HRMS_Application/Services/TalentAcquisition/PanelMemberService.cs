@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.TalentAcquisition;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.TalentAcquisition;
 using System;
 using System.Collections.Generic;
@@ -43,7 +44,12 @@ namespace HRMS_Application.Services.TalentAcquisition
 
 
 
-        public async Task AddPanelMemberAsync(List<short> primaryMembers, List<short> secondaryMembers, int userId, CancellationToken ct = default)
+        public async Task AddPanelMemberAsync(
+        List<short> primaryMembers,
+        List<short> secondaryMembers,
+        int userId,
+        Guid companyId,
+        CancellationToken ct = default)
         {
             // Deactivate old active record if it exists
             var existing = await _repository.GetActivePanelMemberAsync(ct);
@@ -62,11 +68,13 @@ namespace HRMS_Application.Services.TalentAcquisition
                 SecondaryMembers = secondaryMembers?.ToList() ?? new List<short>(),
                 IsActive = true,
                 CreatedBy = userId,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
+                CompanyId = companyId // ✅ New field
             };
 
             await _repository.AddAsync(newPanel, ct);
         }
+
 
         public async Task<bool> UpdatePanelMemberAsync(int id, List<short> primaryMembers, List<short> secondaryMembers, int userId, CancellationToken ct = default)
         {
@@ -106,9 +114,35 @@ namespace HRMS_Application.Services.TalentAcquisition
             await _repository.UpdateAsync(existing, ct);
             return true;
         }
-        public async Task<IEnumerable<object>> GetUsersByRoleIdsAsync(List<short?> roleIds, CancellationToken ct = default)
+        public async Task<PagedResult<object>> GetPanelUsersByRoleAsync(
+            bool isPrimary,
+            bool isSecondary,
+            Guid companyId,
+            string? searchText = null,
+            int? pageNo = null,
+            int? pageSize = null,
+            CancellationToken ct = default)
         {
-            return await _repository.GetUsersByRoleIdsAsync(roleIds, ct);
+            // Fetch data from repository
+            var (users, totalCount) = await _repository.GetPanelUsersByRoleAsync(
+                isPrimary,
+                isSecondary,
+                companyId,
+                searchText,
+                pageNo,
+                pageSize,
+                ct
+            );
+
+            // Prepare paginated response
+            return new PagedResult<object>
+            {
+                Items = users,
+                TotalCount = totalCount,
+                PageNo = pageNo ?? 1,
+                PageSize = pageSize ?? totalCount // return total count if pagination not given
+            };
         }
+
     }
 }

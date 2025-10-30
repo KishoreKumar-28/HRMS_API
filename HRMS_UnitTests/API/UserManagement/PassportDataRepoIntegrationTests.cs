@@ -123,8 +123,7 @@ namespace HRMS_UnitTests.Application.UserManagement
                 IssuedOn = issuedOn,
                 ValidityExpired = validityExpired,
                 Ecnrstatus = true,
-*//*                IsActive = isActive,
-                CreatedBy = 7*//*
+                
             };
 
             try
@@ -221,8 +220,7 @@ namespace HRMS_UnitTests.Application.UserManagement
                 IssuedOn = existing.IssuedOn,
                 ValidityExpired = existing.ValidityExpired,
                 Ecnrstatus = existing.Ecnrstatus,
-*//*                EditedBy = 7,
-                IsActive = true,*//*
+                
                 ReasonToEdit="Running Test through Test project"
             };
 
