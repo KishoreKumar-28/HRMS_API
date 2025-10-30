@@ -13,6 +13,8 @@ public partial class HRMSDbContext : DbContext
     {
     }
 
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
+
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
@@ -240,7 +242,6 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<Wfhtransaction> Wfhtransactions { get; set; }
 
     public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -3834,7 +3835,7 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_wfhtransactions_statuschangedby");
         });
-
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder.Entity<WorkforceSignOffComment>(entity =>
         {
             entity.HasKey(e => e.SignOffId).HasName("WorkforceSignOffComment_pkey");

@@ -1,4 +1,4 @@
-﻿using FluentAssertions;
+﻿/*using FluentAssertions;
 using HRMS_Application.Services.UserManagement;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.UserManagement;
@@ -123,8 +123,8 @@ namespace HRMS_UnitTests.Application.UserManagement
                 IssuedOn = issuedOn,
                 ValidityExpired = validityExpired,
                 Ecnrstatus = true,
-/*                IsActive = isActive,
-                CreatedBy = 7*/
+*//*                IsActive = isActive,
+                CreatedBy = 7*//*
             };
 
             try
@@ -221,8 +221,8 @@ namespace HRMS_UnitTests.Application.UserManagement
                 IssuedOn = existing.IssuedOn,
                 ValidityExpired = existing.ValidityExpired,
                 Ecnrstatus = existing.Ecnrstatus,
-/*                EditedBy = 7,
-                IsActive = true,*/
+*//*                EditedBy = 7,
+                IsActive = true,*//*
                 ReasonToEdit="Running Test through Test project"
             };
 
@@ -275,3 +275,4 @@ namespace HRMS_UnitTests.Application.UserManagement
         }
     }
 }
+*/

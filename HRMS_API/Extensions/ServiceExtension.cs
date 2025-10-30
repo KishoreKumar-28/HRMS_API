@@ -342,6 +342,9 @@ namespace HRMS_API.Extensions
 
             services.AddScoped<IWfhManagerService, WfhManagerService>();
 
+            services.AddScoped<INotificationConfigurationRepository, NotificationConfigurationRepository>();
+            services.AddScoped<INotificationConfigurationService, NotificationConfigurationService>();
+
             services.AddScoped<IEmailConfigurationRepository, EmailConfigurationRepository>();
             services.AddScoped<IEmailConfigurationService, EmailConfigurationService>();
 
