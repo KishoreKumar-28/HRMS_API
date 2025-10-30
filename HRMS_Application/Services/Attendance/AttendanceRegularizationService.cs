@@ -145,6 +145,9 @@ namespace HRMS_Application.Services.Attendance
                    AttendanceRegularizationCreateDto dto, int createdBy, CancellationToken ct)
         {
             Guard.NotNull(dto, nameof(dto));
+            var alreadyExists = await _repo.ExistsAsync(createdBy, dto.AttendanceDate, ct);
+            if (alreadyExists)
+                throw new InvalidOperationException($"You have already applied for regularization on {dto.AttendanceDate:dd-MMM-yyyy}.");
 
             var pendingId = await _repo.GetStatusIdAsync(AttendanceConstants.Pending, ct);
             var reviewerId = await _repo.GetReviewerForUserAsync(createdBy, ct);

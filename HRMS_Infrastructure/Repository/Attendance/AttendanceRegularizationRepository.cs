@@ -203,6 +203,15 @@ namespace HRMS_Infrastructure.Repository.Attendance
             return _db.DailyAttendances
                 .FirstOrDefaultAsync(d => d.UserId == userId && d.AttendanceDate == date, ct);
         }
+        public async Task<bool> ExistsAsync(int userId, DateOnly attendanceDate, CancellationToken ct)
+        {
+            return await _db.AttendanceRegularizations
+                .AsNoTracking()
+                .AnyAsync(r =>
+                    r.UserId == userId &&
+                    r.AttendanceDate == attendanceDate &&
+                    r.IsActive, ct);
+        }
 
     }
 }
