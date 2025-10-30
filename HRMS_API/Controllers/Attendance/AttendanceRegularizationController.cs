@@ -8,6 +8,7 @@ using HRMS_Domain.Utilities.Logging;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
+using Newtonsoft.Json;
 
 namespace HRMS_API.Controllers.Attendance
 {
@@ -193,5 +194,39 @@ namespace HRMS_API.Controllers.Attendance
             var count = await _svc.ReviewBulkAsync(dto, uid, ct, canReviewTeam);
             return Ok(count);
         }
+
+        /// <summary>
+        /// Retrieves detailed attendance and regularization information
+        /// based on either AttendanceId or RegularizationId.
+        /// </summary>
+        /// <param name="regularizationId">The RegularizationId (optional).</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>Detailed attendance and regularization data.</returns>
+        [HttpGet("details")]
+        public async Task<IActionResult> GetAttendanceRegularizationDetails(
+            long regularizationId,
+            CancellationToken ct)
+        {
+            var uid = _me.UserIdInt();
+            if (uid <= 0)
+                return Unauthorized("Invalid or expired token.");
+
+            AppLogger.Info($"[Regularization] Fetch details | UID={uid} | RegularizationId={regularizationId}");
+
+            var canViewAll = await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationView, ct);
+            var canViewTeam = await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationViewTeam, ct);
+            var canViewOwn = await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationViewOwn, ct);
+
+            if (!canViewAll && !canViewTeam && !canViewOwn)
+                return Forbid();
+
+            var dto = await _svc.GetAttendanceRegularizationDetailsAsync( regularizationId, uid, canViewAll, canViewTeam, canViewOwn, ct);
+
+            if (dto == null)
+                return NotFound("No record found for the given parameters.");
+
+            return Ok(dto);
+        }
+
     }
 }

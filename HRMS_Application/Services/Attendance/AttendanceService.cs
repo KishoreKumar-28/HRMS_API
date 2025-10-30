@@ -131,8 +131,8 @@ namespace HRMS_Application.Services.Attendance
                 var leave = leaves.FirstOrDefault(l => d >= l.FromDate && d <= l.ToDate);
 
                 string status;
-                string regStatus = "N/A";
-                string leaveApproved = "N/A";
+                string regStatus = "";
+                string leaveApproved = "";
 
                 if (holiday != null)
                     status = AttendanceConstants.Holiday;
@@ -149,13 +149,13 @@ namespace HRMS_Application.Services.Attendance
                     regStatus = att.AttendanceRegularizations
                         .OrderByDescending(r => r.CreatedAt)
                         .Select(r => r.Status.StatusCode)
-                        .FirstOrDefault() ?? "N/A";
+                        .FirstOrDefault() ?? "";
                 }
                 else
                     status = AttendanceConstants.Absent;
 
-                var employeeName = att?.User?.UserName ?? userBasic?.UserName ?? "N/A";
-                var employeeCode = att?.User?.EmployeeCode ?? userBasic?.EmployeeCode ?? "N/A";
+                var employeeName = att?.User?.UserName ?? userBasic?.UserName ?? "";
+                var employeeCode = att?.User?.EmployeeCode ?? userBasic?.EmployeeCode ?? "";
 
                 days.Add(new AttendanceListItemDto(
                     0,
@@ -163,9 +163,9 @@ namespace HRMS_Application.Services.Attendance
                     d.DayOfWeek.ToString(),
                     employeeName,
                     employeeCode,
-                    shift?.Shift?.ShiftName ?? "General Shift",
-                    userBasic?.Department ?? "N/A",
-                    userBasic?.Division ?? "N/A",
+                    shift?.Shift?.ShiftName ?? "",
+                    userBasic?.Department ?? "",
+                    userBasic?.Division ?? "",
                     att?.CheckInTime,
                     att?.CheckOutTime,
                     att?.WorkingHours ?? 0,
@@ -306,10 +306,10 @@ namespace HRMS_Application.Services.Attendance
 
                 summaries.Add(new AttendanceSummaryDto(
                     userId,
-                    user.UserName ?? "N/A",
-                    user.EmployeeCode ?? "N/A",
-                    user.Department ?? "N/A",
-                    user.Division ?? "N/A",
+                    user.UserName ?? "",
+                    user.EmployeeCode ?? "",
+                    user.Department ?? "",
+                    user.Division ?? "",
                     totalDays,
                     presentDays,
                     absentDays,
@@ -355,7 +355,7 @@ namespace HRMS_Application.Services.Attendance
 
                 if (d < joiningDate)
                 {
-                    status = "N/A";
+                    status = "";
                 }
                 else
                 {
@@ -425,7 +425,7 @@ namespace HRMS_Application.Services.Attendance
                 days.Add(new AttendanceDayDto(
                     d,
                     d.DayOfWeek.ToString(),
-                    shifts.FirstOrDefault(s => s.ShiftDate == d)?.Shift?.ShiftName ?? "N/A",
+                    shifts.FirstOrDefault(s => s.ShiftDate == d)?.Shift?.ShiftName ?? "",
                     status
                 ));
             }
@@ -495,12 +495,12 @@ namespace HRMS_Application.Services.Attendance
 
                 string shiftTime = shift != null
                     ? $"{TimeSpan.FromHours((double)shift.Shift.StartTime):hh\\:mm} - {TimeSpan.FromHours((double)shift.Shift.EndTime):hh\\:mm}"
-                    : "N/A";
+                    : "";
 
                 days.Add(new WorkScheduleDayDto(
                     d,
                     d.DayOfWeek.ToString(),
-                    shift?.Shift.ShiftName ?? "N/A",
+                    shift?.Shift.ShiftName ?? "",
                     shiftTime,
                     status,
                     leaveType,
@@ -534,7 +534,7 @@ namespace HRMS_Application.Services.Attendance
 
                 if (d < joiningDate)
                 {
-                    status = "N/A";
+                    status = "";
                 }
                 else
                 {
@@ -609,7 +609,7 @@ namespace HRMS_Application.Services.Attendance
                     }
                 }
 
-                var shiftName = shifts.FirstOrDefault(s => s.ShiftDate == d)?.Shift?.ShiftName ?? "General Shift";
+                var shiftName = shifts.FirstOrDefault(s => s.ShiftDate == d)?.Shift?.ShiftName ?? "";
                 var attRecord = attendances.FirstOrDefault(a => a.AttendanceDate == d);
 
                 TimeOnly? checkInFinal = attRecord?.CheckInTime.HasValue == true ? TimeOnly.FromDateTime(attRecord.CheckInTime.Value) : null;
@@ -704,13 +704,13 @@ namespace HRMS_Application.Services.Attendance
                 {
                     report.Add(new LateEarlyReportDto(
                         att.UserId,
-                        att.User.EmployeeCode ?? "N/A",
-                        att.User.UserName ?? "N/A",
+                        att.User.EmployeeCode ?? "",
+                        att.User.UserName ?? "",
                         att.AttendanceDate,
                         checkIn,
                         checkOut,
                         att.WorkingHours ?? 0,
-                        att.AttendanceStatus?.StatusCode ?? "N/A",
+                        att.AttendanceStatus?.StatusCode ?? "",
                         isLate,
                         isEarly,
                         lateBy,

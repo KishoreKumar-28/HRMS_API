@@ -219,6 +219,10 @@ public partial class User
 
     public virtual User? EditedByNavigation { get; set; }
 
+    public virtual ICollection<EmailConfiguration> EmailConfigurationCreatedByNavigations { get; set; } = new List<EmailConfiguration>();
+
+    public virtual ICollection<EmailConfiguration> EmailConfigurationEditedByNavigations { get; set; } = new List<EmailConfiguration>();
+
     public virtual EmployeeType? EmpType { get; set; }
 
     public virtual ICollection<EmployeeAchievement> EmployeeAchievementCreatedByNavigations { get; set; } = new List<EmployeeAchievement>();
