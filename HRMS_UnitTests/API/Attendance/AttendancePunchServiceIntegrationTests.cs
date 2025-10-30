@@ -14,15 +14,15 @@
 ////using System.Text.Json;
 ////using System.Text.Json.Serialization;
 
-////namespace HRMS_UnitTests.API.Attendance
-////{
-////    public class AttendancePunchServiceIntegrationTests : IClassFixture<TestDbFixture>
-////    {
-////        private static readonly object _fileLock = new();
-////        private readonly AttendancePunchService _svc;
-////        private readonly CompOffService compOffService;
-////        private readonly ILeavePolicyService leavePolicyService;
-////        private readonly IUserManagement userManagementService;
+//namespace HRMS_UnitTests.API.Attendance
+//{
+//    public class AttendancePunchServiceIntegrationTests : IClassFixture<TestDbFixture>
+//    {
+//        private static readonly object _fileLock = new();
+//        private readonly AttendancePunchService _svc;
+//        private readonly CompOffService compOffService;
+//        private readonly ILeavePolicyService leavePolicyService;
+//        private readonly IUserManagement userManagementService;
 
 //        private static readonly string SolutionRoot =
 //            Directory.GetParent(AppContext.BaseDirectory)!.Parent!.Parent!.Parent!.FullName;
@@ -50,11 +50,11 @@
 
 //var options = new OptionsWrapper<AttendanceRulesOptions>(rules);
 
-//        //    _svc = new AttendancePunchService(repo, options, locrepo, compOffService, leavePolicyService, userManagementService);
-//        //}
-//        //private Task Log(string step, bool passed, object? data = null, string? message = null)
-//        //{
-//        //    Directory.CreateDirectory(LogDirectory);
+        //    _svc = new AttendancePunchService(repo, options, locrepo, compOffService, leavePolicyService, userManagementService);
+        //}
+        //private Task Log(string step, bool passed, object? data = null, string? message = null)
+        //{
+        //    Directory.CreateDirectory(LogDirectory);
 
 //    var options = new JsonSerializerOptions
 //    {

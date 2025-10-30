@@ -134,7 +134,7 @@ namespace HRMS_Application.Services.UserManagement
 
                 if (passportData != null && passportData.Any(d => d.IsActive == true && d.HasPassport == false))
                 {
-                    throw new ValidationException("Passport data already exists for this user.");
+                   return true;
                 }
                 else if (passportData != null && passportData.Any(d => d.IsActive == true && d.HasPassport == true))
                 {
@@ -229,6 +229,8 @@ namespace HRMS_Application.Services.UserManagement
 
             var passportId = await _passportDataRepo.AddAsync(entity, ct);
 
+            if(string.IsNullOrEmpty(dto.ReasonToEdit))
+                dto.ReasonToEdit = "Created new passport data";
             var auditId = await _auditRepository.AddAsync(
                 nameof(PassportDatum),
                 passportId.ToString(),
@@ -324,7 +326,7 @@ namespace HRMS_Application.Services.UserManagement
 
             if (dto.HasPassport == true && !string.IsNullOrWhiteSpace(dto.PassportNumber))
             {
-                if (await _passportDataRepo.ExistsAsync(dto.PassportNumber, dto.UserId, ct))
+                if (await _passportDataRepo.ExcludeExistAsync(dto.PassportNumber, dto.UserId, ct))
                 {
                     throw new InvalidOperationException("Passport data already exists for the user.");
                 }
@@ -346,7 +348,8 @@ namespace HRMS_Application.Services.UserManagement
             entity.EditedAt = DateTime.UtcNow;
             entity.IsActive = true;
             await _passportDataRepo.UpdateAsync(entity, ct);
-
+            if (string.IsNullOrEmpty(dto.ReasonToEdit))
+                dto.ReasonToEdit = "Updated passport data";
             var auditId = await _auditRepository.AddAsync(
                 nameof(PassportDatum),
                 entity.PassportId.ToString(),

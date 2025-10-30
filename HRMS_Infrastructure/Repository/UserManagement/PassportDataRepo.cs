@@ -50,7 +50,10 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 .Include(p => p.CreatedByNavigation)
                 .Include(p => p.EditedByNavigation)
                 .AsQueryable();
-           
+            
+            query = _hRMSDbContext.PassportData
+        .Where(m => m.HasPassport == true);
+
             if (userId.HasValue)
                 query = query.Where(p => p.UserId == userId.Value);
 
@@ -85,6 +88,20 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             return await _hRMSDbContext.PassportData.AnyAsync(p =>
                 p.PassportNumber == passportNumber && p.UserId == userId && p.IsActive==true, ct);
         }
+        public async Task<bool> ExcludeExistAsync(
+    string passportNumber,
+    int? excludeUserId = null,
+    CancellationToken ct = default)
+        {
+            var query = _hRMSDbContext.PassportData.AsNoTracking()
+                .Where(u => u.PassportNumber == passportNumber);
+
+            if (excludeUserId is int id)
+                query = query.Where(u => u.UserId != id);
+
+            return await query.AnyAsync(ct);
+        }
+
 
         public async Task<int> AddAsync(PassportDatum entity, CancellationToken ct = default)
         {

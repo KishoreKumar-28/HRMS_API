@@ -43,6 +43,12 @@ public partial class PersonalDatum
 
     public bool? IsActive { get; set; }
 
+    public string? ContactNumber { get; set; }
+
+    public string? AlternateContactNumber { get; set; }
+
+    public string? EmergencyContactName { get; set; }
+
     public virtual User? CreatedByNavigation { get; set; }
 
     public virtual User? EditedByNavigation { get; set; }
