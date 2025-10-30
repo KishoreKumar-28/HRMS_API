@@ -24,6 +24,8 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
         Task<AttendanceRegularization?> GetWithUserAsync(long id, CancellationToken ct);
         Task<DailyAttendance?> GetDailyAsync(int userId, DateOnly date, CancellationToken ct);
         Task<bool> ExistsAsync(int userId, DateOnly attendanceDate, CancellationToken ct);
+        Task<AttendanceRegularization> GetWithUserAndAttendanceAsync(long regularizationId, CancellationToken ct);
+        Task<string> GetUserNameByIdAsync(int userId, CancellationToken ct);
 
     }
 }

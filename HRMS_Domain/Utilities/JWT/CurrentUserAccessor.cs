@@ -1,8 +1,10 @@
 ﻿using HRMS_Domain.Configuration;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.JWT;
+using HRMS_Domain.Models.Entity;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using SendGrid.Helpers.Mail;
 using System.Globalization;
 using System.Net;
@@ -15,11 +17,14 @@ namespace HRMS_Domain.Utilities.JWT
         private readonly IHttpContextAccessor _http;
         private readonly HRMSDbContext _db;
         private readonly PermissionSettings _options;
-        public CurrentUserAccessor(IHttpContextAccessor http, HRMSDbContext db)
+
+        public CurrentUserAccessor(IHttpContextAccessor http, HRMSDbContext db, IOptions<PermissionSettings> options)
         {
             _http = http;
             _db = db;
+            _options = options.Value;
         }
+
         public ClaimsPrincipal? User => _http.HttpContext?.User;
 
         public string? UserId =>
@@ -30,7 +35,7 @@ namespace HRMS_Domain.Utilities.JWT
             User?.FindFirst(JwtClaims.UserName)?.Value
             ?? User?.Identity?.Name;
         public string? EmpCode =>
-            User?.FindFirst(JwtClaims.EmpCode)?.Value;           
+            User?.FindFirst(JwtClaims.EmpCode)?.Value;
         public string? Email =>
             User?.FindFirst(JwtClaims.Email)?.Value;
 
@@ -118,8 +123,6 @@ namespace HRMS_Domain.Utilities.JWT
                 .ToListAsync(cancellationToken);
         }
 
-
-
         public string? CompanyName => User?.FindFirst(JwtClaims.CompanyName)?.Value;
         public string? BranchName => User?.FindFirst(JwtClaims.BranchName)?.Value;
         public IPAddress? IpAddress => _http.HttpContext?.Connection?.RemoteIpAddress;
@@ -127,7 +130,7 @@ namespace HRMS_Domain.Utilities.JWT
 
         public async Task<List<int>> GetHrUserIdsAsync(Guid companyId, CancellationToken ct = default)
         {
-            // Get all active users of the company
+            // Get all active users of the company  
             var users = await _db.Users
                 .Where(u => u.CompanyId == companyId && u.IsActive == true)
                 .Select(u => u.UserId)
@@ -137,7 +140,7 @@ namespace HRMS_Domain.Utilities.JWT
 
             foreach (var userId in users)
             {
-                // Check permission dynamically — no hardcoded role names
+                // Check permission dynamically — no hardcoded role names  
                 var hasPermission = await HasPermissionAsync(userId, _options.UserManagement.ManageHr);
 
                 if (hasPermission)
@@ -146,8 +149,12 @@ namespace HRMS_Domain.Utilities.JWT
 
             return hrUserIds;
         }
-
-
-
+        public bool IsSuperAdmin()
+        {
+            if (Roles.Contains("Super Admin"))
+                return true;
+            else
+                return false;
+        }
     }
 }
