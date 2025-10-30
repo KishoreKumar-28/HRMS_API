@@ -56,7 +56,7 @@ namespace HRMS_Application.Services.UserManagement
                 throw new InvalidOperationException("Duplicate active medical record found for this user.");
             var entity = new MedicalDatum
             {
-                UserId = userId,
+                UserId = dto.UserId,
                 BloodGroup = dto.BloodGroup,
                 EyePowerRight = dto.EyePowerRight,
                 EyePowerLeft = dto.EyePowerLeft,
