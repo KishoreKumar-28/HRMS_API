@@ -28,7 +28,8 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 .Include(d => d.CreatedByNavigation)
                 .Include(d => d.EditedByNavigation)
                 .AsQueryable();
-            query = _dbContext.DrivingData
+            
+            query = query
        .Where(m => m.HasLicense == true);
 
             if (userId.HasValue)
