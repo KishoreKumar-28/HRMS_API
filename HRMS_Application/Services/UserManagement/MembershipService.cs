@@ -90,7 +90,7 @@ namespace HRMS_Application.Services.UserManagement
 
                 if (userMembershipData != null && userMembershipData.Any(d => d.IsActive == true && d.IsMember == false))
                 {
-                    throw new ValidationException("Membership data already exists for this user.");
+                    return true;
                 }
                 else if (userMembershipData != null && userMembershipData.Any(d => d.IsActive == true && d.IsMember == true))
                 {
@@ -207,7 +207,7 @@ namespace HRMS_Application.Services.UserManagement
                 entity.MembershipId.ToString(),
                 null,
                 JsonSerializer.Serialize(ToAuditObject(entity)),
-                "Created new membership",
+                dto.ReasonToEdit??"Created new membership",
                 (int)loogedUserId,
                 ct);
 
@@ -314,7 +314,7 @@ namespace HRMS_Application.Services.UserManagement
                 entity.MembershipId.ToString(),
                 oldValue,
                 JsonSerializer.Serialize(ToAuditObject(entity)),
-                "Updated membership",
+                dto.ReasonToEdit??"Updated membership",
                 (int)loggedUserId,
                 ct);
 

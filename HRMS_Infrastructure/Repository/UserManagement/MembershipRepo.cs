@@ -50,7 +50,6 @@ namespace HRMS_Infrastructure.Repository.UserManagement
     bool? isActive = null)
         {
             var query = _hRMSDbContext.Memberships
-                .AsNoTracking()
                 .Include(m => m.User)                  // user navigation property
                 .Include(m => m.CreatedByNavigation)   // created by
                 .Include(m => m.EditedByNavigation)    // edited by
@@ -91,6 +90,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 .Where(p => p.UserId == userId && p.IsActive == true) 
                 .Include(p => p.CreatedByNavigation)
                 .Include(p => p.EditedByNavigation)
+                .Include(p=>p.StatusNavigation)
                 .ToListAsync(ct);
         }
         public async Task<int> SaveChangesAsync(CancellationToken ct = default)

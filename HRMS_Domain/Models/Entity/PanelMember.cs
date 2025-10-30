@@ -20,4 +20,12 @@ public partial class PanelMember
     public int? EditedBy { get; set; }
 
     public DateTime? EditedAt { get; set; }
+
+    public Guid? CompanyId { get; set; }
+
+    public short? BranchId { get; set; }
+
+    public virtual Branch? Branch { get; set; }
+
+    public virtual Company? Company { get; set; }
 }

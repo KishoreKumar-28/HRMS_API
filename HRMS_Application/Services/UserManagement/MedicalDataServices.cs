@@ -76,7 +76,7 @@ namespace HRMS_Application.Services.UserManagement
                 entity.MedicalId.ToString(),
                 null,
                 JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true }),
-                "Created new medical data",
+                dto.ReasonToEdit ?? "Created new medical data",
                 userId,
                 ct);
 
@@ -116,7 +116,7 @@ namespace HRMS_Application.Services.UserManagement
                 entity.MedicalId.ToString(),
                 oldValue,
                 JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true }),
-                "Updated medical data",
+                dto.ReasonToEdit ?? "Updated medical data",
                 userId,
                 ct);
 
