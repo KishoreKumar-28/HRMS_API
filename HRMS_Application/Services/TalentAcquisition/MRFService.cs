@@ -38,7 +38,7 @@ namespace HRMS_Application.Services.MRF
      int pageNo,
      int pageSize,
      int loggedInUserId,
-     string? searchText, // <-- new
+     string? searchText, 
      CancellationToken ct)
         {
             var (items, totalCount) = await _repo.GetMrfStatusSummaryAsync(

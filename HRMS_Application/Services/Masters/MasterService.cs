@@ -38,23 +38,27 @@ namespace HRMS_Application.Services.Masters
         }
 
         public async Task<PagedResult<RoleDto>> GetRolesAsync(
-      short? id,
-      string? name,
-      Guid companyId,
-      string? sortOrder = "asc",
-      int? pageNo = null,
-      int? pageSize = null,
-      CancellationToken ct = default)
+         short? id,
+         string? name,
+         Guid companyId,
+         string? sortOrder = "asc",
+         int? pageNo = null,
+         int? pageSize = null,
+         CancellationToken ct = default)
         {
             AppLogger.Debug($"[Service] Fetching Roles. Id={id}, Name={name}, CompanyId={companyId}, SortOrder={sortOrder}, PageNo={pageNo}, PageSize={pageSize}");
 
             var roles = await _masterRepository.GetRolesAsync(id, name, companyId, sortOrder, ct);
 
-            var roleDtos = roles.Select(r => new RoleDto
+           
+            var filteredRoles = roles.Where(r =>
+                !string.Equals(r.RoleName, "Super Admin", StringComparison.OrdinalIgnoreCase)).ToList();
+
+            var roleDtos = filteredRoles.Select(r => new RoleDto
             {
                 RoleId = r.RoleId,
                 RoleName = r.RoleName,
-                IsSuperAdmin=r.IsSuperAdmin,
+                IsSuperAdmin = r.IsSuperAdmin,
                 IsActive = r.IsActive,
                 CreatedBy = r.CreatedBy,
                 EditedBy = r.EditedBy,
@@ -68,7 +72,7 @@ namespace HRMS_Application.Services.Masters
 
             if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
             {
-                var pagedItems = roleDtos
+                var pagedItems = roleDtos     
                     .Skip((pageNo.Value - 1) * pageSize.Value)
                     .Take(pageSize.Value)
                     .ToList();

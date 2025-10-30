@@ -23,14 +23,21 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
         Task<Interview?> GetByIdAsync(int interviewId, CancellationToken ct = default);
 
         Task SaveAsync(Interview entity, CancellationToken ct = default);
-
+        Task<bool> IsInterviewerBusyAsync(
+      int interviewerId,
+      DateOnly scheduledDate,
+      string fromTime,
+      string toTime,
+      int? excludeInterviewId = null, // Add this to exclude the interview being updated
+      CancellationToken ct = default);
+        Task<string> GetInterviewModeNameAsync(short interviewModeId, CancellationToken ct = default);
         Task UpdateAsync(Interview entity, CancellationToken ct = default);
         Task<List<Interview>> GetInterviewsByInterviewerAsync(
      int loggedInUserId,
      int? candidateId = null,
      int? interviewId = null,
      bool? isActive = true,
-     int? statusId = null, // ✅ Added
+     int? statusId = null, 
      string? searchText = null,
      CancellationToken ct = default);
         Task<bool> UpdateFeedbackAndStatusAsync(

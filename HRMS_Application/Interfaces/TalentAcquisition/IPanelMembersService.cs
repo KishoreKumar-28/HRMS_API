@@ -17,6 +17,8 @@ namespace HRMS_Application.Interfaces.TalentAcquisition
            Task AddPanelMemberAsync(List<short> primaryMembers, List<short> secondaryMembers, int userId, CancellationToken ct = default);
        Task<bool> UpdatePanelMemberAsync(int id, List<short> primaryMembers, List<short> secondaryMembers, int userId, CancellationToken ct = default);
         Task<bool> DeletePanelMemberAsync(int id, int userId, CancellationToken ct = default);
-        Task<IEnumerable<object>> GetUsersByRoleIdsAsync(List<short?> roleIds, CancellationToken ct = default);
+        Task<IEnumerable<object>> GetPanelUsersByRoleAsync(bool isPrimary, bool isSecondary, CancellationToken ct = default);
+
+
     }
 }

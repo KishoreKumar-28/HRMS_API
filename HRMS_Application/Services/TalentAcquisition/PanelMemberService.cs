@@ -106,9 +106,9 @@ namespace HRMS_Application.Services.TalentAcquisition
             await _repository.UpdateAsync(existing, ct);
             return true;
         }
-        public async Task<IEnumerable<object>> GetUsersByRoleIdsAsync(List<short?> roleIds, CancellationToken ct = default)
+        public async Task<IEnumerable<object>> GetPanelUsersByRoleAsync(bool isPrimary, bool isSecondary, CancellationToken ct = default)
         {
-            return await _repository.GetUsersByRoleIdsAsync(roleIds, ct);
+            return await _repository.GetPanelUsersByRoleAsync(isPrimary, isSecondary, ct);
         }
     }
 }

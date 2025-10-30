@@ -53,13 +53,29 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
             _context.PanelMembers.Update(panelMember);
             await _context.SaveChangesAsync(ct);
         }
-        public async Task<IEnumerable<object>> GetUsersByRoleIdsAsync(List<short?> roleIds, CancellationToken ct = default)
+        public async Task<IEnumerable<object>> GetPanelUsersByRoleAsync(bool isPrimary, bool isSecondary, CancellationToken ct = default)
         {
-            if (roleIds == null || roleIds.Count == 0)
+            // get latest active record
+            var latestPanel = await _context.PanelMembers
+                .Where(p => p.IsActive)
+                .OrderByDescending(p => p.CreatedAt)
+                .FirstOrDefaultAsync(ct);
+
+            if (latestPanel == null)
                 return Enumerable.Empty<object>();
 
+            var roleIds = new List<short>();
+            if (isPrimary)
+                roleIds = latestPanel.PrimaryMembers ?? new List<short>();
+            else if (isSecondary)
+                roleIds = latestPanel.SecondaryMembers ?? new List<short>();
+
+            if (!roleIds.Any())
+                return Enumerable.Empty<object>();
+
+            // fetch users based on roleIds
             var users = await _context.Users
-                .Where(u => roleIds.Contains(u.RoleId) && u.IsActive==true)
+                .Where(u => roleIds.Contains((short)u.RoleId))
                 .Select(u => new
                 {
                     u.UserId,
@@ -72,3 +88,4 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
         }
     }
 }
+

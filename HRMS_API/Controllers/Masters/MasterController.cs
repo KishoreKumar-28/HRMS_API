@@ -174,12 +174,6 @@ namespace HRMS_API.Controllers.Masters
             AppLogger.Info($"Role '{roleName}' added successfully by UserId={userId} for CompanyId={resolvedCompanyId}.");
             return StatusCode(StatusCodes.Status201Created);
         }
-
-
-
-
-
-
         /// <summary>
         /// Update Roles by Super Admin
         /// </summary>
@@ -193,11 +187,11 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateRole(
-     [FromQuery] short roleId,
+     [FromQuery] short id,
      [FromQuery] string roleName,
      CancellationToken ct)
         {
-            if (roleId <= 0)
+            if (id <= 0)
                 return BadRequest("Invalid RoleId.");
 
             if (string.IsNullOrWhiteSpace(roleName))
@@ -225,7 +219,7 @@ namespace HRMS_API.Controllers.Masters
             }
 
             var result = await _masterService.UpdateRoleAsync(
-                roleId,
+                id,
                 roleName.Trim(),
                 userId,
                 companyId,
@@ -234,9 +228,9 @@ namespace HRMS_API.Controllers.Masters
             );
 
             if (!result)
-                return NotFound($"Role with Id={roleId} not found.");
+                return NotFound($"Role with Id={id} not found.");
 
-            AppLogger.Info($"Role Id={roleId} updated successfully by UserId={userId} (SuperAdmin={isSuperAdmin}).");
+            AppLogger.Info($"Role Id={id} updated successfully by UserId={userId} (SuperAdmin={isSuperAdmin}).");
             return Ok("Role updated successfully.");
         }
 

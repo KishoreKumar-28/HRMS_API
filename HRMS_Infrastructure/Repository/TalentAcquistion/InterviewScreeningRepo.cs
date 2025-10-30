@@ -12,15 +12,15 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
         public InterviewRepository(HRMSDbContext dbContext) => _dbContext = dbContext;
 
         public async Task<(IEnumerable<CandidateScreening>, int)> GetCandidatesWithInterviewsAsync(
-    int? candidateScreeningId,
-    bool? isActive,
-    int? interviewStatusId,
-    string? searchText,
-    Guid companyId,
-    short? branchId,
-    int pageNo,
-    int pageSize,
-    CancellationToken ct = default)
+        int? candidateScreeningId,
+        bool? isActive,
+        int? interviewStatusId,
+        string? searchText,
+        Guid companyId,
+        short? branchId,
+        int pageNo,
+        int pageSize,
+        CancellationToken ct = default)
         {
             var query = _dbContext.CandidateScreenings
                 .Include(c => c.Status)                     
@@ -70,6 +70,15 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
                 .Include(i => i.CandidateScreening)
                 .FirstOrDefaultAsync(i => i.InterviewId == interviewId, ct);
         }
+        public async Task<string> GetInterviewModeNameAsync(short interviewModeId, CancellationToken ct = default)
+        {
+            var mode = await _dbContext.InterviewModes
+                .Where(x => x.InterviewModeId == interviewModeId)
+                .Select(x => x.InterviewModeName)
+                .FirstOrDefaultAsync(ct);
+
+            return mode ?? "Unknown Mode";
+        }
 
         public async Task SaveAsync(Interview entity, CancellationToken ct = default)
         {
@@ -85,8 +94,56 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
             await _dbContext.Interviews.AddAsync(entity, ct);
             await _dbContext.SaveChangesAsync(ct);
         }
+        public async Task<bool> IsInterviewerBusyAsync(
+    int interviewerId,
+    DateOnly scheduledDate,
+    string fromTime,
+    string toTime,
+    int? excludeInterviewId = null,
+    CancellationToken ct = default)
+        {
+            // Validate input time formats (expect ISO 8601)
+            if (!DateTime.TryParse(fromTime, null, System.Globalization.DateTimeStyles.RoundtripKind, out var fromTimeUtc) ||
+                !DateTime.TryParse(toTime, null, System.Globalization.DateTimeStyles.RoundtripKind, out var toTimeUtc))
+                throw new ArgumentException("Invalid time format. Expected ISO 8601 (e.g., 2025-10-27T18:35:00.000Z).");
 
+            // Convert to UTC for consistent comparison
+            fromTimeUtc = fromTimeUtc.ToUniversalTime();
+            toTimeUtc = toTimeUtc.ToUniversalTime();
 
+            // Fetch all active interviews involving this interviewer with the SAME ScheduledDate
+            var interviews = await _dbContext.Interviews
+                .Where(x => x.IsActive &&
+                            x.ScheduledDate == scheduledDate && // IMPORTANT: Check same ScheduledDate
+                            (x.PrimaryInterviewer == interviewerId || x.SecondaryInterviewer == interviewerId) &&
+                            (!excludeInterviewId.HasValue || x.InterviewId != excludeInterviewId.Value))
+                .ToListAsync(ct);
+
+            foreach (var i in interviews)
+            {
+                if (string.IsNullOrWhiteSpace(i.FromTime) || string.IsNullOrWhiteSpace(i.ToTime))
+                    continue;
+
+                if (!DateTime.TryParse(i.FromTime, null, System.Globalization.DateTimeStyles.RoundtripKind, out var existingFrom) ||
+                    !DateTime.TryParse(i.ToTime, null, System.Globalization.DateTimeStyles.RoundtripKind, out var existingTo))
+                {
+                    // Block scheduling if stored data is invalid
+                    return true;
+                }
+
+                // Convert to UTC for consistent comparison
+                existingFrom = existingFrom.ToUniversalTime();
+                existingTo = existingTo.ToUniversalTime();
+
+                // Check for overlap using full datetime comparison
+                bool overlaps = fromTimeUtc < existingTo && toTimeUtc > existingFrom;
+
+                if (overlaps)
+                    return true;
+            }
+
+            return false;
+        }
         public async Task UpdateAsync(Interview entity, CancellationToken ct = default)
         {
             _dbContext.Interviews.Update(entity);
@@ -98,7 +155,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
      int? candidateId = null,
      int? interviewId = null,
      bool? isActive = true,
-     int? statusId = null, // ✅ Added
+     int? statusId = null,
      string? searchText = null,
      CancellationToken ct = default)
         {
@@ -123,7 +180,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
             if (interviewId.HasValue)
                 query = query.Where(i => i.InterviewId == interviewId.Value);
 
-            if (statusId.HasValue) // ✅ Filter by Interview.StatusId
+            if (statusId.HasValue) 
                 query = query.Where(i => i.StatusId == statusId.Value);
 
             if (!string.IsNullOrEmpty(searchText))

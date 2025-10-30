@@ -145,30 +145,28 @@ namespace HRMS_API.Controllers.Talent_Acquistion
 
             return NoContent();
         }
-        [Authorize]
-        [HttpPost("get-users-by-role")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        public async Task<IActionResult> GetUsersByRoleIds([FromBody] List<short?> roleIds, CancellationToken ct)
-        {
-            if (roleIds == null || !roleIds.Any())
-                return BadRequest("Role Id list cannot be empty.");
 
+
+        [Authorize]
+        [HttpGet("users-by-role")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> GetPanelUsersByRole(
+        [FromQuery] bool isPrimary = false,
+        [FromQuery] bool isSecondary = false,
+        CancellationToken ct = default)
+            {
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
-
-            // Optional permission check
             if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
                 throw new SecurityException("You do not have permission.");
-
-            var result = await _panelService.GetUsersByRoleIdsAsync(roleIds, ct);
+            var result = await _panelService.GetPanelUsersByRoleAsync(isPrimary, isSecondary, ct);
 
             if (result == null || !result.Any())
-                return NotFound("No users found for the given role IDs.");
+                return NotFound("No users found for the given panel member roles.");
 
             return Ok(result);
         }
-
     }
 }
