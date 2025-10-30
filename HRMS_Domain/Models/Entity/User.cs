@@ -405,6 +405,10 @@ public partial class User
 
     public virtual ICollection<MrfstatusHistory> MrfstatusHistoryEditedByNavigations { get; set; } = new List<MrfstatusHistory>();
 
+    public virtual ICollection<NotificationConfiguration> NotificationConfigurationCreatedByNavigations { get; set; } = new List<NotificationConfiguration>();
+
+    public virtual ICollection<NotificationConfiguration> NotificationConfigurationEditedByNavigations { get; set; } = new List<NotificationConfiguration>();
+
     public virtual ICollection<PassportDatum> PassportDatumCreatedByNavigations { get; set; } = new List<PassportDatum>();
 
     public virtual ICollection<PassportDatum> PassportDatumEditedByNavigations { get; set; } = new List<PassportDatum>();

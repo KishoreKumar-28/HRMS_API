@@ -1,8 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using HRMS_Domain.Models.DTOs.UserManagement;
-using System;
-using System.Collections.Generic;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,6 +12,8 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
+
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
 
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
@@ -173,6 +173,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<Notification> Notifications { get; set; }
 
+    public virtual DbSet<NotificationConfiguration> NotificationConfigurations { get; set; }
+
     public virtual DbSet<OffboardApproval> OffboardApprovals { get; set; }
 
     public virtual DbSet<OffboardTask> OffboardTasks { get; set; }
@@ -239,8 +241,6 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
 
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder
@@ -266,7 +266,6 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_role_editedby");
         });
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         modelBuilder.Entity<ApproveCheckList>(entity =>
         {
@@ -1551,8 +1550,6 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasIndex(e => e.Prefix, "EmployeePrefixMaster_Prefix_key").IsUnique();
 
-           
-
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.Prefix).HasMaxLength(10);
@@ -2744,6 +2741,40 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("Notifications_DeviceTypeId_fkey");
         });
 
+        modelBuilder.Entity<NotificationConfiguration>(entity =>
+        {
+            entity.HasKey(e => e.NotificationConfigId).HasName("NotificationConfiguration_pkey");
+
+            entity.ToTable("NotificationConfiguration");
+
+            entity.HasIndex(e => e.CompanyId, "IX_NotificationConfiguration_Company");
+
+            entity.HasIndex(e => new { e.ModuleName, e.SubModuleName }, "IX_NotificationConfiguration_Module");
+
+            entity.Property(e => e.NotificationConfigId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.Action).HasMaxLength(100);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.CreatedBy).HasDefaultValue(0);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.ModuleName).HasMaxLength(150);
+            entity.Property(e => e.SubModuleName).HasMaxLength(150);
+            entity.Property(e => e.Title).HasMaxLength(255);
+
+            entity.HasOne(d => d.Company).WithMany(p => p.NotificationConfigurations)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("FK_NotificationConfiguration_Company");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.NotificationConfigurationCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_NotificationConfiguration_CreatedBy");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.NotificationConfigurationEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("FK_NotificationConfiguration_EditedBy");
+        });
+
         modelBuilder.Entity<OffboardApproval>(entity =>
         {
             entity.HasKey(e => e.ApprovalId).HasName("OffboardApprovals_pkey");
@@ -3754,9 +3785,7 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_wfhtransactions_statuschangedby");
         });
-
         modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
-
         modelBuilder.Entity<WorkforceSignOffComment>(entity =>
         {
             entity.HasKey(e => e.SignOffId).HasName("WorkforceSignOffComment_pkey");
