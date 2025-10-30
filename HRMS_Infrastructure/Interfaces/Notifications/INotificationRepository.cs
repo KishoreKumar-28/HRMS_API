@@ -1,4 +1,5 @@
-﻿using HRMS_Domain.Models.Entity;
+﻿using HRMS_Domain.Models.DTOs.Attendance;
+using HRMS_Domain.Models.Entity;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -10,7 +11,15 @@ namespace HRMS_Infrastructure.Interfaces.Notifications
     public interface INotificationRepository
     {
         Task<Notification> CreateAsync(Notification entity, string reason, int createdBy, CancellationToken ct = default);
-        Task<List<Notification>> GetUserNotificationsAsync(int userId, Guid companyId, short branchId, bool? isRead, CancellationToken ct = default);
+        Task<PagedResult<Notification>> GetUserNotificationsPagedAsync(
+                    int userId,
+                    Guid companyId,
+                    short branchId,
+                    bool? isRead,
+                    int page,
+                    int pageSize,
+                    CancellationToken ct = default);
         Task MarkAsReadAsync(int id, int userId, string reason, int editedBy, CancellationToken ct = default);
+        Task MarkAllAsReadAsync(int userId, string reason, int editedBy, CancellationToken ct = default);
     }
 }

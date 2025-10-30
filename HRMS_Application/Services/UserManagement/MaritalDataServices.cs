@@ -81,7 +81,7 @@ namespace HRMS_Application.Services.UserManagement
                 entity.MaritalInfoId.ToString(),
                 null,
                 JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true }),
-                "Created new marital data",
+                dto.ReasonToEdit ??"Created new marital data",
                 userId,
                 ct);
 

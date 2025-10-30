@@ -237,14 +237,14 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public bool? IsSpeciallyAbled { get; set; }
 
         public string? Religion { get; set; }
-
-        public int? CreatedBy { get; set; }
-
-        public int? EditedBy { get; set; }
-
-       
+     
         public string? ReasonToEdit { get; set; }
         public bool? IsActive { get; set; }
+        public string? ContactNumber { get; set; }
+
+        public string? AlternateContactNumber { get; set; }
+
+        public string? EmergencyContactName { get; set; }
     }
     public class PersonalDataDto
     {
@@ -277,6 +277,11 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public string? Gender { get; set; } = "";
         public string? MaritalStatus { get; set; } = "";
         public DateTime? WeddingDate { get; set; }
+        public string? ContactNumber { get; set; }
+
+        public string? AlternateContactNumber { get; set; }
+
+        public string? EmergencyContactName { get; set; }
     }
 
     public class MaritalDataDto
@@ -302,7 +307,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int MaritalStatusId { get; set; }
         public DateTime? WeddingDate { get; set; }
         public int UserId { get; set; }
-        public string ReasonToEdit { get; set; } = string.Empty;
+        public string? ReasonToEdit { get; set; }
     }
 
     public partial class DrivingDataDto
@@ -369,9 +374,6 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public string? ValidMonth { get; set; }
 
         public string? ValidYear { get; set; }
-
-        public int? CreatedBy { get; set; }
-       public int? EditedBy { get; set; }
   
        public string? ReasonToEdit { get; set; }
 
@@ -471,6 +473,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         [Required]
         public int UserId { get; set; }
+        public string? ReasonToEdit { get; set; }
     }
 
 
@@ -523,17 +526,17 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public DateTime? IssuedOn { get; set; }
 
-        public bool? IsActive { get; set; }
+        //public bool? IsActive { get; set; }
 
         public DateTime? ValidityExpired { get; set; }
 
         public bool? Ecnrstatus { get; set; }
 
-        public int? CreatedBy { get; set; }
+        //public int? CreatedBy { get; set; }
 
-        public int? EditedBy { get; set; }
+        //public int? EditedBy { get; set; }
 
-        public string ReasonToEdit { get; set; } = string.Empty;
+        public string? ReasonToEdit { get; set; }
     }
 
     public partial class LanguageDataDto
@@ -579,12 +582,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public bool? Speak { get; set; }
 
-        public int? CreatedBy { get; set; }
-
-        public int? EditedBy { get; set; }
-        public int StatusId { get; set; }
-        public bool? IsActive { get; set; }
-        public string ReasonToEdit { get; set; } = string.Empty;
+        public string? ReasonToEdit { get; set; } 
 
     }
 
@@ -689,7 +687,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public bool? IsActive { get; set; }
 
-        public string ReasonToEdit { get; set; } = string.Empty;
+        public string? ReasonToEdit { get; set; }
 
     }
 

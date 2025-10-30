@@ -145,6 +145,9 @@ namespace HRMS_Application.Services.Attendance
                    AttendanceRegularizationCreateDto dto, int createdBy, CancellationToken ct)
         {
             Guard.NotNull(dto, nameof(dto));
+            var alreadyExists = await _repo.ExistsAsync(createdBy, dto.AttendanceDate, ct);
+            if (alreadyExists)
+                throw new InvalidOperationException($"You have already applied for regularization on {dto.AttendanceDate:dd-MMM-yyyy}.");
 
             var pendingId = await _repo.GetStatusIdAsync(AttendanceConstants.Pending, ct);
             var reviewerId = await _repo.GetReviewerForUserAsync(createdBy, ct);
@@ -288,6 +291,50 @@ namespace HRMS_Application.Services.Attendance
 
             return $"Regularization for {items.Count} record(s) approved successfully";
         }
+        public async Task<AttendanceRegularizationDetailDto?> GetAttendanceRegularizationDetailsAsync(
+    long regularizationId,
+    int requesterId,
+    bool canViewAll,
+    bool canViewTeam,
+    bool canViewOwn,
+    CancellationToken ct)
+        {
+            AttendanceRegularization? reg = null;
+
+            reg = await _repo.GetWithUserAndAttendanceAsync(regularizationId, ct);
+
+
+            if (reg == null)
+                return null;
+
+            if (canViewOwn && !canViewAll && !canViewTeam && reg.UserId != requesterId)
+                throw new UnauthorizedAccessException("You can only view your own record.");
+
+            if (canViewTeam && !canViewAll && reg.User.ReportingTo != requesterId)
+                throw new UnauthorizedAccessException("You can only view your team’s record.");
+
+            return new AttendanceRegularizationDetailDto
+            {
+                AttendanceId = reg.AttendanceId,
+                AttendanceDate = reg.AttendanceDate,
+                CheckInTime = reg.Attendance?.CheckInTime,
+                CheckOutTime = reg.Attendance?.CheckOutTime,
+                AttendanceStatus = reg.Attendance?.AttendanceStatus?.StatusCode ?? "-",
+                RegularizationId = reg.RegularizationId,
+                RegularizationStatus = reg.Status?.StatusCode ?? "-",
+                RegularizationRemarks = reg.Remarks,
+                ReviewerComments = reg.ReviewerComments,
+                ReviewedAt = reg.ReviewedAt,
+                RegularizationType = reg.RegularizationType?.RegularizationTypeName ?? "-",
+                ApprovedById = reg.ReviewerUserId,
+                ApprovedByName = reg.ReviewerUserId.HasValue
+                    ? await _repo.GetUserNameByIdAsync(reg.ReviewerUserId.Value, ct)
+                    : null,
+                EmployeeName = reg.User?.UserName ?? "-",
+                EmployeeCode = reg.User?.EmployeeCode ?? "-"
+            };
+        }
+
         // shared filters
         private static async Task<PagedResult<RegularizationListItemDto>> ApplyFiltersAsync(IQueryable<AttendanceRegularization> qry, RegularizationListRequestDto req, CancellationToken ct)
         {

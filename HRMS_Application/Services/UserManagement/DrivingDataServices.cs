@@ -118,7 +118,7 @@ namespace HRMS_Application.Services.UserManagement
 
                 if (userDrivingData != null && userDrivingData.Any(d => d.IsActive==true && d.HasLicense == false))
                 {
-                    throw new ValidationException("Driving data already exists for this user.");
+                    return true;
                 }
                 else if (userDrivingData != null && userDrivingData.Any(d => d.IsActive == true && d.HasLicense == true))
                 {
@@ -134,7 +134,7 @@ namespace HRMS_Application.Services.UserManagement
                         activeDrivingData.EditedBy = loggedInUserId;
                         activeDrivingData.EditedAt = DateTime.UtcNow;
 
-                        DetachNavigationProperties(activeDrivingData);
+                        //DetachNavigationProperties(activeDrivingData);
                         await _drivingDataRepo.UpdateAsync(activeDrivingData, ct);
 
                         var newSnapshot = JsonSerializer.Serialize(ToAuditObject(activeDrivingData));
@@ -150,7 +150,7 @@ namespace HRMS_Application.Services.UserManagement
                         );
 
                         activeDrivingData.ReasonId = auditLogId;
-                        DetachNavigationProperties(activeDrivingData);
+                        //DetachNavigationProperties(activeDrivingData);
                         await _drivingDataRepo.UpdateAsync(activeDrivingData, ct);
                     }
                 }
@@ -173,7 +173,7 @@ namespace HRMS_Application.Services.UserManagement
                         activeDrivingData.EditedBy = loggedInUserId;
                         activeDrivingData.EditedAt = DateTime.UtcNow;
 
-                        DetachNavigationProperties(activeDrivingData);
+                        //DetachNavigationProperties(activeDrivingData);
                         await _drivingDataRepo.UpdateAsync(activeDrivingData, ct);
 
                         var newSnapshot = JsonSerializer.Serialize(ToAuditObject(activeDrivingData));
@@ -189,7 +189,7 @@ namespace HRMS_Application.Services.UserManagement
                         );
 
                         activeDrivingData.ReasonId = auditLogId;
-                        DetachNavigationProperties(activeDrivingData);
+                        //DetachNavigationProperties(activeDrivingData);
                         await _drivingDataRepo.UpdateAsync(activeDrivingData, ct);
                     }
                 }
@@ -222,25 +222,25 @@ namespace HRMS_Application.Services.UserManagement
                 entity.Dlid.ToString(),
                 null,
                 JsonSerializer.Serialize(ToAuditObject(entity)),
-                "Created new Driving Data",
+                dto.ReasonToEdit ?? "Created new Driving Data",
                 loggedInUserId,
                 ct
             );
 
             entity.ReasonId = auditId;
-            DetachNavigationProperties(entity);
+           // DetachNavigationProperties(entity);
             await _drivingDataRepo.UpdateAsync(entity, ct);
 
             AppLogger.Info($"[Service] DrivingData created successfully. DlId={entity.Dlid}");
             return true;
         }
 
-        private static void DetachNavigationProperties(DrivingDatum entity)
-        {
-            entity.User = null!;
-            entity.CreatedByNavigation = null;
-            entity.EditedByNavigation = null;
-        }
+        //private static void DetachNavigationProperties(DrivingDatum entity)
+        //{
+        //    entity.User = null!;
+        //    entity.CreatedByNavigation = null;
+        //    entity.EditedByNavigation = null;
+        //}
 
 
         public async Task<bool> UpdateDrivingDataAsync(DrivingDatumInDto dto, int loggedInUserId, CancellationToken ct = default)
@@ -339,12 +339,12 @@ namespace HRMS_Application.Services.UserManagement
             AppLogger.Info($"[Service] DrivingData updated successfully. DlId={entity.Dlid}");
             return true;
         }
-        public static DrivingDatumInDto ToAuditObject(DrivingDatum entity)
+        public static DrivingDataDto ToAuditObject(DrivingDatum entity)
         {
             if (entity == null)
                 throw new ArgumentNullException(nameof(entity));
 
-            return new DrivingDatumInDto
+            return new DrivingDataDto
             {
                 Dlid = entity.Dlid,
                 UserId = entity.UserId,
@@ -358,9 +358,11 @@ namespace HRMS_Application.Services.UserManagement
                 PlaceOfIssue = entity.PlaceOfIssue,
                 ValidMonth = entity.ValidMonth,
                 ValidYear = entity.ValidYear,
-                CreatedBy = entity.CreatedBy,
-                EditedBy = entity.EditedBy,
-                ReasonToEdit = entity.ReasonId.HasValue
+                CreatedBy= entity.CreatedBy,
+                EditedBy= entity.EditedBy,
+                CreatedAt = entity.CreatedAt,
+                EditedAt= entity.EditedAt,
+                ReasonName = entity.ReasonId.HasValue
                     ? $"Audit Reason ID: {entity.ReasonId}"
                     : string.Empty
             };

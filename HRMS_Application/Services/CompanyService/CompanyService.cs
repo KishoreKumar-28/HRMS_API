@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.ICompanyService;
 using HRMS_Domain.Constants;
+using HRMS_Domain.Models.DTOs.Companies;
 using HRMS_Domain.Models.DTOs.Company;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Pagination;
@@ -134,6 +135,30 @@ namespace HRMS_Application.Services.CompanyService
             };
         }
 
+        public async Task<IEnumerable<CompanyBranchGetDto>> GetCompaniesByIdsAsync(IEnumerable<Guid> companyIds, CancellationToken cancellationToken = default)
+        {
+            var companies = await _repository.GetCompaniesByIdsAsync(companyIds, cancellationToken);
+
+            var result = companies.Select(c => new CompanyBranchGetDto
+            {
+                CompanyId = c.CompanyId,
+                Name = c.Name,
+                IsActive = c.IsActive,
+                CreatedAt = c.CreatedAt,
+                EditedAt = c.EditedAt,
+                CreatedByName = c.CreatedByNavigation?.UserName ?? null,
+                EditedByName = c.EditedByNavigation?.UserName ?? null,
+
+                // Add branch details
+                Branches = c.Branches?.Select(b => new BranchsGetDto
+                {
+                    BranchId = b.BranchId,
+                    BranchName = b.BranchName,
+                }).ToList()
+            });
+
+            return result;
+        }
 
     }
 }

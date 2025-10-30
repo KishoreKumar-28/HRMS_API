@@ -277,11 +277,7 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
             }
             
             else if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ViewOwn, cancellationToken))
-            {
-                // User cannot pass targetUserId
-                if (targetUserId.HasValue && targetUserId.Value > 0)
-                    return Forbid("You are not allowed to filter by targetUserId.");
-
+            {                
                 var data = await _service.GetCoreSkillsAsync(
                     callerUserId, skillId, null, searchText, pageNo, pageSize, companyId, branchId, cancellationToken);
 

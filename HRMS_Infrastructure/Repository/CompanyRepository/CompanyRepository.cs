@@ -103,5 +103,15 @@ namespace HRMS_Infrastructure.Repository.CompanyRepo
             await _context.SaveChangesAsync();
         }
 
+        public async Task<IEnumerable<Company>> GetCompaniesByIdsAsync(IEnumerable<Guid> companyIds, CancellationToken cancellationToken = default)
+        {
+            return await _context.Companies
+                .Include(c => c.Branches)
+                .Include(c => c.CreatedByNavigation) 
+                .Include(c => c.EditedByNavigation)
+                .Where(c => companyIds.Contains(c.CompanyId))
+                .ToListAsync(cancellationToken);
+        }
+
     }
 }

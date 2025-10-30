@@ -69,8 +69,12 @@ namespace HRMS_Application.Services.Masters
                 IsActive: true,
                 ct: default);
 
+            bool IsInUseEmployeePrefix = await _repository.IsEmployeeTypeInUseAsync(employeeTypeId);
+            if (IsInUseEmployeePrefix)
+                throw new InvalidOperationException("Cannot delete employee type that is currently in use.");
             bool isInUseByUsers = usersWithEmpType.Any(u => u.EmpTypeId == employeeTypeId);
-
+            if (isInUseByUsers)
+                throw new InvalidOperationException("Cannot delete employee type that is currently in use.");
             // Check for leave policies using this employee type
             var leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(
                 companyId: null,
@@ -80,7 +84,7 @@ namespace HRMS_Application.Services.Masters
 
             bool isInUseByLeavePolicy = leavePolicies.Any();
 
-            if (isInUseByUsers || isInUseByLeavePolicy)
+            if (isInUseByLeavePolicy)
                 throw new InvalidOperationException("Cannot delete employee type that is currently in use.");
 
             return await _repository.DeleteEmployeeTypeAsync(employeeTypeId, deletedBy);

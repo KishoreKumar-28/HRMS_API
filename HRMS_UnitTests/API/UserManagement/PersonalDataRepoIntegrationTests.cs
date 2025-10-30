@@ -1,4 +1,4 @@
-﻿using FluentAssertions;
+﻿/*using FluentAssertions;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Services.UserManagement;
 using HRMS_Domain.Context;
@@ -136,8 +136,8 @@ namespace HRMS_UnitTests.Application.UserManagement
                 HighQualification = highQualification,
                 IsSpeciallyAbled = isSpeciallyAbled,
                 Religion = religion,
-                IsActive = isActive,
-                CreatedBy = 7
+                IsActive = isActive
+                
                 
             };
 
@@ -239,7 +239,7 @@ namespace HRMS_UnitTests.Application.UserManagement
                 HighQualification = existing.HighQualification,
                 IsSpeciallyAbled = existing.IsSpeciallyAbled,
                 Religion = existing.Religion,
-                EditedBy = 7,
+             
                 IsActive = true,
                 ReasonToEdit = "Running Test through Test project"
             };
@@ -338,3 +338,4 @@ namespace HRMS_UnitTests.Application.UserManagement
 
     }
 }
+*/

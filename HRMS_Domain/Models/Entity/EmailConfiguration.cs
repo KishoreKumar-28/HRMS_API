@@ -15,9 +15,9 @@ public partial class EmailConfiguration
 
     public string? SubModuleName { get; set; }
 
-    public string? Subject { get; set; }
+    public string Subject { get; set; } = null!;
 
-    public string? FromAddress { get; set; }
+    public string FromAddress { get; set; } = null!;
 
     public string? ToAddress { get; set; }
 
@@ -25,13 +25,13 @@ public partial class EmailConfiguration
 
     public string? BccAddress { get; set; }
 
-    public string? Body { get; set; }
+    public string Body { get; set; } = null!;
 
-    public bool? IsActive { get; set; }
+    public bool IsActive { get; set; }
 
-    public int? CreatedBy { get; set; }
+    public int CreatedBy { get; set; }
 
-    public DateTime? CreatedAt { get; set; }
+    public DateTime CreatedAt { get; set; }
 
     public int? EditedBy { get; set; }
 
@@ -41,7 +41,7 @@ public partial class EmailConfiguration
 
     public virtual Company Company { get; set; } = null!;
 
-    public virtual User? CreatedByNavigation { get; set; }
+    public virtual User CreatedByNavigation { get; set; } = null!;
 
     public virtual User? EditedByNavigation { get; set; }
 }

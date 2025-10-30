@@ -7,7 +7,8 @@ using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Notifications;
 using HRMS_Infrastructure.Interfaces.Masters;
-using HRMS_Infrastructure.Interfaces.Attendance; 
+using HRMS_Infrastructure.Interfaces.Attendance;
+using HRMS_Domain.Models.DTOs.Attendance;
 
 namespace HRMS_Application.Services.Notifications
 {
@@ -139,22 +140,65 @@ namespace HRMS_Application.Services.Notifications
 
             return saved.NotificationId;
         }
+
+
+        #endregion
+
+        #region Send Bulk Notification to users
+        public async Task<List<int>> SendNotificationsAsync(
+            List<int> userIds,
+            string title,
+            string message,
+            string action,
+            string entityId,
+            CancellationToken ct)
+        {
+            Guard.NotNull(userIds, nameof(userIds));            
+            Guard.NotNull(title, nameof(title));
+            Guard.NotNull(message, nameof(message));
+            Guard.NotNull(action, nameof(action));
+            Guard.NotNull(entityId, nameof(entityId));
+
+            var notificationIds = new List<int>();
+
+            foreach (var userId in userIds)
+            {
+                try
+                {
+                    var id = await SendNotificationAsync(userId, title, message, action, entityId, ct);
+                    notificationIds.Add(id);
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Error($"Failed to send notification to User {userId}: {ex.Message}", ex);
+                }
+            }
+
+            return notificationIds;
+        }
+
         #endregion
 
         #region Get Notifications
-        public async Task<List<HRMS_Domain.Models.Entity.Notification>> GetUserNotificationsAsync(
+        public async Task<PagedResult<HRMS_Domain.Models.Entity.Notification>> GetUserNotificationsAsync(
             bool? isRead,
+            int page,
+            int pageSize,
             CancellationToken ct)
         {
-            var list = await _notifRepo.GetUserNotificationsAsync(
+            var result = await _notifRepo.GetUserNotificationsPagedAsync(
                 _me.UserIdInt(),
                 _me.CompanyId(),
                 (short)_me.BranchId(),
                 isRead,
+                page,
+                pageSize,
                 ct);
 
-            AppLogger.Info($"Retrieved {list.Count} notifications for user {_me.UserIdInt()}");
-            return list;
+            AppLogger.Info(
+                $"Retrieved {result.Items.Count} notifications (Page {page}/{Math.Ceiling((double)result.TotalCount / pageSize)}) for user {_me.UserIdInt()}");
+
+            return result;
         }
         #endregion
 
@@ -166,5 +210,12 @@ namespace HRMS_Application.Services.Notifications
             AppLogger.Info($"Notification {id} marked as read by user {_me.UserIdInt()}");
         }
         #endregion
+        public async Task MarkAllAsReadAsync(CancellationToken ct)
+        {
+            var userId = _me.UserIdInt();
+            await _notifRepo.MarkAllAsReadAsync(userId, "All notifications marked as read", userId, ct);
+            AppLogger.Info($"All notifications marked as read by user {userId}");
+        }
+
     }
 }

@@ -1,8 +1,10 @@
-﻿using HRMS_Application.Interfaces.UserManagement.CertificationCourse;
+﻿using HRMS_Application.Interfaces.Notifications;
+using HRMS_Application.Interfaces.UserManagement.CertificationCourse;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.CertificationCourse;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement.CertificationCourse;
@@ -23,12 +25,14 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
         private readonly ICertificationCourseRepository _repo;
         private readonly IAuditRepository _audit;
         private readonly CurrentUserAccessor _user;
+        private readonly INotificationService _notificationService;
 
-        public CertificationCourseService(ICertificationCourseRepository repository, IAuditRepository audit, CurrentUserAccessor user)
+        public CertificationCourseService(ICertificationCourseRepository repository, IAuditRepository audit, CurrentUserAccessor currentUserAccessor, INotificationService notificationService)
         {
             _repo = repository;
             _audit = audit;
-            _user = user;
+            _user = currentUserAccessor;
+            _notificationService = notificationService;
         }
 
         public async Task AddCertificationCourse(CertificationCourseDto dto, int userId, CancellationToken cancellationToken = default)
@@ -117,7 +121,7 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
 
             course.ReasonId = auditId;
 
-            await _repo.AddCertificationCourse(course, userId, cancellationToken);
+            await _repo.AddCertificationCourse(course, userId, cancellationToken);            
         }
 
         public async Task UpdateCertificationCourse(CertificationCourseDto dto, int userId, CancellationToken cancellationToken = default)
@@ -217,7 +221,7 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
             var auditlog = await _audit.AddAsync(TableConstants.CertificationCourse, course.CourseId.ToString(), oldValue, newValue, dto.ReasonToEdit ?? "Certification Course Updated", userId);
             course.ReasonId = auditlog;
 
-            await _repo.UpdateCertificationCourse(course, userId, cancellationToken);
+            await _repo.UpdateCertificationCourse(course, userId, cancellationToken);            
         }
     
         public async Task DeleteCertificationCourse(int courseId, int userId, string reasonText, CancellationToken cancellationToken = default)
