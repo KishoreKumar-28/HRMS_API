@@ -31,7 +31,7 @@ namespace HRMS_Infrastructure.Repository.MRF
       int pageNo,
       int pageSize,
       int loggedInUserId,
-      string? searchText, // <-- new
+      string? searchText, 
       CancellationToken ct)
         {
             var query = _context.Mrfmasters
