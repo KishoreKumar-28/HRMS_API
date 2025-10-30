@@ -183,5 +183,11 @@ namespace HRMS_Infrastructure.Repository.Masters
                     ct);
         }
 
+        public async Task<bool> IsEmployeePrefixInUseAsync(string prefix, CancellationToken ct = default)
+        {
+            
+            return await _context.EmployeePrefixMasters.AnyAsync(a => a.Prefix == prefix && a.Sequence>0, ct);
+        }
+
     }
 }

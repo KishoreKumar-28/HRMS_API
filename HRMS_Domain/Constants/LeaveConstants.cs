@@ -67,5 +67,10 @@
         /// Represents the leave type code for compensatory off (Comp Off) leave.
         /// </summary>
         public const string LeaveTypeCodeCompOff = "COMP";
+
+        /// <summary>
+        /// Represents the leave type code for loss of pay (LOP) leave.
+        /// </summary>
+        public const string LeaveTypeCodeLossOfPay = "LOP";
     }
 }

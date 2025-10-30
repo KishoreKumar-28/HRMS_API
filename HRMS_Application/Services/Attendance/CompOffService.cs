@@ -9,6 +9,7 @@ using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Attendance;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using static iTextSharp.text.pdf.events.IndexEvents;
 
@@ -132,6 +133,11 @@ namespace HRMS_Application.Services.Attendance
                     compOff.CompOffId.ToString(),
                     ct);
                     AppLogger.Info($"Notification sent to user {compOff.UserId} for approved comp off {compOff.CompOffId}");
+                }
+                else
+                {
+                    AppLogger.Error($"[CompOff] Compensatory off leave policy is not configured for this employee {compOff.UserId}");
+                    throw new ArgumentException("No Compensatory off policy is configured for this employee.");
                 }
             }
             else

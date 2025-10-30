@@ -94,9 +94,7 @@ namespace HRMS_Application.Services.UserManagement
 
         public async Task<bool> CreateLanguageDataAsync(LanguageDatumInDto dto, int loggedInUserId, CancellationToken ct = default)
         {
-     //       var effectiveUserId = dto.UserId > 0
-     //? dto.UserId
-     //: loggedInUserId;
+    
             if (dto == null) throw new ArgumentNullException(nameof(dto));
 
             AppLogger.Info($"[Service] Creating language data for UserId={dto.UserId} by UserId={loggedInUserId}");
@@ -107,7 +105,7 @@ namespace HRMS_Application.Services.UserManagement
             }
 
             var pendingStatus = await _statusRepository.GetStatusByAction("Pending", ct);
-            dto.StatusId = pendingStatus?.StatusId ?? throw new Exception("Pending status not found in the system.");
+            int statusId = pendingStatus?.StatusId ?? throw new Exception("Pending status not found in the system.");
             var entity = new LanguageDatum
             {
                 UserId = dto.UserId,
@@ -118,7 +116,7 @@ namespace HRMS_Application.Services.UserManagement
                 IsActive = true,
                 CreatedBy = loggedInUserId,
                 CreatedAt = DateTime.UtcNow,
-                StatusId = dto.StatusId
+                StatusId = statusId
             };
 
             await _languageDataRepo.SaveAsync(entity, ct);
@@ -185,14 +183,15 @@ namespace HRMS_Application.Services.UserManagement
             // var oldSnapshot = JsonSerializer.Serialize(entity);
             var oldSnapshot = JsonSerializer.Serialize(ToAuditObject(entity));
             var pendingStatus = await _statusRepository.GetStatusByAction("Pending", ct);
-            dto.StatusId = pendingStatus?.StatusId ?? throw new Exception("Pending status not found in the system.");
+            int statusId = pendingStatus?.StatusId ?? throw new Exception("Pending status not found in the system.");
             entity.LanguageId = dto.LanguageId;
             entity.Read = dto.Read;
             entity.Write = dto.Write;
             entity.Speak = dto.Speak;
-            entity.StatusId = dto.StatusId;
+            entity.StatusId = statusId;
             entity.EditedBy = loggedInUserId;
             entity.EditedAt = DateTime.UtcNow;
+            entity.IsActive = true;
 
             await _languageDataRepo.UpdateAsync(entity, ct);
 

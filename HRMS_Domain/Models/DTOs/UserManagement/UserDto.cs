@@ -364,9 +364,6 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public string? ValidMonth { get; set; }
 
         public string? ValidYear { get; set; }
-
-        public int? CreatedBy { get; set; }
-       public int? EditedBy { get; set; }
   
        public string? ReasonToEdit { get; set; }
 
@@ -518,15 +515,15 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public DateTime? IssuedOn { get; set; }
 
-        public bool? IsActive { get; set; }
+        //public bool? IsActive { get; set; }
 
         public DateTime? ValidityExpired { get; set; }
 
         public bool? Ecnrstatus { get; set; }
 
-        public int? CreatedBy { get; set; }
+        //public int? CreatedBy { get; set; }
 
-        public int? EditedBy { get; set; }
+        //public int? EditedBy { get; set; }
 
         public string ReasonToEdit { get; set; } = string.Empty;
     }
@@ -574,11 +571,6 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public bool? Speak { get; set; }
 
-        public int? CreatedBy { get; set; }
-
-        public int? EditedBy { get; set; }
-        public int StatusId { get; set; }
-        public bool? IsActive { get; set; }
         public string ReasonToEdit { get; set; } = string.Empty;
 
     }

@@ -104,9 +104,9 @@ namespace HRMS_UnitTests.API.Attendance
                 EffectiveFrom = DateOnly.FromDateTime(DateTime.Today)
             };
 
-//            var created = await _policyService.CreateAsync(createDto, userId, companyId, branchId, default);
-//            created.Should().NotBeNull();
-//            await LogResult("CREATE", true, created);
+            var created = await _policyService.CreateAsync(createDto, userId, companyId, branchId, default);
+            created.Should().NotBeNull();
+            await LogResult("CREATE", true, created);
 
             using (var verifyCtx = CreateNewContext())
             {
