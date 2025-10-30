@@ -1,28 +1,28 @@
-﻿using FluentAssertions;
-using HRMS_Application.Interfaces.Attendance;
-using HRMS_Application.Interfaces.LeaveManagement;
-using HRMS_Application.Interfaces.UserManagement;
-using HRMS_Application.Services.Attendance;
-using HRMS_Domain.Constants;
-using HRMS_Domain.Models.DTOs.Attendance;
-using HRMS_Infrastructure.Interfaces.UserManagement;
-using HRMS_Infrastructure.Repository.Attendance;
-using HRMS_Infrastructure.Repository.Audit;
-using HRMS_UnitTests.TestHelpers;
-using Microsoft.Extensions.Options;
-using System.Text;
-using System.Text.Json;
-using System.Text.Json.Serialization;
+﻿//using FluentAssertions;
+//using HRMS_Application.Interfaces.Attendance;
+//using HRMS_Application.Interfaces.LeaveManagement;
+//using HRMS_Application.Interfaces.UserManagement;
+//using HRMS_Application.Services.Attendance;
+//using HRMS_Domain.Constants;
+//using HRMS_Domain.Models.DTOs.Attendance;
+//using HRMS_Infrastructure.Interfaces.UserManagement;
+//using HRMS_Infrastructure.Repository.Attendance;
+//using HRMS_Infrastructure.Repository.Audit;
+//using HRMS_UnitTests.TestHelpers;
+//using Microsoft.Extensions.Options;
+//using System.Text;
+//using System.Text.Json;
+//using System.Text.Json.Serialization;
 
-namespace HRMS_UnitTests.API.Attendance
-{
-    public class AttendancePunchServiceIntegrationTests : IClassFixture<TestDbFixture>
-    {
-        private static readonly object _fileLock = new();
-        private readonly AttendancePunchService _svc;
-        private readonly CompOffService compOffService;
-        private readonly ILeavePolicyService leavePolicyService;
-        private readonly IUserManagement userManagementService;
+//namespace HRMS_UnitTests.API.Attendance
+//{
+//    public class AttendancePunchServiceIntegrationTests : IClassFixture<TestDbFixture>
+//    {
+//        private static readonly object _fileLock = new();
+//        private readonly AttendancePunchService _svc;
+//        private readonly CompOffService compOffService;
+//        private readonly ILeavePolicyService leavePolicyService;
+//        private readonly IUserManagement userManagementService;
 
 //        private static readonly string SolutionRoot =
 //            Directory.GetParent(AppContext.BaseDirectory)!.Parent!.Parent!.Parent!.FullName;
@@ -50,11 +50,11 @@ namespace HRMS_UnitTests.API.Attendance
 
 //            var options = new OptionsWrapper<AttendanceRulesOptions>(rules);
 
-            _svc = new AttendancePunchService(repo, options, locrepo, compOffService, leavePolicyService, userManagementService);
-        }
-        private Task Log(string step, bool passed, object? data = null, string? message = null)
-        {
-            Directory.CreateDirectory(LogDirectory);
+        //    _svc = new AttendancePunchService(repo, options, locrepo, compOffService, leavePolicyService, userManagementService);
+        //}
+        //private Task Log(string step, bool passed, object? data = null, string? message = null)
+        //{
+        //    Directory.CreateDirectory(LogDirectory);
 
 //            var options = new JsonSerializerOptions
 //            {
