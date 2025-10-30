@@ -78,11 +78,11 @@ namespace HRMS_API.Controllers.Masters
             else
             {
                 
-                if (companyId.HasValue)
-                {
-                    AppLogger.Warn($"Non-SuperAdmin user tried to fetch roles with companyId: {companyId}");
-                    return Forbid("You are not allowed to specify companyId.");
-                }
+                //if (companyId.HasValue)
+                //{
+                //    AppLogger.Warn($"Non-SuperAdmin user tried to fetch roles with companyId: {companyId}");
+                //    return Forbid("You are not allowed to specify companyId.");
+                //}
 
                
                 var companyIdClaim = User.FindFirst("companyid")?.Value;
@@ -711,11 +711,11 @@ namespace HRMS_API.Controllers.Masters
             else
             {
                 
-                if (companyId.HasValue && companyId.Value != Guid.Empty)
-                {
-                    AppLogger.Warn($"Non-SuperAdmin user tried to fetch departments with companyId: {companyId}");
-                    return Forbid("You are not allowed to specify companyId.");
-                }
+                //if (companyId.HasValue && companyId.Value != Guid.Empty)
+                //{
+                //    AppLogger.Warn($"Non-SuperAdmin user tried to fetch departments with companyId: {companyId}");
+                //    return Forbid("You are not allowed to specify companyId.");
+                //}
 
                 var companyIdClaim = User.FindFirst("companyid")?.Value;
                 if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out resolvedCompanyId))
@@ -1003,11 +1003,11 @@ namespace HRMS_API.Controllers.Masters
             else
             {
                 // Non-SuperAdmin users cannot specify companyId
-                if (companyId.HasValue && companyId.Value != Guid.Empty)
-                {
-                    AppLogger.Warn($"Non-SuperAdmin user tried to fetch designations with companyId: {companyId}");
-                    return Forbid("You are not allowed to specify companyId.");
-                }
+                //if (companyId.HasValue && companyId.Value != Guid.Empty)
+                //{
+                //    AppLogger.Warn($"Non-SuperAdmin user tried to fetch designations with companyId: {companyId}");
+                //    return Forbid("You are not allowed to specify companyId.");
+                //}
 
                 // Use companyId from token
                 var companyIdClaim = User.FindFirst("companyid")?.Value;
@@ -1361,12 +1361,12 @@ namespace HRMS_API.Controllers.Masters
             }
             else
             {
-                // Non-SuperAdmin users cannot specify companyId
-                if (companyId.HasValue && companyId.Value != Guid.Empty)
-                {
-                    AppLogger.Warn($"Non-SuperAdmin user tried to fetch teams with companyId: {companyId}");
-                    return Forbid("You are not allowed to specify companyId.");
-                }
+                //// Non-SuperAdmin users cannot specify companyId
+                //if (companyId.HasValue && companyId.Value != Guid.Empty)
+                //{
+                //    AppLogger.Warn($"Non-SuperAdmin user tried to fetch teams with companyId: {companyId}");
+                //    return Forbid("You are not allowed to specify companyId.");
+                //}
 
                 // Take companyId from token
                 var companyIdClaim = User.FindFirst("companyid")?.Value;
@@ -1607,11 +1607,11 @@ namespace HRMS_API.Controllers.Masters
             else
             {
                 // Non-SuperAdmin cannot pass companyId
-                if (companyId.HasValue && companyId != Guid.Empty)
-                {
-                    AppLogger.Warn($"Non-SuperAdmin user tried to pass companyId in query: {companyId}");
-                    return Forbid("You are not allowed to specify companyId.");
-                }
+                //if (companyId.HasValue && companyId != Guid.Empty)
+                //{
+                //    AppLogger.Warn($"Non-SuperAdmin user tried to pass companyId in query: {companyId}");
+                //    return Forbid("You are not allowed to specify companyId.");
+                //}
 
                 // Take companyId from token/user context
                 resolvedCompanyId = _user.CompanyId();
@@ -2072,11 +2072,19 @@ namespace HRMS_API.Controllers.Masters
         public async Task<ActionResult<IEnumerable<MenuTransactionResponseDto>>> GetMenuTransactions(
      [FromQuery] long? id,
      [FromQuery] short? roleId,
-     [FromQuery] Guid? companyId,
      CancellationToken ct)
         {
-            // Take companyId from token if not provided
-            if (!companyId.HasValue || companyId == Guid.Empty)
+            // Try all possible claim names for role
+            var roleClaim = User.FindFirst("rolename")?.Value
+                            ?? User.FindFirst(ClaimTypes.Role)?.Value
+                            ?? User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
+
+            bool isSuperAdmin = string.Equals(roleClaim, "Super Admin", StringComparison.OrdinalIgnoreCase);
+
+            Guid? companyId = null;
+
+            // For non–Super Admin users, get companyId from token
+            if (!isSuperAdmin)
             {
                 var companyIdClaim = User.FindFirst("companyid")?.Value;
                 if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out var tokenCompanyId))
@@ -2087,12 +2095,14 @@ namespace HRMS_API.Controllers.Masters
                 companyId = tokenCompanyId;
             }
 
-            AppLogger.Info($"Fetching MenuTransactions. Id={id}, RoleId={roleId}, CompanyId={companyId}");
-            var menuTransactions = await _masterService.GetMenuTransactionsAsync(id, roleId, companyId, ct);
+            AppLogger.Info($"Fetching MenuTransactions. Id={id}, RoleId={roleId}, Role={roleClaim}, CompanyId={companyId}");
 
-            AppLogger.Info($"Fetched {menuTransactions.Count()} menu transactions for CompanyId={companyId}");
+            var menuTransactions = await _masterService.GetMenuTransactionsAsync(id, roleId, roleClaim, companyId, ct);
+
+            AppLogger.Info($"Fetched {menuTransactions.Count()} menu transactions for Role={roleClaim}");
             return Ok(menuTransactions);
         }
+
 
         /// <summary>
         /// Add a new menu transaction

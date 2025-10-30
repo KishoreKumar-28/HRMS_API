@@ -219,6 +219,10 @@ public partial class User
 
     public virtual User? EditedByNavigation { get; set; }
 
+    public virtual ICollection<EmailConfiguration> EmailConfigurationCreatedByNavigations { get; set; } = new List<EmailConfiguration>();
+
+    public virtual ICollection<EmailConfiguration> EmailConfigurationEditedByNavigations { get; set; } = new List<EmailConfiguration>();
+
     public virtual EmployeeType? EmpType { get; set; }
 
     public virtual ICollection<EmployeeAchievement> EmployeeAchievementCreatedByNavigations { get; set; } = new List<EmployeeAchievement>();
@@ -405,6 +409,10 @@ public partial class User
 
     public virtual ICollection<MrfstatusHistory> MrfstatusHistoryEditedByNavigations { get; set; } = new List<MrfstatusHistory>();
 
+    public virtual ICollection<NotificationConfiguration> NotificationConfigurationCreatedByNavigations { get; set; } = new List<NotificationConfiguration>();
+
+    public virtual ICollection<NotificationConfiguration> NotificationConfigurationEditedByNavigations { get; set; } = new List<NotificationConfiguration>();
+
     public virtual ICollection<PassportDatum> PassportDatumCreatedByNavigations { get; set; } = new List<PassportDatum>();
 
     public virtual ICollection<PassportDatum> PassportDatumEditedByNavigations { get; set; } = new List<PassportDatum>();
@@ -504,6 +512,12 @@ public partial class User
     public virtual ICollection<ShiftAllowance> ShiftAllowanceReportingHeadApprovedByNavigations { get; set; } = new List<ShiftAllowance>();
 
     public virtual ICollection<ShiftAllowance> ShiftAllowanceUsers { get; set; } = new List<ShiftAllowance>();
+
+    public virtual ICollection<ShiftChangeRequest> ShiftChangeRequestCreatedByNavigations { get; set; } = new List<ShiftChangeRequest>();
+
+    public virtual ICollection<ShiftChangeRequest> ShiftChangeRequestUpdatedByNavigations { get; set; } = new List<ShiftChangeRequest>();
+
+    public virtual ICollection<ShiftChangeRequest> ShiftChangeRequestUsers { get; set; } = new List<ShiftChangeRequest>();
 
     public virtual ICollection<Shift> ShiftCreatedByNavigations { get; set; } = new List<Shift>();
 

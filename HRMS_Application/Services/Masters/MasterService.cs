@@ -2992,25 +2992,31 @@ namespace HRMS_Application.Services.Masters
         }
 
         public async Task<IEnumerable<MenuTransactionResponseDto>> GetMenuTransactionsAsync(
-     long? id = null,
-     short? roleId = null,
-     Guid? companyId = null,
-     CancellationToken ct = default)
+         long? id = null,
+         short? roleId = null,
+         string? userRole = null,
+         Guid? companyId = null,
+         CancellationToken ct = default)
         {
-            // Validate companyId
-            if (!companyId.HasValue || companyId == Guid.Empty)
-                throw new ArgumentNullException(nameof(companyId), "CompanyId is required.");
+            bool isSuperAdmin = string.Equals(userRole, "Super Admin", StringComparison.OrdinalIgnoreCase);
 
-            // Fetch menu transactions filtered by roleId and companyId
-            var transactions = await _masterRepository.GetMenuTransactionsAsync(id, roleId, companyId.Value, ct);
+            // For non–Super Admin users, companyId must be present
+            if (!isSuperAdmin && (!companyId.HasValue || companyId == Guid.Empty))
+                throw new UnauthorizedAccessException("CompanyId is required for non–Super Admin users.");
+
+            // Repository handles filtering logic
+            var transactions = await _masterRepository.GetMenuTransactionsAsync(
+                id,
+                roleId,
+                companyId,
+                isSuperAdmin,
+                ct);
 
             if (!transactions.Any())
                 return Enumerable.Empty<MenuTransactionResponseDto>();
 
-            // Get unique RoleIds
             var roleIds = transactions.Select(t => t.RoleId).Distinct().ToList();
 
-            // Fetch menuIds for these transactions
             var allMenuIds = transactions
                 .Where(t => t.MenuId.HasValue)
                 .Select(t => t.MenuId!.Value)
@@ -3019,28 +3025,27 @@ namespace HRMS_Application.Services.Masters
 
             var menus = await _masterRepository.GetMenusByIdsAsync(allMenuIds, ct);
 
-            // Group transactions by RoleId
             var result = roleIds.Select(rid => new MenuTransactionResponseDto
             {
                 RoleId = rid,
                 Menus = transactions
-        .Where(t => t.RoleId == rid && t.IsActive)
-        .Select(t =>
-        {
-            var menu = menus.FirstOrDefault(m => m.MenuId == t.MenuId);
-            return menu != null
-                ? new GetMenusDto
-                {
-                    MenuTransactionId = t.MenuTransactionId,
-                    MenuId = menu.MenuId,
-                    MenuName = menu.MenuName,
-                    Path = menu.Path
-                }
-                : null;
-        })
-        .Where(x => x != null)
-        .Cast<GetMenusDto>() // Ensure non-nullable type
-        .ToList()
+                    .Where(t => t.RoleId == rid && t.IsActive)
+                    .Select(t =>
+                    {
+                        var menu = menus.FirstOrDefault(m => m.MenuId == t.MenuId);
+                        return menu != null
+                            ? new GetMenusDto
+                            {
+                                MenuTransactionId = t.MenuTransactionId,
+                                MenuId = menu.MenuId,
+                                MenuName = menu.MenuName,
+                                Path = menu.Path
+                            }
+                            : null;
+                    })
+                    .Where(x => x != null)
+                    .Cast<GetMenusDto>()
+                    .ToList()
             }).ToList();
 
             return result;
@@ -3048,64 +3053,87 @@ namespace HRMS_Application.Services.Masters
 
 
 
+
         public async Task AddMenuTransactionAsync(MenuTransactionInDto dto, int userId, CancellationToken ct = default)
         {
-            AppLogger.Debug($"Adding MenuTransaction: {JsonSerializer.Serialize(dto)}");
+            Console.WriteLine($"[Service] Starting AddMenuTransactionAsync with RoleId={dto.RoleId}, MenuIds={string.Join(",", dto.MenuIds)}");
 
             if (dto == null)
                 throw new ArgumentException("MenuTransaction data cannot be null", nameof(dto));
-
             if (dto.RoleId <= 0)
                 throw new ArgumentException("RoleId must be provided.", nameof(dto.RoleId));
-
             if (dto.MenuIds == null || !dto.MenuIds.Any())
                 throw new ArgumentException("At least one menu entry must be provided.", nameof(dto.MenuIds));
 
-            foreach (var menuId in dto.MenuIds)
-            {
-                if (menuId <= 0)
-                    throw new ArgumentException("Each MenuId must be greater than zero.", nameof(dto.MenuIds));
+            await using var transaction = await _masterRepository.BeginTransactionAsync(ct);
 
-                // Check if transaction already exists
-                var existing = await _masterRepository.GetMenuTransactionsAsync(
-      id: menuId,
-      roleId: dto.RoleId,
-      companyId: Guid.Empty, // pass default since add does not need company filter
-      ct: ct
-  );
-                if (existing.Any(mt => mt.IsActive))
+            try
+            {
+                foreach (var menuId in dto.MenuIds)
                 {
-                    AppLogger.Warn($"Duplicate MenuTransaction detected for RoleId {dto.RoleId}, MenuId {menuId}");
-                    continue; // skip duplicates instead of throwing
+                    Console.WriteLine($"[Service] Processing MenuId={menuId}");
+
+                    if (menuId <= 0)
+                        throw new ArgumentException("Each MenuId must be greater than zero.", nameof(dto.MenuIds));
+
+                    var existing = await _masterRepository.GetMenuTransactionsAsync(
+                        id: menuId,
+                        roleId: dto.RoleId,
+                        companyId: Guid.Empty,
+                        ct: ct
+                    );
+
+                    Console.WriteLine($"[Service] Found {existing.Count()} existing records for RoleId={dto.RoleId}, MenuId={menuId}");
+
+                    if (existing.Any(mt => mt.IsActive))
+                    {
+                        Console.WriteLine($"[Service] Skipping duplicate RoleId={dto.RoleId}, MenuId={menuId}");
+                        continue;
+                    }
+
+                    var entity = new MenuTransaction
+                    {
+                        RoleId = dto.RoleId,
+                        MenuId = menuId,
+                        IsActive = true,
+                        CreatedBy = userId,
+                        CreatedAt = DateTime.UtcNow
+                    };
+
+                    entity = await _masterRepository.AddAsync(entity, ct);
+
+                    Console.WriteLine($"[Service] Added MenuTransaction => ID={entity.MenuTransactionId}");
+
+                    var auditId = await _auditRepository.AddAsync(
+                        nameof(MenuTransaction),
+                        entity.MenuTransactionId.ToString(),
+                        oldValue: null,
+                        newValue: JsonSerializer.Serialize(entity),
+                        reasonText: $"Menu Transaction Created for RoleId {dto.RoleId}, MenuId {menuId}",
+                        userId,
+                        ct
+                    );
+
+                    Console.WriteLine($"[Service] Audit record created => ID={auditId}");
+
+                    entity.ReasonId = auditId;
+                    await _masterRepository.UpdateAsync(entity, ct);
+
+                    Console.WriteLine($"[Service] Updated MenuTransaction with ReasonId={auditId}");
                 }
 
-                var entity = new MenuTransaction
-                {
-                    RoleId = dto.RoleId,
-                    MenuId = menuId, // store as int
-                    IsActive = true,
-                    CreatedBy = userId,
-                    CreatedAt = DateTime.UtcNow
-                };
-
-                await _masterRepository.AddAsync(entity, ct);
-
-                var auditId = await _auditRepository.AddAsync(
-                    nameof(MenuTransaction),
-                    entity.MenuTransactionId.ToString(),
-                    oldValue: null,
-                    newValue: JsonSerializer.Serialize(entity),
-                    reasonText: $"Menu Transaction Created for RoleId {dto.RoleId}, MenuId {menuId}",
-                    userId,
-                    ct
-                );
-
-                entity.ReasonId = auditId;
-                await _masterRepository.UpdateAsync(entity, ct);
-
-                AppLogger.Info($"MenuTransaction created successfully for RoleId {dto.RoleId}, MenuId {menuId}");
+                await transaction.CommitAsync(ct);
+                Console.WriteLine("[Service] ✅ Transaction committed successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Service] ❌ Exception occurred: {ex.Message}");
+                await transaction.RollbackAsync(ct);
+                Console.WriteLine("[Service] Transaction rolled back.");
+                throw;
             }
         }
+
 
 
         public async Task<bool> UpdateMenuTransactionAsync(short roleId, MenuTransactionInDto dto, int userId, CancellationToken ct = default)

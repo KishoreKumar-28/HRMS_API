@@ -43,6 +43,8 @@ public partial class Branch
 
     public virtual User? EditedByNavigation { get; set; }
 
+    public virtual ICollection<EmailConfiguration> EmailConfigurations { get; set; } = new List<EmailConfiguration>();
+
     public virtual ICollection<EventFeedback> EventFeedbacks { get; set; } = new List<EventFeedback>();
 
     public virtual ICollection<Holiday> Holidays { get; set; } = new List<Holiday>();
@@ -57,11 +59,15 @@ public partial class Branch
 
     public virtual ICollection<Mrfmaster> Mrfmasters { get; set; } = new List<Mrfmaster>();
 
+    public virtual ICollection<PanelMember> PanelMembers { get; set; } = new List<PanelMember>();
+
     public virtual ICollection<PasswordResetToken> PasswordResetTokens { get; set; } = new List<PasswordResetToken>();
 
     public virtual ICollection<RelocationAllowance> RelocationAllowances { get; set; } = new List<RelocationAllowance>();
 
     public virtual ICollection<ShiftAllowance> ShiftAllowances { get; set; } = new List<ShiftAllowance>();
+
+    public virtual ICollection<ShiftChangeRequest> ShiftChangeRequests { get; set; } = new List<ShiftChangeRequest>();
 
     public virtual ICollection<User> Users { get; set; } = new List<User>();
 }

@@ -9,7 +9,7 @@ public partial class Company
 
     public string Name { get; set; } = null!;
 
-    public bool? IsActive { get; set; }
+    public bool IsActive { get; set; }
 
     public int? CreatedBy { get; set; }
 
@@ -47,6 +47,8 @@ public partial class Company
 
     public virtual User? EditedByNavigation { get; set; }
 
+    public virtual ICollection<EmailConfiguration> EmailConfigurations { get; set; } = new List<EmailConfiguration>();
+
     public virtual ICollection<EmployeePrefixMaster> EmployeePrefixMasters { get; set; } = new List<EmployeePrefixMaster>();
 
     public virtual ICollection<EventFeedback> EventFeedbacks { get; set; } = new List<EventFeedback>();
@@ -67,6 +69,10 @@ public partial class Company
 
     public virtual ICollection<Mrfmaster> Mrfmasters { get; set; } = new List<Mrfmaster>();
 
+    public virtual ICollection<NotificationConfiguration> NotificationConfigurations { get; set; } = new List<NotificationConfiguration>();
+
+    public virtual ICollection<PanelMember> PanelMembers { get; set; } = new List<PanelMember>();
+
     public virtual ICollection<PasswordResetToken> PasswordResetTokens { get; set; } = new List<PasswordResetToken>();
 
     public virtual ICollection<PreofferCompanyDocument> PreofferCompanyDocuments { get; set; } = new List<PreofferCompanyDocument>();
@@ -78,6 +84,8 @@ public partial class Company
     public virtual ICollection<Role> Roles { get; set; } = new List<Role>();
 
     public virtual ICollection<ShiftAllowance> ShiftAllowances { get; set; } = new List<ShiftAllowance>();
+
+    public virtual ICollection<ShiftChangeRequest> ShiftChangeRequests { get; set; } = new List<ShiftChangeRequest>();
 
     public virtual ICollection<Shift> Shifts { get; set; } = new List<Shift>();
 

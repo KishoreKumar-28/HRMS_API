@@ -79,6 +79,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<DrivingDatum> DrivingData { get; set; }
 
+    public virtual DbSet<EmailConfiguration> EmailConfigurations { get; set; }
+
     public virtual DbSet<EmployeeAchievement> EmployeeAchievements { get; set; }
 
     public virtual DbSet<EmployeeAttendancePolicy> EmployeeAttendancePolicies { get; set; }
@@ -171,6 +173,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<Notification> Notifications { get; set; }
 
+    public virtual DbSet<NotificationConfiguration> NotificationConfigurations { get; set; }
+
     public virtual DbSet<OffboardApproval> OffboardApprovals { get; set; }
 
     public virtual DbSet<OffboardTask> OffboardTasks { get; set; }
@@ -217,6 +221,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<ShiftAllowance> ShiftAllowances { get; set; }
 
+    public virtual DbSet<ShiftChangeRequest> ShiftChangeRequests { get; set; }
+
     public virtual DbSet<ShiftType> ShiftTypes { get; set; }
 
     public virtual DbSet<State> States { get; set; }
@@ -237,11 +243,10 @@ public partial class HRMSDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
-
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder.Entity<AchievementType>(entity =>
         {
             entity.HasKey(e => e.AchievementTypeId).HasName("AchievementTypes_pkey");
@@ -261,8 +266,6 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_role_editedby");
         });
-
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         modelBuilder.Entity<ApproveCheckList>(entity =>
         {
@@ -1351,6 +1354,43 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_driving_user");
         });
 
+        modelBuilder.Entity<EmailConfiguration>(entity =>
+        {
+            entity.HasKey(e => e.EmailConfigId).HasName("EmailConfiguration_pkey");
+
+            entity.ToTable("EmailConfiguration");
+
+            entity.HasIndex(e => new { e.CompanyId, e.BranchId }, "idx_emailconfig_company_branch");
+
+            entity.HasIndex(e => new { e.ModuleName, e.SubModuleName }, "idx_emailconfig_modulename");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.FromAddress).HasMaxLength(255);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.ModuleName).HasMaxLength(150);
+            entity.Property(e => e.SubModuleName).HasMaxLength(150);
+            entity.Property(e => e.Subject).HasMaxLength(255);
+
+            entity.HasOne(d => d.Branch).WithMany(p => p.EmailConfigurations)
+                .HasForeignKey(d => d.BranchId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_emailconfig_branch");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.EmailConfigurations)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("fk_emailconfig_company");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.EmailConfigurationCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_emailconfig_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.EmailConfigurationEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_emailconfig_editedby");
+        });
+
         modelBuilder.Entity<EmployeeAchievement>(entity =>
         {
             entity.HasKey(e => e.AchievementId).HasName("EmployeeAchievements_pkey");
@@ -1546,8 +1586,6 @@ public partial class HRMSDbContext : DbContext
             entity.ToTable("EmployeePrefixMaster");
 
             entity.HasIndex(e => e.Prefix, "EmployeePrefixMaster_Prefix_key").IsUnique();
-
-            entity.HasIndex(e => new { e.CompanyId, e.EmpTypeId }, "uq_employee_company_type").IsUnique();
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
@@ -2740,6 +2778,40 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("Notifications_DeviceTypeId_fkey");
         });
 
+        modelBuilder.Entity<NotificationConfiguration>(entity =>
+        {
+            entity.HasKey(e => e.NotificationConfigId).HasName("NotificationConfiguration_pkey");
+
+            entity.ToTable("NotificationConfiguration");
+
+            entity.HasIndex(e => e.CompanyId, "IX_NotificationConfiguration_Company");
+
+            entity.HasIndex(e => new { e.ModuleName, e.SubModuleName }, "IX_NotificationConfiguration_Module");
+
+            entity.Property(e => e.NotificationConfigId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.Action).HasMaxLength(100);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.CreatedBy).HasDefaultValue(0);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.ModuleName).HasMaxLength(150);
+            entity.Property(e => e.SubModuleName).HasMaxLength(150);
+            entity.Property(e => e.Title).HasMaxLength(255);
+
+            entity.HasOne(d => d.Company).WithMany(p => p.NotificationConfigurations)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("FK_NotificationConfiguration_Company");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.NotificationConfigurationCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_NotificationConfiguration_CreatedBy");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.NotificationConfigurationEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("FK_NotificationConfiguration_EditedBy");
+        });
+
         modelBuilder.Entity<OffboardApproval>(entity =>
         {
             entity.HasKey(e => e.ApprovalId).HasName("OffboardApprovals_pkey");
@@ -2767,6 +2839,16 @@ public partial class HRMSDbContext : DbContext
         modelBuilder.Entity<PanelMember>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("PanelMembers_pkey");
+
+            entity.HasOne(d => d.Branch).WithMany(p => p.PanelMembers)
+                .HasForeignKey(d => d.BranchId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_panelmembers_branch");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.PanelMembers)
+                .HasForeignKey(d => d.CompanyId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_panelmembers_company");
         });
 
         modelBuilder.Entity<PassportDatum>(entity =>
@@ -3452,6 +3534,60 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.UserId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_reimbursement_user");
+        });
+
+        modelBuilder.Entity<ShiftChangeRequest>(entity =>
+        {
+            entity.HasKey(e => e.RequestId).HasName("ShiftChangeRequest_pkey");
+
+            entity.ToTable("ShiftChangeRequest");
+
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("now()")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.Status)
+                .HasMaxLength(20)
+                .HasDefaultValueSql("'Pending'::character varying");
+            entity.Property(e => e.UpdatedAt).HasColumnType("timestamp without time zone");
+
+            entity.HasOne(d => d.AssignShift).WithMany(p => p.ShiftChangeRequests)
+                .HasForeignKey(d => d.AssignShiftId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("ShiftChangeRequest_AssignShiftId_fkey");
+
+            entity.HasOne(d => d.Branch).WithMany(p => p.ShiftChangeRequests)
+                .HasForeignKey(d => d.BranchId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("ShiftChangeRequest_BranchId_fkey");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.ShiftChangeRequests)
+                .HasForeignKey(d => d.CompanyId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("ShiftChangeRequest_CompanyId_fkey");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.ShiftChangeRequestCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("ShiftChangeRequest_CreatedBy_fkey");
+
+            entity.HasOne(d => d.CurrentShift).WithMany(p => p.ShiftChangeRequestCurrentShifts)
+                .HasForeignKey(d => d.CurrentShiftId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("ShiftChangeRequest_CurrentShiftId_fkey");
+
+            entity.HasOne(d => d.RequestedShift).WithMany(p => p.ShiftChangeRequestRequestedShifts)
+                .HasForeignKey(d => d.RequestedShiftId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("ShiftChangeRequest_RequestedShiftId_fkey");
+
+            entity.HasOne(d => d.UpdatedByNavigation).WithMany(p => p.ShiftChangeRequestUpdatedByNavigations)
+                .HasForeignKey(d => d.UpdatedBy)
+                .HasConstraintName("ShiftChangeRequest_UpdatedBy_fkey");
+
+            entity.HasOne(d => d.User).WithMany(p => p.ShiftChangeRequestUsers)
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("ShiftChangeRequest_UserId_fkey");
         });
 
         modelBuilder.Entity<ShiftType>(entity =>
