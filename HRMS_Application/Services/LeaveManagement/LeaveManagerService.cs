@@ -1358,9 +1358,9 @@ namespace HRMS_Application.Services.LeaveManagement
             // Fetch the full comp off entity
             var compOffEntity = await _compOffRepository.GetByIdWithUserAsync(compOff.CompOffId, ct) ?? throw new InvalidOperationException("Comp-Off record not found.");
 
-            // Validate if comp off is approved
-            var approvedStatusId = await _compOffRepository.GetStatusIdByCodeAsync("Approved", ct);
-            if (compOffEntity.StatusId != approvedStatusId)
+            // Validate if comp off is pending
+            var pendingStatusId = await _compOffRepository.GetStatusIdByCodeAsync(AttendanceConstants.Pending, ct);
+            if (compOffEntity.StatusId != pendingStatusId)
                 return new LeaveEntitlementDto();
 
             // Get current year's entitlement for comp off
