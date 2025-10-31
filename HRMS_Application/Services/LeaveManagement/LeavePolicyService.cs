@@ -4,6 +4,7 @@ using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Utilities.Data;
+using HRMS_Domain.Utilities.JWT;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
 
 namespace HRMS_Application.Services.LeaveManagement
@@ -14,12 +15,14 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly ILeavePolicyRepository _repository;
         private readonly HRMSDbContext _context;
         private readonly IMaritalStatusMasterService _maritalStatusMasterService;
+        private readonly CurrentUserAccessor _user;
 
-        public LeavePolicyService(ILeavePolicyRepository repository, HRMSDbContext context, IMaritalStatusMasterService maritalStatusMasterService)
+        public LeavePolicyService(ILeavePolicyRepository repository, HRMSDbContext context, IMaritalStatusMasterService maritalStatusMasterService, CurrentUserAccessor user)
         {
             _repository = repository;
             _context = context;
             _maritalStatusMasterService = maritalStatusMasterService;
+            _user = user;
         }
 
         /// <inheritdoc />
@@ -30,12 +33,7 @@ namespace HRMS_Application.Services.LeaveManagement
             DataHelper.SanitizeLeavePolicyDto(leavePolicyDto);
 
             // Validation: Validate employee type and leave type exist in the system
-            var empTypeExists = await _context.EmployeeTypes.FindAsync(leavePolicyDto.EmpTypeId);
-            if (empTypeExists == null)
-            {
-                throw new KeyNotFoundException("The specified employee type does not exist.");
-            }
-
+            var empTypeExists = await _context.EmployeeTypes.FindAsync(leavePolicyDto.EmpTypeId) ?? throw new KeyNotFoundException("The specified employee type does not exist.");
             var leaveTypeExists = await _context.LeaveTypes.FindAsync(leavePolicyDto.LeaveTypeId);
             if (leaveTypeExists == null)
             {
@@ -43,20 +41,12 @@ namespace HRMS_Application.Services.LeaveManagement
             }
 
             // Validation: Validate Company exists in the system
-            var companyExists = await _context.Companies.FindAsync(leavePolicyDto.CompanyId);
-            if (companyExists == null)
-            {
-                throw new KeyNotFoundException("The specified company does not exist.");
-            }
+            var companyExists = await _context.Companies.FindAsync(leavePolicyDto.CompanyId) ?? throw new KeyNotFoundException("The specified company does not exist.");
 
             // Validate branch exists (if specified)
             if (leavePolicyDto.BranchId.HasValue)
             {
-                var branchExists = await _context.Branches.FindAsync(leavePolicyDto.BranchId.Value);
-                if (branchExists == null)
-                {
-                    throw new KeyNotFoundException($"The branch with ID {leavePolicyDto.BranchId.Value} does not exist.");
-                }
+                var branchExists = await _context.Branches.FindAsync(leavePolicyDto.BranchId.Value) ?? throw new KeyNotFoundException($"The branch with ID {leavePolicyDto.BranchId.Value} does not exist.");
 
                 // Optional: Validate that branch belongs to the specified company
                 if (branchExists.CompanyId != leavePolicyDto.CompanyId)
@@ -131,7 +121,19 @@ namespace HRMS_Application.Services.LeaveManagement
         /// <inheritdoc />
         public async Task<IEnumerable<LeavePolicyDto>> GetAllLeavePolicyAsync()
         {
+            // Get Current Logged in User ID
+            int loggedInUserId = _user.UserIdInt();
+            bool isSuperAdmin = _user.IsSuperAdmin();
+            Guid loggedInUserCompanyId = _user.CompanyId();
+            int loggedInUserBranchId = _user.BranchId();
+
             var leavePolicies = await _repository.GetAllLeavePolicyAsync();
+
+            // Authorization: Check if the user is not super admin, then restrict companyId and branchId to logged in user's company and branch
+            if (!isSuperAdmin)
+            {
+                leavePolicies = leavePolicies.Where(x => x.CompanyId == loggedInUserCompanyId && (x.BranchId == loggedInUserBranchId || !x.BranchId.HasValue));
+            }
 
             return leavePolicies.OrderByDescending(x => x.CreatedAt);
         }
@@ -139,6 +141,19 @@ namespace HRMS_Application.Services.LeaveManagement
         /// <inheritdoc />
         public async Task<IEnumerable<LeavePolicyDto>> GetLeavePolicyAsync(Guid? companyId = null, int? branchId = null, int? empTypeId = null, int? leaveTypeId = null)
         {
+            // Get Current Logged in User ID
+            int loggedInUserId = _user.UserIdInt();
+            bool isSuperAdmin = _user.IsSuperAdmin();
+            Guid loggedInUserCompanyId = _user.CompanyId();
+            int loggedInUserBranchId = _user.BranchId();
+
+            // Authorization: Check if the user is not super admin, then restrict companyId and branchId to logged in user's company and branch
+            if (!isSuperAdmin)
+            {
+                companyId = loggedInUserCompanyId;
+                branchId = loggedInUserBranchId;
+            }
+
             var leavePolicies = await _repository.GetLeavePolicyAsync(companyId, branchId, empTypeId, leaveTypeId);
 
             return leavePolicies.OrderByDescending(x => x.CreatedAt);
@@ -147,7 +162,24 @@ namespace HRMS_Application.Services.LeaveManagement
         /// <inheritdoc />
         public async Task<LeavePolicyDto> GetLeavePolicyByIdAsync(long leavePolicyId)
         {
-            return await _repository.GetLeavePolicyByIdAsync(leavePolicyId);
+            // Get Current Logged in User ID
+            bool isSuperAdmin = _user.IsSuperAdmin();
+            Guid loggedInUserCompanyId = _user.CompanyId();
+            int loggedInUserBranchId = _user.BranchId();
+
+            var leavePolicy = await _repository.GetLeavePolicyByIdAsync(leavePolicyId);
+
+            // Authorization: Ensure that non-super admin users can only access leave policies belonging to their company and branch
+            if (!isSuperAdmin)
+            {
+                // Tolerate nulls for BranchId or CompanyId
+                if (leavePolicy.CompanyId != loggedInUserCompanyId || (leavePolicy.BranchId.HasValue && leavePolicy.BranchId.Value != loggedInUserBranchId))
+                {
+                    leavePolicy = new LeavePolicyDto();
+                }
+            }
+
+            return leavePolicy;
         }
 
         /// <inheritdoc />
@@ -158,33 +190,16 @@ namespace HRMS_Application.Services.LeaveManagement
             DataHelper.SanitizeLeavePolicyDto(leavePolicyDto);
 
             // Validation: Validate employee type and leave type exist in the system
-            var empTypeExists = await _context.EmployeeTypes.FindAsync(leavePolicyDto.EmpTypeId);
-            if (empTypeExists == null)
-            {
-                throw new KeyNotFoundException("The specified employee type does not exist.");
-            }
-
-            var leaveTypeExists = await _context.LeaveTypes.FindAsync(leavePolicyDto.LeaveTypeId);
-            if (leaveTypeExists == null)
-            {
-                throw new KeyNotFoundException("The specified leave type does not exist.");
-            }
+            var empTypeExists = await _context.EmployeeTypes.FindAsync(leavePolicyDto.EmpTypeId) ?? throw new KeyNotFoundException("The specified employee type does not exist.");
+            var leaveTypeExists = await _context.LeaveTypes.FindAsync(leavePolicyDto.LeaveTypeId) ?? throw new KeyNotFoundException("The specified leave type does not exist.");
 
             // Validation: Validate Company exists in the system
-            var companyExists = await _context.Companies.FindAsync(leavePolicyDto.CompanyId);
-            if (companyExists == null)
-            {
-                throw new KeyNotFoundException("The specified company does not exist.");
-            }
+            var companyExists = await _context.Companies.FindAsync(leavePolicyDto.CompanyId) ?? throw new KeyNotFoundException("The specified company does not exist.");
 
             // Validate branch exists (if specified)
             if (leavePolicyDto.BranchId.HasValue)
             {
-                var branchExists = await _context.Branches.FindAsync(leavePolicyDto.BranchId.Value);
-                if (branchExists == null)
-                {
-                    throw new KeyNotFoundException($"The branch with ID {leavePolicyDto.BranchId.Value} does not exist.");
-                }
+                var branchExists = await _context.Branches.FindAsync(leavePolicyDto.BranchId.Value) ?? throw new KeyNotFoundException($"The branch with ID {leavePolicyDto.BranchId.Value} does not exist.");
 
                 // Optional: Validate that branch belongs to the specified company
                 if (branchExists.CompanyId != leavePolicyDto.CompanyId)
