@@ -1,8 +1,8 @@
-﻿using HRMS_Domain.Models.DTOs.UserManagement;
+﻿using System;
+using System.Collections.Generic;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
 
 namespace HRMS_Domain.Context;
 
@@ -13,7 +13,6 @@ public partial class HRMSDbContext : DbContext
     {
     }
     public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
-
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
@@ -737,11 +736,15 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_mrf");
 
+            entity.HasOne(d => d.OverallStatus).WithMany(p => p.CandidateScreeningOverallStatuses)
+                .HasForeignKey(d => d.OverallStatusId)
+                .HasConstraintName("fk_candidate_overstatus");
+
             entity.HasOne(d => d.ReferralEmployee).WithMany(p => p.CandidateScreeningReferralEmployees)
                 .HasForeignKey(d => d.ReferralEmployeeId)
                 .HasConstraintName("fk_referral");
 
-            entity.HasOne(d => d.Status).WithMany(p => p.CandidateScreenings)
+            entity.HasOne(d => d.Status).WithMany(p => p.CandidateScreeningStatuses)
                 .HasForeignKey(d => d.StatusId)
                 .HasConstraintName("fk_candidate_status");
         });

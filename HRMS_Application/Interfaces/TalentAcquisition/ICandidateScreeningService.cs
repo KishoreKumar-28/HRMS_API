@@ -41,6 +41,7 @@ namespace HRMS_Application.Interfaces.TalentAcquisition
      int loggedInUserId,
      CandidateWholeApprovalRequest request,
      CancellationToken ct = default);
+        Task<bool> UpdateCandidateOverallStatusAsync(int loggedInUserId, UpdateCandidateOverallStatusRequest request, CancellationToken ct = default);
     }
 
 }
