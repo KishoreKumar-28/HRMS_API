@@ -320,6 +320,17 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetLeaveTransactionById(int id)
         {
+            var userId = _user.UserIdInt();
+
+            var canViewSelf = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveViewSelf, new CancellationToken());
+            var canViewTeam = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveViewTeam,  new());
+            var canViewCompany = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveViewCompany, new());
+
+            if (!canViewSelf && !canViewTeam && !canViewCompany)
+            {
+                return Forbid();
+            }
+
             var leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(id);
             if (leaveTransaction == null)
                 return NotFound(new { message = $"Leave transaction with ID {id} not found" });
