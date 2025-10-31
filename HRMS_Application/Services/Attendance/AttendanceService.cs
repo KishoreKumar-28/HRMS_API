@@ -457,14 +457,26 @@ namespace HRMS_Application.Services.Attendance
             var weekStart = today.AddDays(-(int)today.DayOfWeek);
             var weekEnd = weekStart.AddDays(6);
 
-            var shifts = await _repo.GetAssignedShiftsAsync(userId, weekStart, weekEnd, ct);
-            var attendances = await _repo.GetDailyAttendanceAsync(userId, weekStart, weekEnd, ct);
-            var holidays = await _repo.GetHolidaysAsync(userId, weekStart, weekEnd, ct);
-            var leaves = await _repo.GetLeavesAsync(userId, weekStart, weekEnd, ct);
+            var user = await _repo.GetUserJoiningDateAsync(userId, ct);
+            var joiningDate = user?.JoiningDate ?? DateOnly.MinValue;
+
+            var range = GetEffectiveDateRange(weekStart, weekEnd, joiningDate);
+            if (range == null)
+            {
+                return new WorkScheduleDto(weekStart, weekEnd, new List<WorkScheduleDayDto>());
+            }
+
+            var effectiveFrom = range.Value.EffectiveFrom;
+            var effectiveTo = range.Value.EffectiveTo;
+
+            var shifts = await _repo.GetAssignedShiftsAsync(userId, effectiveFrom, effectiveTo, ct);
+            var attendances = await _repo.GetDailyAttendanceAsync(userId, effectiveFrom, effectiveTo, ct);
+            var holidays = await _repo.GetHolidaysAsync(userId, effectiveFrom, effectiveTo, ct);
+            var leaves = await _repo.GetLeavesAsync(userId, effectiveFrom, effectiveTo, ct);
 
             var days = new List<WorkScheduleDayDto>();
 
-            for (var d = weekStart; d <= weekEnd; d = d.AddDays(1))
+            for (var d = effectiveFrom; d <= effectiveTo; d = d.AddDays(1))
             {
                 var shift = shifts.FirstOrDefault(s => s.ShiftDate == d);
                 var att = attendances.FirstOrDefault(a => a.AttendanceDate == d);
@@ -475,7 +487,11 @@ namespace HRMS_Application.Services.Attendance
                 string? leaveType = null;
                 decimal? workingHours = null;
 
-                if (d == today)
+                if (d < joiningDate)
+                {
+                    continue;
+                }
+                else if (d == today)
                 {
                     status = AttendanceConstants.Today;
                     if (att != null)
@@ -515,7 +531,7 @@ namespace HRMS_Application.Services.Attendance
                 days.Add(new WorkScheduleDayDto(
                     d,
                     d.DayOfWeek.ToString(),
-                    shift?.Shift.ShiftName ?? "",
+                    shift?.Shift?.ShiftName ?? "",
                     shiftTime,
                     status,
                     leaveType,
@@ -523,7 +539,7 @@ namespace HRMS_Application.Services.Attendance
                 ));
             }
 
-            return new WorkScheduleDto(weekStart, weekEnd, days);
+            return new WorkScheduleDto(effectiveFrom, effectiveTo, days);
         }
         #endregion
 

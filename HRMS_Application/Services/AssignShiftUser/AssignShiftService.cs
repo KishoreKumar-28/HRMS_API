@@ -116,7 +116,7 @@ namespace HRMS_Application.Services.AssignShiftUser
                 }
 
                 // Send email notification
-                if (assignedDates.Any())
+/*                if (assignedDates.Any())
                 {
                     var emailBody = EmailTemplates.BuildShiftAssignmentEmail(
                         userName: user.UserName,
@@ -125,7 +125,7 @@ namespace HRMS_Application.Services.AssignShiftUser
                     );
 
                     await _emailSender.SendEmailAsync(user.Email, "New Shift Assignments", emailBody, cancellationToken);
-                }
+                }*/
                 var attendanceService = _serviceProvider.GetRequiredService<IAttendancePunchService>();
                 await attendanceService.RecalculateAttendanceAsync(userId, dto.FromDate, dto.ToDate, cancellationToken);
             }
