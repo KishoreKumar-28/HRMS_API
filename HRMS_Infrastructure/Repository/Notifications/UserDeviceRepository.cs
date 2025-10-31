@@ -28,6 +28,41 @@ namespace HRMS_Infrastructure.Repository.Notifications
         {
             using var tx = await _db.Database.BeginTransactionAsync(ct);
 
+            var existingTokenGlobal = await _db.UserDevices
+                .FirstOrDefaultAsync(x => x.FcmToken == entity.FcmToken, ct);
+
+            if (existingTokenGlobal != null && existingTokenGlobal.UserId != entity.UserId)
+            {
+                var old = new
+                {
+                    existingTokenGlobal.UserId,
+                    existingTokenGlobal.CompanyId,
+                    existingTokenGlobal.BranchId,
+                    existingTokenGlobal.UpdatedAt
+                };
+
+                existingTokenGlobal.UserId = entity.UserId;
+                existingTokenGlobal.CompanyId = entity.CompanyId;
+                existingTokenGlobal.BranchId = entity.BranchId;
+                existingTokenGlobal.DeviceTypeId = entity.DeviceTypeId;
+                existingTokenGlobal.IsActive = true;
+                existingTokenGlobal.UpdatedAt = DateTime.UtcNow;
+
+                await _db.SaveChangesAsync(ct);
+
+                await _auditRepo.AddAsync(
+                    "UserDevice",
+                    existingTokenGlobal.UserDeviceId.ToString(),
+                    old,
+                    existingTokenGlobal,
+                    "FCM token reassigned to new user",
+                    _me.UserIdInt(),
+                    ct);
+
+                await tx.CommitAsync(ct);
+                return;
+            }
+
             var existingDevices = await _db.UserDevices
                 .Where(x =>
                     x.UserId == entity.UserId &&
@@ -57,7 +92,7 @@ namespace HRMS_Infrastructure.Repository.Notifications
 
                 var extraDevices = existingDevices
                     .OrderByDescending(x => x.UpdatedAt)
-                    .Skip(4) 
+                    .Skip(2)
                     .ToList();
 
                 if (extraDevices.Count > 0)

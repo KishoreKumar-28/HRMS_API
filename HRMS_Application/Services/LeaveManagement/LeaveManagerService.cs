@@ -129,7 +129,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 var maritalStatusList = policy.MaritalStatusIds;
                 if (maritalStatusList != null && maritalStatusList.Count > 0 && maritalData != null)
                 {
-                    if (!maritalStatusList.Contains(maritalData.MaritalInfoId))
+                    if (!maritalStatusList.Contains(maritalData.MaritalStatusId))
                     {
                         continue;
                     }
