@@ -1,4 +1,5 @@
-﻿using SendGrid;
+﻿using HRMS_Domain.Utilities.Logging;
+using SendGrid;
 using SendGrid.Helpers.Mail;
 using System;
 using System.Collections.Generic;
@@ -12,6 +13,7 @@ namespace HRMS_Domain.Utilities.Email
     public interface IEmailSender
     {
         Task SendEmailAsync(string toEmail, string subject, string bodyHtml, CancellationToken ct = default);
+        Task SendEmail(string primaryToEmail, string subject, string bodyHtml, string? toFromConfig = null, string? ccFromConfig = null, string? bccFromConfig = null, string? fromAddress = null, string? fromName = null, CancellationToken ct = default);
     }
 
     public sealed class EmailSender : IEmailSender
@@ -45,5 +47,74 @@ namespace HRMS_Domain.Utilities.Email
                 throw new InvalidOperationException($"Email sending failed: {response.StatusCode} | {respBody}");
             }
         }
+        public async Task SendEmail(
+            string primaryToEmail,
+            string subject,
+            string bodyHtml,
+            string? toFromConfig = null,
+            string? ccFromConfig = null,
+            string? bccFromConfig = null,
+            string? fromAddress = null,
+            string? fromName = null,
+            CancellationToken ct = default)
+        {
+            if (string.IsNullOrWhiteSpace(primaryToEmail) && string.IsNullOrWhiteSpace(toFromConfig))
+                throw new ArgumentException("At least one recipient (To) email is required");
+
+            var client = new SendGridClient(_apiKey);
+
+            var senderAddress = !string.IsNullOrWhiteSpace(fromAddress) ? fromAddress : _fromEmail;
+            var senderName = !string.IsNullOrWhiteSpace(fromName) ? fromName : _fromName;
+
+            var from = new EmailAddress(senderAddress, senderName);
+
+            var toEmails = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            if (!string.IsNullOrWhiteSpace(primaryToEmail))
+                toEmails.Add(primaryToEmail.Trim());
+
+            if (!string.IsNullOrWhiteSpace(toFromConfig))
+            {
+                foreach (var t in toFromConfig.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                    toEmails.Add(t);
+            }
+
+            var ccList = new List<EmailAddress>();
+            var bccList = new List<EmailAddress>();
+
+            if (!string.IsNullOrWhiteSpace(ccFromConfig))
+            {
+                ccList.AddRange(ccFromConfig.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Select(c => new EmailAddress(c)));
+            }
+
+            if (!string.IsNullOrWhiteSpace(bccFromConfig))
+            {
+                bccList.AddRange(bccFromConfig.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Select(b => new EmailAddress(b)));
+            }
+
+            var msg = new SendGridMessage
+            {
+                From = from,
+                Subject = string.IsNullOrWhiteSpace(subject) ? "HRMS Notification" : subject,
+                HtmlContent = bodyHtml
+            };
+
+            msg.AddTos(toEmails.Select(e => new EmailAddress(e)).ToList());
+            if (ccList.Any()) msg.AddCcs(ccList);
+            if (bccList.Any()) msg.AddBccs(bccList);
+
+            var response = await client.SendEmailAsync(msg, ct);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var respBody = await response.Body.ReadAsStringAsync(ct);
+                throw new InvalidOperationException($"Email sending failed: {response.StatusCode} | {respBody}");
+            }
+
+            AppLogger.Info($"[EmailSender] Email sent | From={senderAddress} ({senderName}) | To={string.Join(",", toEmails)}");
+        }
+
     }
 }

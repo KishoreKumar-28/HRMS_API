@@ -1,4 +1,5 @@
 ﻿using HRMS_Application.Interfaces.Auth;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Auth;
 using HRMS_Domain.Models.DTOs.JWT;
 using HRMS_Domain.Models.Entity;
@@ -207,15 +208,47 @@ namespace HRMS_Application.Services.Auth
             var token = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N");
             var expiresAt = DateTime.UtcNow.AddHours(_resetOpt.ExpiryHours);
 
-            var resetEntity = await _repo.StorePasswordResetTokenAsync(user.UserId, user.CompanyId, (short?)user.BranchId, token, expiresAt, ct);
+            var resetEntity = await _repo.StorePasswordResetTokenAsync(
+                user.UserId, user.CompanyId, (short?)user.BranchId, token, expiresAt, ct);
 
             var resetUrl = $"{_resetOpt.BaseUrl.TrimEnd('/')}{_resetOpt.ResetPath}?token={token}&companyId={user.CompanyId}&branchId={user.BranchId}";
-            var htmlBody = EmailTemplates.BuildPasswordResetEmail(user.UserName, resetUrl, _resetOpt.ExpiryHours);
 
-            await _emailSender.SendEmailAsync(user.Email, "Password Reset - HRMS", htmlBody, ct);
+            var emailConfig = await _me.GetEmailConfigurationAsync(
+                user.CompanyId,
+                user.BranchId,
+                ModuleConstants.Authentication,
+                ModuleConstants.ForgotPassword,
+                ct);
 
-            await _audit.AddAsync("PasswordResetTokens", resetEntity.Id.ToString(), null, new { ResetUrl = resetUrl, ExpiresAt = expiresAt },
-                $"Password reset token issued from IP={_me.IpAddress}, UA={_me.UserAgent}", user.UserId, ct);
+            if (emailConfig == null)
+                throw new InvalidOperationException("Email configuration for Forgot Password not found.");
+
+            var htmlBody = emailConfig.Body
+                .Replace("{{UserName}}", user.UserName ?? string.Empty)
+                .Replace("{{UserEmail}}", user.Email ?? string.Empty)
+                .Replace("{{ResetUrl}}", resetUrl)
+                .Replace("{{ExpiryHours}}", _resetOpt.ExpiryHours.ToString())
+                .Replace("{{CurrentYear}}", DateTime.UtcNow.Year.ToString());
+
+            await _emailSender.SendEmail(
+                user.Email,
+                emailConfig.Subject,
+                htmlBody,
+                emailConfig.ToAddress,
+                emailConfig.CcAddress,
+                emailConfig.BccAddress,
+                emailConfig.FromAddress,  
+                emailConfig.FromName,
+                ct);
+
+            await _audit.AddAsync(
+                "PasswordResetTokens",
+                resetEntity.Id.ToString(),
+                null,
+                new { ResetUrl = resetUrl, ExpiresAt = expiresAt },
+                $"Password reset email sent | IP={_me.IpAddress} | UA={_me.UserAgent}",
+                user.UserId,
+                ct);
         }
 
         public async Task ResetPasswordAsync(string token, string newPassword, CancellationToken ct = default)
