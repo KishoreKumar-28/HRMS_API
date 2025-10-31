@@ -362,7 +362,9 @@ namespace HRMS_Application.Services.UserManagement
                 IsSpeciallyAbled = p.IsSpeciallyAbled,
                 Religion = p.Religion,
                 IsActive = p.IsActive,
-
+                ContactNumber=p.ContactNumber,
+                AlternateContactNumber=p.AlternateContactNumber,
+                EmergencyContactName=p.EmergencyContactName,
                 CreatedBy = p.CreatedBy,
                 CreatedByName = p.CreatedByNavigation?.UserName,
 
