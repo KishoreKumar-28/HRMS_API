@@ -120,7 +120,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public int InterviewId { get; set; }
         public string Feedback { get; set; } = string.Empty;
         public int StatusId { get; set; }
-        public string ReasonToReject { get; set; } = string.Empty;
+   
     }
     public class InterviewModeDto
     {

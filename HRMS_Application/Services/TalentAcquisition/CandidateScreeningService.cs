@@ -558,14 +558,15 @@ namespace HRMS_Application.Services.TalentAcquisition
 
 
 
-        public async Task<bool> ApproveCandidateAsync(int loggedInUserId, CandidateApprovalRequest request, CancellationToken ct = default)
+        public async Task<bool> ApproveCandidateAsync(
+      int loggedInUserId,
+      CandidateApprovalRequest request,
+      CancellationToken ct = default)
         {
             var candidate = await _candidateRepo.GetByIdAsync(request.CandidateId, ct);
-
             if (candidate == null)
                 return false;
 
-            // Update candidate status
             candidate.StatusId = request.StatusId;
             candidate.ApprovedBy = loggedInUserId;
             candidate.EditedAt = DateTime.UtcNow;
@@ -573,7 +574,6 @@ namespace HRMS_Application.Services.TalentAcquisition
 
             await _candidateRepo.SaveAsync(ct);
 
-            // Flatten audit data to avoid cycles
             var auditData = new
             {
                 candidate.CandidateId,
@@ -584,10 +584,9 @@ namespace HRMS_Application.Services.TalentAcquisition
                 candidate.EditedBy
             };
 
-            // Use ReasonToApprove from DTO if provided
             string reason = string.IsNullOrWhiteSpace(request.Reason)
-                            ? "Approve or Reject the candidate details"
-                            : request.Reason;
+                ? "Candidate approval status updated."
+                : request.Reason;
 
             await _auditRepo.AddAsync(
                 nameof(CandidateScreening),
@@ -601,6 +600,7 @@ namespace HRMS_Application.Services.TalentAcquisition
 
             return true;
         }
+
 
 
 

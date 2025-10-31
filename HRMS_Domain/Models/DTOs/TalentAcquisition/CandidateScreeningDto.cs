@@ -144,7 +144,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
     {
         public int CandidateId { get; set; }
         public int StatusId { get; set; }
-       public string Reason{ get; set; } = null!;
+       public string? Reason{ get; set; }
 
     }
     public class CandidateWholeApprovalRequest

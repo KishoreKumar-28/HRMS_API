@@ -100,6 +100,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
       
         public string HrManagerStatus { get; set; }
         public string CeoStatus { get; set; }
+        public ICollection<CandidateScreeningDto> Candidates { get; set; } = new List<CandidateScreeningDto>();
     }
 
 }
