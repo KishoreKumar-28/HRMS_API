@@ -29,5 +29,6 @@ namespace HRMS_Domain.Constants
         public const string Approved = "APPROVED";
         public const string Rejected = "REJECTED";
         public const string Expired = "EXPIRED";
+        public const string Joined = "JOINED";
     }
 }

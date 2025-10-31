@@ -56,7 +56,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 .Include(m => m.StatusNavigation)      // status details
                 .AsQueryable();
            
-            query = _hRMSDbContext.Memberships
+            query = query
         .Where(m => m.IsMember == true);
 
             if (userId.HasValue)

@@ -1,18 +1,18 @@
-﻿//using FluentAssertions;
-//using HRMS_Application.Interfaces.Notifications;
-//using HRMS_Application.Services.Attendance;
-//using HRMS_Domain.Configuration;
-//using HRMS_Domain.Constants;
-//using HRMS_Domain.Context;
-//using HRMS_Domain.Models.DTOs.Attendance;
-//using HRMS_Domain.Utilities.JWT;
-//using HRMS_Infrastructure.Repository.Attendance;
-//using HRMS_Infrastructure.Repository.Audit;
-//using HRMS_UnitTests.TestHelpers;
-//using Microsoft.EntityFrameworkCore;
-//using Microsoft.Extensions.Configuration;
-//using Microsoft.Extensions.Options;
-//using System.Text;
+﻿/*using FluentAssertions;
+using HRMS_Application.Interfaces.Notifications;
+using HRMS_Application.Services.Attendance;
+using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
+using HRMS_Domain.Context;
+using HRMS_Domain.Models.DTOs.Attendance;
+using HRMS_Domain.Utilities.JWT;
+using HRMS_Infrastructure.Repository.Attendance;
+using HRMS_Infrastructure.Repository.Audit;
+using HRMS_UnitTests.TestHelpers;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
+using System.Text;
 
 //namespace HRMS_UnitTests.API.Attendance
 //{
@@ -185,7 +185,8 @@
 
 //            var count = await _svc.ReviewBulkAsync(dto, reviewerUserId: 7, default);
 
-//            await LogResult(nameof(ReviewBulk_ShouldPass), true, dto, 200);
-//        }
-//    }
-//}
+            await LogResult(nameof(ReviewBulk_ShouldPass), true, dto, 200);
+        }
+    }
+}
+*/

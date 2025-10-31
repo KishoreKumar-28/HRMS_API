@@ -89,7 +89,14 @@ namespace HRMS_Application.Services.Attendance
 
             foreach (var user in users)
             {
-                await BuildAttendanceForUserAsync(user.UserId, req, effectiveTo, ct, days);
+                var joinDate = user.JoiningDate ?? req.FromDate.Value;
+
+                var range = GetEffectiveDateRange(req.FromDate, effectiveTo, joinDate);
+                if (range == null)
+                    continue;
+
+                var userSpecificReq = req with { FromDate = range.Value.EffectiveFrom };
+                await BuildAttendanceForUserAsync(user.UserId, userSpecificReq, range.Value.EffectiveTo, ct, days);
             }
 
             int page = req.Page <= 0 ? 1 : req.Page;
@@ -241,14 +248,20 @@ namespace HRMS_Application.Services.Attendance
             {
                 int userId = user.UserId;
                 var attendances = groupedByUser.ContainsKey(userId) ? groupedByUser[userId] : new List<DailyAttendance>();
+                var joinDate = user.JoiningDate ?? start;
+                var range = GetEffectiveDateRange(start, effectiveEnd, joinDate);
+                if (range == null)
+                    continue;
 
-                var shifts = await _repo.GetAssignedShiftsAsync(userId, start, effectiveEnd, ct);
-                var holidays = await _repo.GetHolidaysAsync(userId, start, effectiveEnd, ct);
-                var leaves = await _repo.GetLeavesAsync(userId, start, effectiveEnd, ct);
+                var effectiveStart = range.Value.EffectiveFrom;
+                var effectiveEndDate = range.Value.EffectiveTo;
+                var shifts = await _repo.GetAssignedShiftsAsync(userId, effectiveStart, effectiveEndDate, ct);
+                var holidays = await _repo.GetHolidaysAsync(userId, effectiveStart, effectiveEndDate, ct);
+                var leaves = await _repo.GetLeavesAsync(userId, effectiveStart, effectiveEndDate, ct);
 
                 decimal totalDays = 0, presentDays = 0, absentDays = 0, leaveDays = 0, holidayDays = 0, weekOffDays = 0;
 
-                for (var d = start; d <= effectiveEnd; d = d.AddDays(1))
+                for (var d = effectiveStart; d <= effectiveEndDate; d = d.AddDays(1))
                 {
                     totalDays++;
 
@@ -354,9 +367,7 @@ namespace HRMS_Application.Services.Attendance
                 string status;
 
                 if (d < joiningDate)
-                {
-                    status = "";
-                }
+                    continue;
                 else
                 {
                     var shift = shifts.FirstOrDefault(s => s.ShiftDate == d);
@@ -367,6 +378,10 @@ namespace HRMS_Application.Services.Attendance
                     if (holiday != null)
                     {
                         status = AttendanceConstants.Holiday;
+                    }
+                    else if (d == joiningDate)
+                    {
+                        status = AttendanceConstants.Joined;
                     }
                     else if (shift != null && shift.Shift.ShiftCode == AttendanceConstants.WeekOffCode)
                     {
@@ -441,7 +456,12 @@ namespace HRMS_Application.Services.Attendance
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
             var weekStart = today.AddDays(-(int)today.DayOfWeek);
             var weekEnd = weekStart.AddDays(6);
+            var user = await _repo.GetUserJoiningDateAsync(userId, ct);
+            var joiningDate = user?.JoiningDate ?? DateOnly.MinValue;
 
+            var range = GetEffectiveDateRange(weekStart, weekEnd, joiningDate);
+            var effectiveFrom = range?.EffectiveFrom ?? weekStart;
+            var effectiveTo = range?.EffectiveTo ?? weekEnd;
             var shifts = await _repo.GetAssignedShiftsAsync(userId, weekStart, weekEnd, ct);
             var attendances = await _repo.GetDailyAttendanceAsync(userId, weekStart, weekEnd, ct);
             var holidays = await _repo.GetHolidaysAsync(userId, weekStart, weekEnd, ct);
@@ -459,8 +479,11 @@ namespace HRMS_Application.Services.Attendance
                 string status;
                 string? leaveType = null;
                 decimal? workingHours = null;
-
-                if (d == today)
+                if (d < joiningDate)
+                {
+                    status = string.Empty; 
+                }
+                else if (d == today)
                 {
                     status = AttendanceConstants.Today;
                     if (att != null)
@@ -527,15 +550,16 @@ namespace HRMS_Application.Services.Attendance
             var leaves = await _repo.GetLeavesAsync(userId, first, last, ct);
 
             var list = new List<CalendarRosterDto>();
+            var range = GetEffectiveDateRange(first, last, joiningDate);
+            if (range == null)
+                return new List<CalendarRosterDto>();
 
-            for (var d = first; d <= last; d = d.AddDays(1))
+            for (var d = range.Value.EffectiveFrom; d <= range.Value.EffectiveTo; d = d.AddDays(1))
             {
                 string status;
 
                 if (d < joiningDate)
-                {
-                    status = "";
-                }
+                    continue;
                 else
                 {
                     var att = attendances.FirstOrDefault(a => a.AttendanceDate == d);
@@ -554,6 +578,10 @@ namespace HRMS_Application.Services.Attendance
                     if (holiday != null)
                     {
                         status = AttendanceConstants.Holiday;
+                    }
+                    else if (d == joiningDate)
+                    {
+                        status = AttendanceConstants.Joined;
                     }
                     else if (shift != null && shift.Shift.ShiftCode == AttendanceConstants.WeekOffCode)
                     {
@@ -661,6 +689,14 @@ namespace HRMS_Application.Services.Attendance
 
             foreach (var att in list)
             {
+                var user = att.User;
+                if (user?.JoiningDate != null)
+                {
+                    var joinDate = user.JoiningDate.Value;
+                    if (att.AttendanceDate < joinDate)
+                        continue;
+                }
+
                 if (att.CheckInTime == null || att.CheckOutTime == null)
                     continue;
 
@@ -1057,6 +1093,30 @@ namespace HRMS_Application.Services.Attendance
             if (hour < 0) hour = 0;
             if (hour >= 24) hour = 23.9999;
             return TimeOnly.FromTimeSpan(TimeSpan.FromHours(hour));
+        }
+        /// <summary>
+        /// Adjusts the date range based on employee joining date.
+        /// Ensures reports never generate data before the employee joined.
+        /// </summary>
+        private static (DateOnly EffectiveFrom, DateOnly EffectiveTo)? GetEffectiveDateRange(
+            DateOnly? fromDate,
+            DateOnly? toDate,
+            DateOnly joiningDate)
+        {
+            if (fromDate == null || toDate == null)
+                return null;
+
+            var from = fromDate.Value;
+            var to = toDate.Value;
+
+            // Adjust start date based on joining date
+            var effectiveFrom = joiningDate > from ? joiningDate : from;
+
+            // Skip if employee joined after the selected range
+            if (effectiveFrom > to)
+                return null;
+
+            return (effectiveFrom, to);
         }
 
     }

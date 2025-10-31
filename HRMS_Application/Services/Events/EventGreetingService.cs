@@ -50,6 +50,8 @@ namespace HRMS_Application.Services.Events
             var masterName = template.EventsOption?.EventOptionName; 
             var heading = BuildHeading(masterName, recipient.UserName);
 
+
+
             var dynamicContent = $@"
 <table width='100%' cellpadding='0' cellspacing='0' border='0'
        style='font-family:Segoe UI, Arial, sans-serif; color:#000; table-layout:fixed;'>
@@ -73,7 +75,6 @@ namespace HRMS_Application.Services.Events
       </table>
     </td>
   </tr>
-
   <!-- Center Greeting (centered, but independent from profile row) -->
   <tr>
     <td align='center' style='text-align:center;padding:10px 15px;color:#000;'>
@@ -86,7 +87,6 @@ namespace HRMS_Application.Services.Events
     </td>
   </tr>
 </table>";
-
             string rendered;
             if (template.TemplateHtml.Contains("{{DynamicContent}}"))
             {
@@ -94,9 +94,9 @@ namespace HRMS_Application.Services.Events
             }
             else
             {
-                
+
                 rendered = template.TemplateHtml.Replace("</body>", $"{dynamicContent}</body>");
-            }            
+            }
 
             await _emailSender.SendEmailAsync(
                 recipient.Email,
@@ -160,7 +160,7 @@ namespace HRMS_Application.Services.Events
 
         public async Task<IEnumerable<EventGreetingGetDto>> GetReceivedGreetingsAsync(int recipientId, Guid companyId, CancellationToken ct = default)
         {
-            var entities = await _greetingRepo.GetReceivedGreetingsAsync(recipientId, companyId, ct);
+            var entities = await _greetingRepo.GetReceivedGreetingsAsync(recipientId, companyId, ct); 
             return entities.Select(g => new EventGreetingGetDto
             {
                 GreetingId = g.GreetingId,

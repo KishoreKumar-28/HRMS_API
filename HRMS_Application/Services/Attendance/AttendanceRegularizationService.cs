@@ -167,7 +167,7 @@ namespace HRMS_Application.Services.Attendance
                     TotalHours = null,
                     WorkingHours = null,
                     BreakHours = null,
-                    AttendanceStatusId = absentId, 
+                    AttendanceStatusId = absentId,
                     IsActive = true,
                     CreatedBy = createdBy,
                     CreatedAt = DateTime.UtcNow
@@ -195,15 +195,18 @@ namespace HRMS_Application.Services.Attendance
                 MapToAuditDto(entity), "[APPLY] Attendance Regularization", createdBy, ct);
             if (reviewerId.HasValue)
             {
-                await _notification.SendNotificationAsync(
-                        reviewerId.Value,
-                        "Regularization Request Pending Review",
-                        $"A regularization request has been submitted by User ID {createdBy} for {dto.AttendanceDate:dd-MMM-yyyy}.",
-                        NotificationActions.REGULARIZATION_REVIEW,
-                        entity.RegularizationId.ToString(),
-                        ct);
+                var employeeName = await _repo.GetUserNameByIdAsync(createdBy, ct);
 
-                AppLogger.Info($"Notification sent to manager {reviewerId.Value} for regularization {entity.RegularizationId}");
+                await _notification.SendNotificationAsync(
+                    reviewerId.Value,
+                    "Regularization Request Pending Review",
+                    $"A regularization request has been submitted by {employeeName} for {dto.AttendanceDate:dd-MMM-yyyy}.",
+                    NotificationActions.REGULARIZATION_REVIEW,
+                    entity.RegularizationId.ToString(),
+                    ct);
+
+                AppLogger.Info($"Notification sent to manager {reviewerId.Value} for regularization {entity.RegularizationId} by {employeeName}");
+
             }
             return Map(entity);
         }
@@ -313,6 +316,12 @@ namespace HRMS_Application.Services.Attendance
             if (canViewTeam && !canViewAll && reg.User.ReportingTo != requesterId)
                 throw new UnauthorizedAccessException("You can only view your team’s record.");
 
+            var statusCode = reg.Status?.StatusCode?.ToUpperInvariant();
+            bool showReviewer = statusCode == AttendanceConstants.Approved || statusCode == AttendanceConstants.Rejected;
+            string? reviewerName = showReviewer && reg.ReviewerUserId.HasValue
+                                    ? await _repo.GetUserNameByIdAsync(reg.ReviewerUserId.Value, ct)
+                                    : null;
+
             return new AttendanceRegularizationDetailDto
             {
                 AttendanceId = reg.AttendanceId,
@@ -325,11 +334,9 @@ namespace HRMS_Application.Services.Attendance
                 RegularizationRemarks = reg.Remarks,
                 ReviewerComments = reg.ReviewerComments,
                 ReviewedAt = reg.ReviewedAt,
-                RegularizationType = reg.RegularizationType?.RegularizationTypeName ?? "-",
-                ApprovedById = reg.ReviewerUserId,
-                ApprovedByName = reg.ReviewerUserId.HasValue
-                    ? await _repo.GetUserNameByIdAsync(reg.ReviewerUserId.Value, ct)
-                    : null,
+                RegularizationType = showReviewer ? reg.RegularizationType.RegularizationTypeName : null,
+                ApprovedById = showReviewer ? reg.ReviewerUserId : null,
+                ApprovedByName = showReviewer ? reviewerName : null,
                 EmployeeName = reg.User?.UserName ?? "-",
                 EmployeeCode = reg.User?.EmployeeCode ?? "-"
             };

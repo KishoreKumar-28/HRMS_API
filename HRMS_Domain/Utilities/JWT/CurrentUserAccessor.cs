@@ -2,6 +2,7 @@
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.JWT;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Logging;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -155,6 +156,59 @@ namespace HRMS_Domain.Utilities.JWT
                 return true;
             else
                 return false;
+        }
+        public async Task<EmailConfiguration?> GetEmailConfigurationAsync(string module, string subModule, CancellationToken ct)
+        {
+            var companyId = CompanyId();
+            short? branchId = (short)BranchId();
+
+            var query = _db.EmailConfigurations
+                .AsNoTracking()
+                .Where(x =>
+                    x.CompanyId == companyId &&
+                    x.ModuleName == module &&
+                    x.SubModuleName == subModule &&
+                    x.IsActive);
+
+            if (branchId.HasValue && branchId.Value > 0)
+                query = query.Where(x => x.BranchId == branchId.Value);
+            else
+                query = query.Where(x => x.BranchId == null); 
+
+            var config = await query.FirstOrDefaultAsync(ct);
+
+            if (config == null)
+                AppLogger.Warn($"[EmailConfig] No configuration found for Company={companyId}, Branch={branchId ?? 0}, Module={module}, SubModule={subModule}");
+
+            return config;
+        }
+        public async Task<EmailConfiguration?> GetEmailConfigurationAsync(Guid companyId, short? branchId, string module, string subModule, CancellationToken ct)
+        {
+            return await _db.EmailConfigurations
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x =>
+                    x.CompanyId == companyId &&
+                    (x.BranchId == branchId || branchId == null) &&
+                    x.ModuleName == module &&
+                    x.SubModuleName == subModule &&
+                    x.IsActive,
+                    ct);
+        }
+
+        public async Task<EmailConfiguration?> GetEmailConfigurationFromTokenAsync(string module, string subModule, CancellationToken ct = default)
+        {
+            var companyId = CompanyId();
+            short? branchId = null;
+
+            var branchInt = BranchId(); 
+            branchId = (short)branchInt;
+
+            var config = await GetEmailConfigurationAsync(companyId, branchId, module, subModule, ct);
+
+            if (config == null)
+                AppLogger.Warn($"[EmailConfig] Not found for Company={companyId}, Branch={branchId ?? 0}, Module={module}, SubModule={subModule}");
+
+            return config;
         }
     }
 }
