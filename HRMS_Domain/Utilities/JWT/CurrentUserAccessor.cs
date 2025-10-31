@@ -194,5 +194,21 @@ namespace HRMS_Domain.Utilities.JWT
                     x.IsActive,
                     ct);
         }
+
+        public async Task<EmailConfiguration?> GetEmailConfigurationFromTokenAsync(string module, string subModule, CancellationToken ct = default)
+        {
+            var companyId = CompanyId();
+            short? branchId = null;
+
+            var branchInt = BranchId(); 
+            branchId = (short)branchInt;
+
+            var config = await GetEmailConfigurationAsync(companyId, branchId, module, subModule, ct);
+
+            if (config == null)
+                AppLogger.Warn($"[EmailConfig] Not found for Company={companyId}, Branch={branchId ?? 0}, Module={module}, SubModule={subModule}");
+
+            return config;
+        }
     }
 }
