@@ -222,15 +222,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
             await _db.SaveChangesAsync(ct);
 
 
-            // Prepare audit log with old and new values
-            var options = new JsonSerializerOptions
-            {
-                ReferenceHandler = ReferenceHandler.IgnoreCycles // Use IgnoreCycles to avoid serialization issues
-            };
-            var oldValue = JsonSerializer.Serialize(old, options);
-            var newValue = JsonSerializer.Serialize(e, options);
-
-            await _audit.AddAsync("CompOffMaster", id.ToString(), oldValue, newValue, reason, approvedBy, ct);
+            await _audit.AddAsync("CompOffMaster", id.ToString(), null, null, reason, approvedBy, ct);
             await tx.CommitAsync(ct);
         }
 
