@@ -131,25 +131,7 @@ namespace HRMS_Application.Services.LeaveManagement
 
         public async Task<LeaveTransactionDto> GetLeaveTransactionByIdAsync(long id)
         {
-            // Get Current Logged in User ID
-            int loggedInUserId = _user.UserIdInt();
-            bool isSuperAdmin = _user.IsSuperAdmin();
-            Guid loggedInUserCompanyId = _user.CompanyId();
-            int loggedInUserBranchId = _user.BranchId();
-
             var leaveTransaction = await _repository.GetLeaveTransactionByIdAsync(id);
-
-            // Authorization Check
-            if (!isSuperAdmin)
-            {
-                var empDetails = await _userManagementService.GetUserByIdAsync(leaveTransaction.EmpId, new());
-                if (empDetails == null || leaveTransaction.EmpId != loggedInUserId ||
-                    empDetails.CompanyId != loggedInUserCompanyId ||
-                    (loggedInUserBranchId > 0 && empDetails.BranchId != loggedInUserBranchId))
-                {
-                    leaveTransaction = new();
-                }
-            }
 
             return leaveTransaction;
         }
