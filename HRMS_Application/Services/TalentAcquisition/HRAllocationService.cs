@@ -245,8 +245,6 @@ namespace HRMS_Application.Services.TalentAcquisition
                     RequestedByName = a.Mrf.RequestedByNavigation?.UserName,
                     CreatedByName = a.Mrf.CreatedByNavigation?.UserName,
                     EditedByName = a.Mrf.EditedByNavigation?.UserName,
-
-                    // 🔹 New calculated fields
                     AddedCandidates = addedCandidates,
                     RemainingPositions = remaining
                 };

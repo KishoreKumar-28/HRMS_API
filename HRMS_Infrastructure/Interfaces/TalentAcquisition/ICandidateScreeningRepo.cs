@@ -46,7 +46,9 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
         Task<bool> IsApprovedByHrManagerAsync(int candidateId, CancellationToken ct = default);
         Task<int?> GetNoOfPositionsAsync(int mrfId, CancellationToken ct = default);
         Task<int> GetActiveCandidateCountByMrfIdAsync(int mrfId, CancellationToken ct = default);
-      
+        Task<bool> UpdateOverallStatusAsync(CancellationToken ct = default);
+
+
 
     }
 }

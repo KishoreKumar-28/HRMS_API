@@ -139,9 +139,21 @@ namespace HRMS_API.Controllers.TalentAcquisition
 
             return Ok(new { Message = "Candidate approved successfully" });
         }
-
-
         [HttpPost("select-candidate")]
+        public async Task<IActionResult> UpdateCandidateOverallStatus([FromBody] UpdateCandidateOverallStatusRequest request, CancellationToken ct)
+        {
+            if (!int.TryParse(_user.UserId, out int loggedInUserId))
+                return Unauthorized("Invalid or missing User ID in token.");
+
+            var result = await _service.UpdateCandidateOverallStatusAsync(loggedInUserId, request, ct);
+
+            if (!result)
+                return NotFound($"Candidate with ID {request.CandidateId} not found.");
+
+            return Ok("Candidate Overall Status updated successfully.");
+        }
+
+        [HttpPost("release-offer")]
         public async Task<IActionResult> ApproveOverallCandidate([FromBody] CandidateWholeApprovalRequest request, CancellationToken ct)
         {
             if (request == null || request.CandidateId <= 0)
