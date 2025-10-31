@@ -12,7 +12,6 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
-
     public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
 
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
@@ -242,7 +241,7 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<Wfhtransaction> Wfhtransactions { get; set; }
 
     public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
-    
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder
@@ -1368,6 +1367,7 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.FromAddress).HasMaxLength(255);
+            entity.Property(e => e.FromName).HasMaxLength(150);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.ModuleName).HasMaxLength(150);
             entity.Property(e => e.SubModuleName).HasMaxLength(150);
@@ -3837,7 +3837,7 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_wfhtransactions_statuschangedby");
         });
-        
+
         modelBuilder.Entity<WorkforceSignOffComment>(entity =>
         {
             entity.HasKey(e => e.SignOffId).HasName("WorkforceSignOffComment_pkey");

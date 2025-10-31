@@ -47,6 +47,8 @@ public partial class Interview
 
     public string? ToTime { get; set; }
 
+    public bool? IsInterviewComplete { get; set; }
+
     public virtual Branch? Branch { get; set; }
 
     public virtual CandidateScreening CandidateScreening { get; set; } = null!;
