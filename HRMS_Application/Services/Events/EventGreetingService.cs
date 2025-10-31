@@ -49,19 +49,54 @@ namespace HRMS_Application.Services.Events
 
             var masterName = template.EventsOption?.EventOptionName; 
             var heading = BuildHeading(masterName, recipient.UserName);
-            
 
 
-            string rendered = template.TemplateHtml
-                .Replace("{{RecipientProfileImage}}", recipient.ProfileImage ?? "")
-                .Replace("{{RecipientName}}", recipient.UserName ?? "")
-                .Replace("{{RecipientDesignation}}", recipient.Designation?.DesignationName ?? "")
-                .Replace("{{RecipientEmail}}", recipient.Email ?? "")
-                .Replace("{{Heading}}", heading ?? "")                
-                .Replace("{{GreetingMessage}}", dto.GreetingMessage ?? "")
-                .Replace("{{SenderName}}", sender.UserName ?? "")
-                .Replace("{{SenderDesignation}}", sender.Designation?.DesignationName ?? "")
-                .Replace("{{SenderEmail}}", sender.Email ?? "");
+
+            var dynamicContent = $@"
+<table width='100%' cellpadding='0' cellspacing='0' border='0'
+       style='font-family:Segoe UI, Arial, sans-serif; color:#000; table-layout:fixed;'>
+  <!-- Profile Section (2 columns on all devices) -->
+  <tr>
+    <td align='left' style='padding-bottom:20px;'>
+      <table cellpadding='0' cellspacing='0' border='0' width='100%' style='table-layout:fixed;'>
+        <tr>
+          <td align='left' valign='middle' width='60'
+              style='vertical-align:middle; padding:0;'>
+            <img src='{recipient.ProfileImage}' alt='{recipient.UserName}'
+                 style='display:block; width:55px; height:55px; border-radius:50%;
+                        border:2px solid #fff;' />
+          </td>
+          <td align='left' valign='middle' style='padding-left:12px;'>
+            <div style='font-weight:600; font-size:16px; color:#000;'>{recipient.UserName}</div>
+            <div style='font-size:13px; color:#000;'>{recipient.Designation.DesignationName}</div>
+            <div style='font-size:12px; color:#000;'>{recipient.Email}</div>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+  <!-- Center Greeting (centered, but independent from profile row) -->
+  <tr>
+    <td align='center' style='text-align:center;padding:10px 15px;color:#000;'>
+      <h2 style='font-size:26px;font-family:Georgia,serif;color:#da4a91;margin:0 0 15px;'>{heading}</h2>
+      <p style='font-size:18px;line-height:1.5;margin:0 0 10px;color:#000;'>{dto.GreetingMessage}</p>
+      <p style='font-size:15px;margin-top:20px;color:#000;'>
+        — Sent by <b>{sender.UserName}</b>, {sender.Designation.DesignationName}<br/>
+        <span style='font-size:13px;color:#000;'>{sender.Email}</span>
+      </p>
+    </td>
+  </tr>
+</table>";
+            string rendered;
+            if (template.TemplateHtml.Contains("{{DynamicContent}}"))
+            {
+                rendered = template.TemplateHtml.Replace("{{DynamicContent}}", dynamicContent);
+            }
+            else
+            {
+
+                rendered = template.TemplateHtml.Replace("</body>", $"{dynamicContent}</body>");
+            }
 
             await _emailSender.SendEmailAsync(
                 recipient.Email,
