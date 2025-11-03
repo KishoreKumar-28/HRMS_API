@@ -66,6 +66,10 @@ public class AssignShiftResponseDto
     public string? ShiftName { get; set; }
     public string? EmployeeCode { get; set; }
     public string? EmployeeName { get; set; }
+    public string? StartTime { get; set; }
+    public string? EndTime { get; set; }
+
+
 }
 
 public class AssignShiftListResponse

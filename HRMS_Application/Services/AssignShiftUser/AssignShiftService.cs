@@ -133,28 +133,67 @@ namespace HRMS_Application.Services.AssignShiftUser
         }
         #endregion
 
-        #region Get Assign Shifts
         public async Task<(IEnumerable<AssignShiftResponseDto> Data, int TotalCount)> GetAssignShifts(
-            int? assignShiftId = null,
-            string? searchTerm = null,
-            int? employeeId = null,
-            DateOnly? fromDate = null,
-            DateOnly? toDate = null,
-            int pageNumber = 1,
-            int pageSize = 10,
-            CancellationToken cancellationToken = default)
+         int? assignShiftId = null,
+         string? searchTerm = null,
+         int? employeeId = null,
+         DateOnly? fromDate = null,
+         DateOnly? toDate = null,
+         int pageNumber = 1,
+         int pageSize = 10,
+         CancellationToken cancellationToken = default)
         {
-            return await _repo.GetAssignShiftsAsync(
-                assignShiftId,
-                searchTerm,
-                employeeId,
-                fromDate,
-                toDate,
-                pageNumber,
-                pageSize,
-                cancellationToken);
+            var query = _repo.GetActiveAssignShiftsQuery();
+
+            // Apply filters
+            if (assignShiftId.HasValue)
+                query = query.Where(x => x.AssignShiftId == assignShiftId.Value);
+
+            if (!string.IsNullOrWhiteSpace(searchTerm))
+            {
+                var loweredTerm = searchTerm.ToLower();
+                query = query.Where(x =>
+                    x.User.UserName.ToLower().Contains(loweredTerm) ||
+                    x.User.EmployeeCode.ToLower().Contains(loweredTerm) ||
+                    x.Shift.ShiftName.ToLower().Contains(loweredTerm));
+            }
+
+            if (employeeId.HasValue)
+                query = query.Where(x => x.User.UserId == employeeId.Value);
+
+            if (fromDate.HasValue)
+                query = query.Where(x => x.ShiftDate >= fromDate.Value);
+
+            if (toDate.HasValue)
+                query = query.Where(x => x.ShiftDate <= toDate.Value);
+
+            // Count total records before pagination
+            var totalCount = await query.CountAsync(cancellationToken);
+
+            // Apply pagination
+            var entities = await query
+                .OrderBy(x => x.AssignShiftId)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(cancellationToken);
+
+            // Map to DTO
+            var data = entities.Select(a => new AssignShiftResponseDto
+            {
+                AssignShiftId = a.AssignShiftId,
+                UserId = a.UserId,
+                ShiftId = a.ShiftId,
+                FromDate = a.ShiftDate,
+                ToDate = a.ShiftDate,
+                ShiftName = a.Shift?.ShiftName,
+                EmployeeCode = a.User.EmployeeCode,
+                EmployeeName = a.User.UserName,
+                StartTime = a.Shift?.StartTime.ToString("F2"),
+                EndTime = a.Shift?.EndTime.ToString("F2")
+            }).ToList();
+
+            return (data, totalCount);
         }
-        #endregion
 
         #region Update Assign Shift
         public async Task UpdateAssignShift(

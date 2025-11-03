@@ -26,16 +26,17 @@ namespace HRMS_Infrastructure.Interfaces.AssignShiftUser
         Task UpdateMultipleAssignShiftsAsync(IEnumerable<AssignShift> shifts, CancellationToken cancellationToken = default);
         Task<AssignShift?> GetAssignShiftByIdAsync(int assignShiftId, CancellationToken cancellationToken = default);
 
+        IQueryable<AssignShift> GetActiveAssignShiftsQuery();
         // Query operations
-        Task<(IEnumerable<AssignShiftResponseDto> Data, int TotalCount)> GetAssignShiftsAsync(
-            int? assignShiftId = null,
-            string? searchTerm = null,
-            int? employeeId = null,
-            DateOnly? fromDate = null,
-            DateOnly? toDate = null,
-            int pageNumber = 1,
-            int pageSize = 10,
-            CancellationToken cancellationToken = default);
+        //Task<(IEnumerable<AssignShiftResponseDto> Data, int TotalCount)> GetAssignShiftsAsync(
+        //    int? assignShiftId = null,
+        //    string? searchTerm = null,
+        //    int? employeeId = null,
+        //    DateOnly? fromDate = null,
+        //    DateOnly? toDate = null,
+        //    int pageNumber = 1,
+        //    int pageSize = 10,
+        //    CancellationToken cancellationToken = default);
 
         Task<List<ExistingShiftDto>> GetExistingShiftsAsync(
             List<int> userIds,
