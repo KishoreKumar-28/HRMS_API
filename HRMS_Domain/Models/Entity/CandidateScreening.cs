@@ -57,7 +57,7 @@ public partial class CandidateScreening
 
     public string Experience { get; set; } = null!;
 
-    public bool? IsSelected { get; set; }
+    public bool? IsOfferReleased { get; set; }
 
     public short? DepartmentId { get; set; }
 
@@ -83,6 +83,8 @@ public partial class CandidateScreening
 
     public string? JobTitle { get; set; }
 
+    public int? OverallStatusId { get; set; }
+
     public virtual User? ApprovedByNavigation { get; set; }
 
     public virtual Branch? Branch { get; set; }
@@ -98,6 +100,8 @@ public partial class CandidateScreening
     public virtual ICollection<Interview> Interviews { get; set; } = new List<Interview>();
 
     public virtual Mrfmaster Mrf { get; set; } = null!;
+
+    public virtual Status? OverallStatus { get; set; }
 
     public virtual User? ReferralEmployee { get; set; }
 

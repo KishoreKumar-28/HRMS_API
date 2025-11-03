@@ -12,8 +12,8 @@ namespace HRMS_Domain.Models.DTOs.Events
         public short EventsOptionId { get; set; }
         public Guid CompanyId { get; set; }
         public string TemplateName { get; set; } = null!;
-        public string? PreviewImageUrl { get; set; }
-        public string TemplateHtml { get; set; } = null!; 
+        public string TemplateImageUrl { get; set; } = null!;
+        public string? TemplateDescription { get; set; }
         public int CreatedBy { get; set; }
     }
 }

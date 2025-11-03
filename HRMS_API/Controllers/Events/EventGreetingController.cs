@@ -37,13 +37,21 @@ namespace HRMS_API.Controllers.Events
             if (companyId == Guid.Empty)
                 return BadRequest("CompanyId not found in token.");
 
-            if (dto.RecipientUserId <= 0 || dto.TemplateId <= 0)
-                return BadRequest("RecipientUserId and TemplateId are required.");
+            if (dto.TemplateId <= 0)
+                return BadRequest("TemplateId is required.");
 
-            var greetingId = await _service.SendGreetingAsync(dto, companyId, senderUserId, ct);
+            if (dto.RecipientUserIds == null || !dto.RecipientUserIds.Any())
+                return BadRequest("At least one RecipientUserId is required.");
 
-            AppLogger.Info($"[Controller] Greeting sent by User={senderUserId} to Recipient={dto.RecipientUserId}");
-            return StatusCode(StatusCodes.Status201Created, new { GreetingId = greetingId, Message = "Greeting sent successfully" });
+            var greetingIds = await _service.SendGreetingAsync(dto, companyId, senderUserId, ct);
+
+            AppLogger.Info($"[Controller] Greeting(s) sent by User={senderUserId} to {dto.RecipientUserIds.Count} recipient(s).");
+
+            return StatusCode(StatusCodes.Status201Created, new
+            {
+                GreetingIds = greetingIds,
+                Message = "Greeting(s) sent successfully"
+            });
         }
 
         /// <summary>
