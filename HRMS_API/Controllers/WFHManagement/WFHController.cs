@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.WFHManagement;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Models.DTOs.Response;
 using HRMS_Domain.Models.DTOs.WFHManagement;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Utilities.JWT;
@@ -361,6 +362,45 @@ namespace HRMS_API.Controllers.WFHManagement
                 }
             }
             return Ok(wfhTransactionDto);
+        }
+
+        /// <summary>
+        /// Performs bulk actions on leave requests approve or reject (only) multiple leaves.
+        /// </summary>
+        /// <remarks>
+        /// Requires permission: <c>LeaveManagement.LeaveActionApprover</c>
+        /// </remarks>
+        /// <param name="request">The request containing leave transaction IDs and the action status.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>HTTP 200 with the bulk action response, or HTTP 400 on error.</returns>
+        /// <response code="200">Returns the result of the bulk leave action</response>
+        /// <response code="400">If the request data is null or invalid</response>
+        /// <response code="401">If user is not authenticated</response>
+        /// <response code="500">If there was an internal server error</response>
+        [HttpPost("bulk-action")]
+        [ProducesResponseType(typeof(BulkLeaveActionResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> BulkLeaveAction([FromBody] BulkLeaveActionRequest request, CancellationToken ct)
+        {
+            var userId = _user.UserIdInt();
+
+            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveActionApprover, ct);
+
+            if (!canPerformAction)
+            {
+                return Forbid();
+            }
+
+            if (request == null || request.LeaveTransactionIds == null || request.LeaveTransactionIds.Count == 0)
+            {
+                return BadRequest(new { message = "BulkLeaveActionRequest cannot be null and must contain at least one leave transaction ID." });
+            }
+
+            var response = await _leaveManagerService.BulkLeaveAction(request.LeaveTransactionIds, request.Status, userId);
+
+            return Ok(response);
         }
     }
 }

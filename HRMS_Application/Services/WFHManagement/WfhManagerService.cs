@@ -4,10 +4,12 @@ using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Interfaces.WFHManagement;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Constants;
+using HRMS_Domain.Models.DTOs.Response;
 using HRMS_Domain.Models.DTOs.WFHManagement;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Models.Result;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using Microsoft.Extensions.Options;
 
@@ -101,11 +103,6 @@ namespace HRMS_Application.Services.WFHManagement
             }
 
             return false;
-        }
-
-        public Task<BulkWFHActionResponse> BulkWFHAction(List<long> wfhTransactionIds, int status, int actionedBy)
-        {
-            throw new NotImplementedException();
         }
 
         public async Task<LeaveValidationResult> CanApplyWfh(int empId, DateOnly startDate, DateOnly endDate, decimal numberOfDays)
@@ -255,5 +252,57 @@ namespace HRMS_Application.Services.WFHManagement
             await _wfhTransactionService.UpdateWFHTransactionAsync(txn);
             return true;
         }
+
+        public async Task<BulkWFHActionResponse> BulkWFHAction(List<long> wfhTransactionIds, int status, int actionedBy)
+        {
+            if (status != LeaveStatusConstants.Approved && status != LeaveStatusConstants.Rejected)
+            {
+                throw new ArgumentException("Invalid status for bulk work from home action. Approve or Reject bulk action is only allowed.");
+            }
+
+            var response = new BulkWFHActionResponse();
+
+            foreach (var wfhTransactionId in wfhTransactionIds)
+            {
+                try
+                {
+                    bool result;
+                    if (status == LeaveStatusConstants.Approved)
+                    {
+                        result = await ApproveWfh(wfhTransactionId, actionedBy);
+                    }
+                    else if (status == LeaveStatusConstants.Rejected)
+                    {
+                        result = await RejectWfh(wfhTransactionId, actionedBy);
+                    }
+                    else
+                    {
+                        result = false;
+                    }
+
+                    if (result)
+                    {
+                        response.ProcessedIds.Add(wfhTransactionId);
+                    }
+                    else
+                    {
+                        response.FailedIds.Add(wfhTransactionId);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Error($"Error processing work from home transaction {wfhTransactionId}: {ex.Message}", ex);
+                    response.FailedIds.Add(wfhTransactionId);
+                }
+            }
+
+            response.Success = response.ProcessedIds.Count >= 1;
+            response.Message = $"The {response.ProcessedIds.Count} work from home transactions processed successfully." +
+                              $"{response.ProcessedIds.Count} processed, {response.FailedIds.Count} failed out of {wfhTransactionIds.Count}.";
+
+            return response;
+        }
+    }
+
     }
 }
