@@ -1,8 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using HRMS_Domain.Models.DTOs.UserManagement;
+﻿using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
 
 namespace HRMS_Domain.Context;
 
@@ -166,6 +166,8 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<MenuTransaction> MenuTransactions { get; set; }
 
     public virtual DbSet<MobileBillReimbursement> MobileBillReimbursements { get; set; }
+
+    public virtual DbSet<MrfPrefixMaster> MrfPrefixMasters { get; set; }
 
     public virtual DbSet<Mrfmaster> Mrfmasters { get; set; }
 
@@ -1819,6 +1821,7 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_eventtemplate_eventsoption");
         });
 
+
         modelBuilder.Entity<EventsOption>(entity =>
         {
             entity.HasKey(e => e.EventsOptionId).HasName("EventsOption_pkey");
@@ -2688,6 +2691,18 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.UserId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_reimbursement_user");
+        });
+
+        modelBuilder.Entity<MrfPrefixMaster>(entity =>
+        {
+            entity.HasKey(e => e.PrefixId).HasName("MrfPrefixMaster_pkey");
+
+            entity.ToTable("MrfPrefixMaster");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Prefix).HasMaxLength(10);
+            entity.Property(e => e.Sequence).HasDefaultValue(0);
         });
 
         modelBuilder.Entity<Mrfmaster>(entity =>
