@@ -1,7 +1,9 @@
-﻿using HRMS_Application.Interfaces.LeaveManagement;
+﻿using HRMS_Application.Interfaces.Email;
+using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Email;
 using Microsoft.Extensions.Configuration;
 using System.Globalization;
@@ -17,17 +19,20 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly ILeaveTypeService _leaveTypeService;
         private readonly string _leavebaseUrl;
 
+        private readonly IEmailConfigurationService _emailConfigurationService;
+
         public LeaveEmailService(
             IEmailSender emailSender,
             IUserManagementService userService,
             ILeaveTypeService leaveTypeService,
-            IConfiguration configuration, IPersonalDataService personalDataService)
+            IConfiguration configuration, IPersonalDataService personalDataService, IEmailConfigurationService emailConfigurationService)
         {
             _emailSender = emailSender;
             _userService = userService;
             _leaveTypeService = leaveTypeService;
             _leavebaseUrl = configuration["LeaveManagement:ApproverBasePath"] ?? "";
             _personalDataService = personalDataService;
+            _emailConfigurationService = emailConfigurationService;
         }
 
         public async Task<bool> SendLeaveResponse(LeaveTransactionDto leaveTransactionDto)
@@ -48,7 +53,19 @@ namespace HRMS_Application.Services.LeaveManagement
             var leaveTypeDetails = await _leaveTypeService.GetLeaveTypeAsync(leaveTransactionDto.LeaveTypeId);
             if (leaveTypeDetails == null) return false;
 
-            var subject = $"Leave Application {LeaveStatusConstants.ToDisplayText(leaveTransactionDto.LeaveStatus)}";
+            // Email Config
+            var emailConfig = await _emailConfigurationService.GetAsync(id: 0, companyId: employeeDetails.CompanyId, branchId: employeeDetails.BranchId, ct: CancellationToken.None);
+            if (emailConfig == null)
+                return false;
+
+            // Get Leave Response Email Template
+            var leaveResponseTemplate = emailConfig.Where(ec => ec.ModuleName == ModuleConstants.LeaveManagement && ec.SubModuleName == ModuleConstants.LMLeaveResponse).FirstOrDefault();
+
+            if (leaveResponseTemplate == null)
+                return false;
+
+            var subjectEmailConfig = leaveResponseTemplate.Subject.Replace("{{LeaveStatus}}", LeaveStatusConstants.ToDisplayText(leaveTransactionDto.LeaveStatus));
+
             var toEmail = employeeDetails.Email;
             var toEmployeeName = $"{empData.Name}";
             var leaveType = leaveTypeDetails.LeaveTypeName;
@@ -61,14 +78,17 @@ namespace HRMS_Application.Services.LeaveManagement
                 leaveTransactionDto.ToLeaveDayPart);
 
             // Build Email body
-            var bodyHtml = EmailTemplates.BuildLeaveApprovedEmail(toEmployeeName, leaveType, leaveDates);
+            var bodyHtmlEmailConfig = leaveResponseTemplate.Body
+                                    .Replace("{{UserName}}", toEmployeeName)
+                                    .Replace("{{LeaveType}}", leaveType)
+                                    .Replace("{{LeaveDates}}", leaveDates);
 
             if (string.IsNullOrWhiteSpace(toEmail))
                 return false;
 
             try
             {
-                await _emailSender.SendEmailAsync(toEmail, subject, bodyHtml);
+                await _emailSender.SendEmail(toEmail, subjectEmailConfig, bodyHtmlEmailConfig, leaveResponseTemplate.ToAddress, leaveResponseTemplate.CcAddress, leaveResponseTemplate.BccAddress);
                 return true;
             }
             catch (Exception)
@@ -99,7 +119,18 @@ namespace HRMS_Application.Services.LeaveManagement
             var leaveTypeDetails = await _leaveTypeService.GetLeaveTypeAsync(leaveTransactionDto.LeaveTypeId);
             if (leaveTypeDetails == null) return false;
 
-            var subject = "Leave Approval Request";
+            // Get Email Config
+            var emailConfig = await _emailConfigurationService.GetAsync(id: 0, companyId: employeeDetails.CompanyId, branchId: employeeDetails.BranchId, ct: CancellationToken.None);
+            if (emailConfig == null)
+                return false;
+
+            // Get Leave Approval Request Email Template
+            var leaveApprovalTemplate = emailConfig.Where(ec => ec.ModuleName == ModuleConstants.LeaveManagement && ec.SubModuleName == ModuleConstants.LMLeaveRequestReview).FirstOrDefault();
+            if (leaveApprovalTemplate == null)
+                return false;
+
+
+            var subjectEmailConfig = leaveApprovalTemplate.Subject;
             var toEmail = managerDetails.Email;
             var managerName = $"{managerDetails.UserName}";
             var employeeName = $"{empData.Name}";
@@ -119,7 +150,12 @@ namespace HRMS_Application.Services.LeaveManagement
             var approvalUrl = $"{_leavebaseUrl}?transactionId={encodedId}";
 
             // Build Email body
-            var bodyHtml = EmailTemplates.BuildLeaveApprovalRequestEmail(managerName, employeeName, leaveType, leaveDates, approvalUrl);
+            var bodyHtmlEmailConfig = leaveApprovalTemplate.Body
+                                   .Replace("{{ManagerName}}", managerName)
+                                   .Replace("{{EmployeeName}}", employeeName)
+                                   .Replace("{{LeaveType}}", leaveType)
+                                   .Replace("{{LeaveDates}}", leaveDates)
+                                   .Replace("{{ApprovalUrl}}", approvalUrl);
 
             // Send email notification
             if (string.IsNullOrWhiteSpace(toEmail))
@@ -127,7 +163,8 @@ namespace HRMS_Application.Services.LeaveManagement
 
             try
             {
-                await _emailSender.SendEmailAsync(toEmail, subject, bodyHtml);
+                await _emailSender.SendEmail(toEmail, subjectEmailConfig, bodyHtmlEmailConfig, leaveApprovalTemplate.ToAddress, leaveApprovalTemplate.CcAddress, leaveApprovalTemplate.BccAddress);
+
                 return true;
             }
             catch (Exception)
