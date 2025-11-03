@@ -3,7 +3,6 @@ using Google.Apis.Auth.OAuth2;
 using HRMS_API.Extensions;
 using HRMS_Application.Configuration.NewFolder;
 using HRMS_Application.Services.BackgroundService;
-using HRMS_Application.Services.QuarterlySchedulerService;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Attendance;
