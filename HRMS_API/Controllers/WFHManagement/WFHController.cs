@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.WFHManagement;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Models.DTOs.Response;
 using HRMS_Domain.Models.DTOs.WFHManagement;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Utilities.JWT;
@@ -361,6 +362,45 @@ namespace HRMS_API.Controllers.WFHManagement
                 }
             }
             return Ok(wfhTransactionDto);
+        }
+
+        /// <summary>
+        /// Performs bulk actions on work from home requests approve or reject (only) 
+        /// </summary>
+        /// <remarks>
+        /// Requires permission: <c>WFHManagement.WfhActionApprover</c>
+        /// </remarks>
+        /// <param name="request">The request containing work from home transaction IDs and the action status.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>HTTP 200 with the bulk action response, or HTTP 400 on error.</returns>
+        /// <response code="200">Returns the result of the bulk work from home action</response>
+        /// <response code="400">If the request data is null or invalid</response>
+        /// <response code="401">If user is not authenticated</response>
+        /// <response code="500">If there was an internal server error</response>
+        [HttpPost("bulk-action")]
+        [ProducesResponseType(typeof(BulkWFHActionResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> BulkWFHAction([FromBody] BulkWFHActionRequest request, CancellationToken ct)
+        {
+            var userId = _user.UserIdInt();
+
+            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.WFHManagement.WfhActionApprover, ct);
+
+            if (!canPerformAction)
+            {
+                return Forbid();
+            }
+
+            if (request == null || request.WfhTransactionIds == null || request.WfhTransactionIds.Count == 0)
+            {
+                return BadRequest(new { message = "BulkWFHActionRequest cannot be null and must contain at least one work from home transaction ID." });
+            }
+
+            var response = await _wfhManagerService.BulkWFHAction(request.WfhTransactionIds, request.Status, userId);
+
+            return Ok(response);
         }
     }
 }
