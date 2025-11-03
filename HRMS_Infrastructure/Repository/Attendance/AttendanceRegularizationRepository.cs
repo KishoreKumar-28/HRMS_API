@@ -230,5 +230,20 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .Select(u => u.UserName)
                 .FirstOrDefaultAsync(ct) ?? string.Empty;
         }
+        public async Task<EmployeeAttendancePolicy?> GetPolicyByUserIdAsync(int userId, CancellationToken ct)
+        {
+            return await _db.EmployeeAttendancePolicies
+                .Include(p => p.Policy)
+                .FirstOrDefaultAsync(p => p.UserId == userId && p.IsActive, ct);
+        }
+
+        public async Task<string> GetStatusCodeByIdAsync(int statusId, CancellationToken ct)
+        {
+            return await _db.AttendanceStatusMasters
+                .Where(s => s.StatusId == statusId)
+                .Select(s => s.StatusCode)
+                .FirstOrDefaultAsync(ct) ?? AttendanceConstants.Absent;
+        }
+
     }
 }

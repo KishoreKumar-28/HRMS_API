@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
+using SendGrid.Helpers.Errors.Model;
 
 namespace HRMS_API.Controllers.Attendance
 {
@@ -71,7 +72,7 @@ namespace HRMS_API.Controllers.Attendance
             var canViewOwn = await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationViewOwn, ct);
 
             if (!canViewAll && !canViewTeam && !canViewOwn)
-                return Forbid();
+                throw new ForbiddenException("You do not have permission to view the regularization attendances.");
 
             if (req.RegularizationId.HasValue)
             {
@@ -90,7 +91,7 @@ namespace HRMS_API.Controllers.Attendance
             if (uid > 0)
             {
                 if (canViewOwn && !canViewAll && !canViewTeam && req.UserId != uid)
-                    return Forbid();
+                    throw new ForbiddenException("You do not have permission to view others regularization attendances.");
 
                 var list = await _svc.ListAsync(req,_me, ct);
                 return Ok(list);
@@ -192,7 +193,7 @@ namespace HRMS_API.Controllers.Attendance
             AppLogger.Info($"[Regularization] Bulk review | User={uid}, Count={dto.RegularizationIds.Count}");
 
             var count = await _svc.ReviewBulkAsync(dto, uid, ct, canReviewTeam);
-            return Ok(count);
+            return Ok(new { message = count });
         }
 
         /// <summary>
@@ -209,8 +210,7 @@ namespace HRMS_API.Controllers.Attendance
         {
             var uid = _me.UserIdInt();
             if (uid <= 0)
-                return Unauthorized("Invalid or expired token.");
-
+               throw new UnauthorizedAccessException("Invalid or expired token.");
             AppLogger.Info($"[Regularization] Fetch details | UID={uid} | RegularizationId={regularizationId}");
 
             var canViewAll = await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationView, ct);
@@ -218,12 +218,37 @@ namespace HRMS_API.Controllers.Attendance
             var canViewOwn = await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationViewOwn, ct);
 
             if (!canViewAll && !canViewTeam && !canViewOwn)
-                return Forbid();
+                throw new ForbiddenException("You do not have permission to view regularization details.");
 
             var dto = await _svc.GetAttendanceRegularizationDetailsAsync( regularizationId, uid, canViewAll, canViewTeam, canViewOwn, ct);
 
             if (dto == null)
-                return NotFound("No record found for the given parameters.");
+                throw new UnauthorizedAccessException("No record found for the given parameters.");
+            return Ok(dto);
+        }
+        /// <summary>
+        /// Retrieves detailed attendance information by AttendanceId.
+        /// Used when user clicks an entry from pending attendance list.
+        /// </summary>
+        /// <param name="attendanceId">The attendance record ID (0 if missing record).</param>
+        /// <param name="attendanceDate">Optional date when AttendanceId is 0 (for missing record).</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>Detailed attendance info suitable for applying regularization.</returns>
+        [HttpGet("attendance-details")]
+        public async Task<IActionResult> GetAttendanceDetails(
+            [FromQuery] long attendanceId,
+            [FromQuery] DateOnly attendanceDate,
+            CancellationToken ct)
+        {
+            var uid = _me.UserIdInt();
+            if (uid <= 0)
+                throw new UnauthorizedAccessException("Invalid or expired token.");
+
+            AppLogger.Info($"[Regularization] Fetch attendance details | UID={uid} | AttendanceId={attendanceId} | Date={attendanceDate}");
+            var dto = await _svc.GetAttendanceDetailsByIdAsync(uid, attendanceId, attendanceDate, ct);
+
+            if (dto == null)
+                throw new NotFoundException("No attendance record found.");
 
             return Ok(dto);
         }
