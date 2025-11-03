@@ -128,12 +128,15 @@ namespace HRMS_Application.Services.WFHManagement
             if (numberOfDays != expectedDays)
                 return LeaveValidationResult.Invalid("Number of days is incorrect.");
 
-            // Overlap check with existing WFH transactions (Pending or Approved)
+
             var existingTxns = await _wfhTransactionService.GetWFHTransactionsByEmployeeIdAsync(empId);
-            bool hasOverlap = (existingTxns ?? Enumerable.Empty<WfhTransactionDto>()).Any(w =>
-                (w.Status == LeaveStatusConstants.Pending || w.Status == LeaveStatusConstants.Approved) &&
-                !(endDate < w.FromDate || startDate > w.ToDate)
-            );
+
+            // Overlap check with existing WFH transactions (Pending or Approved)
+            bool hasOverlap = existingTxns.Any(wfh =>
+            {
+                return (startDate <= wfh.FromDate) && (endDate >= wfh.ToDate) &&
+                      (wfh.Status == LeaveStatusConstants.Approved || wfh.Status == LeaveStatusConstants.Pending);
+            });
 
             if (hasOverlap)
                 return LeaveValidationResult.Invalid("The dates overlap with existing work from home requests.");
