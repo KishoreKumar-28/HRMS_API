@@ -368,7 +368,7 @@ namespace HRMS_API.Controllers.WFHManagement
         /// Performs bulk actions on work from home requests approve or reject (only) 
         /// </summary>
         /// <remarks>
-        /// Requires permission: <c>LeaveManagement.LeaveActionApprover</c>
+        /// Requires permission: <c>WFHManagement.WfhActionApprover</c>
         /// </remarks>
         /// <param name="request">The request containing work from home transaction IDs and the action status.</param>
         /// <param name="ct">Cancellation token.</param>
@@ -378,7 +378,7 @@ namespace HRMS_API.Controllers.WFHManagement
         /// <response code="401">If user is not authenticated</response>
         /// <response code="500">If there was an internal server error</response>
         [HttpPost("bulk-action")]
-        [ProducesResponseType(typeof(BulkLeaveActionResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(BulkWFHActionResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
