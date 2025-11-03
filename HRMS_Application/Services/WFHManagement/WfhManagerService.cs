@@ -303,6 +303,4 @@ namespace HRMS_Application.Services.WFHManagement
             return response;
         }
     }
-
-    }
 }
