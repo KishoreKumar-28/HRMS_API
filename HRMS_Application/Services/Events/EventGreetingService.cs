@@ -10,6 +10,7 @@ using HRMS_Infrastructure.Interfaces.Event;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -36,109 +37,93 @@ namespace HRMS_Application.Services.Events
         }
 
 
-        public async Task<long> SendGreetingAsync(EventGreetingDto dto, Guid companyId, int senderUserId, CancellationToken ct = default)
+        public async Task<List<long>> SendGreetingAsync(EventGreetingDto dto, Guid companyId, int senderUserId, CancellationToken ct = default)
         {
+            var createdIds = new List<long>();
+
+            if (dto.RecipientUserIds == null || !dto.RecipientUserIds.Any())
+                throw new ValidationException("At least one recipient is required.");
+
             var template = await _templateRepo.GetByIdAsync(dto.TemplateId, ct)
-                ?? throw new KeyNotFoundException("Template not found");
-            
-            var recipient = await _userRepo.GetByIdAsync(dto.RecipientUserId, ct)
-                ?? throw new KeyNotFoundException("Recipient not found");
+                ?? throw new KeyNotFoundException("Template not found.");
 
             var sender = await _userRepo.GetByIdAsync(senderUserId, ct)
-                ?? throw new KeyNotFoundException("Sender not found");
+                ?? throw new KeyNotFoundException("Sender not found.");
 
-            var masterName = template.EventsOption?.EventOptionName; 
-            var heading = BuildHeading(masterName, recipient.UserName);
+            var masterName = template.EventsOption?.EventOptionName;
+            string subject = $"{BuildHeading(masterName)} 🎉";
+
+            var imageHtml = $@"
+<div style='width:100%; text-align:center;'>
+    <img src='{template.TemplateImageUrl}'
+         alt='Greeting Image'
+         style='max-width:100%; height:auto; border-radius:8px; display:block; margin:0 auto;' />
+</div>
+
+<!-- Signature Section -->
+<div style='width:100%; font-family:Segoe UI, Arial, sans-serif; padding:20px 15px; box-sizing:border-box;'>
+    <div style='max-width:600px; margin:0 auto; text-align:left;'>
+        <p style='font-size:16px; color:#000; margin:0;'>With regards,</p>
+        <p style='font-size:18px; font-weight:600; color:#da4a91; margin:4px 0;'>{sender.UserName}</p>
+        <p style='font-size:14px; color:#555; margin:0;'>{sender.Designation?.DesignationName ?? ""}</p>
+    </div>
+</div>
+
+<hr style='border:none; border-top:1px solid #eee; margin:10px 0 0;'/>
+<p style='font-size:12px; color:#888; text-align:center;'>Sent via HRMS Greetings Module</p>";
 
 
-
-            var dynamicContent = $@"
-<table width='100%' cellpadding='0' cellspacing='0' border='0'
-       style='font-family:Segoe UI, Arial, sans-serif; color:#000; table-layout:fixed;'>
-  <!-- Profile Section (2 columns on all devices) -->
-  <tr>
-    <td align='left' style='padding-bottom:20px;'>
-      <table cellpadding='0' cellspacing='0' border='0' width='100%' style='table-layout:fixed;'>
-        <tr>
-          <td align='left' valign='middle' width='60'
-              style='vertical-align:middle; padding:0;'>
-            <img src='{recipient.ProfileImage}' alt='{recipient.UserName}'
-                 style='display:block; width:55px; height:55px; border-radius:50%;
-                        border:2px solid #fff;' />
-          </td>
-          <td align='left' valign='middle' style='padding-left:12px;'>
-            <div style='font-weight:600; font-size:16px; color:#000;'>{recipient.UserName}</div>
-            <div style='font-size:13px; color:#000;'>{recipient.Designation.DesignationName}</div>
-            <div style='font-size:12px; color:#000;'>{recipient.Email}</div>
-          </td>
-        </tr>
-      </table>
-    </td>
-  </tr>
-  <!-- Center Greeting (centered, but independent from profile row) -->
-  <tr>
-    <td align='center' style='text-align:center;padding:10px 15px;color:#000;'>
-      <h2 style='font-size:26px;font-family:Georgia,serif;color:#da4a91;margin:0 0 15px;'>{heading}</h2>
-      <p style='font-size:18px;line-height:1.5;margin:0 0 10px;color:#000;'>{dto.GreetingMessage}</p>
-      <p style='font-size:15px;margin-top:20px;color:#000;'>
-        — Sent by <b>{sender.UserName}</b>, {sender.Designation.DesignationName}<br/>
-        <span style='font-size:13px;color:#000;'>{sender.Email}</span>
-      </p>
-    </td>
-  </tr>
-</table>";
-            string rendered;
-            if (template.TemplateHtml.Contains("{{DynamicContent}}"))
+            foreach (var recipientId in dto.RecipientUserIds)
             {
-                rendered = template.TemplateHtml.Replace("{{DynamicContent}}", dynamicContent);
-            }
-            else
-            {
+                var recipient = await _userRepo.GetByIdAsync(recipientId, ct)
+                    ?? throw new KeyNotFoundException($"Recipient {recipientId} not found.");
 
-                rendered = template.TemplateHtml.Replace("</body>", $"{dynamicContent}</body>");
-            }
-
-            await _emailSender.SendEmailAsync(
-                recipient.Email,
-                $"{template.EventsOption.EventOptionName} Greetings 🎉",
-                rendered,
-                ct
-            );
-            
-            var entity = new EventGreeting
-            {
-                TemplateId = template.TemplateId,
-                RecipientUserId = recipient.UserId,
-                SenderUserId = senderUserId,
-                CompanyId = companyId,
-                GreetingMessage = dto.GreetingMessage,
-                RenderedTemplate = rendered,
-                CreatedAt = DateTime.UtcNow,
-                IsActive = true
-            };
-
-            await _greetingRepo.AddAsync(entity, ct);
-
-            await _audit.AddAsync(
-                "EventGreeting",
-                entity.GreetingId.ToString(),
-                null,
-                new { entity.TemplateId, entity.RecipientUserId, entity.GreetingMessage },
-                "[SEND] Event Greeting",
-                senderUserId,
-                ct
+                // Send email
+                await _emailSender.SendEmailAsync(
+                    recipient.Email,
+                    subject,
+                    imageHtml,
+                    ct
                 );
 
-            await _notification.SendNotificationAsync(
-                recipient.UserId,
-                $"{heading} 🎉",
-                $"You have received a {masterName?.ToLower() ?? "special"} greeting from {sender.UserName}.",
-                NotificationActions.HOME_WHATS_NEW,
-                entity.GreetingId.ToString(),
-                ct
-    );
+                // Save record in EventGreeting
+                var entity = new EventGreeting
+                {
+                    TemplateId = template.TemplateId,
+                    RecipientUserId = recipientId,
+                    SenderUserId = senderUserId,
+                    CompanyId = companyId,
+                    GreetingImageUrl = template.TemplateImageUrl,
+                    SentNote = $"Sent {masterName} greeting to {recipient.UserName}",
+                    CreatedAt = DateTime.UtcNow,
+                    IsActive = true
+                };
+                await _greetingRepo.AddAsync(entity, ct);
+                createdIds.Add(entity.GreetingId);
 
-            return entity.GreetingId;
+                // Audit log
+                await _audit.AddAsync(
+                    "EventGreeting",
+                    entity.GreetingId.ToString(),
+                    null,
+                    new { entity.TemplateId, entity.RecipientUserId, entity.GreetingImageUrl },
+                    "[SEND] Event Greeting",
+                    senderUserId,
+                    ct
+                );
+
+                // Push notification
+                await _notification.SendNotificationAsync(
+                    recipient.UserId,
+                    subject,
+                    $"You have received a {masterName?.ToLower() ?? "special"} greeting from {sender.UserName}.",
+                    NotificationActions.HOME_WHATS_NEW,
+                    entity.GreetingId.ToString(),
+                    ct
+                );
+            }
+
+            return createdIds; 
         }
 
         public async Task<IEnumerable<EventGreetingGetDto>> GetSentGreetingsAsync(int senderId, Guid companyId, CancellationToken ct = default)
@@ -149,8 +134,7 @@ namespace HRMS_Application.Services.Events
                 GreetingId = g.GreetingId,
                 TemplateName = g.Template.TemplateName,
                 EventOptionName = g.Template.EventsOption.EventOptionName,
-                GreetingMessage = g.GreetingMessage,
-                RenderedTemplate = g.RenderedTemplate,
+                GreetingImageUrl = g.GreetingImageUrl,                
                 SenderName = g.SenderUser.UserName,
                 RecipientName = g.RecipientUser.UserName,
                 RecipientEmail = g.RecipientUser.Email,
@@ -166,8 +150,7 @@ namespace HRMS_Application.Services.Events
                 GreetingId = g.GreetingId,
                 TemplateName = g.Template.TemplateName,
                 EventOptionName = g.Template.EventsOption.EventOptionName,
-                GreetingMessage = g.GreetingMessage,
-                RenderedTemplate = g.RenderedTemplate,
+                GreetingImageUrl = g.GreetingImageUrl,                
                 SenderName = g.SenderUser.UserName,
                 RecipientName = g.RecipientUser.UserName,
                 RecipientEmail = g.RecipientUser.Email,
@@ -176,25 +159,20 @@ namespace HRMS_Application.Services.Events
         }
 
 
-        private static string BuildHeading(string? masterName, string recipientFirstName)
+        private static string BuildHeading(string? masterName)
         {
-            
             var key = (masterName ?? string.Empty)
                       .Trim()
                       .ToLowerInvariant()
-                      .Replace(" card", "")           // "birthday card" -> "birthday"
-                      .Replace("  ", " ");
+                      .Replace(" card", "");
 
-            if (key.EndsWith("s") && !key.Equals("weddings")) key = key[..^1];
-
-            // Map to the text you want
             return key switch
             {
-                "birthday" => $"Happy Birthday, {recipientFirstName}!",
-                "work anniversary" => $"Happy Work Anniversary, {recipientFirstName}!",
-                "welcome" or "new joinee" => $"Welcome Aboard, {recipientFirstName}!",
-                "wedding anniversary" => $"Happy Wedding Anniversary, {recipientFirstName}!",
-                _ => $"Best Wishes, {recipientFirstName}!"
+                "birthday" => "Happy Birthday",
+                "work anniversary" => "Happy Work Anniversary",
+                "welcome" or "new joinee" => "Welcome Aboard",
+                "wedding anniversary" => "Happy Wedding Anniversary",
+                _ => "Best Wishes"
             };
         }
 

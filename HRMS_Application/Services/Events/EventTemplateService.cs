@@ -8,6 +8,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using static iTextSharp.text.pdf.events.IndexEvents;
 
 namespace HRMS_Application.Services.Events
 {
@@ -22,16 +23,16 @@ namespace HRMS_Application.Services.Events
 
         public async Task<int> AddEventTemplateAsync(EventTemplateDto dto, CancellationToken ct = default)
         {
-            if (dto.CompanyId == Guid.Empty || string.IsNullOrWhiteSpace(dto.TemplateName) || string.IsNullOrWhiteSpace(dto.TemplateHtml))
-                throw new ValidationException("CompanyId, TemplateName, and TemplateHtml are required.");
+            if (dto.CompanyId == Guid.Empty || string.IsNullOrWhiteSpace(dto.TemplateName) || string.IsNullOrWhiteSpace(dto.TemplateImageUrl))
+                throw new ValidationException("CompanyId, TemplateName, and TemplateImageUrl are required.");
 
             var entity = new EventTemplate
             {
                 CompanyId = dto.CompanyId,
                 EventsOptionId = dto.EventsOptionId,
                 TemplateName = dto.TemplateName.Trim(),
-                PreviewImageUrl = dto.PreviewImageUrl,
-                TemplateHtml = dto.TemplateHtml,
+                TemplateImageUrl = dto.TemplateImageUrl,
+                TemplateDescription = dto.TemplateDescription,
                 CreatedBy = dto.CreatedBy,
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true
@@ -50,8 +51,8 @@ namespace HRMS_Application.Services.Events
                 ?? throw new KeyNotFoundException("EventTemplate not found.");
 
             entity.TemplateName = dto.TemplateName.Trim();
-            entity.TemplateHtml = dto.TemplateHtml;
-            entity.PreviewImageUrl = dto.PreviewImageUrl;
+            entity.TemplateImageUrl = dto.TemplateImageUrl;
+            entity.TemplateDescription = dto.TemplateDescription;
             entity.EditedBy = dto.CreatedBy;
             entity.EditedAt = DateTime.UtcNow;
 
@@ -74,8 +75,8 @@ namespace HRMS_Application.Services.Events
                         EventsOptionId = entity.EventsOptionId,
                         EventOptionName = entity.EventsOption.EventOptionName,
                         TemplateName = entity.TemplateName,
-                        PreviewImageUrl = entity.PreviewImageUrl,
-                        TemplateHtml = entity.TemplateHtml,
+                        TemplateImageUrl = entity.TemplateImageUrl,
+                        TemplateDescription = entity.TemplateDescription,
                         CreatedBy = entity.CreatedBy,
                         CreatedName = entity.CreatedByNavigation.UserName,
                         EditedBy = entity.EditedBy,
@@ -95,8 +96,8 @@ namespace HRMS_Application.Services.Events
                 EventsOptionId = e.EventsOptionId,
                 EventOptionName = e.EventsOption.EventOptionName,
                 TemplateName = e.TemplateName,
-                TemplateHtml = e.TemplateHtml,
-                PreviewImageUrl = e.PreviewImageUrl,
+                TemplateImageUrl = e.TemplateImageUrl,
+                TemplateDescription = e.TemplateDescription,
                 CreatedBy = e.CreatedBy,
                 CreatedName = e.CreatedByNavigation.UserName,
                 EditedBy = e.EditedBy,

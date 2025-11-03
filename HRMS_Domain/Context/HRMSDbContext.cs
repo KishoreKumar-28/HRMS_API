@@ -12,6 +12,7 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
+
     public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
@@ -167,6 +168,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<MobileBillReimbursement> MobileBillReimbursements { get; set; }
 
+    public virtual DbSet<MrfPrefixMaster> MrfPrefixMasters { get; set; }
+
     public virtual DbSet<Mrfmaster> Mrfmasters { get; set; }
 
     public virtual DbSet<MrfstatusHistory> MrfstatusHistories { get; set; }
@@ -246,7 +249,7 @@ public partial class HRMSDbContext : DbContext
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
+
         modelBuilder.Entity<AchievementType>(entity =>
         {
             entity.HasKey(e => e.AchievementTypeId).HasName("AchievementTypes_pkey");
@@ -1767,7 +1770,9 @@ public partial class HRMSDbContext : DbContext
             entity.ToTable("EventGreeting");
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.GreetingImageUrl).HasMaxLength(500);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.SentNote).HasMaxLength(200);
 
             entity.HasOne(d => d.RecipientUser).WithMany(p => p.EventGreetingRecipientUsers)
                 .HasForeignKey(d => d.RecipientUserId)
@@ -1797,7 +1802,8 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.PreviewImageUrl).HasMaxLength(500);
+            entity.Property(e => e.TemplateDescription).HasMaxLength(250);
+            entity.Property(e => e.TemplateImageUrl).HasMaxLength(500);
             entity.Property(e => e.TemplateName).HasMaxLength(150);
 
             entity.HasOne(d => d.Company).WithMany(p => p.EventTemplates)
@@ -2688,6 +2694,18 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.UserId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_reimbursement_user");
+        });
+
+        modelBuilder.Entity<MrfPrefixMaster>(entity =>
+        {
+            entity.HasKey(e => e.PrefixId).HasName("MrfPrefixMaster_pkey");
+
+            entity.ToTable("MrfPrefixMaster");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Prefix).HasMaxLength(10);
+            entity.Property(e => e.Sequence).HasDefaultValue(0);
         });
 
         modelBuilder.Entity<Mrfmaster>(entity =>
@@ -3840,6 +3858,7 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_wfhtransactions_statuschangedby");
         });
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         modelBuilder.Entity<WorkforceSignOffComment>(entity =>
         {
