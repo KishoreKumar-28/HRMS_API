@@ -59,8 +59,6 @@ namespace HRMS_Application.Services.WFHManagement
             string uploadedDocumentUrl = string.Empty;
             if (applyWfhRequest.IsMedical && !string.IsNullOrWhiteSpace(applyWfhRequest.WfhreasonDocument))
             {
-                // Upload and get URL (service may validate size/type)
-                // Ensure emp id is passed as long if service expects long
                 uploadedDocumentUrl = await _wfhTransactionService.UploadWFHDocumentAsync(applyWfhRequest.WfhreasonDocument, applyWfhRequest.EmpId);
             }
 
@@ -105,13 +103,16 @@ namespace HRMS_Application.Services.WFHManagement
             return false;
         }
 
+        public Task<BulkWFHActionResponse> BulkWFHAction(List<long> wfhTransactionIds, int status, int actionedBy)
+        {
+            throw new NotImplementedException();
+        }
+
         public async Task<LeaveValidationResult> CanApplyWfh(int empId, DateOnly startDate, DateOnly endDate, decimal numberOfDays)
         {
-            // Basic validations
             if (startDate > endDate)
                 return LeaveValidationResult.Invalid("Invalid date range.");
 
-            // Employee existence & active check
             var users = await _userManagementService.GetUserListAsync(userId: empId);
             var employee = users?.FirstOrDefault();
             if (employee == null || !(employee.IsActive ?? false))
@@ -139,7 +140,6 @@ namespace HRMS_Application.Services.WFHManagement
 
             if (hasOverlap)
                 return LeaveValidationResult.Invalid("The dates overlap with existing work from home requests.");
-
 
             return LeaveValidationResult.Valid();
         }
