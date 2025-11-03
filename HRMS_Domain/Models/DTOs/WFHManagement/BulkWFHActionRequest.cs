@@ -21,4 +21,3 @@ namespace HRMS_Domain.Models.DTOs.WFHManagement
 
     }
 }
-}
