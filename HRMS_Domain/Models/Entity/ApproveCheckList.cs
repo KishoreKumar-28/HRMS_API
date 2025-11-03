@@ -23,5 +23,7 @@ public partial class ApproveCheckList
 
     public Guid CompanyId { get; set; }
 
+    public int? CheckListId { get; set; }
+
     public virtual Company Company { get; set; } = null!;
 }

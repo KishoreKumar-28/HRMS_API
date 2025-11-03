@@ -13,8 +13,6 @@ public partial class EventTemplate
 
     public string TemplateName { get; set; } = null!;
 
-    public string TemplateHtml { get; set; } = null!;
-
     public DateTime CreatedAt { get; set; }
 
     public DateTime? EditedAt { get; set; }
@@ -25,7 +23,9 @@ public partial class EventTemplate
 
     public bool IsActive { get; set; }
 
-    public string? PreviewImageUrl { get; set; }
+    public string TemplateImageUrl { get; set; } = null!;
+
+    public string? TemplateDescription { get; set; }
 
     public virtual Company Company { get; set; } = null!;
 
