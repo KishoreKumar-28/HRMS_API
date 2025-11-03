@@ -1,4 +1,5 @@
-﻿using HRMS_Domain.Models.DTOs.WFHManagement;
+﻿using HRMS_Domain.Models.DTOs.Response;
+using HRMS_Domain.Models.DTOs.WFHManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Models.Result;
@@ -73,5 +74,15 @@ namespace HRMS_Application.Interfaces.WFHManagement
         /// cref="WfhTransactionDto"/> object representing the work-from-home transaction,  or <see langword="null"/> if
         /// no transaction with the specified identifier exists.</returns>
         Task<WfhTransactionDto> GetWfhTransactionByIdAsync(long id);
+
+
+        /// <summary>
+        /// Performs bulk actions on work-from-home transactions based on the specified status.
+        /// </summary>
+        /// <param name="wfhTransactionIds">The IDs of the work-from-home transactions.</param>
+        /// <param name="status">The status to apply to the work-from-home transactions (e.g., approved, rejected).</param>
+        /// <param name="actionedBy">The ID of the user who actioned the work-from-home requests.</param>
+        /// <returns>A <see cref="BulkWFHActionResponse"/> containing the result of the bulk action, including processed and failed IDs.</returns>
+        Task<BulkWFHActionResponse> BulkWFHAction(List<long> wfhTransactionIds, int status, int actionedBy);
     }
 }
