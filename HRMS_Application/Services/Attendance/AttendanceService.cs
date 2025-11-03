@@ -316,6 +316,7 @@ namespace HRMS_Application.Services.Attendance
                         absentDays += 1;
                     }
                 }
+                decimal businessDays = totalDays - (holidayDays + weekOffDays);
 
                 summaries.Add(new AttendanceSummaryDto(
                     userId,
@@ -324,6 +325,7 @@ namespace HRMS_Application.Services.Attendance
                     user.Department ?? "",
                     user.Division ?? "",
                     totalDays,
+                    businessDays,
                     presentDays,
                     absentDays,
                     leaveDays,
@@ -811,7 +813,7 @@ namespace HRMS_Application.Services.Attendance
             ["summary"] = new[]
             {
         "EmployeeName", "EmployeeCode", "Department", "Division",
-        "TotalDays", "PresentDays", "AbsentDays",
+        "TotalDays", "BusinessDays", "PresentDays", "AbsentDays",
         "LeaveDays", "HolidayDays", "WeekOffDays"
     },
             ["lateearly"] = new[]
