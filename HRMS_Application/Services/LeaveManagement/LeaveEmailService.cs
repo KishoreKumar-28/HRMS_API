@@ -119,11 +119,18 @@ namespace HRMS_Application.Services.LeaveManagement
             var leaveTypeDetails = await _leaveTypeService.GetLeaveTypeAsync(leaveTransactionDto.LeaveTypeId);
             if (leaveTypeDetails == null) return false;
 
-            var subject = "Leave Approval Request";
+            // Get Email Config
+            var emailConfig = await _emailConfigurationService.GetAsync(id: 0, companyId: employeeDetails.CompanyId, branchId: employeeDetails.BranchId, ct: CancellationToken.None);
+            if (emailConfig == null)
+                return false;
 
-            var subjectEmailConfig = leaveResponseTemplate.Subject.Replace("{{LeaveStatus}}", LeaveStatusConstants.ToDisplayText(leaveTransactionDto.LeaveStatus));
+            // Get Leave Approval Request Email Template
+            var leaveApprovalTemplate = emailConfig.Where(ec => ec.ModuleName == ModuleConstants.LeaveManagement && ec.SubModuleName == ModuleConstants.LMLeaveRequestReview).FirstOrDefault();
+            if (leaveApprovalTemplate == null)
+                return false;
 
 
+            var subjectEmailConfig = leaveApprovalTemplate.Subject;
             var toEmail = managerDetails.Email;
             var managerName = $"{managerDetails.UserName}";
             var employeeName = $"{empData.Name}";
@@ -143,7 +150,12 @@ namespace HRMS_Application.Services.LeaveManagement
             var approvalUrl = $"{_leavebaseUrl}?transactionId={encodedId}";
 
             // Build Email body
-            var bodyHtml = EmailTemplates.BuildLeaveApprovalRequestEmail(managerName, employeeName, leaveType, leaveDates, approvalUrl);
+            var bodyHtmlEmailConfig = leaveApprovalTemplate.Body
+                                   .Replace("{{ManagerName}}", managerName)
+                                   .Replace("{{EmployeeName}}", employeeName)
+                                   .Replace("{{LeaveType}}", leaveType)
+                                   .Replace("{{LeaveDates}}", leaveDates)
+                                   .Replace("{{ApprovalUrl}}", approvalUrl);
 
             // Send email notification
             if (string.IsNullOrWhiteSpace(toEmail))
@@ -151,7 +163,8 @@ namespace HRMS_Application.Services.LeaveManagement
 
             try
             {
-                await _emailSender.SendEmailAsync(toEmail, subject, bodyHtml);
+                await _emailSender.SendEmail(toEmail, subjectEmailConfig, bodyHtmlEmailConfig, leaveApprovalTemplate.ToAddress, leaveApprovalTemplate.CcAddress, leaveApprovalTemplate.BccAddress);
+
                 return true;
             }
             catch (Exception)

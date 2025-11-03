@@ -8,5 +8,6 @@
         public const string Greetings = "Greetings";
         public const string LeaveManagement = "LeaveManagement";
         public const string LMLeaveResponse = "LeaveResponse";
+        public const string LMLeaveRequestReview = "LeaveRequestReview";
     }
 }
