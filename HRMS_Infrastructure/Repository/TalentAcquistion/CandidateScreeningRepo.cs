@@ -223,7 +223,12 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                             && c.StatusId != rejectedStatusId)
                 .CountAsync(ct);
         }
-       
+        public async Task<bool> UpdateOverallStatusAsync(CancellationToken ct = default)
+        {
+            await _dbContext.SaveChangesAsync(ct);
+            return true;
+        }
+
 
     }
 }

@@ -9,18 +9,18 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
 {
     public class CandidateScreeningInDto
     {
-        public int? CandidateId { get; set; }  
+        public int? CandidateId { get; set; }
         public int Mrfid { get; set; }
-        public string Experience { get; set; }  = null!;
+        public string Experience { get; set; } = null!;
         public string JobTitle { get; set; } = null!;
         public string CompanyName { get; set; } = null!;
         public string NoticePeriod { get; set; } = null!;
         public short DepartmentId { get; set; }
-      
+
         public string ResumeName { get; set; } = null!;
         public string ResumeUrl { get; set; } = null!;
         public string? ReasonToEdit { get; set; } = null!;
-      
+
         public string CandidateName { get; set; } = null!;
         public string Gender { get; set; } = null!;
         public DateTime Dob { get; set; }
@@ -37,11 +37,11 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string CurrentCtc { get; set; }
         public string ExpectedCtc { get; set; }
         public string Location { get; set; } = null!;
-      
+
         public string Hrremark { get; set; } = null!;
         public string EmployeeSource { get; set; } = null!;
         public int? ReferralEmployeeId { get; set; }
-       
+
 
     }
     public class CandidateScreeningDto
@@ -49,11 +49,11 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public int CandidateId { get; set; }
         public int Mrfid { get; set; }
         public short? DepartmentId { get; set; }
-        public string DepartmentName { get; set; }   
+        public string DepartmentName { get; set; }
         public string Experience { get; set; }
-       
+
         public string JobTitle { get; set; } = null!;
-      
+
         public string CandidateName { get; set; } = null!;
         public string Gender { get; set; } = null!;
         public string ResumeName { get; set; } = null!;
@@ -71,10 +71,10 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public decimal? Percentage { get; set; }
         public string CurrentCtc { get; set; } = null!;
         public string ExpectedCtc { get; set; } = null!;
-        public string CompanyName  { get; set; } = null!;
+        public string CompanyName { get; set; } = null!;
         public string NoticePeriod { get; set; } = null!;
         public string Location { get; set; } = null!;
-       
+
         public string Hrremark { get; set; } = null!;
         public string EmployeeSource { get; set; } = null!;
         public int? ReferralEmployeeId { get; set; }
@@ -98,7 +98,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public int CandidateId { get; set; }
         public int Mrfid { get; set; }
         public string Experience { get; set; } = null!;
-      
+
         public string ResumeName { get; set; } = null!;
         public string ResumeUrl { get; set; } = null!;
         public short? DepartmentId { get; set; }
@@ -123,7 +123,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string NoticePeriod { get; set; } = null!;
         public int? StatusId { get; set; }
         public string Location { get; set; } = null!;
-       
+
         public string Hrremark { get; set; } = null!;
         public string EmployeeSource { get; set; } = null!;
         public int? ReferralEmployeeId { get; set; }
@@ -144,13 +144,13 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
     {
         public int CandidateId { get; set; }
         public int StatusId { get; set; }
-       public string Reason{ get; set; } = null!;
+        public string? Reason { get; set; }
 
     }
     public class CandidateWholeApprovalRequest
     {
         public int CandidateId { get; set; }
-        public bool IsSelelected { get; set; }
+        public bool IsOfferReleased { get; set; }
 
     }
     public class ApprovalResponse
@@ -159,5 +159,14 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string Message { get; set; } = string.Empty;
     }
 
+    public class UpdateCandidateOverallStatusRequest
+    {
+        public int CandidateId { get; set; }
+        public int OverallStatusId { get; set; }
+        public string? Reason { get; set; } = string.Empty;
+    }
 }
+    
+
+
 

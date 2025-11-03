@@ -3859,8 +3859,6 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_wfhtransactions_statuschangedby");
         });
 
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
-
         modelBuilder.Entity<WorkforceSignOffComment>(entity =>
         {
             entity.HasKey(e => e.SignOffId).HasName("WorkforceSignOffComment_pkey");

@@ -13,6 +13,7 @@ using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.Masters;
 using HRMS_Infrastructure.Interfaces.TalentAcquisition;
 using HRMS_Infrastructure.Interfaces.UserManagement;
+using HRMS_Infrastructure.Repository.Audit;
 using HRMS_Infrastructure.Repository.Masters;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.Design;
@@ -558,14 +559,15 @@ namespace HRMS_Application.Services.TalentAcquisition
 
 
 
-        public async Task<bool> ApproveCandidateAsync(int loggedInUserId, CandidateApprovalRequest request, CancellationToken ct = default)
+        public async Task<bool> ApproveCandidateAsync(
+      int loggedInUserId,
+      CandidateApprovalRequest request,
+      CancellationToken ct = default)
         {
             var candidate = await _candidateRepo.GetByIdAsync(request.CandidateId, ct);
-
             if (candidate == null)
                 return false;
 
-            // Update candidate status
             candidate.StatusId = request.StatusId;
             candidate.ApprovedBy = loggedInUserId;
             candidate.EditedAt = DateTime.UtcNow;
@@ -573,7 +575,6 @@ namespace HRMS_Application.Services.TalentAcquisition
 
             await _candidateRepo.SaveAsync(ct);
 
-            // Flatten audit data to avoid cycles
             var auditData = new
             {
                 candidate.CandidateId,
@@ -584,10 +585,9 @@ namespace HRMS_Application.Services.TalentAcquisition
                 candidate.EditedBy
             };
 
-            // Use ReasonToApprove from DTO if provided
             string reason = string.IsNullOrWhiteSpace(request.Reason)
-                            ? "Approve or Reject the candidate details"
-                            : request.Reason;
+                ? "Candidate approval status updated."
+                : request.Reason;
 
             await _auditRepo.AddAsync(
                 nameof(CandidateScreening),
@@ -604,6 +604,7 @@ namespace HRMS_Application.Services.TalentAcquisition
 
 
 
+
         public async Task<ApprovalResponse> ApproveWholeCandidateAsync(
     int loggedInUserId,
     CandidateWholeApprovalRequest request,
@@ -613,7 +614,7 @@ namespace HRMS_Application.Services.TalentAcquisition
             if (candidate == null)
                 return new ApprovalResponse { Success = false, Message = "Candidate not found" };
 
-            if (candidate.IsSelected.HasValue)
+            if (candidate.IsOfferReleased.HasValue)
             {
                 return new ApprovalResponse
                 {
@@ -622,14 +623,14 @@ namespace HRMS_Application.Services.TalentAcquisition
                 };
             }
 
-            candidate.IsSelected = request.IsSelelected;
+            candidate.IsOfferReleased = request.IsOfferReleased;
             candidate.EditedBy = loggedInUserId;
             candidate.EditedAt = DateTime.UtcNow;
 
             User? userToCreate = null;
             string? plainPassword = null;
 
-            if (request.IsSelelected == true)
+            if (request.IsOfferReleased == true)
             {
                 var companyId = _currentUser.CompanyId();
                 var empTypeId = 7; 
@@ -672,7 +673,7 @@ namespace HRMS_Application.Services.TalentAcquisition
             var result = await _candidateRepo.ApproveWholeCandidateAsync(candidate, userToCreate, ct);
 
            
-            if (request.IsSelelected == true && userToCreate != null && !string.IsNullOrWhiteSpace(candidate.EmailId))
+            if (request.IsOfferReleased == true && userToCreate != null && !string.IsNullOrWhiteSpace(candidate.EmailId))
             {
                 string subject = "Offer Letter - HRMS System";
                 string bodyHtml = $@"
@@ -694,9 +695,71 @@ namespace HRMS_Application.Services.TalentAcquisition
             return new ApprovalResponse
             {
                 Success = result,
-                Message = request.IsSelelected ? "Candidate approved successfully" : "Candidate rejected successfully"
+                Message = request.IsOfferReleased ? "Candidate approved successfully" : "Candidate rejected successfully"
             };
         }
+        public async Task<bool> UpdateCandidateOverallStatusAsync(
+      int loggedInUserId,
+      UpdateCandidateOverallStatusRequest request,
+      CancellationToken ct = default)
+        {
+            // Validate input
+            if (request == null)
+                throw new ArgumentNullException(nameof(request));
+
+            // Fetch existing candidate record
+            var candidate = await _candidateRepo.GetByIdAsync(request.CandidateId, ct);
+            if (candidate == null)
+                throw new KeyNotFoundException($"Candidate with ID {request.CandidateId} not found.");
+
+            // Capture old data for audit
+            var oldData = new
+            {
+                candidate.CandidateId,
+                candidate.OverallStatusId,
+                candidate.StatusId,
+                candidate.EditedBy,
+                candidate.EditedAt
+            };
+
+            // Update candidate’s overall status
+            candidate.OverallStatusId = request.OverallStatusId;
+            candidate.EditedBy = loggedInUserId;
+            candidate.EditedAt = DateTime.UtcNow;
+
+            // Save updated record
+            await _candidateRepo.UpdateAsync(candidate, ct);
+
+            // Capture new data for audit
+            var newData = new
+            {
+                candidate.CandidateId,
+                candidate.OverallStatusId,
+                candidate.StatusId,
+                candidate.EditedBy,
+                candidate.EditedAt
+            };
+
+            // Add audit log entry — handle nullable Reason
+            var reasonText = string.IsNullOrWhiteSpace(request.Reason)
+                ? "Candidate overall status updated"
+                : request.Reason;
+
+            var auditId = await _auditRepo.AddAsync(
+                nameof(CandidateScreening),
+                candidate.CandidateId.ToString(),
+                oldValue: oldData,
+                newValue: newData,
+                reasonText,
+                loggedInUserId,
+                ct
+            );
+
+            await _candidateRepo.UpdateAsync(candidate, ct);
+
+            return true;
+        }
+
 
     }
 

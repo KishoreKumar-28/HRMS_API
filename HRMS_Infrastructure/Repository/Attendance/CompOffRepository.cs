@@ -1,11 +1,14 @@
 ﻿using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Attendance;
+using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Infrastructure.Interfaces.Attendance;
 using HRMS_Infrastructure.Interfaces.Audit;
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace HRMS_Infrastructure.Repository.Attendance
 {
@@ -217,7 +220,9 @@ namespace HRMS_Infrastructure.Repository.Attendance
             e.EditedAt = DateTime.UtcNow;
 
             await _db.SaveChangesAsync(ct);
-            await _audit.AddAsync("CompOffMaster", id.ToString(), old, e, reason, approvedBy, ct);
+
+
+            await _audit.AddAsync("CompOffMaster", id.ToString(), null, null, reason, approvedBy, ct);
             await tx.CommitAsync(ct);
         }
 

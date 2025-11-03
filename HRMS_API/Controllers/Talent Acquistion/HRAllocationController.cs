@@ -85,11 +85,11 @@ namespace HRMS_API.Controllers.Talent_Acquistion
         }
         [HttpGet("my-allocations")]
         public async Task<IActionResult> GetAllocationsForUser(
-     int? allocationId = null,
-     int pageNo = 1,
-     int pageSize = 10,
-     string? searchText = null,
-     CancellationToken ct = default)
+         int? allocationId = null,
+         int pageNo = 1,
+         int pageSize = 10,
+         string? searchText = null,
+         CancellationToken ct = default)
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid user information in token.");
