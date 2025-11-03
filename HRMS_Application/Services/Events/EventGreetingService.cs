@@ -53,13 +53,25 @@ namespace HRMS_Application.Services.Events
             var masterName = template.EventsOption?.EventOptionName;
             string subject = $"{BuildHeading(masterName)} 🎉";
 
-            // Build email body — image only
             var imageHtml = $@"
-                <div style='text-align:center;'>
-                    <img src='{template.TemplateImageUrl}' 
-                         alt='Greeting Image' 
-                         style='max-width:100%;height:auto;border-radius:8px;' />
-                </div>";
+<div style='width:100%; text-align:center;'>
+    <img src='{template.TemplateImageUrl}'
+         alt='Greeting Image'
+         style='max-width:100%; height:auto; border-radius:8px; display:block; margin:0 auto;' />
+</div>
+
+<!-- Signature Section -->
+<div style='width:100%; font-family:Segoe UI, Arial, sans-serif; padding:20px 15px; box-sizing:border-box;'>
+    <div style='max-width:600px; margin:0 auto; text-align:left;'>
+        <p style='font-size:16px; color:#000; margin:0;'>With regards,</p>
+        <p style='font-size:18px; font-weight:600; color:#da4a91; margin:4px 0;'>{sender.UserName}</p>
+        <p style='font-size:14px; color:#555; margin:0;'>{sender.Designation?.DesignationName ?? ""}</p>
+    </div>
+</div>
+
+<hr style='border:none; border-top:1px solid #eee; margin:10px 0 0;'/>
+<p style='font-size:12px; color:#888; text-align:center;'>Sent via HRMS Greetings Module</p>";
+
 
             foreach (var recipientId in dto.RecipientUserIds)
             {
