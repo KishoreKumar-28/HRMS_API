@@ -1,10 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace HRMS_Domain.Constants
+﻿namespace HRMS_Domain.Constants
 {
     public class ModuleConstants
     {
@@ -12,5 +6,6 @@ namespace HRMS_Domain.Constants
         public const string ForgotPassword = "Forgot Password";
         public const string Events = "Events";
         public const string Greetings = "Greetings";
+        public const string LeaveManagement = "LeaveManagement";
     }
 }
