@@ -150,6 +150,7 @@ namespace HRMS_Domain.Configuration
     {
         public string DocumentsManage { get; set; } = string.Empty;
         public string DocumentsView { get; set; } = string.Empty;
+        public string DocumentsOwn { get; set; } = string.Empty;
 
     }
 
