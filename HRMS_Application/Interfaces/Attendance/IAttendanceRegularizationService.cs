@@ -33,5 +33,10 @@ namespace HRMS_Application.Interfaces.Attendance
    bool canViewTeam,
    bool canViewOwn,
    CancellationToken ct);
+        Task<PendingRegularizationDetailDto?> GetAttendanceDetailsByIdAsync(
+    int userId,
+    long attendanceId,
+    DateOnly attendanceDate,
+    CancellationToken ct);
     }
 }

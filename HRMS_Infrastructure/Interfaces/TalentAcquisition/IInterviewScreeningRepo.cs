@@ -33,13 +33,14 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
         Task<string> GetInterviewModeNameAsync(short interviewModeId, CancellationToken ct = default);
         Task UpdateAsync(Interview entity, CancellationToken ct = default);
         Task<List<Interview>> GetInterviewsByInterviewerAsync(
-     int loggedInUserId,
-     int? candidateId = null,
-     int? interviewId = null,
-     bool? isActive = true,
-     int? statusId = null, 
-     string? searchText = null,
-     CancellationToken ct = default);
+    int loggedInUserId,
+    int? candidateId = null,
+    int? interviewId = null,
+    bool? isActive = true,
+    int? statusId = null,
+    bool? isInterviewComplete = null,
+    string? searchText = null,
+    CancellationToken ct = default);
         Task<bool> UpdateFeedbackAndStatusAsync(
       int interviewId,
       string feedback,

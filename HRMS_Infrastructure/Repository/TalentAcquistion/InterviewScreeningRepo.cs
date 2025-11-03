@@ -151,13 +151,14 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
         }
 
         public async Task<List<Interview>> GetInterviewsByInterviewerAsync(
-     int loggedInUserId,
-     int? candidateId = null,
-     int? interviewId = null,
-     bool? isActive = true,
-     int? statusId = null,
-     string? searchText = null,
-     CancellationToken ct = default)
+    int loggedInUserId,
+    int? candidateId = null,
+    int? interviewId = null,
+    bool? isActive = true,
+    int? statusId = null,
+    bool? isInterviewComplete = null,  
+    string? searchText = null,
+    CancellationToken ct = default)
         {
             var query = _dbContext.Interviews
                 .Include(i => i.Status)
@@ -180,8 +181,21 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
             if (interviewId.HasValue)
                 query = query.Where(i => i.InterviewId == interviewId.Value);
 
-            if (statusId.HasValue) 
+            if (statusId.HasValue)
                 query = query.Where(i => i.StatusId == statusId.Value);
+
+            // 👇 Add IsInterviewComplete filter logic
+            if (isInterviewComplete.HasValue)
+            {
+                if (isInterviewComplete.Value)
+                {
+                    query = query.Where(i => i.IsInterviewComplete == true);
+                }
+                else
+                {
+                    query = query.Where(i => i.IsInterviewComplete == false || i.IsInterviewComplete == null);
+                }
+            }
 
             if (!string.IsNullOrEmpty(searchText))
             {
@@ -196,6 +210,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
                 .OrderByDescending(i => i.ScheduledDate)
                 .ToListAsync(ct);
         }
+
 
 
 
@@ -215,6 +230,8 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
             interview.Feedback = feedback;
             interview.StatusId = statusId;  
             interview.FeedbackBy = loggedInUserId;
+            interview.EditedBy = loggedInUserId;
+            interview.IsInterviewComplete= true;
             interview.UpdatedAt = DateTime.UtcNow;
 
             _dbContext.Interviews.Update(interview);
