@@ -36,7 +36,8 @@ namespace HRMS_Application.Interfaces.TalentAcquisition
      int? candidateId = null,
      int? interviewId = null,
      bool? isActive = true,
-     int? statusId = null, // ✅ Added
+     int? statusId = null,
+     bool? isInterviewComplete = null,  
      string? searchText = null,
      int pageNo = 1,
      int pageSize = 10,

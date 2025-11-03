@@ -11,8 +11,7 @@ namespace HRMS_Domain.Models.DTOs.Events
         public long GreetingId { get; set; }
         public string TemplateName { get; set; } = null!;
         public string EventOptionName { get; set; } = null!;
-        public string GreetingMessage { get; set; } = null!;
-        public string RenderedTemplate { get; set; } = null!;
+        public string GreetingImageUrl { get; set; } = null!;
         public string SenderName { get; set; } = null!;
         public string RecipientName { get; set; } = null!;
         public string RecipientEmail { get; set; } = null!;

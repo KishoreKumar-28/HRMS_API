@@ -205,12 +205,12 @@ namespace HRMS_Application.Services.TalentAcquisition
             entity.ReasonId = auditId;
             await _repo.UpdateAsync(entity, ct);
 
-            // ✅ Fetch related data
+           
             var candidateInfo = await _repo.GetCandidateEmailAsync(dto.CandidateScreeningId, ct);
             var interviewerInfo = await _repo.GetUserEmailAsync(dto.PrimaryInterviewer, ct);
 
-            // ✅ Fetch Interview Mode Name
-            var interviewMode = await _repo.GetInterviewModeNameAsync(dto.InterviewModeId, ct); // 👈 implement this in repo
+          
+            var interviewMode = await _repo.GetInterviewModeNameAsync(dto.InterviewModeId, ct); 
 
            
             string meetingMessage;
@@ -494,18 +494,26 @@ namespace HRMS_Application.Services.TalentAcquisition
 
 
         public async Task<PagedResult<CandidateWithInterviewsDto>> GetCandidateInterviewsWithFeedbackAsync(
-    int loggedInUserId,
-    int? candidateId = null,
-    int? interviewId = null,
-    bool? isActive = true,
-    int? statusId = null,
-    string? searchText = null,
-    int pageNo = 1,
-    int pageSize = 10,
-    CancellationToken ct = default)
+     int loggedInUserId,
+     int? candidateId = null,
+     int? interviewId = null,
+     bool? isActive = true,
+     int? statusId = null,
+     bool? isInterviewComplete = null,  
+     string? searchText = null,
+     int pageNo = 1,
+     int pageSize = 10,
+     CancellationToken ct = default)
         {
             var interviews = await _repo.GetInterviewsByInterviewerAsync(
-                loggedInUserId, candidateId, interviewId, isActive, statusId, searchText, ct); 
+         loggedInUserId,
+         candidateId,
+         interviewId,
+         isActive,
+         statusId,
+         isInterviewComplete,  // 👈 Pass down
+         searchText,
+         ct);
 
             var grouped = interviews
                 .GroupBy(i => i.CandidateScreeningId)
@@ -564,6 +572,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                             PrimaryInterviewer = i.PrimaryInterviewer,
                             SecondaryInterviewer = i.SecondaryInterviewer,
                             MeetingLink = i.MeetingLink,
+                            IsInterviewComplete=i.IsInterviewComplete,
                             IsActive = i.IsActive,
                             CreatedAt = i.CreatedAt,
                             UpdatedAt = i.UpdatedAt

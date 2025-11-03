@@ -19,7 +19,9 @@ public partial class Status
 
     public bool IsActive { get; set; }
 
-    public virtual ICollection<CandidateScreening> CandidateScreenings { get; set; } = new List<CandidateScreening>();
+    public virtual ICollection<CandidateScreening> CandidateScreeningOverallStatuses { get; set; } = new List<CandidateScreening>();
+
+    public virtual ICollection<CandidateScreening> CandidateScreeningStatuses { get; set; } = new List<CandidateScreening>();
 
     public virtual ICollection<CertificateReimbursement> CertificateReimbursementFinanceStatuses { get; set; } = new List<CertificateReimbursement>();
 

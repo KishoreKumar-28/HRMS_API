@@ -13,8 +13,8 @@ namespace HRMS_Domain.Models.DTOs.Events
         public Guid CompanyId { get; set; }
         public string EventOptionName { get; set; }
         public string TemplateName { get; set; } = null!;
-        public string? PreviewImageUrl { get; set; }
-        public string TemplateHtml { get; set; } = null!;
+        public string TemplateImageUrl { get; set; } = null!;
+        public string? TemplateDescription { get; set; }
         public int CreatedBy { get; set; }
         public string CreatedName { get; set; }
         public int? EditedBy { get; set; }
