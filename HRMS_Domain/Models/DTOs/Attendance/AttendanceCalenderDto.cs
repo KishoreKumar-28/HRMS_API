@@ -51,6 +51,7 @@ namespace HRMS_Domain.Models.DTOs.Attendance
           string Department,
           string Division,
           decimal TotalDays,
+          decimal BusinessDays,
           decimal PresentDays,
           decimal AbsentDays,
           decimal LeaveDays,

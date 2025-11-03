@@ -131,4 +131,15 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         public string? EmployeeCode { get; set; }
         public string? EmployeeName { get; set; }
     }
+    public sealed class PendingRegularizationDetailDto
+    {
+        public long AttendanceId { get; set; }
+        public DateOnly AttendanceDate { get; set; }
+        public DateTime? CheckInTime { get; set; }
+        public DateTime? CheckOutTime { get; set; }
+        public decimal? WorkingHours { get; set; }
+        public decimal? MinWorkingHoursRequired { get; set; }
+        public string? AttendanceStatus { get; set; }
+    }
+
 }
