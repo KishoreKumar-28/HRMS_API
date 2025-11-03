@@ -4,10 +4,12 @@ using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Interfaces.WFHManagement;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Constants;
+using HRMS_Domain.Models.DTOs.Response;
 using HRMS_Domain.Models.DTOs.WFHManagement;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Models.Result;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using Microsoft.Extensions.Options;
 
@@ -59,8 +61,6 @@ namespace HRMS_Application.Services.WFHManagement
             string uploadedDocumentUrl = string.Empty;
             if (applyWfhRequest.IsMedical && !string.IsNullOrWhiteSpace(applyWfhRequest.WfhreasonDocument))
             {
-                // Upload and get URL (service may validate size/type)
-                // Ensure emp id is passed as long if service expects long
                 uploadedDocumentUrl = await _wfhTransactionService.UploadWFHDocumentAsync(applyWfhRequest.WfhreasonDocument, applyWfhRequest.EmpId);
             }
 
@@ -107,11 +107,9 @@ namespace HRMS_Application.Services.WFHManagement
 
         public async Task<LeaveValidationResult> CanApplyWfh(int empId, DateOnly startDate, DateOnly endDate, decimal numberOfDays)
         {
-            // Basic validations
             if (startDate > endDate)
                 return LeaveValidationResult.Invalid("Invalid date range.");
 
-            // Employee existence & active check
             var users = await _userManagementService.GetUserListAsync(userId: empId);
             var employee = users?.FirstOrDefault();
             if (employee == null || !(employee.IsActive ?? false))
@@ -130,16 +128,18 @@ namespace HRMS_Application.Services.WFHManagement
             if (numberOfDays != expectedDays)
                 return LeaveValidationResult.Invalid("Number of days is incorrect.");
 
-            // Overlap check with existing WFH transactions (Pending or Approved)
+
             var existingTxns = await _wfhTransactionService.GetWFHTransactionsByEmployeeIdAsync(empId);
-            bool hasOverlap = (existingTxns ?? Enumerable.Empty<WfhTransactionDto>()).Any(w =>
-                (w.Status == LeaveStatusConstants.Pending || w.Status == LeaveStatusConstants.Approved) &&
-                !(endDate < w.FromDate || startDate > w.ToDate)
-            );
+
+            // Overlap check with existing WFH transactions (Pending or Approved)
+            bool hasOverlap = existingTxns.Any(wfh =>
+            {
+                return (startDate <= wfh.FromDate) && (endDate >= wfh.ToDate) &&
+                      (wfh.Status == LeaveStatusConstants.Approved || wfh.Status == LeaveStatusConstants.Pending);
+            });
 
             if (hasOverlap)
                 return LeaveValidationResult.Invalid("The dates overlap with existing work from home requests.");
-
 
             return LeaveValidationResult.Valid();
         }
@@ -254,6 +254,56 @@ namespace HRMS_Application.Services.WFHManagement
 
             await _wfhTransactionService.UpdateWFHTransactionAsync(txn);
             return true;
+        }
+
+        public async Task<BulkWFHActionResponse> BulkWFHAction(List<long> wfhTransactionIds, int status, int actionedBy)
+        {
+            if (status != LeaveStatusConstants.Approved && status != LeaveStatusConstants.Rejected)
+            {
+                throw new ArgumentException("Invalid status for bulk work from home action. Approve or Reject bulk action is only allowed.");
+            }
+
+            var response = new BulkWFHActionResponse();
+
+            foreach (var wfhTransactionId in wfhTransactionIds)
+            {
+                try
+                {
+                    bool result;
+                    if (status == LeaveStatusConstants.Approved)
+                    {
+                        result = await ApproveWfh(wfhTransactionId, actionedBy);
+                    }
+                    else if (status == LeaveStatusConstants.Rejected)
+                    {
+                        result = await RejectWfh(wfhTransactionId, actionedBy);
+                    }
+                    else
+                    {
+                        result = false;
+                    }
+
+                    if (result)
+                    {
+                        response.ProcessedIds.Add(wfhTransactionId);
+                    }
+                    else
+                    {
+                        response.FailedIds.Add(wfhTransactionId);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Error($"Error processing work from home transaction {wfhTransactionId}: {ex.Message}", ex);
+                    response.FailedIds.Add(wfhTransactionId);
+                }
+            }
+
+            response.Success = response.ProcessedIds.Count >= 1;
+            response.Message = $"The {response.ProcessedIds.Count} work from home transactions processed successfully." +
+                              $"{response.ProcessedIds.Count} processed, {response.FailedIds.Count} failed out of {wfhTransactionIds.Count}.";
+
+            return response;
         }
     }
 }
