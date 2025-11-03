@@ -7,8 +7,6 @@ public partial class ApproveCheckList
 {
     public short ApproveCheckListId { get; set; }
 
-    public string CheckListName { get; set; } = null!;
-
     public bool IsActive { get; set; }
 
     public int CreatedBy { get; set; }
@@ -24,6 +22,8 @@ public partial class ApproveCheckList
     public Guid CompanyId { get; set; }
 
     public int? CheckListId { get; set; }
+
+    public virtual CheckList? CheckList { get; set; }
 
     public virtual Company Company { get; set; } = null!;
 }

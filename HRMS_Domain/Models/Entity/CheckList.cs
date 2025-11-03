@@ -20,4 +20,6 @@ public partial class CheckList
     public DateTime? UpdatedAt { get; set; }
 
     public long? AuditId { get; set; }
+
+    public virtual ICollection<ApproveCheckList> ApproveCheckLists { get; set; } = new List<ApproveCheckList>();
 }

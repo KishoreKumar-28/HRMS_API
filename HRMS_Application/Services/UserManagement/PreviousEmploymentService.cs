@@ -421,46 +421,6 @@ namespace HRMS_Application.Services.UserManagement
             return await _context.Statuses.FirstOrDefaultAsync(s => s.StatusAction == action, cancellationToken);
         }
 
-        public async Task<List<PendingApprovalDto>> GetPendingPreviousEmploymentsAsync(CancellationToken ct = default)
-        {
-            // 1. Fetch "Pending" status
-            var statusObj = await _statusRepository.GetStatusByAction("Pending", ct);
-
-            // 2. Fetch checklist metadata for Previous Employment
-            var checkListObj = await _masterRepo.GetApproveCheckListByAction("Previous Employment", ct);
-
-            // 3. Query all records with Status = Pending
-            var (pendingList, count) = await _repo.GetAsync(
-             userId: null,
-             roleId: null,
-             designationId: null,
-             isActive: null,
-             pageNo: 1,
-             pageSize: 500,
-
-             companyId: null,   // pass null if you don't want to filter by company
-             branchId: null,    // pass null if you don't want to filter by branch
-             ct: ct
-         );
-
-            var pendingRecords = pendingList
-                .Where(pe => pe.StatusId == statusObj.StatusId)
-                .OrderByDescending(pe => pe.Id);
-
-            // 4. Map to PendingApprovalDto
-            return pendingRecords.Select(pe => new PendingApprovalDto
-            {
-                RecordId = pe.Id,
-                CreatedDate = (DateTime)pe.CreatedAt,
-                ChecklistId = checkListObj.ApproveCheckListId,
-                ChecklistName = checkListObj.CheckListName,
-               UserId = pe.UserId ?? throw new InvalidOperationException("UserId cannot be null."),
-                EmployeeCode = pe.User?.EmployeeCode ?? string.Empty,
-                EmployeeName = pe.User?.UserName ?? string.Empty,
-                StatusId = (int)pe.StatusId,
-                StatusName = pe.Status?.StatusAction ?? string.Empty
-            }).ToList();
-        }
 
     }
 }

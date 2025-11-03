@@ -12,7 +12,6 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
-
     public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
@@ -278,10 +277,15 @@ public partial class HRMSDbContext : DbContext
 
             entity.ToTable("ApproveCheckList");
 
+            entity.HasIndex(e => e.CheckListId, "fki_fk_approvechecklist_checklist");
+
             entity.Property(e => e.ApproveCheckListId).UseIdentityAlwaysColumn();
-            entity.Property(e => e.CheckListName).HasMaxLength(100);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.CheckList).WithMany(p => p.ApproveCheckLists)
+                .HasForeignKey(d => d.CheckListId)
+                .HasConstraintName("fk_approvechecklist_checklist");
 
             entity.HasOne(d => d.Company).WithMany(p => p.ApproveCheckLists)
                 .HasForeignKey(d => d.CompanyId)
@@ -3878,7 +3882,6 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_wfhtransactions_statuschangedby");
         });
         modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
-
         modelBuilder.Entity<WorkforceSignOffComment>(entity =>
         {
             entity.HasKey(e => e.SignOffId).HasName("WorkforceSignOffComment_pkey");
