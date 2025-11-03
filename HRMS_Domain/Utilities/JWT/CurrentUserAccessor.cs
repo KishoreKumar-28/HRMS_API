@@ -210,5 +210,6 @@ namespace HRMS_Domain.Utilities.JWT
 
             return config;
         }
+
     }
 }

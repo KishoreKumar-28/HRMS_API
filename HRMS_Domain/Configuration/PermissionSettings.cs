@@ -12,7 +12,7 @@ namespace HRMS_Domain.Configuration
     /// </summary>
     public class PermissionSettings
     {
-        public NotificationConfiguration NotificationConfiguration { get; set; }
+        public NotificationConfiguration NotificationConfiguration { get; set; } = new();
         public AttendancePermissions Attendance { get; set; } = new();
         public UserManagementPermissions UserManagement { get; set; } = new();
         public GlobalMasterPermissions GlobalMasters { get; set; } = new();

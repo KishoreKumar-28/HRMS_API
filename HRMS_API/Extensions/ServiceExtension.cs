@@ -46,7 +46,6 @@ using HRMS_Application.Services.Masters;
 using HRMS_Application.Services.MRF;
 using HRMS_Application.Services.Notifications;
 using HRMS_Application.Services.QuarterlyGoalsReview;
-using HRMS_Application.Services.QuarterlySchedulerService;
 using HRMS_Application.Services.QuarterMasterService;
 using HRMS_Application.Services.Reimbursement;
 using HRMS_Application.Services.StatusService;
@@ -279,7 +278,7 @@ namespace HRMS_API.Extensions
             services.AddScoped<IQuarterlyGoalsReviewsRepository, QuarterlyGoalsReviewsRepository>();
             services.AddScoped<IQuarterlyGoalsReviewsService, QuarterlyGoalsReviewsService>();
 
-            services.AddHostedService<QuarterlySchedulerService>();
+            //services.AddHostedService<QuarterlySchedulerService>();
             services.AddScoped<ICandidateScreeningService, CandidateScreeningService>();
             services.AddScoped<ICandidateScreeningRepo, CandidateScreeningRepo>();
             services.AddScoped<INoticePeriodRepository, NoticePeriodRepository>();
@@ -346,7 +345,7 @@ namespace HRMS_API.Extensions
             services.AddScoped<INotificationConfigurationService, NotificationConfigurationService>();
 
             services.AddScoped<IEmailConfigurationRepository, EmailConfigurationRepository>();
-            services.AddScoped<IEmailConfigurationService, EmailConfigurationService>();
+            services.AddScoped<IEmailConfigurationService, EmailConfigurationService>();            
 
             return services;
         }
