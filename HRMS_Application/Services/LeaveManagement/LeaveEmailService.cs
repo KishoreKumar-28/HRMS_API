@@ -59,7 +59,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 return false;
 
             // Get Leave Response Email Template
-            var leaveResponseTemplate = emailConfig.Where(ec => ec.ModuleName == ModuleConstants.LeaveManagement).FirstOrDefault();
+            var leaveResponseTemplate = emailConfig.Where(ec => ec.ModuleName == ModuleConstants.LeaveManagement && ec.SubModuleName == ModuleConstants.LMLeaveResponse).FirstOrDefault();
 
             if (leaveResponseTemplate == null)
                 return false;
@@ -120,6 +120,10 @@ namespace HRMS_Application.Services.LeaveManagement
             if (leaveTypeDetails == null) return false;
 
             var subject = "Leave Approval Request";
+
+            var subjectEmailConfig = leaveResponseTemplate.Subject.Replace("{{LeaveStatus}}", LeaveStatusConstants.ToDisplayText(leaveTransactionDto.LeaveStatus));
+
+
             var toEmail = managerDetails.Email;
             var managerName = $"{managerDetails.UserName}";
             var employeeName = $"{empData.Name}";

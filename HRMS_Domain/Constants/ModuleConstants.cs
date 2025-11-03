@@ -7,5 +7,6 @@
         public const string Events = "Events";
         public const string Greetings = "Greetings";
         public const string LeaveManagement = "LeaveManagement";
+        public const string LMLeaveResponse = "LeaveResponse";
     }
 }
