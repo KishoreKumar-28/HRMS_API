@@ -29,5 +29,7 @@ public partial class Team
 
     public virtual User? EditedByNavigation { get; set; }
 
+    public virtual ICollection<Mrfmaster> Mrfmasters { get; set; } = new List<Mrfmaster>();
+
     public virtual ICollection<User> Users { get; set; } = new List<User>();
 }

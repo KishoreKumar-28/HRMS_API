@@ -401,6 +401,10 @@ public partial class User
 
     public virtual ICollection<Mrfmaster> MrfmasterEditedByNavigations { get; set; } = new List<Mrfmaster>();
 
+    public virtual ICollection<Mrfmaster> MrfmasterExistingEmployees { get; set; } = new List<Mrfmaster>();
+
+    public virtual ICollection<Mrfmaster> MrfmasterReportingManagers { get; set; } = new List<Mrfmaster>();
+
     public virtual ICollection<Mrfmaster> MrfmasterRequestedByNavigations { get; set; } = new List<Mrfmaster>();
 
     public virtual ICollection<MrfstatusHistory> MrfstatusHistoryApprovedByNavigations { get; set; } = new List<MrfstatusHistory>();
