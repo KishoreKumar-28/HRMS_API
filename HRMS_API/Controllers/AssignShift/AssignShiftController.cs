@@ -37,6 +37,12 @@ namespace HRMS_API.Controllers.AssignShiftController
 
         /// <summary>
         /// Assign shifts to one or more users.
+        /// Request body example:
+        /// {
+        ///   "userIds": [1, 2, 3],
+        ///   "shiftId": 5,
+        ///   "shiftDates": ["2025-01-15", "2025-01-16", "2025-01-20", "2025-01-22"]
+        /// }
         /// </summary>
         [HttpPost]
         public async Task<IActionResult> Add(
@@ -50,8 +56,8 @@ namespace HRMS_API.Controllers.AssignShiftController
             if (currentUserId <= 0)
                 return Unauthorized("Invalid user.");
 
-            if (dto.FromDate > dto.ToDate)
-                return BadRequest("FromDate must be earlier than or equal to ToDate.");
+            if (dto.ShiftDates == null || !dto.ShiftDates.Any())
+                return BadRequest("ShiftDates list cannot be empty.");
 
             // Check permissions
             var isHR = await _user.HasPermissionAsync(
@@ -105,6 +111,12 @@ namespace HRMS_API.Controllers.AssignShiftController
 
         /// <summary>
         /// Update an existing shift assignment.
+        /// Request body example:
+        /// {
+        ///   "userIds": [1, 2],
+        ///   "shiftId": 3,
+        ///   "shiftDates": ["2025-01-15", "2025-01-16", "2025-01-17"]
+        /// }
         /// </summary>
         [HttpPut]
         public async Task<IActionResult> Update(
@@ -118,8 +130,8 @@ namespace HRMS_API.Controllers.AssignShiftController
             if (dto == null || dto.UserIds == null || !dto.UserIds.Any() || dto.ShiftId <= 0)
                 return BadRequest("Invalid input.");
 
-            if (dto.FromDate > dto.ToDate)
-                return BadRequest("FromDate must be earlier than or equal to ToDate.");
+            if (dto.ShiftDates == null || !dto.ShiftDates.Any())
+                return BadRequest("ShiftDates list cannot be empty.");
 
             // Check HR permission
             if (!await _user.HasPermissionAsync(
@@ -227,6 +239,10 @@ namespace HRMS_API.Controllers.AssignShiftController
 
         /// <summary>
         /// Uploads an Excel file containing shift assignments and processes it in bulk.
+        /// Excel format:
+        /// Column 1: EmployeeCode
+        /// Column 2: ShiftName
+        /// Column 3: ShiftDates (comma-separated dates or date range like "2025-01-15 to 2025-01-20")
         /// </summary>
         [HttpPost("upload-excel")]
         public async Task<IActionResult> UploadExcel(

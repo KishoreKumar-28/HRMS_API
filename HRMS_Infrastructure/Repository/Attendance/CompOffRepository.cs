@@ -250,17 +250,17 @@ namespace HRMS_Infrastructure.Repository.Attendance
         #endregion
 
         #region Get Shift For Date
-        public async Task<Shift?> GetShiftForDateAsync(int userId, DateOnly date, CancellationToken ct = default)
-        {
-            var assign = await _db.AssignShifts
-                .Include(a => a.Shift)
-                .Where(a => a.UserId == userId && a.IsActive
-                            && (a.ShiftDate == date))
-                .OrderByDescending(a => a.ShiftDate)
-                .FirstOrDefaultAsync(ct);
+        //public async Task<Shift?> GetShiftForDateAsync(int userId, DateOnly date, CancellationToken ct = default)
+        //{
+        //    var assign = await _db.AssignShifts
+        //        .Include(a => a.Shift)
+        //        .Where(a => a.UserId == userId && a.IsActive
+        //                    && (a.ShiftDate == date))
+        //        .OrderByDescending(a => a.ShiftDate)
+        //        .FirstOrDefaultAsync(ct);
 
-            return assign?.Shift;
-        }
+        //    return assign?.Shift;
+        //}
         #endregion
 
         #region Get By User + Date
@@ -290,5 +290,9 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .FirstOrDefaultAsync(c => c.CompOffId == id && c.IsActive, ct);
         }
 
+        public Task<Shift?> GetShiftForDateAsync(int userId, DateOnly date, CancellationToken ct = default)
+        {
+            throw new NotImplementedException();
+        }
     }
 }

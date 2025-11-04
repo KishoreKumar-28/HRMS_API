@@ -91,26 +91,26 @@ namespace HRMS_Infrastructure.Repository.Attendance
             await _db.SaveChangesAsync(ct);
         }
 
-        public async Task<AssignedShiftDto?> GetAssignedShiftAsync(int userId, DateOnly date, CancellationToken ct = default)
-        {
+        //public async Task<AssignedShiftDto?> GetAssignedShiftAsync(int userId, DateOnly date, CancellationToken ct = default)
+        //{
 
-            var raw = await _db.AssignShifts
-                .AsNoTracking()
-                .Where(a => a.UserId == userId && a.IsActive
-                            && a.ShiftDate == date)
-                .OrderByDescending(a => a.ShiftDate)
-                .Select(a => new { a.ShiftId, a.Shift.StartTime, a.Shift.EndTime, a.Shift.CrossMidnight, a.Shift.MinHours })
-                .FirstOrDefaultAsync(ct);
+        //    var raw = await _db.AssignShifts
+        //        .AsNoTracking()
+        //        .Where(a => a.UserId == userId && a.IsActive
+        //                    && a.ShiftDate == date)
+        //        .OrderByDescending(a => a.ShiftDate)
+        //        .Select(a => new { a.ShiftId, a.Shift.StartTime, a.Shift.EndTime, a.Shift.CrossMidnight, a.Shift.MinHours })
+        //        .FirstOrDefaultAsync(ct);
 
-            if (raw is null) return null;
+        //    if (raw is null) return null;
 
-            return new AssignedShiftDto(
-                raw.ShiftId,
-                ShiftDecimalToTimeSpan(raw.StartTime),
-                ShiftDecimalToTimeSpan(raw.EndTime),
-                raw.CrossMidnight,
-                raw.MinHours);
-        }
+        //    return new AssignedShiftDto(
+        //        raw.ShiftId,
+        //        ShiftDecimalToTimeSpan(raw.StartTime),
+        //        ShiftDecimalToTimeSpan(raw.EndTime),
+        //        raw.CrossMidnight,
+        //        raw.MinHours);
+        //}
 
         private static TimeSpan ShiftDecimalToTimeSpan(decimal value)
         {
@@ -146,19 +146,19 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .AnyAsync(h => h.CompanyId == companyId && h.Date == date && h.IsActive == true, ct);
         }
 
-        public async Task<bool> IsWeeklyOffAsync(int userId, DateOnly date, CancellationToken ct)
-        {
-            var shift = await _db.AssignShifts
-                .Include(a => a.Shift)
-                .Where(a => a.UserId == userId && a.IsActive && a.Shift.ShiftCode == "WO" && a.ShiftDate == date)
-                .Select(a => a.Shift)
-                .FirstOrDefaultAsync(ct);
+        //public async Task<bool> IsWeeklyOffAsync(int userId, DateOnly date, CancellationToken ct)
+        //{
+        //    var shift = await _db.AssignShifts
+        //        .Include(a => a.Shift)
+        //        .Where(a => a.UserId == userId && a.IsActive && a.Shift.ShiftCode == "WO" && a.ShiftDate == date)
+        //        .Select(a => a.Shift)
+        //        .FirstOrDefaultAsync(ct);
 
-            if (shift == null) return false;
-            else return true;
+        //    if (shift == null) return false;
+        //    else return true;
 
 
-        }
+        //}
         public async Task<decimal?> GetRequiredHoursFromPolicyAsync(int userId, CancellationToken ct)
         {
             var policy = await _db.EmployeeAttendancePolicies
@@ -169,17 +169,17 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             return policy > 0 ? policy : null;
         }
-        public async Task<Shift?> GetShiftForDateAsync(int userId, DateOnly date, CancellationToken ct)
-        {
-            var assign = await _db.AssignShifts
-                .Include(a => a.Shift)
-                .Where(a => a.UserId == userId && a.IsActive
-                            && (a.ShiftDate == date))
-                .OrderByDescending(a => a.ShiftDate)
-                .FirstOrDefaultAsync(ct);
+        //public async Task<Shift?> GetShiftForDateAsync(int userId, DateOnly date, CancellationToken ct)
+        //{
+        //    var assign = await _db.AssignShifts
+        //        .Include(a => a.Shift)
+        //        .Where(a => a.UserId == userId && a.IsActive
+        //                    && (a.ShiftDate == date))
+        //        .OrderByDescending(a => a.ShiftDate)
+        //        .FirstOrDefaultAsync(ct);
 
-            return assign?.Shift;
-        }
+        //    return assign?.Shift;
+        //}
         public async Task<PolicyConfigDto?> GetPolicyConfigForUserAsync(int userId, CancellationToken ct)
         {
             return await _db.EmployeeAttendancePolicies
@@ -298,5 +298,19 @@ namespace HRMS_Infrastructure.Repository.Attendance
             return min > 0 ? min : null;
         }
 
+        public Task<AssignedShiftDto?> GetAssignedShiftAsync(int userId, DateOnly date, CancellationToken ct = default)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task<bool> IsWeeklyOffAsync(int userId, DateOnly date, CancellationToken ct)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task<Shift?> GetShiftForDateAsync(int userId, DateOnly date, CancellationToken ct)
+        {
+            throw new NotImplementedException();
+        }
     }
 }

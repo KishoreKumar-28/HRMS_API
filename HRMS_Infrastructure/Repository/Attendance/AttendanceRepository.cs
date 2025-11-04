@@ -41,23 +41,23 @@ namespace HRMS_Infrastructure.Repository.Attendance
             );
         }
 
-        public async Task<IReadOnlyList<AssignShift>> GetAssignedShiftsAsync(
-            int userId,
-            DateOnly from,
-            DateOnly to,
-            CancellationToken ct)
-        {
+        //public async Task<IReadOnlyList<AssignShift>> GetAssignedShiftsAsync(
+        //    int userId,
+        //    DateOnly from,
+        //    DateOnly to,
+        //    CancellationToken ct)
+        //{
 
-            return await _db.AssignShifts
-                .AsNoTracking()              
-                .Include(a => a.Shift)
-                .Where(a => a.UserId == userId &&
-                            a.ShiftDate >= from &&
-                            a.ShiftDate <= to &&
-                            a.IsActive)
-                .ToListAsync(ct)
-                .ConfigureAwait(false);   
-        }
+        //    return await _db.AssignShifts
+        //        .AsNoTracking()              
+        //        .Include(a => a.Shift)
+        //        .Where(a => a.UserId == userId &&
+        //                    a.ShiftDate >= from &&
+        //                    a.ShiftDate <= to &&
+        //                    a.IsActive)
+        //        .ToListAsync(ct)
+        //        .ConfigureAwait(false);   
+        //}
 
         public async Task<IReadOnlyList<DailyAttendance>> GetDailyAttendanceAsync(int userId, DateOnly from, DateOnly to, CancellationToken ct)
         {
@@ -158,5 +158,9 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .FirstOrDefaultAsync(ct);
         }
 
+        public Task<IReadOnlyList<AssignShift>> GetAssignedShiftsAsync(int userId, DateOnly from, DateOnly to, CancellationToken ct)
+        {
+            throw new NotImplementedException();
+        }
     }
 }

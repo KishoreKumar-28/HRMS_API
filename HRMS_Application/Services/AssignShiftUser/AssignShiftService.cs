@@ -28,14 +28,13 @@ namespace HRMS_Application.Services.AssignShiftUser
             _userAccessor = userAccessor ?? throw new ArgumentNullException(nameof(userAccessor));
             _emailSender = emailSender ?? throw new ArgumentNullException(nameof(emailSender));
             _serviceProvider = serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
-
         }
 
         #region Add Assign Shift
         public async Task<ShiftAssignmentResultDto> AddAssignShift(
-            AssignShiftDto dto,
-            int createdByUserId,
-            CancellationToken cancellationToken = default)
+     AssignShiftDto dto,
+     int createdByUserId,
+     CancellationToken cancellationToken = default)
         {
             // Validation
             if (dto == null) throw new ArgumentNullException(nameof(dto));
@@ -43,13 +42,10 @@ namespace HRMS_Application.Services.AssignShiftUser
                 throw new ArgumentException("UserIds list cannot be empty.");
             if (dto.ShiftId <= 0)
                 throw new ArgumentException("Invalid ShiftId.");
-            if (dto.FromDate > dto.ToDate)
-                throw new ArgumentException("FromDate must be earlier than ToDate.");
+            if (dto.ShiftDates == null || !dto.ShiftDates.Any())
+                throw new ArgumentException("ShiftDates list cannot be empty.");
 
             var result = new ShiftAssignmentResultDto();
-            var dateRange = Enumerable.Range(0, dto.ToDate.DayNumber - dto.FromDate.DayNumber + 1)
-                                      .Select(offset => dto.FromDate.AddDays(offset))
-                                      .ToList();
 
             // Get shift name
             var shiftName = await _repo.GetShiftNameAsync(dto.ShiftId, cancellationToken) ?? "Shift";
@@ -62,29 +58,44 @@ namespace HRMS_Application.Services.AssignShiftUser
             {
                 if (!userDict.TryGetValue(userId, out var user))
                 {
-                    result.SkippedCount += dateRange.Count;
+                    result.SkippedCount += dto.ShiftDates.Count;
                     result.SkippedDetails.Add($"User {userId} not found or inactive.");
                     continue;
                 }
 
                 var assignedDates = new List<DateOnly>();
 
-                foreach (var shiftDate in dateRange)
+                // Loop through each shift date and check if the shift is already assigned
+                foreach (var shiftDate in dto.ShiftDates)
                 {
                     var alreadyAssigned = await _repo.IsShiftAlreadyAssignedAsync(userId, shiftDate, cancellationToken);
                     if (alreadyAssigned)
                     {
+                        // If a shift is already assigned, mark the existing shift as inactive
+                        var existingShifts = await _repo.GetAssignShiftsByDatesAsync(userId, new List<DateOnly> { shiftDate }, cancellationToken);
+                        foreach (var existingShift in existingShifts)
+                        {
+                            existingShift.IsActive = false; // Mark existing shift as inactive
+                            await _repo.UpdateAssignShiftAsync(existingShift, cancellationToken); // Update in database
+                        }
+
                         result.SkippedCount++;
-                        result.SkippedDetails.Add($"User {user.UserName} already has shift on {shiftDate:yyyy-MM-dd}");
-                        continue;
+                        result.SkippedDetails.Add($"User {user.UserName} already had a shift on {shiftDate:yyyy-MM-dd}, deactivating old shift.");
                     }
 
+                    // Add the current date to the list of assigned dates
+                    assignedDates.Add(shiftDate);
+                }
+
+                // If there are new valid assigned dates (after deactivating the old ones), create new shift records
+                if (assignedDates.Any())
+                {
                     var newShift = new AssignShift
                     {
                         UserId = userId,
                         ShiftId = dto.ShiftId,
-                        ShiftDate = shiftDate,
-                        IsActive = true,
+                        ShiftDate = assignedDates, // Multiple dates allowed
+                        IsActive = true, // New shift will be active
                         CreatedBy = createdByUserId,
                         CreatedAt = DateTime.UtcNow,
                         CompanyId = _userAccessor.CompanyId(),
@@ -111,13 +122,9 @@ namespace HRMS_Application.Services.AssignShiftUser
                     newShift.ReasonId = auditId;
                     await _repo.UpdateAssignShiftAsync(newShift, cancellationToken);
 
-                    result.AssignedCount++;
-                    assignedDates.Add(shiftDate);
-                }
+                    result.AssignedCount += assignedDates.Count;
 
-                // Send email notification
-/*                if (assignedDates.Any())
-                {
+                    // Send email notification
                     var emailBody = EmailTemplates.BuildShiftAssignmentEmail(
                         userName: user.UserName,
                         shiftName: shiftName,
@@ -125,75 +132,43 @@ namespace HRMS_Application.Services.AssignShiftUser
                     );
 
                     await _emailSender.SendEmailAsync(user.Email, "New Shift Assignments", emailBody, cancellationToken);
-                }*/
-                var attendanceService = _serviceProvider.GetRequiredService<IAttendancePunchService>();
-                await attendanceService.RecalculateAttendanceAsync(userId, dto.FromDate, dto.ToDate, cancellationToken);
+
+                    // Recalculate attendance
+                    var attendanceService = _serviceProvider.GetRequiredService<IAttendancePunchService>();
+                    var minDate = assignedDates.Min();
+                    var maxDate = assignedDates.Max();
+                    await attendanceService.RecalculateAttendanceAsync(userId, minDate, maxDate, cancellationToken);
+                }
             }
+
             return result;
         }
+
+
         #endregion
 
+        #region Get Assign Shifts
         public async Task<(IEnumerable<AssignShiftResponseDto> Data, int TotalCount)> GetAssignShifts(
-         int? assignShiftId = null,
-         string? searchTerm = null,
-         int? employeeId = null,
-         DateOnly? fromDate = null,
-         DateOnly? toDate = null,
-         int pageNumber = 1,
-         int pageSize = 10,
-         CancellationToken cancellationToken = default)
+            int? assignShiftId = null,
+            string? searchTerm = null,
+            int? employeeId = null,
+            DateOnly? fromDate = null,
+            DateOnly? toDate = null,
+            int pageNumber = 1,
+            int pageSize = 10,
+            CancellationToken cancellationToken = default)
         {
-            var query = _repo.GetActiveAssignShiftsQuery();
-
-            // Apply filters
-            if (assignShiftId.HasValue)
-                query = query.Where(x => x.AssignShiftId == assignShiftId.Value);
-
-            if (!string.IsNullOrWhiteSpace(searchTerm))
-            {
-                var loweredTerm = searchTerm.ToLower();
-                query = query.Where(x =>
-                    x.User.UserName.ToLower().Contains(loweredTerm) ||
-                    x.User.EmployeeCode.ToLower().Contains(loweredTerm) ||
-                    x.Shift.ShiftName.ToLower().Contains(loweredTerm));
-            }
-
-            if (employeeId.HasValue)
-                query = query.Where(x => x.User.UserId == employeeId.Value);
-
-            if (fromDate.HasValue)
-                query = query.Where(x => x.ShiftDate >= fromDate.Value);
-
-            if (toDate.HasValue)
-                query = query.Where(x => x.ShiftDate <= toDate.Value);
-
-            // Count total records before pagination
-            var totalCount = await query.CountAsync(cancellationToken);
-
-            // Apply pagination
-            var entities = await query
-                .OrderBy(x => x.AssignShiftId)
-                .Skip((pageNumber - 1) * pageSize)
-                .Take(pageSize)
-                .ToListAsync(cancellationToken);
-
-            // Map to DTO
-            var data = entities.Select(a => new AssignShiftResponseDto
-            {
-                AssignShiftId = a.AssignShiftId,
-                UserId = a.UserId,
-                ShiftId = a.ShiftId,
-                FromDate = a.ShiftDate,
-                ToDate = a.ShiftDate,
-                ShiftName = a.Shift?.ShiftName,
-                EmployeeCode = a.User.EmployeeCode,
-                EmployeeName = a.User.UserName,
-                StartTime = a.Shift?.StartTime.ToString("F2"),
-                EndTime = a.Shift?.EndTime.ToString("F2")
-            }).ToList();
-
-            return (data, totalCount);
+            return await _repo.GetAssignShiftsAsync(
+                assignShiftId,
+                searchTerm,
+                employeeId,
+                fromDate,
+                toDate,
+                pageNumber,
+                pageSize,
+                cancellationToken);
         }
+        #endregion
 
         #region Update Assign Shift
         public async Task UpdateAssignShift(
@@ -203,52 +178,42 @@ namespace HRMS_Application.Services.AssignShiftUser
         {
             // Validation
             if (dto == null) throw new ArgumentNullException(nameof(dto));
-            if (dto.FromDate > dto.ToDate)
-                throw new ArgumentException("FromDate must be before or equal to ToDate.");
-
-            var dateRange = Enumerable.Range(0, dto.ToDate.DayNumber - dto.FromDate.DayNumber + 1)
-                                      .Select(offset => dto.FromDate.AddDays(offset))
-                                      .ToList();
-
-            // Get existing shifts
-            var existingShifts = await _repo.GetExistingShiftsAsync(dto.UserIds, dto.FromDate, dto.ToDate, cancellationToken);
-            var existingDict = existingShifts.ToDictionary(e => (e.UserId, e.ShiftDate));
+            if (dto.ShiftDates == null || !dto.ShiftDates.Any())
+                throw new ArgumentException("ShiftDates list cannot be empty.");
 
             var shiftsToUpdate = new List<AssignShift>();
             var auditLogs = new List<AuditLog>();
 
             foreach (var userId in dto.UserIds)
             {
-                foreach (var date in dateRange)
+                // Get existing shift assignments for this user
+                var existingShift = await _repo.GetAssignShiftByUserIdAsync(userId, cancellationToken);
+
+                if (existingShift != null)
                 {
-                    if (existingDict.TryGetValue((userId, date), out _))
+                    var oldValue = JsonSerializer.Serialize(existingShift);
+
+                    // Update the shift
+                    existingShift.ShiftId = dto.ShiftId;
+                    existingShift.ShiftDate = dto.ShiftDates;
+                    existingShift.EditedBy = editedByUserId;
+                    existingShift.EditedAt = DateTime.UtcNow;
+
+                    var newValue = JsonSerializer.Serialize(existingShift);
+
+                    var audit = new AuditLog
                     {
-                        var shift = await _repo.GetAssignShiftByIdAsync(userId, cancellationToken);
-                        if (shift != null)
-                        {
-                            var oldValue = JsonSerializer.Serialize(shift);
+                        TableName = "AssignShift",
+                        RecordId = existingShift.AssignShiftId.ToString(),
+                        OldValue = oldValue,
+                        NewValue = newValue,
+                        AuditInfo = "Shift updated",
+                        EditBy = editedByUserId,
+                        EditedAt = DateTime.UtcNow
+                    };
 
-                            shift.ShiftId = dto.ShiftId;
-                            shift.EditedBy = editedByUserId;
-                            shift.EditedAt = DateTime.UtcNow;
-
-                            var newValue = JsonSerializer.Serialize(shift);
-
-                            var audit = new AuditLog
-                            {
-                                TableName = "AssignShift",
-                                RecordId = shift.AssignShiftId.ToString(),
-                                OldValue = oldValue,
-                                NewValue = newValue,
-                                AuditInfo = "Shift updated",
-                                EditBy = editedByUserId,
-                                EditedAt = DateTime.UtcNow
-                            };
-
-                            auditLogs.Add(audit);
-                            shiftsToUpdate.Add(shift);
-                        }
-                    }
+                    auditLogs.Add(audit);
+                    shiftsToUpdate.Add(existingShift);
                 }
             }
 
@@ -345,16 +310,23 @@ namespace HRMS_Application.Services.AssignShiftUser
 
             // Check for existing assignments
             var allUserIds = shiftsToAdd.Select(s => s.UserId).Distinct().ToList();
-            var minDate = shiftsToAdd.Min(s => s.ShiftDate);
-            var maxDate = shiftsToAdd.Max(s => s.ShiftDate);
+            var allDates = shiftsToAdd.SelectMany(s => s.ShiftDate).Distinct().ToList();
+            var minDate = allDates.Min();
+            var maxDate = allDates.Max();
 
             var existingShifts = await _repo.GetExistingShiftsAsync(allUserIds, minDate, maxDate, cancellationToken);
             var existingDict = existingShifts.ToDictionary(e => (e.UserId, e.ShiftDate));
 
-            // Filter out existing assignments
-            var finalShifts = shiftsToAdd
-                .Where(s => !existingDict.ContainsKey((s.UserId, s.ShiftDate)))
-                .ToList();
+            // Filter out dates that already exist
+            foreach (var shift in shiftsToAdd)
+            {
+                shift.ShiftDate = shift.ShiftDate
+                    .Where(date => !existingDict.ContainsKey((shift.UserId, date)))
+                    .ToList();
+            }
+
+            // Remove shifts with no valid dates
+            var finalShifts = shiftsToAdd.Where(s => s.ShiftDate.Any()).ToList();
 
             if (!finalShifts.Any())
                 throw new InvalidOperationException("All shifts in the file are already assigned.");
@@ -395,24 +367,58 @@ namespace HRMS_Application.Services.AssignShiftUser
             {
                 var empCode = ws.Cells[r, 1].Text?.Trim();
                 var shiftName = ws.Cells[r, 2].Text?.Trim();
-                var fromText = ws.Cells[r, 3].Text?.Trim();
-                var toText = ws.Cells[r, 4].Text?.Trim();
+                var datesText = ws.Cells[r, 3].Text?.Trim(); // Comma-separated dates or date range
 
-                if (string.IsNullOrWhiteSpace(empCode) || string.IsNullOrWhiteSpace(shiftName))
+                if (string.IsNullOrWhiteSpace(empCode) || string.IsNullOrWhiteSpace(shiftName) || string.IsNullOrWhiteSpace(datesText))
                     continue;
-                if (!DateOnly.TryParse(fromText, out var from) || !DateOnly.TryParse(toText, out var to))
+
+                var shiftDates = ParseShiftDates(datesText);
+                if (!shiftDates.Any())
                     continue;
 
                 excelRows.Add(new AssignShiftExcelDto
                 {
                     EmployeeCode = empCode,
                     ShiftName = shiftName,
-                    FromDate = from,
-                    ToDate = to
+                    ShiftDates = shiftDates
                 });
             }
 
             return excelRows;
+        }
+
+        private List<DateOnly> ParseShiftDates(string datesText)
+        {
+            var dates = new List<DateOnly>();
+
+            // Split by comma for multiple dates
+            var parts = datesText.Split(',', StringSplitOptions.RemoveEmptyEntries);
+
+            foreach (var part in parts)
+            {
+                var trimmed = part.Trim();
+
+                // Check if it's a date range (contains '-' or 'to')
+                if (trimmed.Contains(" to ") || trimmed.Contains('-'))
+                {
+                    var rangeParts = trimmed.Split(new[] { " to ", "-" }, StringSplitOptions.RemoveEmptyEntries);
+                    if (rangeParts.Length == 2 &&
+                        DateOnly.TryParse(rangeParts[0].Trim(), out var startDate) &&
+                        DateOnly.TryParse(rangeParts[1].Trim(), out var endDate))
+                    {
+                        for (var date = startDate; date <= endDate; date = date.AddDays(1))
+                        {
+                            dates.Add(date);
+                        }
+                    }
+                }
+                else if (DateOnly.TryParse(trimmed, out var singleDate))
+                {
+                    dates.Add(singleDate);
+                }
+            }
+
+            return dates.Distinct().OrderBy(d => d).ToList();
         }
 
         private (List<AssignShift> Shifts, List<string> Conflicts) ValidateAndPrepareShifts(
@@ -446,27 +452,23 @@ namespace HRMS_Application.Services.AssignShiftUser
                     continue;
                 }
 
-                if (row.FromDate > row.ToDate)
+                if (!row.ShiftDates.Any())
                 {
-                    conflicts.Add($"Invalid date range for employee '{row.EmployeeCode}'.");
+                    conflicts.Add($"No valid dates for employee '{row.EmployeeCode}'.");
                     continue;
                 }
 
-                foreach (var date in Enumerable.Range(0, row.ToDate.DayNumber - row.FromDate.DayNumber + 1)
-                                               .Select(i => row.FromDate.AddDays(i)))
+                toAdd.Add(new AssignShift
                 {
-                    toAdd.Add(new AssignShift
-                    {
-                        UserId = user.UserId,
-                        ShiftId = shiftId,
-                        ShiftDate = date,
-                        IsActive = true,
-                        CreatedBy = createdByUserId,
-                        CreatedAt = DateTime.UtcNow,
-                        CompanyId = currentCompanyId,
-                        BranchId = currentBranchId
-                    });
-                }
+                    UserId = user.UserId,
+                    ShiftId = shiftId,
+                    ShiftDate = row.ShiftDates,
+                    IsActive = true,
+                    CreatedBy = createdByUserId,
+                    CreatedAt = DateTime.UtcNow,
+                    CompanyId = currentCompanyId,
+                    BranchId = currentBranchId
+                });
             }
 
             return (toAdd, conflicts);
