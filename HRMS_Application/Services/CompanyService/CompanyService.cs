@@ -48,6 +48,7 @@ namespace HRMS_Application.Services.CompanyService
             {
                 Name = companyName,
                 CreatedBy = userId,
+                IsActive = true,
                 CreatedAt = DateTime.UtcNow
             };
 

@@ -11,5 +11,9 @@
         public const string LeaveManagement = "LeaveManagement";
         public const string LMLeaveResponse = "LeaveResponse";
         public const string LMLeaveRequestReview = "LeaveRequestReview";
+
+        public const string WFHManagement = "WFHManagement";
+        public const string WFHResponse = "WFHResponse";
+        public const string WFHRequestReview = "WFHRequestReview";
     }
 }

@@ -13,6 +13,7 @@ namespace HRMS_Domain.Configuration
     public class PermissionSettings
     {
         public NotificationConfiguration NotificationConfiguration { get; set; } = new();
+        public GoalsReviewsConfiguration GoalsReviewsConfiguration { get; set; } = new();
         public AttendancePermissions Attendance { get; set; } = new();
         public UserManagementPermissions UserManagement { get; set; } = new();
         public GlobalMasterPermissions GlobalMasters { get; set; } = new();
@@ -198,6 +199,11 @@ namespace HRMS_Domain.Configuration
     public class NotificationConfiguration
     {
         public string NotificationConfigurationManage { get; set; } = string.Empty;
+    }
+
+    public class GoalsReviewsConfiguration
+    {
+        public string GoalsReviewsManage { get; set; } = string.Empty;
     }
 }
 
