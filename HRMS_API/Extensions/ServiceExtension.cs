@@ -338,14 +338,15 @@ namespace HRMS_API.Extensions
 
             services.AddScoped<IWfhTransactionRepository, WfhTransactionRepository>();
             services.AddScoped<IWfhTransactionService, WfhTransactionService>();
-
             services.AddScoped<IWfhManagerService, WfhManagerService>();
+            services.AddScoped<IWfhEmailService, WfhEmailService>();
 
             services.AddScoped<INotificationConfigurationRepository, NotificationConfigurationRepository>();
             services.AddScoped<INotificationConfigurationService, NotificationConfigurationService>();
 
             services.AddScoped<IEmailConfigurationRepository, EmailConfigurationRepository>();
-            services.AddScoped<IEmailConfigurationService, EmailConfigurationService>();            
+            services.AddScoped<IEmailConfigurationService, EmailConfigurationService>();  
+            
 
             return services;
         }
