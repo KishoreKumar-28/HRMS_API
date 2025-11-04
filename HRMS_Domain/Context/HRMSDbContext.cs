@@ -1820,8 +1820,6 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.EventsOptionId)
                 .HasConstraintName("fk_eventtemplate_eventsoption");
         });
-
-
         modelBuilder.Entity<EventsOption>(entity =>
         {
             entity.HasKey(e => e.EventsOptionId).HasName("EventsOption_pkey");
@@ -2714,7 +2712,12 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.Mrfid)
                 .UseIdentityAlwaysColumn()
                 .HasColumnName("MRFId");
+            entity.Property(e => e.AnnualCtc)
+                .HasPrecision(18, 2)
+                .HasColumnName("AnnualCTC");
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.Experience).HasMaxLength(100);
+            entity.Property(e => e.Function).HasMaxLength(100);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.Mrfnumber)
                 .HasMaxLength(50)

@@ -26,15 +26,15 @@ namespace HRMS_Infrastructure.Repository.MRF
 
 
         public async Task<(IEnumerable<Mrfmaster>, int)> GetMrfStatusSummaryAsync(
-        int? mrfId,
-        bool? isActive,
-        int pageNo,
-        int pageSize,
-        int loggedInUserId,
-        string? searchText,
-        CancellationToken ct)
+    int? mrfId,
+    bool? isActive,
+    int pageNo,
+    int pageSize,
+    int loggedInUserId,
+    string? searchText,
+    CancellationToken ct)
         {
-                        var query = _context.Mrfmasters
+            var query = _context.Mrfmasters
                 .Include(m => m.CreatedByNavigation)
                 .Include(m => m.EditedByNavigation)
                 .Include(m => m.RequestedByNavigation)
@@ -43,13 +43,14 @@ namespace HRMS_Infrastructure.Repository.MRF
                         .ThenInclude(u => u.Role)
                 .Include(m => m.MrfstatusHistories)
                     .ThenInclude(h => h.Status)
-               
                 .Include(m => m.CandidateScreenings)
                     .ThenInclude(c => c.Interviews)
                         .ThenInclude(i => i.Status)
                 .Include(m => m.CandidateScreenings)
                     .ThenInclude(c => c.Interviews)
                         .ThenInclude(i => i.InterviewMode)
+                .Include(m => m.Hrallocations) 
+                    .ThenInclude(h => h.AllocatedToNavigation)
                 .AsQueryable();
 
             query = query.Where(m => m.CreatedBy == loggedInUserId);
@@ -80,6 +81,7 @@ namespace HRMS_Infrastructure.Repository.MRF
 
             return (items, totalCount);
         }
+
 
 
 

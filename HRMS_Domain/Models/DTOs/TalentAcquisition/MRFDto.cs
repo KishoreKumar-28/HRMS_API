@@ -14,6 +14,12 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string PositionName { get; set; } = null!;
         public int NoOfPositions { get; set; }
         public string? Justification { get; set; }
+        public string? Mrfnumber { get; set; }
+        public string? Experience { get; set; }
+
+        public string? Function { get; set; }
+
+        public decimal? AnnualCtc { get; set; }
         public DateTime? RequiredBy { get; set; }
         public bool IsBudgeted { get; set; }
        
@@ -27,6 +33,11 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string PositionName { get; set; } = null!;
         public int NoOfPositions { get; set; }
         public string? Justification { get; set; }
+        public string? Experience { get; set; }
+
+        public string? Function { get; set; }
+
+        public decimal? AnnualCtc { get; set; }
         public string? ReasonToEdit { get; set; }
         public DateTime? RequiredBy { get; set; }
         public bool IsBudgeted { get; set; }
@@ -51,6 +62,10 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public int NoOfPositions { get; set; }
         public string? Justification { get; set; }
         public DateTime? RequiredBy { get; set; }
+        public string? Experience { get; set; }
+        public string? Function { get; set; }
+
+        public decimal? AnnualCtc { get; set; }
         public bool IsBudgeted { get; set; }
         public int? ReasonId { get; set; }
         public int CreatedBy { get; set; }
@@ -82,17 +97,19 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
     public class MrfStatusSummaryDto
     {
         public int MrfId { get; set; }
-        public string MrfNumber { get; set; }
+        public string MrfNumber { get; set; } 
         public string PositionName { get; set; }
         public int NoOfPositions { get; set; }
         public DateTime ReqDate { get; set; }
         public DateTime? RequiredBy { get; set; }
+        public string? Experience { get; set; }
         public string Justification { get; set; }
+        public string? Function { get; set; }
+        public decimal? AnnualCtc { get; set; }   
         public bool IsBudgeted { get; set; }
         public bool IsActive { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime? EditedAt { get; set; }
-
         public string RequestedByName { get; set; }
         public string CreatedByName { get; set; }
         public string EditedByName { get; set; }
@@ -100,7 +117,9 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
       
         public string HrManagerStatus { get; set; }
         public string CeoStatus { get; set; }
+       
         public ICollection<CandidateScreeningDto> Candidates { get; set; } = new List<CandidateScreeningDto>();
+        public List<HrallocationDto> HrAllocations { get; set; } = new();
     }
 
 }

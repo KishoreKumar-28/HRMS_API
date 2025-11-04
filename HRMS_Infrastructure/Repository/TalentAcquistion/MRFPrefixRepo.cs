@@ -90,5 +90,56 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                 PageSize = pageSize
             };
         }
+
+        // ✅ Added: Update Sequence for MRF Prefix (same as Employee Prefix)
+        public async Task UpdateSequenceAsync(Guid companyId, int sequence, int loggedUser, CancellationToken ct = default)
+        {
+            // Find prefix record for this company
+            var prefixMaster = await _context.MrfPrefixMasters
+                .FirstOrDefaultAsync(p => p.CompanyId == companyId && p.IsActive==true, ct);
+
+            if (prefixMaster == null)
+                throw new KeyNotFoundException($"MRFPrefixMaster not found for CompanyId {companyId}.");
+
+            // Update the sequence
+            prefixMaster.Sequence = sequence;
+            prefixMaster.EditedAt = DateTime.UtcNow;
+            prefixMaster.EditedBy = loggedUser;
+
+            _context.MrfPrefixMasters.Update(prefixMaster);
+            await _context.SaveChangesAsync(ct);
+        }
+
+        // ✅ Optional: Get Prefixes (non-paged) for use during MRF creation
+        public async Task<IEnumerable<MrfPrefixLoadDto>> GetPrefixesAsync(
+            Guid? companyId = null,
+            bool? isActive = true,
+            string? sortOrder = "asc",
+            CancellationToken ct = default)
+        {
+            var query = _context.MrfPrefixMasters.AsQueryable();
+
+            if (companyId.HasValue)
+                query = query.Where(p => p.CompanyId == companyId.Value);
+            if (isActive.HasValue)
+                query = query.Where(p => p.IsActive == isActive.Value);
+
+            query = sortOrder?.ToLower() == "desc"
+                ? query.OrderByDescending(p => p.Prefix)
+                : query.OrderBy(p => p.Prefix);
+
+            return await query
+                .Select(p => new MrfPrefixLoadDto
+                {
+                    PrefixId = p.PrefixId,
+                    Prefix = p.Prefix,
+                    CompanyId = p.CompanyId,
+                    Sequence = p.Sequence,
+                    IsActive = p.IsActive,
+                    CreatedAt = p.CreatedAt,
+                    EditedAt = p.EditedAt
+                })
+                .ToListAsync(ct);
+        }
     }
 }
