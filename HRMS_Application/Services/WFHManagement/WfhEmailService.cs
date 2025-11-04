@@ -6,12 +6,12 @@ namespace HRMS_Application.Services.WFHManagement
     /// <inheritdoc />
     public class WfhEmailService : IWfhEmailService
     {
-        public Task<bool> SendForApproval(WfhTransactionDto wfhTransactionDto)
+        public async Task<bool> SendForApproval(WfhTransactionDto wfhTransactionDto)
         {
             throw new NotImplementedException();
         }
 
-        public Task<bool> SendResponse(WfhTransactionDto wfhTransactionDto)
+        public async Task<bool> SendResponse(WfhTransactionDto wfhTransactionDto)
         {
             throw new NotImplementedException();
         }
