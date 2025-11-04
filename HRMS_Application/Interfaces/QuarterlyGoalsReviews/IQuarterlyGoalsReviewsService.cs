@@ -13,7 +13,7 @@ namespace HRMS_Application.Interfaces.QuarterlyGoalsReviews
     public interface IQuarterlyGoalsReviewsService
     {
 
-        Task CreateGoalAndReviewAsync(QuarterlyGoalReviewDto dto, CancellationToken ct = default);
+        Task CreateGoalAndReviewAsync(QuarterlyGoalReviewDto dto, int userId, CancellationToken ct = default);
 
         Task<(IEnumerable<QuarterlyGoalGetDto> Goals, IEnumerable<QuarterlyReviewGetDto> Reviews)>
             GetCurrentYearGoalsAndReviewsAsync(int userId, CancellationToken cancellationToken = default);
