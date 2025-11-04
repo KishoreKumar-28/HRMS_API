@@ -5,7 +5,6 @@ using HRMS_Application.Interfaces.WFHManagement;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.WFHManagement;
-using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Models.Result;
 using HRMS_Domain.Utilities.JWT;
@@ -105,7 +104,7 @@ namespace HRMS_Application.Services.WFHManagement
 
                 await _wfhTransactionService.UpdateWFHTransactionAsync(wfhTransaction);
                 await _wfhEmailService.SendResponse(wfhTransaction);
-                
+
                 return true;
             }
 
@@ -134,7 +133,6 @@ namespace HRMS_Application.Services.WFHManagement
 
             if (numberOfDays != expectedDays)
                 return LeaveValidationResult.Invalid("Number of days is incorrect.");
-
 
             var existingTxns = await _wfhTransactionService.GetWFHTransactionsByEmployeeIdAsync(empId);
 
@@ -227,7 +225,7 @@ namespace HRMS_Application.Services.WFHManagement
 
             await _wfhTransactionService.UpdateWFHTransactionAsync(wfhTransaction);
             await _wfhEmailService.SendResponse(wfhTransaction);
-            
+
             return true;
         }
 
@@ -245,6 +243,7 @@ namespace HRMS_Application.Services.WFHManagement
             txn.UpdatedAt = DateTime.UtcNow;
 
             await _wfhTransactionService.UpdateWFHTransactionAsync(txn);
+
             return true;
         }
 
@@ -262,6 +261,7 @@ namespace HRMS_Application.Services.WFHManagement
             txn.UpdatedAt = DateTime.UtcNow;
 
             await _wfhTransactionService.UpdateWFHTransactionAsync(txn);
+
             return true;
         }
 
