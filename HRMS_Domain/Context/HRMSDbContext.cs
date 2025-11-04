@@ -1,7 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
 
 namespace HRMS_Domain.Context;
 
@@ -11,7 +12,7 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
-
+   
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
@@ -242,6 +243,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<Wfhtransaction> Wfhtransactions { get; set; }
 
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
+
     public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -269,6 +272,7 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_role_editedby");
         });
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         modelBuilder.Entity<ApproveCheckList>(entity =>
         {
@@ -2734,6 +2738,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.Mrfid)
                 .UseIdentityAlwaysColumn()
                 .HasColumnName("MRFId");
+           
             entity.Property(e => e.AnnualCtcfrom)
                 .HasMaxLength(50)
                 .HasColumnName("AnnualCTCFrom");
@@ -2742,8 +2747,10 @@ public partial class HRMSDbContext : DbContext
                 .HasColumnName("AnnualCTCTo");
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.Currency).HasMaxLength(10);
+           
             entity.Property(e => e.ExperienceFrom).HasMaxLength(50);
             entity.Property(e => e.ExperienceTo).HasMaxLength(50);
+           
             entity.Property(e => e.HiringType).HasMaxLength(100);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.IsOpenForEmployeeReferral).HasDefaultValue(false);

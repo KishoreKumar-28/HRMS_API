@@ -39,11 +39,47 @@ public partial class Mrfmaster
 
     public short? BranchId { get; set; }
 
-    public string? Experience { get; set; }
+   
 
-    public string? Function { get; set; }
+    public short? TeamId { get; set; }
 
-    public decimal? AnnualCtc { get; set; }
+    public short? DesignationId { get; set; }
+
+    public short? RoleId { get; set; }
+
+    public string? Location { get; set; }
+
+    public int? ReportingManagerId { get; set; }
+
+    public int? EmploymentTypeId { get; set; }
+
+    public string? Currency { get; set; }
+
+    public string? AnnualCtcfrom { get; set; }
+
+    public string? AnnualCtcto { get; set; }
+
+    public string? PayrollType { get; set; }
+
+    public string? Qualification { get; set; }
+
+    public string? KeyRequirements { get; set; }
+
+    public string? ExperienceFrom { get; set; }
+
+    public string? ExperienceTo { get; set; }
+
+    public string? JobDescription { get; set; }
+
+    public bool? IsOpenForEmployeeReferral { get; set; }
+
+    public bool? IsOpenForInternalJobPost { get; set; }
+
+    public string? Priority { get; set; }
+
+    public string? HiringType { get; set; }
+
+    public int? ExistingEmployeeId { get; set; }
 
     public virtual Branch? Branch { get; set; }
 

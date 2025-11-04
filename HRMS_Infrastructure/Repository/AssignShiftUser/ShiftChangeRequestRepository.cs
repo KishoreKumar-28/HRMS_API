@@ -29,7 +29,6 @@ namespace HRMS_Infrastructure.Repositories
         {
             return await _context.ShiftChangeRequests
                 .Include(r => r.User)
-                .Include(r => r.ManagerId)
                 .Include(r => r.CurrentShift)
                 .Include(r => r.RequestedShift)
                 .FirstOrDefaultAsync(r => r.RequestId == requestId, cancellationToken);
@@ -46,7 +45,6 @@ namespace HRMS_Infrastructure.Repositories
             return await _context.ShiftChangeRequests
                 .Where(r => r.UserId == userId)
                 .Include(r => r.User)
-                .Include(r => r.ManagerId)
                 .Include(r => r.CurrentShift)
                 .Include(r => r.RequestedShift)
                 .ToListAsync(cancellationToken);
@@ -57,7 +55,6 @@ namespace HRMS_Infrastructure.Repositories
             return await _context.ShiftChangeRequests
                 .Where(r => r.ManagerId == managerId && r.Status == "Pending")
                 .Include(r => r.User)
-                .Include(r => r.ManagerId)
                 .Include(r => r.CurrentShift)
                 .Include(r => r.RequestedShift)
                 .ToListAsync(cancellationToken);
