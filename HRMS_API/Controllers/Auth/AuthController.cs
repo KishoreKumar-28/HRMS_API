@@ -37,7 +37,7 @@ namespace HRMS_API.Controllers
         /// </summary>  
         [HttpPost("login")]
         [AllowAnonymous]
-        [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
+        //[EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
         [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
@@ -68,7 +68,7 @@ namespace HRMS_API.Controllers
         /// </summary>  
         [HttpPost("refresh")]
         [AllowAnonymous]
-        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
+        //[EnableRateLimiting(PolicyNames.SlidingPerIp)]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
         public async Task<IActionResult> Refresh([FromBody] RefreshRequest req, CancellationToken ct)
@@ -121,7 +121,7 @@ namespace HRMS_API.Controllers
         /// </summary>  
         [Authorize]
         [HttpPost("change-password")]
-        [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
+        //[EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
