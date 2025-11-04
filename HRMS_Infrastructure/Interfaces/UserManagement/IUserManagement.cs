@@ -77,6 +77,8 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
         Task<bool> HasMdAndCeoRolesAsync(Guid companyId, int roleId, CancellationToken ct = default);
         Task<string> GetUserNameByIdAsync(int userId, CancellationToken ct);
         Task<List<int>> GetUsersWithPermissionAsync(string permissionName, Guid companyId, CancellationToken ct = default);
+        Task<User?> GetTempUserAsync(int userId, CancellationToken ct = default);
+        Task<bool> IsTemporaryUserAsync(int userId, CancellationToken ct = default);
     }
     
 }

@@ -224,5 +224,6 @@ namespace HRMS_Application.Interfaces.Masters
             short id,
             int userId,
             CancellationToken ct = default);
+        Task<PagedResult<CheckList>> GetCheckListAsync(short? id, string? name, string? sortOrder = "asc", int? pageNo = null, int? pageSize = null, CancellationToken ct = default);
     }
 }
