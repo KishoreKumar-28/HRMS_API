@@ -219,6 +219,10 @@ public partial class User
 
     public virtual User? EditedByNavigation { get; set; }
 
+    public virtual ICollection<EmailConfiguration> EmailConfigurationCreatedByNavigations { get; set; } = new List<EmailConfiguration>();
+
+    public virtual ICollection<EmailConfiguration> EmailConfigurationEditedByNavigations { get; set; } = new List<EmailConfiguration>();
+
     public virtual EmployeeType? EmpType { get; set; }
 
     public virtual ICollection<EmployeeAchievement> EmployeeAchievementCreatedByNavigations { get; set; } = new List<EmployeeAchievement>();
@@ -397,6 +401,10 @@ public partial class User
 
     public virtual ICollection<Mrfmaster> MrfmasterEditedByNavigations { get; set; } = new List<Mrfmaster>();
 
+    public virtual ICollection<Mrfmaster> MrfmasterExistingEmployees { get; set; } = new List<Mrfmaster>();
+
+    public virtual ICollection<Mrfmaster> MrfmasterReportingManagers { get; set; } = new List<Mrfmaster>();
+
     public virtual ICollection<Mrfmaster> MrfmasterRequestedByNavigations { get; set; } = new List<Mrfmaster>();
 
     public virtual ICollection<MrfstatusHistory> MrfstatusHistoryApprovedByNavigations { get; set; } = new List<MrfstatusHistory>();
@@ -404,6 +412,10 @@ public partial class User
     public virtual ICollection<MrfstatusHistory> MrfstatusHistoryCreatedByNavigations { get; set; } = new List<MrfstatusHistory>();
 
     public virtual ICollection<MrfstatusHistory> MrfstatusHistoryEditedByNavigations { get; set; } = new List<MrfstatusHistory>();
+
+    public virtual ICollection<NotificationConfiguration> NotificationConfigurationCreatedByNavigations { get; set; } = new List<NotificationConfiguration>();
+
+    public virtual ICollection<NotificationConfiguration> NotificationConfigurationEditedByNavigations { get; set; } = new List<NotificationConfiguration>();
 
     public virtual ICollection<PassportDatum> PassportDatumCreatedByNavigations { get; set; } = new List<PassportDatum>();
 

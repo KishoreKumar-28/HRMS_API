@@ -15,13 +15,13 @@ public partial class EventGreeting
 
     public Guid CompanyId { get; set; }
 
-    public string GreetingMessage { get; set; } = null!;
-
-    public string RenderedTemplate { get; set; } = null!;
-
     public DateTime CreatedAt { get; set; }
 
     public bool IsActive { get; set; }
+
+    public string GreetingImageUrl { get; set; } = null!;
+
+    public string? SentNote { get; set; }
 
     public virtual User RecipientUser { get; set; } = null!;
 

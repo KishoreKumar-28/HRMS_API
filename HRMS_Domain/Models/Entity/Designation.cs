@@ -29,6 +29,8 @@ public partial class Designation
 
     public virtual User? EditedByNavigation { get; set; }
 
+    public virtual ICollection<Mrfmaster> Mrfmasters { get; set; } = new List<Mrfmaster>();
+
     public virtual ICollection<PreviousEmployment> PreviousEmployments { get; set; } = new List<PreviousEmployment>();
 
     public virtual ICollection<User> Users { get; set; } = new List<User>();

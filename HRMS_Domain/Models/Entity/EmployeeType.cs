@@ -29,5 +29,7 @@ public partial class EmployeeType
 
     public virtual ICollection<LeavePolicy> LeavePolicies { get; set; } = new List<LeavePolicy>();
 
+    public virtual ICollection<Mrfmaster> Mrfmasters { get; set; } = new List<Mrfmaster>();
+
     public virtual ICollection<User> Users { get; set; } = new List<User>();
 }
