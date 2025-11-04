@@ -151,9 +151,9 @@ namespace HRMS_Application.Services.MRF
                     PositionName = m.PositionName,
                     NoOfPositions = m.NoOfPositions,
                     Justification = m.Justification,
-                    AnnualCtc = m.AnnualCtc,
-                    Function = m.Function,
-                    Experience = m.Experience,
+                    
+                    
+                    
                     RequiredBy = m.RequiredBy,
                     IsBudgeted = m.IsBudgeted,
                     CreatedAt = m.CreatedAt,
@@ -164,6 +164,45 @@ namespace HRMS_Application.Services.MRF
                     EditedByName = m.EditedByNavigation?.UserName,
                     HrManagerStatus = hrManagerHistory?.Status?.StatusAction ?? "Pending",
                     CeoStatus = ceoHistory?.Status?.StatusAction ?? "Pending",
+                    BranchId = m.BranchId,
+                    BranchName = m.Branch?.BranchName ?? string.Empty,
+
+                    CompanyId = m.CompanyId,
+                    CompanyName = m.Company?.Name?? string.Empty,
+
+                    TeamId = m.TeamId,
+                    TeamName = m.Team?.TeamName ?? string.Empty,
+
+                    DesignationId = m.DesignationId,
+                    DesignationName = m.Designation?.DesignationName ?? string.Empty,
+
+                    RoleId = m.RoleId,
+                    RoleName = m.Role?.RoleName ?? string.Empty,
+
+                    EmploymentTypeId = m.EmploymentTypeId,
+                    EmploymentTypeName = m.EmploymentType?.EmpTypeName ?? string.Empty,
+
+                    ReportingManagerId = m.ReportingManagerId,
+                    ReportingManagerName = m.ReportingManager?.UserName ?? string.Empty,
+
+                    ExistingEmployeeId = m.ExistingEmployeeId,
+                    ExistingEmployeeName = m.ExistingEmployee?.UserName ?? string.Empty,
+
+                    Location = m.Location,
+                    Currency = m.Currency,
+                    AnnualCtcFrom = m.AnnualCtcfrom,
+                    AnnualCtcTo = m.AnnualCtcto,
+                    PayrollType = m.PayrollType,
+                    Qualification = m.Qualification,
+                    KeyRequirements = m.KeyRequirements,
+                    ExperienceFrom = m.ExperienceFrom,
+                    ExperienceTo = m.ExperienceTo,
+                    JobDescription = m.JobDescription,
+                    IsOpenForEmployeeReferral = m.IsOpenForEmployeeReferral,
+                    IsOpenForInternalJobPost = m.IsOpenForInternalJobPost,
+                    Priority = m.Priority,
+                    HiringType = m.HiringType,
+
                     HrAllocations = hrAllocations,
                     Candidates = candidates
                    
@@ -183,9 +222,10 @@ namespace HRMS_Application.Services.MRF
             if (dto == null)
                 throw new ArgumentNullException(nameof(dto));
 
-            var companyId = _user.CompanyId();
+           
+            var companyId = dto.CompanyId;
 
-            
+           
             var prefixList = await _mrfPrefixRepo.GetPrefixesAsync(companyId, true, "asc", ct);
             if (!prefixList.Any())
                 throw new ArgumentException("No active prefix configured for this company.");
@@ -193,11 +233,10 @@ namespace HRMS_Application.Services.MRF
             var prefix = prefixList.First();
             int nextNumber = (int)(prefix.Sequence + 1);
 
-          
             string mrfNumber = $"{prefix.Prefix}{nextNumber:D3}";
             var normalizedMrfNumber = Guard.Normalize(mrfNumber);
 
-           
+          
             var entity = new Mrfmaster
             {
                 ReqDate = dto.ReqDate.ToUniversalTime(),
@@ -205,23 +244,46 @@ namespace HRMS_Application.Services.MRF
                 PositionName = dto.PositionName,
                 NoOfPositions = dto.NoOfPositions,
                 Justification = dto.Justification,
-                CompanyId = companyId,
-                BranchId = (short?)_user.BranchId(),
+                CompanyId = dto.CompanyId, 
+                BranchId = dto.branchId,
                 RequiredBy = dto.RequiredBy?.ToUniversalTime(),
                 IsBudgeted = dto.IsBudgeted,
                 CreatedBy = loggedInUserId,
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true,
-                Experience = dto.Experience,
-                Function = dto.Function,
-                AnnualCtc = dto.AnnualCtc,
-                Mrfnumber = normalizedMrfNumber
+              
+                
+                Mrfnumber = normalizedMrfNumber,
+
+                // Newly added fields
+                TeamId = dto.TeamId,
+                DesignationId = dto.DesignationId,
+                RoleId = dto.RoleId,
+                Location = dto.Location,
+                ReportingManagerId = dto.ReportingManagerId,
+                EmploymentTypeId = dto.EmploymentTypeId,
+                Currency = dto.Currency,
+                AnnualCtcfrom = dto.AnnualCtcFrom,
+                AnnualCtcto = dto.AnnualCtcTo,
+                PayrollType = dto.PayrollType,
+                Qualification = dto.Qualification,
+                KeyRequirements = dto.KeyRequirements,
+                ExperienceFrom = dto.ExperienceFrom,
+                ExperienceTo = dto.ExperienceTo,
+                JobDescription = dto.JobDescription,
+                IsOpenForEmployeeReferral = dto.IsOpenForEmployeeReferral,
+                IsOpenForInternalJobPost = dto.IsOpenForInternalJobPost,
+                Priority = string.IsNullOrEmpty(dto.Priority) ? "High" : dto.Priority,
+                HiringType = dto.HiringType,
+                ExistingEmployeeId = dto.ExistingEmployeeId
             };
 
             await _repo.SaveAsync(entity, ct);
-            await _mrfPrefixRepo.UpdateSequenceAsync(companyId, nextNumber, loggedInUserId, ct);
 
-          
+            // ✅ Update prefix sequence using CompanyId from DTO
+            await _mrfPrefixRepo.UpdateSequenceAsync((Guid)companyId, nextNumber, loggedInUserId, ct);
+
+            // Audit log
             var auditData = new
             {
                 entity.Mrfid,
@@ -230,9 +292,7 @@ namespace HRMS_Application.Services.MRF
                 entity.RequestedBy,
                 entity.PositionName,
                 entity.NoOfPositions,
-                entity.Experience,
-                entity.Function,
-                entity.AnnualCtc,
+               
                 entity.Justification,
                 entity.CompanyId,
                 entity.BranchId,
@@ -240,7 +300,29 @@ namespace HRMS_Application.Services.MRF
                 entity.IsBudgeted,
                 entity.CreatedBy,
                 entity.CreatedAt,
-                entity.IsActive
+                entity.IsActive,
+
+                // Newly added fields
+                entity.TeamId,
+                entity.DesignationId,
+                entity.RoleId,
+                entity.Location,
+                entity.ReportingManagerId,
+                entity.EmploymentTypeId,
+                entity.Currency,
+                entity.AnnualCtcfrom,
+                entity.AnnualCtcto,
+                entity.PayrollType,
+                entity.Qualification,
+                entity.KeyRequirements,
+                entity.ExperienceFrom,
+                entity.ExperienceTo,
+                entity.JobDescription,
+                entity.IsOpenForEmployeeReferral,
+                entity.IsOpenForInternalJobPost,
+                entity.Priority,
+                entity.HiringType,
+                entity.ExistingEmployeeId
             };
 
             var auditId = await _auditRepository.AddAsync(
@@ -256,7 +338,7 @@ namespace HRMS_Application.Services.MRF
             entity.ReasonId = auditId;
             await _repo.UpdateAsync(entity, ct);
 
-           
+            // MRF Status History
             var history = new MrfstatusHistory
             {
                 Mrfid = entity.Mrfid,
@@ -268,7 +350,7 @@ namespace HRMS_Application.Services.MRF
             };
             await _repo.SaveAsync(history, ct);
 
-           
+            // Send email to CEO for approval
             var ceo = await _repo.GetCeoUserAsync((Guid)entity.CompanyId, ct);
             if (ceo == null || string.IsNullOrWhiteSpace(ceo.Email))
             {
@@ -276,9 +358,7 @@ namespace HRMS_Application.Services.MRF
                 return true;
             }
 
-           
-            string frontendUrl = "https://kryptosportal-brgsgphsfng0edga.centralindia-01.azurewebsites.net/en/talent-acquisition/approve-mrf-on-deck";
-            string apiUrl = "https://portalapi.kryptosinfosys.com/api/MrfMaster/status/update";
+            string frontendUrl = "";
 
             string Base64UrlEncode(string input) =>
                 Convert.ToBase64String(Encoding.UTF8.GetBytes(input))
@@ -288,35 +368,35 @@ namespace HRMS_Application.Services.MRF
 
             string encodedMrfId = Base64UrlEncode(entity.Mrfid.ToString());
 
-           
             string approveUrl = $"{frontendUrl}?action=approve&mrfId={encodedMrfId}";
             string rejectUrl = $"{frontendUrl}?action=reject&mrfId={encodedMrfId}";
 
-           
             string bodyHtml = $@"
-        <h3>New MRF Request for Approval</h3>
-        <p><b>MRF Number:</b> {entity.Mrfnumber}</p>
-        <p><b>Position:</b> {entity.PositionName}</p>
-        <p><b>No. of Positions:</b> {entity.NoOfPositions}</p>
-        <p><b>Experience:</b> {entity.Experience}</p>
-        <p><b>Function:</b> {entity.Function}</p>
-        <p><b>Annual CTC:</b> {entity.AnnualCtc}</p>
-        <p><b>Justification:</b> {entity.Justification}</p>
-        <p><b>Required By:</b> {entity.RequiredBy:dd-MMM-yyyy}</p>
-        <p><b>Requested By (UserId):</b> {entity.RequestedBy}</p>
-        <br/>
-        <a href='{approveUrl}' 
-           style='padding:10px 20px;background-color:#28a745;color:white;text-decoration:none;border-radius:5px;'>
-            Approve
-        </a>
-        &nbsp;&nbsp;
-        <a href='{rejectUrl}' 
-           style='padding:10px 20px;background-color:#dc3545;color:white;text-decoration:none;border-radius:5px;'>
-           Reject
-        </a>
-        <br/><br/>
-        <p>You can approve or reject this MRF directly using the above links.</p>
-        <p>After clicking, your response will be recorded automatically through the approval API.</p>";
+            <h3>New MRF Request for Approval</h3>
+            <p><b>MRF Number:</b> {entity.Mrfnumber}</p>
+            <p><b>Position:</b> {entity.PositionName}</p>
+            <p><b>No. of Positions:</b> {entity.NoOfPositions}</p>
+           
+            
+            <p><b>Currency:</b> {entity.Currency}</p>
+            <p><b>Location:</b> {entity.Location}</p>
+            <p><b>Qualification:</b> {entity.Qualification}</p>
+            <p><b>Key Requirements:</b> {entity.KeyRequirements}</p>
+            <p><b>Job Description:</b> {entity.JobDescription}</p>
+            <p><b>Required By:</b> {entity.RequiredBy:dd-MMM-yyyy}</p>
+            <p><b>Requested By (UserId):</b> {entity.RequestedBy}</p>
+            <br/>
+            <a href='{approveUrl}' 
+               style='padding:10px 20px;background-color:#28a745;color:white;text-decoration:none;border-radius:5px;'>
+                Approve
+            </a>
+            &nbsp;&nbsp;
+            <a href='{rejectUrl}' 
+               style='padding:10px 20px;background-color:#dc3545;color:white;text-decoration:none;border-radius:5px;'>
+                Reject
+            </a>
+            <br/><br/>
+            <p>You can approve or reject this MRF directly using the above links. Your response will be automatically recorded.</p>";
 
             try
             {
@@ -332,6 +412,8 @@ namespace HRMS_Application.Services.MRF
 
             return true;
         }
+
+
         public async Task UpdateMrfStatusAsync(UpdateMrfStatusDto dto, int loggedInUserId, CancellationToken ct)
         {
             Console.WriteLine($"[MRF] Updating status. MRFId: {dto.MrfId}, StatusId: {dto.StatusId}, UserId: {loggedInUserId}");
@@ -460,9 +542,9 @@ namespace HRMS_Application.Services.MRF
                 entity.PositionName,
                 entity.NoOfPositions,
                 entity.Justification,
-                entity.AnnualCtc,
-                entity.Experience,
-                entity.Function,
+               
+              
+                
                 entity.RequiredBy,
                 entity.IsBudgeted,
                 entity.EditedBy,
@@ -473,9 +555,8 @@ namespace HRMS_Application.Services.MRF
             entity.PositionName = dto.PositionName;
             entity.NoOfPositions = dto.NoOfPositions;
             entity.Justification = dto.Justification;
-            entity.Experience = dto.Experience;
-            entity.Function = dto.Function;
-            entity.AnnualCtc = dto.AnnualCtc;
+           
+            
             entity.RequiredBy = dto.RequiredBy?.ToUniversalTime();
             entity.IsBudgeted = dto.IsBudgeted;
             entity.EditedBy = loggedInUserId;
@@ -491,9 +572,9 @@ namespace HRMS_Application.Services.MRF
                 entity.PositionName,
                 entity.NoOfPositions,
                 entity.Justification,
-                entity.AnnualCtc,
-                entity.Experience,
-                entity.Function,
+                
+               
+                
                 entity.RequiredBy,
                 entity.IsBudgeted,
                 entity.EditedBy,
@@ -585,21 +666,21 @@ namespace HRMS_Application.Services.MRF
 
 
         public async Task<PagedResult<MrfMasterDto>> GetAllMrfsWithHrvpAndCeoStatusAsync(
-       Guid companyId,
-       short? branchId,
-       int? mrfId,
-       int? statusId,
-       string? searchText,
-       int pageNo,
-       int pageSize,
-       CancellationToken ct = default)
+     Guid companyId,
+     short? branchId,
+     int? mrfId,
+     int? statusId,
+     string? searchText,
+     int pageNo,
+     int pageSize,
+     CancellationToken ct = default)
         {
             var mrfs = await _repo.GetApprovedMrfByHrvpAndCeoAsync(
                 companyId, branchId, mrfId, statusId, searchText, pageNo, pageSize, ct);
 
             var dtoList = mrfs.Items.Select(mrf =>
             {
-                
+                // 🔹 Get Latest HR Manager Status
                 var latestHrManagerStatus = mrf.MrfstatusHistories
                     .Where(h => h.IsActive &&
                                 h.ApprovedByNavigation?.Role?.RoleName == "HR Manager")
@@ -611,7 +692,7 @@ namespace HRMS_Application.Services.MRF
                     ? latestHrManagerStatus.Status.StatusAction
                     : "Pending";
 
-                
+                // 🔹 Latest Allocation Info
                 var allocation = mrf.Hrallocations?
                     .Where(a => a.IsActive)
                     .OrderByDescending(a => a.AllocationId)
@@ -632,11 +713,13 @@ namespace HRMS_Application.Services.MRF
                     })
                     .FirstOrDefault();
 
+               
                 var addedCandidates = mrf.CandidateScreenings?
-                    .Count(c => c.IsActive && c.IsAddCandidate==true && c.StatusId != 5) ?? 0;
+                    .Count(c => c.IsActive && c.IsAddCandidate == true && c.StatusId != 5) ?? 0;
 
                 var remainingPositions = mrf.NoOfPositions - addedCandidates;
 
+             
                 return new MrfMasterDto
                 {
                     MrfId = mrf.Mrfid,
@@ -646,9 +729,8 @@ namespace HRMS_Application.Services.MRF
                     NoOfPositions = mrf.NoOfPositions,
                     Justification = mrf.Justification,
                     RequiredBy = mrf.RequiredBy,
-                    AnnualCtc=mrf.AnnualCtc,
-                    Function=mrf.Function,
-                    Experience=mrf.Function,
+       
+                   
                     IsBudgeted = mrf.IsBudgeted,
                     CreatedAt = mrf.CreatedAt,
                     EditedAt = mrf.EditedAt,
@@ -660,7 +742,35 @@ namespace HRMS_Application.Services.MRF
                     RemainingPositions = remainingPositions,
                     CurrentStatus = currentStatusId,
                     CurrentStatusName = currentStatusName,
-                    Allocation = allocation
+                    Allocation = allocation,
+                    BranchId = mrf.BranchId,
+                    BranchName = mrf.Branch?.BranchName,
+                    TeamId = mrf.TeamId,
+                    TeamName = mrf.Team?.TeamName,
+                    DesignationId = mrf.DesignationId,
+                    DesignationName = mrf.Designation?.DesignationName,
+                    RoleId = mrf.RoleId,
+                    RoleName = mrf.Role?.RoleName,
+                    Location = mrf.Location,
+                    ReportingManagerId = mrf.ReportingManagerId,
+                    ReportingManagerName = mrf.ReportingManager?.UserName,
+                    EmploymentId = mrf.EmploymentTypeId,
+                    EmploymentTypeName = mrf.EmploymentType?.EmpTypeName,
+                    Currency = mrf.Currency,
+                    AnnualCtcFrom = mrf.AnnualCtcfrom,
+                    AnnualCtcTo = mrf.AnnualCtcto,
+                    PayrollType = mrf.PayrollType,
+                    Qualification = mrf.Qualification,
+                    KeyRequirements = mrf.KeyRequirements,
+                    ExperienceFrom = mrf.ExperienceFrom,
+                    ExperienceTo = mrf.ExperienceTo,
+                    JobDescription = mrf.JobDescription,
+                    IsOpenForEmployeeReferral = mrf.IsOpenForEmployeeReferral,
+                    IsOpenForInternalJobPost = mrf.IsOpenForInternalJobPost,
+                    Priority = mrf.Priority,
+                    HiringType = mrf.HiringType,
+                    ExistingEmployeeId = mrf.ExistingEmployeeId,
+                    ExistingEmployeeName = mrf.ExistingEmployee?.UserName
                 };
             }).ToList();
 
@@ -674,21 +784,15 @@ namespace HRMS_Application.Services.MRF
         }
 
 
-
-
-
-
-
-
         public async Task<PagedResult<MrfMasterDto>> GetApprovedMrfByCeoAsync(
-     Guid companyId,
-     short? branchId,
-     int? mrfId,
-     int? statusId,
-     string? searchText, // <-- new
-     int pageNo,
-     int pageSize,
-     CancellationToken ct = default)
+      Guid companyId,
+      short? branchId,
+      int? mrfId,
+      int? statusId,
+      string? searchText, // <-- new
+      int pageNo,
+      int pageSize,
+      CancellationToken ct = default)
         {
             var items = await _repo.GetApprovedMrfByCeoAsync(
                 companyId, branchId, mrfId, statusId, searchText, pageNo, pageSize, ct);
@@ -709,9 +813,34 @@ namespace HRMS_Application.Services.MRF
                     NoOfPositions = m.NoOfPositions,
                     Justification = m.Justification,
                     RequiredBy = m.RequiredBy,
-                    AnnualCtc = m.AnnualCtc,
-                    Function = m.Function,
-                    Experience = m.Function,
+                    BranchId = m.BranchId,
+                    BranchName = m.Branch?.BranchName,
+                    TeamId = m.TeamId,
+                    TeamName = m.Team?.TeamName,
+                    DesignationId = m.DesignationId,
+                    DesignationName = m.Designation?.DesignationName,
+                    RoleId = m.RoleId,
+                    RoleName = m.Role?.RoleName,
+                    Location = m.Location,
+                    ReportingManagerId = m.ReportingManagerId,
+                    ReportingManagerName = m.ReportingManager?.UserName,
+                    EmploymentId = m.EmploymentTypeId,
+                    EmploymentTypeName = m.EmploymentType?.EmpTypeName,
+                    Currency = m.Currency,
+                    AnnualCtcFrom = m.AnnualCtcfrom,
+                    AnnualCtcTo = m.AnnualCtcto,
+                    PayrollType = m.PayrollType,
+                    Qualification = m.Qualification,
+                    KeyRequirements = m.KeyRequirements,
+                    ExperienceFrom = m.ExperienceFrom,
+                    ExperienceTo = m.ExperienceTo,
+                    JobDescription = m.JobDescription,
+                    IsOpenForEmployeeReferral = m.IsOpenForEmployeeReferral,
+                    IsOpenForInternalJobPost = m.IsOpenForInternalJobPost,
+                    Priority = m.Priority,
+                    HiringType = m.HiringType,
+                    ExistingEmployeeId = m.ExistingEmployeeId,
+                    ExistingEmployeeName = m.ExistingEmployee?.UserName,
                     IsBudgeted = m.IsBudgeted,
                     CreatedAt = m.CreatedAt,
                     EditedAt = m.EditedAt,
@@ -732,6 +861,8 @@ namespace HRMS_Application.Services.MRF
                 Items = dtoList
             };
         }
+
+
 
 
 
