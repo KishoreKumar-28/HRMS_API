@@ -3701,6 +3701,7 @@ namespace HRMS_Application.Services.Masters
 
         public async Task<PagedResult<ApproveCheckListDto>> GetApproveCheckListsAsync(
     short? id,
+    int? checkListId,
     string? name,
     Guid companyId,
     int? pageNo = null,
@@ -3709,12 +3710,13 @@ namespace HRMS_Application.Services.Masters
         {
             AppLogger.Debug($"[Service] Fetching ApproveCheckLists. Id={id}, Name={name}, CompanyId={companyId}, PageNo={pageNo}, PageSize={pageSize}");
 
-            var checkLists = await _masterRepository.GetApproveCheckListsAsync(id, name, companyId, ct);
+            var checkLists = await _masterRepository.GetApproveCheckListsAsync(id, checkListId,name, companyId, ct);
 
             var checkListDtos = checkLists.Select(c => new ApproveCheckListDto
             {
                 ApproveCheckListId = c.ApproveCheckListId,
-                CheckListName = c.CheckListName,
+                 CheckListId = c.CheckListId,
+                 CheckListName= c.CheckListName,
                 IsActive = c.IsActive,
                 CreatedBy = c.CreatedBy,
                 EditedBy = c.EditedBy,
@@ -3752,23 +3754,23 @@ namespace HRMS_Application.Services.Masters
             };
         }
 
-        public async Task AddApproveCheckListAsync(string checkListName, int userId, Guid companyId, CancellationToken ct = default)
+        public async Task AddApproveCheckListAsync(int checkListId, int userId, Guid companyId, CancellationToken ct = default)
         {
-            Guard.NotNull(checkListName, nameof(checkListName));
+            Guard.Positive(checkListId, nameof(checkListId));
             Guard.Positive(userId, nameof(userId));
 
-            AppLogger.Info($"[Service] Creating ApproveCheckList='{checkListName}' for CompanyId={companyId}, By={userId}");
+            AppLogger.Info($"[Service] Creating ApproveCheckList='{checkListId}' for CompanyId={companyId}, By={userId}");
 
-            var existing = await _masterRepository.GetApproveCheckListsAsync(null, checkListName, companyId, ct);
-            if (existing.Any(c => c.CheckListName.Equals(checkListName, StringComparison.OrdinalIgnoreCase)))
+            var existing = await _masterRepository.GetApproveCheckListsAsync(null, checkListId, null, companyId, ct);
+            if (existing.Any(c => c.CheckListId==checkListId))
             {
-                AppLogger.Warn($"[Service] Duplicate ApproveCheckList creation attempt. Name='{checkListName}', CompanyId={companyId}");
-                throw new InvalidOperationException($"ApproveCheckList '{checkListName}' already exists for this company.");
+                AppLogger.Warn($"[Service] Duplicate ApproveCheckList creation attempt. Checklist Id='{checkListId}', CompanyId={companyId}");
+                throw new InvalidOperationException($"ApproveCheckList of CheckListId '{checkListId}' already exists for this company.");
             }
 
             var entity = new ApproveCheckList
             {
-                CheckListName = checkListName,
+                CheckListId = checkListId,
                 CompanyId = companyId,
                 IsActive = true,
                 CreatedBy = userId,
@@ -3792,19 +3794,20 @@ namespace HRMS_Application.Services.Masters
             AppLogger.Info($"[Service] ApproveCheckList created successfully. Id={entity.ApproveCheckListId}, CompanyId={companyId}");
         }
 
-        public async Task<bool> UpdateApproveCheckListAsync(short id, string checkListName, int userId, Guid companyId, CancellationToken ct = default)
+        public async Task<bool> UpdateApproveCheckListAsync(short id, int checkListId , int userId, Guid companyId, CancellationToken ct = default)
         {
             Guard.Positive(id, nameof(id));
-            Guard.NotNull(checkListName, nameof(checkListName));
+            Guard.Positive(checkListId, nameof(checkListId));
 
-            AppLogger.Info($"[Service] Updating ApproveCheckList Id={id}, NewName='{checkListName}', CompanyId={companyId}, By={userId}");
+            AppLogger.Info($"[Service] Updating ApproveCheckList Id={id}, NewId='{checkListId}', CompanyId={companyId}, By={userId}");
 
-            var existing = await _masterRepository.GetApproveCheckListsAsync(null, checkListName, companyId, ct);
-            if (existing.Any(c => c.ApproveCheckListId != id && c.CheckListName.Equals(checkListName, StringComparison.OrdinalIgnoreCase)))
+            var existing = await _masterRepository.GetApproveCheckListsAsync(null, checkListId,null, companyId, ct);
+            if (existing.Any(c => c.CheckListId == checkListId))
             {
-                AppLogger.Warn($"[Service] Duplicate ApproveCheckList update attempt. Name='{checkListName}', CompanyId={companyId}");
-                throw new InvalidOperationException($"ApproveCheckList '{checkListName}' already exists for this company.");
+                AppLogger.Warn($"[Service] Duplicate ApproveCheckList creation attempt. Checklist Id='{checkListId}', CompanyId={companyId}");
+                throw new InvalidOperationException($"ApproveCheckList of CheckListId '{checkListId}' already exists for this company.");
             }
+
 
             var entity = await _masterRepository.GetApproveCheckListByIdAsync(id, ct);
             if (entity == null || entity.CompanyId != companyId)
@@ -3815,10 +3818,10 @@ namespace HRMS_Application.Services.Masters
 
             var oldValue = entity;
 
-            entity.CheckListName = checkListName;
+            entity.CheckListId = checkListId;
             entity.EditedBy = userId;
             entity.EditedAt = DateTime.UtcNow;
-
+            entity.IsActive = true;
             await _masterRepository.UpdateApproveCheckListAsync(entity, ct);
 
             var newValue = entity;

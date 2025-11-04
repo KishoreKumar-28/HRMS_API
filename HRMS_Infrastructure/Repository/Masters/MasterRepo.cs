@@ -825,21 +825,39 @@ namespace HRMS_Infrastructure.Repository.Masters
                 .ToListAsync(ct);
         }
 
-        public async Task<IEnumerable<ApproveCheckList>> GetApproveCheckListsAsync(
+        public async Task<IEnumerable<ApproveCheckListDto>> GetApproveCheckListsAsync(
     short? id,
+    int? checkListId,
     string? name,
     Guid companyId,
     CancellationToken ct = default)
         {
-            var query = _context.ApproveCheckLists
-                .Where(c => c.IsActive && c.CompanyId == companyId)
-                .AsQueryable();
+            var query = from acl in _context.ApproveCheckLists
+                        join cl in _context.CheckLists
+                            on acl.CheckListId equals cl.CheckListId
+                        where acl.IsActive
+                              && cl.IsActive
+                              && acl.CompanyId == companyId
+                        select new ApproveCheckListDto
+                        {
+                            ApproveCheckListId = acl.ApproveCheckListId,
+                            CheckListId = cl.CheckListId,
+                            CheckListName = cl.CheckListName,
+                            CompanyId = acl.CompanyId,
+                            IsActive = acl.IsActive,
+                            CreatedBy = acl.CreatedBy,
+                            CreatedAt = acl.CreatedAt,
+                            EditedBy = acl.EditedBy,
+                            EditedAt = acl.EditedAt
+                        };
 
             if (id.HasValue)
-                query = query.Where(c => c.ApproveCheckListId == id.Value);
+                query = query.Where(x => x.ApproveCheckListId == id.Value);
+            if (checkListId.HasValue)
+                query = query.Where(x => x.CheckListId == checkListId.Value);
 
             if (!string.IsNullOrWhiteSpace(name))
-                query = query.Where(c => c.CheckListName.Contains(name));
+                query = query.Where(x => x.CheckListName.Contains(name));
 
             return await query.ToListAsync(ct);
         }
@@ -880,13 +898,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.ApproveCheckLists.Update(checkList);
             await _context.SaveChangesAsync(ct);
         }
-        public async Task<ApproveCheckList> GetApproveCheckListByAction(string action, CancellationToken cancellationToken)
-        {
-            var result = await _context.ApproveCheckLists.FirstOrDefaultAsync(s => s.CheckListName == action, cancellationToken);
-            if (result == null)
-                throw new InvalidOperationException($"ApproveCheckList with action '{action}' not found.");
-            return result;
-        }
+      
     }
 
 }

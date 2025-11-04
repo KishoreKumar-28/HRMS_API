@@ -39,6 +39,12 @@ public partial class Mrfmaster
 
     public short? BranchId { get; set; }
 
+    public string? Experience { get; set; }
+
+    public string? Function { get; set; }
+
+    public decimal? AnnualCtc { get; set; }
+
     public virtual Branch? Branch { get; set; }
 
     public virtual ICollection<CandidateScreening> CandidateScreenings { get; set; } = new List<CandidateScreening>();

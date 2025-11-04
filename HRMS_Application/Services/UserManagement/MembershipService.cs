@@ -1,4 +1,5 @@
-﻿using HRMS_Application.Interfaces.UserManagement;
+﻿using HRMS_Application.Interfaces.Notifications;
+using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
@@ -15,6 +16,7 @@ using HRMS_Infrastructure.Repository.UserManagement;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.Design;
 using System.Text.Json;
 using System.Threading;
 
@@ -22,18 +24,23 @@ namespace HRMS_Application.Services.UserManagement
 {
     public class MembershipService : IMembershipService
     {
+        private readonly IUserManagement _repo;
         private readonly CurrentUserAccessor _currentUser;
         private readonly IMembership _membership;
         private readonly IAuditRepository _audit;
         private readonly IStatusRepository _statusRepository;
         private readonly IMasterRepo _masterRepo;
-        public MembershipService(IMembership membership, IAuditRepository audit, IStatusRepository statusRepository,IMasterRepo masterRepo, CurrentUserAccessor currentUser)
+        private readonly INotificationService _notificationService;
+        public MembershipService(IMembership membership, IAuditRepository audit, IStatusRepository statusRepository,IMasterRepo masterRepo, CurrentUserAccessor currentUser, IUserManagement repo,
+            INotificationService notificationService)
         {
             _membership = membership;
             _audit = audit;
             _statusRepository = statusRepository;
             _masterRepo = masterRepo;
-            _currentUser= currentUser;
+            _currentUser = currentUser;
+            _repo = repo;
+            _notificationService = notificationService;
         }
 
         public async Task<IEnumerable<MembershipDto>> GetMembershipListAsync(
@@ -216,6 +223,23 @@ namespace HRMS_Application.Services.UserManagement
             await _membership.UpdateAsync(entity, ct);
 
             AppLogger.Info($"MembershipService.CreateMembershipAsync | User={dto.UserId} Membership={entity.MembershipId}");
+            
+            if(dto.IsMember==true)
+            {
+                Guid companyId = _currentUser.CompanyId();
+                var employeeName = await _repo.GetUserNameByIdAsync((int)dto.UserId,ct);
+                var hrIds = _repo.GetUsersWithPermissionAsync(UserManagementPermissionConstants.HR, companyId);
+                var hrId = hrIds.Result.FirstOrDefault();
+                await _notificationService.SendNotificationAsync(
+                    hrId,
+                    "Approval Request Pending Review",
+                    $"A Membership request has been submitted by {employeeName} to HR on {entity.CreatedAt:dd-MMM-yyyy}.",
+                    NotificationActions.WORKFORCE_PENDING_APPROVALS,
+                    entity.MembershipId.ToString(),
+                    ct);
+
+                AppLogger.Info($"Notification sent to manager {hrId} for regularization {entity.MembershipId} by {employeeName}");
+            }
 
             return true;
         }
@@ -325,7 +349,22 @@ namespace HRMS_Application.Services.UserManagement
             await _membership.UpdateAsync(entity, ct);
 
             AppLogger.Info($"MembershipService.UpdateMembershipAsync | Id={dto.MembershipId}");
+            if (dto.IsMember == true)
+            {
+                Guid companyId = _currentUser.CompanyId();
+                var employeeName = await _repo.GetUserNameByIdAsync((int)dto.UserId, ct);
+                var hrIds = await _repo.GetUsersWithPermissionAsync(UserManagementPermissionConstants.HR, companyId, ct);
+               
+                await _notificationService.SendNotificationsAsync(
+                    hrIds,
+                    "Approval Request Pending Review",
+                    $"A Membership request has been submitted by {employeeName} to HR on {entity.EditedAt:dd-MMM-yyyy}.",
+                    NotificationActions.WORKFORCE_PENDING_APPROVALS,
+                    entity.MembershipId.ToString(),
+                    ct);
 
+                AppLogger.Info($"Notification sent to manager  for regularization {entity.MembershipId} by {employeeName}");
+            }
             return true;
         }
 
@@ -513,70 +552,6 @@ namespace HRMS_Application.Services.UserManagement
         }
 
         
-
-        //public async Task<List<PendingApprovalDto>> GetPendingMembershipsAsync(CancellationToken ct = default)
-        //{
-        //    var statusObj = await _statusRepository.GetStatusByAction("Pending", ct);
-        //    var checkListObj = await _masterRepo.GetApproveCheckListByAction("Membership", ct);
-        //    var pendingList = await _membership.GetMembershipDataQueryable(null, null, null, null)
-        //        .Where(l => l.StatusId == statusObj.StatusId)
-        //        .OrderByDescending(l => l.MembershipId)
-        //        .ToListAsync(ct);
-
-        //    return pendingList.Select(l => new PendingApprovalDto
-        //    {
-        //        RecordId = l.MembershipId,
-        //        CreatedDate = (DateTime)l.CreatedAt,
-        //        ChecklistId = checkListObj.ApproveCheckListId,
-        //        ChecklistName = checkListObj.CheckListName,
-        //        UserId = (int)l.UserId,
-        //        EmployeeCode = l.User?.EmployeeCode ?? string.Empty,
-        //        EmployeeName = l.User?.UserName ?? string.Empty,
-        //        StatusId = (int)l.StatusId,
-        //        StatusName = l.StatusNavigation?.StatusAction ?? string.Empty
-        //    }).ToList();
-        //}
-        public async Task<List<PendingApprovalDto>> GetPendingMembershipsAsync(CancellationToken ct = default)
-        {
-            var statusObj = await _statusRepository.GetStatusByAction("Pending", ct);
-            var checkListObj = await _masterRepo.GetApproveCheckListByAction("Membership", ct);
-            if(statusObj==null)
-                throw new Exception("Pending status not found in the system.");
-            var pendingList = await _membership.GetMembershipDataQueryable(null, null, null, null)
-                .Where(l => l.StatusId == statusObj.StatusId)
-                .OrderByDescending(l => l.MembershipId)
-                .ToListAsync(ct);
-
-            var result = new List<PendingApprovalDto>();
-
-            foreach (var l in pendingList)
-            {
-               
-                if (l.CreatedAt == null)
-                    throw new InvalidOperationException($"CreatedAt cannot be null for MembershipId: {l.MembershipId}");
-
-                if (l.UserId == null)
-                    throw new InvalidOperationException($"UserId cannot be null for MembershipId: {l.MembershipId}");
-
-                if (l.StatusId == null)
-                    throw new InvalidOperationException($"StatusId cannot be null for MembershipId: {l.MembershipId}");
-
-                result.Add(new PendingApprovalDto
-                {
-                    RecordId = l.MembershipId,
-                    CreatedDate = l.CreatedAt.Value,
-                    ChecklistId = checkListObj.ApproveCheckListId,
-                    ChecklistName = checkListObj.CheckListName,
-                    UserId = l.UserId.Value,
-                    EmployeeCode = l.User?.EmployeeCode ?? string.Empty,
-                    EmployeeName = l.User?.UserName ?? string.Empty,
-                    StatusId = l.StatusId.Value,
-                    StatusName = l.StatusNavigation?.StatusAction ?? string.Empty
-                });
-            }
-
-            return result;
-        }
 
 
     }
