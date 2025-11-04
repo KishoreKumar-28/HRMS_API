@@ -7,6 +7,7 @@ using HRMS_Domain.Utilities.JWT;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using HRMS_Infrastructure.Interfaces.UserOnboarding;
+using Microsoft.Extensions.Options;
 using System.Text.Json;
 using System.Threading;
 
@@ -25,7 +26,7 @@ namespace HRMS_Application.Services.UserOnboarding
             IPreofferEmployeeDocument repo,
             IAuditRepository auditRepository,
             CurrentUserAccessor currentUser,
-            IPreofferApproval preofferApproval,IUserManagement userManagement,IEmailSender emailSender,PasswordResetOptions resetOpt)
+            IPreofferApproval preofferApproval,IUserManagement userManagement,IEmailSender emailSender, IOptions<PasswordResetOptions> resetOpt)
         {
             _repo = repo;
             _auditRepository = auditRepository;
@@ -33,7 +34,7 @@ namespace HRMS_Application.Services.UserOnboarding
             _preofferApproval = preofferApproval;
             _userManagement = userManagement;
             _emailSender = emailSender;
-            _resetOpt = resetOpt;
+            _resetOpt = resetOpt.Value;
         }
 
         #region Create

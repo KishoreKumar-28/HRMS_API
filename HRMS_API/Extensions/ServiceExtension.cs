@@ -246,15 +246,14 @@ namespace HRMS_API.Extensions
             services.AddScoped<ICertificateReimbursementService, CertificateReimbursementService>();
             services.AddScoped<IIdCardTypeService, IdCardTypeService>();
             services.AddScoped<IIdCardTypeRepository, IdCardTypeRepository>();
-
-
-
             services.AddScoped<ILeaveManagerService, LeaveManagerService>();
             services.AddScoped<IMRFRepo, MrfMasterRepository>();
             services.AddScoped<IMRFService, MRFService>();
             services.AddScoped<IHRAllocationService, HRAllocationService>();
             services.AddScoped<IHRAllocationRepo, HRAllocationRepo>();
             services.AddScoped<IPanelMemberRepo, PanelMemberRepo>();
+            services.AddScoped<IMRFPrefixService, MRFPrefixService>();
+            services.AddScoped<IMRFPrefixRepo, MRFPrefixRepo>();
             services.AddScoped<IPanelMembersService, PanelMemberService>();
             services.AddScoped<IAttendancePolicyService, AttendancePolicyService>();
             services.AddScoped<IAttendancePolicyRepository, AttendancePolicyRepository>();
@@ -268,7 +267,6 @@ namespace HRMS_API.Extensions
             services.AddScoped<IUserHierarchyService, UserHierarchyService>();
             services.AddScoped<ILeaveTransactionRepository, LeaveTransactionRepository>();
             services.AddScoped<ILeaveTransactionService, LeaveTransactionService>();
-
             services.AddScoped<IPermissionService, PermissionService>();
             services.AddScoped<IPermissionRepository, PermissionRepository>();
             services.AddScoped<IInterviewService, InterviewService>();

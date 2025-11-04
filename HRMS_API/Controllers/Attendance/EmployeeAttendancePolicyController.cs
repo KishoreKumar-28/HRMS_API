@@ -24,7 +24,7 @@ namespace HRMS_API.Controllers.Attendance
     /// </summary>
     [ApiController]
     [Route("api/attendance/employee-policies")]
-    [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
+    //[EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
     public sealed class EmployeeAttendancePolicyController : ControllerBase
     {
         private readonly IEmployeeAttendancePolicyService _service;

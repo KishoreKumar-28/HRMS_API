@@ -141,5 +141,17 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         public decimal? MinWorkingHoursRequired { get; set; }
         public string? AttendanceStatus { get; set; }
     }
+    public sealed class PendingRegularizationRowDto
+    {
+        public int UserId { get; set; }
+        public Guid CompanyId { get; set; }
+        public short? BranchId { get; set; }
+        public string? UserName { get; set; }
+        public string? Email { get; set; }
 
+        public DateOnly AttendanceDate { get; set; }
+        public string? CheckIn { get; set; }
+        public string? CheckOut { get; set; }
+        public string? Reason { get; set; } 
+    }
 }
