@@ -19,7 +19,7 @@ namespace HRMS_API.Controllers.Attendance
     /// </summary> 
     [ApiController]
     [Route("api/attendance/locations")]
-    [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
+    //[EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
     public sealed class AttendanceLocationsController : ControllerBase
     {
         private readonly IAttendanceLocationService _svc;
@@ -54,7 +54,7 @@ namespace HRMS_API.Controllers.Attendance
         /// <response code="403">If the user does not have <c>attendance.masters.view</c> permission.</response>
         /// <response code="404">If a requested location by ID is not found.</response>
         [HttpGet]
-        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
+        //[EnableRateLimiting(PolicyNames.SlidingPerIp)]
         public async Task<IActionResult> GetOrList([FromQuery] int? id, [FromQuery] bool? isActive, [FromQuery] string? q, CancellationToken ct)
         {
             var userId = _me.UserIdInt();
@@ -87,7 +87,7 @@ namespace HRMS_API.Controllers.Attendance
         /// <response code="400">If the request body is invalid.</response>
         /// <response code="403">If the user does not have <c>attendance.masters.manage</c> permission.</response>
         [HttpPost]
-        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
+        //[EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
         public async Task<IActionResult> Create([FromBody] LocationCreateDto dto, CancellationToken ct)
         {
             var userId = _me.UserIdInt();
@@ -116,7 +116,7 @@ namespace HRMS_API.Controllers.Attendance
         /// <response code="400">If the request body or ID is invalid.</response>
         /// <response code="403">If the user does not have <c>attendance.masters.manage</c> permission.</response>
         [HttpPut("{id:int}")]
-        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
+        //[EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
         public async Task<IActionResult> Update(int id, [FromBody] LocationUpdateDto dto, [FromHeader(Name = "X-Reason")] string? reason, CancellationToken ct)
         {
             var userId = _me.UserIdInt();
@@ -145,7 +145,7 @@ namespace HRMS_API.Controllers.Attendance
         /// <response code="400">If the request is invalid.</response>
         /// <response code="403">If the user does not have <c>attendance.masters.manage</c> permission.</response>
         [HttpPost("{id:int}/activate")]
-        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
+        //[EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         public async Task<IActionResult> Activate(int id, [FromQuery] bool active, [FromHeader(Name = "X-Reason")] string? reason, CancellationToken ct)
         {
             var userId = _me.UserIdInt();
@@ -173,7 +173,7 @@ namespace HRMS_API.Controllers.Attendance
         /// <response code="400">If the request is invalid.</response>
         /// <response code="403">If the user does not have <c>attendance.masters.manage</c> permission.</response>
         [HttpDelete("{id:int}")]
-        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
+        //[EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         public async Task<IActionResult> Delete(int id, [FromHeader(Name = "X-Reason")] string? reason, CancellationToken ct)
         {
             var userId = _me.UserIdInt();

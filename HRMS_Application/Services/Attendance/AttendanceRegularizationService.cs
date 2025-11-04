@@ -13,6 +13,7 @@ using HRMS_Infrastructure.Interfaces.Attendance;
 using HRMS_Infrastructure.Interfaces.Audit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using SendGrid.Helpers.Errors.Model;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -270,7 +271,7 @@ namespace HRMS_Application.Services.Attendance
             if (!items.Any()) return "No record(s) for regularization";
 
             if (restrictToTeam && items.Any(r => r.User.ReportingTo != reviewerUserId))
-                throw new UnauthorizedAccessException("Some records are not in your team. Bulk review denied.");
+                throw new ForbiddenException("Some records are not in your team. Bulk review denied.");
 
             var newStatus = dto.Approve ? AttendanceConstants.Approved : AttendanceConstants.Rejected;
             var newStatusId = await _repo.GetStatusIdAsync(newStatus, ct);
