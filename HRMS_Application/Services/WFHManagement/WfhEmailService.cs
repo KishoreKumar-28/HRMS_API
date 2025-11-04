@@ -11,7 +11,7 @@ namespace HRMS_Application.Services.WFHManagement
             throw new NotImplementedException();
         }
 
-        public Task<bool> SendLeaveResponse(WfhTransactionDto wfhTransactionDto)
+        public Task<bool> SendResponse(WfhTransactionDto wfhTransactionDto)
         {
             throw new NotImplementedException();
         }

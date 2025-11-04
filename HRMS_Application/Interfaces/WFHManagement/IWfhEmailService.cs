@@ -19,6 +19,6 @@ namespace HRMS_Application.Interfaces.WFHManagement
         /// </summary>
         /// <param name="wfhTransactionDto">The work from home transaction details.</param>
         /// <returns>True if the email was sent successfully; otherwise, false.</returns>
-        Task<bool> SendLeaveResponse(WfhTransactionDto wfhTransactionDto);
+        Task<bool> SendResponse(WfhTransactionDto wfhTransactionDto);
     }
 }

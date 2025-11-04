@@ -4,8 +4,8 @@ using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Interfaces.WFHManagement;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Constants;
-using HRMS_Domain.Models.DTOs.Response;
 using HRMS_Domain.Models.DTOs.WFHManagement;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Models.Result;
 using HRMS_Domain.Utilities.JWT;
@@ -24,6 +24,7 @@ namespace HRMS_Application.Services.WFHManagement
         private readonly IHolidayService _holidayService;
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _permissions;
+        private readonly IWfhEmailService _wfhEmailService;
 
         public WfhManagerService(
             IUserManagementService userManagementService,
@@ -31,7 +32,8 @@ namespace HRMS_Application.Services.WFHManagement
             IAssignShiftService assignShiftService,
             IHolidayService holidayService,
             CurrentUserAccessor user,
-            IOptions<PermissionSettings> permissions)
+            IOptions<PermissionSettings> permissions,
+            IWfhEmailService wfhEmailService)
         {
             _userManagementService = userManagementService ?? throw new ArgumentNullException(nameof(userManagementService));
             _wfhTransactionService = wfhTransactionService ?? throw new ArgumentNullException(nameof(wfhTransactionService));
@@ -39,6 +41,7 @@ namespace HRMS_Application.Services.WFHManagement
             _holidayService = holidayService ?? throw new ArgumentNullException(nameof(holidayService));
             _user = user ?? throw new ArgumentNullException(nameof(user));
             _permissions = permissions?.Value ?? throw new ArgumentNullException(nameof(permissions));
+            _wfhEmailService = wfhEmailService ?? throw new ArgumentNullException(nameof(wfhEmailService));
         }
 
         public async Task<LeaveValidationResult> ApplyWfh(ApplyWfhRequest applyWfhRequest, int createdBy)
@@ -83,22 +86,26 @@ namespace HRMS_Application.Services.WFHManagement
 
             await _wfhTransactionService.CreateWFHTransactionAsync(wfhTransaction);
 
+            await _wfhEmailService.SendForApproval(wfhTransaction);
+
             return LeaveValidationResult.Valid();
         }
 
         public async Task<bool> ApproveWfh(long wfhTransactionId, int approvedBy)
         {
-            var txn = await _wfhTransactionService.GetWFHTransactionByIdAsync(wfhTransactionId);
-            if (txn == null) return false;
+            var wfhTransaction = await _wfhTransactionService.GetWFHTransactionByIdAsync(wfhTransactionId);
+            if (wfhTransaction == null) return false;
 
-            if (txn.Status == LeaveStatusConstants.Pending)
+            if (wfhTransaction.Status == LeaveStatusConstants.Pending)
             {
-                txn.Status = LeaveStatusConstants.Approved;
-                txn.StatusChangedBy = approvedBy;
-                txn.EditedBy = approvedBy;
-                txn.UpdatedAt = DateTime.UtcNow;
+                wfhTransaction.Status = LeaveStatusConstants.Approved;
+                wfhTransaction.StatusChangedBy = approvedBy;
+                wfhTransaction.EditedBy = approvedBy;
+                wfhTransaction.UpdatedAt = DateTime.UtcNow;
 
-                await _wfhTransactionService.UpdateWFHTransactionAsync(txn);
+                await _wfhTransactionService.UpdateWFHTransactionAsync(wfhTransaction);
+                await _wfhEmailService.SendResponse(wfhTransaction);
+                
                 return true;
             }
 
@@ -207,18 +214,20 @@ namespace HRMS_Application.Services.WFHManagement
 
         public async Task<bool> RejectWfh(long wfhTransactionId, int rejectedBy)
         {
-            var txn = await _wfhTransactionService.GetWFHTransactionByIdAsync(wfhTransactionId);
-            if (txn == null) return false;
+            var wfhTransaction = await _wfhTransactionService.GetWFHTransactionByIdAsync(wfhTransactionId);
+            if (wfhTransaction == null) return false;
 
-            if (txn.Status != LeaveStatusConstants.Pending)
+            if (wfhTransaction.Status != LeaveStatusConstants.Pending)
                 return false;
 
-            txn.Status = LeaveStatusConstants.Rejected;
-            txn.StatusChangedBy = rejectedBy;
-            txn.EditedBy = rejectedBy;
-            txn.UpdatedAt = DateTime.UtcNow;
+            wfhTransaction.Status = LeaveStatusConstants.Rejected;
+            wfhTransaction.StatusChangedBy = rejectedBy;
+            wfhTransaction.EditedBy = rejectedBy;
+            wfhTransaction.UpdatedAt = DateTime.UtcNow;
 
-            await _wfhTransactionService.UpdateWFHTransactionAsync(txn);
+            await _wfhTransactionService.UpdateWFHTransactionAsync(wfhTransaction);
+            await _wfhEmailService.SendResponse(wfhTransaction);
+            
             return true;
         }
 
