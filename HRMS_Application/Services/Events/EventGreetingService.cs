@@ -5,6 +5,7 @@ using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Events;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Email;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.Event;
 using HRMS_Infrastructure.Interfaces.UserManagement;
@@ -25,8 +26,9 @@ namespace HRMS_Application.Services.Events
         private readonly IUserManagement _userRepo;
         private readonly IAuditRepository _audit;
         private readonly INotificationService _notification;
+        private readonly INotificationConfigurationService _notificationConfigurationService;
 
-        public EventGreetingService(IEventGreetingRepository greetingRepo, IEventTemplateRepository templateRepo, IEmailSender emailSender, IUserManagement userManagement, IAuditRepository audit, INotificationService notificationService)
+        public EventGreetingService(IEventGreetingRepository greetingRepo, IEventTemplateRepository templateRepo, IEmailSender emailSender, IUserManagement userManagement, IAuditRepository audit, INotificationService notificationService, INotificationConfigurationService notificationConfigurationService)
         {
             _greetingRepo = greetingRepo;
             _templateRepo = templateRepo;
@@ -34,6 +36,7 @@ namespace HRMS_Application.Services.Events
             _userRepo = userManagement;
             _audit = audit;
             _notification = notificationService;
+            _notificationConfigurationService = notificationConfigurationService;
         }
 
 
@@ -71,6 +74,20 @@ namespace HRMS_Application.Services.Events
 
 <hr style='border:none; border-top:1px solid #eee; margin:10px 0 0;'/>
 <p style='font-size:12px; color:#888; text-align:center;'>Sent via HRMS Greetings Module</p>";
+
+
+            var configs = await _notificationConfigurationService.GetByCompanyModuleAsync(
+                companyId,
+                null,                
+                ModuleConstants.Events,
+                ModuleConstants.Greetings,
+                ct
+                );
+
+            var config = configs.FirstOrDefault();
+
+            if (config == null)
+                AppLogger.Warn("[SendGreetingAsync] No NotificationConfiguration found for Events/EventGreeting — using defaults.");
 
 
             foreach (var recipientId in dto.RecipientUserIds)
@@ -112,15 +129,21 @@ namespace HRMS_Application.Services.Events
                     ct
                 );
 
+                string notifTitle = config?.Title ?? subject;
+                string notifMessage = config?.Description
+                    ?? $"You have received a {masterName?.ToLower() ?? "special"} greeting from {sender.UserName}.";
+                string notifAction = config?.Action ?? NotificationActions.HOME_WHATS_NEW;
+
                 // Push notification
                 await _notification.SendNotificationAsync(
                     recipient.UserId,
-                    subject,
-                    $"You have received a {masterName?.ToLower() ?? "special"} greeting from {sender.UserName}.",
-                    NotificationActions.HOME_WHATS_NEW,
+                    notifTitle,
+                    notifMessage,
+                    notifAction,
                     entity.GreetingId.ToString(),
                     ct
                 );
+                AppLogger.Info($"[SendGreetingAsync] Notification sent to recipient {recipient.UserName} (UserId={recipient.UserId})");
             }
 
             return createdIds; 
