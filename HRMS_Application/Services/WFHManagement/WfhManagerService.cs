@@ -104,7 +104,7 @@ namespace HRMS_Application.Services.WFHManagement
                             managerDetails.UserId,
                             "Work from Home Request Pending Review",
                             $"A work from home request has been submitted by User ID {employeeDetails.UserName} for {wfhTransaction.FromDate} {wfhTransaction.ToDate}.",
-                            NotificationActions.WFH_APPLICATION_VIEW,
+                            NotificationActions.APPROVE_WFH,
                             wfhTransaction.WfhtransactionId.ToString(),
                             new CancellationToken());
 

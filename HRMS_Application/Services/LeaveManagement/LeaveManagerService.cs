@@ -279,7 +279,7 @@ namespace HRMS_Application.Services.LeaveManagement
                             managerDetails.UserId,
                             "Leave Request Pending Review",
                             $"A leave request has been submitted by User ID {employeeDetails.UserName} for {leaveTransaction.FromDate} {leaveTransaction.ToDate}.",
-                            NotificationActions.LEAVE_APPLICATION_VIEW,
+                            NotificationActions.APPROVE_LEAVE,
                             leaveTransaction.LeaveTransactionId.ToString(),
                             new CancellationToken());
 
