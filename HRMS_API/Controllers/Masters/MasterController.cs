@@ -23,6 +23,7 @@ namespace HRMS_API.Controllers.Masters
     /// Controller for managing master data such as roles, countries, states, cities, departments, designations, and more.
     /// Provides endpoints for CRUD operations and supports filtering, pagination, and authorization.
     /// </summary>
+    [Authorize]
     [Route("api/[controller]")]
     [ApiController]
     public class MasterController : ControllerBase
@@ -2797,7 +2798,37 @@ namespace HRMS_API.Controllers.Masters
             AppLogger.Info($"ApproveCheckList Id={id} soft-deleted successfully by UserId={userId}.");
             return NoContent();
         }
+        /// <summary>
+        /// Retrieves a paginated list of CheckList records, optionally filtered by id or name.
+        /// </summary>
+        /// <param name="id">Optional CheckList Id to filter the results.</param>
+        /// <param name="name">Optional name to search CheckLists.</param>
+        /// <param name="sortOrder">Sorting order, "asc" or "desc".</param>
+        /// <param name="pageNo">Optional page number for pagination.</param>
+        /// <param name="pageSize">Optional page size for pagination.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>Paged list of CheckList records.</returns>
 
+        [HttpGet("CheckList")]
+        public async Task<ActionResult<PagedResult<CheckList>>> GetCheckLists(
+     [FromQuery] short? id,
+     [FromQuery] string? name,
+     [FromQuery] string? sortOrder = "asc",
+     [FromQuery] int? pageNo = null,
+     [FromQuery] int? pageSize = null,
+     CancellationToken ct = default)
+        {
+            AppLogger.Info($"Fetching CheckLists. Id={id}, Name={name}, SortOrder={sortOrder}, PageNo={pageNo}, PageSize={pageSize}");
+
+            var checkLists = await _masterService.GetCheckListAsync(id, name, sortOrder, pageNo, pageSize, ct);
+
+            if (!checkLists.Items.Any())
+                AppLogger.Warn("No checklists found for the given criteria.");
+            else
+                AppLogger.Debug($"Fetched {checkLists.Items.Count()} checklists record(s). TotalCount={checkLists.TotalCount}");
+
+            return Ok(checkLists);
+        }
 
     }
 }
