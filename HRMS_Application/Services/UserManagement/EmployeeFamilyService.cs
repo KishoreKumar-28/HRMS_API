@@ -189,7 +189,8 @@ namespace HRMS_Application.Services.UserManagement
            
             entity.MemberName = dto.MemberName;
             entity.Relationship = dto.Relationship;
-            entity.DateOfBirth = dto.DateOfBirth;
+            entity.EditedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Utc);
+            entity.DateOfBirth = DateTime.SpecifyKind(dto.DateOfBirth.Value, DateTimeKind.Utc);
             entity.Occupation = dto.Occupation;
             entity.IncomePerAnnum = dto.IncomePerAnnum;
             entity.NomineeForPf = dto.NomineeForPf;
@@ -197,7 +198,7 @@ namespace HRMS_Application.Services.UserManagement
             entity.NomineeForGratuity = dto.NomineeForGratuity;
             entity.GratuitySharePercentage = dto.GratuitySharePercentage;
             entity.EditedBy = userId;
-            entity.EditedAt = DateTime.UtcNow;
+            
            
 
             // 4️⃣ Save updated entity first

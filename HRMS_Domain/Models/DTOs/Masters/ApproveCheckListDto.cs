@@ -10,9 +10,8 @@ namespace HRMS_Domain.Models.DTOs.Masters
     {
         public short ApproveCheckListId { get; set; }
 
-        public string CheckListName { get; set; } = null!;
-
-        public bool IsMandatory { get; set; }
+        public int CheckListId { get; set; }
+        public string CheckListName { get; set; } = string.Empty;
 
         public bool IsActive { get; set; }
 

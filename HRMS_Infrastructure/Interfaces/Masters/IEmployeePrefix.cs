@@ -13,6 +13,7 @@ namespace HRMS_Infrastructure.Interfaces.Masters
         Task<IEnumerable<EmployeePrefixLoadDto>> GetPrefixesAsync(Guid? companyId = null, int? empTypeId = null, bool? isActive = true, string? sortOrder = "asc", CancellationToken ct = default);
     
         IQueryable<EmployeePrefixMaster> GetPrefixesQueryable(string? searchText, Guid? companyId = null, int? empTypeId = null, bool? isActive = true, string? sortOrder = "asc", CancellationToken ct = default);
+        Task<bool> IsEmployeePrefixInUseAsync(string prefix, CancellationToken ct = default);
         Task UpdatePrefixAsync(EmployeePrefixMaster entity, CancellationToken ct = default);
         Task UpdateSequenceAsync(Guid companyId, int empTypeId, int sequence, int loggedUser, CancellationToken ct = default);
     }

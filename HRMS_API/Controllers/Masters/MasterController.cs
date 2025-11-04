@@ -11,6 +11,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using SendGrid.Helpers.Errors.Model;
+using System.ComponentModel.Design;
 using System.Security;
 using System.Security.Claims;
 using static HRMS_Infrastructure.Repository.Masters.MasterRepo;
@@ -78,11 +80,11 @@ namespace HRMS_API.Controllers.Masters
             else
             {
                 
-                if (companyId.HasValue)
-                {
-                    AppLogger.Warn($"Non-SuperAdmin user tried to fetch roles with companyId: {companyId}");
-                    return Forbid("You are not allowed to specify companyId.");
-                }
+                //if (companyId.HasValue)
+                //{
+                //    AppLogger.Warn($"Non-SuperAdmin user tried to fetch roles with companyId: {companyId}");
+                //    return Forbid("You are not allowed to specify companyId.");
+                //}
 
                
                 var companyIdClaim = User.FindFirst("companyid")?.Value;
@@ -174,12 +176,6 @@ namespace HRMS_API.Controllers.Masters
             AppLogger.Info($"Role '{roleName}' added successfully by UserId={userId} for CompanyId={resolvedCompanyId}.");
             return StatusCode(StatusCodes.Status201Created);
         }
-
-
-
-
-
-
         /// <summary>
         /// Update Roles by Super Admin
         /// </summary>
@@ -193,11 +189,11 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateRole(
-     [FromQuery] short roleId,
+     [FromQuery] short id,
      [FromQuery] string roleName,
      CancellationToken ct)
         {
-            if (roleId <= 0)
+            if (id <= 0)
                 return BadRequest("Invalid RoleId.");
 
             if (string.IsNullOrWhiteSpace(roleName))
@@ -225,7 +221,7 @@ namespace HRMS_API.Controllers.Masters
             }
 
             var result = await _masterService.UpdateRoleAsync(
-                roleId,
+                id,
                 roleName.Trim(),
                 userId,
                 companyId,
@@ -234,9 +230,9 @@ namespace HRMS_API.Controllers.Masters
             );
 
             if (!result)
-                return NotFound($"Role with Id={roleId} not found.");
+                return NotFound($"Role with Id={id} not found.");
 
-            AppLogger.Info($"Role Id={roleId} updated successfully by UserId={userId} (SuperAdmin={isSuperAdmin}).");
+            AppLogger.Info($"Role Id={id} updated successfully by UserId={userId} (SuperAdmin={isSuperAdmin}).");
             return Ok("Role updated successfully.");
         }
 
@@ -717,11 +713,11 @@ namespace HRMS_API.Controllers.Masters
             else
             {
                 
-                if (companyId.HasValue && companyId.Value != Guid.Empty)
-                {
-                    AppLogger.Warn($"Non-SuperAdmin user tried to fetch departments with companyId: {companyId}");
-                    return Forbid("You are not allowed to specify companyId.");
-                }
+                //if (companyId.HasValue && companyId.Value != Guid.Empty)
+                //{
+                //    AppLogger.Warn($"Non-SuperAdmin user tried to fetch departments with companyId: {companyId}");
+                //    return Forbid("You are not allowed to specify companyId.");
+                //}
 
                 var companyIdClaim = User.FindFirst("companyid")?.Value;
                 if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out resolvedCompanyId))
@@ -1009,11 +1005,11 @@ namespace HRMS_API.Controllers.Masters
             else
             {
                 // Non-SuperAdmin users cannot specify companyId
-                if (companyId.HasValue && companyId.Value != Guid.Empty)
-                {
-                    AppLogger.Warn($"Non-SuperAdmin user tried to fetch designations with companyId: {companyId}");
-                    return Forbid("You are not allowed to specify companyId.");
-                }
+                //if (companyId.HasValue && companyId.Value != Guid.Empty)
+                //{
+                //    AppLogger.Warn($"Non-SuperAdmin user tried to fetch designations with companyId: {companyId}");
+                //    return Forbid("You are not allowed to specify companyId.");
+                //}
 
                 // Use companyId from token
                 var companyIdClaim = User.FindFirst("companyid")?.Value;
@@ -1367,12 +1363,12 @@ namespace HRMS_API.Controllers.Masters
             }
             else
             {
-                // Non-SuperAdmin users cannot specify companyId
-                if (companyId.HasValue && companyId.Value != Guid.Empty)
-                {
-                    AppLogger.Warn($"Non-SuperAdmin user tried to fetch teams with companyId: {companyId}");
-                    return Forbid("You are not allowed to specify companyId.");
-                }
+                //// Non-SuperAdmin users cannot specify companyId
+                //if (companyId.HasValue && companyId.Value != Guid.Empty)
+                //{
+                //    AppLogger.Warn($"Non-SuperAdmin user tried to fetch teams with companyId: {companyId}");
+                //    return Forbid("You are not allowed to specify companyId.");
+                //}
 
                 // Take companyId from token
                 var companyIdClaim = User.FindFirst("companyid")?.Value;
@@ -1613,11 +1609,11 @@ namespace HRMS_API.Controllers.Masters
             else
             {
                 // Non-SuperAdmin cannot pass companyId
-                if (companyId.HasValue && companyId != Guid.Empty)
-                {
-                    AppLogger.Warn($"Non-SuperAdmin user tried to pass companyId in query: {companyId}");
-                    return Forbid("You are not allowed to specify companyId.");
-                }
+                //if (companyId.HasValue && companyId != Guid.Empty)
+                //{
+                //    AppLogger.Warn($"Non-SuperAdmin user tried to pass companyId in query: {companyId}");
+                //    return Forbid("You are not allowed to specify companyId.");
+                //}
 
                 // Take companyId from token/user context
                 resolvedCompanyId = _user.CompanyId();
@@ -2078,11 +2074,19 @@ namespace HRMS_API.Controllers.Masters
         public async Task<ActionResult<IEnumerable<MenuTransactionResponseDto>>> GetMenuTransactions(
      [FromQuery] long? id,
      [FromQuery] short? roleId,
-     [FromQuery] Guid? companyId,
      CancellationToken ct)
         {
-            // Take companyId from token if not provided
-            if (!companyId.HasValue || companyId == Guid.Empty)
+            // Try all possible claim names for role
+            var roleClaim = User.FindFirst("rolename")?.Value
+                            ?? User.FindFirst(ClaimTypes.Role)?.Value
+                            ?? User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
+
+            bool isSuperAdmin = string.Equals(roleClaim, "Super Admin", StringComparison.OrdinalIgnoreCase);
+
+            Guid? companyId = null;
+
+            // For non–Super Admin users, get companyId from token
+            if (!isSuperAdmin)
             {
                 var companyIdClaim = User.FindFirst("companyid")?.Value;
                 if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out var tokenCompanyId))
@@ -2093,12 +2097,14 @@ namespace HRMS_API.Controllers.Masters
                 companyId = tokenCompanyId;
             }
 
-            AppLogger.Info($"Fetching MenuTransactions. Id={id}, RoleId={roleId}, CompanyId={companyId}");
-            var menuTransactions = await _masterService.GetMenuTransactionsAsync(id, roleId, companyId, ct);
+            AppLogger.Info($"Fetching MenuTransactions. Id={id}, RoleId={roleId}, Role={roleClaim}, CompanyId={companyId}");
 
-            AppLogger.Info($"Fetched {menuTransactions.Count()} menu transactions for CompanyId={companyId}");
+            var menuTransactions = await _masterService.GetMenuTransactionsAsync(id, roleId, roleClaim, companyId, ct);
+
+            AppLogger.Info($"Fetched {menuTransactions.Count()} menu transactions for Role={roleClaim}");
             return Ok(menuTransactions);
         }
+
 
         /// <summary>
         /// Add a new menu transaction
@@ -2519,7 +2525,9 @@ namespace HRMS_API.Controllers.Masters
         /// <summary>
         /// Retrieves a paginated list of Approve Checklists for the current user's company.
         /// </summary>
-        /// <param name="id">Optional. The ID of a specific checklist to filter by.</param>
+        /// <param name="companyId"></param>
+        /// <param name="id">Optional. The ID of a specific approve checklist to filter by.</param>
+        /// <param name="checkListId">Optional. The ID of a specific checklist to filter by.</param>
         /// <param name="name">Optional. The name of the checklist to search for.</param>
         /// <param name="pageNo">Optional. The page number for pagination. Defaults to 1 if not provided.</param>
         /// <param name="pageSize">Optional. The number of items per page for pagination. Defaults to 10 if not provided.</param>
@@ -2541,42 +2549,81 @@ namespace HRMS_API.Controllers.Masters
         [Authorize]
         [HttpGet("ApproveCheckLists")]
         public async Task<ActionResult<PagedResult<ApproveCheckListDto>>> GetApproveCheckLists(
+    [FromQuery] Guid? companyId,
     [FromQuery] short? id,
+    [FromQuery] int? checkListId,
     [FromQuery] string? name,
     [FromQuery] int? pageNo,
     [FromQuery] int? pageSize,
     CancellationToken ct)
         {
             AppLogger.Info($"Fetching ApproveCheckLists. Id={id}, Name={name}, PageNo={pageNo}, PageSize={pageSize}");
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+                return Unauthorized("Invalid user information in token.");
+           
+            var roleClaim = User.FindFirst("role")?.Value ??
+                            User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
 
-            var companyIdClaim = User.FindFirst("companyid")?.Value;
-            if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
+            var isSuperAdmin = string.Equals(roleClaim, "Super Admin", StringComparison.OrdinalIgnoreCase);
+
+            if (isSuperAdmin)
             {
-                AppLogger.Warn("Invalid or missing Company ID in token.");
-                return Unauthorized("Invalid or missing Company ID in token.");
-            }
-
-            var result = await _masterService.GetApproveCheckListsAsync(id, name, companyId, pageNo, pageSize, ct);
-
-            if (!result.Items.Any())
-            {
-                AppLogger.Warn("No ApproveCheckLists found for the given criteria.");
-                return Ok(new PagedResult<ApproveCheckListDto>
+                if (companyId == null || companyId == Guid.Empty)
                 {
-                    Items = new List<ApproveCheckListDto>(),
-                    TotalCount = 0,
-                    PageNo = pageNo ?? 0,
-                    PageSize = pageSize ?? 0
-                });
+                    AppLogger.Warn("CompanyId is either null or empty for Super Admin.");
+                    return BadRequest("CompanyId should not be null or empty for Super Admin.");
+                }
+                var result = await _masterService.GetApproveCheckListsAsync(id, checkListId, name, (Guid)companyId, pageNo, pageSize, ct);
+
+                if (!result.Items.Any())
+                {
+                    AppLogger.Warn("No ApproveCheckLists found for the given criteria.");
+                    return Ok(new PagedResult<ApproveCheckListDto>
+                    {
+                        Items = new List<ApproveCheckListDto>(),
+                        TotalCount = 0,
+                        PageNo = pageNo ?? 0,
+                        PageSize = pageSize ?? 0
+                    });
+                }
+
+                AppLogger.Debug($"Fetched {result.Items.Count()} ApproveCheckList(s). TotalCount={result.TotalCount}");
+
+                return Ok(result);
             }
+            else if (await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            {
+                var companyIdClaim = _user.CompanyId();
+                if (companyId.HasValue && companyIdClaim != companyId)
+                    throw new ForbiddenException("You can only create approve checklist data for your own company.");
+                var result = await _masterService.GetApproveCheckListsAsync(id, checkListId, name, (Guid)companyIdClaim, pageNo, pageSize, ct);
 
-            AppLogger.Debug($"Fetched {result.Items.Count()} ApproveCheckList(s). TotalCount={result.TotalCount}");
+                if (!result.Items.Any())
+                {
+                    AppLogger.Warn("No ApproveCheckLists found for the given criteria.");
+                    return Ok(new PagedResult<ApproveCheckListDto>
+                    {
+                        Items = new List<ApproveCheckListDto>(),
+                        TotalCount = 0,
+                        PageNo = pageNo ?? 0,
+                        PageSize = pageSize ?? 0
+                    });
+                }
 
-            return Ok(result);
+                AppLogger.Debug($"Fetched {result.Items.Count()} ApproveCheckList(s). TotalCount={result.TotalCount}");
+
+                return Ok(result);
+            }
+            else
+            {
+                throw new SecurityException("You do not have permission.");
+            }
         }
         // <summary>
         /// Adds a new Approve Checklist for the company of the current user.
-        /// <param name="checkListName">The name of the checklist to be added.</param>
+        /// <param name="checkListId">The id of the checklist to be added.</param>
+        /// <param name="companyId"></param>
         /// <param name="ct">A token to observe while waiting for the task to complete.</param>
         /// <returns>
         /// Returns an <see cref="IActionResult"/> indicating the result of the add operation:
@@ -2593,47 +2640,61 @@ namespace HRMS_API.Controllers.Masters
         [Authorize]
         [HttpPost("ApproveCheckLists")]
         public async Task<IActionResult> AddApproveCheckList(
-            [FromQuery] string checkListName,
-           
+            [FromQuery] int checkListId,
+            [FromQuery] Guid? companyId,
             CancellationToken ct)
         {
-            AppLogger.Info($"Adding new ApproveCheckList: {checkListName}");
-
-            if (string.IsNullOrEmpty(checkListName))
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+                return Unauthorized("Invalid user information in token.");
+            if (checkListId<=0)
             {
-                AppLogger.Warn("CheckListName is null or empty.");
-                return BadRequest("CheckListName should not be null or empty.");
+                AppLogger.Warn("CheckListId is either zero or less than zero");
+                return BadRequest("CheckListId should not be zero or less than zero.");
             }
+            var roleClaim = User.FindFirst("role")?.Value ??
+                            User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
 
-            if (!int.TryParse(_user.UserId, out int userId))
+            var isSuperAdmin = string.Equals(roleClaim, "Super Admin", StringComparison.OrdinalIgnoreCase);
+
+            if (isSuperAdmin)
             {
-                AppLogger.Warn("Invalid or missing User ID in token.");
-                return Unauthorized("Invalid or missing User ID in token.");
-            }
+                if (companyId == null || companyId == Guid.Empty)
+                {
+                    AppLogger.Warn("CompanyId is either null or empty for Super Admin.");
+                    return BadRequest("CompanyId should not be null or empty for Super Admin.");
+                }
+                await _masterService.AddApproveCheckListAsync(checkListId, userId, (Guid)companyId, ct);
 
-            var companyIdClaim = User.FindFirst("companyid")?.Value;
-            if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
+                AppLogger.Info($"ApproveCheckList '{checkListId}' added successfully by UserId={userId}.");
+                return StatusCode(StatusCodes.Status201Created);
+            }
+            else if(await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
             {
-                AppLogger.Warn("Invalid or missing Company ID in token.");
-                return Unauthorized("Invalid or missing Company ID in token.");
+                var companyIdClaim = _user.CompanyId();
+                if (companyId.HasValue && companyIdClaim != companyId)
+                    throw new ForbiddenException("You can only create approve checklist data for your own company.");
+                await _masterService.AddApproveCheckListAsync(checkListId, userId, companyIdClaim, ct);
+                return StatusCode(StatusCodes.Status201Created);
             }
-
-            await _masterService.AddApproveCheckListAsync(checkListName, userId, companyId, ct);
-
-            AppLogger.Info($"ApproveCheckList '{checkListName}' added successfully by UserId={userId}.");
-            return StatusCode(StatusCodes.Status201Created);
+            else
+            {
+                throw new SecurityException("You do not have permission.");
+            }
+               
         }
         /// <summary>
         /// Updates the name of an existing Approve Checklist record.
         /// </summary>
         /// <param name="id">The unique identifier of the Approve Checklist to update.</param>
-        /// <param name="checkListName">The new name for the Approve Checklist.</param>
+        /// <param name="checkListId"></param>
+        /// <param name="companyId"></param>
         /// <param name="ct">A token to observe while waiting for the task to complete.</param>
         /// <returns>
         /// Returns an <see cref="IActionResult"/> indicating the result of the operation:
         /// <list type="bullet">
         /// <item><description><see cref="OkResult"/> if the checklist was successfully updated.</description></item>
-        /// <item><description><see cref="BadRequestResult"/> if <paramref name="checkListName"/> is null or empty.</description></item>
+        /// <item><description><see cref="BadRequestResult"/> if <paramref name="checkListId"/> is zero or less than zero.</description></item>
         /// <item><description><see cref="UnauthorizedResult"/> if the user or company information is invalid or missing in the token.</description></item>
         /// <item><description><see cref="NotFoundResult"/> if the specified checklist ID does not exist.</description></item>
         /// </list>
@@ -2646,40 +2707,49 @@ namespace HRMS_API.Controllers.Masters
         [HttpPut("ApproveCheckLists")]
         public async Task<IActionResult> UpdateApproveCheckList(
             [FromQuery] short id,
-            [FromQuery] string checkListName,
-           
+            [FromQuery] int checkListId,
+           [FromQuery] Guid? companyId,
             CancellationToken ct)
         {
-            AppLogger.Info($"Updating ApproveCheckList Id={id}, NewName={checkListName}");
-
-            if (string.IsNullOrWhiteSpace(checkListName))
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+                return Unauthorized("Invalid user information in token.");
+            if (checkListId <= 0)
             {
-                AppLogger.Warn("CheckListName is null or empty.");
-                return BadRequest("CheckListName should not be null or empty.");
+                AppLogger.Warn("CheckListId is either zero or less than zero");
+                return BadRequest("CheckListId should not be zero or less than zero.");
             }
+            var roleClaim = User.FindFirst("role")?.Value ??
+                            User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
 
-            if (!int.TryParse(_user.UserId, out int userId))
+            var isSuperAdmin = string.Equals(roleClaim, "Super Admin", StringComparison.OrdinalIgnoreCase);
+            if (isSuperAdmin)
             {
-                AppLogger.Warn("Invalid or missing User ID in token.");
-                return Unauthorized("Invalid or missing User ID in token.");
-            }
+                if (companyId == null || companyId == Guid.Empty)
+                {
+                    AppLogger.Warn("CompanyId is either null or empty for Super Admin.");
+                    return BadRequest("CompanyId should not be null or empty for Super Admin.");
+                }
+                await _masterService.UpdateApproveCheckListAsync(id, checkListId, userId, (Guid)companyId, ct);
 
-            var companyIdClaim = User.FindFirst("companyid")?.Value;
-            if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out Guid companyId))
+                AppLogger.Info($"ApproveCheckList '{checkListId}' updated successfully by UserId={userId}.");
+                return Ok();
+            }
+            else if (await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
             {
-                AppLogger.Warn("Invalid or missing Company ID in token.");
-                return Unauthorized("Invalid or missing Company ID in token.");
-            }
+                var companyIdClaim = _user.CompanyId();
+                if (companyId.HasValue && companyIdClaim != companyId)
+                    throw new ForbiddenException("You can only create approve checklist data for your own company.");
+                await _masterService.UpdateApproveCheckListAsync(id, checkListId, userId, companyIdClaim, ct);
 
-            var result = await _masterService.UpdateApproveCheckListAsync(id, checkListName, userId, companyId, ct);
-            if (!result)
+                AppLogger.Info($"ApproveCheckList '{checkListId}' updated successfully by UserId={userId}.");
+                return Ok();
+            }
+            else
             {
-                AppLogger.Warn($"ApproveCheckList Id={id} not found for update.");
-                return NotFound();
+                throw new SecurityException("You do not have permission.");
             }
-
-            AppLogger.Info($"ApproveCheckList Id={id} updated successfully by UserId={userId}.");
-            return Ok();
+           
         }
         /// <summary>
         /// Soft deletes an existing Approve Checklist by its unique identifier.

@@ -513,7 +513,32 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             return  isTargetRole;
         }
 
+        public async Task<string> GetUserNameByIdAsync(int userId, CancellationToken ct)
+        {
+            return await _hRMSDbContext.Users
+                .Where(u => u.UserId == userId)
+                .Select(u => u.UserName)
+                .FirstOrDefaultAsync(ct) ?? string.Empty;
+        }
 
+        public async Task<List<int>> GetUsersWithPermissionAsync(
+    string permissionName,
+    Guid companyId,
+    CancellationToken ct = default)
+        {
+            return await (
+                from user in _hRMSDbContext.Users
+                join role in _hRMSDbContext.Roles on user.RoleId equals role.RoleId
+                join rolePermission in _hRMSDbContext.RolePermissions on role.RoleId equals rolePermission.RoleId
+                join permission in _hRMSDbContext.Permissions on rolePermission.PermissionId equals permission.PermissionId
+                where permission.PermissionName == permissionName
+                      && user.CompanyId == companyId
+                      && user.IsActive == true
+                select user.UserId
+            )
+            .Distinct()
+            .ToListAsync(ct);
+        }
 
     }
 }

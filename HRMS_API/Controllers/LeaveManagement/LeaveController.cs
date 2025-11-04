@@ -4,7 +4,6 @@ using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Models.DTOs.Response;
 using HRMS_Domain.Models.Request;
-using HRMS_Domain.Models.Response;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Pagination;
 using Microsoft.AspNetCore.Authorization;
@@ -303,6 +302,42 @@ namespace HRMS_API.Controllers.LeaveManagement
                 ? Ok(new { message = "Leave request cancelled successfully" })
                 : BadRequest(new { message = "Failed to cancel leave request" });
         }
+
+
+        /// <summary>
+        /// Gets a specific leave transaction by ID.
+        /// </summary>
+        /// <param name="id">Leave transaction ID.</param>
+        /// <returns>HTTP 200 with LeaveTransactionDto if found, otherwise HTTP 404.</returns>
+        /// <response code="200">Returns the leave transaction with the specified ID</response>
+        /// <response code="401">If user is not authenticated</response>
+        /// <response code="404">If leave transaction with the specified ID is not found</response>
+        /// <response code="500">If there was an internal server error</response>
+        [HttpGet("{id}")]
+        [ProducesResponseType(typeof(LeaveTransactionDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> GetLeaveTransactionById(int id)
+        {
+            var userId = _user.UserIdInt();
+
+            var canViewSelf = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveViewSelf, new CancellationToken());
+            var canViewTeam = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveViewTeam,  new());
+            var canViewCompany = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveViewCompany, new());
+
+            if (!canViewSelf && !canViewTeam && !canViewCompany)
+            {
+                return Forbid();
+            }
+
+            var leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(id);
+            if (leaveTransaction == null)
+                return NotFound(new { message = $"Leave transaction with ID {id} not found" });
+
+            return Ok(leaveTransaction);
+        }
+
 
         /// <summary>
         /// Gets leave history based on provided filters.

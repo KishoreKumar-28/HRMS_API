@@ -33,13 +33,13 @@ namespace HRMS_Application.Services.MRF
         }
 
         public async Task<PagedResult<MrfStatusSummaryDto>> GetMrfStatusSummaryAsync(
-     int? mrfId,
-     bool? isActive,
-     int pageNo,
-     int pageSize,
-     int loggedInUserId,
-     string? searchText, // <-- new
-     CancellationToken ct)
+        int? mrfId,
+        bool? isActive,
+        int pageNo,
+        int pageSize,
+        int loggedInUserId,
+        string? searchText,
+        CancellationToken ct)
         {
             var (items, totalCount) = await _repo.GetMrfStatusSummaryAsync(
                 mrfId, isActive, pageNo, pageSize, loggedInUserId, searchText, ct);
@@ -55,6 +55,72 @@ namespace HRMS_Application.Services.MRF
                     .Where(h => string.Equals(h.ApprovedByNavigation?.Role?.RoleName, "CEO", StringComparison.OrdinalIgnoreCase))
                     .OrderByDescending(h => h.CreatedAt)
                     .FirstOrDefault();
+
+               
+                var candidates = m.CandidateScreenings?.Select(c => new CandidateScreeningDto
+                {
+                    CandidateId = c.CandidateId,
+                    Mrfid = c.Mrfid,
+                    DepartmentId = c.DepartmentId,
+                    DepartmentName = c.Department?.DepartmentName,
+                    Experience = c.Experience,
+                    JobTitle = c.JobTitle,
+                    CandidateName = c.CandidateName,
+                    Gender = c.Gender,
+                    ResumeName = c.ResumeName,
+                    ResumeUrl = c.ResumeUrl,
+                    Dob = c.Dob,
+                    EmailId = c.EmailId,
+                    ContactNumber = c.ContactNumber,
+                    HighestQualification = c.HighestQualification,
+                    Specialization = c.Specialization,
+                    Institution = c.Institution,
+                    EducationStartDate = c.EducationStartDate,
+                    EducationEndDate = c.EducationEndDate,
+                    Percentage = c.Percentage,
+                    CurrentCtc = c.CurrentCtc,
+                    ExpectedCtc = c.ExpectedCtc,
+                    CompanyName = c.CompanyName,
+                    NoticePeriod = c.NoticePeriod,
+                    Location = c.Location,
+                    Hrremark = c.Hrremark,
+                    EmployeeSource = c.EmployeeSource,
+                    ReferralEmployeeId = c.ReferralEmployeeId,
+                    StatusId = c.StatusId,
+                    Status = c.Status?.StatusAction ?? "Pending",
+                    CreatedAt = c.CreatedAt,
+                    CreatedBy = c.CreatedBy,
+                    CreatedByName = c.CreatedByNavigation?.UserName,
+                    EditedAt = c.EditedAt,
+                    EditedBy = c.EditedBy,
+                    EditedByName = c.EditedByNavigation?.UserName,
+                    IsActive = c.IsActive,
+                    IsAddCandidate = c.IsAddCandidate,
+                    Interviews = c.Interviews?.Select(i => new InterviewDto
+                    {
+                        InterviewId = i.InterviewId,
+                        CandidateScreeningId = i.CandidateScreeningId,
+                        InterviewModeId = i.InterviewModeId,
+                        InterviewModeName = i.InterviewMode?.InterviewModeName ?? string.Empty,
+                        Feedback = i.Feedback,
+                        Status = i.Status?.StatusAction ?? "Pending",
+                        ScheduledDate = i.ScheduledDate,
+                        FromTime = i.FromTime,
+                        ToTime = i.ToTime,
+                        InterviewRound = i.InterviewRound,
+                        PrimaryInterviewer = i.PrimaryInterviewer,
+                        SecondaryInterviewer = i.SecondaryInterviewer,
+                        StatusId = i.StatusId,
+                        MeetingLink = i.MeetingLink,
+                        IsActive = i.IsActive,
+                        CreatedBy = i.CreatedBy,
+                        CreatedByName = i.CreatedByNavigation?.UserName,
+                        CreatedAt = i.CreatedAt,
+                        EditedBy = i.EditedBy,
+                        EditedByName = i.EditedByNavigation?.UserName,
+                        UpdatedAt = i.UpdatedAt
+                    }).ToList() ?? new List<InterviewDto>()
+                }).ToList() ?? new List<CandidateScreeningDto>();
 
                 return new MrfStatusSummaryDto
                 {
@@ -73,7 +139,8 @@ namespace HRMS_Application.Services.MRF
                     CreatedByName = m.CreatedByNavigation?.UserName,
                     EditedByName = m.EditedByNavigation?.UserName,
                     HrManagerStatus = hrManagerHistory?.Status?.StatusAction ?? "Pending",
-                    CeoStatus = ceoHistory?.Status?.StatusAction ?? "Pending"
+                    CeoStatus = ceoHistory?.Status?.StatusAction ?? "Pending",
+                    Candidates = candidates
                 };
             }).ToList();
 
@@ -85,6 +152,7 @@ namespace HRMS_Application.Services.MRF
                 PageSize = pageSize
             };
         }
+
 
 
 

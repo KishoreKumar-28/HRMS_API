@@ -1,4 +1,4 @@
-﻿namespace HRMS_Domain.Models.Response
+﻿namespace HRMS_Domain.Models.DTOs.Response
 {
     /// <summary>
     /// Represents the response for bulk leave actions, including processed and failed transaction IDs.

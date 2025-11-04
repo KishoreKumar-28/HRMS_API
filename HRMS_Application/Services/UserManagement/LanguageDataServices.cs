@@ -1,7 +1,10 @@
-﻿using HRMS_Application.Interfaces.UserManagement;
+﻿using FirebaseAdmin.Messaging;
+using HRMS_Application.Interfaces.Notifications;
+using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Domain.Utilities.Validation;
@@ -9,23 +12,32 @@ using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.Masters;
 using HRMS_Infrastructure.Interfaces.StatusRepo;
 using HRMS_Infrastructure.Interfaces.UserManagement;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.Design;
 using System.Text.Json;
 
 namespace HRMS_Application.Services.UserManagement
 {
     public class LanguageDataService : ILanguageDataService
     {
+        private readonly CurrentUserAccessor _user;
+        private readonly IUserManagement _repo;
         private readonly ILanguageData _languageDataRepo;
         private readonly IAuditRepository _auditRepository;
         private readonly IStatusRepository _statusRepository;
         private readonly IMasterRepo _masterRepo;
-        public LanguageDataService(ILanguageData languageDataRepo, IAuditRepository auditRepository, IStatusRepository statusRepository,IMasterRepo masterRepo)
+        private readonly INotificationService _notificationService;
+        public LanguageDataService(ILanguageData languageDataRepo, IAuditRepository auditRepository, IStatusRepository statusRepository,IMasterRepo masterRepo,INotificationService notificationService,
+            IUserManagement repo, CurrentUserAccessor user)
         {
             _languageDataRepo = languageDataRepo;
             _auditRepository = auditRepository;
             _statusRepository = statusRepository;
             _masterRepo = masterRepo;
+            _notificationService = notificationService;
+            _repo= repo;
+            _user = user;
         }
 
         public async Task<PagedResult<LanguageDataDto>> GetLanguageDataListAsync(
@@ -94,9 +106,7 @@ namespace HRMS_Application.Services.UserManagement
 
         public async Task<bool> CreateLanguageDataAsync(LanguageDatumInDto dto, int loggedInUserId, CancellationToken ct = default)
         {
-     //       var effectiveUserId = dto.UserId > 0
-     //? dto.UserId
-     //: loggedInUserId;
+            var companyId= _user.CompanyId();
             if (dto == null) throw new ArgumentNullException(nameof(dto));
 
             AppLogger.Info($"[Service] Creating language data for UserId={dto.UserId} by UserId={loggedInUserId}");
@@ -107,7 +117,7 @@ namespace HRMS_Application.Services.UserManagement
             }
 
             var pendingStatus = await _statusRepository.GetStatusByAction("Pending", ct);
-            dto.StatusId = pendingStatus?.StatusId ?? throw new Exception("Pending status not found in the system.");
+            int statusId = pendingStatus?.StatusId ?? throw new Exception("Pending status not found in the system.");
             var entity = new LanguageDatum
             {
                 UserId = dto.UserId,
@@ -118,7 +128,7 @@ namespace HRMS_Application.Services.UserManagement
                 IsActive = true,
                 CreatedBy = loggedInUserId,
                 CreatedAt = DateTime.UtcNow,
-                StatusId = dto.StatusId
+                StatusId = statusId
             };
 
             await _languageDataRepo.SaveAsync(entity, ct);
@@ -128,13 +138,28 @@ namespace HRMS_Application.Services.UserManagement
                 entity.LanguageDataId.ToString(),
                 null,
                 JsonSerializer.Serialize(dto),
-                "Created new Language Data",
+                dto.ReasonToEdit??"Created new Language Data",
                 loggedInUserId,
                 ct
             );
 
             entity.ReasonId = auditId;
             await _languageDataRepo.UpdateAsync(entity, ct);
+            if (entity.LanguageId > 0)
+            {
+                var employeeName = await _repo.GetUserNameByIdAsync(dto.UserId, ct);
+                var hrIds = await _repo.GetUsersWithPermissionAsync(UserManagementPermissionConstants.HR, companyId,ct);
+             
+                await _notificationService.SendNotificationsAsync(
+                    hrIds,
+                    "Approval Request Pending Review",
+                    $"A Language request has been submitted by {employeeName} to HR on {entity.CreatedAt:dd-MMM-yyyy}.",
+                    NotificationActions.WORKFORCE_PENDING_APPROVALS,
+                    entity.LanguageId.ToString(),
+                    ct);
+
+                AppLogger.Info($"Notification sent to manager for regularization {entity.LanguageId} by {employeeName}");
+            }
 
             AppLogger.Info($"[Service] LanguageData created successfully. LanguageDataId={entity.LanguageDataId}");
             return true;
@@ -185,14 +210,15 @@ namespace HRMS_Application.Services.UserManagement
             // var oldSnapshot = JsonSerializer.Serialize(entity);
             var oldSnapshot = JsonSerializer.Serialize(ToAuditObject(entity));
             var pendingStatus = await _statusRepository.GetStatusByAction("Pending", ct);
-            dto.StatusId = pendingStatus?.StatusId ?? throw new Exception("Pending status not found in the system.");
+            int statusId = pendingStatus?.StatusId ?? throw new Exception("Pending status not found in the system.");
             entity.LanguageId = dto.LanguageId;
             entity.Read = dto.Read;
             entity.Write = dto.Write;
             entity.Speak = dto.Speak;
-            entity.StatusId = dto.StatusId;
+            entity.StatusId = statusId;
             entity.EditedBy = loggedInUserId;
             entity.EditedAt = DateTime.UtcNow;
+            entity.IsActive = true;
 
             await _languageDataRepo.UpdateAsync(entity, ct);
 
@@ -209,6 +235,22 @@ namespace HRMS_Application.Services.UserManagement
 
             entity.ReasonId = auditId;
             await _languageDataRepo.UpdateAsync(entity, ct);
+            var companyId = _user.CompanyId();
+            if (entity.LanguageId > 0)
+            {
+                var employeeName = await _repo.GetUserNameByIdAsync(dto.UserId, ct);
+                var hrIds = await _repo.GetUsersWithPermissionAsync(UserManagementPermissionConstants.HR, companyId,ct);
+                
+                await _notificationService.SendNotificationsAsync(
+                    hrIds,
+                    "Approval Request Pending Review",
+                    $"A Language request has been submitted by {employeeName} to HR on {entity.EditedAt:dd-MMM-yyyy}.",
+                    NotificationActions.WORKFORCE_PENDING_APPROVALS,
+                    entity.LanguageId.ToString(),
+                    ct);
+
+                AppLogger.Info($"Notification sent to manager for regularization {entity.LanguageId} by {employeeName}");
+            }
 
             AppLogger.Info($"[Service] LanguageData updated successfully. LanguageDataId={entity.LanguageDataId}");
             return true;
@@ -379,28 +421,7 @@ namespace HRMS_Application.Services.UserManagement
             AppLogger.Info($"LanguageData.UpdateLanguageDataStatus | Id={languageDataId} Status={statusId} User={userId}");
             return true;
         }
-        public async Task<List<PendingApprovalDto>> GetPendingLanguageDataAsync(CancellationToken ct = default)
-        {
-            var statusObj = await _statusRepository.GetStatusByAction("Pending", ct);
-            var checkListObj = await _masterRepo.GetApproveCheckListByAction("Language Skills", ct);
-            var pendingList = await _languageDataRepo.GetLanguageDataQueryable(null, null, null, null)
-                .Where(l => l.StatusId == statusObj.StatusId)
-                .OrderByDescending(l => l.LanguageDataId)
-                .ToListAsync(ct);
-
-            return pendingList.Select(l => new PendingApprovalDto
-            {
-                RecordId = l.LanguageDataId,
-                CreatedDate = (DateTime)l.CreatedAt,
-                ChecklistId = checkListObj.ApproveCheckListId, 
-                ChecklistName = checkListObj.CheckListName,
-                UserId = l.UserId,
-                EmployeeCode = l.User?.EmployeeCode ?? string.Empty,
-                EmployeeName = l.User?.UserName ?? string.Empty,
-                StatusId = (int)l.StatusId,
-                StatusName = l.Status?.StatusAction ?? string.Empty
-            }).ToList();
-        }
+       
 
     }
 }

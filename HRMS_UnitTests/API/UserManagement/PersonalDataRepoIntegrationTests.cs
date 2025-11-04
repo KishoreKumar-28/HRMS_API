@@ -1,19 +1,19 @@
-﻿//using FluentAssertions;
-//using HRMS_Application.Interfaces.UserManagement;
-//using HRMS_Application.Services.UserManagement;
-//using HRMS_Domain.Context;
-//using HRMS_Domain.Models.DTOs.UserManagement;
-//using HRMS_Domain.Utilities.JWT;
-//using HRMS_Infrastructure.Repository.Audit;
-//using HRMS_Infrastructure.Repository.UserManagement;
-//using HRMS_UnitTests.TestHelpers;
-//using Microsoft.EntityFrameworkCore;
-//using Microsoft.Extensions.Configuration;
-//using System;
-//using System.IO;
-//using System.Linq;
-//using System.Threading.Tasks;
-//using Xunit;
+﻿/*using FluentAssertions;
+using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Application.Services.UserManagement;
+using HRMS_Domain.Context;
+using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Utilities.JWT;
+using HRMS_Infrastructure.Repository.Audit;
+using HRMS_Infrastructure.Repository.UserManagement;
+using HRMS_UnitTests.TestHelpers;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Xunit;
 
 //namespace HRMS_UnitTests.Application.UserManagement
 //{
@@ -104,40 +104,40 @@
 //            await File.AppendAllTextAsync(LogFile, logEntry.ToString());
 //        }
 
-//        // ---------------- CREATE ----------------
-//        [Theory]
-//        [MemberData(nameof(CreatePersonalTestData))]
-//        public async Task CreatePersonalDataAsync_ShouldStoreInDevDb(
-//            int userId,
-//            string name,
-//            string shortName,
-//            DateTime dob,
-//            string officialEmail,
-//            string personalEmail,
-//            string countryOfBirth,
-//            string domicileState,
-//            string placeOfBirth,
-//            string highQualification,
-//            bool isSpeciallyAbled,
-//            string religion,
-//            bool isActive)
-//        {
-//            var dto = new PersonalDatumInDto
-//            {
-//                UserId = userId,
-//                Name = name,
-//                ShortName = shortName,
-//                Dob = dob,
-//                OfficialEmail = officialEmail,
-//                PersonalEmail = personalEmail,
-//                CountryOfBirth = countryOfBirth,
-//                DomicileState = domicileState,
-//                PlaceOfBirth = placeOfBirth,
-//                HighQualification = highQualification,
-//                IsSpeciallyAbled = isSpeciallyAbled,
-//                Religion = religion,
-//                IsActive = isActive,
-//                CreatedBy = 7
+        // ---------------- CREATE ----------------
+        [Theory]
+        [MemberData(nameof(CreatePersonalTestData))]
+        public async Task CreatePersonalDataAsync_ShouldStoreInDevDb(
+            int userId,
+            string name,
+            string shortName,
+            DateTime dob,
+            string officialEmail,
+            string personalEmail,
+            string countryOfBirth,
+            string domicileState,
+            string placeOfBirth,
+            string highQualification,
+            bool isSpeciallyAbled,
+            string religion,
+            bool isActive)
+        {
+            var dto = new PersonalDatumInDto
+            {
+                UserId = userId,
+                Name = name,
+                ShortName = shortName,
+                Dob = dob,
+                OfficialEmail = officialEmail,
+                PersonalEmail = personalEmail,
+                CountryOfBirth = countryOfBirth,
+                DomicileState = domicileState,
+                PlaceOfBirth = placeOfBirth,
+                HighQualification = highQualification,
+                IsSpeciallyAbled = isSpeciallyAbled,
+                Religion = religion,
+                IsActive = isActive
+                
                 
 //            };
 
@@ -224,25 +224,25 @@
 //                throw new KeyNotFoundException($"PersonalData with ID {personalId} not found in Dev DB");
 //            }
 
-//            var dto = new PersonalDatumInDto
-//            {
-//                PersonalId = personalId,
-//                UserId = existing.UserId,
-//                Name = newName,
-//                ShortName = existing.ShortName,
-//                Dob = existing.Dob,
-//                OfficialEmail = newEmail,
-//                PersonalEmail = existing.PersonalEmail,
-//                CountryOfBirth = existing.CountryOfBirth,
-//                DomicileState = existing.DomicileState,
-//                PlaceOfBirth = existing.PlaceOfBirth,
-//                HighQualification = existing.HighQualification,
-//                IsSpeciallyAbled = existing.IsSpeciallyAbled,
-//                Religion = existing.Religion,
-//                EditedBy = 7,
-//                IsActive = true,
-//                ReasonToEdit = "Running Test through Test project"
-//            };
+            var dto = new PersonalDatumInDto
+            {
+                PersonalId = personalId,
+                UserId = existing.UserId,
+                Name = newName,
+                ShortName = existing.ShortName,
+                Dob = existing.Dob,
+                OfficialEmail = newEmail,
+                PersonalEmail = existing.PersonalEmail,
+                CountryOfBirth = existing.CountryOfBirth,
+                DomicileState = existing.DomicileState,
+                PlaceOfBirth = existing.PlaceOfBirth,
+                HighQualification = existing.HighQualification,
+                IsSpeciallyAbled = existing.IsSpeciallyAbled,
+                Religion = existing.Religion,
+             
+                IsActive = true,
+                ReasonToEdit = "Running Test through Test project"
+            };
 
 //            try
 //            {
@@ -336,5 +336,6 @@
 //            }
 //        }
 
-//    }
-//}
+    }
+}
+*/

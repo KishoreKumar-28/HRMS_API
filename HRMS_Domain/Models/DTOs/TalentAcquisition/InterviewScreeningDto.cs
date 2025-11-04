@@ -64,7 +64,8 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string InterviewRound { get; set; }
         public int PrimaryInterviewer { get; set; }
         public int? SecondaryInterviewer { get; set; }
-      
+        public bool? IsInterviewComplete { get; set; }
+
 
         public int? StatusId { get; set; }
         public string? MeetingLink { get; set; }
@@ -119,7 +120,8 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
     {
         public int InterviewId { get; set; }
         public string Feedback { get; set; } = string.Empty;
-        public int StatusId { get; set; }   
+        public int StatusId { get; set; }
+   
     }
     public class InterviewModeDto
     {
@@ -136,6 +138,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
     {
         public List<short> PrimaryMembers { get; set; } = new();
         public List<short> SecondaryMembers { get; set; } = new();
+        public Guid? CompanyId { get; set; } // Optional: only for SuperAdmin
     }
     public class InterviewDeleteDto
     {

@@ -8,6 +8,7 @@ using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.Design;
 
 namespace HRMS_Application.Services.UserManagement
 {
@@ -76,7 +77,9 @@ namespace HRMS_Application.Services.UserManagement
                 IsSpeciallyAbled = p.IsSpeciallyAbled,
                 Religion = p.Religion,
                 IsActive = p.IsActive,
-
+                AlternateContactNumber = p.AlternateContactNumber,
+                ContactNumber = p.ContactNumber,
+                EmergencyContactName = p.EmergencyContactName,
                 CreatedBy = p.CreatedBy,
                 CreatedByName = p.CreatedByNavigation?.UserName,
 
@@ -99,6 +102,7 @@ namespace HRMS_Application.Services.UserManagement
         {
             ValidatePersonalInputDto(dto);
             int loggedUserId = _currentUser.UserIdInt();
+            Guid companyId=_currentUser.CompanyId();
 
             if (loggedUserId <= 0)
                 throw new ArgumentException("Invalid user information in token.");
@@ -106,6 +110,13 @@ namespace HRMS_Application.Services.UserManagement
                 throw new ValidationException("Date of Birth is required.");
             if (dto.Dob.HasValue && !IsValidAge((DateTime)dto.Dob))
                 throw new ValidationException("Employee must be at least 18 years old.");
+            if(!string.IsNullOrWhiteSpace(dto.ContactNumber))
+            {
+                if(await _personalDataRepo.ExistsContactNumberAsync(dto.ContactNumber, companyId))
+                {
+                    throw new ValidationException("Contact number already exists.");
+                }
+            }
 
             var entity = new PersonalDatum
             {
@@ -122,6 +133,9 @@ namespace HRMS_Application.Services.UserManagement
                 PlaceOfBirth = dto.PlaceOfBirth,
                 HighQualification = dto.HighQualification,
                 IsSpeciallyAbled = dto.IsSpeciallyAbled,
+                ContactNumber = dto.ContactNumber,
+                AlternateContactNumber= dto.AlternateContactNumber,
+                EmergencyContactName= dto.EmergencyContactName,
                 Religion = dto.Religion,
                 CreatedAt = DateTime.UtcNow,
                 CreatedBy = loggedUserId,
@@ -163,13 +177,21 @@ namespace HRMS_Application.Services.UserManagement
                 throw new ArgumentException("PersonalId is required.", nameof(dto.PersonalId));
 
             int loggedUserId = _currentUser.UserIdInt();
-
+            Guid companyId=_currentUser.CompanyId();
             if (loggedUserId <= 0)
                 throw new ArgumentException("Invalid user information in token.");
             if (dto.Dob == null)
                 throw new ValidationException("Date of Birth is required.");
             if (dto.Dob.HasValue && !IsValidAge((DateTime)dto.Dob))
                 throw new ValidationException("Employee must be at least 18 years old.");
+
+            if (!string.IsNullOrWhiteSpace(dto.ContactNumber))
+            {
+                if (await _personalDataRepo.ExcludeContactNumberAsync(dto.ContactNumber, companyId,dto.UserId))
+                {
+                    throw new ValidationException("Contact number already exists.");
+                }
+            }
 
             var entity = await _personalDataRepo.GetByIdAsync(dto.PersonalId, ct);
             if (entity == null)
@@ -189,7 +211,10 @@ namespace HRMS_Application.Services.UserManagement
             entity.PlaceOfBirth = dto.PlaceOfBirth;
             entity.HighQualification = dto.HighQualification;
             entity.IsSpeciallyAbled = dto.IsSpeciallyAbled;
-            entity.Religion = dto.Religion;      
+            entity.Religion = dto.Religion;
+            entity.ContactNumber = dto.ContactNumber;
+            entity.AlternateContactNumber = dto.AlternateContactNumber;
+            entity.EmergencyContactName = dto.EmergencyContactName;
             entity.EditedBy = loggedUserId;
             entity.EditedAt = DateTime.UtcNow;
 
@@ -209,18 +234,18 @@ namespace HRMS_Application.Services.UserManagement
 
             return true;
         }
-        public PersonalDatumInDto ToAuditObject(PersonalDatum entity)
+        public PersonalDataDto ToAuditObject(PersonalDatum entity)
         {
             if (entity == null)
                 throw new ArgumentNullException(nameof(entity));
 
-            return new PersonalDatumInDto
+            return new PersonalDataDto
             {
                 PersonalId = entity.PersonalId,
                 UserId = entity.UserId,
                 Name = entity.Name,
                 ShortName = entity.ShortName,
-                Dob = entity.Dob.HasValue
+                DOB = entity.Dob.HasValue
                     ? DateTime.SpecifyKind(entity.Dob.Value, DateTimeKind.Utc) // Convert to UTC if not already
                     : null,
                 OfficialEmail = entity.OfficialEmail,
@@ -230,11 +255,17 @@ namespace HRMS_Application.Services.UserManagement
                 PlaceOfBirth = entity.PlaceOfBirth,
                 HighQualification = entity.HighQualification,
                 IsSpeciallyAbled = entity.IsSpeciallyAbled,
+                 AlternateContactNumber = entity.AlternateContactNumber,
+                 ContactNumber= entity.ContactNumber,
+                 EmergencyContactName= entity.EmergencyContactName,
                 Religion = entity.Religion,
                 IsActive = entity.IsActive,
-                
+                CreatedBy= entity.CreatedBy,
+                EditedBy= entity.EditedBy,
+                CreatedAt = entity.CreatedAt?? throw new InvalidOperationException("CreatedAt cannot be null."),
+                EditedAt = entity.EditedAt,
                 // Optionally, you can use `ReasonId` to form a more detailed reason text
-                ReasonToEdit = entity.ReasonId.HasValue
+                ReasonName = entity.ReasonId.HasValue
                     ? $"Audit Reason ID: {entity.ReasonId}"
                     : string.Empty
             };
@@ -331,7 +362,9 @@ namespace HRMS_Application.Services.UserManagement
                 IsSpeciallyAbled = p.IsSpeciallyAbled,
                 Religion = p.Religion,
                 IsActive = p.IsActive,
-
+                ContactNumber=p.ContactNumber,
+                AlternateContactNumber=p.AlternateContactNumber,
+                EmergencyContactName=p.EmergencyContactName,
                 CreatedBy = p.CreatedBy,
                 CreatedByName = p.CreatedByNavigation?.UserName,
 

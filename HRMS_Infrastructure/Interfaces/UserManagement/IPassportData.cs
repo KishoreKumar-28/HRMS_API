@@ -36,4 +36,5 @@ public interface IPassportData
 
     Task<IEnumerable<PassportDatum>> GetByUserIdAsync(int userId, CancellationToken ct = default);
     Task<int> SaveChangesAsync(CancellationToken ct = default);
+    Task<bool> ExcludeExistAsync(string passportNumber, int? excludeUserId = null, CancellationToken ct = default);
 }

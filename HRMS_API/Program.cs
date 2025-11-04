@@ -3,7 +3,6 @@ using Google.Apis.Auth.OAuth2;
 using HRMS_API.Extensions;
 using HRMS_Application.Configuration.NewFolder;
 using HRMS_Application.Services.BackgroundService;
-using HRMS_Application.Services.QuarterlySchedulerService;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Attendance;
@@ -23,7 +22,6 @@ using System.Text.Json.Serialization;
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers().AddJsonOptions(options =>
 {
-    options.JsonSerializerOptions.Converters.Add(new NullableDateTimeJsonConverter());
     options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
     options.JsonSerializerOptions.WriteIndented = true;
 });

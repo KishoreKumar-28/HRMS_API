@@ -17,4 +17,11 @@ namespace HRMS_Domain.Constants
         public const string CEORole = "CEO";
         
     }
+
+    public static class UserManagementPermissionConstants
+    {
+        public const string HR = "usermanagement.users.hr.manage";
+        public const string SELF = "usermanagement.users.view.own";
+       
+    }
 }

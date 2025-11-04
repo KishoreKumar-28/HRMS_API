@@ -10,6 +10,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
     {
         public int RecordId { get; set; }
         public DateTime CreatedDate { get; set; }
+        public int ApproveChecklistId { get; set; }
         public int ChecklistId { get; set; }
         public string ChecklistName { get; set; } = string.Empty;
         public int UserId { get; set; }

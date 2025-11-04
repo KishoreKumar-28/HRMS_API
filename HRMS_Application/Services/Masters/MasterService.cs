@@ -38,23 +38,27 @@ namespace HRMS_Application.Services.Masters
         }
 
         public async Task<PagedResult<RoleDto>> GetRolesAsync(
-      short? id,
-      string? name,
-      Guid companyId,
-      string? sortOrder = "asc",
-      int? pageNo = null,
-      int? pageSize = null,
-      CancellationToken ct = default)
+         short? id,
+         string? name,
+         Guid companyId,
+         string? sortOrder = "asc",
+         int? pageNo = null,
+         int? pageSize = null,
+         CancellationToken ct = default)
         {
             AppLogger.Debug($"[Service] Fetching Roles. Id={id}, Name={name}, CompanyId={companyId}, SortOrder={sortOrder}, PageNo={pageNo}, PageSize={pageSize}");
 
             var roles = await _masterRepository.GetRolesAsync(id, name, companyId, sortOrder, ct);
 
-            var roleDtos = roles.Select(r => new RoleDto
+           
+            var filteredRoles = roles.Where(r =>
+                !string.Equals(r.RoleName, "Super Admin", StringComparison.OrdinalIgnoreCase)).ToList();
+
+            var roleDtos = filteredRoles.Select(r => new RoleDto
             {
                 RoleId = r.RoleId,
                 RoleName = r.RoleName,
-                IsSuperAdmin=r.IsSuperAdmin,
+                IsSuperAdmin = r.IsSuperAdmin,
                 IsActive = r.IsActive,
                 CreatedBy = r.CreatedBy,
                 EditedBy = r.EditedBy,
@@ -68,7 +72,7 @@ namespace HRMS_Application.Services.Masters
 
             if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
             {
-                var pagedItems = roleDtos
+                var pagedItems = roleDtos     
                     .Skip((pageNo.Value - 1) * pageSize.Value)
                     .Take(pageSize.Value)
                     .ToList();
@@ -2988,25 +2992,31 @@ namespace HRMS_Application.Services.Masters
         }
 
         public async Task<IEnumerable<MenuTransactionResponseDto>> GetMenuTransactionsAsync(
-     long? id = null,
-     short? roleId = null,
-     Guid? companyId = null,
-     CancellationToken ct = default)
+         long? id = null,
+         short? roleId = null,
+         string? userRole = null,
+         Guid? companyId = null,
+         CancellationToken ct = default)
         {
-            // Validate companyId
-            if (!companyId.HasValue || companyId == Guid.Empty)
-                throw new ArgumentNullException(nameof(companyId), "CompanyId is required.");
+            bool isSuperAdmin = string.Equals(userRole, "Super Admin", StringComparison.OrdinalIgnoreCase);
 
-            // Fetch menu transactions filtered by roleId and companyId
-            var transactions = await _masterRepository.GetMenuTransactionsAsync(id, roleId, companyId.Value, ct);
+            // For non–Super Admin users, companyId must be present
+            if (!isSuperAdmin && (!companyId.HasValue || companyId == Guid.Empty))
+                throw new UnauthorizedAccessException("CompanyId is required for non–Super Admin users.");
+
+            // Repository handles filtering logic
+            var transactions = await _masterRepository.GetMenuTransactionsAsync(
+                id,
+                roleId,
+                companyId,
+                isSuperAdmin,
+                ct);
 
             if (!transactions.Any())
                 return Enumerable.Empty<MenuTransactionResponseDto>();
 
-            // Get unique RoleIds
             var roleIds = transactions.Select(t => t.RoleId).Distinct().ToList();
 
-            // Fetch menuIds for these transactions
             var allMenuIds = transactions
                 .Where(t => t.MenuId.HasValue)
                 .Select(t => t.MenuId!.Value)
@@ -3015,28 +3025,27 @@ namespace HRMS_Application.Services.Masters
 
             var menus = await _masterRepository.GetMenusByIdsAsync(allMenuIds, ct);
 
-            // Group transactions by RoleId
             var result = roleIds.Select(rid => new MenuTransactionResponseDto
             {
                 RoleId = rid,
                 Menus = transactions
-        .Where(t => t.RoleId == rid && t.IsActive)
-        .Select(t =>
-        {
-            var menu = menus.FirstOrDefault(m => m.MenuId == t.MenuId);
-            return menu != null
-                ? new GetMenusDto
-                {
-                    MenuTransactionId = t.MenuTransactionId,
-                    MenuId = menu.MenuId,
-                    MenuName = menu.MenuName,
-                    Path = menu.Path
-                }
-                : null;
-        })
-        .Where(x => x != null)
-        .Cast<GetMenusDto>() // Ensure non-nullable type
-        .ToList()
+                    .Where(t => t.RoleId == rid && t.IsActive)
+                    .Select(t =>
+                    {
+                        var menu = menus.FirstOrDefault(m => m.MenuId == t.MenuId);
+                        return menu != null
+                            ? new GetMenusDto
+                            {
+                                MenuTransactionId = t.MenuTransactionId,
+                                MenuId = menu.MenuId,
+                                MenuName = menu.MenuName,
+                                Path = menu.Path
+                            }
+                            : null;
+                    })
+                    .Where(x => x != null)
+                    .Cast<GetMenusDto>()
+                    .ToList()
             }).ToList();
 
             return result;
@@ -3044,64 +3053,87 @@ namespace HRMS_Application.Services.Masters
 
 
 
+
         public async Task AddMenuTransactionAsync(MenuTransactionInDto dto, int userId, CancellationToken ct = default)
         {
-            AppLogger.Debug($"Adding MenuTransaction: {JsonSerializer.Serialize(dto)}");
+            Console.WriteLine($"[Service] Starting AddMenuTransactionAsync with RoleId={dto.RoleId}, MenuIds={string.Join(",", dto.MenuIds)}");
 
             if (dto == null)
                 throw new ArgumentException("MenuTransaction data cannot be null", nameof(dto));
-
             if (dto.RoleId <= 0)
                 throw new ArgumentException("RoleId must be provided.", nameof(dto.RoleId));
-
             if (dto.MenuIds == null || !dto.MenuIds.Any())
                 throw new ArgumentException("At least one menu entry must be provided.", nameof(dto.MenuIds));
 
-            foreach (var menuId in dto.MenuIds)
-            {
-                if (menuId <= 0)
-                    throw new ArgumentException("Each MenuId must be greater than zero.", nameof(dto.MenuIds));
+            await using var transaction = await _masterRepository.BeginTransactionAsync(ct);
 
-                // Check if transaction already exists
-                var existing = await _masterRepository.GetMenuTransactionsAsync(
-      id: menuId,
-      roleId: dto.RoleId,
-      companyId: Guid.Empty, // pass default since add does not need company filter
-      ct: ct
-  );
-                if (existing.Any(mt => mt.IsActive))
+            try
+            {
+                foreach (var menuId in dto.MenuIds)
                 {
-                    AppLogger.Warn($"Duplicate MenuTransaction detected for RoleId {dto.RoleId}, MenuId {menuId}");
-                    continue; // skip duplicates instead of throwing
+                    Console.WriteLine($"[Service] Processing MenuId={menuId}");
+
+                    if (menuId <= 0)
+                        throw new ArgumentException("Each MenuId must be greater than zero.", nameof(dto.MenuIds));
+
+                    var existing = await _masterRepository.GetMenuTransactionsAsync(
+                        id: menuId,
+                        roleId: dto.RoleId,
+                        companyId: Guid.Empty,
+                        ct: ct
+                    );
+
+                    Console.WriteLine($"[Service] Found {existing.Count()} existing records for RoleId={dto.RoleId}, MenuId={menuId}");
+
+                    if (existing.Any(mt => mt.IsActive))
+                    {
+                        Console.WriteLine($"[Service] Skipping duplicate RoleId={dto.RoleId}, MenuId={menuId}");
+                        continue;
+                    }
+
+                    var entity = new MenuTransaction
+                    {
+                        RoleId = dto.RoleId,
+                        MenuId = menuId,
+                        IsActive = true,
+                        CreatedBy = userId,
+                        CreatedAt = DateTime.UtcNow
+                    };
+
+                    entity = await _masterRepository.AddAsync(entity, ct);
+
+                    Console.WriteLine($"[Service] Added MenuTransaction => ID={entity.MenuTransactionId}");
+
+                    var auditId = await _auditRepository.AddAsync(
+                        nameof(MenuTransaction),
+                        entity.MenuTransactionId.ToString(),
+                        oldValue: null,
+                        newValue: JsonSerializer.Serialize(entity),
+                        reasonText: $"Menu Transaction Created for RoleId {dto.RoleId}, MenuId {menuId}",
+                        userId,
+                        ct
+                    );
+
+                    Console.WriteLine($"[Service] Audit record created => ID={auditId}");
+
+                    entity.ReasonId = auditId;
+                    await _masterRepository.UpdateAsync(entity, ct);
+
+                    Console.WriteLine($"[Service] Updated MenuTransaction with ReasonId={auditId}");
                 }
 
-                var entity = new MenuTransaction
-                {
-                    RoleId = dto.RoleId,
-                    MenuId = menuId, // store as int
-                    IsActive = true,
-                    CreatedBy = userId,
-                    CreatedAt = DateTime.UtcNow
-                };
-
-                await _masterRepository.AddAsync(entity, ct);
-
-                var auditId = await _auditRepository.AddAsync(
-                    nameof(MenuTransaction),
-                    entity.MenuTransactionId.ToString(),
-                    oldValue: null,
-                    newValue: JsonSerializer.Serialize(entity),
-                    reasonText: $"Menu Transaction Created for RoleId {dto.RoleId}, MenuId {menuId}",
-                    userId,
-                    ct
-                );
-
-                entity.ReasonId = auditId;
-                await _masterRepository.UpdateAsync(entity, ct);
-
-                AppLogger.Info($"MenuTransaction created successfully for RoleId {dto.RoleId}, MenuId {menuId}");
+                await transaction.CommitAsync(ct);
+                Console.WriteLine("[Service] ✅ Transaction committed successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Service] ❌ Exception occurred: {ex.Message}");
+                await transaction.RollbackAsync(ct);
+                Console.WriteLine("[Service] Transaction rolled back.");
+                throw;
             }
         }
+
 
 
         public async Task<bool> UpdateMenuTransactionAsync(short roleId, MenuTransactionInDto dto, int userId, CancellationToken ct = default)
@@ -3669,6 +3701,7 @@ namespace HRMS_Application.Services.Masters
 
         public async Task<PagedResult<ApproveCheckListDto>> GetApproveCheckListsAsync(
     short? id,
+    int? checkListId,
     string? name,
     Guid companyId,
     int? pageNo = null,
@@ -3677,12 +3710,13 @@ namespace HRMS_Application.Services.Masters
         {
             AppLogger.Debug($"[Service] Fetching ApproveCheckLists. Id={id}, Name={name}, CompanyId={companyId}, PageNo={pageNo}, PageSize={pageSize}");
 
-            var checkLists = await _masterRepository.GetApproveCheckListsAsync(id, name, companyId, ct);
+            var checkLists = await _masterRepository.GetApproveCheckListsAsync(id, checkListId,name, companyId, ct);
 
             var checkListDtos = checkLists.Select(c => new ApproveCheckListDto
             {
                 ApproveCheckListId = c.ApproveCheckListId,
-                CheckListName = c.CheckListName,
+                 CheckListId = c.CheckListId,
+                 CheckListName= c.CheckListName,
                 IsActive = c.IsActive,
                 CreatedBy = c.CreatedBy,
                 EditedBy = c.EditedBy,
@@ -3720,23 +3754,23 @@ namespace HRMS_Application.Services.Masters
             };
         }
 
-        public async Task AddApproveCheckListAsync(string checkListName, int userId, Guid companyId, CancellationToken ct = default)
+        public async Task AddApproveCheckListAsync(int checkListId, int userId, Guid companyId, CancellationToken ct = default)
         {
-            Guard.NotNull(checkListName, nameof(checkListName));
+            Guard.Positive(checkListId, nameof(checkListId));
             Guard.Positive(userId, nameof(userId));
 
-            AppLogger.Info($"[Service] Creating ApproveCheckList='{checkListName}' for CompanyId={companyId}, By={userId}");
+            AppLogger.Info($"[Service] Creating ApproveCheckList='{checkListId}' for CompanyId={companyId}, By={userId}");
 
-            var existing = await _masterRepository.GetApproveCheckListsAsync(null, checkListName, companyId, ct);
-            if (existing.Any(c => c.CheckListName.Equals(checkListName, StringComparison.OrdinalIgnoreCase)))
+            var existing = await _masterRepository.GetApproveCheckListsAsync(null, checkListId, null, companyId, ct);
+            if (existing.Any(c => c.CheckListId==checkListId))
             {
-                AppLogger.Warn($"[Service] Duplicate ApproveCheckList creation attempt. Name='{checkListName}', CompanyId={companyId}");
-                throw new InvalidOperationException($"ApproveCheckList '{checkListName}' already exists for this company.");
+                AppLogger.Warn($"[Service] Duplicate ApproveCheckList creation attempt. Checklist Id='{checkListId}', CompanyId={companyId}");
+                throw new InvalidOperationException($"ApproveCheckList of CheckListId '{checkListId}' already exists for this company.");
             }
 
             var entity = new ApproveCheckList
             {
-                CheckListName = checkListName,
+                CheckListId = checkListId,
                 CompanyId = companyId,
                 IsActive = true,
                 CreatedBy = userId,
@@ -3760,19 +3794,20 @@ namespace HRMS_Application.Services.Masters
             AppLogger.Info($"[Service] ApproveCheckList created successfully. Id={entity.ApproveCheckListId}, CompanyId={companyId}");
         }
 
-        public async Task<bool> UpdateApproveCheckListAsync(short id, string checkListName, int userId, Guid companyId, CancellationToken ct = default)
+        public async Task<bool> UpdateApproveCheckListAsync(short id, int checkListId , int userId, Guid companyId, CancellationToken ct = default)
         {
             Guard.Positive(id, nameof(id));
-            Guard.NotNull(checkListName, nameof(checkListName));
+            Guard.Positive(checkListId, nameof(checkListId));
 
-            AppLogger.Info($"[Service] Updating ApproveCheckList Id={id}, NewName='{checkListName}', CompanyId={companyId}, By={userId}");
+            AppLogger.Info($"[Service] Updating ApproveCheckList Id={id}, NewId='{checkListId}', CompanyId={companyId}, By={userId}");
 
-            var existing = await _masterRepository.GetApproveCheckListsAsync(null, checkListName, companyId, ct);
-            if (existing.Any(c => c.ApproveCheckListId != id && c.CheckListName.Equals(checkListName, StringComparison.OrdinalIgnoreCase)))
+            var existing = await _masterRepository.GetApproveCheckListsAsync(null, checkListId,null, companyId, ct);
+            if (existing.Any(c => c.CheckListId == checkListId))
             {
-                AppLogger.Warn($"[Service] Duplicate ApproveCheckList update attempt. Name='{checkListName}', CompanyId={companyId}");
-                throw new InvalidOperationException($"ApproveCheckList '{checkListName}' already exists for this company.");
+                AppLogger.Warn($"[Service] Duplicate ApproveCheckList creation attempt. Checklist Id='{checkListId}', CompanyId={companyId}");
+                throw new InvalidOperationException($"ApproveCheckList of CheckListId '{checkListId}' already exists for this company.");
             }
+
 
             var entity = await _masterRepository.GetApproveCheckListByIdAsync(id, ct);
             if (entity == null || entity.CompanyId != companyId)
@@ -3783,10 +3818,10 @@ namespace HRMS_Application.Services.Masters
 
             var oldValue = entity;
 
-            entity.CheckListName = checkListName;
+            entity.CheckListId = checkListId;
             entity.EditedBy = userId;
             entity.EditedAt = DateTime.UtcNow;
-
+            entity.IsActive = true;
             await _masterRepository.UpdateApproveCheckListAsync(entity, ct);
 
             var newValue = entity;

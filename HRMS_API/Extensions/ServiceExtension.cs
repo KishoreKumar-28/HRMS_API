@@ -4,6 +4,7 @@ using HRMS_Application.Interfaces.AssignShiftUser;
 using HRMS_Application.Interfaces.Attendance;
 using HRMS_Application.Interfaces.Auth;
 using HRMS_Application.Interfaces.CompanyBranchWithAddress;
+using HRMS_Application.Interfaces.Email;
 using HRMS_Application.Interfaces.EmployeeOffboarding;
 using HRMS_Application.Interfaces.Event;
 using HRMS_Application.Interfaces.FileUploadService;
@@ -35,6 +36,7 @@ using HRMS_Application.Services.Attendance;
 using HRMS_Application.Services.Auth;
 using HRMS_Application.Services.CompanyBranchWithAddress;
 using HRMS_Application.Services.CompanyService;
+using HRMS_Application.Services.Email;
 using HRMS_Application.Services.EmployeeOffboarding;
 using HRMS_Application.Services.Events;
 using HRMS_Application.Services.FileUploadService;
@@ -46,7 +48,6 @@ using HRMS_Application.Services.Masters;
 using HRMS_Application.Services.MRF;
 using HRMS_Application.Services.Notifications;
 using HRMS_Application.Services.QuarterlyGoalsReview;
-using HRMS_Application.Services.QuarterlySchedulerService;
 using HRMS_Application.Services.QuarterMasterService;
 using HRMS_Application.Services.Reimbursement;
 using HRMS_Application.Services.StatusService;
@@ -70,6 +71,7 @@ using HRMS_Infrastructure.Interfaces.Attendance;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.Auth;
 using HRMS_Infrastructure.Interfaces.CompanyBranchWithAddressRepository;
+using HRMS_Infrastructure.Interfaces.Email;
 using HRMS_Infrastructure.Interfaces.EmployeeOffboard;
 using HRMS_Infrastructure.Interfaces.EmployeeOffboarding;
 using HRMS_Infrastructure.Interfaces.Event;
@@ -105,6 +107,7 @@ using HRMS_Infrastructure.Repository.Audit;
 using HRMS_Infrastructure.Repository.Auth;
 using HRMS_Infrastructure.Repository.CompanyBranchWithAddressRepository;
 using HRMS_Infrastructure.Repository.CompanyRepo;
+using HRMS_Infrastructure.Repository.Email;
 using HRMS_Infrastructure.Repository.EmployeeOffboarding;
 using HRMS_Infrastructure.Repository.Event;
 using HRMS_Infrastructure.Repository.FileUploadRepository;
@@ -133,8 +136,16 @@ using Microsoft.Extensions.Options;
 
 namespace HRMS_API.Extensions
 {
+    /// <summary>  
+    /// Provides extension methods for configuring application services.  
+    /// </summary>  
     public static class ServiceExtension
     {
+        /// <summary>  
+        /// Adds application-specific services to the provided <see cref="IServiceCollection"/>.  
+        /// </summary>  
+        /// <param name="services">The <see cref="IServiceCollection"/> to add services to.</param>  
+        /// <returns>The updated <see cref="IServiceCollection"/>.</returns>  
         public static IServiceCollection AddApplicationServices(this IServiceCollection services)
         {
 
@@ -273,7 +284,7 @@ namespace HRMS_API.Extensions
             services.AddScoped<IQuarterlyGoalsReviewsRepository, QuarterlyGoalsReviewsRepository>();
             services.AddScoped<IQuarterlyGoalsReviewsService, QuarterlyGoalsReviewsService>();
 
-            services.AddHostedService<QuarterlySchedulerService>();
+            //services.AddHostedService<QuarterlySchedulerService>();
             services.AddScoped<ICandidateScreeningService, CandidateScreeningService>();
             services.AddScoped<ICandidateScreeningRepo, CandidateScreeningRepo>();
             services.AddScoped<INoticePeriodRepository, NoticePeriodRepository>();
@@ -335,6 +346,12 @@ namespace HRMS_API.Extensions
             services.AddScoped<IWfhTransactionService, WfhTransactionService>();
 
             services.AddScoped<IWfhManagerService, WfhManagerService>();
+
+            services.AddScoped<INotificationConfigurationRepository, NotificationConfigurationRepository>();
+            services.AddScoped<INotificationConfigurationService, NotificationConfigurationService>();
+
+            services.AddScoped<IEmailConfigurationRepository, EmailConfigurationRepository>();
+            services.AddScoped<IEmailConfigurationService, EmailConfigurationService>();            
 
             return services;
         }

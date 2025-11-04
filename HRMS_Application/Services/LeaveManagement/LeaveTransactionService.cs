@@ -4,6 +4,7 @@ using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
 using Microsoft.EntityFrameworkCore;
@@ -20,8 +21,9 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly IFileUploadService _fileUploadService;
         private readonly string _leaveDocumentBasePath;
         private readonly string _leaveDocumentContainerName;
+        private readonly CurrentUserAccessor _user;
 
-        public LeaveTransactionService(ILeaveTransactionRepository repository, IUserManagementService userManagementService, HRMSDbContext context, IFileUploadService fileUploadService, IConfiguration configuration)
+        public LeaveTransactionService(ILeaveTransactionRepository repository, IUserManagementService userManagementService, HRMSDbContext context, IFileUploadService fileUploadService, IConfiguration configuration, CurrentUserAccessor user)
         {
             _repository = repository;
             _context = context;
@@ -29,6 +31,7 @@ namespace HRMS_Application.Services.LeaveManagement
             _fileUploadService = fileUploadService;
             _leaveDocumentBasePath = configuration["LeaveManagement:DocumentBasePath"] ?? "";
             _leaveDocumentContainerName = configuration["LeaveManagement:DocumentContainerName"] ?? "";
+            _user = user;
         }
 
         public async Task<LeaveTransactionDto> CreateLeaveTransactionAsync(LeaveTransactionDto leaveTransactionDto)
@@ -128,7 +131,9 @@ namespace HRMS_Application.Services.LeaveManagement
 
         public async Task<LeaveTransactionDto> GetLeaveTransactionByIdAsync(long id)
         {
-            return await _repository.GetLeaveTransactionByIdAsync(id);
+            var leaveTransaction = await _repository.GetLeaveTransactionByIdAsync(id);
+
+            return leaveTransaction;
         }
 
         public async Task<LeaveTransactionDto> UpdateLeaveTransactionAsync(LeaveTransactionDto leaveTransactionDto)

@@ -4,6 +4,7 @@ using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.Masters;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using System.Text.Json;
 using static HRMS_Infrastructure.Repository.Masters.MasterRepo;
 
@@ -636,7 +637,8 @@ namespace HRMS_Infrastructure.Repository.Masters
         public async Task<IEnumerable<MenuTransaction>> GetMenuTransactionsAsync(
      long? id = null,
      short? roleId = null,
-     Guid companyId = default,
+     Guid? companyId = null,
+     bool isSuperAdmin = false,
      CancellationToken ct = default)
         {
             var query = _context.MenuTransactions
@@ -646,20 +648,35 @@ namespace HRMS_Infrastructure.Repository.Masters
             if (id.HasValue)
                 query = query.Where(mt => mt.MenuTransactionId == id.Value);
 
-            if (roleId.HasValue)
-                query = query.Where(mt => mt.RoleId == roleId.Value);
-
-            if (companyId != Guid.Empty)
+            // 🔹 Super Admin case
+            if (isSuperAdmin)
             {
-                // Instead of Join, filter using Role navigation or subquery for clarity
-                query = query.Where(mt =>
-                    _context.Roles.Any(r => r.RoleId == mt.RoleId && r.IsActive && r.CompanyId == companyId));
+                if (roleId.HasValue)
+                    query = query.Where(mt => mt.RoleId == roleId.Value);
+                // else: fetch all active transactions (no company filter)
+            }
+            else
+            {
+                // 🔹 Non–Super Admin case → restrict by companyId and optionally by roleId
+                if (roleId.HasValue)
+                    query = query.Where(mt => mt.RoleId == roleId.Value);
+
+                if (companyId.HasValue && companyId != Guid.Empty)
+                {
+                    query = query.Where(mt =>
+                        _context.Roles.Any(r =>
+                            r.RoleId == mt.RoleId &&
+                            r.IsActive &&
+                            r.CompanyId == companyId.Value));
+                }
             }
 
             query = query.OrderBy(mt => mt.MenuTransactionId);
 
             return await query.ToListAsync(ct);
         }
+
+
 
 
 
@@ -679,13 +696,27 @@ namespace HRMS_Infrastructure.Repository.Masters
                 })
                 .ToListAsync(ct);
         }
-        public async Task AddAsync(MenuTransaction entity, CancellationToken ct = default)
-            {
-                _context.Set<MenuTransaction>().Add(entity);
-                await _context.SaveChangesAsync(ct);
-            }
+        public async Task<MenuTransaction> AddAsync(MenuTransaction entity, CancellationToken ct = default)
+        {
+            Console.WriteLine($"[Repo] Adding MenuTransaction: RoleId={entity.RoleId}, MenuId={entity.MenuId}");
 
-            public async Task UpdateAsync(MenuTransaction entity, CancellationToken ct = default)
+            _context.Set<MenuTransaction>().Add(entity);
+            var changes = await _context.SaveChangesAsync(ct);
+
+            Console.WriteLine($"[Repo] SaveChanges called. Rows affected: {changes}");
+            Console.WriteLine($"[Repo] Generated MenuTransactionId: {entity.MenuTransactionId}");
+
+            return entity; // ✅ Return entity with populated ID
+        }
+
+        public async Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken ct = default)
+        {
+            Console.WriteLine("[Repo] Starting new database transaction...");
+            return await _context.Database.BeginTransactionAsync(ct);
+        }
+
+
+        public async Task UpdateAsync(MenuTransaction entity, CancellationToken ct = default)
             {
                 _context.Set<MenuTransaction>().Update(entity);
                 await _context.SaveChangesAsync(ct);
@@ -794,21 +825,39 @@ namespace HRMS_Infrastructure.Repository.Masters
                 .ToListAsync(ct);
         }
 
-        public async Task<IEnumerable<ApproveCheckList>> GetApproveCheckListsAsync(
+        public async Task<IEnumerable<ApproveCheckListDto>> GetApproveCheckListsAsync(
     short? id,
+    int? checkListId,
     string? name,
     Guid companyId,
     CancellationToken ct = default)
         {
-            var query = _context.ApproveCheckLists
-                .Where(c => c.IsActive && c.CompanyId == companyId)
-                .AsQueryable();
+            var query = from acl in _context.ApproveCheckLists
+                        join cl in _context.CheckLists
+                            on acl.CheckListId equals cl.CheckListId
+                        where acl.IsActive
+                              && cl.IsActive
+                              && acl.CompanyId == companyId
+                        select new ApproveCheckListDto
+                        {
+                            ApproveCheckListId = acl.ApproveCheckListId,
+                            CheckListId = cl.CheckListId,
+                            CheckListName = cl.CheckListName,
+                            CompanyId = acl.CompanyId,
+                            IsActive = acl.IsActive,
+                            CreatedBy = acl.CreatedBy,
+                            CreatedAt = acl.CreatedAt,
+                            EditedBy = acl.EditedBy,
+                            EditedAt = acl.EditedAt
+                        };
 
             if (id.HasValue)
-                query = query.Where(c => c.ApproveCheckListId == id.Value);
+                query = query.Where(x => x.ApproveCheckListId == id.Value);
+            if (checkListId.HasValue)
+                query = query.Where(x => x.CheckListId == checkListId.Value);
 
             if (!string.IsNullOrWhiteSpace(name))
-                query = query.Where(c => c.CheckListName.Contains(name));
+                query = query.Where(x => x.CheckListName.Contains(name));
 
             return await query.ToListAsync(ct);
         }
@@ -849,13 +898,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.ApproveCheckLists.Update(checkList);
             await _context.SaveChangesAsync(ct);
         }
-        public async Task<ApproveCheckList> GetApproveCheckListByAction(string action, CancellationToken cancellationToken)
-        {
-            var result = await _context.ApproveCheckLists.FirstOrDefaultAsync(s => s.CheckListName == action, cancellationToken);
-            if (result == null)
-                throw new InvalidOperationException($"ApproveCheckList with action '{action}' not found.");
-            return result;
-        }
+      
     }
 
 }

@@ -1,5 +1,6 @@
 ﻿using HRMS_Domain.Models.DTOs.Masters;
 using HRMS_Domain.Models.Entity;
+using Microsoft.EntityFrameworkCore.Storage;
 using System.Threading.Tasks;
 using static HRMS_Infrastructure.Repository.Masters.MasterRepo;
 
@@ -126,12 +127,14 @@ namespace HRMS_Infrastructure.Interfaces.Masters
         Task UpdateAsync(Menu entity, CancellationToken ct = default);
         Task DeleteAsync(Menu entity, CancellationToken ct = default); // soft delete handled in service
         Task<IEnumerable<MenuTransaction>> GetMenuTransactionsAsync(
-       long? id = null,
-       short? roleId = null,
-       Guid companyId = default,
-       CancellationToken ct = default);
+    long? id = null,
+    short? roleId = null,
+    Guid? companyId = null,
+    bool isSuperAdmin = false,
+    CancellationToken ct = default);
         Task<IEnumerable<GetMenusDto>> GetMenusByIdsAsync(IEnumerable<int> menuIds, CancellationToken ct = default);
-        Task AddAsync(MenuTransaction entity, CancellationToken ct = default);
+        Task<MenuTransaction> AddAsync(MenuTransaction entity, CancellationToken ct = default);
+        Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken ct = default);
         Task UpdateAsync(MenuTransaction entity, CancellationToken ct = default);
         Task DeleteAsync(MenuTransaction entity, CancellationToken ct = default);
         Task<MasterMetum?> GetByMasterIdAsync(short id, CancellationToken ct = default);
@@ -153,11 +156,11 @@ namespace HRMS_Infrastructure.Interfaces.Masters
         Task UpdateAsync(ShiftType entity, CancellationToken ct = default);
         Task DeleteAsync(ShiftType entity, CancellationToken ct = default);
         Task<IEnumerable<Shift>> GetShiftsByShiftTypeIdAsync(int shiftTypeId, CancellationToken ct = default);// soft delete handled in service
-        Task<IEnumerable<ApproveCheckList>> GetApproveCheckListsAsync(
-            short? id,
-            string? name,
-            Guid companyId,
-            CancellationToken ct = default);
+        //Task<IEnumerable<ApproveCheckList>> GetApproveCheckListsAsync(
+        //    short? id, int? checkListId,
+        //    string? name,
+        //    Guid companyId,
+        //    CancellationToken ct = default);
         Task<ApproveCheckList?> GetApproveCheckListByIdAsync(
             short id,
             CancellationToken ct = default);
@@ -170,6 +173,6 @@ namespace HRMS_Infrastructure.Interfaces.Masters
         Task DeleteApproveCheckListAsync(
             ApproveCheckList checkList,
             CancellationToken ct = default);
-        Task<ApproveCheckList> GetApproveCheckListByAction(string action, CancellationToken cancellationToken);
+        Task<IEnumerable<ApproveCheckListDto>> GetApproveCheckListsAsync(short? id, int? checkListId, string? name, Guid companyId, CancellationToken ct = default);
     }
 }

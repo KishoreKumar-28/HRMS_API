@@ -86,14 +86,15 @@ namespace HRMS_API.Controllers.TalentAcquisition
 
         [HttpGet("my-interviews")]
         public async Task<IActionResult> GetCandidateInterviews(
-     int? candidateId = null,
-     int? interviewId = null,
-     bool? isActive = true,
-     int? statusId = null,
-     string? searchText = null,
-     int pageNo = 1,
-     int pageSize = 10,
-     CancellationToken ct = default)
+       int? candidateId = null,
+       int? interviewId = null,
+       bool? isActive = true,
+       int? statusId = null,
+       bool? isInterviewComplete = null,   
+       string? searchText = null,
+       int pageNo = 1,
+       int pageSize = 10,
+       CancellationToken ct = default)
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid or missing User ID in token.");
@@ -103,7 +104,8 @@ namespace HRMS_API.Controllers.TalentAcquisition
                 candidateId,
                 interviewId,
                 isActive,
-                statusId, 
+                statusId,
+                isInterviewComplete,  
                 searchText,
                 pageNo,
                 pageSize,
@@ -114,22 +116,19 @@ namespace HRMS_API.Controllers.TalentAcquisition
 
 
 
-        [HttpPut("{interviewId}/feedback")]
+        [HttpPut("feedback")]
         public async Task<IActionResult> UpdateFeedback(
-      int interviewId,
-      [FromBody] UpdateInterviewFeedbackDto dto,
-      CancellationToken ct)
+    [FromBody] UpdateInterviewFeedbackDto dto,
+    CancellationToken ct)
         {
             if (dto == null)
                 return BadRequest(new { Message = "Invalid request payload." });
 
-            // Simulate logged-in user; in real scenario, extract from JWT/Claims
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            // Ensure the route id and dto id match
-            if (dto.InterviewId != interviewId)
-                return BadRequest(new { Message = "InterviewId mismatch between route and body." });
+            if (dto.InterviewId <= 0)
+                return BadRequest(new { Message = "InterviewId is required in the request body." });
 
             var result = await _service.UpdateInterviewFeedbackAsync(dto, loggedInUserId, ct);
 
@@ -138,10 +137,10 @@ namespace HRMS_API.Controllers.TalentAcquisition
 
             return Ok(new
             {
-                Message = "Feedback and status updated successfully.",
-              
+                Message = "Feedback and status updated successfully."
             });
         }
+
 
     }
 }
