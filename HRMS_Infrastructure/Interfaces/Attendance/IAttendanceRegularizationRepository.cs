@@ -29,6 +29,8 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
         Task<string> GetUserNameByIdAsync(int userId, CancellationToken ct);
         Task<EmployeeAttendancePolicy?> GetPolicyByUserIdAsync(int userId, CancellationToken ct);
         Task<string> GetStatusCodeByIdAsync(int statusId, CancellationToken ct);
+        Task<List<PendingRegularizationRowDto>> GetUsersPendingRegularizationForDateAsync(DateOnly date, CancellationToken ct);
+
 
     }
 }

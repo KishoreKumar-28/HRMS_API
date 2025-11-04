@@ -12,7 +12,7 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; } 
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
@@ -247,6 +247,7 @@ public partial class HRMSDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -2735,17 +2736,33 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.Mrfid)
                 .UseIdentityAlwaysColumn()
                 .HasColumnName("MRFId");
-            entity.Property(e => e.AnnualCtc)
-                .HasPrecision(18, 2)
-                .HasColumnName("AnnualCTC");
+           
+            entity.Property(e => e.AnnualCtcfrom)
+                .HasMaxLength(50)
+                .HasColumnName("AnnualCTCFrom");
+            entity.Property(e => e.AnnualCtcto)
+                .HasMaxLength(50)
+                .HasColumnName("AnnualCTCTo");
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
-            entity.Property(e => e.Experience).HasMaxLength(100);
-            entity.Property(e => e.Function).HasMaxLength(100);
+            entity.Property(e => e.Currency).HasMaxLength(10);
+           
+            entity.Property(e => e.ExperienceFrom).HasMaxLength(50);
+            entity.Property(e => e.ExperienceTo).HasMaxLength(50);
+           
+            entity.Property(e => e.HiringType).HasMaxLength(100);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.IsOpenForEmployeeReferral).HasDefaultValue(false);
+            entity.Property(e => e.IsOpenForInternalJobPost).HasDefaultValue(false);
+            entity.Property(e => e.Location).HasMaxLength(255);
             entity.Property(e => e.Mrfnumber)
                 .HasMaxLength(50)
                 .HasColumnName("MRFNumber");
+            entity.Property(e => e.PayrollType).HasMaxLength(100);
             entity.Property(e => e.PositionName).HasMaxLength(200);
+            entity.Property(e => e.Priority)
+                .HasMaxLength(50)
+                .HasDefaultValueSql("'High'::character varying");
+            entity.Property(e => e.Qualification).HasMaxLength(255);
 
             entity.HasOne(d => d.Branch).WithMany(p => p.Mrfmasters)
                 .HasForeignKey(d => d.BranchId)
@@ -2761,14 +2778,38 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("MRFMaster_CreatedBy_fkey");
 
+            entity.HasOne(d => d.Designation).WithMany(p => p.Mrfmasters)
+                .HasForeignKey(d => d.DesignationId)
+                .HasConstraintName("fk_mrf_designation");
+
             entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.MrfmasterEditedByNavigations)
                 .HasForeignKey(d => d.EditedBy)
                 .HasConstraintName("MRFMaster_EditedBy_fkey");
+
+            entity.HasOne(d => d.EmploymentType).WithMany(p => p.Mrfmasters)
+                .HasForeignKey(d => d.EmploymentTypeId)
+                .HasConstraintName("fk_mrf_employmenttype");
+
+            entity.HasOne(d => d.ExistingEmployee).WithMany(p => p.MrfmasterExistingEmployees)
+                .HasForeignKey(d => d.ExistingEmployeeId)
+                .HasConstraintName("fk_mrf_existingemployee");
+
+            entity.HasOne(d => d.ReportingManager).WithMany(p => p.MrfmasterReportingManagers)
+                .HasForeignKey(d => d.ReportingManagerId)
+                .HasConstraintName("fk_mrf_reportingmanager");
 
             entity.HasOne(d => d.RequestedByNavigation).WithMany(p => p.MrfmasterRequestedByNavigations)
                 .HasForeignKey(d => d.RequestedBy)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("MRFMaster_RequestedBy_fkey");
+
+            entity.HasOne(d => d.Role).WithMany(p => p.Mrfmasters)
+                .HasForeignKey(d => d.RoleId)
+                .HasConstraintName("fk_mrf_role");
+
+            entity.HasOne(d => d.Team).WithMany(p => p.Mrfmasters)
+                .HasForeignKey(d => d.TeamId)
+                .HasConstraintName("fk_mrf_team");
         });
 
         modelBuilder.Entity<MrfstatusHistory>(entity =>

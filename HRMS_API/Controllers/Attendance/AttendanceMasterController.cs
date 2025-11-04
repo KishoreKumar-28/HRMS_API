@@ -33,7 +33,7 @@ namespace HRMS_API.Controllers.Attendance
     /// </summary>
     [ApiController]
     [Route("api/attendance/masters")]
-    [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
+    //[EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
     public sealed class AttendanceMasterController : ControllerBase
     {
         private readonly IAttendanceStatusService _status;

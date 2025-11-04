@@ -130,8 +130,7 @@ namespace HRMS_API.Controllers.TalentAcquisition
             
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid user in token.");
-            if (!await _user.HasPermissionAsync(loggedInUserId, _options.CandidateScreenings.CandidateHRManage, ct))
-                throw new SecurityException("You do not have permission.");
+           
             var success = await _service.ApproveCandidateAsync(loggedInUserId, request, ct);                                                                                                                        
 
             if (!success)

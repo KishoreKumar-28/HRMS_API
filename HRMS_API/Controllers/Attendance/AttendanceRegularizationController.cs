@@ -26,7 +26,7 @@ namespace HRMS_API.Controllers.Attendance
     /// </summary>
     [ApiController]
     [Route("api/attendance/regularizations")]
-    [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
+    //[EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
     public sealed class AttendanceRegularizationController : ControllerBase
     {
         private readonly IAttendanceRegularizationService _svc;
