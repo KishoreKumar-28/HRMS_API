@@ -9,6 +9,7 @@ using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement.CertificationCourse;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop.Infrastructure;
 using System;
 using System.Collections.Generic;
@@ -121,7 +122,8 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
 
             course.ReasonId = auditId;
 
-            await _repo.AddCertificationCourse(course, userId, cancellationToken);            
+            await _repo.AddCertificationCourse(course, userId, cancellationToken);
+                     
         }
 
         public async Task UpdateCertificationCourse(CertificationCourseDto dto, int userId, CancellationToken cancellationToken = default)

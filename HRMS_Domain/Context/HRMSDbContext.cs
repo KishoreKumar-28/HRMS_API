@@ -49,7 +49,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<CertificationCourse> CertificationCourses { get; set; }
 
-   
+    public virtual DbSet<CheckList> CheckLists { get; set; }
+
     public virtual DbSet<City> Cities { get; set; }
 
     public virtual DbSet<CompOffMaster> CompOffMasters { get; set; }
@@ -277,13 +278,16 @@ public partial class HRMSDbContext : DbContext
 
             entity.ToTable("ApproveCheckList");
 
-         
+            entity.HasIndex(e => e.CheckListId, "fki_fk_approvechecklist_checklist");
 
             entity.Property(e => e.ApproveCheckListId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
 
-           
+            entity.HasOne(d => d.CheckList).WithMany(p => p.ApproveCheckLists)
+                .HasForeignKey(d => d.CheckListId)
+                .HasConstraintName("fk_approvechecklist_checklist");
+
             entity.HasOne(d => d.Company).WithMany(p => p.ApproveCheckLists)
                 .HasForeignKey(d => d.CompanyId)
                 .OnDelete(DeleteBehavior.Restrict)
@@ -876,7 +880,18 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_cfc_user");
         });
 
-      
+        modelBuilder.Entity<CheckList>(entity =>
+        {
+            entity.HasKey(e => e.CheckListId).HasName("CheckList_pkey");
+
+            entity.ToTable("CheckList");
+
+            entity.Property(e => e.CheckListId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CheckListName).HasMaxLength(100);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+        });
+
         modelBuilder.Entity<City>(entity =>
         {
             entity.HasKey(e => e.CityId).HasName("City_pkey");
@@ -1774,9 +1789,9 @@ public partial class HRMSDbContext : DbContext
             entity.ToTable("EventGreeting");
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
-           
+            entity.Property(e => e.GreetingImageUrl).HasMaxLength(500);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-          
+            entity.Property(e => e.SentNote).HasMaxLength(200);
 
             entity.HasOne(d => d.RecipientUser).WithMany(p => p.EventGreetingRecipientUsers)
                 .HasForeignKey(d => d.RecipientUserId)
@@ -1806,7 +1821,8 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-           
+            entity.Property(e => e.TemplateDescription).HasMaxLength(250);
+            entity.Property(e => e.TemplateImageUrl).HasMaxLength(500);
             entity.Property(e => e.TemplateName).HasMaxLength(150);
 
             entity.HasOne(d => d.Company).WithMany(p => p.EventTemplates)
@@ -3906,7 +3922,7 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_wfhtransactions_statuschangedby");
         });
-
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder.Entity<WorkforceSignOffComment>(entity =>
         {
             entity.HasKey(e => e.SignOffId).HasName("WorkforceSignOffComment_pkey");

@@ -13,6 +13,7 @@ using HRMS_Infrastructure.Interfaces.Attendance;
 using HRMS_Infrastructure.Interfaces.Audit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using SendGrid.Helpers.Errors.Model;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -270,7 +271,7 @@ namespace HRMS_Application.Services.Attendance
             if (!items.Any()) return "No record(s) for regularization";
 
             if (restrictToTeam && items.Any(r => r.User.ReportingTo != reviewerUserId))
-                throw new UnauthorizedAccessException("Some records are not in your team. Bulk review denied.");
+                throw new ForbiddenException("Some records are not in your team. Bulk review denied.");
 
             var newStatus = dto.Approve ? AttendanceConstants.Approved : AttendanceConstants.Rejected;
             var newStatusId = await _repo.GetStatusIdAsync(newStatus, ct);
@@ -341,6 +342,59 @@ namespace HRMS_Application.Services.Attendance
                 EmployeeCode = reg.User?.EmployeeCode ?? "-"
             };
         }
+        public async Task<PendingRegularizationDetailDto?> GetAttendanceDetailsByIdAsync(
+    int userId,
+    long attendanceId,
+    DateOnly attendanceDate,
+    CancellationToken ct)
+        {
+            DailyAttendance? att = null;
+
+            // Real attendance record (attendanceId > 0)
+            if (attendanceId > 0)
+            {
+                att = await _repo.GetDailyAsync(userId, attendanceDate, ct);
+            }
+            else
+            {
+                // Missing record (attendanceId == 0)
+                // Check if attendance exists for that date (user clicked missing row)
+                att = await _repo.GetDailyAsync(userId, attendanceDate, ct);
+                if (att == null)
+                {
+                    // Create a pseudo record for display
+                    att = new DailyAttendance
+                    {
+                        UserId = userId,
+                        AttendanceDate = attendanceDate,
+                        AttendanceStatusId = await _repo.GetStatusIdAsync(AttendanceConstants.Absent, ct),
+                        CheckInTime = null,
+                        CheckOutTime = null,
+                        WorkingHours = null,
+                        BreakHours = null
+                    };
+                }
+            }
+
+            // Get policy to show MinWorkingHours
+            var policy = await _repo.GetPolicyByUserIdAsync(userId, ct);
+
+            if (att == null)
+                return null;
+
+            return new PendingRegularizationDetailDto
+            {
+                AttendanceId = att.AttendanceId,
+                AttendanceDate = att.AttendanceDate,
+                CheckInTime = att.CheckInTime,
+                CheckOutTime = att.CheckOutTime,
+                WorkingHours = att.WorkingHours,
+                MinWorkingHoursRequired = policy?.Policy.MinWorkingHours ?? 0,
+                AttendanceStatus = att.AttendanceStatusId > 0
+                    ? await _repo.GetStatusCodeByIdAsync(att.AttendanceStatusId, ct)
+                    : AttendanceConstants.Absent
+            };
+        }
 
         // shared filters
         private static async Task<PagedResult<RegularizationListItemDto>> ApplyFiltersAsync(IQueryable<AttendanceRegularization> qry, RegularizationListRequestDto req, CancellationToken ct)
@@ -367,7 +421,7 @@ namespace HRMS_Application.Services.Attendance
             {
                 "status" => req.SortDir == "desc" ? qry.OrderByDescending(r => r.Status.StatusCode) : qry.OrderBy(r => r.Status.StatusCode),
                 "date" => req.SortDir == "desc" ? qry.OrderByDescending(r => r.Attendance.AttendanceDate) : qry.OrderBy(r => r.Attendance.AttendanceDate),
-                _ => qry.OrderByDescending(r => r.Attendance.CreatedAt)
+                _ => qry.OrderByDescending(r => r.CreatedAt)
             };
 
             var items = await qry.Skip((req.Page - 1) * req.PageSize).Take(req.PageSize)

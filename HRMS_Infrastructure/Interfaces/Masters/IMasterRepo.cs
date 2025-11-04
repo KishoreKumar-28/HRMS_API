@@ -156,11 +156,11 @@ namespace HRMS_Infrastructure.Interfaces.Masters
         Task UpdateAsync(ShiftType entity, CancellationToken ct = default);
         Task DeleteAsync(ShiftType entity, CancellationToken ct = default);
         Task<IEnumerable<Shift>> GetShiftsByShiftTypeIdAsync(int shiftTypeId, CancellationToken ct = default);// soft delete handled in service
-        Task<IEnumerable<ApproveCheckList>> GetApproveCheckListsAsync(
-            short? id,
-            string? name,
-            Guid companyId,
-            CancellationToken ct = default);
+        //Task<IEnumerable<ApproveCheckList>> GetApproveCheckListsAsync(
+        //    short? id, int? checkListId,
+        //    string? name,
+        //    Guid companyId,
+        //    CancellationToken ct = default);
         Task<ApproveCheckList?> GetApproveCheckListByIdAsync(
             short id,
             CancellationToken ct = default);
@@ -173,6 +173,6 @@ namespace HRMS_Infrastructure.Interfaces.Masters
         Task DeleteApproveCheckListAsync(
             ApproveCheckList checkList,
             CancellationToken ct = default);
-        Task<ApproveCheckList> GetApproveCheckListByAction(string action, CancellationToken cancellationToken);
+        Task<IEnumerable<ApproveCheckListDto>> GetApproveCheckListsAsync(short? id, int? checkListId, string? name, Guid companyId, CancellationToken ct = default);
     }
 }
