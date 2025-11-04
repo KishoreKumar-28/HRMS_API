@@ -103,7 +103,7 @@ namespace HRMS_Application.Services.WFHManagement
             await _notificationService.SendNotificationAsync(
                             managerDetails.UserId,
                             "Work from Home Request Pending Review",
-                            $"A work from home request has been submitted by User ID {employeeDetails.UserName} for {wfhTransaction.FromDate} {wfhTransaction.ToDate}.",
+                            $"A work from home request has been submitted by {employeeDetails.UserName} for {wfhTransaction.FromDate} {wfhTransaction.ToDate}.",
                             NotificationActions.APPROVE_WFH,
                             wfhTransaction.WfhtransactionId.ToString(),
                             new CancellationToken());
@@ -143,7 +143,7 @@ namespace HRMS_Application.Services.WFHManagement
                 await _notificationService.SendNotificationAsync(
                                 employeeDetails.UserId,
                                 "Work from Home Request Approved",
-                                $"A work from home request has been approved for User ID {employeeDetails.UserName} from {wfhTransaction.FromDate} to {wfhTransaction.ToDate}.",
+                                $"A work from home request has been approved for {employeeDetails.UserName} from {wfhTransaction.FromDate} to {wfhTransaction.ToDate}.",
                                 NotificationActions.WFH_APPLICATION_VIEW,
                                 wfhTransaction.WfhtransactionId.ToString(),
                                 new CancellationToken());

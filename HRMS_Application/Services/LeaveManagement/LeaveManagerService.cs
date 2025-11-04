@@ -278,7 +278,7 @@ namespace HRMS_Application.Services.LeaveManagement
             await _notification.SendNotificationAsync(
                             managerDetails.UserId,
                             "Leave Request Pending Review",
-                            $"A leave request has been submitted by User ID {employeeDetails.UserName} for {leaveTransaction.FromDate} {leaveTransaction.ToDate}.",
+                            $"A leave request has been submitted by {employeeDetails.UserName} for {leaveTransaction.FromDate} {leaveTransaction.ToDate}.",
                             NotificationActions.APPROVE_LEAVE,
                             leaveTransaction.LeaveTransactionId.ToString(),
                             new CancellationToken());
@@ -651,7 +651,7 @@ namespace HRMS_Application.Services.LeaveManagement
             await _notification.SendNotificationAsync(
                             employeeDetails.UserId,
                             "Leave Request Approved",
-                            $"A leave request has been approved for User ID {employeeDetails.UserName} from {leaveTransaction.FromDate} to {leaveTransaction.ToDate}.",
+                            $"A leave request has been approved for {employeeDetails.UserName} from {leaveTransaction.FromDate} to {leaveTransaction.ToDate}.",
                             NotificationActions.LEAVE_APPLICATION_VIEW,
                             leaveTransaction.LeaveTransactionId.ToString(),
                             new CancellationToken());
