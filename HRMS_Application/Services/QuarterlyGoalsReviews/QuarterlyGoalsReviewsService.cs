@@ -636,7 +636,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             int pageSize,
             CancellationToken ct = default)
         {
-            var (goals, employees, kras, companyName, companyId) =
+            var (goals, employees, kras, companyName, companyId, totalCount) =
                 await _repo.GetManagerGoalAndKrasAsync(managerId, goalId, userId, search, pageNumber, pageSize, ct);
 
             var goal = goals.FirstOrDefault();
@@ -782,7 +782,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             return new PagedResult<ManagerGoalKraGetDto>
             {
                 Items = result,
-                TotalCount = employees.Count(),
+                TotalCount = totalCount,
                 PageNo = pageNumber,
                 PageSize = pageSize
             };
