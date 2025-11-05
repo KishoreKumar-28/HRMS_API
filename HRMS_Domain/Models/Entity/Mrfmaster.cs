@@ -39,8 +39,6 @@ public partial class Mrfmaster
 
     public short? BranchId { get; set; }
 
-   
-
     public short? TeamId { get; set; }
 
     public short? DesignationId { get; set; }

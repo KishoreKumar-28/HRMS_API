@@ -24,22 +24,22 @@
 //        private readonly ILeavePolicyService leavePolicyService;
 //        private readonly IUserManagement userManagementService;
 
-//        private static readonly string SolutionRoot =
-//            Directory.GetParent(AppContext.BaseDirectory)!.Parent!.Parent!.Parent!.FullName;
+////        private static readonly string SolutionRoot =
+////            Directory.GetParent(AppContext.BaseDirectory)!.Parent!.Parent!.Parent!.FullName;
 
-//        private static readonly string LogDirectory =
-//            Path.Combine(SolutionRoot, "TestLogs", "Attendance");
+////        private static readonly string LogDirectory =
+////            Path.Combine(SolutionRoot, "TestLogs", "Attendance");
 
-//        private static readonly string LogFile =
-//            Path.Combine(LogDirectory, "AttendancePunchServiceLifecycleResults.txt");
+////        private static readonly string LogFile =
+////            Path.Combine(LogDirectory, "AttendancePunchServiceLifecycleResults.txt");
 
-//        public AttendancePunchServiceIntegrationTests(TestDbFixture f)
-//        {
-//            var db = f.CreateContext();
-//            var audit = new AuditRepository(db);
+////        public AttendancePunchServiceIntegrationTests(TestDbFixture f)
+////        {
+////            var db = f.CreateContext();
+////            var audit = new AuditRepository(db);
 
-//            var repo = new AttendancePunchRepository(db);
-//            var locrepo = new AttendanceLocationRepository(db, audit);
+////            var repo = new AttendancePunchRepository(db);
+////            var locrepo = new AttendanceLocationRepository(db, audit);
 
 //            var rules = new AttendanceRulesOptions
 //{
