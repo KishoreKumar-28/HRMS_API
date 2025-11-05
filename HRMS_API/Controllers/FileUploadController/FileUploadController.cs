@@ -127,5 +127,126 @@ namespace HRMS_API.Controllers.FileUploadController
             return await _service.UploadBase64FileAsync(uploads.Base64File, uploads.FileName, companyName.ToString(), branchName.ToString(), empCode, uploads.FolderName);
 
         }
+
+        /// <summary>
+        /// Uploads a file using a base64 encoded string and stores it in Azure Blob Storage 
+        /// with folder structure: Container/Company/Branch/EmpCode/Folder/File.
+        /// </summary>
+        /// <param name="request">The upload details.</param>
+        /// <returns>Returns the uploaded file URL.</returns>
+        [HttpPost("fileupload/blob")]
+        [Authorize]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> UploadBase64FileToBlobAsync([FromBody] Uploads request)
+        {
+            if (request == null || string.IsNullOrWhiteSpace(request.Base64File))
+                return BadRequest("Invalid file payload.");
+
+            string? companyName = _user.CompanyName;
+            if (string.IsNullOrWhiteSpace(companyName))
+                return BadRequest("CompanyName not found in token.");
+
+            string? branchName = _user.BranchName;
+            if (string.IsNullOrWhiteSpace(branchName))
+                return BadRequest("BranchName not found in token.");
+
+            string? empCode = _user.EmpCode;
+            if (string.IsNullOrWhiteSpace(empCode))
+                return BadRequest("EmpCode not found in token.");
+
+            try
+            {
+                var response = await _service.UploadBase64File(
+                    request.Base64File,
+                    request.FileName,
+                    companyName,
+                    branchName,
+                    empCode,
+                    request.FolderName
+                    );
+
+                return Created("", response);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// Deletes a container from Azure Blob Storage.
+        /// </summary>
+        /// <param name="containerName">The container name to delete</param>
+        /// <returns>Status message</returns>
+        [HttpDelete("delete-container/{containerName}")]
+        [Authorize]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> DeleteContainer(string containerName)
+        {
+            if (string.IsNullOrWhiteSpace(containerName))
+                return BadRequest("Container name is required.");
+
+            try
+            {
+                bool isDeleted = await _service.DeleteContainerAsync(containerName);
+
+                if (!isDeleted)
+                    return NotFound(new { Message = $"Container '{containerName}' not found." });
+
+                return Ok(new { Message = $"Container '{containerName}' deleted successfully." });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError,
+                    new { Message = "An error occurred while deleting the container.", Details = ex.Message });
+            }
+        }
+
+
+        /// <summary>
+        /// Creates a new container in Azure Blob Storage.
+        /// </summary>
+        /// <param name="containerName">Container name to create</param>
+        /// <returns>Status message</returns>
+        [HttpPost("create-container/{containerName}")]
+        [Authorize]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> CreateContainer(string containerName)
+        {
+            if (string.IsNullOrWhiteSpace(containerName))
+                return BadRequest("Container name is required.");
+
+            try
+            {
+                bool created = await _service.CreateContainerAsync(containerName);
+
+                return Created(string.Empty, new { Message = $"Container '{containerName}' created successfully." });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(new { Message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError,
+                    new { Message = "An error occurred while creating the container.", Details = ex.Message });
+            }
+        }
+
+
+
     }
 }
