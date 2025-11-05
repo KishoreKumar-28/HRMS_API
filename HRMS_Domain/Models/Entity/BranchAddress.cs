@@ -5,7 +5,7 @@ namespace HRMS_Domain.Models.Entity;
 
 public partial class BranchAddress
 {
-    public short BranchAddressId { get; set; }
+    public short BranchAddressId { get; set; }   
 
     public string? Address { get; set; }
 

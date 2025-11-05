@@ -11,7 +11,6 @@ namespace HRMS_Domain.Models.DTOs.QuarterlyGoalsReview
         public int Qid { get; set; }
         public string GoalTitle { get; set; } = string.Empty;
         public string ReviewTitle { get; set; } = string.Empty;
-        public string YearRange { get; set; } = string.Empty;
-        public int CreatedBy { get; set; }
+        public string YearRange { get; set; } = string.Empty;        
     }
 }

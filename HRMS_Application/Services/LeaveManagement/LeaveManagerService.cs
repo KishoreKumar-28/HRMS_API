@@ -279,8 +279,8 @@ namespace HRMS_Application.Services.LeaveManagement
             await _notification.SendNotificationAsync(
                             managerDetails.UserId,
                             "Leave Request Pending Review",
-                            $"A leave request has been submitted by User ID {employeeDetails.UserName} for {leaveTransaction.FromDate} {leaveTransaction.ToDate}.",
-                            NotificationActions.LEAVE_APPLICATION_VIEW,
+                            $"A leave request has been submitted by {employeeDetails.UserName} for {leaveTransaction.FromDate} {leaveTransaction.ToDate}.",
+                            NotificationActions.APPROVE_LEAVE,
                             leaveTransaction.LeaveTransactionId.ToString(),
                             new CancellationToken());
 
@@ -549,7 +549,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 leaveTransaction.StatusChangedBy = loggedInUserId;
                 leaveTransaction.UpdatedAt = DateTime.UtcNow;
                 leaveTransaction.EditedBy = loggedInUserId;
-                
+
                 await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
                 // Create a Loss of Pay leave transaction for the remaining days if applicable.
@@ -640,26 +640,25 @@ namespace HRMS_Application.Services.LeaveManagement
             leaveTransaction.EditedBy = loggedInUserId;
             await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
-                    // Notify Employee Manager
-                    // Get employee details
-                    var employeeDetails = (await _userManagementService.GetUserListAsync(userId: leaveTransaction.EmpId)).FirstOrDefault();
-                    if (employeeDetails == null) return false;
+            // Get employee details
+            var employeeDetails = (await _userManagementService.GetUserListAsync(userId: leaveTransaction.EmpId)).FirstOrDefault();
+            if (employeeDetails == null) return false;
 
-                    // Get manager details
-                    var managerDetails = (await _userManagementService.GetUserListAsync(userId: employeeDetails.ReportingTo ?? 0)).FirstOrDefault();
-                    if (managerDetails == null) return  false;
+            // Get manager details
+            var managerDetails = (await _userManagementService.GetUserListAsync(userId: employeeDetails.ReportingTo ?? 0)).FirstOrDefault();
+            if (managerDetails == null) return false;
 
-                    // Notify the employee on the leave application.
-                    await _notification.SendNotificationAsync(
-                                    employeeDetails.UserId,
-                                    "Leave Request Approved",
-                                    $"A leave request has been approved for User ID {employeeDetails.UserName} from {leaveTransaction.FromDate} to {leaveTransaction.ToDate}.",
-                                    NotificationActions.LEAVE_APPLICATION_VIEW,
-                                    leaveTransaction.LeaveTransactionId.ToString(),
-                                    new CancellationToken());
+            // Notify the employee on the leave application.
+            await _notification.SendNotificationAsync(
+                            employeeDetails.UserId,
+                            "Leave Request Approved",
+                            $"A leave request has been approved for {employeeDetails.UserName} from {leaveTransaction.FromDate} to {leaveTransaction.ToDate}.",
+                            NotificationActions.LEAVE_APPLICATION_VIEW,
+                            leaveTransaction.LeaveTransactionId.ToString(),
+                            new CancellationToken());
 
-                    AppLogger.Info($"Notification sent to employee {employeeDetails.UserId} for leave request {leaveTransaction.LeaveTransactionId}");
-                    await _leaveEmailService.SendLeaveResponse(leaveTransaction);
+            AppLogger.Info($"Notification sent to employee {employeeDetails.UserId} for leave request {leaveTransaction.LeaveTransactionId}");
+            await _leaveEmailService.SendLeaveResponse(leaveTransaction);
 
             return true;
         }
@@ -1180,7 +1179,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 leaveTypeId: leaveTypeId,
                 year: (short)fromDate.Year);
             var leaveEntitlement = leaveEntitlements.FirstOrDefault();
-            
+
             if (leaveEntitlement == null)
             {
                 leaveBalance = 0.0m;

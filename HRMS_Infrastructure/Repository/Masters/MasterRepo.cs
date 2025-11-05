@@ -898,7 +898,31 @@ namespace HRMS_Infrastructure.Repository.Masters
             _context.ApproveCheckLists.Update(checkList);
             await _context.SaveChangesAsync(ct);
         }
-      
+
+        public async Task<IEnumerable<CheckList>> GetCheckListAsync(
+      short? id,
+      string? name,
+      string? sortOrder = "asc",
+      CancellationToken ct = default)
+        {
+            var query = _context.CheckLists
+                .Where(r => r.IsActive==true)
+                .AsQueryable();
+
+            if (id.HasValue)
+                query = query.Where(r => r.CheckListId == id.Value);
+
+            if (!string.IsNullOrWhiteSpace(name))
+                query = query.Where(r => r.CheckListName != null &&
+                                         r.CheckListName.Contains(name, StringComparison.OrdinalIgnoreCase));
+
+
+            query = sortOrder?.ToLower() == "desc"
+                ? query.OrderByDescending(r => r.CheckListName)
+                : query.OrderBy(r => r.CheckListName);
+
+            return await query.ToListAsync(ct);
+        }
     }
 
 }

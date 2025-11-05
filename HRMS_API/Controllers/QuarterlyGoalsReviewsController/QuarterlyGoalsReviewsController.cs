@@ -1,4 +1,5 @@
-﻿using HRMS_Application.Interfaces.QuarterlyGoalsReviews;
+﻿using HRMS_Application.Interfaces.Auth;
+using HRMS_Application.Interfaces.QuarterlyGoalsReviews;
 using HRMS_Application.Services.QuarterlyGoalsReview;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.QuarterlyGoalsReview;
@@ -25,6 +26,7 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _options;
 
+        private readonly IUserPermissionValidator _permissionValidator;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="QuarterlyGoalsReviewsController"/> class.
@@ -48,8 +50,15 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> CreateGoalReview([FromBody] QuarterlyGoalReviewDto dto, CancellationToken ct)
-        {            
-            await _service.CreateGoalAndReviewAsync(dto, ct);
+        {
+            var userId = _user.UserIdInt();
+            if (userId <= 0)           
+                return Unauthorized("Invalid user information in token.");
+
+            if (!await _user.HasPermissionAsync(userId, _options.GoalsReviewsConfiguration.GoalsReviewsManage) || _user.IsSuperAdmin() == true)
+                return Forbid("You do not have permission to create Quartely Goal and Review configurations.");
+
+            await _service.CreateGoalAndReviewAsync(dto, userId, ct);
             return StatusCode(StatusCodes.Status201Created);
         }
 

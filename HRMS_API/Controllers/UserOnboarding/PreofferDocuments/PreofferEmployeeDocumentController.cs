@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using SendGrid.Helpers.Errors.Model;
+using System.Drawing;
 
 namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
 {
@@ -48,6 +49,12 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             _permissionValidator = permissionValidator;
             _userManagementService = userManagementService;
         }
+        /// <summary>
+        /// Creates a new pre-offer employee document.
+        /// </summary>
+        /// <param name="dto">The data transfer object containing pre-offer employee document details.</param>
+        /// <param name="ct">The cancellation token.</param>
+        /// <returns>An <see cref="IActionResult"/> indicating the result of the operation.</returns>
 
         [HttpPost("create")]
         public async Task<IActionResult> CreateAsync([FromBody] PreofferEmployeeDocumentCreateDto dto, CancellationToken ct)
@@ -91,7 +98,13 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
                 ? StatusCode(StatusCodes.Status201Created, "Pre-offer employee document created successfully.")
                 : StatusCode(StatusCodes.Status500InternalServerError, "Failed to create Pre-offer employee document.");
         }
-        
+        /// <summary>
+        /// Updates an existing pre-offer employee document.
+        /// </summary>
+        /// <param name="dto">The data transfer object containing updated pre-offer employee document details.</param>
+        /// <param name="ct">The cancellation token.</param>
+        /// <returns>An <see cref="IActionResult"/> indicating the result of the update operation.</returns>
+
         [HttpPut("update")]
         public async Task<IActionResult> UpdateAsync([FromBody] PreofferEmployeeDocumentUpdateDto dto, CancellationToken ct)
         {
@@ -134,6 +147,13 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
                 : StatusCode(StatusCodes.Status500InternalServerError, "Failed to update Pre-offer employee document.");
         }
 
+        /// <summary>
+        /// Deactivates a pre-offer employee document by its identifier.
+        /// </summary>
+        /// <param name="id">The unique identifier of the pre-offer employee document to deactivate.</param>
+        /// <param name="reason">The reason for deactivation.</param>
+        /// <param name="ct">The cancellation token.</param>
+        /// <returns>An <see cref="IActionResult"/> indicating the result of the deactivation operation.</returns>
 
         [HttpDelete("deactivate/{id}")]
         public async Task<IActionResult> DeactivateAsync(long id, [FromQuery] string reason, CancellationToken ct)
@@ -172,5 +192,97 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
                 ? Ok("Pre-offer employee document deactivated successfully.")
                 : StatusCode(StatusCodes.Status500InternalServerError, "Failed to deactivate Pre-offer employee document.");
         }
+        /// <summary>
+        /// Retrieves all pre-offer employee documents for a specific user.
+        /// </summary>
+        /// <param name="userId">The unique identifier of the user whose pre-offer documents are to be retrieved.</param>
+        /// <param name="ct">The cancellation token.</param>
+        /// <returns>An <see cref="IActionResult"/> containing the list of pre-offer employee documents for the specified user.</returns>
+
+        [HttpGet("get-by-user/{userId:int}")]
+        public async Task<IActionResult> GetByEmployeeAsync(int userId, CancellationToken ct)
+        {
+            var loggedUserId = _user.UserIdInt();
+            if (loggedUserId <= 0)
+                return Unauthorized("Invalid user information in token.");
+          
+            var loggedCompanyId = _user.CompanyId();
+            var isSuperAdmin = await _permissionValidator.IsSuperAdmin(userId, ct);
+            if (isSuperAdmin)
+                return await GetByEmployeeAsyncInternal(userId, ct);
+            else if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct) ||
+                await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsView, ct))
+            {
+                var targetUser = await _userManagementService.GetUserByIdAsync(userId, ct);
+                if (targetUser == null)
+                    return NotFound($"User {userId} not found.");
+                if (targetUser.CompanyId != loggedCompanyId)
+                    throw new ForbiddenException("You can only view Pre-offer documents for your assigned company.");
+                return await GetByEmployeeAsyncInternal(userId, ct);
+            }
+            else if (await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsOwn, ct))
+            {
+                if (userId != loggedUserId)
+                    throw new ForbiddenException("You can only update your own pre-offer employee documents.");
+                return await GetByEmployeeAsyncInternal(loggedUserId, ct);
+
+            }
+            throw new ForbiddenException("You do not have permission to view Pre-offer documents.");
+        }
+        private async Task<IActionResult> GetByEmployeeAsyncInternal(int userId, CancellationToken ct)
+        {
+            var result = await _preofferEmployeeDocumentService.GetPreofferEmployeeDocumentsByUserIdAsync(userId, ct);
+            if (result == null || !result.Any())
+                return NotFound("No Pre-offer company documents found for this company.");
+            return Ok(result);
+        }
+        /// <summary>
+        /// Retrieves a pre-offer employee document by its unique document identifier.
+        /// </summary>
+        /// <param name="id">The unique identifier of the pre-offer employee document.</param>
+        /// <param name="ct">The cancellation token.</param>
+        /// <returns>An <see cref="IActionResult"/> containing the pre-offer employee document details.</returns>
+
+        [HttpGet("get-by-document-id/{id:int}")]
+        public async Task<IActionResult> GetByDocumentIdAsync(int id, CancellationToken ct)
+        {
+            var loggedUserId = _user.UserIdInt();
+            if (loggedUserId <= 0)
+                return Unauthorized("Invalid user information in token.");
+
+            var loggedCompanyId = _user.CompanyId();
+            var isSuperAdmin = await _permissionValidator.IsSuperAdmin(loggedUserId, ct);
+            if (isSuperAdmin)
+                return await GetPreofferEmployeeDocumentByIdInternal(id, ct);
+            else if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct) ||
+                await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsView, ct))
+            {
+                var dto = await _preofferEmployeeDocumentService.GetPreofferEmployeeDocumentByIdAsync(id, ct);
+                var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
+                if (targetUser == null)
+                    return NotFound($"User {loggedUserId} not found.");
+                if (targetUser.CompanyId != loggedCompanyId)
+                    throw new ForbiddenException("You can only view Pre-offer documents for your assigned company.");
+                return await GetPreofferEmployeeDocumentByIdInternal(id, ct);
+            }
+            else if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsOwn, ct))
+            {
+                var dto = await _preofferEmployeeDocumentService.GetPreofferEmployeeDocumentByIdAsync(id, ct);
+                if (dto.UserId != loggedUserId)
+                    throw new ForbiddenException("You can only update your own pre-offer employee documents.");
+                return await GetByEmployeeAsyncInternal(loggedUserId, ct);
+
+            }
+            throw new ForbiddenException("You do not have permission to view Pre-offer documents.");
+        }
+
+        private async Task<IActionResult> GetPreofferEmployeeDocumentByIdInternal(long id, CancellationToken ct)
+        {
+            var result = await _preofferEmployeeDocumentService.GetPreofferEmployeeDocumentByIdAsync(id, ct);
+            if (result == null)
+                return NotFound("Pre-offer employee document not found.");
+            return Ok(result);
+        }
+
     }
 }

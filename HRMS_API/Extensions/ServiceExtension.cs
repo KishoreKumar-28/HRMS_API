@@ -62,6 +62,7 @@ using HRMS_Application.Services.UserManagement.Identification;
 using HRMS_Application.Services.UserOnboarding;
 using HRMS_Application.Services.WFHManagement;
 using HRMS_Domain.Models.DTOs.Email;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Infrastructure.Interfaces;
@@ -117,6 +118,7 @@ using HRMS_Infrastructure.Repository.LeaveManagement;
 using HRMS_Infrastructure.Repository.Masters;
 using HRMS_Infrastructure.Repository.MRF;
 using HRMS_Infrastructure.Repository.Notifications;
+using HRMS_Infrastructure.Repository.Preoffer;
 using HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository;
 using HRMS_Infrastructure.Repository.QuarterMasterRepository;
 using HRMS_Infrastructure.Repository.StatusRepo;
@@ -342,15 +344,21 @@ namespace HRMS_API.Extensions
 
             services.AddScoped<IWfhTransactionRepository, WfhTransactionRepository>();
             services.AddScoped<IWfhTransactionService, WfhTransactionService>();
-
             services.AddScoped<IWfhManagerService, WfhManagerService>();
+            services.AddScoped<IWfhEmailService, WfhEmailService>();
 
             services.AddScoped<INotificationConfigurationRepository, NotificationConfigurationRepository>();
             services.AddScoped<INotificationConfigurationService, NotificationConfigurationService>();
 
             services.AddScoped<IEmailConfigurationRepository, EmailConfigurationRepository>();
-            services.AddScoped<IEmailConfigurationService, EmailConfigurationService>();            
+            services.AddScoped<IEmailConfigurationService, EmailConfigurationService>();  
+            
 
+            services.AddScoped<IEmailConfigurationService, EmailConfigurationService>();
+            services.AddScoped<IPreofferApproval, PreofferApprovalRepo>();
+            services.AddScoped<IPreofferEmployeeDocument, PreofferEmployeeDocumentsRepo>();
+            services.AddScoped<IPreofferEmployeeDocumentService, PreofferEmployeeDocumentService>();
+            
             return services;
         }
 

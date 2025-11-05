@@ -638,7 +638,7 @@ public partial class HRMSDbContext : DbContext
             entity.HasIndex(e => e.StateId, "idx_branchaddress_state");
 
             entity.Property(e => e.BranchAddressId).UseIdentityAlwaysColumn();
-            entity.Property(e => e.Address).HasMaxLength(200);
+            entity.Property(e => e.Address).HasMaxLength(200);            
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
 
