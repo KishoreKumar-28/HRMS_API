@@ -13,6 +13,7 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
         Task SaveAsync(MrfstatusHistory entity, CancellationToken ct);
         Task<bool> HasUserAlreadyActedAsync(int mrfId, int approvedBy, CancellationToken ct = default);
         Task<User?> GetCeoUserAsync(Guid companyId, CancellationToken ct = default);
+        Task<string> GetUserNameByIdAsync(int userId, CancellationToken ct);
         Task<(IEnumerable<Mrfmaster>, int)> GetMrfStatusSummaryAsync(
        int? mrfId,
        bool? isActive,
@@ -48,6 +49,7 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
       CancellationToken ct = default);
         Task<IEnumerable<Mrfmaster>> GetAllMrfsWithStatusHistoriesAsync(CancellationToken ct = default);
         Task<string?> GetHrManagerEmailAsync(Guid companyId, CancellationToken ct);
+        Task<int?> GetUserIdByEmailAsync(string email, CancellationToken ct);
         Task<string?> GetUserRoleNameAsync(int userId, CancellationToken ct);
         Task<bool> IsCeoApprovedAsync(int mrfId, CancellationToken ct);
     }

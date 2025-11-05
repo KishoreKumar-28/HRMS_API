@@ -27,5 +27,8 @@ namespace HRMS_Domain.Constants
         // Leave
         public const string APPROVE_LEAVE = "APPROVE_LEAVE";
         public const string LEAVE_APPLICATION_VIEW = "LEAVE_APPLICATION_VIEW";
+
+        //MRF
+        public const string MRF_APPROVAL = "APPROVE_MRF";
     }
 }

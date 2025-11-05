@@ -201,12 +201,12 @@ namespace HRMS_Application.Services.TalentAcquisition
         }
 
         public async Task<PagedResult<AllocationWithMrfDto>> GetAllocationsForUserAsync(
-     int loggedUserId,
-     int? allocationId,
-     int pageNo,
-     int pageSize,
-     string? searchText = null,
-     CancellationToken ct = default)
+    int loggedUserId,
+    int? allocationId,
+    int pageNo,
+    int pageSize,
+    string? searchText = null,
+    CancellationToken ct = default)
         {
             var (items, totalCount) = await _repo.GetAllocationsForUserAsync(
                 loggedUserId,
@@ -219,13 +219,16 @@ namespace HRMS_Application.Services.TalentAcquisition
 
             var result = items.Select(a =>
             {
-               var addedCandidates = a.Mrf.CandidateScreenings?
-              .Count(c => c.IsActive
-                 && c.IsAddCandidate == true
-                 && c.StatusId != 5) 
-                 ?? 0;
+                var addedCandidates = a.Mrf.CandidateScreenings?
+                    .Count(c => c.IsActive && c.IsAddCandidate == true && c.StatusId != 5) ?? 0;
 
                 var remaining = a.Mrf.NoOfPositions - addedCandidates;
+
+                // 🔹 Latest CEO Status (optional)
+                var latestCeoStatus = a.Mrf.MrfstatusHistories?
+                    .Where(h => h.IsActive && h.ApprovedByNavigation?.Role?.RoleName == "CEO")
+                    .OrderByDescending(h => h.CreatedAt)
+                    .FirstOrDefault();
 
                 return new AllocationWithMrfDto
                 {
@@ -235,6 +238,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                     IsAssigned = a.IsAssigned,
                     CreatedAt = a.CreatedAt,
                     IsActive = a.IsActive,
+
+                    // 🔹 Basic MRF Info
                     Mrfnumber = a.Mrf.Mrfnumber,
                     ReqDate = a.Mrf.ReqDate,
                     PositionName = a.Mrf.PositionName,
@@ -245,8 +250,40 @@ namespace HRMS_Application.Services.TalentAcquisition
                     RequestedByName = a.Mrf.RequestedByNavigation?.UserName,
                     CreatedByName = a.Mrf.CreatedByNavigation?.UserName,
                     EditedByName = a.Mrf.EditedByNavigation?.UserName,
+
+                    // 🔹 Computed fields
                     AddedCandidates = addedCandidates,
-                    RemainingPositions = remaining
+                    RemainingPositions = remaining,
+
+                    // 🔹 Additional MRF fields
+                    BranchId = a.Mrf.BranchId,
+                    BranchName = a.Mrf.Branch?.BranchName,
+                    TeamId = a.Mrf.TeamId,
+                    TeamName = a.Mrf.Team?.TeamName,
+                    DesignationId = a.Mrf.DesignationId,
+                    DesignationName = a.Mrf.Designation?.DesignationName,
+                    RoleId = a.Mrf.RoleId,
+                    RoleName = a.Mrf.Role?.RoleName,
+                    Location = a.Mrf.Location,
+                    ReportingManagerId = a.Mrf.ReportingManagerId,
+                    ReportingManagerName = a.Mrf.ReportingManager?.UserName,
+                    EmploymentId = a.Mrf.EmploymentTypeId,
+                    EmploymentTypeName = a.Mrf.EmploymentType?.EmpTypeName,
+                    Currency = a.Mrf.Currency,
+                    AnnualCtcFrom = a.Mrf.AnnualCtcfrom,
+                    AnnualCtcTo = a.Mrf.AnnualCtcto,
+                    PayrollType = a.Mrf.PayrollType,
+                    Qualification = a.Mrf.Qualification,
+                    KeyRequirements = a.Mrf.KeyRequirements,
+                    ExperienceFrom = a.Mrf.ExperienceFrom,
+                    ExperienceTo = a.Mrf.ExperienceTo,
+                    JobDescription = a.Mrf.JobDescription,
+                    IsOpenForEmployeeReferral = a.Mrf.IsOpenForEmployeeReferral,
+                    IsOpenForInternalJobPost = a.Mrf.IsOpenForInternalJobPost,
+                    Priority = a.Mrf.Priority,
+                    HiringType = a.Mrf.HiringType,
+                    ExistingEmployeeId = a.Mrf.ExistingEmployeeId,
+                    ExistingEmployeeName = a.Mrf.ExistingEmployee?.UserName,
                 };
             });
 
@@ -258,6 +295,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 PageSize = pageSize
             };
         }
+
 
 
 

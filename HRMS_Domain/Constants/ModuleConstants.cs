@@ -11,5 +11,9 @@
         public const string LeaveManagement = "LeaveManagement";
         public const string LMLeaveResponse = "LeaveResponse";
         public const string LMLeaveRequestReview = "LeaveRequestReview";
+        public const string MRF= "MRF";
+        public const string MRFApproval = "MRFApproval";
+        public const string MRFHRApproval = "MRFHRApproval";
+
     }
 }

@@ -556,7 +556,96 @@ namespace HRMS_Domain.Utilities.Email
 </body>
 </html>";
         }
-      
+
+        //Talent Acquistion
+        public static string BuildMrfApprovalEmail(
+              string mrfNumber,
+              string positionName,
+              int noOfPositions,
+              string currency,
+              string location,
+              string qualification,
+              string keyRequirements,
+              string jobDescription,
+              DateTime? requiredBy,
+              int requestedBy,
+              string approveUrl,
+              string rejectUrl)
+        {
+            return $@"
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset='UTF-8'>
+  <style>
+    body {{
+        font-family: Arial, sans-serif;
+        background-color: #f4f6f8;
+        margin: 0;
+        padding: 0;
+    }}
+    .container {{
+        max-width: 600px;
+        margin: 20px auto;
+        background: #ffffff;
+        border-radius: 8px;
+        padding: 30px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }}
+    h3 {{
+        color: #003459;
+    }}
+    p, li {{
+        color: #333333;
+        line-height: 1.6;
+    }}
+    a.button {{
+        padding: 10px 20px;
+        color: white;
+        text-decoration: none;
+        border-radius: 5px;
+        display: inline-block;
+        margin: 5px;
+    }}
+    a.approve {{
+        background-color: #28a745;
+    }}
+    a.reject {{
+        background-color: #dc3545;
+    }}
+    .footer {{
+        margin-top: 30px;
+        font-size: 12px;
+        color: #888888;
+        text-align: center;
+    }}
+  </style>
+</head>
+<body>
+  <div class='container'>
+    <h3>New MRF Request for Approval</h3>
+    <p><b>MRF Number:</b> {mrfNumber}</p>
+    <p><b>Position:</b> {positionName}</p>
+    <p><b>No. of Positions:</b> {noOfPositions}</p>
+    <p><b>Currency:</b> {currency}</p>
+    <p><b>Location:</b> {location}</p>
+    <p><b>Qualification:</b> {qualification}</p>
+    <p><b>Key Requirements:</b> {keyRequirements}</p>
+    <p><b>Job Description:</b> {jobDescription}</p>
+    <p><b>Required By:</b> {(requiredBy.HasValue ? requiredBy.Value.ToString("dd-MMM-yyyy") : "N/A")}</p>
+    <p><b>Requested By (UserId):</b> {requestedBy}</p>
+    <br/>
+    <a href='{approveUrl}' class='button approve'>Approve</a>
+    <a href='{rejectUrl}' class='button reject'>Reject</a>
+    <br/><br/>
+    <p>You can approve or reject this MRF directly using the above links. Your response will be automatically recorded.</p>
+    <div class='footer'>
+      &copy; {DateTime.UtcNow.Year} HRMS. All rights reserved.
+    </div>
+  </div>
+</body>
+</html>";
+        }
 
 
     }
