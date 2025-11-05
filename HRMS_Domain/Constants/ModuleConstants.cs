@@ -8,6 +8,8 @@
         public const string DailyRegularizationReminder = "DailyRegularizationReminder";
         public const string Events = "Events";
         public const string Greetings = "Greetings";
+        public const string UserManagement = "UserManagement";
+        public const string CertificationCourse = "CertificationCourse";
         public const string LeaveManagement = "LeaveManagement";
         public const string LMLeaveResponse = "LeaveResponse";
         public const string LMLeaveRequestReview = "LeaveRequestReview";
