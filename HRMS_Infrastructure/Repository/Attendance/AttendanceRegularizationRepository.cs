@@ -237,7 +237,8 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .FirstOrDefaultAsync(p => p.UserId == userId && p.IsActive, ct);
         }
 
-        public async Task<string> GetStatusCodeByIdAsync(int statusId, CancellationToken ct)
+
+            public async Task<string> GetStatusCodeByIdAsync(int statusId, CancellationToken ct)
         {
             return await _db.AttendanceStatusMasters
                 .Where(s => s.StatusId == statusId)
@@ -283,34 +284,34 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             // Build the set of users for whom yesterday is a working day
             var query = from u in usersQry
-                         join att in attQry on u.UserId equals att.UserId into attJ
-                         from att in attJ.DefaultIfEmpty()
+                        join att in attQry on u.UserId equals att.UserId into attJ
+                        from att in attJ.DefaultIfEmpty()
 
-                         join sh in shiftQry on u.UserId equals sh.UserId into shJ
-                         from sh in shJ.DefaultIfEmpty()
+                        join sh in shiftQry on u.UserId equals sh.UserId into shJ
+                        from sh in shJ.DefaultIfEmpty()
 
-                         join h in holidaysQry
-                             on new { CompanyId = u.CompanyId, BranchId = u.BranchId, Date = date }
-                             equals new { h.CompanyId, h.BranchId, Date = h.Date } into hJ
-                         from h in hJ.DefaultIfEmpty()
+                        join h in holidaysQry
+                            on new { CompanyId = u.CompanyId, BranchId = u.BranchId, Date = date }
+                            equals new { h.CompanyId, h.BranchId, Date = h.Date } into hJ
+                        from h in hJ.DefaultIfEmpty()
 
-                         join lv in leavesQry
-                             on u.UserId equals lv.EmpId into lvJ
-                         from lv in lvJ.DefaultIfEmpty()
+                        join lv in leavesQry
+                            on u.UserId equals lv.EmpId into lvJ
+                        from lv in lvJ.DefaultIfEmpty()
 
-                         join reg in regQry
-                             on u.UserId equals reg.UserId into regJ
-                         from reg in regJ.DefaultIfEmpty()
+                        join reg in regQry
+                            on u.UserId equals reg.UserId into regJ
+                        from reg in regJ.DefaultIfEmpty()
 
-                         select new
-                         {
-                             User = u,
-                             Att = att,
-                             Shift = sh,
-                             Holiday = h,
-                             Leave = lv,
-                             AlreadyReg = reg
-                         };
+                        select new
+                        {
+                            User = u,
+                            Att = att,
+                            Shift = sh,
+                            Holiday = h,
+                            Leave = lv,
+                            AlreadyReg = reg
+                        };
 
 
             var raw = await query.ToListAsync(ct);

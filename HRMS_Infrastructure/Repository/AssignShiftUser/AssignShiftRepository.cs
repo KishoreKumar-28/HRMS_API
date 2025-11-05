@@ -127,6 +127,16 @@ namespace HRMS_Infrastructure.Repository.AssignShiftRepository
             await _context.SaveChangesAsync(cancellationToken);
         }
 
+        public async Task<AssignShift?> GetActiveShiftByUserAndDateAsync(int userId, DateOnly shiftDate, CancellationToken cancellationToken)
+        {
+            return await _context.AssignShifts
+                .FirstOrDefaultAsync(x => x.UserId == userId
+                                          && x.ShiftDate == shiftDate
+                                          && x.IsActive,
+                                      cancellationToken);
+        }
+
+
         public async Task AddMultipleAssignShiftsAsync(IEnumerable<AssignShift> shifts, CancellationToken cancellationToken = default)
         {
             await _context.AssignShifts.AddRangeAsync(shifts, cancellationToken);
@@ -204,11 +214,12 @@ namespace HRMS_Infrastructure.Repository.AssignShiftRepository
                 AssignShiftId = a.AssignShiftId,
                 UserId = a.UserId,
                 ShiftId = a.ShiftId,
-                FromDate = a.ShiftDate,
-                ToDate = a.ShiftDate,
+                ShiftDate= a.ShiftDate,
                 ShiftName = a.Shift?.ShiftName,
                 EmployeeCode = a.User.EmployeeCode,
-                EmployeeName = a.User.UserName
+                EmployeeName = a.User.UserName,
+                StartTime = a.Shift?.StartTime,
+                EndTime = a.Shift?.EndTime
             }).ToList();
 
             return (data, totalCount);

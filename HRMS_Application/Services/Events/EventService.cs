@@ -281,7 +281,9 @@ namespace HRMS_Application.Services.Events
                     IsActive = entity.IsActive ?? true,
                     CreatedAt = entity.CreatedAt ?? DateTime.MinValue,
                     CompanyIds = entity.CompanyId,
-                    BranchIds = entity.BranchId
+                    BranchIds = entity.BranchId,
+                    FromDate = entity.FromDate,
+                    ToDate = entity.ToDate
                 }).ToList();
         }
 
