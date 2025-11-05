@@ -46,7 +46,12 @@ namespace HRMS_Infrastructure.Interfaces.AssignShiftUser
         // Audit operations
         Task<int> AddAuditLogAsync(AuditLog auditLog, CancellationToken cancellationToken = default);
         Task AddMultipleAuditLogsAsync(IEnumerable<AuditLog> auditLogs, CancellationToken cancellationToken = default);
+        Task<AssignShift?> GetActiveShiftByUserAndDateAsync(
+        int userId,
+        DateOnly shiftDate,
+        CancellationToken cancellationToken = default);
+
     }
 
-  
+
 }

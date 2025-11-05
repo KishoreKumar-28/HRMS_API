@@ -235,5 +235,30 @@ namespace HRMS_Domain.Utilities.JWT
                 .OrderByDescending(x => x.CreatedAt)
                 .FirstOrDefaultAsync(cancellationToken);
         }
+
+        public async Task<HRMS_Domain.Models.Entity.NotificationConfiguration?> GetByCompanyModuleAsync(
+   Guid companyId,
+   int? branchId,
+   string moduleName,
+   string? subModuleName,
+   CancellationToken cancellationToken = default)
+        {
+            var query = _db.NotificationConfigurations
+                .Where(x => x.CompanyId == companyId
+                            && x.ModuleName == moduleName
+                            && x.IsActive == true)
+                .AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(subModuleName))
+                query = query.Where(x => x.SubModuleName == subModuleName);
+
+            if (branchId.HasValue)
+                query = query.Where(x => x.BranchId == branchId.Value || x.BranchId == null);
+
+            return await query
+                .OrderByDescending(x => x.CreatedAt)
+                .FirstOrDefaultAsync(cancellationToken);
+        }
+
     }
 }

@@ -235,7 +235,8 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
                            IEnumerable<User> Employees,
                            IEnumerable<GoalKra> Kras,
                            string CompanyName,
-                           Guid CompanyId)>
+                           Guid CompanyId,
+                           int TotalCount)>
         GetManagerGoalAndKrasAsync(int managerId, int goalId, int? userId, string? search, int pageNumber, int pageSize, CancellationToken ct = default)
         {
             var manager = await _context.Users
@@ -243,7 +244,7 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
                 .FirstOrDefaultAsync(u => u.UserId == managerId && u.IsActive == true, ct);
 
             if (manager == null || manager.CompanyId == Guid.Empty)
-                return (Enumerable.Empty<QuarterlyGoal>(), Enumerable.Empty<User>(), Enumerable.Empty<GoalKra>(), string.Empty, Guid.Empty);
+                return (Enumerable.Empty<QuarterlyGoal>(), Enumerable.Empty<User>(), Enumerable.Empty<GoalKra>(), string.Empty, Guid.Empty, 0);
 
             var companyId = manager.CompanyId;
             var companyName = manager.Company?.Name ?? string.Empty;
@@ -301,7 +302,7 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
                 .Where(k => k.GoalId == goalId && k.IsActive == true && employeeIds.Contains(k.UserId))
                 .ToListAsync(ct);
 
-            return (goals, employees, kras, companyName, companyId);
+            return (goals, employees, kras, companyName, companyId, totalCount);
         }
 
         public async Task<List<GoalKra>> GetGoalKrasByGoalAndUserAsync(int goalId, int userId, CancellationToken ct = default)

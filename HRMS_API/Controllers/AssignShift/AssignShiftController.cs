@@ -50,8 +50,6 @@ namespace HRMS_API.Controllers.AssignShiftController
             if (currentUserId <= 0)
                 return Unauthorized("Invalid user.");
 
-            if (dto.FromDate > dto.ToDate)
-                return BadRequest("FromDate must be earlier than or equal to ToDate.");
 
             // Check permissions
             var isHR = await _user.HasPermissionAsync(
@@ -117,9 +115,6 @@ namespace HRMS_API.Controllers.AssignShiftController
 
             if (dto == null || dto.UserIds == null || !dto.UserIds.Any() || dto.ShiftId <= 0)
                 return BadRequest("Invalid input.");
-
-            if (dto.FromDate > dto.ToDate)
-                return BadRequest("FromDate must be earlier than or equal to ToDate.");
 
             // Check HR permission
             if (!await _user.HasPermissionAsync(
