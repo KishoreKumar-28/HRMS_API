@@ -27,5 +27,9 @@ namespace HRMS_Domain.Constants
         // Leave
         public const string APPROVE_LEAVE = "APPROVE_LEAVE";
         public const string LEAVE_APPLICATION_VIEW = "LEAVE_APPLICATION_VIEW";
+
+        // Work From Home
+        public const string APPROVE_WFH = "APPROVE_WFH";
+        public const string WFH_APPLICATION_VIEW = "WFH_APPLICATION_VIEW";
     }
 }

@@ -160,7 +160,7 @@ namespace HRMS_Application.Services.UserManagement
             const string upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
             const string lower = "abcdefghijklmnopqrstuvwxyz";
             const string digits = "0123456789";
-            const string specials = "!@#$%^&*()_+-=[]{}|;:,.<>?";
+            const string specials = "!@#$%&*?";
 
             string allChars = upper + lower + digits + specials;
 

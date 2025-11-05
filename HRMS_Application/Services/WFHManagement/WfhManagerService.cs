@@ -1,11 +1,12 @@
 ﻿using HRMS_Application.Interfaces.AssignShiftUser;
 using HRMS_Application.Interfaces.HolidayService;
+using HRMS_Application.Interfaces.Notifications;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Interfaces.WFHManagement;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Constants;
-using HRMS_Domain.Models.DTOs.Response;
 using HRMS_Domain.Models.DTOs.WFHManagement;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Models.Result;
 using HRMS_Domain.Utilities.JWT;
@@ -24,6 +25,8 @@ namespace HRMS_Application.Services.WFHManagement
         private readonly IHolidayService _holidayService;
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _permissions;
+        private readonly IWfhEmailService _wfhEmailService;
+        private readonly INotificationService _notificationService;
 
         public WfhManagerService(
             IUserManagementService userManagementService,
@@ -31,7 +34,9 @@ namespace HRMS_Application.Services.WFHManagement
             IAssignShiftService assignShiftService,
             IHolidayService holidayService,
             CurrentUserAccessor user,
-            IOptions<PermissionSettings> permissions)
+            IOptions<PermissionSettings> permissions,
+            IWfhEmailService wfhEmailService,
+            INotificationService notificationService)
         {
             _userManagementService = userManagementService ?? throw new ArgumentNullException(nameof(userManagementService));
             _wfhTransactionService = wfhTransactionService ?? throw new ArgumentNullException(nameof(wfhTransactionService));
@@ -39,6 +44,8 @@ namespace HRMS_Application.Services.WFHManagement
             _holidayService = holidayService ?? throw new ArgumentNullException(nameof(holidayService));
             _user = user ?? throw new ArgumentNullException(nameof(user));
             _permissions = permissions?.Value ?? throw new ArgumentNullException(nameof(permissions));
+            _wfhEmailService = wfhEmailService ?? throw new ArgumentNullException(nameof(wfhEmailService));
+            _notificationService = notificationService ?? throw new ArgumentNullException(nameof(notificationService));
         }
 
         public async Task<LeaveValidationResult> ApplyWfh(ApplyWfhRequest applyWfhRequest, int createdBy)
@@ -83,22 +90,66 @@ namespace HRMS_Application.Services.WFHManagement
 
             await _wfhTransactionService.CreateWFHTransactionAsync(wfhTransaction);
 
+            // Notify Reporting Manager
+            // Get employee details
+            var employeeDetails = (await _userManagementService.GetUserListAsync(userId: wfhTransaction.EmpId)).FirstOrDefault();
+            if (employeeDetails == null) return LeaveValidationResult.Invalid("Employee not found.");
+
+            // Get manager details
+            var managerDetails = (await _userManagementService.GetUserListAsync(userId: employeeDetails.ReportingTo ?? 0)).FirstOrDefault();
+            if (managerDetails == null) return LeaveValidationResult.Invalid("Manager not found.");
+
+            // Notify the employee's reporting manager on the work from home application.
+            await _notificationService.SendNotificationAsync(
+                            managerDetails.UserId,
+                            "Work from Home Request Pending Review",
+                            $"A work from home request has been submitted by {employeeDetails.UserName} for {wfhTransaction.FromDate} {wfhTransaction.ToDate}.",
+                            NotificationActions.APPROVE_WFH,
+                            wfhTransaction.WfhtransactionId.ToString(),
+                            new CancellationToken());
+
+            AppLogger.Info($"Notification sent to manager {managerDetails.UserId} for work from home request {wfhTransaction.WfhtransactionId}");
+
+            await _wfhEmailService.SendForApproval(wfhTransaction);
+
             return LeaveValidationResult.Valid();
         }
 
         public async Task<bool> ApproveWfh(long wfhTransactionId, int approvedBy)
         {
-            var txn = await _wfhTransactionService.GetWFHTransactionByIdAsync(wfhTransactionId);
-            if (txn == null) return false;
+            var wfhTransaction = await _wfhTransactionService.GetWFHTransactionByIdAsync(wfhTransactionId);
+            if (wfhTransaction == null) return false;
 
-            if (txn.Status == LeaveStatusConstants.Pending)
+            if (wfhTransaction.Status == LeaveStatusConstants.Pending)
             {
-                txn.Status = LeaveStatusConstants.Approved;
-                txn.StatusChangedBy = approvedBy;
-                txn.EditedBy = approvedBy;
-                txn.UpdatedAt = DateTime.UtcNow;
+                wfhTransaction.Status = LeaveStatusConstants.Approved;
+                wfhTransaction.StatusChangedBy = approvedBy;
+                wfhTransaction.EditedBy = approvedBy;
+                wfhTransaction.UpdatedAt = DateTime.UtcNow;
 
-                await _wfhTransactionService.UpdateWFHTransactionAsync(txn);
+                await _wfhTransactionService.UpdateWFHTransactionAsync(wfhTransaction);
+                
+                await _wfhEmailService.SendResponse(wfhTransaction);
+
+                // Get employee details
+                var employeeDetails = (await _userManagementService.GetUserListAsync(userId: wfhTransaction.EmpId)).FirstOrDefault();
+                if (employeeDetails == null) return false;
+
+                // Get manager details
+                var managerDetails = (await _userManagementService.GetUserListAsync(userId: employeeDetails.ReportingTo ?? 0)).FirstOrDefault();
+                if (managerDetails == null) return false;
+
+                // Notify the employee on the work from home application.
+                await _notificationService.SendNotificationAsync(
+                                employeeDetails.UserId,
+                                "Work from Home Request Approved",
+                                $"A work from home request has been approved for {employeeDetails.UserName} from {wfhTransaction.FromDate} to {wfhTransaction.ToDate}.",
+                                NotificationActions.WFH_APPLICATION_VIEW,
+                                wfhTransaction.WfhtransactionId.ToString(),
+                                new CancellationToken());
+
+                AppLogger.Info($"Notification sent to employee {employeeDetails.UserId} for work from home request {wfhTransaction.WfhtransactionId}");
+
                 return true;
             }
 
@@ -127,7 +178,6 @@ namespace HRMS_Application.Services.WFHManagement
 
             if (numberOfDays != expectedDays)
                 return LeaveValidationResult.Invalid("Number of days is incorrect.");
-
 
             var existingTxns = await _wfhTransactionService.GetWFHTransactionsByEmployeeIdAsync(empId);
 
@@ -207,18 +257,40 @@ namespace HRMS_Application.Services.WFHManagement
 
         public async Task<bool> RejectWfh(long wfhTransactionId, int rejectedBy)
         {
-            var txn = await _wfhTransactionService.GetWFHTransactionByIdAsync(wfhTransactionId);
-            if (txn == null) return false;
+            var wfhTransaction = await _wfhTransactionService.GetWFHTransactionByIdAsync(wfhTransactionId);
+            if (wfhTransaction == null) return false;
 
-            if (txn.Status != LeaveStatusConstants.Pending)
+            if (wfhTransaction.Status != LeaveStatusConstants.Pending)
                 return false;
 
-            txn.Status = LeaveStatusConstants.Rejected;
-            txn.StatusChangedBy = rejectedBy;
-            txn.EditedBy = rejectedBy;
-            txn.UpdatedAt = DateTime.UtcNow;
+            wfhTransaction.Status = LeaveStatusConstants.Rejected;
+            wfhTransaction.StatusChangedBy = rejectedBy;
+            wfhTransaction.EditedBy = rejectedBy;
+            wfhTransaction.UpdatedAt = DateTime.UtcNow;
 
-            await _wfhTransactionService.UpdateWFHTransactionAsync(txn);
+            await _wfhTransactionService.UpdateWFHTransactionAsync(wfhTransaction);
+            await _wfhEmailService.SendResponse(wfhTransaction);
+
+            // Notify
+            // Get employee details
+            var employeeDetails = (await _userManagementService.GetUserListAsync(userId: wfhTransaction.EmpId)).FirstOrDefault();
+            if (employeeDetails == null) return false;
+
+            // Get manager details
+            var managerDetails = (await _userManagementService.GetUserListAsync(userId: employeeDetails.ReportingTo ?? 0)).FirstOrDefault();
+            if (managerDetails == null) return false;
+
+            // Notify the employee on the work from home application.
+            await _notificationService.SendNotificationAsync(
+                            employeeDetails.UserId,
+                            "Work from Home Request Rejected",
+                            $"Your Work from Home request has been rejected for the period {wfhTransaction.FromDate} to {wfhTransaction.ToDate}.",
+                            NotificationActions.WFH_APPLICATION_VIEW,
+                            wfhTransaction.WfhtransactionId.ToString(),
+                            new CancellationToken());
+
+            AppLogger.Info($"Notification sent to employee {employeeDetails.UserId} for work from home request {wfhTransaction.WfhtransactionId}");
+
             return true;
         }
 
@@ -236,6 +308,7 @@ namespace HRMS_Application.Services.WFHManagement
             txn.UpdatedAt = DateTime.UtcNow;
 
             await _wfhTransactionService.UpdateWFHTransactionAsync(txn);
+
             return true;
         }
 
@@ -253,6 +326,7 @@ namespace HRMS_Application.Services.WFHManagement
             txn.UpdatedAt = DateTime.UtcNow;
 
             await _wfhTransactionService.UpdateWFHTransactionAsync(txn);
+
             return true;
         }
 

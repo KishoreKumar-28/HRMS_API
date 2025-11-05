@@ -3884,5 +3884,60 @@ namespace HRMS_Application.Services.Masters
         }
 
 
+        public async Task<PagedResult<CheckList>> GetCheckListAsync(
+        short? id,
+        string? name,
+        string? sortOrder = "asc",
+        int? pageNo = null,
+        int? pageSize = null,
+        CancellationToken ct = default)
+        {
+            AppLogger.Debug($"[Service] Fetching CheckLists. Id={id}, Name={name}SortOrder={sortOrder}, PageNo={pageNo}, PageSize={pageSize}");
+
+            var checkLists = await _masterRepository.GetCheckListAsync(id, name, sortOrder, ct);
+
+
+            
+
+            var checkListDtos = checkLists.Select(r => new CheckList
+            {
+                CheckListId = r.CheckListId,
+                CheckListName = r.CheckListName,
+                
+                IsActive = r.IsActive,
+                CreatedBy = r.CreatedBy,
+                EditedBy = r.EditedBy,
+                CreatedAt = r.CreatedAt,
+             
+            }).ToList();
+
+            int totalCount = checkListDtos.Count;
+
+            if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
+            {
+                var pagedItems = checkListDtos
+                    .Skip((pageNo.Value - 1) * pageSize.Value)
+                    .Take(pageSize.Value)
+                    .ToList();
+
+                AppLogger.Debug($"[Service] Retrieved {pagedItems.Count} role(s) out of {totalCount} ");
+                return new PagedResult<CheckList>
+                {
+                    Items = pagedItems,
+                    TotalCount = totalCount,
+                    PageNo = pageNo.Value,
+                    PageSize = pageSize.Value
+                };
+            }
+
+            return new PagedResult<CheckList>
+            {
+                Items = checkListDtos,
+                TotalCount = totalCount,
+                PageNo = 0,
+                PageSize = 0
+            };
+        }
+
     }
 }

@@ -1,9 +1,13 @@
 ﻿using HRMS_Application.Interfaces.UserOnboarding;
+using HRMS_Domain.Models.DTOs.Auth;
 using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Infrastructure.Interfaces.Audit;
+using HRMS_Infrastructure.Interfaces.UserManagement;
 using HRMS_Infrastructure.Interfaces.UserOnboarding;
+using Microsoft.Extensions.Options;
 using System.Text.Json;
 using System.Threading;
 
@@ -15,16 +19,22 @@ namespace HRMS_Application.Services.UserOnboarding
         private readonly IAuditRepository _auditRepository;
         private readonly CurrentUserAccessor _currentUser;
         private readonly IPreofferApproval _preofferApproval;
+        private readonly IUserManagement _userManagement;
+        private readonly IEmailSender _emailSender;
+        private readonly PasswordResetOptions _resetOpt;
         public PreofferEmployeeDocumentService(
             IPreofferEmployeeDocument repo,
             IAuditRepository auditRepository,
             CurrentUserAccessor currentUser,
-            IPreofferApproval preofferApproval)
+            IPreofferApproval preofferApproval,IUserManagement userManagement,IEmailSender emailSender, IOptions<PasswordResetOptions> resetOpt)
         {
             _repo = repo;
             _auditRepository = auditRepository;
             _currentUser = currentUser;
             _preofferApproval = preofferApproval;
+            _userManagement = userManagement;
+            _emailSender = emailSender;
+            _resetOpt = resetOpt.Value;
         }
 
         #region Create
@@ -41,7 +51,9 @@ namespace HRMS_Application.Services.UserOnboarding
 
             if (string.IsNullOrWhiteSpace(dto.FilePath))
                 throw new ArgumentException("FilePath is required.");
-
+            var checkTempUser = await _userManagement.IsTemporaryUserAsync(dto.UserId, ct);
+            if (!checkTempUser)
+                throw new InvalidOperationException("Documents can only be added for temporary users.");
             // Check for duplicate (same user + company doc)
             bool exists = await _repo.ExistsAsync(dto.PreofferCompanyDocId, dto.UserId, ct);
             if (exists)
@@ -101,6 +113,19 @@ namespace HRMS_Application.Services.UserOnboarding
 
             approvalEntity.ReasonId = auditId;
             await _preofferApproval.UpdateAsync(approvalEntity, ct);
+            var tempUsers = await _userManagement.GetUserListAsync(null,null,dto.UserId,null,null,null,null,true,ct);
+            var tempUser = tempUsers.FirstOrDefault();
+            if (tempUser == null)
+                throw new Exception("Temporary user not found for sending notification email.");
+            if (tempUser != null)
+            {
+                var emailBody = EmailTemplates.BuildEmployeeDocumentsUploadedEmail(
+                 tempUser.CreatedByNavigation?.UserName, tempUser.UserName, tempUser.EmployeeCode, tempUser.UserName, _resetOpt.BaseUrl
+                  );
+                var hrUsers = await _userManagement.GetByIdAsync((int)tempUser.CreatedBy, ct);
+                await _emailSender.SendEmailAsync(hrUsers.Email, "Candidate uploaded documents", emailBody, ct);
+            }
+            
 
             return true;
         }
@@ -122,6 +147,9 @@ namespace HRMS_Application.Services.UserOnboarding
             if (existing.UserId != dto.UserId)
                 throw new InvalidOperationException("UserId mismatch for the requested document.");
 
+            var checkTempUser = await _userManagement.IsTemporaryUserAsync(dto.UserId, ct);
+            if (!checkTempUser)
+                throw new InvalidOperationException("Documents can only be updated for temporary users.");
             var oldSnapshot = JsonSerializer.Serialize(ToAuditObject(existing));
 
             existing.PreofferCompanyDocId = dto.PreofferCompanyDocId;
@@ -144,7 +172,18 @@ namespace HRMS_Application.Services.UserOnboarding
 
             existing.ReasonId = auditId;
             await _repo.UpdateAsync(existing, ct);
-
+            var tempUsers = await _userManagement.GetUserListAsync(null, null, dto.UserId, null, null, null, null, true, ct);
+            var tempUser = tempUsers.FirstOrDefault();
+            if (tempUser == null)
+                throw new Exception("Temporary user not found for sending notification email.");
+            if (tempUser != null)
+            {
+                var emailBody = EmailTemplates.BuildEmployeeDocumentsUploadedEmail(
+                 tempUser.CreatedByNavigation?.UserName, tempUser.UserName, tempUser.EmployeeCode, tempUser.UserName, _resetOpt.BaseUrl
+                  );
+                var hrUsers = await _userManagement.GetByIdAsync((int)tempUser.CreatedBy, ct);
+                await _emailSender.SendEmailAsync(hrUsers.Email, "Candidate uploaded documents", emailBody, ct);
+            }
             return true;
         }
         #endregion

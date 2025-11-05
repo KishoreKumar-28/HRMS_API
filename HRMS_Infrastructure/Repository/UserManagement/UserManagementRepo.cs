@@ -539,6 +539,26 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             .Distinct()
             .ToListAsync(ct);
         }
+        public async Task<User?> GetTempUserAsync(int userId, CancellationToken ct = default)
+        {
+            return await _hRMSDbContext.Users
+                .Include(u => u.EmpType)
+                .Where(u => u.UserId == userId && u.EmpType!=null
+                         && u.EmpType.IsActive
+                         && EF.Functions.ILike(u.EmpType.EmpTypeName, "%Temp%"))
+                .FirstOrDefaultAsync(ct);
+        }
 
+        public async Task<bool> IsTemporaryUserAsync(int userId, CancellationToken ct = default)
+        {
+            return await (from u in _hRMSDbContext.Users
+                          join et in _hRMSDbContext.EmployeeTypes
+                              on u.EmpTypeId equals et.EmpTypeId
+                          where u.UserId == userId
+                                && et.IsActive
+                                && EF.Functions.ILike(et.EmpTypeName, "%Temp%")
+                          select u)
+                         .AnyAsync(ct);
+        }
     }
 }

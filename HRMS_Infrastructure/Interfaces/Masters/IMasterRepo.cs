@@ -174,5 +174,6 @@ namespace HRMS_Infrastructure.Interfaces.Masters
             ApproveCheckList checkList,
             CancellationToken ct = default);
         Task<IEnumerable<ApproveCheckListDto>> GetApproveCheckListsAsync(short? id, int? checkListId, string? name, Guid companyId, CancellationToken ct = default);
+        Task<IEnumerable<CheckList>> GetCheckListAsync(short? id, string? name, string? sortOrder = "asc", CancellationToken ct = default);
     }
 }
