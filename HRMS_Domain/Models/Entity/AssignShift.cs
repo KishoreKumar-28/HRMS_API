@@ -42,5 +42,4 @@ public partial class AssignShift
     public virtual ICollection<ShiftChangeRequest> ShiftChangeRequests { get; set; } = new List<ShiftChangeRequest>();
 
     public virtual User User { get; set; } = null!;
-
 }
