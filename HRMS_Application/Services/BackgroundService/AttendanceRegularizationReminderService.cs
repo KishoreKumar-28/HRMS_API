@@ -5,122 +5,164 @@ using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.Attendance;
 using HRMS_Infrastructure.Interfaces.Email;
+using HRMS_Infrastructure.Interfaces.Audit;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Text;
-using System.Threading.Tasks;
 
 namespace HRMS_Application.Services.BackgroundService
 {
     /// <summary>
-    /// Sends daily reminder at configured time (default 09:00) for yesterday’s pending regularization.
-    /// - Uses email template from DB (module=Attendance, template=DailyRegularizationReminder)
-    /// - Skips users where yesterday was holiday/weekoff/approved leave/not joined yet
-    /// - Groups rows per user and sends one email per user
+    /// Daily reminder scheduler for pending regularization.
+    /// - Runs daily at configured time (default: 09:00 AM)
+    /// - Skips holidays, week-offs, approved leaves, not-joined employees
+    /// - Fetches email template dynamically from DB
+    /// - Sends one email per user
+    /// - Logs and audits all runs and emails
     /// </summary>
     public sealed class DailyRegularizationReminderService : Microsoft.Extensions.Hosting.BackgroundService
     {
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly TimeSpan _runAtLocalTime;
         private readonly string? _timeZoneId;
+        private readonly string? _portalBaseUrl;
 
         public DailyRegularizationReminderService(IServiceScopeFactory scopeFactory, IConfiguration config)
         {
             _scopeFactory = scopeFactory;
 
-            // config: DailyReminder:Hour, Minute, TimeZoneId (optional)
-            var hour = config.GetValue<int?>("DailyReminder:Hour") ?? 17;
+            var hour = config.GetValue<int?>("DailyReminder:Hour") ?? 9;
             var minute = config.GetValue<int?>("DailyReminder:Minute") ?? 0;
-            _timeZoneId = config.GetValue<string>("DailyReminder:TimeZoneId"); 
+            _timeZoneId = config.GetValue<string>("DailyReminder:TimeZoneId");
             _runAtLocalTime = new TimeSpan(hour, minute, 0);
+
+            _portalBaseUrl = config.GetValue<string>("Portal:BaseUrl")
+                           ?? config.GetValue<string>("PasswordReset:BaseUrl");
         }
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             AppLogger.Info("[Scheduler] DailyRegularizationReminderService started.");
+
             while (!stoppingToken.IsCancellationRequested)
             {
                 try
                 {
                     var now = NowLocal();
                     var next = NextRun(now, _runAtLocalTime);
-                    AppLogger.Info($"[Scheduler] Next daily reminder at {next:dd-MMM-yyyy HH:mm}");
+                    AppLogger.Info($"[Scheduler] Next daily reminder scheduled for {next:dd-MMM-yyyy HH:mm}");
                     await Task.Delay(next - now, stoppingToken);
 
                     await RunOnceAsync(stoppingToken);
                 }
-                catch (TaskCanceledException) { /* service stopping */ }
+                catch (TaskCanceledException)
+                {
+                    // Service stopping
+                }
                 catch (Exception ex)
                 {
-                    AppLogger.Error("[Scheduler] DailyRegularizationReminderService loop error", ex);
+                    AppLogger.Error("[Scheduler] Unexpected error in loop", ex);
                 }
             }
         }
 
         private DateTime NowLocal()
         {
-            if (string.IsNullOrWhiteSpace(_timeZoneId)) return DateTime.Now;
+            if (string.IsNullOrWhiteSpace(_timeZoneId))
+                return DateTime.Now;
+
             try
             {
                 var tz = TimeZoneInfo.FindSystemTimeZoneById(_timeZoneId!);
                 return TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, tz);
             }
-            catch { return DateTime.Now; }
+            catch
+            {
+                return DateTime.Now;
+            }
         }
 
         private static DateTime NextRun(DateTime fromLocal, TimeSpan at)
         {
             var target = fromLocal.Date.Add(at);
-            return (fromLocal <= target) ? target : target.AddDays(1);
+            return fromLocal <= target ? target : target.AddDays(1);
         }
 
         private async Task RunOnceAsync(CancellationToken ct)
         {
             using var scope = _scopeFactory.CreateScope();
-
             var regRepo = scope.ServiceProvider.GetRequiredService<IAttendanceRegularizationRepository>();
-            var config = scope.ServiceProvider.GetRequiredService<CurrentUserAccessor>();
+            var me = scope.ServiceProvider.GetRequiredService<CurrentUserAccessor>();
             var mailer = scope.ServiceProvider.GetRequiredService<IEmailSender>();
+            var audit = scope.ServiceProvider.GetRequiredService<IAuditRepository>();
 
-            // “Yesterday” in the chosen scheduler timezone
             var localNow = NowLocal();
             var yesterday = DateOnly.FromDateTime(localNow.AddDays(-1));
+            var startedAt = DateTime.UtcNow;
+            var jobId = Guid.NewGuid();
 
-            AppLogger.Info($"[Scheduler] Daily reminder for date {yesterday:dd-MMM-yyyy}");
+            AppLogger.Info($"[Scheduler] Running daily reminder for {yesterday:dd-MMM-yyyy}");
 
-            // Bulk fetch pending rows for yesterday (already excludes WOs/holidays/leaves)
+            // --- Fetch pending regularizations for yesterday
             var pending = await regRepo.GetUsersPendingRegularizationForDateAsync(yesterday, ct);
+            AppLogger.Info($"[Scheduler] Pending records found: {pending.Count}");
+
+            await audit.AddAsync(
+                "AttendanceScheduler",
+                jobId.ToString(),
+                null,
+                new { Scheduler = "DailyRegularizationReminder", Date = yesterday, PendingCount = pending.Count },
+                "[DAILY_REMINDER_START]",
+                1,
+                ct);
+
             if (pending.Count == 0)
             {
-                AppLogger.Info("[Scheduler] No pending regularization for yesterday.");
+                await audit.AddAsync(
+                    "AttendanceScheduler",
+                    jobId.ToString(),
+                    null,
+                    new { Message = "No pending regularization" },
+                    "[DAILY_REMINDER_COMPLETE]",
+                    1,
+                    ct);
                 return;
             }
 
-            // Group rows by user and send one mail/user
+            int success = 0, failed = 0;
+
+            // --- Group by user and send one email per user
             var grouped = pending.GroupBy(x => new { x.UserId, x.UserName, x.Email, x.CompanyId, x.BranchId }).ToList();
 
             foreach (var g in grouped)
             {
                 try
                 {
-                    // Load email template (from DB) for this company/branch
-                    var cfg = await config.GetEmailConfigurationAsync(
-                        module: ModuleConstants.Attendance,
-                        subModule: ModuleConstants.DailyRegularizationReminder,
-                        companyId: g.Key.CompanyId,
-                        branchId: g.Key.BranchId,
-                        ct: ct);
+                    var cfg = await me.GetEmailConfigurationAsync(
+                        g.Key.CompanyId,
+                        g.Key.BranchId,
+                        ModuleConstants.Attendance,
+                        ModuleConstants.DailyRegularizationReminder,
+                        ct);
 
                     if (cfg == null)
                     {
-                        AppLogger.Warn($"[Scheduler] Email template missing (Attendance/DailyRegularizationReminder) for Company={g.Key.CompanyId}, Branch={g.Key.BranchId}");
+                        failed++;
+                        AppLogger.Warn($"[Scheduler] Email template missing for Company={g.Key.CompanyId}, Branch={g.Key.BranchId}");
+                        await audit.AddAsync(
+                            "AttendanceScheduler",
+                            jobId.ToString(),
+                            null,
+                            new { g.Key.UserId, g.Key.Email, Reason = "Missing email template" },
+                            "[EMAIL_SKIPPED]",
+                            1,
+                            ct);
                         continue;
                     }
 
-                    var html = BuildHtml(cfg.Body, g.Key.UserName!, yesterday, g.ToList());
+                    var rows = g.ToList();
+                    var html = BuildHtml(cfg.Body, g.Key.UserName!, yesterday, rows, _portalBaseUrl);
+
                     await mailer.SendEmail(
                         primaryToEmail: g.Key.Email!,
                         subject: cfg.Subject,
@@ -128,18 +170,69 @@ namespace HRMS_Application.Services.BackgroundService
                         toFromConfig: cfg.ToAddress,
                         ccFromConfig: cfg.CcAddress,
                         bccFromConfig: cfg.BccAddress,
+                        fromAddress: cfg.FromAddress,
+                        fromName: cfg.FromName,
                         ct: ct);
 
-                    AppLogger.Info($"[Scheduler] Daily reminder sent to {g.Key.Email}");
+                    success++;
+                    AppLogger.Info($"[Scheduler] Reminder sent to {g.Key.Email}");
+
+                    await audit.AddAsync(
+                        "AttendanceScheduler",
+                        jobId.ToString(),
+                        null,
+                        new
+                        {
+                            g.Key.UserId,
+                            g.Key.Email,
+                            Template = cfg.Subject,
+                            Date = yesterday,
+                            Rows = rows.Count
+                        },
+                        "[EMAIL_SENT]",
+                        1,
+                        ct);
                 }
                 catch (Exception ex)
                 {
-                    AppLogger.Error($"[Scheduler] Failed sending daily reminder to {g.Key.Email}", ex);
+                    failed++;
+                    AppLogger.Error($"[Scheduler] Failed to send reminder to {g.Key.Email}", ex);
+                    await audit.AddAsync(
+                        "AttendanceScheduler",
+                        jobId.ToString(),
+                        null,
+                        new { g.Key.UserId, g.Key.Email, Error = ex.Message },
+                        "[EMAIL_FAILED]",
+                        1,
+                        ct);
                 }
             }
+
+            // --- Audit completion
+            await audit.AddAsync(
+                "AttendanceScheduler",
+                jobId.ToString(),
+                null,
+                new
+                {
+                    CompletedAt = DateTime.UtcNow,
+                    Success = success,
+                    Failed = failed,
+                    DurationSeconds = (DateTime.UtcNow - startedAt).TotalSeconds
+                },
+                "[DAILY_REMINDER_COMPLETE]",
+                1,
+                ct);
+
+            AppLogger.Info($"[Scheduler] Daily reminder complete. Success={success}, Failed={failed}");
         }
 
-        private static string BuildHtml(string templateBodyFromDb, string userName, DateOnly rosterDate, List<PendingRegularizationRowDto> rows)
+        private static string BuildHtml(
+            string templateBodyFromDb,
+            string userName,
+            DateOnly date,
+            List<PendingRegularizationRowDto> rows,
+            string? portalBaseUrl)
         {
             var sb = new StringBuilder();
             foreach (var r in rows)
@@ -149,15 +242,15 @@ namespace HRMS_Application.Services.BackgroundService
   <td style='border:1px solid #ccc;'>{r.AttendanceDate:dd-MMM-yyyy}</td>
   <td style='border:1px solid #ccc;'>{r.CheckIn ?? ""}</td>
   <td style='border:1px solid #ccc;'>{r.CheckOut ?? ""}</td>
-  <td style='border:1px solid #ccc;'>{r.Reason ?? "Check in and Check out is missing"}</td>
+  <td style='border:1px solid #ccc;'>{r.Reason ?? "Missing Check In/Out"}</td>
 </tr>");
             }
 
             return templateBodyFromDb
-                .Replace("{{UserName}}", userName ?? string.Empty)
-                .Replace("{{RosterDate}}", rosterDate.ToString("dd-MMM-yyyy"))
+                .Replace("{{UserName}}", userName)
+                .Replace("{{RosterDate}}", date.ToString("dd-MMM-yyyy"))
                 .Replace("{{RegularizationRows}}", sb.ToString())
-                .Replace("{{PortalUrl}}", "{{PortalUrl}}")           
+                .Replace("{{PortalUrl}}", portalBaseUrl ?? string.Empty)
                 .Replace("{{CurrentYear}}", DateTime.UtcNow.Year.ToString());
         }
     }
