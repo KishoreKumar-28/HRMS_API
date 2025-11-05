@@ -150,6 +150,7 @@ namespace HRMS_Application.Services.CompanyBranchWithAddress
 
             existingBranch.EditedBy = userId;
             existingBranch.EditedAt = DateTime.UtcNow;
+            existingAddress.IsActive = true;
 
             // Update BranchAddress (conditionally if FE sent non-null)
             existingAddress.Address = !string.IsNullOrWhiteSpace(addressDto.Address)
@@ -179,6 +180,7 @@ namespace HRMS_Application.Services.CompanyBranchWithAddress
 
             existingAddress.EditedBy = userId;
             existingAddress.EditedAt = DateTime.UtcNow;
+            existingAddress.IsActive = true;
 
             // Transaction-safe save (rollback if failure)
             await _repository.AddOrUpdateBranchWithAddressAsync(existingBranch, existingAddress, ct);
@@ -238,6 +240,7 @@ namespace HRMS_Application.Services.CompanyBranchWithAddress
                 CompanyName = b.Company?.Name,
                 CreatedAt = (DateTime)b.CreatedAt,
                 EditedAt = b.EditedAt,
+                IsActive = b.IsActive,
                 CreatedByName = b.CreatedByNavigation?.UserName,
                 EditedByName = b.EditedByNavigation?.UserName,
                 Address = b.BranchAddresses?.Select(a => new CompanyBranchAddressGetDto
