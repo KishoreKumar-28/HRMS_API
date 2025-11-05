@@ -49,14 +49,14 @@ namespace HRMS_Infrastructure.Repository.Attendance
         {
 
             return await _db.AssignShifts
-                .AsNoTracking()              
+                .AsNoTracking()
                 .Include(a => a.Shift)
                 .Where(a => a.UserId == userId &&
                             a.ShiftDate >= from &&
                             a.ShiftDate <= to &&
                             a.IsActive)
                 .ToListAsync(ct)
-                .ConfigureAwait(false);   
+                .ConfigureAwait(false);
         }
 
         public async Task<IReadOnlyList<DailyAttendance>> GetDailyAttendanceAsync(int userId, DateOnly from, DateOnly to, CancellationToken ct)
@@ -158,5 +158,6 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .FirstOrDefaultAsync(ct);
         }
 
+      
     }
 }

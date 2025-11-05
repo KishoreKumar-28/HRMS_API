@@ -33,7 +33,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
         }
 
         // add the Goal and Review for the company
-        public async Task CreateGoalAndReviewAsync(QuarterlyGoalReviewDto dto, CancellationToken ct = default)
+        public async Task CreateGoalAndReviewAsync(QuarterlyGoalReviewDto dto, int userId, CancellationToken ct = default)
         {
             Guard.NotNull(dto, nameof(dto));
 
@@ -41,7 +41,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
             if (existingGoal != null)
             {
-                existingGoal.EditedBy = dto.CreatedBy;
+                existingGoal.EditedBy = userId;
                 existingGoal.EditedAt = DateTime.UtcNow;
                 existingGoal.IsActive = true;
                 await _repo.UpdateGoal(existingGoal, ct);
@@ -55,7 +55,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     GoalTitle = dto.GoalTitle,
                     YearRange = dto.YearRange,
                     IsActive = true,
-                    CreatedBy = dto.CreatedBy,
+                    CreatedBy = userId,
                     CreatedAt = DateTime.UtcNow
                 };
 
@@ -66,7 +66,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
             if (existingReview != null)
             {
-                existingReview.EditedBy = dto.CreatedBy;
+                existingReview.EditedBy = userId;
                 existingReview.EditedAt = DateTime.UtcNow;
                 existingReview.IsActive = true;
 
@@ -81,7 +81,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     ReviewTitle = dto.ReviewTitle,
                     YearRange = dto.YearRange,
                     IsActive = true,
-                    CreatedBy = dto.CreatedBy,
+                    CreatedBy = userId,
                     CreatedAt = DateTime.UtcNow
                 };
                 await _repo.AddReviews(review, ct);

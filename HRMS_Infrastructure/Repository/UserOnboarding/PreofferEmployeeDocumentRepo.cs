@@ -34,7 +34,7 @@ namespace HRMS_Infrastructure.Repository.Preoffer
                 .Include(p => p.CreatedByNavigation)
                 .Include(p => p.EditedByNavigation)
                 .Include(p => p.DocStatus)
-                .Include(p => p.PreofferCompanyDoc)
+                .Include(p => p.PreofferCompanyDoc).ThenInclude(p => p.DocumentType)
                 .AsQueryable();
 
             if (userId.HasValue)
@@ -63,7 +63,7 @@ namespace HRMS_Infrastructure.Repository.Preoffer
                 .Include(p => p.CreatedByNavigation)
                 .Include(p => p.EditedByNavigation)
                 .Include(p => p.DocStatus)
-                .Include(p => p.PreofferCompanyDoc)
+                .Include(p => p.PreofferCompanyDoc).ThenInclude(p => p.DocumentType)
                 .AsQueryable();
 
             if (userId.HasValue)
@@ -88,8 +88,11 @@ namespace HRMS_Infrastructure.Repository.Preoffer
         public async Task<PreofferEmployeeDocument?> GetByIdAsync(long preofferEmpDocId, CancellationToken ct = default)
         {
             return await _dbContext.PreofferEmployeeDocuments
-                .Include(p => p.PreofferCompanyDoc  )
+                .Include(p => p.CreatedByNavigation)
+                .Include(p => p.EditedByNavigation)
+                .Include(p => p.PreofferCompanyDoc).ThenInclude(p => p.DocumentType)
                 .Include(p => p.DocStatus)
+                .Include(p=>p.Reason)
                 .FirstOrDefaultAsync(p => p.PreofferEmpDocId == preofferEmpDocId, ct);
         }
 
@@ -98,8 +101,11 @@ namespace HRMS_Infrastructure.Repository.Preoffer
             return await _dbContext.PreofferEmployeeDocuments
                 .AsNoTracking()
                 .Where(p => p.UserId == userId && p.IsActive == true)
-                .Include(p => p.PreofferCompanyDoc)
+                .Include(p => p.CreatedByNavigation)
+                .Include(p => p.EditedByNavigation)
+                .Include(p => p.PreofferCompanyDoc).ThenInclude(p=>p.DocumentType)
                 .Include(p => p.DocStatus)
+                .Include(p => p.Reason)
                 .ToListAsync(ct);
         }
 

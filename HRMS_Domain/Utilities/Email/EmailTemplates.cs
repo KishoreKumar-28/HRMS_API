@@ -647,6 +647,92 @@ namespace HRMS_Domain.Utilities.Email
 </html>";
         }
 
+        public static string BuildEmployeeDocumentsUploadedEmail(string hrName, string employeeName, string employeeCode, string uploadedBy, string portalUrl)
+        {
+            return $@"
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset='UTF-8'>
+  <style>
+    body {{
+      font-family: Arial, sans-serif;
+      background-color: #f4f6f8;
+      margin: 0;
+      padding: 0;
+    }}
+    .container {{
+      max-width: 600px;
+      margin: 20px auto;
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 30px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }}
+    h2 {{
+      color: #003459;
+    }}
+    .btn {{
+      display: inline-block;
+      margin: 20px 0;
+      padding: 12px 24px;
+      background-color: #ff7f38;
+      color: #ffffff !important;
+      text-decoration: none;
+      border-radius: 5px;
+      font-weight: bold;
+    }}
+    p {{
+      color: #333333;
+      line-height: 1.6;
+    }}
+    .info-box {{
+      background-color: #f4f6f8;
+      border-left: 4px solid #ff7f38;
+      padding: 15px;
+      margin: 20px 0;
+      border-radius: 5px;
+    }}
+    .info-box p {{
+      margin: 5px 0;
+      color: #333;
+      font-size: 15px;
+    }}
+    .footer {{
+      margin-top: 30px;
+      font-size: 12px;
+      color: #888888;
+      text-align: center;
+    }}
+  </style>
+</head>
+<body>
+  <div class='container'>
+    <h2>Employee Document Upload Notification</h2>
+    <p>Hello <strong>{hrName}</strong>,</p>
+    <p>This is to inform you that employee documents have been successfully uploaded to the HRMS portal.</p>
+
+    <div class='info-box'>
+      <p><strong>Employee Name:</strong> {employeeName}</p>
+      <p><strong>Employee Code:</strong> {employeeCode}</p>
+      <p><strong>Uploaded By:</strong> {uploadedBy}</p>
+    </div>
+
+    <p>You can review and verify the uploaded documents using the link below:</p>
+
+    <p><a href='{portalUrl}' class='btn'>Open HRMS Portal</a></p>
+
+    <p>Kindly ensure that all submitted documents are validated and marked as verified in the system.</p>
+
+    <div class='footer'>
+      &copy; {DateTime.UtcNow.Year} Kryptos HRMS. All rights reserved.
+    </div>
+  </div>
+</body>
+</html>";
+        }
+
+
 
     }
 }

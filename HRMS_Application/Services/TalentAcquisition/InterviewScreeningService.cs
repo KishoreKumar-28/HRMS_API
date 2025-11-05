@@ -343,19 +343,19 @@ namespace HRMS_Application.Services.TalentAcquisition
         }
 
         public async Task<bool> UpdateInterviewAsync(
-       InterviewUpdateDto dto,
-       int loggedInUserId,
-       CancellationToken ct = default)
+     InterviewUpdateDto dto,
+     int loggedInUserId,
+     CancellationToken ct = default)
         {
             // Fetch existing interview
             var entity = await _repo.GetByIdAsync(dto.InterviewId, ct);
             if (entity == null) return false;
 
-            // Store old interviewers for comparison
-            var oldPrimary = entity.PrimaryInterviewer;
-            var oldSecondary = entity.SecondaryInterviewer;
+            // Store old interviewer IDs before modification
+            var oldPrimaryId = entity.PrimaryInterviewer;
+            var oldSecondaryId = entity.SecondaryInterviewer;
 
-            // 🔹 Check if Primary Interviewer is already scheduled at same time (excluding current interview)
+            // 🔹 Validate new interviewers’ availability
             var isPrimaryBusy = await _repo.IsInterviewerBusyAsync(
                 dto.PrimaryInterviewer,
                 dto.ScheduledDate,
@@ -367,7 +367,6 @@ namespace HRMS_Application.Services.TalentAcquisition
             if (isPrimaryBusy)
                 throw new InvalidOperationException("Primary interviewer is already assigned to another interview at this time.");
 
-            // 🔹 Check Secondary if present
             if (dto.SecondaryInterviewer.HasValue)
             {
                 var isSecondaryBusy = await _repo.IsInterviewerBusyAsync(
@@ -402,7 +401,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 entity.UpdatedAt
             });
 
-            // 🔹 Update interview details
+            // Update details
             entity.CandidateScreeningId = dto.CandidateScreeningId;
             entity.InterviewModeId = dto.InterviewModeId;
             entity.ScheduledDate = dto.ScheduledDate;
@@ -448,38 +447,35 @@ namespace HRMS_Application.Services.TalentAcquisition
             entity.ReasonId = auditId;
             await _repo.UpdateAsync(entity, ct);
 
-           
+            // --- EMAIL LOGIC BELOW ---
 
-            // Fetch interviewer details
+            // Fetch new and old users
             var newPrimaryUser = await _userRepo.GetUserByIdAsync(dto.PrimaryInterviewer, ct);
-            var oldPrimaryUser = oldPrimary != dto.PrimaryInterviewer
-                ? await _userRepo.GetUserByIdAsync(oldPrimary, ct)
+            var newSecondaryUser = dto.SecondaryInterviewer.HasValue
+                ? await _userRepo.GetUserByIdAsync(dto.SecondaryInterviewer.Value, ct)
                 : null;
 
-            User? newSecondaryUser = null;
-            User? oldSecondaryUser = null;
+            var oldPrimaryUser = oldPrimaryId != dto.PrimaryInterviewer
+                ? await _userRepo.GetUserByIdAsync(oldPrimaryId, ct)
+                : null;
 
-            if (dto.SecondaryInterviewer.HasValue)
-                newSecondaryUser = await _userRepo.GetUserByIdAsync(dto.SecondaryInterviewer.Value, ct);
+            var oldSecondaryUser = (oldSecondaryId.HasValue && oldSecondaryId != dto.SecondaryInterviewer)
+                ? await _userRepo.GetUserByIdAsync(oldSecondaryId.Value, ct)
+                : null;
 
-            if (oldSecondary.HasValue && oldSecondary != dto.SecondaryInterviewer)
-                oldSecondaryUser = await _userRepo.GetUserByIdAsync(oldSecondary.Value, ct);
-
-            // Build email subject
             string subject = $"Interview Update - {entity.InterviewRound} Round ({entity.ScheduledDate:dd MMM yyyy})";
 
-            // Build interview info HTML snippet
             string interviewDetails = $@"
-        <p><strong>Interview Round:</strong> {entity.InterviewRound}</p>
-        <p><strong>Scheduled Date:</strong> {entity.ScheduledDate:dddd, dd MMM yyyy}</p>
-        <p><strong>Time:</strong> {entity.FromTime} - {entity.ToTime}</p>
-        <p><strong>Meeting Link:</strong> <a href='{entity.MeetingLink}'>{entity.MeetingLink}</a></p>
+            <p><strong>Interview Round:</strong> {entity.InterviewRound}</p>
+            <p><strong>Scheduled Date:</strong> {entity.ScheduledDate:dddd, dd MMM yyyy}</p>
+            <p><strong>Time:</strong> {entity.FromTime} - {entity.ToTime}</p>
+            <p><strong>Meeting Link:</strong> <a href='{entity.MeetingLink}'>{entity.MeetingLink}</a></p>
     ";
 
             try
             {
-                
-                if (newPrimaryUser != null && !string.IsNullOrWhiteSpace(newPrimaryUser.Email))
+                // --- New Primary ---
+                if (newPrimaryUser?.Email is not null)
                 {
                     string body = $@"
                 <p>Dear {newPrimaryUser.UserName},</p>
@@ -491,8 +487,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                     await _emailSender.SendEmailAsync(newPrimaryUser.Email, subject, body, ct);
                 }
 
-               
-                if (oldPrimaryUser != null && !string.IsNullOrWhiteSpace(oldPrimaryUser.Email))
+                // --- Old Primary (replaced) ---
+                if (oldPrimaryUser?.Email is not null)
                 {
                     string body = $@"
                 <p>Dear {oldPrimaryUser.UserName},</p>
@@ -504,8 +500,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                     await _emailSender.SendEmailAsync(oldPrimaryUser.Email, subject, body, ct);
                 }
 
-               
-                if (newSecondaryUser != null && !string.IsNullOrWhiteSpace(newSecondaryUser.Email))
+                // --- New Secondary ---
+                if (newSecondaryUser?.Email is not null)
                 {
                     string body = $@"
                 <p>Dear {newSecondaryUser.UserName},</p>
@@ -517,8 +513,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                     await _emailSender.SendEmailAsync(newSecondaryUser.Email, subject, body, ct);
                 }
 
-               
-                if (oldSecondaryUser != null && !string.IsNullOrWhiteSpace(oldSecondaryUser.Email))
+                // --- Old Secondary (replaced) ---
+                if (oldSecondaryUser?.Email is not null)
                 {
                     string body = $@"
                 <p>Dear {oldSecondaryUser.UserName},</p>

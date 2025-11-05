@@ -14,11 +14,7 @@ namespace HRMS_Domain.Models.DTOs.Companies
         public short? BranchAddressId { get; set; }
 
         public short BranchId { get; set; }
-
-        public string? FlatNo { get; set; }
-
-        public string? BlockName { get; set; }
-
+    
         public string? Address { get; set; }
 
         public short? CityId { get; set; }

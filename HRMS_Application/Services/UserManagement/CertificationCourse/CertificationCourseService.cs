@@ -1,4 +1,5 @@
 ﻿using HRMS_Application.Interfaces.Notifications;
+using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Interfaces.UserManagement.CertificationCourse;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.CertificationCourse;
@@ -27,13 +28,16 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
         private readonly IAuditRepository _audit;
         private readonly CurrentUserAccessor _user;
         private readonly INotificationService _notificationService;
+        private readonly IUserManagementService _userRepo;        
+        private readonly INotificationService _notification;
 
-        public CertificationCourseService(ICertificationCourseRepository repository, IAuditRepository audit, CurrentUserAccessor currentUserAccessor, INotificationService notificationService)
+        public CertificationCourseService(ICertificationCourseRepository repository, IAuditRepository audit, CurrentUserAccessor currentUserAccessor, INotificationService notificationService, IUserManagementService userManagementService, INotificationConfigurationService notificationConfigurationService)
         {
             _repo = repository;
             _audit = audit;
             _user = currentUserAccessor;
             _notificationService = notificationService;
+            _userRepo = userManagementService;            
         }
 
         public async Task AddCertificationCourse(CertificationCourseDto dto, int userId, CancellationToken cancellationToken = default)
@@ -323,6 +327,40 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
             var auditLog = await _audit.AddAsync(TableConstants.CertificationCourse, course.CourseId.ToString(), oldValue, newValue, $"{newStatus.StatusAction} Certification Course", userId);
 
             await _repo.UpdateCertificationCourseStatus(courseId, statusId, userId, cancellationToken);
+
+            var courseOwner = await _userRepo.GetUserByIdAsync(course.UserId, cancellationToken)
+                ?? throw new KeyNotFoundException("Course owner not found.");
+
+            var updatedBy = await _userRepo.GetUserByIdAsync(userId, cancellationToken)
+                ?? throw new KeyNotFoundException("Updated user not found.");
+
+            var companyId = updatedBy.CompanyId;
+
+            var config = await _user.GetByCompanyModuleAsync(
+                companyId,
+                null,
+                ModuleConstants.UserManagement,
+                ModuleConstants.CertificationCourse,
+                cancellationToken
+                );
+
+            
+            
+            string notifTitle = config?.Title ?? $"Certification Course {newStatus.StatusAction}";
+            string notifMessage = config?.Description
+                ?? $"Your certification course (ID: {course.CourseId}) has been {newStatus.StatusAction.ToLower()} by {updatedBy.UserName}.";
+            string notifAction = config?.Action ?? NotificationActions.MY_PROFILE_VIEW;
+
+            await _notification.SendNotificationAsync(
+                courseOwner.UserId,
+                notifTitle,
+                notifMessage,
+                notifAction,
+                course.CourseId.ToString(),
+                cancellationToken
+                );
+
+            AppLogger.Info($"[UpdateCertificationCourseStatus] Notification sent to {courseOwner.UserName} (UserId={courseOwner.UserId})");
         }
 
         // HR and user use               
