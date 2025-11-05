@@ -55,13 +55,14 @@ public class AssignShiftResponseDto
     public int AssignShiftId { get; set; }
     public int UserId { get; set; }
     public short ShiftId { get; set; }
-    public List<DateOnly> ShiftDates { get; set; } = new();  
+    public DateOnly ShiftDate { get; set; }
     public string? ShiftName { get; set; }
     public string? EmployeeCode { get; set; }
     public string? EmployeeName { get; set; }
     public decimal? StartTime { get; set; }
     public decimal? EndTime { get; set; }
 }
+
 
 
 public class AssignShiftListResponse

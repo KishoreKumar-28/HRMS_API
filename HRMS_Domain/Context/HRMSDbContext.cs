@@ -16,7 +16,7 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
-
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     public virtual DbSet<AssignShift> AssignShifts { get; set; }
 
     public virtual DbSet<AttendanceDevice> AttendanceDevices { get; set; }
@@ -245,14 +245,12 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
 
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
-
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder.Entity<AchievementType>(entity =>
         {
             entity.HasKey(e => e.AchievementTypeId).HasName("AchievementTypes_pkey");
@@ -272,8 +270,6 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_role_editedby");
         });
-
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         modelBuilder.Entity<ApproveCheckList>(entity =>
         {
@@ -641,9 +637,7 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.BranchAddressId).UseIdentityAlwaysColumn();
             entity.Property(e => e.Address).HasMaxLength(200);
-            entity.Property(e => e.BlockName).HasMaxLength(50);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.FlatNo).HasMaxLength(50);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
 
             entity.HasOne(d => d.Branch).WithMany(p => p.BranchAddresses)

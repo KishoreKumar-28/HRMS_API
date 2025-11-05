@@ -1320,7 +1320,7 @@ namespace HRMS_Application.Services.LeaveManagement
 
             // Step 7: Prepare sets for quick lookup
             var holidayDates = holidays.Select(h => h.Date).ToHashSet();
-            var weekOffDates = empShiftData?.Where(s => s.ShiftId == shiftWO.ShiftId).Select(s => s.ShiftDates).ToHashSet() ?? [];
+            var weekOffDates = empShiftData?.Where(s => s.ShiftId == shiftWO.ShiftId).Select(s => s.ShiftDate).ToHashSet() ?? [];
 
             // Step 8: Iterate through the leave period and check for sandwich violation
             for (var date = fromDate; date <= toDate; date = date.AddDays(1))

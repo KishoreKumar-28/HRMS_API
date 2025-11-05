@@ -237,155 +237,146 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .FirstOrDefaultAsync(p => p.UserId == userId && p.IsActive, ct);
         }
 
-        public Task<string> GetStatusCodeByIdAsync(int statusId, CancellationToken ct)
+
+            public async Task<string> GetStatusCodeByIdAsync(int statusId, CancellationToken ct)
         {
-            throw new NotImplementedException();
+            return await _db.AttendanceStatusMasters
+                .Where(s => s.StatusId == statusId)
+                .Select(s => s.StatusCode)
+                .FirstOrDefaultAsync(ct) ?? AttendanceConstants.Absent;
         }
-
-        public Task<List<PendingRegularizationRowDto>> GetUsersPendingRegularizationForDateAsync(DateOnly date, CancellationToken ct)
+        public async Task<List<PendingRegularizationRowDto>> GetUsersPendingRegularizationForDateAsync(
+    DateOnly date, CancellationToken ct)
         {
-            throw new NotImplementedException();
+            // (1) Active users who joined on/before the date
+            var usersQry = _db.Users
+                .AsNoTracking()
+                .Where(u => u.IsActive == true && u.JoiningDate != null && u.JoiningDate <= date);
+
+            // (2) Holidays (company/branch)
+            var holidaysQry = _db.Holidays
+                .AsNoTracking()
+                .Where(h => h.IsActive == true && h.Date == date);
+
+            // (3) Approved leaves covering the date
+            var leavesQry = _db.LeaveTransactions
+                .AsNoTracking()
+                .Where(l => l.IsActive &&
+                            l.LeaveStatus == LeaveStatusConstants.Approved &&
+                            l.FromDate <= date && l.ToDate >= date);
+
+            // (4) Assigned shift for the date (to detect week-off vs working day)
+            var shiftQry = _db.AssignShifts
+                .AsNoTracking()
+                .Include(s => s.Shift)
+                .Where(s => s.IsActive && s.ShiftDate == date);
+
+            // (5) Attendance record for the date
+            var attQry = _db.DailyAttendances
+                .AsNoTracking()
+                .Include(a => a.AttendanceStatus)
+                .Where(a => a.IsActive && a.AttendanceDate == date);
+
+            // (6) Already regularized for this date
+            var regQry = _db.AttendanceRegularizations
+                .AsNoTracking()
+                .Where(r => r.IsActive && r.AttendanceDate == date);
+
+            // Build the set of users for whom yesterday is a working day
+            var query = from u in usersQry
+                        join att in attQry on u.UserId equals att.UserId into attJ
+                        from att in attJ.DefaultIfEmpty()
+
+                        join sh in shiftQry on u.UserId equals sh.UserId into shJ
+                        from sh in shJ.DefaultIfEmpty()
+
+                        join h in holidaysQry
+                            on new { CompanyId = u.CompanyId, BranchId = u.BranchId, Date = date }
+                            equals new { h.CompanyId, h.BranchId, Date = h.Date } into hJ
+                        from h in hJ.DefaultIfEmpty()
+
+                        join lv in leavesQry
+                            on u.UserId equals lv.EmpId into lvJ
+                        from lv in lvJ.DefaultIfEmpty()
+
+                        join reg in regQry
+                            on u.UserId equals reg.UserId into regJ
+                        from reg in regJ.DefaultIfEmpty()
+
+                        select new
+                        {
+                            User = u,
+                            Att = att,
+                            Shift = sh,
+                            Holiday = h,
+                            Leave = lv,
+                            AlreadyReg = reg
+                        };
+
+
+            var raw = await query.ToListAsync(ct);
+
+            // Filter to *working day* only:
+            // - Not holiday
+            // - Not approved leave
+            // - Not a week-off shift (ShiftCode != "WO" or null treated as working if your policy says so)
+            // - Not already regularized
+            // - Consider “missing day” (no attendance row) or absent / missing in/out
+            var result = new List<PendingRegularizationRowDto>();
+
+            foreach (var r in raw)
+            {
+                bool isHoliday = r.Holiday != null;
+                bool onLeave = r.Leave != null;
+                bool isWeekOff = r.Shift?.Shift?.ShiftCode == AttendanceConstants.WeekOffCode;
+                bool alreadyRegularized = r.AlreadyReg != null;
+
+                if (isHoliday || onLeave || isWeekOff || alreadyRegularized)
+                    continue;
+
+                bool needsReg;
+                string? reason = null;
+
+                if (r.Att == null)
+                {
+                    needsReg = true;
+                    reason = "No attendance captured";
+                }
+                else
+                {
+                    var code = r.Att.AttendanceStatus?.StatusCode ?? "";
+                    var noIn = !r.Att.CheckInTime.HasValue;
+                    var noOut = !r.Att.CheckOutTime.HasValue;
+
+                    needsReg = code == AttendanceConstants.Absent || noIn || noOut;
+                    if (needsReg)
+                    {
+                        if (noIn && noOut) reason = "Check in and Check out is missing";
+                        else if (noIn) reason = "Check in is missing";
+                        else if (noOut) reason = "Check out is missing";
+                        else reason = "Marked Absent";
+                    }
+                }
+
+                if (!needsReg) continue;
+
+                result.Add(new PendingRegularizationRowDto
+                {
+                    UserId = r.User.UserId,
+                    CompanyId = r.User.CompanyId,
+                    BranchId = r.User.BranchId,
+                    UserName = r.User.UserName,
+                    Email = r.User.Email,
+                    AttendanceDate = date,
+                    CheckIn = r.Att?.CheckInTime.HasValue == true ? r.Att.CheckInTime.Value.ToString("HH:mm") : "",
+                    CheckOut = r.Att?.CheckOutTime.HasValue == true ? r.Att.CheckOutTime.Value.ToString("HH:mm") : "",
+                    Reason = reason
+                });
+            }
+
+            return result
+                .OrderBy(x => x.UserId)
+                .ToList();
         }
-
-        //    public async Task<string> GetStatusCodeByIdAsync(int statusId, CancellationToken ct)
-        //    {
-        //        return await _db.AttendanceStatusMasters
-        //            .Where(s => s.StatusId == statusId)
-        //            .Select(s => s.StatusCode)
-        //            .FirstOrDefaultAsync(ct) ?? AttendanceConstants.Absent;
-        //    }
-        //    public async Task<List<PendingRegularizationRowDto>> GetUsersPendingRegularizationForDateAsync(
-        //DateOnly date, CancellationToken ct)
-        //    {
-        //        // (1) Active users who joined on/before the date
-        //        var usersQry = _db.Users
-        //            .AsNoTracking()
-        //            .Where(u => u.IsActive == true && u.JoiningDate != null && u.JoiningDate <= date);
-
-        //        // (2) Holidays (company/branch)
-        //        var holidaysQry = _db.Holidays
-        //            .AsNoTracking()
-        //            .Where(h => h.IsActive == true && h.Date == date);
-
-        //        // (3) Approved leaves covering the date
-        //        var leavesQry = _db.LeaveTransactions
-        //            .AsNoTracking()
-        //            .Where(l => l.IsActive &&
-        //                        l.LeaveStatus == LeaveStatusConstants.Approved &&
-        //                        l.FromDate <= date && l.ToDate >= date);
-
-        //        // (4) Assigned shift for the date (to detect week-off vs working day)
-        //        var shiftQry = _db.AssignShifts
-        //            .AsNoTracking()
-        //            .Include(s => s.Shift)
-        //            .Where(s => s.IsActive && s.ShiftDate == date);
-
-        //        // (5) Attendance record for the date
-        //        var attQry = _db.DailyAttendances
-        //            .AsNoTracking()
-        //            .Include(a => a.AttendanceStatus)
-        //            .Where(a => a.IsActive && a.AttendanceDate == date);
-
-        //        // (6) Already regularized for this date
-        //        var regQry = _db.AttendanceRegularizations
-        //            .AsNoTracking()
-        //            .Where(r => r.IsActive && r.AttendanceDate == date);
-
-        //        // Build the set of users for whom yesterday is a working day
-        //        var query = from u in usersQry
-        //                     join att in attQry on u.UserId equals att.UserId into attJ
-        //                     from att in attJ.DefaultIfEmpty()
-
-        //                     join sh in shiftQry on u.UserId equals sh.UserId into shJ
-        //                     from sh in shJ.DefaultIfEmpty()
-
-        //                     join h in holidaysQry
-        //                         on new { CompanyId = u.CompanyId, BranchId = u.BranchId, Date = date }
-        //                         equals new { h.CompanyId, h.BranchId, Date = h.Date } into hJ
-        //                     from h in hJ.DefaultIfEmpty()
-
-        //                     join lv in leavesQry
-        //                         on u.UserId equals lv.EmpId into lvJ
-        //                     from lv in lvJ.DefaultIfEmpty()
-
-        //                     join reg in regQry
-        //                         on u.UserId equals reg.UserId into regJ
-        //                     from reg in regJ.DefaultIfEmpty()
-
-        //                     select new
-        //                     {
-        //                         User = u,
-        //                         Att = att,
-        //                         Shift = sh,
-        //                         Holiday = h,
-        //                         Leave = lv,
-        //                         AlreadyReg = reg
-        //                     };
-
-
-        //        var raw = await query.ToListAsync(ct);
-
-        //        // Filter to *working day* only:
-        //        // - Not holiday
-        //        // - Not approved leave
-        //        // - Not a week-off shift (ShiftCode != "WO" or null treated as working if your policy says so)
-        //        // - Not already regularized
-        //        // - Consider “missing day” (no attendance row) or absent / missing in/out
-        //        var result = new List<PendingRegularizationRowDto>();
-
-        //        foreach (var r in raw)
-        //        {
-        //            bool isHoliday = r.Holiday != null;
-        //            bool onLeave = r.Leave != null;
-        //            bool isWeekOff = r.Shift?.Shift?.ShiftCode == AttendanceConstants.WeekOffCode;
-        //            bool alreadyRegularized = r.AlreadyReg != null;
-
-        //            if (isHoliday || onLeave || isWeekOff || alreadyRegularized)
-        //                continue;
-
-        //            bool needsReg;
-        //            string? reason = null;
-
-        //            if (r.Att == null)
-        //            {
-        //                needsReg = true;
-        //                reason = "No attendance captured";
-        //            }
-        //            else
-        //            {
-        //                var code = r.Att.AttendanceStatus?.StatusCode ?? "";
-        //                var noIn = !r.Att.CheckInTime.HasValue;
-        //                var noOut = !r.Att.CheckOutTime.HasValue;
-
-        //                needsReg = code == AttendanceConstants.Absent || noIn || noOut;
-        //                if (needsReg)
-        //                {
-        //                    if (noIn && noOut) reason = "Check in and Check out is missing";
-        //                    else if (noIn) reason = "Check in is missing";
-        //                    else if (noOut) reason = "Check out is missing";
-        //                    else reason = "Marked Absent";
-        //                }
-        //            }
-
-        //            if (!needsReg) continue;
-
-        //            result.Add(new PendingRegularizationRowDto
-        //            {
-        //                UserId = r.User.UserId,
-        //                CompanyId = r.User.CompanyId,
-        //                BranchId = r.User.BranchId,
-        //                UserName = r.User.UserName,
-        //                Email = r.User.Email,
-        //                AttendanceDate = date,
-        //                CheckIn = r.Att?.CheckInTime.HasValue == true ? r.Att.CheckInTime.Value.ToString("HH:mm") : "",
-        //                CheckOut = r.Att?.CheckOutTime.HasValue == true ? r.Att.CheckOutTime.Value.ToString("HH:mm") : "",
-        //                Reason = reason
-        //            });
-        //        }
-
-        //        return result
-        //            .OrderBy(x => x.UserId)
-        //            .ToList();
-        //    }
     }
 }

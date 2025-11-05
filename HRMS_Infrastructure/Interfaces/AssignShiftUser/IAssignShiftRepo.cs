@@ -25,11 +25,8 @@ namespace HRMS_Infrastructure.Interfaces.AssignShiftUser
         Task UpdateAssignShiftAsync(AssignShift entity, CancellationToken cancellationToken = default);
         Task UpdateMultipleAssignShiftsAsync(IEnumerable<AssignShift> shifts, CancellationToken cancellationToken = default);
         Task<AssignShift?> GetAssignShiftByIdAsync(int assignShiftId, CancellationToken cancellationToken = default);
-        Task<AssignShift?> GetAssignShiftByUserIdAsync(int userId, CancellationToken cancellationToken = default);
 
         // Query operations
-        IQueryable<AssignShift> GetActiveAssignShiftsQuery();
-
         Task<(IEnumerable<AssignShiftResponseDto> Data, int TotalCount)> GetAssignShiftsAsync(
             int? assignShiftId = null,
             string? searchTerm = null,
@@ -49,9 +46,12 @@ namespace HRMS_Infrastructure.Interfaces.AssignShiftUser
         // Audit operations
         Task<int> AddAuditLogAsync(AuditLog auditLog, CancellationToken cancellationToken = default);
         Task AddMultipleAuditLogsAsync(IEnumerable<AuditLog> auditLogs, CancellationToken cancellationToken = default);
-        Task<List<AssignShift>> GetAssignShiftsByDatesAsync(
-            int userId,
-            List<DateOnly> shiftDates,
-            CancellationToken cancellationToken = default);
+        Task<AssignShift?> GetActiveShiftByUserAndDateAsync(
+        int userId,
+        DateOnly shiftDate,
+        CancellationToken cancellationToken = default);
+
     }
+
+
 }

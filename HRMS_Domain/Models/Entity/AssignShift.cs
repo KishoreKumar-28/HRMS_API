@@ -15,8 +15,6 @@ public partial class AssignShift
 
     public short ShiftId { get; set; }
 
-    public List<DateOnly> ShiftDate { get; set; } = null!;
-
     public long? ReasonId { get; set; }
 
     public bool IsActive { get; set; }
@@ -28,6 +26,8 @@ public partial class AssignShift
     public DateTime? EditedAt { get; set; }
 
     public int? EditedBy { get; set; }
+
+    public DateOnly ShiftDate { get; set; }
 
     public virtual Branch Branch { get; set; } = null!;
 
@@ -42,4 +42,5 @@ public partial class AssignShift
     public virtual ICollection<ShiftChangeRequest> ShiftChangeRequests { get; set; } = new List<ShiftChangeRequest>();
 
     public virtual User User { get; set; } = null!;
+
 }
