@@ -55,9 +55,7 @@ namespace HRMS_Application.Services.CompanyBranchWithAddress
             };
 
             var branchAddress = new BranchAddress
-            {
-                FlatNo = addressDto.FlatNo,
-                BlockName = addressDto.BlockName,
+            {               
                 Address = addressDto.Address,
                 CityId = addressDto.CityId,
                 StateId = addressDto.StateId,
@@ -82,9 +80,7 @@ namespace HRMS_Application.Services.CompanyBranchWithAddress
                 },
                 Address = new
                 {
-                    branchAddress.BranchAddressId,
-                    branchAddress.FlatNo,
-                    branchAddress.BlockName,
+                    branchAddress.BranchAddressId,    
                     branchAddress.Address,
                     branchAddress.CityId,
                     branchAddress.StateId,
@@ -138,8 +134,6 @@ namespace HRMS_Application.Services.CompanyBranchWithAddress
                 Address = new
                 {
                     existingAddress.BranchAddressId,
-                    existingAddress.FlatNo,
-                    existingAddress.BlockName,
                     existingAddress.Address,
                     existingAddress.CityId,
                     existingAddress.StateId,
@@ -158,10 +152,6 @@ namespace HRMS_Application.Services.CompanyBranchWithAddress
             existingBranch.EditedAt = DateTime.UtcNow;
 
             // Update BranchAddress (conditionally if FE sent non-null)
-            existingAddress.FlatNo = addressDto.FlatNo ?? existingAddress.FlatNo;
-            existingAddress.BlockName = !string.IsNullOrWhiteSpace(addressDto.BlockName)
-                ? addressDto.BlockName
-                : existingAddress.BlockName;
             existingAddress.Address = !string.IsNullOrWhiteSpace(addressDto.Address)
                 ? addressDto.Address
                 : existingAddress.Address;
@@ -206,8 +196,6 @@ namespace HRMS_Application.Services.CompanyBranchWithAddress
                 Address = new
                 {
                     existingAddress.BranchAddressId,
-                    existingAddress.FlatNo,
-                    existingAddress.BlockName,
                     existingAddress.Address,
                     existingAddress.CityId,
                     existingAddress.StateId,
@@ -255,8 +243,6 @@ namespace HRMS_Application.Services.CompanyBranchWithAddress
                 Address = b.BranchAddresses?.Select(a => new CompanyBranchAddressGetDto
                 {
                     BranchAddressId = a.BranchAddressId,
-                    FlatNo = a.FlatNo,
-                    BlockName = a.BlockName,
                     Address = a.Address,                   
                     City = a.City == null ? null : new CityDto
                     {
@@ -330,8 +316,6 @@ namespace HRMS_Application.Services.CompanyBranchWithAddress
                 Address = new
                 {
                     address.BranchAddressId,
-                    address.FlatNo,
-                    address.BlockName,
                     address.Address,
                     address.CityId,
                     address.StateId,
