@@ -13,6 +13,8 @@ public partial class LeaveType
 
     public bool IsPaidLeave { get; set; }
 
+    public Guid? CompanyId { get; set; }
+
     public bool IsActive { get; set; }
 
     public int CreatedBy { get; set; }
