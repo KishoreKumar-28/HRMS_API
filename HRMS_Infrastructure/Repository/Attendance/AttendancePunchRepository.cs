@@ -59,10 +59,9 @@ namespace HRMS_Infrastructure.Repository.Attendance
             bool? crossMidnight = null,
             TimeOnly? shiftStart = null,
             TimeOnly? shiftEnd = null,
-            int toleranceHours = 2,
+
             CancellationToken ct = default)
         {
-            // 🟩 Case 1: fallback (no shift assigned)
             if (crossMidnight is null || shiftStart is null || shiftEnd is null)
             {
                 return await _db.AttendancePunches
@@ -75,49 +74,24 @@ namespace HRMS_Infrastructure.Repository.Attendance
             }
 
             var nowLocal = DateTime.Now;
-            var startDateTime = attendanceDate.ToDateTime(shiftStart.Value);
-            var shiftEndDateTime = attendanceDate.ToDateTime(shiftEnd.Value);
-            var cutoff = shiftEndDateTime.AddHours(toleranceHours);
 
-            DateTime windowStart;
-            DateTime windowEnd;
+            //  Use logical boundary 12 PM → next 12 PM as default shift-day range
+            var logicalStart = attendanceDate.ToDateTime(new TimeOnly(12, 0)); // 12 PM
+            var logicalEnd = attendanceDate.AddDays(1).ToDateTime(new TimeOnly(12, 0)); // next 12 PM
 
-            if (crossMidnight.Value)
-            {
-                // 🟨 Case 2: If still within tolerance window → use yesterday’s shift window
-                if (nowLocal <= cutoff)
-                {
-                    windowStart = startDateTime.AddDays(-1);
-                    windowEnd = cutoff;
-                }
-                // 🟦 Case 3: After tolerance window → move to today→tomorrow window
-                else
-                {
-                    var today = DateOnly.FromDateTime(nowLocal);
-                    windowStart = today.ToDateTime(shiftStart.Value);
-                    windowEnd = today.AddDays(1).ToDateTime(shiftEnd.Value).AddHours(toleranceHours);
-                }
-            }
-            else
-            {
-                // Non-cross-midnight shift (same-day)
-                windowStart = attendanceDate.ToDateTime(shiftStart.Value);
-                windowEnd = attendanceDate.ToDateTime(shiftEnd.Value).AddHours(toleranceHours);
-            }
+            // apply conversion to UTC for PostgreSQL timestamp with time zone
+            logicalStart = ToUtc(logicalStart);
+            logicalEnd = ToUtc(logicalEnd);
 
-            // enforce UTC kind for Postgres compatibility
-            windowStart = ToUtc(windowStart);
-            windowEnd = ToUtc(windowEnd);
-
-            AppLogger.Info($"[PunchRepo] Fetch window | Start={windowStart:yyyy-MM-dd HH:mm:ss} | End={windowEnd:yyyy-MM-dd HH:mm:ss} | Now={nowLocal:HH:mm}");
+            AppLogger.Info($"[PunchRepo] Logical window (12PM boundary) | Start={logicalStart:yyyy-MM-dd HH:mm:ss} | End={logicalEnd:yyyy-MM-dd HH:mm:ss}");
 
             return await _db.AttendancePunches
                 .AsNoTracking()
                 .Include(p => p.PunchType)
                 .Include(p => p.PunchMode)
                 .Where(p => p.UserId == userId &&
-                            p.PunchDateTime >= windowStart &&
-                            p.PunchDateTime <= windowEnd)
+                            p.PunchDateTime >= logicalStart &&
+                            p.PunchDateTime <= logicalEnd)
                 .OrderBy(p => p.PunchDateTime)
                 .ToListAsync(ct);
         }
