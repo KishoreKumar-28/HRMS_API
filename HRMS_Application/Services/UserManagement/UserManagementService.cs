@@ -943,7 +943,10 @@ namespace HRMS_Application.Services.UserManagement
                         IsActive = p.IsActive,
                         Gender=user.Gender,
                         MaritalStatus= userMarital != null ? userMarital.MaritalStatus?.MaritalStatusName??"":"",
-                        WeddingDate=userMarital!=null ? userMarital.WeddingDate : null
+                        WeddingDate=userMarital!=null ? userMarital.WeddingDate : null,
+                        ContactNumber=p.ContactNumber,
+                        AlternateContactNumber=p.AlternateContactNumber,
+                        EmergencyContactName=p.EmergencyContactName
                     }).ToList() ?? new(),
 
                 DrivingData = drivingList?
